@@ -55,6 +55,6 @@ describe("committee enrichment requests", () => {
     expect(context).toContain("emails: hunter");
     expect(context).toContain("phones: none");
     expect(context).toContain("spend no product credits");
-    expect(context).toContain("never look for personal e-mails or phones");
+    expect(context).toContain("a personal e-mail or mobile phone goes in first");
   });
 });

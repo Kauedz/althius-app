@@ -798,7 +798,15 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     web: createWebProvider(),
     enrichment: new ChainedEnrichment({
       primary: new RoutedEnrichment({ credentials: () => enrichment.resolve() }),
-      apify: new ApifyPeopleSource({ token: () => apifySettings.resolve() }),
+      apify: new ApifyPeopleSource({
+        token: () => apifySettings.resolve(),
+        order: () =>
+          prisma.discoveryActor.findMany({
+            where: { signal: "comite-de-compra" },
+            orderBy: [{ priority: "asc" }],
+            select: { actorId: true, enabled: true },
+          }),
+      }),
       budget: platformProviderBudget(prisma),
     }),
     signals: routeSignalCollectors({

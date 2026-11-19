@@ -3,6 +3,7 @@ import { providerCallEstimateMicros } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import { emailForPerson, type SiteContacts } from "./apify-actors.js";
 import type { ApifyPeopleSource } from "./apify-enrichment.js";
+import { hasEnoughPeople, mergeMembers } from "./committee-members.js";
 import type {
   CommitteeLookup,
   CompanyLookup,
@@ -16,6 +17,7 @@ import type {
   PersonLookup,
   PhoneLookup,
 } from "./enrichment.js";
+import { enrichmentFailureKind } from "./enrichment.js";
 import { type HoldProviderCost, holdProviderCostIn, underCeiling } from "./provider-hold.js";
 
 /** What a workspace's monthly ceiling for the services' cost asks of a call: room to make it, and a way to write down its cost. */
@@ -204,23 +206,18 @@ export class ChainedEnrichment implements EnrichmentProvider {
   }
 
   /**
-   * Asks the first service (Treg); when it finds nobody or fails, asks the expanded Apify actor catalog.
+   * Asks the Apify lead actors first; Treg is asked next when they found fewer people than asked for, or fewer than
+   * half with an e-mail or a LinkedIn profile, and only fills what they missed.
    */
   async people(lookup: CommitteeLookup, onCost?: CostReport): Promise<EnrichedMember[]> {
-    let failure: unknown;
-    try {
-      const found = await this.paid("treg", onCost, (cost) =>
-        this.options.primary.people(lookup, cost),
-      );
-      if (found.length > 0) return found;
-    } catch (error) {
-      failure = error;
-    }
+    let apifyFailure: unknown;
+    let tregFailure: unknown;
+    let found: EnrichedMember[] = [];
     const { apify } = this.options;
     const asked = lookup.company ?? lookup.domain;
     if (apify && asked && (await apify.configured())) {
       try {
-        const found = await this.paid("apify", onCost, (cost) =>
+        const people = await this.paid("apify", onCost, (cost) =>
           apify.people(
             {
               company: lookup.company ?? lookup.domain ?? "",
@@ -231,11 +228,27 @@ export class ChainedEnrichment implements EnrichmentProvider {
             cost,
           ),
         );
-        if (found.length > 0) return found.slice(0, lookup.limit);
+        found = mergeMembers([], people);
       } catch (error) {
-        failure ??= error;
+        apifyFailure = error;
       }
     }
+    const reachable = (member: EnrichedMember) => Boolean(member.email || member.linkedinUrl);
+    if (!hasEnoughPeople(found, lookup.limit, reachable)) {
+      try {
+        const people = await this.paid("treg", onCost, (cost) =>
+          this.options.primary.people(lookup, cost),
+        );
+        found = mergeMembers(found, people);
+      } catch (error) {
+        tregFailure = error;
+      }
+    }
+    if (found.length > 0) return found.slice(0, lookup.limit);
+    // Nobody found: the most telling reason wins, a refusal (no credit, no room) over a service that was down.
+    const failures = [apifyFailure, tregFailure].filter((error) => error !== undefined);
+    const telling = failures.find((error) => enrichmentFailureKind(error) !== "unavailable");
+    const failure = telling ?? failures[0];
     if (failure) throw failure;
     return [];
   }

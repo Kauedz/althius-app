@@ -40,10 +40,85 @@ describe("sameCompany", () => {
 describe("the people actors", () => {
   it("has only actors that look a company up by its name, its website or its page", () => {
     expect(PEOPLE_ACTORS.map((item) => item.id)).toEqual([
-      "evascrape~b2b-leads-finder",
-      "code_crafter~leads-finder",
+      "pipelinelabs~lead-scraper-apollo-zoominfo-lusha-ppe",
+      "microworlds~leads-finder",
       "harvestapi~linkedin-company-employees",
       "steadyfetch~linkedin-company-employees-scraper",
+      "evascrape~b2b-leads-finder",
+      "code_crafter~leads-finder",
+    ]);
+  });
+
+  it("asks pipelinelabs by website only, skips its diagnostic row and keeps e-mail and phone", () => {
+    const pl = actor("pipelinelabs~lead-scraper-apollo-zoominfo-lusha-ppe");
+    expect(pl.input({ ...lookup, domain: undefined })).toBeNull();
+    expect(pl.input(lookup)).toEqual({
+      totalResults: Math.min(25, Math.max(5, lookup.limit * 3)),
+      companyDomainIncludes: ["acme.com.br"],
+    });
+    expect(
+      pl.members(
+        [
+          { rowType: "diagnostic", summary: "too strict" },
+          {
+            fullName: "Ana Souza",
+            title: "Diretora Comercial",
+            email: "ana@gmail.com",
+            phone: "+5511999990000",
+            linkedinUrl: "https://linkedin.com/in/ana",
+            companyName: "Acme",
+            companyDomain: "acme.com.br",
+          },
+          { fullName: "Rui Costa", companyName: "Outra", companyDomain: "outra.com" },
+        ],
+        lookup,
+      ),
+    ).toEqual([
+      {
+        fullName: "Ana Souza",
+        title: "Diretora Comercial",
+        email: "ana@gmail.com",
+        phone: "+5511999990000",
+        linkedinUrl: "https://linkedin.com/in/ana",
+        company: "Acme",
+        companyDomain: "acme.com.br",
+      },
+    ]);
+  });
+
+  it("asks microworlds with the roles and the mobile phone, and reads the mobile number", () => {
+    const mw = actor("microworlds~leads-finder");
+    expect(mw.input({ ...lookup, roles: ["Diretor Comercial"] })).toMatchObject({
+      company_domains: ["acme.com.br"],
+      contact_job_titles: ["Diretor Comercial"],
+      include_mobile: true,
+    });
+    expect(
+      mw.members(
+        [
+          {
+            first_name: "Bia",
+            last_name: "Lima",
+            title: "Head de Vendas",
+            email: "bia@acme.com.br",
+            mobile_number: "+5511988887777",
+            linkedin_url: "https://linkedin.com/in/bia",
+            organization_name: "Acme",
+            organization_primary_domain: "acme.com.br",
+          },
+        ],
+        lookup,
+      ),
+    ).toEqual([
+      {
+        fullName: "Bia Lima",
+        title: "Head de Vendas",
+        email: "bia@acme.com.br",
+        phone: "+5511988887777",
+        linkedinUrl: "https://linkedin.com/in/bia",
+        company: "Acme",
+        companyDomain: "acme.com.br",
+      },
     ]);
   });
 

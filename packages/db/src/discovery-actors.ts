@@ -185,7 +185,31 @@ export const DEFAULT_DISCOVERY_ACTORS: readonly SeedDiscoveryActorInput[] = [
     memoryMbytes: 1024,
     estCostMicros: 2000,
   },
+  ...committeeActors(),
 ];
+
+/** The registry signal whose rows order (and can disable) the buying-committee people actors. */
+export const COMMITTEE_ACTORS_SIGNAL = "comite-de-compra";
+
+/** The buying-committee people actors in the order they are tried; their inputs live in code, the rows only order them. */
+function committeeActors(): SeedDiscoveryActorInput[] {
+  return [
+    "pipelinelabs~lead-scraper-apollo-zoominfo-lusha-ppe",
+    "microworlds~leads-finder",
+    "harvestapi~linkedin-company-employees",
+    "steadyfetch~linkedin-company-employees-scraper",
+    "evascrape~b2b-leads-finder",
+    "code_crafter~leads-finder",
+  ].map((actorId, index) => ({
+    // Spelled out: the seed list is built before COMMITTEE_ACTORS_SIGNAL below is initialized.
+    signal: "comite-de-compra",
+    actorId,
+    priority: index + 1,
+    mapper: "committee_people",
+    inputTemplate: {},
+    maxWaitSecs: 60,
+  }));
+}
 
 type ActorDb = Pick<PrismaClient, "discoveryActor">;
 

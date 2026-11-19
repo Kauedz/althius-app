@@ -11,7 +11,8 @@ import {
   type PeopleActor,
   type SiteContacts,
 } from "./apify-actors.js";
-import { runApifyActor } from "./apify-client.js";
+import { runApifyActor, runApifyActorCollect } from "./apify-client.js";
+import { hasEnoughPeople, mergeMembers } from "./committee-members.js";
 import {
   type CostReport,
   type EmailLookup,
@@ -22,15 +23,13 @@ import {
 } from "./enrichment.js";
 
 const MICROS_PER_USD = 1_000_000;
+/** How long one people search may take across its actors; the rows found by then are kept. */
+const DEFAULT_PEOPLE_DEADLINE_MS = 75_000;
+/** No new actor is started with less time than this left. */
+const MIN_PEOPLE_ACTOR_WINDOW_MS = 10_000;
 
-/** The same person however the sources spell them: by profile, else by e-mail, else by name. */
-function memberKey(member: EnrichedMember): string {
-  return (
-    member.linkedinUrl?.toLowerCase().replace(/\/+$/, "") ??
-    member.email?.toLowerCase() ??
-    member.fullName.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
-  );
-}
+/** An actor's place in the registry: the order to try them in, and whether an operator turned one off. */
+export type PeopleActorOrder = Array<{ actorId: string; enabled: boolean }>;
 
 /**
  * The operator's Apify account as a source of people for a company. Actors are tried in the order of the table, each
@@ -45,6 +44,8 @@ export class ApifyPeopleSource {
   private readonly contactActors: ContactActor[];
   private readonly emailActors: EmailFinderActor[];
   private readonly companyLinkedinActors: CompanyLinkedinActor[];
+  private readonly order: (() => Promise<PeopleActorOrder | undefined>) | undefined;
+  private readonly deadlineMs: number;
 
   constructor(options: {
     token: () => Promise<string | undefined>;
@@ -53,8 +54,13 @@ export class ApifyPeopleSource {
     contactActors?: ContactActor[];
     emailActors?: EmailFinderActor[];
     companyLinkedinActors?: CompanyLinkedinActor[];
+    /** The registry's order for the people actors; unlisted actors keep the code's order after the listed ones. */
+    order?: () => Promise<PeopleActorOrder | undefined>;
+    deadlineMs?: number;
   }) {
     this.token = options.token;
+    this.order = options.order;
+    this.deadlineMs = options.deadlineMs ?? DEFAULT_PEOPLE_DEADLINE_MS;
     this.fetcher = options.fetcher;
     this.actors = options.actors ?? PEOPLE_ACTORS;
     this.contactActors = options.contactActors ?? CONTACT_ACTORS;
@@ -119,7 +125,17 @@ export class ApifyPeopleSource {
 
   /** The people of a company from the first actor that finds any. Throws only when no actor answered and one failed. */
   async people(lookup: ActorPeopleLookup, onCost?: CostReport): Promise<EnrichedMember[]> {
-    return this.peopleForActors(this.actors, lookup, onCost);
+    return this.peopleForActors(await this.orderedActors(), lookup, onCost);
+  }
+
+  /** The people actors in the registry's order, without the ones an operator disabled. */
+  private async orderedActors(): Promise<PeopleActor[]> {
+    const rows = this.order ? await this.order().catch(() => undefined) : undefined;
+    if (!rows || rows.length === 0) return this.actors;
+    const byId = new Map(this.actors.map((actor) => [actor.id, actor]));
+    const listed = rows.filter((row) => row.enabled).flatMap((row) => byId.get(row.actorId) ?? []);
+    const known = new Set(rows.map((row) => row.actorId));
+    return [...listed, ...this.actors.filter((actor) => !known.has(actor.id))];
   }
 
   private async peopleForActors(
@@ -132,15 +148,21 @@ export class ApifyPeopleSource {
     let lastError: unknown;
     let answered = 0;
     let linkedinUrl = lookup.companyLinkedinUrl;
+    const deadlineAt = Date.now() + this.deadlineMs;
+    let merged: EnrichedMember[] = [];
     for (const actor of actorList) {
+      const left = deadlineAt - Date.now();
+      if (left < MIN_PEOPLE_ACTOR_WINDOW_MS) break;
       let askedLookup = lookup;
       if (actor.needs === "linkedin" && !linkedinUrl) {
         try {
           linkedinUrl = await this.companyLinkedin(lookup, onCost);
         } catch (error) {
           lastError = error;
-          if (["out_of_balance", "limit_reached"].includes(enrichmentFailureKind(error)))
+          if (["out_of_balance", "limit_reached"].includes(enrichmentFailureKind(error))) {
+            if (merged.length > 0) break;
             throw error;
+          }
           continue;
         }
       }
@@ -149,13 +171,16 @@ export class ApifyPeopleSource {
       if (!input) continue;
       let rows: unknown[];
       try {
-        rows = await runApifyActor({
+        // Collected, not synced: a run that runs out of time still hands over the people it found.
+        const run = await runApifyActorCollect({
           token,
           actorId: actor.id,
           input,
           timeoutSeconds: actor.timeoutSeconds,
+          deadlineMs: Math.min(left, (actor.timeoutSeconds + 15) * 1000),
           ...(this.fetcher ? { fetcher: this.fetcher } : {}),
         });
+        rows = run.rows;
       } catch (error) {
         lastError = error;
         getLogger().warn("people actor failed", {
@@ -163,20 +188,25 @@ export class ApifyPeopleSource {
           kind: enrichmentFailureKind(error),
         });
         // Every other actor would be refused the same way.
-        if (enrichmentFailureKind(error) !== "unavailable") throw error;
+        if (enrichmentFailureKind(error) !== "unavailable") {
+          if (merged.length > 0) break;
+          throw error;
+        }
         continue;
       }
       answered += 1;
-      const members = new Map<string, EnrichedMember>();
-      for (const member of actor.members(rows, askedLookup)) {
-        if (!members.has(memberKey(member))) members.set(memberKey(member), member);
-      }
-      const found = [...members.values()].slice(0, lookup.limit);
       onCost?.(
         Math.round((actor.costPerRunUsd + actor.costPerResultUsd * rows.length) * MICROS_PER_USD),
       );
-      if (found.length > 0) return found;
+      // Every actor adds the people the ones before missed and fills their missing details.
+      merged = mergeMembers(merged, actor.members(rows, askedLookup));
+      if (
+        hasEnoughPeople(merged, lookup.limit, (member) => Boolean(member.email || member.phone))
+      ) {
+        break;
+      }
     }
+    if (merged.length > 0) return merged.slice(0, lookup.limit);
     if (answered === 0 && lastError) throw lastError;
     return [];
   }

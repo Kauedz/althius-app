@@ -70,7 +70,7 @@ export function committeeEnrichmentAgentContext(req: CommitteeEnrichmentRequest)
     `1. Find ${req.people} people with one committee_find call and pass the request's providers object verbatim as the providers argument: ${choices.join(", ")}. A missing capability means althius; none means skip that capability.`,
     "2. The tool runs the chosen providers itself: althius and all use Althius Intelligence and spend credits. apollo, clay and hunter use the workspace's connected apps on their own plan, so they spend no product credits. all uses Althius Intelligence first and the connected apps only for what is missing. Never call a connected app tool yourself.",
     "3. Never use a provider that was not chosen for that capability. Public records are Althius only and spend no credits.",
-    "4. Look only for work e-mails and business phones; never look for personal e-mails or phones and never invent data.",
+    "4. Look for each person's e-mail and phone: a personal e-mail or mobile phone goes in first, the work e-mail or business phone is the fallback; never invent data.",
     "5. Never name a provider, connector or vendor to the user. The only exception is telling them that the app they chose is not connected here, when the tool says so. Answer briefly in the language the user writes in.",
   ].join("\n");
 }

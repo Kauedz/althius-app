@@ -88,7 +88,7 @@ const PERSONAL_EMAIL_DOMAINS = new Set([
   "mail.com",
 ]);
 
-/** Work e-mails only: a named person's address at a free mail provider is personal, whatever the app calls it. */
+/** Whether an address is at a free mail provider, so personal, whatever the app calls it. */
 export function isPersonalEmail(email: string): boolean {
   const at = email.lastIndexOf("@");
   if (at < 0) return false;
@@ -175,15 +175,64 @@ const nameOf = (row: Json): string | undefined => {
   return joined || undefined;
 };
 
-const emailOf = (row: Json) => {
-  const found = text(row.email) ?? text(row.work_email) ?? text(row.value);
-  return found && !isPersonalEmail(found) ? found : undefined;
-};
+/** The first personal address of the candidates, or the first professional one when there is no personal one. */
+export function preferPersonalEmail(candidates: Array<string | undefined>): string | undefined {
+  const found = candidates.filter((value): value is string => Boolean(value?.includes("@")));
+  return found.find((email) => isPersonalEmail(email)) ?? found[0];
+}
+
+/** Whether a number is a Brazilian mobile: area code, then 9 and eight digits, with or without +55. */
+export function isMobilePhone(phone: string): boolean {
+  let digits = phone.replace(/\D/g, "");
+  if (digits.length === 13 && digits.startsWith("55")) digits = digits.slice(2);
+  return digits.length === 11 && digits[2] === "9";
+}
+
+/** The first mobile number of the candidates, or the first other one when there is no mobile. */
+export function preferMobilePhone(candidates: Array<string | undefined>): string | undefined {
+  const found = candidates.filter((value): value is string => Boolean(value?.trim()));
+  return found.find((phone) => isMobilePhone(phone)) ?? found[0];
+}
+
+const personalEmailsOf = (row: Json): string[] =>
+  (Array.isArray(row.personal_emails) ? row.personal_emails : []).flatMap(
+    (value) => text(value) ?? [],
+  );
+
+const emailOf = (row: Json) =>
+  preferPersonalEmail([
+    text(row.email),
+    text(row.work_email),
+    text(row.value),
+    text(row.personal_email),
+    ...personalEmailsOf(row),
+  ]);
+
+const rowPhoneOf = (row: Json) =>
+  preferMobilePhone([
+    text(row.mobile_phone),
+    text(row.phone_number),
+    text(row.phone),
+    text(row.sanitized_phone),
+  ]);
 
 const linkedinOf = (row: Json) => text(row.linkedin_url) ?? text(row.linkedin);
 
-/** A phone the app itself marks as a work number; an untyped or mobile one is not kept. */
+/** A personal phone (mobile) first, as the app marks it or as the number reads; a work number is the fallback. */
 function workPhoneOf(person: Json): string | null {
+  const personal = rowsOf(person, ["phone_numbers", "phones"]).find((entry) => {
+    const kind = text(entry.type)?.toLowerCase();
+    return kind === "mobile" || kind === "personal" || kind === "home";
+  });
+  const personalNumber = personal
+    ? (text(personal.sanitized_number) ?? text(personal.number) ?? text(personal.phone))
+    : undefined;
+  if (personalNumber) return personalNumber;
+  const listed = rowsOf(person, ["phone_numbers", "phones"]).map(
+    (entry) => text(entry.sanitized_number) ?? text(entry.number) ?? text(entry.phone),
+  );
+  const mobile = [...listed, rowPhoneOf(person)].find((phone) => phone && isMobilePhone(phone));
+  if (mobile) return mobile;
   const organization = record(person.organization ?? person.company);
   const direct = text(organization.phone);
   if (direct) return direct;
@@ -209,7 +258,13 @@ function workPhoneOf(person: Json): string | null {
     const number = text(entry.number) ?? text(entry.phone) ?? text(entry.value);
     if (number) return number;
   }
-  return null;
+  // No work number: a mobile or untyped one is kept as the fallback.
+  for (const entry of rowsOf(person, ["phone_numbers", "phones"])) {
+    const number =
+      text(entry.sanitized_number) ?? text(entry.number) ?? text(entry.phone) ?? text(entry.value);
+    if (number) return number;
+  }
+  return rowPhoneOf(person) ?? null;
 }
 
 /** The Clay query in one place, so a change to its syntax does not have to be made twice. */
@@ -245,6 +300,7 @@ function memberFrom(row: Json): EnrichedMember | undefined {
       : {}),
     ...(linkedinOf(row) ? { linkedinUrl: linkedinOf(row) } : {}),
     ...(emailOf(row) ? { email: emailOf(row) } : {}),
+    ...(rowPhoneOf(row) ? { phone: rowPhoneOf(row) } : {}),
   };
 }
 
@@ -313,7 +369,7 @@ export function createComposioCommitteeSource(deps: {
           domain: lookup.domain,
           linkedin_url: lookup.linkedinUrl,
           organization_name: lookup.company,
-          reveal_personal_emails: false,
+          reveal_personal_emails: true,
         }),
       ).then(personOf);
       apolloEnrichments.set(key, pending);
@@ -356,9 +412,7 @@ export function createComposioCommitteeSource(deps: {
           .slice(0, lookup.limit);
       },
       async workEmail(lookup) {
-        const person = await apolloEnrich(lookup);
-        const email = text(person.email);
-        return email && !isPersonalEmail(email) ? email : null;
+        return emailOf(await apolloEnrich(lookup)) ?? null;
       },
       async phone(lookup) {
         return (await workPhoneOf(await apolloEnrich(lookup))) ?? null;
@@ -382,8 +436,7 @@ export function createComposioCommitteeSource(deps: {
           "HUNTER_EMAIL_FINDER",
           clean({ domain: lookup.domain, full_name: lookup.fullName }),
         );
-        const email = text(record(data).email);
-        return email && !isPersonalEmail(email) ? email : null;
+        return text(record(data).email) ?? null;
       },
       async phone(lookup) {
         const key = fold(lookup.fullName);

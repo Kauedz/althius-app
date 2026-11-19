@@ -94,7 +94,7 @@ describe("connected committee apps", () => {
     });
   });
 
-  it("reads an Apollo work e-mail and only a work phone from the same enrichment", async () => {
+  it("reads an Apollo e-mail and prefers the mobile phone from the same enrichment", async () => {
     const { source, execute } = sourceFor("apollo", {
       APOLLO_PEOPLE_ENRICHMENT: {
         person: {
@@ -108,16 +108,16 @@ describe("connected committee apps", () => {
     });
     const lookup = { fullName: "Rita Souza", domain: "acme.com.br" };
     expect(await source.workEmail?.(lookup)).toBe("rita@acme.com.br");
-    expect(await source.phone?.(lookup)).toBe("+551130000000");
+    expect(await source.phone?.(lookup)).toBe("+5511999990000");
     expect(execute).toHaveBeenCalledTimes(1);
     expect(sentTo(execute).args).toEqual({
       name: "Rita Souza",
       domain: "acme.com.br",
-      reveal_personal_emails: false,
+      reveal_personal_emails: true,
     });
   });
 
-  it("drops a personal e-mail and an untyped phone", async () => {
+  it("keeps a personal e-mail and a mobile phone when there is no professional one", async () => {
     expect(isPersonalEmail("ana@gmail.com")).toBe(true);
     expect(isPersonalEmail("ana@acme.com.br")).toBe(false);
     const { source } = sourceFor("apollo", {
@@ -125,8 +125,21 @@ describe("connected committee apps", () => {
         person: { email: "ana@gmail.com", phone_numbers: [{ number: "+5511999990000" }] },
       },
     });
-    expect(await source.workEmail?.({ fullName: "Ana", domain: "acme.com.br" })).toBeNull();
-    expect(await source.phone?.({ fullName: "Ana", domain: "acme.com.br" })).toBeNull();
+    expect(await source.workEmail?.({ fullName: "Ana", domain: "acme.com.br" })).toBe(
+      "ana@gmail.com",
+    );
+    expect(await source.phone?.({ fullName: "Ana", domain: "acme.com.br" })).toBe("+5511999990000");
+  });
+
+  it("prefers Apollo's personal e-mail over a professional one", async () => {
+    const { source } = sourceFor("apollo", {
+      APOLLO_PEOPLE_ENRICHMENT: {
+        person: { email: "ana@acme.com.br", personal_emails: ["ana@gmail.com"] },
+      },
+    });
+    expect(await source.workEmail?.({ fullName: "Ana", domain: "acme.com.br" })).toBe(
+      "ana@gmail.com",
+    );
   });
 
   it("prefers Hunter rows whose position matches the roles and reads their work phone", async () => {
@@ -160,18 +173,18 @@ describe("connected committee apps", () => {
     );
   });
 
-  it("drops a personal e-mail from a Hunter row", async () => {
+  it("keeps a personal e-mail from a Hunter row", async () => {
     const { source } = sourceFor("hunter", {
       HUNTER_DOMAIN_SEARCH: {
         emails: [{ first_name: "Ana", last_name: "Souza", value: "ana@hotmail.com" }],
       },
     });
     expect(await source.people({ domain: "acme.com.br", roles: [], limit: 3 })).toEqual([
-      { fullName: "Ana Souza" },
+      { fullName: "Ana Souza", email: "ana@hotmail.com" },
     ]);
   });
 
-  it("asks Hunter's e-mail finder and refuses a personal answer", async () => {
+  it("asks Hunter's e-mail finder", async () => {
     const { source, execute } = sourceFor("hunter", {
       HUNTER_EMAIL_FINDER: { data: { email: "rita@acme.com.br" } },
     });

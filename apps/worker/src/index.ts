@@ -433,6 +433,12 @@ async function main() {
       }),
       apify: new ApifyPeopleSource({
         token: () => new ApifySettings(prisma, secrets).resolve(),
+        order: () =>
+          prisma.discoveryActor.findMany({
+            where: { signal: "comite-de-compra" },
+            orderBy: [{ priority: "asc" }],
+            select: { actorId: true, enabled: true },
+          }),
       }),
       budget: platformProviderBudget(prisma),
     }),

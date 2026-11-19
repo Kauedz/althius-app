@@ -52,36 +52,55 @@ function budget(options: { room?: number; refuse?: string[] } = {}) {
 }
 
 describe("ChainedEnrichment", () => {
-  it("answers from the first service and never asks the second when it finds people", async () => {
-    const apify = apifySource();
-    const chain = new ChainedEnrichment({
-      primary: primary({ people: vi.fn(async () => [ana]) }),
-      apify,
-    });
-    expect(await chain.people(lookup)).toEqual([ana]);
-    expect(apify.people).not.toHaveBeenCalled();
-  });
-
-  it("asks the second service when the first finds nobody", async () => {
-    const apify = apifySource();
-    const chain = new ChainedEnrichment({ primary: primary(), apify });
-    expect(await chain.people(lookup)).toEqual([ana]);
+  it("asks the Apify lead actors first and does not ask Treg when they found enough reachable people", async () => {
+    const team: EnrichedMember[] = [
+      ana,
+      { fullName: "Bia Lima", email: "bia@acme.com.br" },
+      { fullName: "Cid Rocha", linkedinUrl: "https://linkedin.com/in/cid" },
+    ];
+    const first = primary({ people: vi.fn(async () => [ana]) });
+    const apify = apifySource({ people: vi.fn(async () => team) });
+    const chain = new ChainedEnrichment({ primary: first, apify });
+    expect(await chain.people(lookup)).toEqual(team);
     expect(apify.people).toHaveBeenCalledWith(
       { company: "Acme", domain: "acme.com.br", roles: [], limit: 3 },
       expect.any(Function),
     );
+    expect(first.people).not.toHaveBeenCalled();
   });
 
-  it("keeps people the first service found even with no e-mail or phone, and does not pay an actor for them", async () => {
-    // Their e-mail is looked up next by name and company, which costs a fraction of an actor.
-    const nameOnly: EnrichedMember = { fullName: "Pedro Alves", title: "Analista" };
-    const apify = apifySource();
-    const chain = new ChainedEnrichment({
-      primary: primary({ people: vi.fn(async () => [nameOnly]) }),
-      apify,
+  it("asks Treg to fill what the actors missed, merging the same person", async () => {
+    const first = primary({
+      people: vi.fn(async () => [
+        {
+          fullName: "Ana Souza",
+          linkedinUrl: "https://linkedin.com/in/ana",
+          email: "ana@acme.com.br",
+        },
+        { fullName: "Pedro Alves", title: "Analista" },
+      ]),
     });
-    expect(await chain.people(lookup)).toEqual([nameOnly]);
-    expect(apify.people).not.toHaveBeenCalled();
+    const chain = new ChainedEnrichment({ primary: first, apify: apifySource() });
+    expect(await chain.people(lookup)).toEqual([
+      {
+        fullName: "Ana Souza",
+        linkedinUrl: "https://linkedin.com/in/ana",
+        email: "ana@acme.com.br",
+      },
+      { fullName: "Pedro Alves", title: "Analista" },
+    ]);
+  });
+
+  it("asks Treg when the actors fail", async () => {
+    const chain = new ChainedEnrichment({
+      primary: primary({ people: vi.fn(async () => [ana]) }),
+      apify: apifySource({
+        people: vi.fn(async () => {
+          throw new EnrichmentCallError("unavailable", "down");
+        }),
+      }),
+    });
+    expect(await chain.people(lookup)).toEqual([ana]);
   });
 
   it("asks the second service when the first has no credit, which is why it exists", async () => {
@@ -165,15 +184,15 @@ describe("ChainedEnrichment", () => {
 
   it("keeps room for each call in turn, so the next is refused when the last room went to the one before", async () => {
     const first = primary();
-    const apify = apifySource();
+    const apify = apifySource({ people: vi.fn(async () => []) });
     const chain = new ChainedEnrichment({
       primary: first,
       apify,
-      budget: budget({ room: providerCallEstimateMicros("treg") }),
+      budget: budget({ room: providerCallEstimateMicros("apify") }),
     }).scoped({ organizationId: "org" });
     await expect(chain.people(lookup)).rejects.toMatchObject({ kind: "limit_reached" });
-    expect(first.people).toHaveBeenCalledTimes(1);
-    expect(apify.people).not.toHaveBeenCalled();
+    expect(apify.people).toHaveBeenCalledTimes(1);
+    expect(first.people).not.toHaveBeenCalled();
   });
 
   it("does not meter anything when it is not scoped to a workspace", async () => {

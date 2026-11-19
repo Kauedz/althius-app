@@ -131,7 +131,9 @@ export function memberMatchesAccount(
     const at = member.email.lastIndexOf("@");
     if (at >= 0) {
       const emailDomain = normalizeDomain(member.email.slice(at + 1));
-      if (emailDomain && emailDomain !== accountDomain) return false;
+      if (emailDomain && emailDomain !== accountDomain && !isPersonalEmail(member.email)) {
+        return false;
+      }
     }
   }
 
@@ -164,9 +166,10 @@ async function attempt<T>(lookup: () => Promise<T>): Promise<T | undefined> {
   }
 }
 
-const businessEmail = (value: unknown): string | undefined => {
+/** Any e-mail a source found, personal or professional. */
+const anyEmail = (value: unknown): string | undefined => {
   const email = typeof value === "string" ? value.trim().toLowerCase() : "";
-  return email && !isPersonalEmail(email) ? email : undefined;
+  return email.includes("@") ? email : undefined;
 };
 
 /** The sources chosen for a capability, in order: the platform first, then the connected apps. */
@@ -242,7 +245,7 @@ function withExtras<T extends object>(answer: T, resolution: Resolution): T {
   } as T;
 }
 
-/** An e-mail is only kept when it is at a company domain, whatever the source says. */
+/** Any e-mail is kept, personal or professional; the first one found ends the search, so no extra lookup is paid for. */
 async function findDetails(
   provider: EnrichmentProvider,
   connected: Map<ConnectedCommitteeApp, ConnectedCommitteeSource> | undefined,
@@ -274,7 +277,7 @@ async function findDetails(
       const found = await attempt(async () => {
         const result = await provider.workEmail(lookup, onCost);
         emailVerified = result?.verified === true;
-        return businessEmail(result?.email);
+        return anyEmail(result?.email);
       });
       if (found) {
         email = found;
@@ -282,7 +285,7 @@ async function findDetails(
       }
     } else {
       const found = await attempt(async () =>
-        businessEmail(await connected?.get(origin.app)?.workEmail?.(lookup)),
+        anyEmail(await connected?.get(origin.app)?.workEmail?.(lookup)),
       );
       if (found) {
         email = found;
@@ -458,7 +461,7 @@ async function completeContacts(
       { email: emailSources, phone: phoneSources },
       lookupBase,
       {
-        email: businessEmail(row.email),
+        email: anyEmail(row.email),
         phone: row.phone?.trim() || undefined,
       },
       {
@@ -637,7 +640,7 @@ export async function findCommittee(input: {
   const candidates: Candidate[] = candidatesResult.members.map((member) => ({
     member: {
       ...member,
-      ...(member.email ? { email: businessEmail(member.email) ?? "" } : {}),
+      ...(member.email ? { email: anyEmail(member.email) ?? "" } : {}),
     },
     origin: ALTHIUS,
     ...(member.email ? { emailOrigin: ALTHIUS } : {}),
@@ -657,7 +660,7 @@ export async function findCommittee(input: {
       }),
     );
     for (const member of found ?? []) {
-      const email = businessEmail(member.email);
+      const email = anyEmail(member.email);
       candidates.push({
         member: { ...member, ...(email ? { email } : {}) },
         origin,
@@ -764,7 +767,7 @@ export async function findCommittee(input: {
             { email: emailSources, phone: phoneSources },
             lookupBase,
             {
-              email: businessEmail(candidate.member.email),
+              email: anyEmail(candidate.member.email),
               phone: candidate.member.phone?.trim() || undefined,
               emailOrigin: candidate.emailOrigin,
               phoneOrigin: candidate.phoneOrigin,
