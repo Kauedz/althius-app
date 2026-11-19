@@ -107,13 +107,16 @@ function CalendarEventCard({
       onClick={onClick}
       title={`${statusText}${timeText ? ` · ${timeText}` : ""} — ${titleText}`}
       className={cn(
-        "focus-brand flex h-7 w-full items-center gap-1.5 overflow-hidden rounded-md border border-border/60 bg-card/85 pe-2 text-start text-[13px] transition-colors hover:border-border hover:bg-card",
+        "focus-brand flex h-7 w-full items-center gap-1.5 overflow-hidden rounded-[6px] bg-foreground/[0.045] pe-2 text-start text-[12.5px] transition-colors duration-[120ms] hover:bg-foreground/[0.08] motion-reduce:transition-none",
         className,
       )}
     >
       <span
         aria-hidden="true"
-        className={cn("w-0.5 shrink-0 self-stretch", statusDotClass(post.status))}
+        className={cn(
+          "my-1 w-[3px] shrink-0 self-stretch rounded-full",
+          statusDotClass(post.status),
+        )}
       />
       <PlatformMark platform={post.platform} size={14} />
       {timeText ? (
@@ -308,7 +311,7 @@ export function MarketingCalendarTab() {
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="min-w-40 text-[20px] font-light capitalize tabular-nums text-foreground">
+              <h2 className="min-w-40 text-[22px] leading-7 font-light capitalize tabular-nums text-foreground">
                 {viewMode === "month" ? monthTitle : weekTitle}
               </h2>
               <div className="flex items-center gap-0.5">
@@ -511,14 +514,14 @@ export function MarketingCalendarTab() {
           </div>
 
           <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
-            <div className="min-w-0 flex-1 overflow-hidden rounded-xl border border-border/60 bg-card/40">
+            <div className="ui-card min-w-0 flex-1 overflow-hidden rounded-[14px]">
               {viewMode === "month" ? (
                 <>
                   <div className="grid grid-cols-7 border-b border-border/60">
                     {weekdayLabels.map((label) => (
                       <div
                         key={label}
-                        className="label-brand border-e border-border/60 px-2.5 py-2 last:border-e-0"
+                        className="border-e border-border/60 px-2.5 py-2 text-[12px] font-medium text-muted-foreground last:border-e-0"
                       >
                         {label}
                       </div>
@@ -537,7 +540,7 @@ export function MarketingCalendarTab() {
                             idx >= cells.length - 7 && "border-b-0",
                             !cell.inMonth && "text-muted-foreground/50",
                             cell.inMonth && dayPosts.length === 0 && "agenda-empty",
-                            isToday && "bg-foreground/[0.03]",
+                            isToday && "bg-primary/[0.04]",
                           )}
                         >
                           <div className="flex items-center justify-between">
@@ -557,7 +560,7 @@ export function MarketingCalendarTab() {
                               type="button"
                               aria-label={t`New post on ${cell.key}`}
                               onClick={() => openNewPost(cell.key)}
-                              className="focus-brand rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+                              className="focus-brand grid size-6 place-items-center rounded-full text-muted-foreground opacity-0 transition-[opacity,background-color] duration-[120ms] hover:bg-foreground/[0.07] hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 motion-reduce:transition-none"
                             >
                               <Plus aria-hidden="true" className="size-3.5" />
                             </button>
@@ -573,11 +576,13 @@ export function MarketingCalendarTab() {
 
                           {overflow > 0 ? (
                             <Popover>
-                              <PopoverTrigger className="focus-brand mt-0.5 self-start rounded px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+                              <PopoverTrigger className="focus-brand mt-0.5 self-start rounded-full px-2 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground">
                                 +{overflow}
                               </PopoverTrigger>
                               <PopoverContent align="start" className="w-64 gap-1.5 p-2">
-                                <div className="label-brand px-1 pb-1">{cell.key}</div>
+                                <div className="px-1 pb-1 text-[12px] font-medium text-muted-foreground tabular-nums">
+                                  {cell.key}
+                                </div>
                                 <ul className="flex flex-col gap-1">
                                   {dayPosts.map((post) => (
                                     <li key={post.id}>
@@ -613,7 +618,9 @@ export function MarketingCalendarTab() {
                             className="group flex min-w-0 flex-1 items-center justify-between border-e border-border/60 px-2 py-2 last:border-e-0"
                           >
                             <div className="flex items-center gap-1.5">
-                              <span className="label-brand">{weekday}</span>
+                              <span className="text-[12px] font-medium text-muted-foreground">
+                                {weekday}
+                              </span>
                               <span
                                 className={cn(
                                   "inline-flex size-6 items-center justify-center rounded-full text-[13px] tabular-nums",
@@ -629,7 +636,7 @@ export function MarketingCalendarTab() {
                               type="button"
                               aria-label={t`New post on ${key}`}
                               onClick={() => openNewPost(key)}
-                              className="focus-brand rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+                              className="focus-brand grid size-6 place-items-center rounded-full text-muted-foreground opacity-0 transition-[opacity,background-color] duration-[120ms] hover:bg-foreground/[0.07] hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 motion-reduce:transition-none"
                             >
                               <Plus aria-hidden="true" className="size-3.5" />
                             </button>

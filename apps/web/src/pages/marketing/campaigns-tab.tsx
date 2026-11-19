@@ -163,10 +163,7 @@ function DailyPerformanceChart({ daily }: { daily: AdDailyPoint[] }) {
   const midIndex = Math.floor(points.length / 2);
 
   return (
-    <section
-      aria-label={t`Daily performance`}
-      className="flex flex-col gap-4 rounded-xl border border-border/60 bg-card p-5"
-    >
+    <section aria-label={t`Daily performance`} className="flex flex-col gap-4 ui-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <h3 className="text-[15px] font-normal tracking-tight text-foreground">
@@ -634,8 +631,8 @@ export function MarketingCampaignsTab() {
 
       {overview && overview.accounts.length > 0 ? (
         <section aria-label={t`Ad accounts`} className="flex flex-col gap-2">
-          <span className="label-brand">{t`Ad accounts`}</span>
-          <div className="divide-y divide-border/50 rounded-xl border border-border/60 bg-card">
+          <span className="text-[13px] font-medium text-foreground">{t`Ad accounts`}</span>
+          <div className="ui-card-rows ui-card">
             {overview.accounts.map((account) => (
               <label
                 key={account.id}
@@ -811,7 +808,7 @@ export function MarketingCampaignsTab() {
             </span>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-border/60 bg-card">
+          <div className="overflow-hidden ui-card">
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-[13px]">
                 <thead className="border-b border-border/60">
