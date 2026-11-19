@@ -86,17 +86,17 @@ function StatusCell({ sequence }: { sequence: Sequence }) {
   const note = useSequenceNote(sequence);
   const badgeTone =
     sequence.status === "active"
-      ? "border-success/40 bg-success/10 text-success"
+      ? "border-success/30 bg-success/12 text-success"
       : sequence.status === "paused"
-        ? "border-warning/40 bg-warning/10 text-warning"
+        ? "border-warning/30 bg-warning/12 text-warning"
         : sequence.status === "proposed"
-          ? "border-border bg-muted/50 text-foreground"
-          : "border-border bg-background text-muted-foreground";
+          ? "border-border/60 bg-muted/50 text-foreground"
+          : "border-border/60 bg-transparent text-muted-foreground";
   return (
     <div className="flex min-w-0 flex-col items-start gap-0.5">
       <span
         className={cn(
-          "inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium",
+          "inline-flex h-[22px] items-center rounded-full border px-2 text-[12px] font-normal",
           badgeTone,
         )}
       >
@@ -199,7 +199,7 @@ export function SequencesTable({
             return (
               <TableRow
                 key={sequence.id}
-                className="group/row h-12 cursor-pointer"
+                className="group/row h-12 cursor-pointer hover:bg-foreground/[0.03]"
                 onClick={(event) => {
                   const target = event.target as HTMLElement | null;
                   if (target?.closest("button, input, a, [role='menuitem']")) return;
@@ -256,9 +256,9 @@ export function SequencesTable({
                         <span
                           key={channel}
                           title={channels[channel]}
-                          className="inline-flex size-6 items-center justify-center rounded-md border border-border bg-background"
+                          className="inline-flex size-6 items-center justify-center"
                         >
-                          <ChannelMark channel={channel} size={13} />
+                          <ChannelMark channel={channel} size={16} />
                         </span>
                       ))
                     ) : (
@@ -266,8 +266,19 @@ export function SequencesTable({
                     )}
                   </span>
                 </TableCell>
-                <TableCell className="text-xs text-muted-foreground tabular-nums">
-                  {sentCount}/{totalCount}
+                <TableCell>
+                  <span className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
+                    <span
+                      aria-hidden="true"
+                      className="h-1 w-12 overflow-hidden rounded-full bg-muted"
+                    >
+                      <span
+                        className="block h-full rounded-full bg-foreground/60"
+                        style={{ width: `${totalCount ? (sentCount / totalCount) * 100 : 0}%` }}
+                      />
+                    </span>
+                    {sentCount}/{totalCount}
+                  </span>
                 </TableCell>
                 <TableCell>
                   <NextStepCell sequence={sequence} />
@@ -277,7 +288,7 @@ export function SequencesTable({
                 </TableCell>
                 <TableCell className={STICKY_ACTIONS_CELL}>
                   <div className="flex justify-end">
-                    <SequenceActions sequence={sequence} onAction={onAction} />
+                    <SequenceActions quiet sequence={sequence} onAction={onAction} />
                   </div>
                 </TableCell>
               </TableRow>

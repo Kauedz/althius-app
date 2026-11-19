@@ -122,7 +122,7 @@ export function SequencesPage() {
       />
       <SequenceAgenda sequences={sequences} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2">
         <Tabs value={division} onValueChange={(next) => setDivision(next as SequenceDivision)}>
           <TabsList variant="line">
             <TabsTrigger value="all">
@@ -142,42 +142,41 @@ export function SequencesPage() {
             </TabsTrigger>
           </TabsList>
         </Tabs>
-        <Button size="sm" onClick={() => setCreating(true)}>
-          <Plus strokeWidth={1.8} className="size-4" aria-hidden="true" />
-          <Trans>New sequence</Trans>
-        </Button>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative w-full max-w-xs">
-          <Search
-            size={16}
-            strokeWidth={1.8}
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            aria-label={t`Search sequences`}
-            placeholder={t`Search`}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            className="pl-8"
-          />
-        </div>
-        {inDivision.length > 0 ? (
-          <span className="text-[13px] whitespace-nowrap text-muted-foreground">
-            {shown.length !== inDivision.length
-              ? t`${shown.length} of ${inDivision.length} sequences`
-              : inDivision.length === 1
-                ? t`${inDivision.length} sequence`
-                : t`${inDivision.length} sequences`}
-          </span>
-        ) : null}
-        {activeFilterCount > 0 || query.trim() ? (
-          <Button size="sm" variant="outline" onClick={resetFilters}>
-            <Trans>Clear filters</Trans>
+        <div className="ml-auto flex flex-wrap items-center gap-3">
+          <div className="relative w-56">
+            <Search
+              size={16}
+              strokeWidth={1.8}
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              aria-label={t`Search sequences`}
+              placeholder={t`Search`}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              className="rounded-full pl-9"
+            />
+          </div>
+          {inDivision.length > 0 ? (
+            <span className="text-[13px] whitespace-nowrap text-muted-foreground tabular-nums">
+              {shown.length !== inDivision.length
+                ? t`${shown.length} of ${inDivision.length} sequences`
+                : inDivision.length === 1
+                  ? t`${inDivision.length} sequence`
+                  : t`${inDivision.length} sequences`}
+            </span>
+          ) : null}
+          {activeFilterCount > 0 || query.trim() ? (
+            <Button size="sm" variant="ghost" className="rounded-full" onClick={resetFilters}>
+              <Trans>Clear filters</Trans>
+            </Button>
+          ) : null}
+          <Button size="sm" className="rounded-full" onClick={() => setCreating(true)}>
+            <Plus strokeWidth={1.8} className="size-4" aria-hidden="true" />
+            <Trans>New sequence</Trans>
           </Button>
-        ) : null}
+        </div>
       </div>
 
       {error ? (

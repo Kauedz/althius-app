@@ -52,19 +52,21 @@ function SendCard({ entry, index }: { entry: Entry; index: number }) {
     <li style={{ "--stagger-index": index } as CSSProperties} className="rb-stagger-item">
       <Link
         to={`/app/sequencias/${entry.sequence.id}`}
-        className="flex flex-col gap-1 rounded-lg border border-border bg-card p-2 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        title={`${entry.step.order}. ${entry.step.title} · ${channels[entry.step.channel]}${reason ? ` · ${reason}` : ""}`}
+        className="focus-brand flex flex-col gap-0.5 rounded-lg border border-border/60 bg-card px-2 py-1.5 transition-colors hover:bg-foreground/[0.04]"
       >
-        <span className="flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-muted-foreground tabular-nums">
-          <ChannelMark channel={entry.step.channel} size={12} />
+        <span className="flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground tabular-nums">
+          <ChannelMark channel={entry.step.channel} size={14} />
           {at ? <span>{at}</span> : null}
+          {reason ? (
+            <span aria-hidden="true" className="ml-auto size-1.5 rounded-full bg-warning" />
+          ) : null}
         </span>
-        <span className="line-clamp-2 text-xs font-medium text-foreground">
-          {entry.sequence.name}
-        </span>
-        <span className="truncate text-[11px] text-muted-foreground">
+        <span className="truncate text-xs font-medium text-foreground">{entry.sequence.name}</span>
+        <span className="sr-only">
           {entry.step.order}. {entry.step.title} · {channels[entry.step.channel]}
+          {reason ? ` · ${reason}` : ""}
         </span>
-        {reason ? <span className="text-[11px] text-warning">{reason}</span> : null}
       </Link>
     </li>
   );
@@ -108,13 +110,13 @@ export function SequenceAgenda({ sequences }: { sequences: Sequence[] }) {
   return (
     <div
       data-open={open ? "true" : "false"}
-      className="t-acc overflow-hidden rounded-xl border border-border bg-card"
+      className="t-acc overflow-hidden rounded-xl border border-border/60 bg-card"
     >
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="flex w-full cursor-pointer items-center justify-between gap-2 px-4 py-2.5 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="focus-brand flex w-full cursor-pointer items-center justify-between gap-2 px-4 py-3 text-left text-sm font-medium text-foreground transition-colors hover:bg-foreground/[0.03]"
       >
         <span className="flex items-center gap-2">
           <Clock aria-hidden="true" className="size-4 text-muted-foreground" />
@@ -175,12 +177,14 @@ export function SequenceAgenda({ sequences }: { sequences: Sequence[] }) {
                             key === today && "bg-muted/30",
                           )}
                         >
-                          <div className="flex items-center gap-1.5 border-b border-border px-2.5 py-2">
+                          <div className="flex items-center gap-1.5 border-b border-border/60 px-2.5 py-2">
                             <span className="label-brand">{weekdayName(key)}</span>
                             <span
                               className={cn(
                                 "inline-flex size-5 items-center justify-center rounded-full text-xs font-medium tabular-nums",
-                                key === today ? "bg-foreground text-background" : "text-foreground",
+                                key === today
+                                  ? "bg-primary text-primary-foreground"
+                                  : "text-foreground",
                               )}
                             >
                               {Number(key.slice(8))}
@@ -204,9 +208,7 @@ export function SequenceAgenda({ sequences }: { sequences: Sequence[] }) {
             ) : null}
             {held.length > 0 ? (
               <div className={cn("px-4 py-3", week ? "border-t border-border" : "")}>
-                <p className="mb-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-                  {t`On hold`}
-                </p>
+                <p className="label-brand mb-2">{t`On hold`}</p>
                 <ul className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
                   {held.map((entry, index) => (
                     <SendCard

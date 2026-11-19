@@ -74,7 +74,7 @@ function Step({
         aria-hidden="true"
         className={cn(
           "relative z-1 grid size-9 shrink-0 place-items-center rounded-full border bg-background",
-          state === "next" && "border-primary ring-4 ring-primary/15",
+          state === "next" && "border-primary",
           state === "sent" && "border-success/60",
           state === "waiting" && "border-border",
           state === "skipped" && "border-border opacity-50",
@@ -161,7 +161,7 @@ export function SequenceTimeline({
   return (
     <article
       aria-label={sequence.name}
-      className="flex flex-col gap-5 rounded-xl border border-border bg-card/40 p-4 sm:p-5"
+      className="flex flex-col gap-5 rounded-xl border border-border/60 bg-card p-5"
     >
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

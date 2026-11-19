@@ -43,13 +43,11 @@ function ChannelRow({
   const status = account?.status;
   const canConnect = channel === "email" || Boolean(bridge);
   return (
-    <li className="flex items-center justify-between gap-3 px-4 py-3 text-sm transition-colors hover:bg-muted/30">
+    <li className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-card px-4 py-3 text-sm transition-colors hover:bg-foreground/[0.03]">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-background">
-          <ChannelMark channel={channel} size={16} />
-        </span>
+        <ChannelMark channel={channel} size={20} />
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate font-medium text-foreground">{labels[channel]}</span>
+          <span className="truncate text-sm font-medium text-foreground">{labels[channel]}</span>
           {status ? (
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <span
@@ -73,8 +71,9 @@ function ChannelRow({
       <div className="flex shrink-0 items-center gap-1.5">
         {status === "connected" ? null : (
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
+            className="rounded-full"
             disabled={busy || !canConnect}
             onClick={() => (bridge ? setBridging(true) : void run(() => onConnect(channel)))}
           >
@@ -132,16 +131,11 @@ export function SenderAccounts({
   onDisconnect: (channel: SequenceChannel) => Promise<void>;
 }) {
   return (
-    <section
-      aria-label="Sender accounts"
-      className="overflow-hidden rounded-xl border border-border bg-card"
-    >
-      <div className="flex items-center justify-between border-b border-border px-4 py-2">
-        <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-          <Trans>Sender accounts</Trans>
-        </h2>
-      </div>
-      <ul className="grid grid-cols-1 divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0">
+    <section aria-label="Sender accounts" className="flex flex-col gap-2">
+      <h2 className="label-brand">
+        <Trans>Sender accounts</Trans>
+      </h2>
+      <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {SEQUENCE_CHANNELS.map((channel) => (
           <ChannelRow
             key={channel}
