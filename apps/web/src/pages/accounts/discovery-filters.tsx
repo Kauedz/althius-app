@@ -492,7 +492,10 @@ function FilterGroup({
     return (
       <section aria-label={title} className="flex flex-col gap-2">
         <h3 className="text-[13px] font-medium">{title}</h3>
-        <div className="grid items-start gap-2 md:grid-cols-2">{children}</div>
+        {/* Equal-height cards in a two-column grid; an odd last card spans the row instead of floating alone. */}
+        <div className="grid items-stretch gap-3 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
+          {children}
+        </div>
       </section>
     );
   }
@@ -538,7 +541,7 @@ function FilterRow({
     ) : null;
   if (layout === "dialog") {
     return (
-      <section aria-label={title} className="ui-card flex min-w-0 flex-col gap-3 p-3">
+      <section aria-label={title} className="ui-card flex h-full min-w-0 flex-col gap-3 p-4">
         <div className="flex items-center justify-between gap-2">
           <h4 className="text-sm">{title}</h4>
           {clear}

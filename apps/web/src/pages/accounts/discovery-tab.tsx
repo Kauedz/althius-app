@@ -35,6 +35,7 @@ import { byFreshness } from "./candidate-evidence";
 import { CnpjLookup } from "./cnpj-lookup";
 import { type CandidateActions, CompanyPanel } from "./company-panel";
 import { DiscoveryFiltersPanel } from "./discovery-filters";
+import { DiscoveryProfileCard } from "./discovery-profile";
 import { ExclusionsSheet } from "./exclusions-sheet";
 import { LgpdDialog } from "./lgpd-dialog";
 import { SaveSearchDialog } from "./save-search-dialog";
@@ -126,6 +127,8 @@ export function DiscoveryTab({
   const round = rounds.rounds.find((item) => item.id === roundId) ?? null;
   const [exactCount, setExactCount] = useState(10);
   const [saveOpen, setSaveOpen] = useState(false);
+  // "Personalizar filtros": the person's own description of the companies, sent with the search.
+  const [customProfile, setCustomProfile] = useState("");
 
   async function startSearch(botId: string, targetRound?: Round | null) {
     const roundToUse = targetRound ?? round;
@@ -145,6 +148,7 @@ export function DiscoveryTab({
       signalLabel,
       ...(roundToUse ? { savedSearchId: roundToUse.id, savedSearchName: roundToUse.name } : {}),
       alreadyConfirmed: true,
+      customProfile,
       excludeAlreadyInAccounts: true,
       excludeDismissedAndSimilar: true,
     });
@@ -329,8 +333,16 @@ export function DiscoveryTab({
                   variant="outline"
                   aria-label={t`Customize filters`}
                   onClick={() => setFiltersOpen(true)}
+                  className="relative"
                 >
                   <SlidersHorizontal aria-hidden="true" />
+                  {customProfile.trim() ? (
+                    <span
+                      aria-hidden="true"
+                      data-testid="discovery-profile-dot"
+                      className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-primary"
+                    />
+                  ) : null}
                 </Button>
               </IconTooltip>
             </>
@@ -430,16 +442,33 @@ export function DiscoveryTab({
         ) : null}
       </section>
       <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
-        <DialogContent className="max-h-[calc(100dvh-4rem)] overflow-y-auto sm:max-w-3xl">
+        <DialogContent
+          className="max-h-[calc(100dvh-4rem)] gap-5 overflow-y-auto sm:max-w-4xl"
+          data-testid="discovery-customize"
+        >
           <DialogHeader>
             <DialogTitle>{t`Customize filters`}</DialogTitle>
           </DialogHeader>
+          <DiscoveryProfileCard
+            prompt={customProfile}
+            onPromptChange={setCustomProfile}
+            filters={filters}
+            onApply={changeFilters}
+          />
+          <h3 className="-mb-2 text-[13px] font-medium text-muted-foreground">
+            <Trans>Detailed filters</Trans>
+          </h3>
           <DiscoveryFiltersPanel
             layout="dialog"
             filters={filters}
             onChange={changeFilters}
             branchCounts={branchCounts}
           />
+          <div className="flex justify-end">
+            <Button type="button" className="rounded-full" onClick={() => setFiltersOpen(false)}>
+              <Trans>Done</Trans>
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
       <SaveSearchDialog
