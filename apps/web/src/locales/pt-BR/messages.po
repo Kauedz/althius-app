@@ -14,9 +14,14 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "X-Generator: @lingui/cli\n"
 
+#: src/pages/shell/bot-rail.tsx
 #: src/pages/shell/sidebar-roster.tsx
 msgid " (unread)"
 msgstr " (não lido)"
+
+#: src/pages/marketing/delete-post-dialog.tsx
+msgid "\"{title}\" will be removed from the calendar and the approvals. This can't be undone."
+msgstr "\"{title}\" será removido do calendário e das aprovações. Isso não pode ser desfeito."
 
 #: src/components/ColumnFilterHeader.tsx
 msgid "(Blank)"
@@ -328,6 +333,11 @@ msgstr "{0} sequência"
 #: src/pages/sequences/sequences-page.tsx
 msgid "{0} sequences"
 msgstr "{0} sequências"
+
+#. placeholder {0}: upcoming.signals.length
+#: src/pages/signals/signals-hero.tsx
+msgid "{0} signals on the way"
+msgstr "{0} sinais a caminho"
 
 #. placeholder {0}: steps.length
 #: src/pages/sequences/sequence-page.tsx
@@ -904,6 +914,11 @@ msgstr "{used} de {0} usados no mês"
 msgid "@{0}"
 msgstr "@{0}"
 
+#. placeholder {0}: dayEvents.length - MAX_CHIPS_PER_DAY
+#: src/pages/automations/automations-calendar.tsx
+msgid "+{0} more"
+msgstr "+{0} mais"
+
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "1 interaction"
 msgstr "1 interação"
@@ -932,6 +947,10 @@ msgstr "1 passo"
 msgid "A bit of everything"
 msgstr "Um pouco de tudo"
 
+#: src/lib/signals/upcoming-signals.ts
+msgid "A change in the rules that affects your accounts."
+msgstr "Uma mudança na norma que afeta as suas contas."
+
 #: src/pages/RoutineEditor.tsx
 msgid "A command's output"
 msgstr "A saída de um comando"
@@ -940,9 +959,17 @@ msgstr "A saída de um comando"
 msgid "A mystery lead reaches out to the company and evaluates response quality."
 msgstr "Um cliente oculto escreve para a empresa e mede como ela atende."
 
+#: src/lib/signals/upcoming-signals.ts
+msgid "A new obligation with a date coming up (DeRE, national NFS-e, NFGas/NFAg)."
+msgstr "Nova obrigação com prazo chegando (DeRE, NFS-e nacional, NFGas/NFAg)."
+
 #: src/pages/marketing/post-media-field.tsx
 msgid "A post can have up to {max} files."
 msgstr "Um post pode ter até {max} arquivos."
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "A post that is being published can't be deleted right now."
+msgstr "Um post que está sendo publicado não pode ser excluído agora."
 
 #. placeholder {0}: oauth.verificationUri.replace(/^https:\/\//, "")
 #: src/pages/model-settings/connection-controls.tsx
@@ -1047,6 +1074,10 @@ msgstr "Tipo de conta"
 msgid "Account vault"
 msgstr "Cofre da conta"
 
+#: src/lib/signals/upcoming-signals.ts
+msgid "Accounting firms and the reform"
+msgstr "Contabilidades na reforma"
+
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/accounts-page.tsx
 msgid "Accounts"
@@ -1119,6 +1150,8 @@ msgid "Active test"
 msgstr "Teste ativo"
 
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/discovery-profile.tsx
+#: src/pages/shell/activity-drawer.tsx
 #: src/pages/shell/sidebar-header.tsx
 msgid "Activity"
 msgstr "Atividade"
@@ -1420,6 +1453,7 @@ msgstr "Concordar"
 
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/interactions-inbox.tsx
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/marketing/calendar-tab.tsx
 #: src/pages/marketing/campaigns-tab.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -1515,11 +1549,6 @@ msgstr "Você já tem cadastro?"
 msgid "Also looked in {widened}."
 msgstr "Também procurei em {widened}."
 
-#: src/lib/accounts/contact-origin.ts
-#: src/pages/accounts/committee-search.tsx
-msgid "Althius AI"
-msgstr "IA da Althius"
-
 #: src/components/ModelCredits.tsx
 #: src/pages/Onboarding.tsx
 msgid "Althius credits"
@@ -1527,6 +1556,11 @@ msgstr "Créditos do Althius"
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Althius intelligence"
+msgstr "Inteligência Althius"
+
+#: src/lib/accounts/contact-origin.ts
+#: src/pages/accounts/committee-search.tsx
+msgid "Althius Intelligence"
 msgstr "Inteligência Althius"
 
 #: src/lib/localized-provider-hint.ts
@@ -1725,6 +1759,10 @@ msgstr "Aparência: {label}"
 msgid "Apply"
 msgstr "Aplicar"
 
+#: src/pages/accounts/discovery-profile.tsx
+msgid "Apply filters"
+msgstr "Aplicar filtros"
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "Applying filters…"
 msgstr "Aplicando filtros…"
@@ -1740,6 +1778,10 @@ msgstr "Limites de aprovação"
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Approval model"
 msgstr "Modelo de aprovação"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Approval type"
+msgstr "Tipo de aprovação"
 
 #: src/pages/settings-nav.ts
 #: src/pages/shell/module-menu.tsx
@@ -1776,11 +1818,11 @@ msgstr "Aprovar e enviar"
 msgid "Approve this server to let your agent use its tools."
 msgstr "Aprove este servidor para permitir que seu agente use suas ferramentas."
 
-#: src/pages/marketing/post-status-badge.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Approved"
 msgstr "Aprovado"
 
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Approving…"
 msgstr "Aprovando…"
@@ -1981,8 +2023,8 @@ msgstr "Remetentes automáticos aparecerão depois que postarem aqui."
 msgid "Automated service"
 msgstr "Atendimento automatizado"
 
+#: src/components/SidebarFooter.tsx
 #: src/pages/automations/AutomationsPage.tsx
-#: src/pages/shell/sidebar-header.tsx
 msgid "Automations"
 msgstr "Automações"
 
@@ -2026,6 +2068,7 @@ msgstr "Atendimento regular"
 #: src/pages/screens/ScreensPage.tsx
 #: src/pages/SettingsOverlay.tsx
 #: src/pages/shell/agent-import.tsx
+#: src/pages/shell/computer-panel.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Back"
 msgstr "Voltar"
@@ -2130,6 +2173,7 @@ msgstr "Iniciando a área de trabalho ao vivo..."
 msgid "bot"
 msgstr "bot"
 
+#: src/components/CreditLedgerCard.tsx
 #: src/lib/identity-display.ts
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/committee-search.tsx
@@ -2223,6 +2267,7 @@ msgid "Brain label"
 msgstr "Rótulo do cérebro"
 
 #: src/pages/accounts/candidate-facts.tsx
+#: src/pages/accounts/discovery-profile.tsx
 msgid "Branch"
 msgstr "Filial"
 
@@ -2241,6 +2286,11 @@ msgstr "Marca/produto"
 #: src/lib/voice-description.ts
 msgid "Brazilian Portuguese"
 msgstr "Português do Brasil"
+
+#. placeholder {0}: target.name
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Bring what {0} (or another bot) already knows about you and your business into Althius memory: copy the export prompt, run it there, then paste or upload the result."
+msgstr "Traga para a memória da Althius o que o {0} (ou outro bot) já sabe sobre você e o seu negócio: copie o prompt de exportação, rode lá e depois cole ou envie o resultado."
 
 #: src/lib/voice-description.ts
 msgid "British English"
@@ -2286,6 +2336,10 @@ msgstr "Comprar"
 #: src/pages/accounts/account-page.tsx
 msgid "Buying committee"
 msgstr "Comitê de compra"
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Buying committee enrichment"
+msgstr "Enriquecimento do comitê de compra"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Buying committee roles and priorities."
@@ -2357,9 +2411,14 @@ msgstr "Chamadas"
 msgid "Campaign"
 msgstr "Campanha"
 
+#: src/pages/marketing/campaigns-tab.tsx
 #: src/pages/marketing/marketing-page.tsx
 msgid "Campaigns"
 msgstr "Campanhas"
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Campaigns list"
+msgstr "Lista de campanhas"
 
 #: src/App.tsx
 msgid "Can't reach the server."
@@ -2399,6 +2458,7 @@ msgstr "Não pode ler imagens"
 #: src/pages/AssistantConnectPage.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/KnowledgeSection.tsx
+#: src/pages/marketing/delete-post-dialog.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/model-settings/connection-controls.tsx
@@ -2454,6 +2514,7 @@ msgstr "cancelado"
 
 #: src/components/AskCard.tsx
 #: src/pages/ActivityList.tsx
+#: src/pages/automations/automation-row.tsx
 msgid "Cancelled"
 msgstr "Cancelado"
 
@@ -2591,6 +2652,10 @@ msgstr "caracteres"
 msgid "Chart failed to render: {error}"
 msgstr "Falha na renderização do gráfico: {error}"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Chart metric"
+msgstr "Métrica do gráfico"
+
 #: src/pages/shell/composer-mentions.tsx
 msgid "Chat Settings"
 msgstr "Configurações do chat"
@@ -2604,8 +2669,13 @@ msgid "ChatGPT subscription"
 msgstr "Assinatura do ChatGPT"
 
 #: src/lib/identity-display.ts
+#: src/pages/approvals/approvals-page.tsx
 msgid "Chats"
 msgstr "Conversas"
+
+#: src/pages/shell/command-palette.tsx
+msgid "Chats and runs"
+msgstr "Conversas e execuções"
 
 #: src/components/ComputersUnavailableHint.tsx
 #: src/pages/HostComputerPrompt.tsx
@@ -2754,6 +2824,10 @@ msgstr "Cidades a excluir"
 #: src/pages/accounts/account-location.tsx
 msgid "City"
 msgstr "Cidade"
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "City joining the national NFS-e"
+msgstr "Município na NFS-e nacional"
 
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Claude Code"
@@ -2986,13 +3060,23 @@ msgstr "coluna {index}"
 msgid "Com base no seu perfil e conexões"
 msgstr "Com base no seu perfil e conexões"
 
+#: src/pages/accounts/committee-search.tsx
+msgid "Combine all"
+msgstr "Combinar todos"
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Comfortable"
 msgstr "Confortável"
 
+#: src/lib/signals/upcoming-signals.ts
 #: src/pages/RoutineEditor.tsx
+#: src/pages/signals/signals-hero.tsx
 msgid "Coming soon"
 msgstr "Em breve"
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "Coming soon: Tax Reform signals"
+msgstr "Em breve: sinais da Reforma Tributária"
 
 #: src/pages/signals/signal-dialog.tsx
 msgid "Coming soon: this signal has no source to read from yet."
@@ -3049,6 +3133,10 @@ msgstr "Empresas"
 msgid "Companies found"
 msgstr "Empresas encontradas"
 
+#: src/lib/signals/upcoming-signals.ts
+msgid "Companies in cities moving to the national NFS-e."
+msgstr "Empresas em municípios que estão migrando para a NFS-e nacional."
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "Companies that engaged on Instagram"
 msgstr "Empresas que engajaram no Instagram"
@@ -3056,6 +3144,10 @@ msgstr "Empresas que engajaram no Instagram"
 #: src/lib/signals/localized-signals.ts
 msgid "Companies that sell online, with the store's address."
 msgstr "Empresas que vendem pela internet, com o endereço da loja."
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "Companies whose products fall under the Imposto Seletivo."
+msgstr "Empresas cujos produtos entram no Imposto Seletivo."
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Companies you won, and what they have in common."
@@ -3065,15 +3157,24 @@ msgstr "Empresas que você ganhou e o que elas têm em comum."
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/discovery-profile.tsx
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/sequences/sequences-table.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Company"
 msgstr "Empresa"
 
+#: src/components/CreditLedgerCard.tsx
+msgid "Company discovery"
+msgstr "Descoberta de empresas"
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Company dossier before outreach: fit, signals, committee, and angle."
 msgstr "Dossiê da empresa antes da abordagem: fit, sinais, comitê e ângulo."
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Company enrichment"
+msgstr "Enriquecimento de empresa"
 
 #: src/pages/marketing/engagement-tab.tsx
 msgid "company interactions"
@@ -3121,11 +3222,13 @@ msgid "Complete from CNPJ"
 msgstr "Completar pelo CNPJ"
 
 #: src/components/SubagentCard.tsx
+#: src/pages/automations/automation-row.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/sequences-page.tsx
 msgid "Completed"
 msgstr "Concluído"
 
+#: src/components/SidebarFooter.tsx
 #: src/pages/settings-nav.ts
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/message-view.tsx
@@ -3149,6 +3252,11 @@ msgstr "O computador está em repouso. Abra-o para despertar."
 #: src/pages/shell/computer-view.tsx
 msgid "Computer is stopped"
 msgstr "O computador está parado"
+
+#: src/pages/shell/bot-panel.tsx
+#: src/pages/shell/computer-panel.tsx
+msgid "Computer settings"
+msgstr "Configurações do computador"
 
 #: src/pages/AdminComputerCostCard.tsx
 msgid "Computer usage (estimate)"
@@ -3282,6 +3390,7 @@ msgstr "Conecte-se com a chave API"
 
 #: src/components/SidebarFooter.tsx
 #: src/pages/Shell.tsx
+#: src/pages/shell/bot-rail.tsx
 msgid "Connect apps"
 msgstr "Conectar aplicativos"
 
@@ -3321,6 +3430,10 @@ msgstr "Conecte o WhatsApp de teste primeiro."
 msgid "Connect this model's provider first."
 msgstr "Conecte primeiro o provedor deste modelo."
 
+#: src/pages/marketing/post-errors.ts
+msgid "Connect this post's channel in Marketing before approving it."
+msgstr "Conecte o canal deste post em Marketing antes de aprová-lo."
+
 #: src/lib/builtin-tool-text.ts
 msgid "Connect to a third-party agent"
 msgstr "Conectar a agente de terceiro"
@@ -3352,6 +3465,7 @@ msgstr "Conecte sua própria chave de API em Modelos ou escolha créditos Althiu
 #: src/components/integrations/AssistantCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/accounts/committee-search.tsx
 #: src/pages/McpOAuthCallback.tsx
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -3860,6 +3974,10 @@ msgstr "Não foi possível carregar o calendário."
 msgid "Could not load credentials."
 msgstr "Não foi possível carregar as credenciais."
 
+#: src/components/CreditLedgerCard.tsx
+msgid "Could not load credit history"
+msgstr "Não foi possível carregar o histórico de créditos"
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Could not load credits"
 msgstr "Não foi possível carregar os créditos"
@@ -4349,9 +4467,9 @@ msgstr "CPL"
 #: src/pages/Board.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/shell/agent-import.tsx
+#: src/pages/shell/bot-rail.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
-#: src/pages/shell/sidebar-header.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Create"
 msgstr "Criar"
@@ -4494,6 +4612,19 @@ msgstr "Credenciais: {names}"
 msgid "Credit amount"
 msgstr "Valor dos créditos"
 
+#: src/components/CreditLedgerCard.tsx
+msgid "Credit history"
+msgstr "Histórico de créditos"
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Credit spent"
+msgstr "Crédito gasto"
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Credit top-up"
+msgstr "Recarga de créditos"
+
+#: src/components/CreditLedgerCard.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminCredits.tsx
 msgid "Credits"
@@ -4528,6 +4659,10 @@ msgstr "CTR"
 msgid "cURL or cookie JSON"
 msgstr "cURL ou JSON de cookies"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Currency"
+msgstr "Moeda"
+
 #: src/components/ApprovalRulePreview.tsx
 msgid "Current"
 msgstr "Atual"
@@ -4540,6 +4675,10 @@ msgstr "Senha atual"
 #: src/components/VaultSettings.tsx
 msgid "Custom header"
 msgstr "Cabeçalho personalizado"
+
+#: src/pages/accounts/discovery-profile.tsx
+msgid "Custom profile"
+msgstr "Perfil personalizado"
 
 #: src/pages/shell/dialogs.tsx
 msgid "Customer support"
@@ -4602,6 +4741,10 @@ msgstr "Limite de dados de {name}, em reais"
 #: src/pages/signals/signal-collector.tsx
 msgid "Data source connected"
 msgstr "Fonte de dados conectada"
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Date"
+msgstr "Data"
 
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Date window"
@@ -4673,6 +4816,7 @@ msgstr "Escopo padrão"
 #: src/pages/BotContextMenu.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/KnowledgeSection.tsx
+#: src/pages/marketing/post-composer-sheet.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-actions.tsx
@@ -4694,6 +4838,7 @@ msgstr "Excluir \"{0}\"?"
 #. placeholder {0}: bot.name
 #. placeholder {0}: contact.name
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/discovery-profile.tsx
 #: src/pages/accounts/saved-searches.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/archived-chats.tsx
@@ -4737,6 +4882,12 @@ msgstr "Excluir o grupo"
 msgid "Delete memories too"
 msgstr "Excluir memórias também"
 
+#: src/pages/approvals/approvals-page.tsx
+#: src/pages/marketing/delete-post-dialog.tsx
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Delete post"
+msgstr "Excluir post"
+
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Delete section"
 msgstr "Excluir seção"
@@ -4749,6 +4900,10 @@ msgstr "Excluir espaço"
 #: src/pages/sequences/step-editor.tsx
 msgid "Delete step"
 msgstr "Excluir passo"
+
+#: src/pages/marketing/delete-post-dialog.tsx
+msgid "Delete this post?"
+msgstr "Excluir este post?"
 
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Delete this Space's credentials?"
@@ -4780,6 +4935,11 @@ msgstr "Negado"
 msgid "Deny"
 msgstr "Negar"
 
+#: src/pages/accounts/discovery-profile.tsx
+msgid "Describe the company profile you're looking for"
+msgstr "Descreva o perfil de empresa que você procura"
+
+#: src/components/CreditLedgerCard.tsx
 #: src/pages/Board.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "Description"
@@ -4796,6 +4956,10 @@ msgstr "App para desktop"
 #: src/components/DesktopUpdates.tsx
 msgid "Desktop update"
 msgstr "Atualização do desktop"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Detailed filters"
+msgstr "Filtros detalhados"
 
 #: src/pages/accounts/account-sidebar.tsx
 #: src/pages/RoutineRunHistory.tsx
@@ -4938,6 +5102,7 @@ msgstr "Não mostrar de novo"
 
 #: src/components/AccountDataSettings.tsx
 #: src/lib/ticket-status.ts
+#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
 #: src/pages/shell/import-setup-card.tsx
@@ -4972,7 +5137,6 @@ msgid "Downloading…"
 msgstr "Baixando…"
 
 #: src/pages/AdminAnnouncements.tsx
-#: src/pages/marketing/post-status-badge.tsx
 msgid "Draft"
 msgstr "Rascunho"
 
@@ -5017,6 +5181,10 @@ msgstr "Duplicar"
 msgid "E-mail"
 msgstr "E-mail"
 
+#: src/pages/accounts/discovery-profile.tsx
+msgid "E.g. food distributors in São Paulo, small size, head office, with a website, that are hiring sales reps"
+msgstr "Ex.: distribuidoras de alimentos em São Paulo, porte pequeno, matriz, com site, contratando vendedores"
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Each name can be used once."
 msgstr "Cada nome só pode ser usado uma vez."
@@ -5034,7 +5202,6 @@ msgstr "O e-mail de trabalho de cada pessoa."
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminAnnouncements.tsx
 #: src/pages/AdminCompanies.tsx
-#: src/pages/automations/AutomationsPage.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
@@ -5043,7 +5210,9 @@ msgid "Edit"
 msgstr "Editar"
 
 #. placeholder {0}: contact.name
+#. placeholder {0}: routine.name
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/automations/automation-row.tsx
 msgid "Edit {0}"
 msgstr "Editar {0}"
 
@@ -5116,6 +5285,10 @@ msgstr "Edita uma receita criada pelo usuário."
 #: src/pages/SpaceMembersSection.tsx
 msgid "Email"
 msgstr "E-mail"
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Email enrichment"
+msgstr "Enriquecimento de e-mail"
 
 #: src/pages/accounts/committee-search.tsx
 msgid "Email finder"
@@ -5254,6 +5427,7 @@ msgid "Environment variables: {names}"
 msgstr "Variáveis de ambiente: {names}"
 
 #: src/lib/roster-status.ts
+#: src/pages/shell/bot-rail.tsx
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Error"
 msgstr "Erro"
@@ -5369,6 +5543,10 @@ msgstr "Todos"
 msgid "Everything about using Althius, step by step: from your first bot to sequences that run with your approval."
 msgstr "Tudo sobre como usar o Althius, passo a passo: do seu primeiro bot às sequências que rodam com a sua aprovação."
 
+#: src/pages/shell/activity-drawer.tsx
+msgid "Everything your bots ran, recent and old. Click a run to open it."
+msgstr "Tudo o que os seus bots executaram, recente e antigo. Clique em uma execução para abri-la."
+
 #: src/pages/accounts/search-launcher.tsx
 msgid "Exact company count"
 msgstr "Quantidade exata de empresas"
@@ -5457,6 +5635,10 @@ msgstr "Exporta as contas e contatos do espaço em CSV ou XLSX e anexa o arquivo
 msgid "External conversation"
 msgstr "Conversa externa"
 
+#: src/pages/accounts/committee-search.tsx
+msgid "External providers: no credits"
+msgstr "Provedores externos: sem créditos"
+
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
 msgid "Extra high"
@@ -5477,7 +5659,7 @@ msgstr "falhou"
 
 #: src/components/SubagentCard.tsx
 #: src/pages/ActivityList.tsx
-#: src/pages/marketing/post-status-badge.tsx
+#: src/pages/automations/automation-row.tsx
 msgid "Failed"
 msgstr "Falha"
 
@@ -5501,6 +5683,10 @@ msgstr "Tratamento de falhas"
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Fast replies"
 msgstr "Respostas rápidas"
+
+#: src/pages/PluginsOverlay.tsx
+msgid "Featured"
+msgstr "Em destaque"
 
 #: src/pages/accounts/account-sidebar.tsx
 msgid "Federal Revenue"
@@ -5555,6 +5741,10 @@ msgstr "Preencha antes as variáveis que faltam"
 msgid "Filter {label}"
 msgstr "Filtrar {label}"
 
+#: src/lib/signals/upcoming-signals.ts
+msgid "Filter and prospect by the company's tax profile."
+msgstr "Filtre e prospecte pelo perfil tributário da empresa."
+
 #: src/pages/GroupPanel.tsx
 msgid "Filter bots"
 msgstr "Filtrar bots"
@@ -5579,6 +5769,10 @@ msgstr "Filtrar por plataforma"
 msgid "Filter by state"
 msgstr "Filtrar por estado"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Filter by status"
+msgstr "Filtrar por status"
+
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Filter replies by channel"
 msgstr "Filtrar respostas por canal"
@@ -5590,9 +5784,14 @@ msgstr "Filtrar respostas por contato"
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/Artifacts.tsx
+#: src/pages/shell/activity-drawer.tsx
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Filters"
 msgstr "Filtros"
+
+#: src/pages/accounts/discovery-profile.tsx
+msgid "Filters found in your text. Remove what doesn't fit, then apply."
+msgstr "Filtros encontrados no seu texto. Remova o que não se encaixa e aplique."
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Finance"
@@ -5705,6 +5904,10 @@ msgstr "Concluído."
 msgid "Finishing MCP connection…"
 msgstr "Finalizando conexão MCP…"
 
+#: src/lib/signals/upcoming-signals.ts
+msgid "Firms that will guide their client portfolio through the reform."
+msgstr "Escritórios que vão conduzir a carteira de clientes pela reforma."
+
 #. placeholder {0}: score.firstReplyMinutes
 #. placeholder {1}: score.quality ?? "-"
 #: src/pages/signals/hidden-customer-panel.tsx
@@ -5746,6 +5949,10 @@ msgstr "Follow-up"
 msgid "followed up"
 msgstr "fez follow-up"
 
+#: src/pages/shell/computer-panel.tsx
+msgid "Following"
+msgstr "Acompanhando"
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "For what happened outside Althius: a call, a meeting, a message from your phone."
 msgstr "Para o que aconteceu fora do Althius: uma ligação, uma reunião, uma mensagem do seu celular."
@@ -5769,6 +5976,10 @@ msgstr "Esqueceu a senha?"
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Format"
 msgstr "Formato"
+
+#: src/pages/shell/computer-panel.tsx
+msgid "Forward"
+msgstr "Avançar"
 
 #: src/pages/signals/signal-shelf.tsx
 msgid "Forward in {title}"
@@ -5816,6 +6027,10 @@ msgstr "De {0}"
 #: src/lib/accounts/contact-origin.ts
 msgid "From a note"
 msgstr "De uma nota"
+
+#: src/pages/shell/computer-panel.tsx
+msgid "Full screen"
+msgstr "Tela cheia"
 
 #: src/pages/WindowChrome.tsx
 msgid "Fullscreen"
@@ -5979,12 +6194,17 @@ msgid "Hang up, then enter the code on screen."
 msgstr "Desligue e depois digite o código na tela."
 
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/discovery-profile.tsx
 msgid "Has a phone"
 msgstr "Tem telefone"
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Has a site"
 msgstr "Tem site"
+
+#: src/pages/accounts/discovery-profile.tsx
+msgid "Has a website"
+msgstr "Com site"
 
 #: src/pages/accounts/account-parts.tsx
 msgid "Has: {gained}."
@@ -5995,6 +6215,7 @@ msgid "Hashtags"
 msgstr "Hashtags"
 
 #: src/pages/accounts/candidate-facts.tsx
+#: src/pages/accounts/discovery-profile.tsx
 msgid "Head office"
 msgstr "Matriz"
 
@@ -6115,6 +6336,10 @@ msgstr "Prioridade alta"
 #: src/lib/voice-description.ts
 msgid "Hindi"
 msgstr "Hindi"
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "Hiring a tax analyst or citing IBS/CBS in job openings."
+msgstr "Contratando analista tributário ou citando IBS/CBS nas vagas."
 
 #: src/lib/signals/localized-signals.ts
 msgid "Hiring in volume (3+ open roles)"
@@ -6319,6 +6544,15 @@ msgstr "Importar do {label}"
 msgid "Import from CRM"
 msgstr "Importar do CRM"
 
+#: src/components/integrations/AssistantAccessPanel.tsx
+#: src/components/integrations/AssistantCards.tsx
+msgid "Import memory"
+msgstr "Importar memória"
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Import memory and context"
+msgstr "Importar memória e contexto"
+
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Impressions"
 msgstr "Impressões"
@@ -6327,6 +6561,10 @@ msgstr "Impressões"
 #: src/pages/accounts/account-crm.tsx
 msgid "In {0}"
 msgstr "No {0}"
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "In a chat with Grok Bot, ask it to add a custom MCP connector and paste the address."
+msgstr "Em uma conversa com o Grok Bot, peça para adicionar um conector MCP personalizado e cole o endereço."
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "In Accounts"
@@ -6363,6 +6601,10 @@ msgstr "No cofre"
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "In vault (always in bot memory)"
 msgstr "No cofre (sempre na memória dos bots)"
+
+#: src/pages/accounts/discovery-profile.tsx
+msgid "In your own words. We turn it into filters you can review, and the bot uses the text to refine the search and rank the companies by fit."
+msgstr "Com as suas palavras. Transformamos em filtros que você pode revisar, e o bot usa o texto para refinar a busca e ordenar as empresas por aderência."
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Inactive"
@@ -6681,9 +6923,9 @@ msgstr "Última verificação {0}: sem alterações"
 msgid "Last contact"
 msgstr "Último contato"
 
-#: src/pages/automations/AutomationsPage.tsx
-msgid "Last result:"
-msgstr "Último resultado:"
+#: src/pages/automations/automation-row.tsx
+msgid "Last result"
+msgstr "Último resultado"
 
 #: src/pages/accounts/saved-searches.tsx
 msgid "Last run failed"
@@ -6911,6 +7153,7 @@ msgstr "Carregar arquivo de dados"
 msgid "Load earlier messages"
 msgstr "Carregar mensagens anteriores..."
 
+#: src/components/CreditLedgerCard.tsx
 #: src/pages/Artifacts.tsx
 msgid "Load more"
 msgstr "Carregar mais"
@@ -6923,6 +7166,10 @@ msgstr "Carregar execuções anteriores"
 msgid "Load web images automatically"
 msgstr "Carregar imagens da web automaticamente"
 
+#: src/components/integrations/plugin-marketplace.tsx
+msgid "Loading"
+msgstr "Carregando"
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Loading activities…"
 msgstr "Carregando atividades…"
@@ -6934,6 +7181,10 @@ msgstr "Carregando minha atividade"
 #: src/pages/AdminComputerCostCard.tsx
 msgid "Loading computer usage…"
 msgstr "Carregando uso de computadores…"
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Loading credit history"
+msgstr "Carregando histórico de créditos"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Loading integrations…"
@@ -7213,6 +7464,7 @@ msgid "MCP server"
 msgstr "Servidor MCP"
 
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/PluginsOverlay.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "MCP servers"
 msgstr "Servidores MCP"
@@ -7256,6 +7508,14 @@ msgstr "Ata de reunião"
 #: src/pages/accounts/candidate-facts.tsx
 msgid "MEI"
 msgstr "MEI"
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "MEI and fiscal documents"
+msgstr "MEI e documento fiscal"
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "MEIs facing the new fiscal document rules."
+msgstr "MEIs diante das novas regras de documento fiscal."
 
 #: src/lib/identity-display.ts
 msgid "Member"
@@ -7452,6 +7712,10 @@ msgstr "Microempresa (ME)"
 msgid "Microphone failed"
 msgstr "Falha no microfone"
 
+#: src/pages/accounts/discovery-profile.tsx
+msgid "Mid or large size"
+msgstr "Porte médio ou grande"
+
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "min between sends"
 msgstr "min entre envios"
@@ -7500,10 +7764,6 @@ msgstr "Minutos entre envios"
 #: src/components/call/VoiceChatCard.tsx
 msgid "Missed call"
 msgstr "Chamada perdida"
-
-#: src/pages/marketing/post-status-badge.tsx
-msgid "Missed window"
-msgstr "Janela perdida"
 
 #: src/pages/sequences/sequence-times.ts
 msgid "Missing a value for {detail}"
@@ -7599,6 +7859,7 @@ msgid "Monitor this buying signal for the accounts in my account list: {0}. {1}"
 msgstr "Monitore este sinal de compra para as contas da minha lista: {0}. {1}"
 
 #: src/pages/signals/signal-dialog.tsx
+#: src/pages/signals/signals-hero.tsx
 msgid "Monitoring"
 msgstr "Monitorando"
 
@@ -7606,7 +7867,7 @@ msgstr "Monitorando"
 msgid "month"
 msgstr "mês"
 
-#: src/pages/automations/AutomationsPage.tsx
+#: src/pages/automations/automations-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Month"
 msgstr "Mês"
@@ -7618,6 +7879,14 @@ msgstr "Mensalmente"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Monthly {monthly} · Top-ups {topup}"
 msgstr "Mensais {monthly} · Recargas {topup}"
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Monthly allowance changed"
+msgstr "Franquia mensal alterada"
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Monthly allowance reset to default"
+msgstr "Franquia mensal redefinida para o padrão"
 
 #: src/components/ModelCredits.tsx
 msgid "Monthly credits"
@@ -7640,6 +7909,7 @@ msgid "Monthly data limit reached"
 msgstr "Limite mensal de dados atingido"
 
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/shell/computer-panel.tsx
 #: src/pages/shell/message-hover-actions.tsx
 msgid "More"
 msgstr "Mais"
@@ -7838,6 +8108,10 @@ msgstr "Nunca"
 msgid "Never ask"
 msgstr "Nunca perguntar"
 
+#: src/pages/automations/automation-row.tsx
+msgid "Never ran"
+msgstr "Nunca executou"
+
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/shell/chat-context.tsx
 msgid "New"
@@ -7966,6 +8240,7 @@ msgstr "Notícias e presença"
 
 #: src/docs/DocsPortal.tsx
 #: src/pages/sequences/sequence-timeline.tsx
+#: src/pages/signals/signals-hero.tsx
 msgid "Next"
 msgstr "Próximo"
 
@@ -7977,6 +8252,7 @@ msgstr "Próximo lote"
 msgid "Next conversation"
 msgstr "Próxima conversa"
 
+#: src/pages/automations/automations-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Next month"
 msgstr "Próximo mês"
@@ -7985,13 +8261,9 @@ msgstr "Próximo mês"
 msgid "Next page"
 msgstr "Próxima página"
 
-#: src/pages/automations/AutomationsPage.tsx
-msgid "Next period"
-msgstr "Próximo período"
-
-#: src/pages/automations/AutomationsPage.tsx
-msgid "Next run:"
-msgstr "Próxima execução:"
+#: src/pages/automations/automation-row.tsx
+msgid "Next run"
+msgstr "Próxima execução"
 
 #: src/pages/SettingsOverlay.tsx
 msgid "Next settings sections"
@@ -8001,6 +8273,11 @@ msgstr "Próximas seções de configurações"
 msgid "Next step"
 msgstr "Próximo passo"
 
+#: src/pages/signals/signals-hero.tsx
+msgid "Next wave of Tax Reform signals"
+msgstr "Próxima leva de sinais da Reforma Tributária"
+
+#: src/pages/automations/automations-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 #: src/pages/sequences/sequence-agenda.tsx
 msgid "Next week"
@@ -8141,6 +8418,14 @@ msgstr "Nenhum contato encontrado"
 msgid "No contacts yet"
 msgstr "Nenhum contato ainda"
 
+#: src/components/CreditLedgerCard.tsx
+msgid "No credit movements yet."
+msgstr "Nenhuma movimentação de créditos ainda."
+
+#: src/pages/accounts/committee-search.tsx
+msgid "no credits"
+msgstr "sem créditos"
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "No credits. Renews {date}"
 msgstr "Sem créditos. Renova em {date}"
@@ -8148,6 +8433,10 @@ msgstr "Sem créditos. Renova em {date}"
 #: src/pages/accounts/crm-send-menu.tsx
 msgid "No CRM connected. Connect HubSpot, Pipedrive or Salesforce first."
 msgstr "Nenhum CRM conectado. Conecte HubSpot, Pipedrive ou Salesforce antes."
+
+#: src/pages/accounts/discovery-profile.tsx
+msgid "No filter could be read from the text. Pick an activity below; the bot still uses your description when it searches."
+msgstr "Nenhum filtro foi identificado no texto. Escolha uma atividade abaixo; o bot ainda usa a sua descrição na busca."
 
 #: src/pages/sequences/sequence-times.ts
 msgid "No free time in the sending window yet"
@@ -8267,7 +8556,7 @@ msgstr "Ainda não há execuções"
 msgid "No saved searches"
 msgstr "Nenhuma busca salva"
 
-#: src/pages/automations/AutomationsPage.tsx
+#: src/pages/automations/automations-calendar.tsx
 msgid "No scheduled occurrences in this period."
 msgstr "Nenhuma ocorrência agendada neste período."
 
@@ -8370,6 +8659,7 @@ msgstr "Ainda não verificado"
 msgid "Not configured"
 msgstr "Não configurado"
 
+#: src/pages/accounts/committee-search.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Not connected"
 msgstr "Não conectado"
@@ -8481,6 +8771,10 @@ msgstr "Nada encontrado: {returned} devolvidas, nenhuma no lugar escolhido"
 msgid "Nothing found: of {returned} listed, {cutText}"
 msgstr "Nada encontrado: das {returned} listadas, {cutText}"
 
+#: src/pages/shell/shell-sidebar.tsx
+msgid "Nothing new right now."
+msgstr "Nada novo por aqui."
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "Nothing new: all {known} found were already known"
 msgstr "Nada novo: as {known} encontradas já eram conhecidas"
@@ -8492,6 +8786,10 @@ msgstr "Nada memorizado ainda"
 #: src/pages/approvals/approvals-page.tsx
 msgid "Nothing waiting for you"
 msgstr "Nada esperando por você"
+
+#: src/pages/shell/shell-sidebar.tsx
+msgid "Notices"
+msgstr "Avisos"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Notification sound"
@@ -9067,6 +9365,12 @@ msgstr "Cole sua chave de API e teste novamente."
 msgid "Pause"
 msgstr "Pausar"
 
+#. placeholder {0}: monitor.name
+#: src/pages/signals/my-signals.tsx
+msgid "Pause {0}"
+msgstr "Pausar {0}"
+
+#: src/pages/automations/automation-row.tsx
 #: src/pages/automations/AutomationsPage.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
@@ -9133,6 +9437,10 @@ msgstr "Permissões"
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Person"
 msgstr "Pessoa"
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Person enrichment"
+msgstr "Enriquecimento de pessoa"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/shell/agent-import.tsx
@@ -9239,17 +9547,38 @@ msgstr "Post"
 msgid "Post \"No changes\" in chat"
 msgstr "Publicar “Sem alterações” no chat"
 
+#: src/pages/shell/module-page.tsx
+msgid "Post approved"
+msgstr "Post aprovado"
+
+#: src/pages/marketing/post-composer-sheet.tsx
+#: src/pages/shell/module-page.tsx
+msgid "Post deleted"
+msgstr "Post excluído"
+
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Post details"
 msgstr "Detalhes do post"
+
+#: src/pages/shell/module-page.tsx
+msgid "Post rejected"
+msgstr "Post rejeitado"
 
 #: src/pages/RoutineEditor.tsx
 msgid "POST to"
 msgstr "POST para"
 
+#: src/pages/approvals/approvals-page.tsx
+msgid "Posts"
+msgstr "Posts"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Posts a compact table or chart artifact card into the conversation."
 msgstr "Publica um cartão compacto de tabela ou gráfico na conversa."
+
+#: src/pages/marketing/post-errors.ts
+msgid "Posts with images need the app's public address configured on the server."
+msgstr "Posts com imagens precisam do endereço público do app configurado no servidor."
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Preferences"
@@ -9283,6 +9612,7 @@ msgid "Previews or imports accounts and contacts from CSV or XLSX into the space
 msgstr "Pré-visualiza ou importa contas e contatos de CSV ou XLSX para o espaço."
 
 #: src/docs/DocsPortal.tsx
+#: src/pages/signals/signals-hero.tsx
 msgid "Previous"
 msgstr "Anterior"
 
@@ -9290,6 +9620,7 @@ msgstr "Anterior"
 msgid "Previous conversation"
 msgstr "Conversa anterior"
 
+#: src/pages/automations/automations-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Previous month"
 msgstr "Mês anterior"
@@ -9298,14 +9629,11 @@ msgstr "Mês anterior"
 msgid "Previous page"
 msgstr "Página anterior"
 
-#: src/pages/automations/AutomationsPage.tsx
-msgid "Previous period"
-msgstr "Período anterior"
-
 #: src/pages/SettingsOverlay.tsx
 msgid "Previous settings sections"
 msgstr "Seções anteriores de configurações"
 
+#: src/pages/automations/automations-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 #: src/pages/sequences/sequence-agenda.tsx
 msgid "Previous week"
@@ -9360,6 +9688,10 @@ msgstr "Perfis profissionais"
 msgid "profile lookups"
 msgstr "consultas de perfil"
 
+#: src/pages/accounts/discovery-profile.tsx
+msgid "Profile name"
+msgstr "Nome do perfil"
+
 #: src/pages/shell/import-status.ts
 msgid "Program: {name}"
 msgstr "Programa: {name}"
@@ -9380,7 +9712,6 @@ msgstr "Propor uma sequência"
 msgid "proposed"
 msgstr "propostos"
 
-#: src/pages/marketing/post-status-badge.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "Proposed"
 msgstr "Proposta"
@@ -9389,6 +9720,14 @@ msgstr "Proposta"
 #: src/pages/approvals/approvals-page.tsx
 msgid "Proposed by {0}"
 msgstr "Proposta por {0}"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Proposed posts"
+msgstr "Posts propostos"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Proposed sequences"
+msgstr "Sequências propostas"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Proposes changes to the ICP, personas, offer, cases, objections or tone, which you approve in Settings → Memory."
@@ -9399,9 +9738,18 @@ msgid "Proposes new instructions for the bot itself, which you approve."
 msgstr "Propõe novas instruções para o próprio bot, que você aprova."
 
 #: src/lib/builtin-tool-text.ts
+#: src/pages/signals/signals-hero.tsx
 #: src/pages/signals/signals-page.tsx
 msgid "Prospecting"
 msgstr "Prospecção"
+
+#: src/pages/signals/signals-hero.tsx
+msgid "Prospecting and monitoring"
+msgstr "Prospecção e monitoramento"
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "Prospecting and monitoring of who is affected by IBS, CBS and the Selective Tax."
+msgstr "Prospecção e monitoramento de quem é impactado por IBS, CBS e Imposto Seletivo."
 
 #: src/components/teach/TeachRecordingChrome.tsx
 msgid "Protected input"
@@ -9459,7 +9807,6 @@ msgid "published"
 msgstr "publicados"
 
 #: src/pages/AdminAnnouncements.tsx
-#: src/pages/marketing/post-status-badge.tsx
 msgid "Published"
 msgstr "Publicado"
 
@@ -9475,10 +9822,6 @@ msgstr "Posts publicados ou finalizados ficam somente leitura; duplique para reu
 #: src/lib/builtin-tool-text.ts
 msgid "Publishes an HTML dashboard or static site at an unguessable public link after approval."
 msgstr "Publica um painel HTML ou site estático em um link público aleatório após aprovação."
-
-#: src/pages/marketing/post-status-badge.tsx
-msgid "Publishing"
-msgstr "Publicando"
 
 #: src/pages/marketing/channels-strip.tsx
 msgid "Publishing channels"
@@ -9514,6 +9857,7 @@ msgid "Query table with SQL"
 msgstr "Consultar tabela com SQL"
 
 #: src/pages/ActivityList.tsx
+#: src/pages/automations/automation-row.tsx
 msgid "Queued"
 msgstr "Na fila"
 
@@ -9754,9 +10098,18 @@ msgstr "URI de redirecionamento"
 msgid "Refine this {platform} post (\"{0}\")."
 msgstr "Refine este post de {platform} (\"{0}\")."
 
+#: src/lib/signals/upcoming-signals.ts
+msgid "Reform calendar per account"
+msgstr "Calendário da reforma por conta"
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "Reform-related job openings"
+msgstr "Vagas ligadas à reforma"
+
 #: src/components/ErrorBoundary.tsx
 #: src/components/ModelCredits.tsx
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/PluginsOverlay.tsx
 msgid "Refresh"
 msgstr "Atualizar"
 
@@ -9775,6 +10128,10 @@ msgstr "Atualizar visualização"
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Refreshing…"
 msgstr "Atualizando…"
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Refund"
+msgstr "Estorno"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Refund requests and offset declarations the company filed with the tax authority."
@@ -9804,7 +10161,6 @@ msgstr "Rejeitar"
 msgid "Reject {0}"
 msgstr "Rejeitar {0}"
 
-#: src/pages/marketing/post-status-badge.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "Rejected"
@@ -9814,6 +10170,7 @@ msgstr "Rejeitado"
 msgid "Rejected proposal"
 msgstr "Proposta recusada"
 
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Rejecting…"
 msgstr "Rejeitando…"
@@ -9829,6 +10186,7 @@ msgstr "Liberar o controle"
 #: src/App.tsx
 #: src/components/ErrorBoundary.tsx
 #: src/components/InstructionSettings.tsx
+#: src/pages/shell/computer-panel.tsx
 msgid "Reload"
 msgstr "Recarregar"
 
@@ -9860,6 +10218,7 @@ msgstr "Remover"
 #. placeholder {0}: device.name
 #: src/components/ComputerDeviceSettings.tsx
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/discovery-profile.tsx
 #: src/pages/shell/composer.tsx
 msgid "Remove {0}"
 msgstr "Remover {0}"
@@ -10125,9 +10484,7 @@ msgid "Resend"
 msgstr "Reenviar"
 
 #. placeholder {0}: committeeCreditsCeiling(DEFAULT_PEOPLE)
-#. placeholder {0}: committeeCreditsCeiling(people)
 #: src/pages/accounts/account-actions.tsx
-#: src/pages/accounts/committee-search.tsx
 msgid "Reserves {0} credits"
 msgstr "Reserva {0} créditos"
 
@@ -10144,6 +10501,10 @@ msgstr "Reserva {0} créditos; o que não for usado é devolvido."
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Reserves {cost} credits; only the new companies found are charged."
 msgstr "Reserva {cost} créditos; só as empresas novas achadas são cobradas."
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Reserves {credits} credits"
+msgstr "Reserva {credits} créditos"
 
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
@@ -10194,6 +10555,10 @@ msgstr "Redimensionar a barra lateral de bots"
 msgid "Resize panel"
 msgstr "Redimensionar painel"
 
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Resize post drawer"
+msgstr "Redimensionar painel do post"
+
 #: src/components/DesktopUpdates.tsx
 msgid "Restart to update"
 msgstr "Reiniciar para atualizar"
@@ -10235,6 +10600,11 @@ msgstr "Reestruturação"
 #: src/pages/signals/my-signals.tsx
 msgid "Resume"
 msgstr "Retomar"
+
+#. placeholder {0}: monitor.name
+#: src/pages/signals/my-signals.tsx
+msgid "Resume {0}"
+msgstr "Retomar {0}"
 
 #: src/components/AccountAccess.tsx
 #: src/components/integrations/plugin-marketplace.tsx
@@ -10337,6 +10707,7 @@ msgid "Routine"
 msgstr "Rotina"
 
 #: src/lib/builtin-tool-text.ts
+#: src/pages/RoutineEditor.tsx
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/bot-panel.tsx
 msgid "Routines"
@@ -10354,6 +10725,10 @@ msgstr "Linha"
 #: src/pages/accounts/import-dialog.tsx
 msgid "Row {row}: {0}"
 msgstr "Linha {row}: {0}"
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "Rule change alert"
+msgstr "Alerta de mudança na norma"
 
 #. placeholder {0}: round.name
 #: src/pages/accounts/saved-searches.tsx
@@ -10408,6 +10783,7 @@ msgstr "em execução"
 #: src/components/McpServerHealthLine.tsx
 #: src/components/SubagentCard.tsx
 #: src/pages/ActivityList.tsx
+#: src/pages/automations/automation-row.tsx
 #: src/pages/RoutineEditor.tsx
 msgid "Running"
 msgstr "Em execução"
@@ -10454,6 +10830,7 @@ msgstr "sábado"
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-notes.tsx
+#: src/pages/accounts/discovery-profile.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -10496,6 +10873,10 @@ msgstr "Salvar credencial"
 msgid "Save new value"
 msgstr "Salvar novo valor"
 
+#: src/pages/accounts/discovery-profile.tsx
+msgid "Save profile"
+msgstr "Salvar perfil"
+
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Save schedule"
 msgstr "Salvar horários"
@@ -10535,6 +10916,10 @@ msgstr "Salvar no cofre"
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Saved"
 msgstr "Salva"
+
+#: src/pages/accounts/discovery-profile.tsx
+msgid "Saved profiles"
+msgstr "Perfis salvos"
 
 #: src/pages/accounts/saved-searches.tsx
 msgid "Saved searches"
@@ -10610,10 +10995,6 @@ msgstr "Agenda"
 msgid "scheduled"
 msgstr "agendados"
 
-#: src/pages/marketing/post-status-badge.tsx
-msgid "Scheduled"
-msgstr "Agendado"
-
 #: src/components/ModelCredits.tsx
 msgid "Scheduled routines"
 msgstr "Rotinas agendadas"
@@ -10654,8 +11035,8 @@ msgstr "Tela"
 msgid "Screen not connected"
 msgstr "Tela não conectada"
 
+#: src/components/SidebarFooter.tsx
 #: src/pages/screens/ScreensPage.tsx
-#: src/pages/shell/sidebar-header.tsx
 msgid "Screens"
 msgstr "Telas"
 
@@ -10670,6 +11051,7 @@ msgstr "Telas"
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/sequences/sequences-page.tsx
 #: src/pages/shell/bot-picker.tsx
+#: src/pages/shell/bot-rail.tsx
 #: src/pages/shell/chat-model-picker.tsx
 #: src/pages/shell/command-palette.tsx
 #: src/pages/shell/shell-sidebar.tsx
@@ -10694,10 +11076,6 @@ msgstr "Pesquisar apps"
 msgid "Search artifacts…"
 msgstr "Pesquisar arquivos…"
 
-#: src/pages/shell/command-palette.tsx
-msgid "Search bots, actions, and settings"
-msgstr "Pesquisar bots, ações e configurações"
-
 #: src/pages/PluginsOverlay.tsx
 msgid "Search by domain"
 msgstr "Pesquisar por domínio"
@@ -10705,6 +11083,10 @@ msgstr "Pesquisar por domínio"
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Search campaigns..."
 msgstr "Buscar campanhas..."
+
+#: src/pages/shell/command-palette.tsx
+msgid "Search chats, runs, bots, modules and settings"
+msgstr "Buscar conversas, execuções, bots, módulos e configurações"
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Search cities"
@@ -10752,6 +11134,7 @@ msgstr "Buscar respostas"
 msgid "Search replies..."
 msgstr "Buscar respostas..."
 
+#: src/pages/shell/activity-drawer.tsx
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Search runs"
 msgstr "Buscar execuções"
@@ -10800,6 +11183,7 @@ msgstr "Buscando empresas…"
 
 #: src/pages/accounts/saved-searches.tsx
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/shell/command-palette.tsx
 #: src/pages/SpaceSearch.tsx
 msgid "Searching…"
 msgstr "Pesquisando…"
@@ -10820,6 +11204,14 @@ msgstr "Seções"
 msgid "Sector"
 msgstr "Setor"
 
+#: src/lib/signals/upcoming-signals.ts
+msgid "Sector with a differentiated regime"
+msgstr "Setor com regime diferenciado"
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "Sectors with a reduced rate or a specific CBS/IBS regime."
+msgstr "Setores com alíquota reduzida ou regime específico de CBS/IBS."
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Security"
 msgstr "Segurança"
@@ -10839,6 +11231,15 @@ msgstr "Ver contas"
 #: src/pages/accounts/account-sidebar.tsx
 msgid "See all"
 msgstr "Ver todos"
+
+#. placeholder {0}: sorted.length
+#: src/pages/signals/my-signals.tsx
+msgid "See all ({0})"
+msgstr "Ver todos ({0})"
+
+#: src/pages/shell/shell-sidebar.tsx
+msgid "See all activity"
+msgstr "Ver toda a atividade"
 
 #: src/lib/builtin-tool-text.ts
 msgid "See contact history"
@@ -10925,6 +11326,14 @@ msgstr "Selecionar todas"
 #: src/pages/accounts/selection-bar.tsx
 msgid "Selection"
 msgstr "Seleção"
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "Selective Tax"
+msgstr "Imposto Seletivo"
+
+#: src/pages/signals/signals-hero.tsx
+msgid "Selective Tax, tax profile, the reform calendar for each account and rule change alerts."
+msgstr "Imposto Seletivo, perfil tributário, calendário da reforma por conta e alertas de mudança na norma."
 
 #: src/pages/memory-providers/ConnectionModeFields.tsx
 msgid "Self-hosted"
@@ -11092,6 +11501,7 @@ msgid "Sequence not found"
 msgstr "Sequência não encontrada"
 
 #: src/pages/accounts/account-page.tsx
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/sequences/sequence-page.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
@@ -11216,6 +11626,10 @@ msgstr "Mostrar bots"
 msgid "Show interactions with"
 msgstr "Mostrar interações com"
 
+#: src/pages/signals/my-signals.tsx
+msgid "Show less"
+msgstr "Mostrar menos"
+
 #: src/pages/Artifacts.tsx
 msgid "Show list"
 msgstr "Mostrar lista"
@@ -11339,6 +11753,14 @@ msgstr "Login cancelado. Tente de novo."
 msgid "Signal"
 msgstr "Sinal"
 
+#: src/components/CreditLedgerCard.tsx
+msgid "Signal check"
+msgstr "Verificação de sinal"
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Signal probe"
+msgstr "Sondagem de sinal"
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "signals"
 msgstr "sinais"
@@ -11358,11 +11780,19 @@ msgstr "Sinais:"
 msgid "Simple: informs and does not move the lead toward a sale"
 msgstr "Simples: informa, mas não leva o lead à venda"
 
+#: src/lib/signals/upcoming-signals.ts
+msgid "Simples in the IBS/CBS window"
+msgstr "Simples na janela do IBS/CBS"
+
 #: src/lib/discovery/tax-regime.ts
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Simples Nacional"
 msgstr "Simples Nacional"
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "Simples Nacional companies that sell B2B and must decide whether to move to the regular regime before the deadline."
+msgstr "Empresas do Simples Nacional que vendem B2B e precisam decidir se migram para o regime regular antes do prazo."
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Simples Nacional: any"
@@ -11375,6 +11805,7 @@ msgid "Site"
 msgstr "Site"
 
 #: src/pages/accounts/candidate-facts.tsx
+#: src/pages/accounts/discovery-profile.tsx
 msgid "Size"
 msgstr "Porte"
 
@@ -11405,6 +11836,7 @@ msgid "Skills join the library all your bots share."
 msgstr "As habilidades entram na biblioteca que todos os seus bots compartilham."
 
 #: src/components/BusinessQuestions.tsx
+#: src/pages/accounts/committee-search.tsx
 #: src/pages/shell/computer-release-actions.tsx
 msgid "Skip"
 msgstr "Pular"
@@ -11464,6 +11896,7 @@ msgid "Something went wrong."
 msgstr "Algo deu errado."
 
 #: src/lib/user-error.ts
+#: src/pages/marketing/post-errors.ts
 msgid "Something went wrong. Try again."
 msgstr "Algo deu errado. Tente novamente."
 
@@ -11609,6 +12042,7 @@ msgstr "Inicia em"
 #: src/components/BusinessQuestions.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/discovery-profile.tsx
 msgid "State"
 msgstr "Estado"
 
@@ -11814,6 +12248,7 @@ msgid "Tag @bot, @team, or @everyone to choose recipients"
 msgstr "Marque @bot, @equipe ou @todos para escolher destinatários"
 
 #: src/pages/shell/computer-overlay.tsx
+#: src/pages/shell/computer-panel.tsx
 msgid "Take control"
 msgstr "Assumir o controle"
 
@@ -11829,9 +12264,25 @@ msgstr "Tira um print da tela do computador do bot."
 msgid "Talking to you"
 msgstr "Conversa com você"
 
+#: src/lib/signals/upcoming-signals.ts
+msgid "Tax obligation with a deadline"
+msgstr "Obrigação fiscal com prazo"
+
 #: src/lib/signals/localized-signals.ts
 msgid "Tax offsets"
 msgstr "Compensação de tributos"
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "Tax profile"
+msgstr "Perfil tributário"
+
+#: src/pages/signals/signals-hero.tsx
+msgid "Tax Reform"
+msgstr "Reforma Tributária"
+
+#: src/pages/signals/signals-hero.tsx
+msgid "Tax Reform · coming soon"
+msgstr "Reforma Tributária · em breve"
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Tax regime"
@@ -11857,7 +12308,7 @@ msgstr "Envio para a equipe"
 msgid "Team Computer"
 msgstr "Computador da equipe"
 
-#: src/pages/shell/sidebar-header.tsx
+#: src/components/SidebarFooter.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Team map"
 msgstr "Mapa da equipe"
@@ -12047,6 +12498,10 @@ msgstr "a pessoa"
 #: src/lib/model-connection-preflight.ts
 msgid "The provider is rate-limiting requests."
 msgstr "O provedor está limitando a frequência das solicitações."
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "The reform milestones that apply to each account in your list."
+msgstr "Os marcos da reforma que se aplicam a cada conta da sua lista."
 
 #: src/lib/computer-screen.ts
 msgid "The screen connection closed."
@@ -12306,6 +12761,18 @@ msgstr "Isso exclui permanentemente sua conta e seus dados."
 msgid "This permanently removes every message and stops current work. The chat remains available."
 msgstr "Isto remove todas as mensagens de forma permanente e interrompe o trabalho em andamento. O chat continua disponível."
 
+#: src/pages/marketing/post-errors.ts
+msgid "This post is being published right now."
+msgstr "Este post está sendo publicado agora."
+
+#: src/pages/marketing/post-errors.ts
+msgid "This post no longer exists."
+msgstr "Este post não existe mais."
+
+#: src/pages/marketing/post-errors.ts
+msgid "This post was already published."
+msgstr "Este post já foi publicado."
+
 #: src/lib/model-connection-preflight.ts
 msgid "This provider cannot be tested without saving."
 msgstr "Este provedor não pode ser testado sem salvar."
@@ -12454,6 +12921,7 @@ msgstr "hoje"
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/Artifacts.tsx
+#: src/pages/automations/automations-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 #: src/pages/shell/chat-context.tsx
 #: src/pages/shell/TodaySection.tsx
@@ -12469,7 +12937,7 @@ msgid "Today excluded (partial data)"
 msgstr "Hoje excluído (dados parciais)"
 
 #. placeholder {0}: routine.name
-#: src/pages/automations/AutomationsPage.tsx
+#: src/pages/automations/automation-row.tsx
 msgid "Toggle {0}"
 msgstr "Alternar {0}"
 
@@ -12602,6 +13070,10 @@ msgstr "terça-feira"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Turn computers on"
 msgstr "Ligar os computadores"
+
+#: src/pages/accounts/discovery-profile.tsx
+msgid "Turn into filters"
+msgstr "Transformar em filtros"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Turn notes or transcripts into minutes, tasks, and follow-up."
@@ -12795,6 +13267,7 @@ msgid "Updated {updated}"
 msgstr "Atualizado {updated}"
 
 #: src/components/AnnouncementCard.tsx
+#: src/components/SidebarFooter.tsx
 #: src/pages/AnnouncementsPage.tsx
 #: src/pages/settings-nav.ts
 msgid "Updates"
@@ -13029,7 +13502,6 @@ msgid "Verify and add"
 msgstr "Verificar e adicionar"
 
 #: src/pages/marketing/post-composer-sheet.tsx
-#: src/pages/marketing/post-status-badge.tsx
 msgid "Verify status"
 msgstr "Verificar status"
 
@@ -13112,6 +13584,10 @@ msgstr "Aguardando aprovação"
 msgid "Waiting for the answer to the tree question"
 msgstr "Aguardando resposta da pergunta da árvore"
 
+#: src/pages/automations/automation-row.tsx
+msgid "Waiting for you"
+msgstr "Aguardando você"
+
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Waiting for you to connect…"
 msgstr "Aguardando você conectar…"
@@ -13119,6 +13595,10 @@ msgstr "Aguardando você conectar…"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Waiting for you to send the code…"
 msgstr "Aguardando você enviar o código…"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Waiting in chats"
+msgstr "Aguardando nas conversas"
 
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
@@ -13181,7 +13661,7 @@ msgstr "quarta-feira"
 msgid "week"
 msgstr "semana"
 
-#: src/pages/automations/AutomationsPage.tsx
+#: src/pages/automations/automations-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Week"
 msgstr "Semana"
@@ -13637,51 +14117,3 @@ msgstr "Aumentar zoom"
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Zoom out"
 msgstr "Diminuir zoom"
-
-#: src/pages/shell/shell-sidebar.tsx
-msgid "Notices"
-msgstr "Avisos"
-
-#: src/pages/shell/shell-sidebar.tsx
-msgid "Nothing new right now."
-msgstr "Nada novo por aqui."
-
-#: src/pages/shell/shell-sidebar.tsx
-msgid "See activity"
-msgstr "Ver atividade"
-
-#: src/pages/shell/computer-panel.tsx
-msgid "Following"
-msgstr "Acompanhando"
-
-#: src/pages/shell/computer-panel.tsx
-msgid "Full screen"
-msgstr "Tela cheia"
-
-#: src/pages/shell/computer-panel.tsx
-msgid "Computer settings"
-msgstr "Configurações do computador"
-
-#: src/pages/shell/computer-panel.tsx
-msgid "Forward"
-msgstr "Avançar"
-
-#: src/pages/approvals/approvals-page.tsx
-msgid "Posts"
-msgstr "Posts"
-
-#: src/pages/approvals/approvals-page.tsx
-msgid "Approval type"
-msgstr "Tipo de aprovação"
-
-#: src/pages/approvals/approvals-page.tsx
-msgid "Waiting in chats"
-msgstr "Aguardando nas conversas"
-
-#: src/pages/approvals/approvals-page.tsx
-msgid "Proposed sequences"
-msgstr "Sequências propostas"
-
-#: src/pages/approvals/approvals-page.tsx
-msgid "Proposed posts"
-msgstr "Posts propostos"
