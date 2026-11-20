@@ -1,5 +1,5 @@
 import type { CompanySizeCode } from "@althius/contracts";
-import { CommitteeProvidersSchema } from "@althius/contracts";
+import { CommitteeProvidersSchema, POSTED_WITHIN_VALUES } from "@althius/contracts";
 import type { RoundFilters } from "./account-tools.js";
 import {
   accountCreate,
@@ -950,6 +950,7 @@ function roundFiltersOf(args: Record<string, unknown>): RoundFilters | undefined
   const filters: RoundFilters = {
     cnaes: strings(args.cnaes)?.slice(0, 10),
     cnaeScope: oneOf(args.cnaeScope, ["any", "primary"] as const),
+    postedWithin: oneOf(args.postedWithin, POSTED_WITHIN_VALUES),
     cities: strings(args.cities),
     excludeCities: strings(args.excludeCities),
     sizes: strings(args.sizes)

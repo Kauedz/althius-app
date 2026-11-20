@@ -95,6 +95,21 @@ describe("the choices as a search", () => {
     expect(filtersOf({ ...criteria, country: "BR" })).toEqual(filters);
   });
 
+  it("keeps posting recency only for job-posting signals, and restores it", () => {
+    const filters = choose({
+      signal: "abertura-de-vagas",
+      roles: ["SDR"],
+      postedWithin: "24h",
+    });
+    const criteria = criteriaOf(filters);
+    expect(criteria.postedWithin).toBe("24h");
+    expect(filtersOf({ ...criteria, country: "BR" })).toEqual(filters);
+
+    const nonJobs = choose({ signal: "licitacoes", postedWithin: "24h" });
+    expect(criteriaOf(nonJobs)).not.toHaveProperty("postedWithin");
+    expect(anyFilter(choose({ postedWithin: "24h" }))).toBe(true);
+  });
+
   it("folds the MEI choice of an older search into its sizes, since the MEI is the smallest size", () => {
     const only = filtersOf({ cnaes: ["4120400"], mei: true, country: "BR" });
     expect(only.sizes).toEqual(["mei"]);

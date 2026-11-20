@@ -943,6 +943,26 @@ msgstr ""
 msgid "1 step"
 msgstr ""
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "24h"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "3 days"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "30 days"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "48h"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "7 days"
+msgstr ""
+
 #: src/pages/shell/message-cards.tsx
 msgid "A bit of everything"
 msgstr "いろいろ少しずつ"
@@ -9567,6 +9587,10 @@ msgstr ""
 #: src/pages/RoutineEditor.tsx
 msgid "POST to"
 msgstr "POST先"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Posted within"
+msgstr ""
 
 #: src/pages/approvals/approvals-page.tsx
 msgid "Posts"

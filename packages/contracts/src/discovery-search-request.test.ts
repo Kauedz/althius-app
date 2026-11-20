@@ -12,6 +12,7 @@ describe("discovery-search-request", () => {
     const req = filtersToSearchRequest(
       {
         roles: ["SDR", "BDR"],
+        postedWithin: "3d",
         signal: "abertura-de-vagas",
         state: "sp",
         cities: ["São Paulo", "Campinas"],
@@ -34,6 +35,7 @@ describe("discovery-search-request", () => {
     expect(req.state).toBe("SP");
     expect(req.cities).toEqual(["São Paulo", "Campinas"]);
     expect(req.jobRoles).toEqual(["SDR", "BDR"]);
+    expect(req.postedWithin).toBe("3d");
     expect(req.signalId).toBe("abertura-de-vagas");
     expect(req.signalLabel).toBe("Vagas de emprego");
     expect(req.sizes).toEqual(["epp", "demais"]);
@@ -81,12 +83,25 @@ describe("discovery-search-request", () => {
     expect(discoverySearchSummary(reqWithSegmentAndSignal)).toBe(
       "Search: 10 companies · SP · Tecnologia · SDR job openings",
     );
+
+    const reqWithPostedWithin = filtersToSearchRequest(
+      {
+        roles: ["SDR"],
+        postedWithin: "48h",
+        state: "SP",
+      },
+      { exactCount: 10 },
+    );
+    expect(discoverySearchSummary(reqWithPostedWithin)).toBe(
+      "Search: 10 companies · SP · SDR job openings · posted within 48h",
+    );
   });
 
   it("produces hidden agentContext instructions with JSON and constraints", () => {
     const req = filtersToSearchRequest(
       {
         roles: ["Closer"],
+        postedWithin: "7d",
         state: "RJ",
       },
       { exactCount: 5, alreadyConfirmed: true },
@@ -99,6 +114,12 @@ describe("discovery-search-request", () => {
     expect(context).toContain("Target exact count: Find exactly 5 companies");
     expect(context).toContain('Never say "up to 5" or "até 5"');
     expect(context).toContain("One call does it all: call discovery_search once");
+    expect(context).toContain(
+      "If the request has postedWithin, pass it unchanged in discovery_search",
+    );
+    expect(context).toContain('"postedWithin": "7d"');
+    expect(context).toContain("not the date the company opened");
+    expect(context).toContain("When absent, 30d is the default");
     expect(context).toContain("Never search with the person's connected apps");
     expect(context).toContain(
       "Exclusions: Strictly exclude companies that already exist in Accounts",

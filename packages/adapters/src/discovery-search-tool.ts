@@ -2,9 +2,15 @@ import type {
   CompanySizeCode,
   DataProvider,
   DiscoveryCriteria,
+  PostedWithin,
   YesNoAny,
 } from "@althius/contracts";
-import { cnpjRootOf, normalizeDomain, resolveSegment } from "@althius/contracts";
+import {
+  cnpjRootOf,
+  normalizeDomain,
+  POSTED_WITHIN_VALUES,
+  resolveSegment,
+} from "@althius/contracts";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
 import { addCandidate } from "@althius/db";
@@ -41,6 +47,7 @@ export type DiscoverySearchInput = {
   spaceId: string;
   exactCount: number;
   roles?: string[];
+  postedWithin?: PostedWithin | "";
   signal?: string;
   segment?: string;
   cnaes?: string[];
@@ -72,6 +79,8 @@ export type DiscoverySearchInput = {
 export function criteriaFromSearchInput(input: DiscoverySearchInput): DiscoveryCriteria {
   const anyInput = input as Record<string, unknown>;
   const roles = input.roles ?? (anyInput.jobRoles as string[] | undefined);
+  const rawPostedWithin = input.postedWithin ?? (anyInput.postedWithin as string | undefined);
+  const postedWithin = POSTED_WITHIN_VALUES.find((value) => value === rawPostedWithin);
   const signal = input.signal ?? (anyInput.signalId as string | undefined);
   const rawSegment = input.segment ?? (anyInput.segmentId as string | undefined);
   const resolvedSegment = resolveSegment(rawSegment);
@@ -88,6 +97,7 @@ export function criteriaFromSearchInput(input: DiscoverySearchInput): DiscoveryC
     country: "BR",
     ...(signal ? { signal } : {}),
     ...(roles?.length ? { jobRoles: roles } : {}),
+    ...(postedWithin ? { postedWithin } : {}),
     ...(segment ? { segment } : {}),
     ...(industry ? { industry } : {}),
     ...(cnaes?.length ? { cnaes } : {}),

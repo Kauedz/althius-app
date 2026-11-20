@@ -943,6 +943,26 @@ msgstr "1 espaço"
 msgid "1 step"
 msgstr "1 passo"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "24h"
+msgstr "24h"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "3 days"
+msgstr "3 dias"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "30 days"
+msgstr "30 dias"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "48h"
+msgstr "48h"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "7 days"
+msgstr "7 dias"
+
 #: src/pages/shell/message-cards.tsx
 msgid "A bit of everything"
 msgstr "Um pouco de tudo"
@@ -9567,6 +9587,10 @@ msgstr "Post rejeitado"
 #: src/pages/RoutineEditor.tsx
 msgid "POST to"
 msgstr "POST para"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Posted within"
+msgstr "Publicadas em"
 
 #: src/pages/approvals/approvals-page.tsx
 msgid "Posts"

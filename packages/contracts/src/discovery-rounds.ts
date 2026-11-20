@@ -1,5 +1,6 @@
 import * as z from "zod";
 import { CompanySizeSchema, TaxRegimeSchema } from "./discovery.js";
+import { PostedWithinSchema } from "./discovery-search-request.js";
 import { Id } from "./ids.js";
 
 /** How often a round looks again. A manual round runs only when asked. */
@@ -30,6 +31,7 @@ export const DiscoveryCriteriaSchema = z
     signal: z.string().trim().max(80).optional(),
     /** The roles to look for when the signal is job postings. */
     jobRoles: z.array(z.string().trim().min(1).max(80)).max(6).optional(),
+    postedWithin: PostedWithinSchema.optional(),
     /** What the person picked from the list of segments; it also fills the industry and the words below. */
     segment: z.string().trim().max(40).optional(),
     /** A free-text description of the companies, such as "transportadoras de carga refrigerada". */

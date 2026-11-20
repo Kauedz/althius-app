@@ -21,6 +21,7 @@ import {
   LINKEDIN_KINDS,
   LOGIN_FIELD_LIMIT,
   PAID_REQUEST_METHODS,
+  POSTED_WITHIN_VALUES,
   PROBE_MESSAGE_MAX_LENGTH,
   PURCHASE_CARD_FIELDS,
   SEQUENCE_CHANNELS,
@@ -1405,6 +1406,12 @@ export const builtinAgentTools: ConnectorTool[] = [
           description:
             "Job titles to look for, in the language the postings use, when the signal is about job postings. Give two or three variants (for example in Portuguese and English).",
         },
+        postedWithin: {
+          type: "string",
+          enum: [...POSTED_WITHIN_VALUES],
+          description:
+            "How recent job postings must be, not the date the company opened. Pass any postedWithin from the request unchanged; 30d is the default.",
+        },
         cnaes: { type: "array", items: { type: "string" }, description: "CNAE codes." },
         cnaeScope: { type: "string", enum: ["any", "primary"] },
         cities: {
@@ -1476,6 +1483,12 @@ export const builtinAgentTools: ConnectorTool[] = [
           type: "array",
           items: { type: "string" },
           description: "Job roles or titles to look for.",
+        },
+        postedWithin: {
+          type: "string",
+          enum: [...POSTED_WITHIN_VALUES],
+          description:
+            "How recent job postings must be, not the date the company opened. Pass any postedWithin from the request unchanged; 30d is the default.",
         },
         signal: {
           type: "string",

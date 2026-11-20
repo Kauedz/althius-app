@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { DiscoveryProvider } from "./discovery-provider.js";
-import { discoverySearch } from "./discovery-search-tool.js";
+import { criteriaFromSearchInput, discoverySearch } from "./discovery-search-tool.js";
 
 function mockPrisma() {
   const accounts: Array<{ spaceId: string; domain?: string; legalIdentifier?: string }> = [];
@@ -373,6 +373,26 @@ describe("what a direct search delivers", () => {
     expect(result.funnel).toEqual({ listed: 10, left: { size: 8, no_site: 2 } });
     expect(result.explanation).toContain("8 were of another company size than asked");
     expect(result.explanation).toContain("2 had no website on the map");
+  });
+});
+
+describe("search criteria", () => {
+  it("keeps a supported posting recency and drops an unsupported one", () => {
+    expect(
+      criteriaFromSearchInput({
+        spaceId: "ws",
+        exactCount: 10,
+        signal: "abertura-de-vagas",
+        postedWithin: "48h",
+      }),
+    ).toMatchObject({ signal: "abertura-de-vagas", postedWithin: "48h" });
+    expect(
+      criteriaFromSearchInput({
+        spaceId: "ws",
+        exactCount: 10,
+        postedWithin: "12h" as never,
+      }),
+    ).not.toHaveProperty("postedWithin");
   });
 });
 

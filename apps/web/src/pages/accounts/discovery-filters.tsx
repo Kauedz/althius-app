@@ -1,4 +1,9 @@
-import { BRAZIL_STATES, segmentById } from "@althius/contracts";
+import {
+  BRAZIL_STATES,
+  POSTED_WITHIN_VALUES,
+  type PostedWithin,
+  segmentById,
+} from "@althius/contracts";
 import type { CnaeActivityItem } from "@althius/contracts/cnae-synonyms";
 import { discoverableSignalsForSegment, nichesForDiscovery } from "@althius/core/signal-catalog";
 import {
@@ -15,6 +20,8 @@ import {
   RadioGroupItem,
   Slider,
   Switch,
+  ToggleGroup,
+  ToggleGroupItem,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ChevronDown, MapPin, X } from "lucide-react";
@@ -816,6 +823,13 @@ export function DiscoveryFiltersPanel({
     set({ ...patch, roles: nextRoles });
   };
   const signalName = suggestedSignals.find((item) => item.id === filters.signal)?.name;
+  const postedWithinLabels: Record<PostedWithin, string> = {
+    "24h": t`24h`,
+    "48h": t`48h`,
+    "3d": t`3 days`,
+    "7d": t`7 days`,
+    "30d": t`30 days`,
+  };
   const now = new Date().getFullYear();
   const ceilings = revenueCeilings(now);
   const revenue = rangeOfSizes(filters.sizes);
@@ -848,9 +862,24 @@ export function DiscoveryFiltersPanel({
       onRemove: () => setActivity({ cnaes: filters.cnaes.filter((item) => item !== code) }),
     })),
   ];
-  const signalChips: RowChip[] = filters.signal
-    ? [{ label: signalName ?? filters.signal, onRemove: () => set({ signal: "", roles: [] }) }]
-    : [];
+  const signalChips: RowChip[] = [
+    ...(filters.signal
+      ? [
+          {
+            label: signalName ?? filters.signal,
+            onRemove: () => set({ signal: "", roles: [], postedWithin: "" }),
+          },
+        ]
+      : []),
+    ...(filters.postedWithin && recipeOf(filters.signal)?.source === "jobs"
+      ? [
+          {
+            label: `${t`Posted within`} ${postedWithinLabels[filters.postedWithin]}`,
+            onRemove: () => set({ postedWithin: "" }),
+          },
+        ]
+      : []),
+  ];
   const capitalOption = CAPITAL_OPTIONS.find((item) => item.value === filters.capitalMin);
   const revenueChips: RowChip[] = [
     ...(filters.sizes.length > 0
@@ -969,20 +998,33 @@ export function DiscoveryFiltersPanel({
             title={t`Signal`}
             layout={layout}
             chips={signalChips}
-            onClear={() => set({ signal: "", roles: [] })}
+            onClear={() => set({ signal: "", roles: [], postedWithin: "" })}
           >
             {layout === "dialog" ? (
               <SignalList
                 value={filters.signal}
                 signals={suggestedSignals}
-                onChange={(signal) => set({ signal, roles: [] })}
+                onChange={(signal) =>
+                  set({
+                    signal,
+                    roles: [],
+                    postedWithin: recipeOf(signal)?.source === "jobs" ? filters.postedWithin : "",
+                  })
+                }
               />
             ) : (
               <NativeSelect
                 aria-label={t`Signal`}
                 className="w-full"
                 value={filters.signal}
-                onChange={(event) => set({ signal: event.target.value, roles: [] })}
+                onChange={(event) => {
+                  const signal = event.target.value;
+                  set({
+                    signal,
+                    roles: [],
+                    postedWithin: recipeOf(signal)?.source === "jobs" ? filters.postedWithin : "",
+                  });
+                }}
               >
                 <NativeSelectOption value="">{t`Any signal`}</NativeSelectOption>
                 {suggestedSignals.map((item) => (
@@ -1046,6 +1088,30 @@ export function DiscoveryFiltersPanel({
                       : null}
                   </div>
                 ) : null}
+              </fieldset>
+            ) : null}
+            {recipeOf(filters.signal)?.source === "jobs" ? (
+              <fieldset className="flex flex-col gap-2">
+                <legend className="mb-1 text-xs text-muted-foreground">{t`Posted within`}</legend>
+                <ToggleGroup
+                  aria-label={t`Posted within`}
+                  className="flex w-full flex-wrap rounded-lg bg-muted p-1"
+                  value={[filters.postedWithin || "30d"]}
+                  onValueChange={([next]) =>
+                    set({ postedWithin: !next || next === "30d" ? "" : (next as PostedWithin) })
+                  }
+                  spacing={1}
+                >
+                  {POSTED_WITHIN_VALUES.map((value) => (
+                    <ToggleGroupItem
+                      key={value}
+                      value={value}
+                      className="flex-1 text-xs aria-pressed:bg-background aria-pressed:shadow-sm"
+                    >
+                      {postedWithinLabels[value]}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
               </fieldset>
             ) : null}
           </FilterRow>

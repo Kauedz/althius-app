@@ -22,6 +22,24 @@ describe("a search before its card", () => {
     });
   });
 
+  it("keeps posting recency with the other search filters", () => {
+    expect(
+      shapeDiscoverySearchArgs({
+        exactCount: 10,
+        signal: "abertura-de-vagas",
+        sizes: ["2-20"],
+        postedWithin: "24h",
+      }),
+    ).toEqual({
+      args: {
+        exactCount: 10,
+        signal: "abertura-de-vagas",
+        sizes: ["me", "epp"],
+        postedWithin: "24h",
+      },
+    });
+  });
+
   it("refuses a signal no source can look for, while allowing Meta ads discovery", () => {
     const ads = shapeDiscoverySearchArgs({ exactCount: 10, signal: "anuncios" });
     expect(ads).toMatchObject({ error: expect.stringContaining("not a filter") });
