@@ -33,6 +33,7 @@ export type {
   SignalSourceId,
 } from "./collectors.js";
 export {
+  COMPANY_DATA_CHECK_PRICE_BRL,
   PAID_CHECK_COOLDOWN_DAYS,
   PAID_CHECKS_PER_RUN,
   PROBE_TEST_CREDITS,
