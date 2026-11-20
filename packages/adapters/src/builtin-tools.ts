@@ -1681,7 +1681,8 @@ export const builtinAgentTools: ConnectorTool[] = [
           type: "array",
           items: { type: "string", maxLength: 80 },
           maxItems: 5,
-          description: "Job titles to look for, in order of priority.",
+          description:
+            "Job titles to look for, in order of priority. An area named on its own (comercial, jurídico, TI) searches that area's usual titles, from first contact to the one who signs.",
         },
         contactIds: {
           type: "array",
