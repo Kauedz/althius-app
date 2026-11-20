@@ -123,9 +123,16 @@ export class ApifyPeopleSource {
     );
   }
 
-  /** The people of a company from the first actor that finds any. Throws only when no actor answered and one failed. */
-  async people(lookup: ActorPeopleLookup, onCost?: CostReport): Promise<EnrichedMember[]> {
-    return this.peopleForActors(await this.orderedActors(), lookup, onCost);
+  /**
+   * The people of a company from the actors, until enough are found. Throws only when no actor answered and one
+   * failed. `deadlineMs` shortens the search's own time limit, so a caller with less time left keeps the rows found.
+   */
+  async people(
+    lookup: ActorPeopleLookup,
+    onCost?: CostReport,
+    deadlineMs?: number,
+  ): Promise<EnrichedMember[]> {
+    return this.peopleForActors(await this.orderedActors(), lookup, onCost, deadlineMs);
   }
 
   /** The people actors in the registry's order, without the ones an operator disabled. */
@@ -142,34 +149,34 @@ export class ApifyPeopleSource {
     actorList: PeopleActor[],
     lookup: ActorPeopleLookup,
     onCost?: CostReport,
+    deadlineMs?: number,
   ): Promise<EnrichedMember[]> {
     const token = await this.token();
     if (!token) throw new EnrichmentCallError("not_configured", "Enrichment is not set up");
-    let lastError: unknown;
-    let answered = 0;
-    let linkedinUrl = lookup.companyLinkedinUrl;
-    const deadlineAt = Date.now() + this.deadlineMs;
-    let merged: EnrichedMember[] = [];
-    for (const actor of actorList) {
-      const left = deadlineAt - Date.now();
-      if (left < MIN_PEOPLE_ACTOR_WINDOW_MS) break;
-      let askedLookup = lookup;
-      if (actor.needs === "linkedin" && !linkedinUrl) {
+    const deadlineAt =
+      Date.now() + Math.min(this.deadlineMs, deadlineMs ?? Number.POSITIVE_INFINITY);
+    // The company's LinkedIn page is looked up once, by the first actor that needs it.
+    let linkedinUrl: Promise<string | undefined> | undefined = lookup.companyLinkedinUrl
+      ? Promise.resolve(lookup.companyLinkedinUrl)
+      : undefined;
+    let knownUrl = lookup.companyLinkedinUrl;
+    type Outcome = { members: EnrichedMember[] } | { error: unknown; stop: boolean } | null;
+
+    const tryActor = async (actor: PeopleActor): Promise<Outcome> => {
+      let asked = lookup;
+      if (actor.needs === "linkedin" && !knownUrl) {
+        linkedinUrl ??= this.companyLinkedin(lookup, onCost);
         try {
-          linkedinUrl = await this.companyLinkedin(lookup, onCost);
+          knownUrl = await linkedinUrl;
         } catch (error) {
-          lastError = error;
-          if (["out_of_balance", "limit_reached"].includes(enrichmentFailureKind(error))) {
-            if (merged.length > 0) break;
-            throw error;
-          }
-          continue;
+          const kind = enrichmentFailureKind(error);
+          return { error, stop: kind === "out_of_balance" || kind === "limit_reached" };
         }
       }
-      if (linkedinUrl) askedLookup = { ...lookup, companyLinkedinUrl: linkedinUrl };
-      const input = actor.input(askedLookup);
-      if (!input) continue;
-      let rows: unknown[];
+      if (knownUrl) asked = { ...lookup, companyLinkedinUrl: knownUrl };
+      const input = actor.input(asked);
+      const left = deadlineAt - Date.now();
+      if (!input || left < MIN_PEOPLE_ACTOR_WINDOW_MS) return null;
       try {
         // Collected, not synced: a run that runs out of time still hands over the people it found.
         const run = await runApifyActorCollect({
@@ -180,33 +187,57 @@ export class ApifyPeopleSource {
           deadlineMs: Math.min(left, (actor.timeoutSeconds + 15) * 1000),
           ...(this.fetcher ? { fetcher: this.fetcher } : {}),
         });
-        rows = run.rows;
+        onCost?.(
+          Math.round(
+            (actor.costPerRunUsd + actor.costPerResultUsd * run.rows.length) * MICROS_PER_USD,
+          ),
+        );
+        return { members: actor.members(run.rows, asked) };
       } catch (error) {
-        lastError = error;
         getLogger().warn("people actor failed", {
           actor: actor.id,
           kind: enrichmentFailureKind(error),
         });
         // Every other actor would be refused the same way.
-        if (enrichmentFailureKind(error) !== "unavailable") {
-          if (merged.length > 0) break;
-          throw error;
+        return { error, stop: enrichmentFailureKind(error) !== "unavailable" };
+      }
+    };
+
+    let lastError: unknown;
+    let stopError: unknown;
+    let answered = 0;
+    let merged: EnrichedMember[] = [];
+    const enough = () =>
+      hasEnoughPeople(merged, lookup.limit, (member) => Boolean(member.email || member.phone));
+    // Every actor adds the people the ones before missed and fills their missing details; a refusal only ends the
+    // search after the people already found are kept.
+    const settle = (outcomes: Outcome[]) => {
+      for (const outcome of outcomes) {
+        if (outcome && "members" in outcome) {
+          answered += 1;
+          merged = mergeMembers(merged, outcome.members);
         }
-        continue;
       }
-      answered += 1;
-      onCost?.(
-        Math.round((actor.costPerRunUsd + actor.costPerResultUsd * rows.length) * MICROS_PER_USD),
-      );
-      // Every actor adds the people the ones before missed and fills their missing details.
-      merged = mergeMembers(merged, actor.members(rows, askedLookup));
-      if (
-        hasEnoughPeople(merged, lookup.limit, (member) => Boolean(member.email || member.phone))
-      ) {
-        break;
+      for (const outcome of outcomes) {
+        if (outcome && "error" in outcome) {
+          lastError = outcome.error;
+          if (outcome.stop) stopError ??= outcome.error;
+        }
       }
+      return enough() || stopError !== undefined;
+    };
+
+    // The first two run side by side, so the second no longer waits out the first's time limit.
+    const [first, second, ...rest] = actorList;
+    let done = settle(
+      await Promise.all([first, second].flatMap((actor) => (actor ? [tryActor(actor)] : []))),
+    );
+    for (const actor of rest) {
+      if (done || deadlineAt - Date.now() < MIN_PEOPLE_ACTOR_WINDOW_MS) break;
+      done = settle([await tryActor(actor)]);
     }
     if (merged.length > 0) return merged.slice(0, lookup.limit);
+    if (stopError !== undefined) throw stopError;
     if (answered === 0 && lastError) throw lastError;
     return [];
   }

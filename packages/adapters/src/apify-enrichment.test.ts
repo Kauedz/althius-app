@@ -56,7 +56,7 @@ const source = (fetcher: ReturnType<typeof runs>, actors: PeopleActor[], token =
   new ApifyPeopleSource({ token: async () => token, fetcher: fetcher as never, actors });
 
 describe("ApifyPeopleSource", () => {
-  it("stops at the first actor that finds enough reachable people and reports what it cost", async () => {
+  it("runs the first two actors side by side and starts no third once they found enough", async () => {
     const withEmail = (rows: unknown[]) =>
       rows.map((row) => {
         const n = String((row as { n: string }).n);
@@ -65,15 +65,38 @@ describe("ApifyPeopleSource", () => {
     const fetcher = runs({
       a: () => rows([{ n: "Ana" }, { n: "Bia" }, { n: "Cid" }]),
       b: () => rows([{ n: "Caio" }]),
+      c: () => rows([{ n: "Duda" }]),
     });
     const onCost = vi.fn();
-    const found = await source(fetcher, [actor("a", { members: withEmail }), actor("b")]).people(
-      lookup,
-      onCost,
-    );
+    const found = await source(fetcher, [
+      actor("a", { members: withEmail }),
+      actor("b"),
+      actor("c"),
+    ]).people(lookup, onCost);
     expect(found.map((member) => member.fullName)).toEqual(["Ana", "Bia", "Cid"]);
-    expect(starts(fetcher)).toBe(1);
+    expect(starts(fetcher)).toBe(2);
     expect(onCost).toHaveBeenCalledWith(Math.round((0.01 + 0.002 * 3) * 1_000_000));
+  });
+
+  it("starts the second actor before the first one ends", async () => {
+    let releaseFirst: () => void = () => {};
+    const firstDone = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    const started: string[] = [];
+    const fetcher = runs({ a: () => rows([{ n: "Ana" }]), b: () => rows([{ n: "Bia" }]) });
+    const slowFetcher = vi.fn(async (url: string) => {
+      const id = decodeURIComponent(/acts\/([^/]+)\//.exec(url)?.[1] ?? "");
+      if (/\/runs\?/.test(url)) {
+        started.push(id);
+        if (id === "a") await firstDone;
+      }
+      return fetcher(url);
+    });
+    const search = source(slowFetcher as never, [actor("a"), actor("b")]).people(lookup);
+    await vi.waitFor(() => expect(started).toEqual(["a", "b"]));
+    releaseFirst();
+    expect((await search).map((member) => member.fullName)).toEqual(["Ana", "Bia"]);
   });
 
   it("asks the next actor while people or contacts are missing, and merges what each finds", async () => {
@@ -137,14 +160,23 @@ describe("ApifyPeopleSource", () => {
     expect(starts(fetcher)).toBe(1);
   });
 
-  it("stops for good when the account has no credit", async () => {
-    const fetcher = runs({ a: () => refused(402), b: () => rows([{ n: "Caio" }]) });
-    const error = await source(fetcher, [actor("a"), actor("b")])
+  it("stops for good when the account has no credit, keeping what the other opening actor found", async () => {
+    const broke = runs({
+      a: () => refused(402),
+      b: () => refused(402),
+      c: () => rows([{ n: "C" }]),
+    });
+    const error = await source(broke, [actor("a"), actor("b"), actor("c")])
       .people(lookup)
       .catch((e) => e);
     expect(error).toBeInstanceOf(EnrichmentCallError);
     expect(error).toMatchObject({ kind: "out_of_balance" });
-    expect(starts(fetcher)).toBe(1);
+    expect(starts(broke)).toBe(2);
+
+    const half = runs({ a: () => refused(402), b: () => rows([{ n: "Caio" }]), c: () => rows([]) });
+    const found = await source(half, [actor("a"), actor("b"), actor("c")]).people(lookup);
+    expect(found.map((member) => member.fullName)).toEqual(["Caio"]);
+    expect(starts(half)).toBe(2);
   });
 
   it("fails when no actor answered and one failed, and is empty when they answered and found nobody", async () => {

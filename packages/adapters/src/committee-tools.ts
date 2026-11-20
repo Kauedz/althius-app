@@ -860,6 +860,14 @@ export async function findCommittee(input: {
     }
   }
   countFound(resolution, reported);
+  // The search hit its deadline: what was found by then is saved, and the answer says it may be incomplete.
+  const partial = provider.outOfTime?.()
+    ? {
+        partial: true,
+        partialGuidance:
+          "The search ran out of time: these are the people found so far, already saved to the account. Tell the person the list may be incomplete and that searching again can find more.",
+      }
+    : {};
 
   if (people.length === 0) {
     const targetSite = account.domain || account.name;
@@ -917,6 +925,7 @@ export async function findCommittee(input: {
           ? { source: candidatesResult.source }
           : {}),
         ...(noCredits ? { noCredits: true } : {}),
+        ...partial,
       },
       resolution,
     );
@@ -937,6 +946,7 @@ export async function findCommittee(input: {
         ? { source: candidatesResult.source }
         : {}),
       ...(noCredits ? { noCredits: true } : {}),
+      ...partial,
     },
     resolution,
   );

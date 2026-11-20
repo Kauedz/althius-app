@@ -1,5 +1,7 @@
 import { COMMITTEE_MEMBER_CREDITS, COMMITTEE_MEMBER_MAX_CREDITS } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
+import type { ApifyPeopleSource } from "./apify-enrichment.js";
+import { ChainedEnrichment } from "./chained-enrichment.js";
 import type {
   ConnectedCommitteeApp,
   ConnectedCommitteeSource,
@@ -93,6 +95,38 @@ const connectedApps = (...sources: ConnectedCommitteeSource[]) =>
   );
 
 describe("committee_find", () => {
+  it("ends within 95 seconds when every lookup hangs, keeping and marking what was found", async () => {
+    vi.useFakeTimers();
+    try {
+      const hang = () => new Promise<never>(() => {});
+      const apify = {
+        configured: async () => true,
+        people: vi.fn(async () => [caio]),
+        siteContacts: vi.fn(hang),
+        companyLinkedin: vi.fn(hang),
+        linkedinEmployees: vi.fn(hang),
+        workEmail: vi.fn(hang),
+      } as unknown as ApifyPeopleSource;
+      const chain = new ChainedEnrichment({
+        primary: provider({ people: vi.fn(hang), workEmail: vi.fn(hang), phone: vi.fn(hang) }),
+        apify,
+      });
+      const started = Date.now();
+      let settledAt = Number.POSITIVE_INFINITY;
+      const search = run({ people: 2 }, { provider: chain }).then((result) => {
+        settledAt = Date.now() - started;
+        return result;
+      });
+      await vi.advanceTimersByTimeAsync(95_000);
+      const result = await search;
+      expect(settledAt).toBeLessThanOrEqual(95_000);
+      expect(result).toMatchObject({ partial: true, found: 1 });
+      expect((result as { people: Array<{ name: string }> }).people[0]?.name).toBe("Caio Lima");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("charges person with email and phone in three stages (profile, email, phone), each at its own price", async () => {
     const meter = credits();
     const lookup = provider({

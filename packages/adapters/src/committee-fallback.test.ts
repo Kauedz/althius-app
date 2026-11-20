@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { COMMITTEE_BUDGET_MS, findCommitteeCandidates } from "./committee-fallback.js";
+import { findCommitteeCandidates } from "./committee-fallback.js";
 import { type EnrichedMember, EnrichmentCallError, type EnrichmentProvider } from "./enrichment.js";
 
 const rita: EnrichedMember = {
@@ -207,31 +207,5 @@ describe("findCommitteeCandidates", () => {
       companyLinkedinUrl: "https://linkedin.com/company/acme",
     });
     expect(result.failure).toBeUndefined();
-  });
-
-  it("returns whatever it has when the budget time limit expires", async () => {
-    vi.useFakeTimers();
-    try {
-      const provider = createProvider({
-        people: vi.fn(() => new Promise<EnrichedMember[]>(() => {})),
-      });
-      const promise = findCommitteeCandidates({
-        provider,
-        account: { name: "Acme", domain: "acme.com.br" },
-        roles: [],
-        wanted: 2,
-        knownCount: 0,
-        onCost: vi.fn(),
-      });
-
-      await vi.advanceTimersByTimeAsync(COMMITTEE_BUDGET_MS + 1000);
-      const result = await promise;
-      expect(result).toEqual({
-        members: [],
-        source: "none",
-      });
-    } finally {
-      vi.useRealTimers();
-    }
   });
 });

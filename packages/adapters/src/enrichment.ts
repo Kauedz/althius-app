@@ -71,6 +71,8 @@ export interface EnrichmentProvider {
   phone(lookup: PhoneLookup, onCost?: CostReport): Promise<string | null>;
   /** The provider bound to one workspace, so the monthly cost ceiling applies and what each call costs is kept. */
   scoped?(scope: { organizationId: string }): EnrichmentProvider;
+  /** True once a scoped search skipped or cut a lookup because it ran out of time: what it returns is partial. */
+  outOfTime?(): boolean;
   /** The LinkedIn page of a company, from its domain or else its name; null when none is known. */
   companyLinkedin?(
     lookup: { domain?: string; name?: string },
