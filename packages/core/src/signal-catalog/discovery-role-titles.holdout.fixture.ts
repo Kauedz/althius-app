@@ -77,8 +77,8 @@ export const HELD_OUT_JOB_TITLES: readonly LabeledJobTitle[] = [
   { roles: ["Desenvolvedor em geral"], title: "Técnico de Suporte N2", relevant: false },
   { roles: ["Desenvolvedor em geral"], title: "Designer Gráfico", relevant: false },
 
-  { roles: ["Analista de dados"], title: "Analista de Dados Júnior", relevant: true },
-  { roles: ["Analista de dados"], title: "Data Scientist", relevant: true },
+  { roles: ["Analista de dados"], title: "Analista de Dados Sênior - Power BI", relevant: true },
+  { roles: ["Analista de dados"], title: "Cientista de Dados Pleno", relevant: true },
   { roles: ["Analista de dados"], title: "Business Intelligence Analyst", relevant: true },
   { roles: ["Analista de dados"], title: "Engenheira de Dados Sênior", relevant: true },
   { roles: ["Analista de dados"], title: "Analista de Dados Cadastrais", relevant: false },
