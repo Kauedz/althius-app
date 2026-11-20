@@ -1145,7 +1145,7 @@ describe("running a company search from a bot", () => {
     expect(updateMany).not.toHaveBeenCalled();
   });
 
-  it("wakes discovery execution immediately when available", async () => {
+  it("does not execute in the request; the worker wakes from the saved run request", async () => {
     const updateMany = vi.fn(async () => ({ count: 1 }));
     const runDiscovery = vi.fn(async () => {});
     const onAccountChange = vi.fn(async () => {});
@@ -1158,13 +1158,14 @@ describe("running a company search from a bot", () => {
     ).runDiscovery = runDiscovery;
     (d as unknown as { onAccountChange?: typeof onAccountChange }).onAccountChange =
       onAccountChange;
-    await discoveryRoundRun(d, {
+    const result = await discoveryRoundRun(d, {
       spaceId: "ws",
       roundId: "round-1",
       credits: 10,
       maxCompanies: 10,
     });
-    expect(runDiscovery).toHaveBeenCalledOnce();
+    expect(result).toMatchObject({ ok: true, status: "running" });
+    expect(runDiscovery).not.toHaveBeenCalled();
     expect(onAccountChange).toHaveBeenCalledWith("ws");
   });
 

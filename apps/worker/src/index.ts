@@ -502,6 +502,7 @@ async function main() {
     cloudAgent,
     paymentWallet,
     notifications,
+    discovery,
   });
   let lastCrmPassAt = 0;
   const CRM_PASS_INTERVAL_MS = 10 * 60 * 1000;

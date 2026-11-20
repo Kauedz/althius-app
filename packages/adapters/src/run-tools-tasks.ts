@@ -1,3 +1,4 @@
+import { discoverySearchJob } from "@althius/adapter-kit";
 import type { CompanySizeCode } from "@althius/contracts";
 import { CommitteeProvidersSchema, POSTED_WITHIN_VALUES } from "@althius/contracts";
 import type { RoundFilters } from "./account-tools.js";
@@ -28,7 +29,6 @@ import {
   desktopProtectionGuardMessage,
   protectedComputerLifecycleRefusal,
 } from "./desktop-command-guard.js";
-import { discoverySearch } from "./discovery-search-tool.js";
 import { platformCreditsOf } from "./enrichment-credits.js";
 import {
   adsOverviewTool,
@@ -42,6 +42,9 @@ import { messageSend } from "./message-tools.js";
 import { NOT_SET_UP } from "./not-set-up.js";
 import { publishMessage } from "./run-messages.js";
 import type { ToolHandlers } from "./run-tool-gate.js";
+
+const DISCOVERY_VIEW = "/app/contas?tab=discovery";
+
 import {
   cancelScheduleFromTool,
   commandWatchFromTool,
@@ -408,33 +411,20 @@ export const taskTools: ToolHandlers = {
         ...NOT_SET_UP,
       });
     }
-    const result = await discoverySearch(
-      {
-        prisma: deps.prisma,
-        provider,
-        cascade: deps.discovery?.cascade,
-        credits: deps.discovery?.credits,
-      },
-      {
-        ...(args as Record<string, unknown>),
-        spaceId: run.spaceId,
-        exactCount: Number(args.exactCount ?? 10),
-      },
+    const since = new Date().toISOString();
+    await deps.jobs.enqueue(
+      discoverySearchJob(run.id, call.effectKey, since, args as Record<string, unknown>),
     );
-    const targetRoundId =
-      args.savedSearchId != null
-        ? String(args.savedSearchId)
-        : args.roundId != null
-          ? String(args.roundId)
-          : undefined;
-    if (targetRoundId && result.ok && result.found > 0) {
-      try {
-        await publishMessage(deps, run, "bot", [
-          { kind: "discovery_results", roundId: targetRoundId, since: new Date().toISOString() },
-        ]);
-      } catch {}
-    }
-    return call.finish(result);
+    return call.finish({
+      ok: true,
+      found: 0,
+      target: Number(args.exactCount ?? 10),
+      companies: [],
+      status: "running",
+      since,
+      view: DISCOVERY_VIEW,
+      note: "The search is running. I will tell you when its companies arrive.",
+    });
   },
   async account_update(ctx, call) {
     const { deps, run } = ctx;

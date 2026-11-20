@@ -837,6 +837,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     messaging,
     cloudAgent,
     paymentWallet,
+    discovery,
   });
   if (inMemoryJobs) {
     await inMemoryJobs.start(jobHandlers);

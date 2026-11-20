@@ -1452,7 +1452,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "discovery_round_run",
     description:
-      "Run one of the workspace's saved company searches now by name or id. Resolves and executes the search immediately, after the person confirms its cost on a card. When the person already confirmed it by clicking, the request carries a confirmation token: pass it as confirmationToken and the search runs without a card.",
+      "Start one of the workspace's saved company searches by name or id. The search runs in the background and the bot announces the results when it finishes. Ask for the cost confirmation on a card first; when the person already confirmed it by clicking, pass the confirmation token as confirmationToken.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1471,7 +1471,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "discovery_search",
     description:
-      "Search for companies matching criteria directly using primary sources (signals, job openings, maps) and public registry verification. Collects the exact target count of companies without exceeding, and explains if sources exhaust earlier. Never cites vendor names to the user. It is the only way to bring the person new companies: one cost card per request, so put every filter in the first call; a retry or a changed filter of the same request needs no new card. Only the companies delivered are charged, never the ones the workspace already has.",
+      "Start a background search for companies matching criteria directly using primary sources (signals, job openings, maps) and public registry verification. Answer immediately that the search is running; the bot announces the companies when they arrive. Collects the exact target count of companies without exceeding. Never cites vendor names to the user. It is the only way to bring the person new companies: one cost card per request, so put every filter in the first call; a retry or a changed filter of the same request needs no new card. Only the companies delivered are charged, never the ones the workspace already has.",
     inputSchema: {
       type: "object",
       properties: {

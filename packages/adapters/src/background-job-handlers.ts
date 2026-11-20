@@ -20,12 +20,15 @@ import { pollCloudAgent } from "./cloud-agent-poll.js";
 import { expireComputerControl } from "./computer-control.js";
 import { scheduleComputerSleep, sleepComputerIfIdle } from "./computer-idle.js";
 import { performComputerUpdate } from "./computer-update.js";
+import type { DiscoverySearchDeps } from "./discovery-search-tool.js";
+import { discoverySearch } from "./discovery-search-tool.js";
 import type { createRunExecutor } from "./executor.js";
 import type { ExpoPushProvider } from "./expo-push.js";
 import { compactHistory } from "./history-compaction.js";
 import type { MemoryProviderResolver } from "./memory-provider-factory.js";
 import { deliverMessagingOutbound, mirrorMessagingOutbound } from "./messaging-delivery.js";
 import { pollPurchase } from "./purchase-poll.js";
+import { publishMessage } from "./run-messages.js";
 import { expireTaughtSkillTeaching } from "./teaching-session.js";
 
 type Tenant = { spaceId: string; userId: string };
@@ -68,6 +71,7 @@ export function createBackgroundJobHandlers(deps: {
   cloudAgent?: CloudAgentConnection | null;
   paymentWallet?: PaymentWalletProvider | null;
   notifications?: ExpoPushProvider;
+  discovery?: Omit<DiscoverySearchDeps, "prisma">;
 }): BackgroundJobHandlers {
   const messagingDeps = deps.messaging
     ? {
@@ -131,6 +135,37 @@ export function createBackgroundJobHandlers(deps: {
           await drainMessaging();
         });
       }
+    }),
+    "discovery.search": asOwner(run, async (payload) => {
+      if (!deps.discovery?.provider) return;
+      const row = await deps.prisma.run.findUnique({
+        where: { id: payload.runId },
+        select: { id: true, spaceId: true, threadId: true, botId: true, trigger: true },
+      });
+      if (!row) return;
+      const result = await discoverySearch(
+        { prisma: deps.prisma, ...deps.discovery },
+        {
+          ...payload.args,
+          spaceId: row.spaceId,
+          exactCount: Number(payload.args.exactCount ?? 10),
+        },
+      );
+      const roundId = payload.args.savedSearchId ?? payload.args.roundId;
+      const blocks =
+        result.ok && roundId && result.found > 0
+          ? [{ kind: "discovery_results" as const, roundId: String(roundId), since: payload.since }]
+          : [
+              {
+                kind: "text" as const,
+                text: result.ok
+                  ? result.found > 0
+                    ? `A busca terminou e encontrou ${result.found} ${result.found === 1 ? "empresa" : "empresas"}. Veja em /app/contas?tab=discovery.`
+                    : "A busca terminou e não encontrou novas empresas. Veja em /app/contas?tab=discovery."
+                  : "A busca não pôde ser concluída. Tente novamente em instantes.",
+              },
+            ];
+      await publishMessage(deps, row, "bot", blocks);
     }),
     "messaging.credential-cleanup": async ({ installationId, ref }) => {
       await runAsSystem("clean up a retired messaging credential", async () => {

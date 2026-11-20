@@ -13,13 +13,10 @@ import {
   CreateContactInput,
   CreateInteractionInput,
   CreateRoundInput,
-  DiscoveryCriteriaSchema,
   discoveryCredits,
   MarkInCrmInput,
-  metroRegionOf,
   normalizeCnpj,
   normalizeDomain,
-  RoundStatsSchema,
   UpdateAccountInput,
 } from "@althius/contracts";
 import {
@@ -61,7 +58,7 @@ import {
 import { isGenericContactName } from "./committee-tools.js";
 import { resolveBotWorkspacePath } from "./computer-support.js";
 import type { DiscoverySearchInput } from "./discovery-search-tool.js";
-import { criteriaFromSearchInput, funnelSentence } from "./discovery-search-tool.js";
+import { criteriaFromSearchInput } from "./discovery-search-tool.js";
 import { parseScratchpadDueAt } from "./scratchpad-tools.js";
 import { readXlsxTableRows } from "./spreadsheet-tool.js";
 import { attachWorkspaceFileToThread } from "./thread-artifacts.js";
@@ -516,11 +513,6 @@ export async function discoveryRoundRun(
   if (row.runRequestedAt) return { error: "This search is already waiting to run." };
   const since = new Date(Date.now() - 5_000).toISOString();
   await requestRoundRun(deps.prisma, input.spaceId, row.id);
-  if (typeof deps.runDiscovery === "function") {
-    await deps.runDiscovery().catch(() => undefined);
-  } else if (typeof deps.reconcileDiscovery === "function") {
-    await deps.reconcileDiscovery().catch(() => undefined);
-  }
   if (
     typeof (deps.prisma as unknown as { $queryRawUnsafe?: unknown }).$queryRawUnsafe === "function"
   ) {
@@ -537,61 +529,15 @@ export async function discoveryRoundRun(
       .catch(() => undefined);
   }
   await deps.onAccountChange?.(input.spaceId).catch(() => undefined);
-  const updated = await deps.prisma.discoveryRound.findUnique?.({ where: { id: row.id } });
-  const found = updated?.lastRunFound ?? row.lastRunFound ?? 0;
-  const explanation =
-    found < row.maxResults
-      ? roundRunExplanation(
-          updated?.lastRunStats,
-          found,
-          row.maxResults,
-          updated?.criteria ?? row.criteria,
-        )
-      : undefined;
-
   return {
     ok: true,
     roundId: row.id,
     name: row.name,
-    found,
-    status: updated?.lastRunStatus ?? row.lastRunStatus ?? "ok",
+    status: "running",
     since,
     view: DISCOVERY_VIEW,
-    note: `The search “${row.name}” ran now. Its companies appear in Discovery and in this chat.`,
-    ...(explanation ? { explanation } : {}),
+    note: `The search “${row.name}” is running. I will tell you when its companies arrive.`,
   };
-}
-
-/** Why a run kept fewer companies than asked, from what it saw, for the reply to say which filter left them out. */
-function roundRunExplanation(
-  stats: unknown,
-  found: number,
-  max: number,
-  criteria: unknown,
-): string | undefined {
-  const seen = RoundStatsSchema.safeParse(stats);
-  if (!seen.success) return undefined;
-  const { returned, left, widenedTo } = seen.data;
-  const rules =
-    "Reply in one sentence with the count, then offer exactly one next step; the card under your message has it as a button. Never name a service or tool, never list the steps of the search unless asked.";
-  if (returned === 0) {
-    return `Nothing was listed for this search in the place asked. ${rules} The next step: widen the place or describe the activity in other words.`;
-  }
-  const parsed = DiscoveryCriteriaSchema.safeParse(criteria);
-  const place = parsed.success ? (parsed.data.city ?? parsed.data.cities?.[0]) : undefined;
-  const region =
-    parsed.success && parsed.data.strictPlace
-      ? metroRegionOf(place, parsed.data.state)?.name
-      : undefined;
-  const sentence = funnelSentence({ scraped: returned, left: left ?? {} });
-  return [
-    `${found} of ${max} found${widenedTo ? `, already looking in ${widenedTo} too` : ""}.`,
-    rules,
-    region ? `The next step: widen to ${region}.` : undefined,
-    sentence ? `For reference only: ${sentence}` : undefined,
-  ]
-    .filter(Boolean)
-    .join(" ");
 }
 
 export async function accountUpdate(

@@ -746,6 +746,13 @@ export interface BackgroundJobPayloads {
   /** The bot's call rang out: mark it missed if nobody answered. */
   "call.expire": { threadId: string; callId: string };
   "history.compact": { threadId: string };
+  /** Finish a Discovery search outside the bot turn; the tool already answered "running". */
+  "discovery.search": {
+    runId: string;
+    callId: string;
+    since: string;
+    args: Record<string, unknown>;
+  };
   "messaging.deliver": { runId?: string };
   "messaging.credential-cleanup": { installationId: string; ref: string };
   /** Reconcile durable remote-agent intent; scope is loaded from the database. */

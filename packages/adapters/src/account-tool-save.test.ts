@@ -137,3 +137,37 @@ describe("account_create keeps the CNPJ", () => {
     expect(result.saved).toMatchObject({ cnpj: CNPJ, domain: "beta.com.br" });
   });
 });
+
+describe("discovery_search", () => {
+  it("queues the search and answers immediately that it is running", async () => {
+    const enqueue = vi.fn(async () => undefined);
+    const ctx = {
+      deps: { jobs: { enqueue }, discovery: { provider: {} } },
+      run: { id: "run-1", spaceId: "ws" },
+    } as never;
+    const result = (await taskTools.discovery_search?.(
+      ctx,
+      call({ exactCount: 5, roles: ["BDR"] }),
+    )) as { status: string; note: string; since: string };
+
+    expect(result).toMatchObject({
+      ok: true,
+      status: "running",
+      found: 0,
+      target: 5,
+      view: "/app/contas?tab=discovery",
+    });
+    expect(enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "discovery.search",
+        replaceKey: "discovery.search:run-1:fx-1",
+        payload: expect.objectContaining({
+          runId: "run-1",
+          callId: "fx-1",
+          since: result.since,
+          args: { exactCount: 5, roles: ["BDR"] },
+        }),
+      }),
+    );
+  });
+});

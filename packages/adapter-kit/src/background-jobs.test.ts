@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  discoverySearchJob,
   dispatchBackgroundJob,
   HISTORY_COMPACT_MAX_ATTEMPTS,
   historyCompactJob,
@@ -21,6 +22,7 @@ function handlers(): BackgroundJobHandlers {
     "skill.teaching-expire": vi.fn(async () => undefined),
     "call.expire": vi.fn(async () => undefined),
     "history.compact": vi.fn(async () => undefined),
+    "discovery.search": vi.fn(async () => undefined),
     "messaging.deliver": vi.fn(async () => undefined),
     "messaging.credential-cleanup": vi.fn(async () => undefined),
     "cloud_agent.poll": vi.fn(async () => undefined),
@@ -43,6 +45,23 @@ describe("background job contracts", () => {
       name: "messaging.deliver",
       payload: {},
       replaceKey: "messaging.deliver:drain",
+    });
+  });
+
+  it("validates and dispatches discovery.search", async () => {
+    const target = handlers();
+    const payload = {
+      runId: "run-1",
+      callId: "call-1",
+      since: "2026-11-19T12:00:00.000Z",
+      args: { exactCount: 5 },
+    };
+    await dispatchBackgroundJob(target, "discovery.search", payload);
+    expect(target["discovery.search"]).toHaveBeenCalledWith(payload);
+    expect(discoverySearchJob("run-1", "call-1", payload.since, payload.args)).toEqual({
+      name: "discovery.search",
+      payload,
+      replaceKey: "discovery.search:run-1:call-1",
     });
   });
 
