@@ -50,6 +50,22 @@ describe("discovery-search-request", () => {
     expect(validated).toEqual(req);
   });
 
+  it("parses the explicit-proceed flag only when the person chose it", () => {
+    const filters = { roles: ["Tech Lead"], cnaes: ["56.10-1"] };
+    const first = filtersToSearchRequest(filters, { exactCount: 10 });
+    expect(first).not.toHaveProperty("proceedDespiteImplausible");
+    expect(DiscoverySearchRequestSchema.parse(first)).not.toHaveProperty(
+      "proceedDespiteImplausible",
+    );
+
+    const agreed = filtersToSearchRequest(filters, {
+      exactCount: 10,
+      proceedDespiteImplausible: true,
+    });
+    expect(DiscoverySearchRequestSchema.parse(agreed).proceedDespiteImplausible).toBe(true);
+    expect(discoverySearchAgentContext(agreed)).toContain("pass proceedDespiteImplausible: true");
+  });
+
   it("produces a concise summary string", () => {
     const req = filtersToSearchRequest(
       {

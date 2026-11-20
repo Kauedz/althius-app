@@ -1174,6 +1174,32 @@ describe("searching by signal", () => {
     expect(container.textContent).toContain("More areas");
   });
 
+  it("stops on an implausible role/CNAE, then searches with the flag after the person agrees", async () => {
+    api.bots.list.mockResolvedValue([{ id: "bot-1", name: "Prospectora" }]);
+    await mount();
+    await typeInto("Search CNAE", "restaurantes");
+    await vi.waitFor(() => expect(document.querySelector("#cnae-5611201")).not.toBeNull());
+    await click("#cnae-5611201");
+    await pick("Signal", "abertura-de-vagas");
+    await act(async () => button("More areas")?.click());
+    await click("#role-Tech Lead");
+    const alert = () => container.querySelector('[role="alert"]');
+    expect(alert()?.textContent).toContain("does not fit");
+    expect(alert()?.textContent).toContain("Gerente de restaurante");
+
+    await startSearch();
+    expect(api.threads.send).not.toHaveBeenCalled();
+    expect(alert()?.textContent).toContain("Gerente de restaurante");
+
+    await act(async () => button("Search anyway", alert()!)?.click());
+    expect(api.threads.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        agentContext: expect.stringContaining('"proceedDespiteImplausible": true'),
+      }),
+    );
+    expect(alert()?.textContent).toContain("Gerente de restaurante");
+  });
+
   it("shows the signal that brought a company, as a link with its age, newest first", async () => {
     const days = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
     api.discovery.list.mockResolvedValue([

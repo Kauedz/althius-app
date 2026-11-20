@@ -82,6 +82,7 @@ export type DiscoverySearchInput = {
   savedSearchId?: string;
   savedSearchName?: string;
   alreadyConfirmed?: boolean;
+  proceedDespiteImplausible?: boolean;
 };
 
 export function criteriaFromSearchInput(input: DiscoverySearchInput): DiscoveryCriteria {
@@ -265,13 +266,14 @@ export async function discoverySearch(
     } as DiscoverySearchResult;
   }
 
+  const proceedDespiteImplausible = input.proceedDespiteImplausible === true;
   const plausibility = checkRoleCnaePlausibility({
     signal: input.signal,
     roles: criteria.jobRoles,
     cnaes: criteria.cnaes,
     segment: criteria.segment,
   });
-  if (plausibility?.status === "implausible") {
+  if (plausibility?.status === "implausible" && !proceedDespiteImplausible) {
     return {
       ok: false,
       found: 0,
@@ -286,7 +288,12 @@ export async function discoverySearch(
       suggestions: plausibility.suggestions,
     };
   }
-  const plausibilityWarning = plausibility?.status === "low" ? plausibility.message : undefined;
+  const plausibilityWarning =
+    plausibility?.status === "implausible" && proceedDespiteImplausible
+      ? (plausibility.message ?? "This job title does not fit the selected CNAE.")
+      : plausibility?.status === "low"
+        ? plausibility.message
+        : undefined;
 
   // The credits for the companies asked for are held first; only the companies delivered are charged in the end.
   let held: DiscoveryReservation | undefined;

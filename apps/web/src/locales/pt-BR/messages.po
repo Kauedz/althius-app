@@ -11095,6 +11095,10 @@ msgstr "Pesquisar {label}"
 msgid "Search accounts"
 msgstr "Buscar contas"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Search anyway"
+msgstr "Buscar mesmo assim"
+
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Search apps"

@@ -224,7 +224,11 @@ export function DiscoveryTab({
   );
   const shownPlausibility = plausibility?.status === "implausible" ? plausibility : blockedCheck;
 
-  async function startSearch(botId: string, targetRound?: Round | null) {
+  async function startSearch(
+    botId: string,
+    targetRound?: Round | null,
+    proceedDespiteImplausible = false,
+  ) {
     const roundToUse = targetRound ?? round;
     const searchFilters = targetRound ? filtersOf(targetRound.criteria) : filters;
     const segment = segmentById(searchFilters.segment);
@@ -242,6 +246,7 @@ export function DiscoveryTab({
       signalLabel,
       ...(roundToUse ? { savedSearchId: roundToUse.id, savedSearchName: roundToUse.name } : {}),
       alreadyConfirmed: true,
+      proceedDespiteImplausible,
       customProfile,
       excludeAlreadyInAccounts: true,
       excludeDismissedAndSimilar: true,
@@ -254,10 +259,13 @@ export function DiscoveryTab({
       segment: request.segmentId,
     });
     if (searchPlausibility?.status === "implausible") {
-      setBlockedCheck(searchPlausibility);
-      return;
+      if (!proceedDespiteImplausible) {
+        setBlockedCheck(searchPlausibility);
+        return;
+      }
+    } else {
+      setBlockedCheck(null);
     }
-    setBlockedCheck(null);
 
     const count = request.exactCount;
     const parts: string[] = [t`${count} companies`];
@@ -418,7 +426,19 @@ export function DiscoveryTab({
                     This job title does not fit the selected CNAE. Choose another title or CNAE
                     before searching.
                   </Trans>{" "}
-                  <Trans>Suggestions:</Trans> {shownPlausibility.suggestions.join(", ")}
+                  <Trans>Suggestions:</Trans> {shownPlausibility.suggestions.join(", ")}{" "}
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="link"
+                    className="px-0 text-destructive underline"
+                    onClick={() => {
+                      const bot = runner.bots[0];
+                      if (bot) void startSearch(bot.id, undefined, true);
+                    }}
+                  >
+                    <Trans>Search anyway</Trans>
+                  </Button>
                 </p>
               ) : shownPlausibility?.status === "low" ? (
                 <p className="ui-card px-3 py-2 text-[13px] leading-5 text-muted-foreground">

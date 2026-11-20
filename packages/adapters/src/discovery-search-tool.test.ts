@@ -547,4 +547,23 @@ describe("a search that cannot be answered, or that takes too long", () => {
       (credits as unknown as { spend: ReturnType<typeof vi.fn> }).spend,
     ).not.toHaveBeenCalled();
   });
+
+  it("searches with a warning after the person agreed to an implausible job and CNAE", async () => {
+    const { prisma } = mockPrisma();
+    const provider: DiscoveryProvider = { search: vi.fn(async () => []) };
+    const result = await discoverySearch(
+      { prisma, provider },
+      {
+        spaceId: "ws",
+        exactCount: 10,
+        signal: "abertura-de-vagas",
+        roles: ["Tech Lead"],
+        cnaes: ["56.10-1"],
+        proceedDespiteImplausible: true,
+      },
+    );
+    expect(result.ok).toBe(true);
+    expect(provider.search).toHaveBeenCalled();
+    expect(result.warning).toContain("implausible");
+  });
 });

@@ -71,7 +71,7 @@ export function shapeDiscoverySearchArgs(args: Record<string, unknown>): ShapedS
           ? shaped.segmentId
           : undefined,
   });
-  if (plausibility?.status === "implausible") {
+  if (plausibility?.status === "implausible" && args.proceedDespiteImplausible !== true) {
     return {
       error:
         plausibility.message ??

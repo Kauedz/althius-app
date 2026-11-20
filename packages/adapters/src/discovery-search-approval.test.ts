@@ -66,6 +66,22 @@ describe("a search before its card", () => {
       suggestions: expect.arrayContaining(["Gerente de restaurante"]),
     });
   });
+
+  it("lets an implausible role and CNAE through only after the person chose to proceed", () => {
+    const args = {
+      exactCount: 10,
+      signal: "abertura-de-vagas",
+      jobRoles: ["Tech Lead"],
+      cnaes: ["56.10-1"],
+    };
+    expect(shapeDiscoverySearchArgs({ ...args, proceedDespiteImplausible: true })).toEqual({
+      args: { ...args, proceedDespiteImplausible: true },
+    });
+    expect(shapeDiscoverySearchArgs({ ...args, proceedDespiteImplausible: "true" })).toMatchObject({
+      stop: true,
+      reason: "implausible_sector",
+    });
+  });
 });
 
 describe("one card per request", () => {

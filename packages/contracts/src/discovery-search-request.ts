@@ -52,6 +52,7 @@ export const DiscoverySearchRequestSchema = z.object({
   savedSearchId: z.string().optional(),
   savedSearchName: z.string().optional(),
   alreadyConfirmed: z.boolean(),
+  proceedDespiteImplausible: z.boolean().optional(),
   /** The person's own words for the companies they want ("Personalizar filtros"); B2B company facts only. */
   customProfile: z.string().max(800).optional(),
 });
@@ -65,6 +66,7 @@ export type FiltersToSearchRequestOptions = {
   savedSearchId?: string | undefined;
   savedSearchName?: string | undefined;
   alreadyConfirmed?: boolean | undefined;
+  proceedDespiteImplausible?: boolean | undefined;
   excludeAlreadyInAccounts?: boolean | undefined;
   excludeDismissedAndSimilar?: boolean | undefined;
   customProfile?: string | undefined;
@@ -139,6 +141,7 @@ export function filtersToSearchRequest(
     ...(options?.savedSearchId ? { savedSearchId: options.savedSearchId } : {}),
     ...(options?.savedSearchName ? { savedSearchName: options.savedSearchName } : {}),
     alreadyConfirmed: options?.alreadyConfirmed ?? false,
+    ...(options?.proceedDespiteImplausible ? { proceedDespiteImplausible: true } : {}),
     ...(options?.customProfile?.trim()
       ? { customProfile: options.customProfile.trim().slice(0, 800) }
       : {}),
@@ -196,6 +199,11 @@ export function discoverySearchAgentContext(req: DiscoverySearchRequest): string
     ...(req.customProfile
       ? [
           `9. Custom profile: the person described the companies they want in their own words: """${req.customProfile}""". Before the single discovery_search call, translate it into that call's filters (CNAE codes, state and cities, sizes, head office or branch, website or phone, a signal) wherever the request above leaves them empty; never override a filter the request already sets. After the results arrive, rank them by fit to this profile and say in one line per company why it fits. Company (B2B) facts only: never look for or return personal emails, personal phones or private people.`,
+        ]
+      : []),
+    ...(req.proceedDespiteImplausible
+      ? [
+          "10. Implausible fit accepted: the person saw the role/CNAE warning and chose to search anyway; pass proceedDespiteImplausible: true in the single discovery_search call with the other filters, and never set it on your own.",
         ]
       : []),
   ].join("\n");

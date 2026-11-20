@@ -1471,7 +1471,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "discovery_search",
     description:
-      "Start a background search for companies matching criteria directly using primary sources (signals, job openings, maps) and public registry verification. Answer immediately that the search is running; the bot announces the companies when they arrive. Collects the exact target count of companies without exceeding. Never cites vendor names to the user. It is the only way to bring the person new companies: one cost card per request, so put every filter in the first call; a retry or a changed filter of the same request needs no new card. Only the companies delivered are charged, never the ones the workspace already has.",
+      "Start a background search for companies matching criteria directly using primary sources (signals, job openings, maps) and public registry verification. Answer immediately that the search is running; the bot announces the companies when they arrive. Collects the exact target count of companies without exceeding. Never cites vendor names to the user. It is the only way to bring the person new companies: one cost card per request, so put every filter in the first call; a retry or a changed filter of the same request needs no new card. Only the companies delivered are charged, never the ones the workspace already has. Pass proceedDespiteImplausible only after asking about an implausible role/CNAE warning and getting the person's agreement; leave it out of the first call so the warning stops and asks.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1539,6 +1539,7 @@ export const builtinAgentTools: ConnectorTool[] = [
         excludeDismissedAndSimilar: { type: "boolean" },
         savedSearchId: { type: "string" },
         savedSearchName: { type: "string" },
+        proceedDespiteImplausible: { type: "boolean" },
         confirmationToken: {
           type: "string",
           description:
