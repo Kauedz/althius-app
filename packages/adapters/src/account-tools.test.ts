@@ -952,6 +952,34 @@ describe("discoveryRoundCreate", () => {
     });
   });
 
+  it("keeps the model's role plan when it checks out against the roles, and drops one of another family", async () => {
+    const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) => created(data));
+    const { deps: d } = deps({ discoveryRound: { create } });
+    const round = {
+      spaceId: "ws",
+      name: "SDRs em SP",
+      state: "SP",
+      signal: "abertura-de-vagas",
+      jobRoles: ["SDR"],
+      ...creator,
+    };
+    await discoveryRoundCreate(d, {
+      ...round,
+      rolePlan: { family: "sales", terms: ["SDR", "pré-vendas", "desenvolvedor"], negatives: [] },
+    });
+    const saved = (create.mock.calls[0]?.[0].data as { criteria: Record<string, unknown> })
+      .criteria;
+    expect(saved.rolePlan).toMatchObject({ family: "sales", terms: ["SDR", "pré-vendas"] });
+
+    await discoveryRoundCreate(d, {
+      ...round,
+      rolePlan: { family: "technology", terms: ["desenvolvedor"], negatives: [] },
+    });
+    const dropped = (create.mock.calls[1]?.[0].data as { criteria: Record<string, unknown> })
+      .criteria;
+    expect(dropped.rolePlan).toBeUndefined();
+  });
+
   it("explains a search that describes nothing, without saving it", async () => {
     const create = vi.fn();
     const { deps: d } = deps({ discoveryRound: { create } });

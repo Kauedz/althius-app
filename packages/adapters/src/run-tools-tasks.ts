@@ -370,6 +370,7 @@ export const taskTools: ToolHandlers = {
         jobRoles: Array.isArray(args.jobRoles)
           ? args.jobRoles.map(String).filter(Boolean).slice(0, 6)
           : undefined,
+        rolePlan: args.rolePlan,
         filters: roundFiltersOf(args),
       }),
     );

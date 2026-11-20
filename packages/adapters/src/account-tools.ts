@@ -27,7 +27,7 @@ import {
   parseAccountsCsv,
   parseAccountTableRows,
 } from "@althius/core";
-import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
+import { SIGNAL_DISCOVERY_RECIPES, validJobRolePlan } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
 import {
   addCandidate,
@@ -358,6 +358,8 @@ export async function discoveryRoundCreate(
     maxResults?: number | undefined;
     signal?: string | undefined;
     jobRoles?: string[] | undefined;
+    /** The model's plan for the job search; kept only when it checks out against the roles' family. */
+    rolePlan?: unknown;
     /** The filters the person chose, each in its own field, so the run applies them: words in the name apply nothing. */
     filters?: RoundFilters | undefined;
   } & Creator,
@@ -373,6 +375,9 @@ export async function discoveryRoundCreate(
       return { error: "A job-postings search needs at least one role in jobRoles." };
     }
   }
+  const rolePlan = input.rolePlan
+    ? validJobRolePlan(input.rolePlan, input.jobRoles ?? [])
+    : undefined;
   const parsed = CreateRoundInput.safeParse({
     name: input.name,
     criteria: {
@@ -384,6 +389,7 @@ export async function discoveryRoundCreate(
       ...(input.country ? { country: input.country } : {}),
       ...(input.signal ? { signal: input.signal } : {}),
       ...(input.jobRoles?.length ? { jobRoles: input.jobRoles } : {}),
+      ...(rolePlan ? { rolePlan } : {}),
       ...filterCriteria(input.filters),
     },
     ...(input.maxResults !== undefined ? { maxResults: input.maxResults } : {}),

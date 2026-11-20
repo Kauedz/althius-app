@@ -261,10 +261,23 @@ const fleetGroupTargetProperties = {
   group_name: { type: "string", description: "Exact name of the group." },
 };
 
+/** The model's plan for a job search, the same for a search run now and a round saved to run later. */
+const ROLE_PLAN_PARAMETER = {
+  type: "object",
+  description:
+    "Optional plan for the roles: the family they belong to, up to 6 job-board terms of that family (synonyms and similar titles), titles to leave out, and the level when the request names one. Terms outside the family are dropped; without a valid plan the search uses its own synonyms.",
+  properties: {
+    family: { type: "string", enum: [...ROLE_FAMILY_IDS] },
+    terms: { type: "array", items: { type: "string" }, maxItems: 6 },
+    negatives: { type: "array", items: { type: "string" }, maxItems: 6 },
+    seniority: { type: "string", enum: [...ROLE_SENIORITIES] },
+  },
+  required: ["family", "terms"],
+};
+
 /**
  * Signal collection checks company news, jobs, posts, ads, reviews and social channels.
  */
-
 export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "generate_image",
@@ -1410,6 +1423,7 @@ export const builtinAgentTools: ConnectorTool[] = [
           description:
             "Job titles to look for, in the language the postings use, when the signal is about job postings. Give two or three variants (for example in Portuguese and English).",
         },
+        rolePlan: ROLE_PLAN_PARAMETER,
         postedWithin: {
           type: "string",
           enum: [...POSTED_WITHIN_VALUES],
@@ -1488,18 +1502,7 @@ export const builtinAgentTools: ConnectorTool[] = [
           items: { type: "string" },
           description: "Job roles or titles to look for.",
         },
-        rolePlan: {
-          type: "object",
-          description:
-            "Optional plan for the roles: the family they belong to, up to 6 job-board terms of that family (synonyms and similar titles), titles to leave out, and the level when the request names one. Terms outside the family are dropped; without a valid plan the search uses its own synonyms.",
-          properties: {
-            family: { type: "string", enum: [...ROLE_FAMILY_IDS] },
-            terms: { type: "array", items: { type: "string" }, maxItems: 6 },
-            negatives: { type: "array", items: { type: "string" }, maxItems: 6 },
-            seniority: { type: "string", enum: [...ROLE_SENIORITIES] },
-          },
-          required: ["family", "terms"],
-        },
+        rolePlan: ROLE_PLAN_PARAMETER,
         postedWithin: {
           type: "string",
           enum: [...POSTED_WITHIN_VALUES],
