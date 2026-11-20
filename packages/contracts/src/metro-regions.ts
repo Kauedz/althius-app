@@ -168,6 +168,64 @@ const fold = (value: string) =>
 /** The name of a city without its state, folded: "São Paulo - SP" and "sao paulo" are the same. */
 const cityKey = (city: string) => fold(city.split(/\s+-\s+|,|\//)[0] ?? city);
 
+const CITY_STATES: Record<string, { city: string; state: string }> = {
+  rio: { city: "Rio de Janeiro", state: "RJ" },
+  "rio de janeiro": { city: "Rio de Janeiro", state: "RJ" },
+  "sao paulo": { city: "São Paulo", state: "SP" },
+  "belo horizonte": { city: "Belo Horizonte", state: "MG" },
+  curitiba: { city: "Curitiba", state: "PR" },
+  "porto alegre": { city: "Porto Alegre", state: "RS" },
+  campinas: { city: "Campinas", state: "SP" },
+  santos: { city: "Santos", state: "SP" },
+  salvador: { city: "Salvador", state: "BA" },
+  recife: { city: "Recife", state: "PE" },
+  fortaleza: { city: "Fortaleza", state: "CE" },
+  goiania: { city: "Goiânia", state: "GO" },
+  florianopolis: { city: "Florianópolis", state: "SC" },
+  vitoria: { city: "Vitória", state: "ES" },
+  belem: { city: "Belém", state: "PA" },
+  brasilia: { city: "Brasília", state: "DF" },
+  df: { city: "Brasília", state: "DF" },
+  natal: { city: "Natal", state: "RN" },
+  "joao pessoa": { city: "João Pessoa", state: "PB" },
+  maceio: { city: "Maceió", state: "AL" },
+  aracaju: { city: "Aracaju", state: "SE" },
+  teresina: { city: "Teresina", state: "PI" },
+  "sao luis": { city: "São Luís", state: "MA" },
+  manaus: { city: "Manaus", state: "AM" },
+  macapa: { city: "Macapá", state: "AP" },
+  "boa vista": { city: "Boa Vista", state: "RR" },
+  "rio branco": { city: "Rio Branco", state: "AC" },
+  "porto velho": { city: "Porto Velho", state: "RO" },
+  cuiaba: { city: "Cuiabá", state: "MT" },
+  "campo grande": { city: "Campo Grande", state: "MS" },
+  palmas: { city: "Palmas", state: "TO" },
+};
+
+export function metroPlaceOf(raw: string | undefined): { city: string; state: string } | undefined {
+  if (!raw) return undefined;
+  const rawFolded = fold(raw);
+  const byName = METRO_REGIONS.find((region) => fold(region.name) === rawFolded);
+  if (byName) return corePlaceOf(byName);
+  if (!/^(greater|grande|regiao metropolitana|regiao|metro|baixada|entorno)\b/.test(rawFolded)) {
+    return undefined;
+  }
+
+  const folded = rawFolded
+    .replace(/^(greater|grande)\s+/, "")
+    .replace(/^regiao metropolitana (de|da|do)\s+/, "")
+    .replace(/^regiao (de|da|do)\s+/, "")
+    .replace(/^metro (de|da|do)\s+/, "");
+  const key = folded.replace(/\s+[a-z]{2}$/, "");
+  const byCore = METRO_REGIONS.find((region) => cityKey(region.core) === key);
+  return byCore ? corePlaceOf(byCore) : CITY_STATES[key];
+}
+
+function corePlaceOf(region: MetroRegion): { city: string; state: string } | undefined {
+  const [city, state] = region.core.split(/\s+-\s+/);
+  return city && state ? { city, state } : undefined;
+}
+
 /** The metropolitan region whose core is this city ("São Paulo - SP", "São Paulo"), if it has one. */
 export function metroRegionOf(city: string | undefined, state?: string): MetroRegion | undefined {
   if (!city) return undefined;

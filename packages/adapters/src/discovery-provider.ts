@@ -6,7 +6,13 @@ import type {
   Evidence,
   TaxRegime,
 } from "@althius/contracts";
-import { BRAZIL_STATES, normalizeDomain, segmentCnaes, splitCityPlace } from "@althius/contracts";
+import {
+  BRAZIL_STATES,
+  metroPlaceOf,
+  normalizeDomain,
+  segmentCnaes,
+  splitCityPlace,
+} from "@althius/contracts";
 import { CNAE_SUBCLASSES, cnaeByCode } from "@althius/contracts/cnae-catalog";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import { expandJobRoles, jobTitleMatchesRoles } from "./discovery-role-families.js";
@@ -370,6 +376,9 @@ export function parsePlace(raw: string | undefined): {
   const cleaned = raw.trim();
   if (!cleaned) return {};
 
+  const region = metroPlaceOf(cleaned);
+  if (region) return { city: region.city, state: region.state, country: "BR" };
+
   const directState = resolveBrazilState(cleaned);
   if (directState) {
     if (directState.code === "SP" || directState.code === "RJ") {
@@ -604,8 +613,7 @@ export function placeMatchesCriteria(
  *
  * When state and/or city is requested:
  * - A company with an unknown place is dropped (it does not pass as "in the region").
- * - If the vacancy place and the CNPJ registered headquarters diverge, both are valid:
- *   the company passes if either matches the criteria (the company is hiring in that region).
+ * - The vacancy place decides the state; a CNPJ headquarters only helps when the vacancy does not say one.
  */
 export function inPlace(company: FoundCompany, criteria: DiscoveryCriteria): boolean {
   const wantedState = criteria.state ? stateCodeOf(criteria.state) : undefined;
@@ -629,8 +637,24 @@ export function inPlace(company: FoundCompany, criteria: DiscoveryCriteria): boo
     return false;
   }
 
-  // Se o lugar da vaga e o do CNPJ divergirem, vale o do CNPJ (sede) e o da vaga:
-  // passa se qualquer um bater com o pedido (a empresa contrata na região).
+  const vacancy = places[0]!;
+  if (
+    criteria.country &&
+    vacancy.country?.length === 2 &&
+    vacancy.country.toUpperCase() !== criteria.country.toUpperCase()
+  ) {
+    return false;
+  }
+  if (wantedState) {
+    const fromCity = vacancy.city ? stateCodeOf(vacancy.city) : undefined;
+    const vacancyState = vacancy.state
+      ? stateCodeOf(vacancy.state)
+      : fromCity && fromCity.length === 2
+        ? fromCity
+        : undefined;
+    if (vacancyState && vacancyState !== wantedState) return false;
+  }
+
   return places.some((place) => placeMatchesCriteria(place, criteria));
 }
 

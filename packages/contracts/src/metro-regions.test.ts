@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { METRO_REGIONS, metroRegionOf } from "./metro-regions.js";
+import { METRO_REGIONS, metroPlaceOf, metroRegionOf } from "./metro-regions.js";
 
 describe("metropolitan regions", () => {
   it("finds the region of a core city, written either way", () => {
@@ -21,5 +21,15 @@ describe("metropolitan regions", () => {
         expect(city).not.toBe(region.core);
       }
     }
+  });
+
+  it("resolves Greater and region names to a city and state", () => {
+    expect(metroPlaceOf("Greater Rio de Janeiro")).toEqual({ city: "Rio de Janeiro", state: "RJ" });
+    expect(metroPlaceOf("Grande São Paulo")).toEqual({ city: "São Paulo", state: "SP" });
+    expect(metroPlaceOf("Região Metropolitana de Natal")).toEqual({ city: "Natal", state: "RN" });
+    expect(metroPlaceOf("Baixada Santista")).toEqual({ city: "Santos", state: "SP" });
+    expect(metroPlaceOf("Entorno do DF")).toEqual({ city: "Brasília", state: "DF" });
+    expect(metroPlaceOf("Lisboa")).toBeUndefined();
+    expect(metroPlaceOf(undefined)).toBeUndefined();
   });
 });
