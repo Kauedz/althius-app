@@ -479,7 +479,7 @@ export async function discoverySearch(
     finalCompanies = scoreFoundCompanies(eligible, {
       now,
       postedWithin: criteria.postedWithin,
-      plausibilityScore: plausibility?.score,
+      plausibilityScore: plausibility?.score ?? 2,
     })
       .slice(0, target)
       .map(({ company, score }) => ({

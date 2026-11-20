@@ -22,14 +22,19 @@ export type RankedFoundCompany = {
   score: number;
 };
 
+function publishedTimeOf(publishedAt: string | null | undefined): number {
+  if (!publishedAt) return Number.NEGATIVE_INFINITY;
+  const publishedMs = Date.parse(publishedAt);
+  return Number.isFinite(publishedMs) ? publishedMs : Number.NEGATIVE_INFINITY;
+}
+
 function freshnessOf(
   publishedAt: string | null | undefined,
   windowDays: number,
   nowMs: number,
 ): number {
-  if (!publishedAt) return 0;
-  const publishedMs = Date.parse(publishedAt);
-  if (!Number.isFinite(publishedMs)) return 0;
+  const publishedMs = publishedTimeOf(publishedAt);
+  if (publishedMs === Number.NEGATIVE_INFINITY) return 0.3;
   const elapsedMs = nowMs - publishedMs;
   if (elapsedMs <= DAY_MS) return 1;
   const windowMs = windowDays * DAY_MS;
@@ -37,10 +42,16 @@ function freshnessOf(
   return 1 - (elapsedMs - DAY_MS) / Math.max(1, windowMs - DAY_MS);
 }
 
+const CONFIDENCE_BY_TIER: Record<string, number> = {
+  high: 1,
+  medium: 0.6,
+  low: 0.3,
+};
+
 function confidenceOf(company: FoundCompany): number {
   const match = company.profile?.match;
   if (!match) return 0;
-  return Math.min(1, Math.max(0, match.confidence / 100));
+  return CONFIDENCE_BY_TIER[match.tier] ?? 0;
 }
 
 function postingsOf(company: FoundCompany): number {
@@ -53,7 +64,8 @@ export function scoreFoundCompanies(
 ): RankedFoundCompany[] {
   const nowMs = (options.now ?? new Date()).getTime();
   const windowDays = options.postedWithin ? POSTED_WITHIN_DAYS[options.postedWithin] : 30;
-  const plausibility = Math.min(1, Math.max(0, (options.plausibilityScore ?? 0) / 3));
+  const plausibilityScore = options.plausibilityScore === undefined ? 2 : options.plausibilityScore;
+  const plausibility = Math.min(1, Math.max(0, plausibilityScore / 3));
 
   return companies
     .map((company, index) => {
@@ -63,10 +75,11 @@ export function scoreFoundCompanies(
       return {
         company,
         index,
+        publishedMs: publishedTimeOf(company.evidence?.publishedAt),
         score: freshness * 0.4 + confidence * 0.35 + plausibility * 0.15 + postings * 0.1,
       };
     })
-    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .sort((a, b) => b.score - a.score || b.publishedMs - a.publishedMs || a.index - b.index)
     .map(({ company, score }) => ({ company, score }));
 }
 

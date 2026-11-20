@@ -50,7 +50,7 @@ describe("rankFoundCompanies", () => {
     ]);
   });
 
-  it("uses registry confidence to break a tie between equally fresh companies", () => {
+  it("uses registry tier, not the numeric confidence, to break a tie between equally fresh companies", () => {
     const low = company("Low", hoursAgo(2));
     const high: FoundCompany = {
       ...company("High", hoursAgo(2)),
@@ -60,6 +60,31 @@ describe("rankFoundCompanies", () => {
     };
 
     expect(rankFoundCompanies([low, high], { now, postedWithin: "7d" })).toEqual([high, low]);
+  });
+
+  it("ranks medium and low tiers below high and above no match by their fixed weights", () => {
+    const withTier = (name: string, tier: "high" | "medium" | "low" | "none"): FoundCompany => ({
+      ...company(name, hoursAgo(12)),
+      profile: { match: { method: "domain", confidence: 100, tier } },
+    });
+    const high = withTier("High", "high");
+    const medium = withTier("Medium", "medium");
+    const low = withTier("Low", "low");
+    const none = withTier("None", "none");
+
+    expect(
+      rankFoundCompanies([low, none, high, medium], { now, plausibilityScore: 0 }).map(
+        (found) => found.name,
+      ),
+    ).toEqual(["High", "Medium", "Low", "None"]);
+    const scores = scoreFoundCompanies([high, medium, low, none], {
+      now,
+      plausibilityScore: 0,
+    }).map(({ score }) => score);
+    expect(scores[0]).toBeCloseTo(0.75);
+    expect(scores[1]).toBeCloseTo(0.61);
+    expect(scores[2]).toBeCloseTo(0.505);
+    expect(scores[3]).toBeCloseTo(0.4);
   });
 
   it("scores freshness, confidence, plausibility and postings with the agreed weights", () => {
@@ -80,9 +105,44 @@ describe("rankFoundCompanies", () => {
     const fresh = company("Fresh", hoursAgo(12));
     const hiring: FoundCompany = { ...company("Hiring"), postings: 3 };
 
-    expect(scoreFoundCompanies([fresh, hiring], { now, postedWithin: "30d" })).toEqual([
-      { company: fresh, score: 0.4 },
-      { company: hiring, score: 0.1 },
-    ]);
+    const scores = scoreFoundCompanies([fresh, hiring], {
+      now,
+      postedWithin: "30d",
+      plausibilityScore: 0,
+    });
+    expect(scores[0]?.score).toBeCloseTo(0.4);
+    expect(scores[1]?.score).toBeCloseTo(0.22);
+  });
+
+  it("gives a missing or invalid date the neutral freshness weight instead of zero", () => {
+    const missing = company("Missing");
+    const invalid = company("Invalid", "not-a-date");
+
+    const scores = scoreFoundCompanies([missing, invalid], { now, plausibilityScore: 0 });
+    expect(scores.every(({ score }) => Math.abs(score - 0.12) < 1e-9)).toBe(true);
+  });
+
+  it("puts the newer posting first when scores are tied", () => {
+    const older = company("Older", hoursAgo(12));
+    const newer = company("Newer", hoursAgo(2));
+
+    expect(
+      rankFoundCompanies([older, newer], { now, postedWithin: "30d", plausibilityScore: 0 }).map(
+        (found) => found.name,
+      ),
+    ).toEqual(["Newer", "Older"]);
+  });
+
+  it("uses 2 as the neutral plausibility only when none is passed, keeping an explicit zero", () => {
+    const first = company("First", hoursAgo(12));
+    const second = company("Second", hoursAgo(12));
+
+    const omitted = scoreFoundCompanies([first], { now });
+    const neutral = scoreFoundCompanies([first], { now, plausibilityScore: 2 });
+    const explicitZero = scoreFoundCompanies([second], { now, plausibilityScore: 0 });
+
+    expect(omitted[0]?.score).toBeCloseTo(neutral[0]?.score ?? -1);
+    expect(omitted[0]?.score).toBeCloseTo(0.5);
+    expect(explicitZero[0]?.score).toBeCloseTo(0.4);
   });
 });
