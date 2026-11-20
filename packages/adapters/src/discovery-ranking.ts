@@ -1,15 +1,8 @@
 import type { PostedWithin } from "@althius/contracts";
+import { POSTED_WITHIN_DAYS } from "@althius/contracts";
 import type { FoundCompany } from "./discovery-provider.js";
 
 const DAY_MS = 86_400_000;
-
-const POSTED_WITHIN_DAYS: Record<PostedWithin, number> = {
-  "24h": 1,
-  "48h": 2,
-  "3d": 3,
-  "7d": 7,
-  "30d": 30,
-};
 
 type RankOptions = {
   now?: Date;

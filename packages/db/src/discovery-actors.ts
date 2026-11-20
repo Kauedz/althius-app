@@ -40,7 +40,7 @@ function jobActorsForSignal(signal: string): SeedDiscoveryActorInput[] {
       inputTemplate: {
         keywords: "{{keywordsOr}}",
         location: "{{location}}",
-        datePosted: "r2592000",
+        datePosted: "{{postedWithin}}",
         limit: "{{limit}}",
       },
       maxWaitSecs: 90,
@@ -55,7 +55,7 @@ function jobActorsForSignal(signal: string): SeedDiscoveryActorInput[] {
       inputTemplate: {
         titles: "{{queries}}",
         locations: ["{{location}}"],
-        publishedAt: "r2592000",
+        publishedAt: "{{postedWithin}}",
         rows: "{{limit}}",
       },
       maxWaitSecs: 90,
@@ -223,10 +223,25 @@ const STALE_JOB_TEMPLATES: Record<string, readonly string[]> = {
     JSON.stringify({ urls: "{{urls}}", limitPerSource: "{{limit}}", scrapeCompany: true }),
     JSON.stringify({ urls: "{{urls}}", scrapeCompany: true, limitPerSource: "{{limit}}" }),
   ],
-  "valig~linkedin-jobs-scraper": [JSON.stringify({ urls: "{{urls}}", limit: "{{limit}}" })],
+  "valig~linkedin-jobs-scraper": [
+    JSON.stringify({ urls: "{{urls}}", limit: "{{limit}}" }),
+    // Shipped with the month fixed before the search's postedWithin reached the actor.
+    JSON.stringify({
+      keywords: "{{keywordsOr}}",
+      location: "{{location}}",
+      datePosted: "r2592000",
+      limit: "{{limit}}",
+    }),
+  ],
   "bebity~linkedin-jobs-scraper": [
     JSON.stringify({ urls: "{{urls}}", rows: "{{limit}}" }),
     JSON.stringify({ rows: "{{limit}}", urls: "{{urls}}" }),
+    JSON.stringify({
+      titles: "{{queries}}",
+      locations: ["{{location}}"],
+      publishedAt: "r2592000",
+      rows: "{{limit}}",
+    }),
   ],
   "zen-studio~gupy-jobs-scraper": [
     JSON.stringify({ searchTerm: "{{queries}}", maxResults: "{{limit}}" }),

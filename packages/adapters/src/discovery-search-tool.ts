@@ -163,6 +163,7 @@ const LEFT_REASONS: Record<LeftReason, string> = {
   simples: "did not fit the Simples Nacional filter",
   mei: "did not fit the MEI filter",
   opened: "were opened outside the dates asked",
+  posted: "had job postings older than the window asked",
   branch: "were not the kind of office asked (head office or branch)",
   activity: "were of another activity",
   closed: "were closed at the Federal Revenue since the last import",

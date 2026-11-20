@@ -40,6 +40,8 @@ export type ActorTemplateVariables = {
   states?: string[];
   /** The state's full name ("São Paulo"), for actors that take it spelled out; empty for the whole country. */
   stateName?: string;
+  /** How recent postings must be, in the day/week/month code LinkedIn job actors take; a month when absent. */
+  postedWithin?: string;
 };
 
 function asObject(value: unknown): Record<string, unknown> {
@@ -99,6 +101,7 @@ export function expandActorInput(
     if (value === "{{location}}") return vars.location ?? "Brazil";
     if (value === "{{states}}") return vars.states ?? [];
     if (value === "{{stateName}}") return vars.stateName ?? "";
+    if (value === "{{postedWithin}}") return vars.postedWithin ?? "r2592000";
     if (Array.isArray(value)) return value.map(resolveValue);
     if (value && typeof value === "object") {
       return expandActorInput(value as Record<string, unknown>, vars);

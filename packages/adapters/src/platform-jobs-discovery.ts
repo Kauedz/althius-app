@@ -1,12 +1,18 @@
 import { createHash } from "node:crypto";
 import type { DiscoveryCriteria } from "@althius/contracts";
-import { BRAZIL_STATES, segmentCnaes } from "@althius/contracts";
+import {
+  BRAZIL_STATES,
+  DEFAULT_POSTED_WITHIN,
+  POSTED_WITHIN_DAYS,
+  segmentCnaes,
+} from "@althius/contracts";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
 import { findCachedScrapeRun, knownCnpjRoots, saveScrapeRunCache } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import { companyOfGupyJob, gupyDiscoveryInput } from "./composio-apify-discovery.js";
 import {
+  linkedinActorPostedWithin,
   linkedinJobsSearchUrls,
   mapGupyJobRows,
   mapLinkedinJobRows,
@@ -135,7 +141,8 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
       Math.max(10, Math.ceil((limit * (isNarrowed ? 12 : 4)) / queryRoles.length)),
     );
     const signal = criteria.signal ?? "abertura-de-vagas";
-    const urls = linkedinJobsSearchUrls(queryRoles, criteria.state);
+    const postedWithin = criteria.postedWithin ?? DEFAULT_POSTED_WITHIN;
+    const urls = linkedinJobsSearchUrls(queryRoles, criteria.state, postedWithin);
     const queryHash = createHash("sha256")
       .update(
         JSON.stringify({
@@ -145,6 +152,7 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
           queryRoles,
           state: criteria.state,
           share,
+          postedWithin,
         }),
       )
       .digest("hex")
@@ -213,6 +221,7 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
                   queries: run.queries,
                   limit: share,
                   country: criteria.country,
+                  postedWithin: linkedinActorPostedWithin(postedWithin),
                   ...place,
                 },
                 maxChargeUsd:
@@ -286,8 +295,27 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
       }
     }
 
+    const left: Partial<Record<LeftReason, number>> = {};
+    const leave = (reason: LeftReason) => {
+      left[reason] = (left[reason] ?? 0) + 1;
+    };
+    // Sources that ignore the window, and a cached scrape, still bring older postings: they leave here. A posting
+    // with no date stays, and ranks below the dated ones.
+    const oldestPostedMs = Date.now() - POSTED_WITHIN_DAYS[postedWithin] * 86_400_000;
+    let undated = 0;
+    const inWindow = scrapedItems.filter((item) => {
+      const publishedMs = item.evidence.publishedAt ? Date.parse(item.evidence.publishedAt) : NaN;
+      if (!Number.isFinite(publishedMs)) {
+        undated += 1;
+        return true;
+      }
+      if (publishedMs >= oldestPostedMs) return true;
+      leave("posted");
+      return false;
+    });
+
     const asksHrSector = (effectiveCriteria.cnaes ?? []).some((c) => c.startsWith("78"));
-    const named = scrapedItems.filter((item) => {
+    const named = inWindow.filter((item) => {
       if (!asksHrSector && ATS_OR_STAFFING_NAME.test(item.name.trim())) return false;
       return jobTitleMatchesRoles(item.evidence.phrase, askedRoles);
     });
@@ -304,10 +332,6 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
       postings: postings.get(company.name.toLowerCase()),
     });
 
-    const left: Partial<Record<LeftReason, number>> = {};
-    const leave = (reason: LeftReason) => {
-      left[reason] = (left[reason] ?? 0) + 1;
-    };
     const seen = new Set<string>();
     const hiring = named.filter((item) => {
       const key = item.name.toLowerCase();
@@ -411,6 +435,8 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
       fromCache: fromScrapeCache,
       scraped: returnedCount,
       normalized: scrapedItems.length,
+      postedWithin,
+      undated,
       titleMatched: named.length,
       hiring: hiring.length,
       matchedHigh: totalHigh,

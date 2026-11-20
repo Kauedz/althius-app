@@ -17,6 +17,15 @@ export const POSTED_WITHIN_LABELS: Record<PostedWithin, string> = {
   "7d": "7 days",
   "30d": "30 days",
 };
+/** The window a search uses when the request names none. */
+export const DEFAULT_POSTED_WITHIN: PostedWithin = "30d";
+export const POSTED_WITHIN_DAYS: Record<PostedWithin, number> = {
+  "24h": 1,
+  "48h": 2,
+  "3d": 3,
+  "7d": 7,
+  "30d": 30,
+};
 
 export const DiscoverySearchRequestSchema = z.object({
   version: z.literal(DISCOVERY_SEARCH_REQUEST_VERSION),

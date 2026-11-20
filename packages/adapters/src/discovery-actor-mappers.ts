@@ -1,5 +1,10 @@
-import type { AccountLocation, CandidateProfile, Evidence } from "@althius/contracts";
-import { BRAZIL_STATES, normalizeDomain } from "@althius/contracts";
+import type { AccountLocation, CandidateProfile, Evidence, PostedWithin } from "@althius/contracts";
+import {
+  BRAZIL_STATES,
+  DEFAULT_POSTED_WITHIN,
+  normalizeDomain,
+  POSTED_WITHIN_DAYS,
+} from "@althius/contracts";
 import { isoOf } from "./discovery-provider.js";
 
 type Row = Record<string, unknown>;
@@ -233,7 +238,29 @@ export function mapMetaAdsRows(rows: unknown[], signalId: string): ScrapedCompan
 }
 
 /** Generates Brazilian LinkedIn Jobs search URLs pinned to Brazil geoId (`106057199`), never bare `location=Brasil`. */
-export function linkedinJobsSearchUrls(roles: readonly string[], state?: string): string[] {
+/** LinkedIn's `f_TPR` for the window: the exact span in seconds, which its search URL takes as is. */
+export function linkedinPostedWithin(postedWithin: PostedWithin = DEFAULT_POSTED_WITHIN): string {
+  return `r${POSTED_WITHIN_DAYS[postedWithin] * 86_400}`;
+}
+
+/**
+ * The window for LinkedIn job actors whose date field takes only a day, a week or a month: the narrowest one that
+ * still holds the asked window, so no fresh posting is missed and the date cut trims the rest.
+ */
+export function linkedinActorPostedWithin(
+  postedWithin: PostedWithin = DEFAULT_POSTED_WITHIN,
+): string {
+  const days = POSTED_WITHIN_DAYS[postedWithin];
+  if (days <= 1) return "r86400";
+  if (days <= 7) return "r604800";
+  return "r2592000";
+}
+
+export function linkedinJobsSearchUrls(
+  roles: readonly string[],
+  state?: string,
+  postedWithin?: PostedWithin,
+): string[] {
   const cleanRoles = roles.map((r) => r.trim()).filter(Boolean);
   if (cleanRoles.length === 0) return [];
   const stateLabel = state ? ` ${state}` : "";
@@ -242,7 +269,7 @@ export function linkedinJobsSearchUrls(roles: readonly string[], state?: string)
       keywords: `${role}${stateLabel}`.trim(),
       location: "Brazil",
       geoId: "106057199",
-      f_TPR: "r2592000",
+      f_TPR: linkedinPostedWithin(postedWithin),
     });
     return `https://www.linkedin.com/jobs/search/?${query.toString()}`;
   });

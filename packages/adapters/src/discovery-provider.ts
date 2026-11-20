@@ -97,6 +97,8 @@ export type LeftReason =
   | "simples"
   | "mei"
   | "opened"
+  /** The job posting is older than the search's postedWithin. */
+  | "posted"
   | "branch"
   | "activity"
   | "place"

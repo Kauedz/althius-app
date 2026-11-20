@@ -45,7 +45,7 @@ export function biggestFunnelLoss(funnel: DiscoveryFunnel): DiscoveryFunnelLoss 
     .sort(([a, countA], [b, countB]) => countB - countA || a.localeCompare(b));
   if (biggestLeft) {
     const reason = biggestLeft[0]!;
-    if (reason === "opened") return "date";
+    if (reason === "opened" || reason === "posted") return "date";
     if (reason === "place") return "place";
     return LEFT_LOSS_REASONS.has(reason) ? (reason as DiscoveryFunnelLoss) : "filter";
   }
@@ -90,7 +90,7 @@ export function recordDiscoveryStats(
 }
 
 export function finishDiscoveryFunnel(funnel: DiscoveryFunnel, shown: number) {
-  funnel.dateCut = funnel.left.opened ?? 0;
+  funnel.dateCut = (funnel.left.opened ?? 0) + (funnel.left.posted ?? 0);
   funnel.placeCut = funnel.left.place ?? 0;
   funnel.shown = shown;
   return funnel;

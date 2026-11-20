@@ -20,6 +20,7 @@ describe("biggestFunnelLoss", () => {
   it("maps the date and place reasons to their funnel steps", () => {
     expect(biggestFunnelLoss(funnel({ scraped: 10, left: { opened: 6, place: 2 } }))).toBe("date");
     expect(biggestFunnelLoss(funnel({ scraped: 10, left: { opened: 1, place: 5 } }))).toBe("place");
+    expect(biggestFunnelLoss(funnel({ scraped: 10, left: { posted: 7, place: 2 } }))).toBe("date");
   });
 
   it("falls back to a generic filter for an unrecognized left reason", () => {

@@ -102,6 +102,23 @@ describe("stale job actor templates", () => {
       isStaleJobTemplate("valig~linkedin-jobs-scraper", { keywords: "x", urls: "{{urls}}" }),
     ).toBe(false);
     expect(isStaleJobTemplate("compass~crawler-google-places", { urls: "{{urls}}" })).toBe(false);
+    // The month that was fixed before the search's window reached the actor moves to the window placeholder.
+    expect(
+      isStaleJobTemplate("bebity~linkedin-jobs-scraper", {
+        rows: "{{limit}}",
+        titles: "{{queries}}",
+        locations: ["{{location}}"],
+        publishedAt: "r2592000",
+      }),
+    ).toBe(true);
+    expect(
+      isStaleJobTemplate("bebity~linkedin-jobs-scraper", {
+        rows: "{{limit}}",
+        titles: "{{queries}}",
+        locations: ["{{location}}"],
+        publishedAt: "{{postedWithin}}",
+      }),
+    ).toBe(false);
   });
 
   it("moves a row still on a broken default to the current template", async () => {
@@ -128,7 +145,7 @@ describe("stale job actor templates", () => {
         inputTemplate: {
           keywords: "{{keywordsOr}}",
           location: "{{location}}",
-          datePosted: "r2592000",
+          datePosted: "{{postedWithin}}",
           limit: "{{limit}}",
         },
       },
