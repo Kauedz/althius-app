@@ -1,9 +1,20 @@
-import type { DiscoveryFunnel } from "@althius/contracts";
 import { describe, expect, it } from "vitest";
-import { biggestFunnelLoss, emptyDiscoveryFunnel } from "./discovery-funnel.js";
+import type { DiscoveryFunnel } from "./discovery.js";
+import { biggestFunnelLoss } from "./discovery.js";
 
 function funnel(patch: Partial<DiscoveryFunnel> = {}): DiscoveryFunnel {
-  return { ...emptyDiscoveryFunnel(), ...patch };
+  return {
+    scraped: 0,
+    dateCut: 0,
+    placeCut: 0,
+    titleOk: 0,
+    matched: 0,
+    sectorOk: 0,
+    shown: 0,
+    left: {},
+    actors: [],
+    ...patch,
+  };
 }
 
 describe("biggestFunnelLoss", () => {

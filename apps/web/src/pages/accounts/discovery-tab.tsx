@@ -1,5 +1,6 @@
 import type { Candidate, DiscoveryFunnel, Round } from "@althius/contracts";
 import {
+  biggestFunnelLoss,
   discoveryCredits,
   discoverySearchAgentContext,
   filtersToSearchRequest,
@@ -15,7 +16,6 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { List, SlidersHorizontal } from "lucide-react";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { biggestFunnelLoss } from "../../../../../packages/adapters/src/discovery-funnel.js";
 import { IconTooltip } from "../../components/IconTooltip";
 import { preconnectMapHost } from "../../components/maps/map-host";
 import {
