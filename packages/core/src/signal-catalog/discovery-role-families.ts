@@ -14,6 +14,12 @@ const SENIORITY: Readonly<Record<string, readonly string[]>> = {
   diretor: ["diretor", "director"],
 };
 
+/** Sales roles that are an individual contributor's by name: an SDR is never a manager, nor a manager an SDR. */
+const ENTRY_LEVEL_ROLES = ["sdr", "bdr", "pre vendas"];
+const INDIVIDUAL_SENIORITIES = ["estagio", "junior", "pleno", "senior"];
+/** Leadership levels in order: a role asked at one also takes the level next to it, a head for a manager. */
+const LEADERSHIP_LADDER = ["coordenador", "gerente", "head", "diretor"];
+
 type RoleFamily = {
   anchors: readonly string[];
   queries: readonly string[];
@@ -46,6 +52,19 @@ const FAMILIES: Readonly<Record<RoleFamilyId, RoleFamily>> = {
       "representante de vendas",
       "kam",
       "account manager",
+      "sales manager",
+      "sales development",
+      "business development",
+      "business developer",
+      "desenvolvimento de negocios",
+      "desenvolvedor de negocios",
+      "executivo de negocios",
+      "executiva de negocios",
+      "gerente de negocios",
+      "gerente de contas",
+      "executiva de contas",
+      "prospeccao",
+      "prospector",
     ],
     queries: [
       "vendas",
@@ -76,6 +95,7 @@ const FAMILIES: Readonly<Record<RoleFamilyId, RoleFamily>> = {
       "atendente",
       "atendimento ao cliente",
       "repositor de prateleira",
+      "pos vendas",
     ],
   },
   legal: {
@@ -126,12 +146,23 @@ const FAMILIES: Readonly<Record<RoleFamilyId, RoleFamily>> = {
       "programador",
       "programadora",
       "engenheiro de software",
+      "engenheira de software",
+      "software engineer",
+      "developer",
+      "backend engineer",
+      "frontend engineer",
+      "engineering manager",
       "engenheiro de sistemas",
       "engenharia de software",
       "analista de sistemas",
       "tech lead",
+      "lider tecnico",
+      "lider de desenvolvimento",
       "tecnologia",
       "analista de dados",
+      "data analyst",
+      "analista de bi",
+      "business intelligence",
       "cientista de dados",
       "dados",
       "qa",
@@ -156,7 +187,16 @@ const FAMILIES: Readonly<Record<RoleFamilyId, RoleFamily>> = {
       head: ["head de tecnologia", "head de engenharia"],
       diretor: ["diretor de tecnologia", "CTO"],
     },
-    negatives: ["tecnico de manutencao", "tecnico de manutenção"],
+    negatives: [
+      "tecnico de manutencao",
+      "desenvolvedor de negocios",
+      "desenvolvimento de negocios",
+      "business developer",
+      "protecao de dados",
+      "entrada de dados",
+      "desenvolvedor de produto",
+      "desenvolvimento de produto",
+    ],
   },
 };
 
@@ -203,6 +243,22 @@ function senioritiesOf(words: readonly string[]): string[] {
   return Object.entries(SENIORITY)
     .filter(([, variants]) => variants.some((variant) => words.includes(variant)))
     .map(([seniority]) => seniority);
+}
+
+function seniorityFits(titleSeniority: string, roleSeniorities: readonly string[]): boolean {
+  const titleStep = LEADERSHIP_LADDER.indexOf(titleSeniority);
+  return roleSeniorities.some((roleSeniority) => {
+    if (roleSeniority === titleSeniority) return true;
+    const roleStep = LEADERSHIP_LADDER.indexOf(roleSeniority);
+    return titleStep >= 0 && roleStep >= 0 && Math.abs(titleStep - roleStep) === 1;
+  });
+}
+
+/** The seniorities named, or the individual ones an entry-level role implies when none is named. */
+function impliedSenioritiesOf(words: readonly string[]): string[] {
+  const named = senioritiesOf(words);
+  if (named.length > 0) return named;
+  return hasAnyPhrase(words, ENTRY_LEVEL_ROLES) ? INDIVIDUAL_SENIORITIES : [];
 }
 
 export function familyOfRole(role: string): RoleFamilyId | undefined {
@@ -278,12 +334,12 @@ export function jobTitleMatchesRoles(title: string | undefined, roles: readonly 
     if (!hasAnyPhrase(titleWords, family.anchors)) return false;
     if (hasAnyPhrase(titleWords, family.negatives)) return false;
 
-    const roleSeniorities = senioritiesOf(roleWords);
+    const roleSeniorities = impliedSenioritiesOf(roleWords);
     if (roleSeniorities.length > 0) {
-      const titleSeniorities = senioritiesOf(titleWords);
+      const titleSeniorities = impliedSenioritiesOf(titleWords);
       if (
         titleSeniorities.length > 0 &&
-        !titleSeniorities.some((seniority) => roleSeniorities.includes(seniority))
+        !titleSeniorities.some((seniority) => seniorityFits(seniority, roleSeniorities))
       ) {
         return false;
       }
