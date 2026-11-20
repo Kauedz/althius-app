@@ -317,6 +317,68 @@ function queriesForRole(role: string): string[] {
   return queries;
 }
 
+/** Words that name a team or an area rather than a job: "time comercial", "área de vendas". */
+const AREA_WORDS = new Set([
+  "time",
+  "equipe",
+  "area",
+  "setor",
+  "departamento",
+  "pessoas",
+  "pessoal",
+]);
+
+/**
+ * A family asked for as a whole area, and the people to look for in it at a company, from first contact to the one
+ * who signs. Ordered by what a committee search should find first.
+ */
+const COMMITTEE_PERSONAS: Readonly<
+  Record<RoleFamilyId, { personas: readonly string[]; titles: readonly string[] }>
+> = {
+  sales: {
+    personas: ["comercial", "vendas", "venda", "sales"],
+    titles: ["gerente comercial", "SDR", "closer", "diretor comercial", "executivo de contas"],
+  },
+  legal: {
+    personas: ["juridico", "juridica", "legal"],
+    titles: ["diretor jurídico", "gerente jurídico", "coordenador jurídico", "advogado"],
+  },
+  technology: {
+    personas: ["tecnologia", "ti", "tech", "technology", "engenharia"],
+    titles: ["CTO", "gerente de TI", "head de tecnologia", "tech lead"],
+  },
+};
+
+function personaOf(role: string): RoleFamilyId | undefined {
+  const words = wordsOf(role).filter((word) => !STOP_WORDS.has(word) && !AREA_WORDS.has(word));
+  if (words.length === 0) return undefined;
+  return ROLE_FAMILY_IDS.find((id) =>
+    words.every((word) => COMMITTEE_PERSONAS[id].personas.includes(word)),
+  );
+}
+
+/**
+ * The job titles a committee search asks for. A role that only names an area of a known family ("comercial", "time
+ * de vendas") becomes that family's titles, so "comercial" looks for SDRs, closers and sales managers; any other role
+ * is kept as asked. Specific roles keep their place, and areas share what is left of `max`.
+ */
+export function committeeRoleTitles(roles: readonly string[], max: number): string[] {
+  const asked = roles.map((role) => role.trim()).filter(Boolean);
+  const areas = asked.filter((role) => personaOf(role) !== undefined).length;
+  const specific = asked.length - areas;
+  const perArea = areas === 0 ? 0 : Math.max(1, Math.floor((max - specific) / areas));
+  const titles: string[] = [];
+  const push = (title: string) => {
+    if (!titles.some((existing) => fold(existing) === fold(title))) titles.push(title);
+  };
+  for (const role of asked) {
+    const family = personaOf(role);
+    if (!family) push(role);
+    else for (const title of COMMITTEE_PERSONAS[family].titles.slice(0, perArea)) push(title);
+  }
+  return titles.slice(0, max);
+}
+
 export function expandJobRoles(roles: readonly string[]): string[] {
   const asked = roles
     .map((role) => role.trim())

@@ -11,6 +11,7 @@ import {
 } from "./collectors.js";
 import { SIGNAL_FAMILIES, SIGNAL_NICHES, SIGNAL_TYPE_DEFINITIONS } from "./data.js";
 import {
+  committeeRoleTitles,
   expandJobRoles,
   familyOfRole,
   jobTitleFitsPlan,
@@ -51,6 +52,7 @@ export type { SegmentSuggestions, SignalDiscoveryRecipe } from "./uses.js";
 export type { SignalFamily, SignalKind, SignalNiche, SignalType, SignalUse };
 export {
   checkRoleCnaePlausibility,
+  committeeRoleTitles,
   DISCOVERY_SEGMENT_SIGNALS,
   expandJobRoles,
   familyOfRole,

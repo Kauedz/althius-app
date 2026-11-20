@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  committeeRoleTitles,
   jobTitleFitsPlan,
   jobTitleMatchesRoles,
   validJobRolePlan,
@@ -74,5 +75,35 @@ describe("a model's role plan", () => {
     expect(jobTitleFitsPlan("Gerente de Vendas Varejo", plan)).toBe(false);
     expect(jobTitleFitsPlan("Vendedor Júnior", plan)).toBe(false);
     expect(jobTitleFitsPlan("SDR", plan)).toBe(false);
+  });
+});
+
+describe("committee role titles", () => {
+  it("turns an area into its family's titles, so comercial looks for SDRs, closers and sales managers", () => {
+    const titles = committeeRoleTitles(["comercial"], 5);
+    expect(titles).toEqual(expect.arrayContaining(["SDR", "closer", "gerente comercial"]));
+    expect(committeeRoleTitles(["Time de Vendas"], 5)).toEqual(titles);
+    expect(committeeRoleTitles(["área jurídica"], 5)).toContain("gerente jurídico");
+    expect(committeeRoleTitles(["Jurídico"], 5)).toContain("diretor jurídico");
+    expect(committeeRoleTitles(["TI"], 5)).toContain("CTO");
+  });
+
+  it("keeps specific roles as asked, in their place, and lets the areas share the rest", () => {
+    expect(committeeRoleTitles(["Diretor Comercial"], 5)).toEqual(["Diretor Comercial"]);
+    expect(committeeRoleTitles(["Compras", "comercial"], 5)).toEqual([
+      "Compras",
+      "gerente comercial",
+      "SDR",
+      "closer",
+      "diretor comercial",
+    ]);
+    expect(committeeRoleTitles(["comercial", "jurídico", "Compras"], 5)).toEqual([
+      "gerente comercial",
+      "SDR",
+      "diretor jurídico",
+      "gerente jurídico",
+      "Compras",
+    ]);
+    expect(committeeRoleTitles([], 5)).toEqual([]);
   });
 });

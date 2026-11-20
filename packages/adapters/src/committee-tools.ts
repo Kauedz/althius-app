@@ -5,6 +5,7 @@ import {
   normalizeCompanyName,
   normalizeDomain,
 } from "@althius/contracts";
+import { committeeRoleTitles } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
 import { addContactToAccount } from "@althius/db";
 import { getLogger } from "@althius/logging";
@@ -582,10 +583,13 @@ export async function findCommittee(input: {
     );
   }
 
-  const roles = (Array.isArray(input.args.roles) ? input.args.roles : [])
-    .map((role) => optionalText(role, 80))
-    .filter((role): role is string => Boolean(role))
-    .slice(0, MAX_ROLES);
+  // An area asked for as a whole ("comercial") becomes the titles of its family, the same taxonomy discovery uses.
+  const roles = committeeRoleTitles(
+    (Array.isArray(input.args.roles) ? input.args.roles : [])
+      .map((role) => optionalText(role, 80))
+      .filter((role): role is string => Boolean(role)),
+    MAX_ROLES,
+  );
 
   const profileSources = chosenSources("profiles", resolution);
   if (profileSources.length === 0) {

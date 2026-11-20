@@ -412,6 +412,14 @@ describe("committee_find", () => {
     expect(await run({ people: 11 }, {})).toEqual({ error: "people is a number from 1 to 10." });
   });
 
+  it("searches an area asked as a persona by its family's titles", async () => {
+    const lookup = provider({ people: vi.fn(async () => [caio]) });
+    await run({ people: 1, roles: ["comercial", "Compras"] }, { provider: lookup });
+    const asked = vi.mocked(lookup.people).mock.calls[0]?.[0].roles;
+    expect(asked?.[0]).toBe("gerente comercial");
+    expect(asked).toEqual(expect.arrayContaining(["SDR", "closer", "Compras"]));
+  });
+
   it("looks for three people when it is not told how many", async () => {
     const lookup = provider();
     await run({}, { provider: lookup });
