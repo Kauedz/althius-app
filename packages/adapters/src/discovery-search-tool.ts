@@ -22,7 +22,7 @@ import type { DiscoveryCredits, DiscoveryReservation } from "./discovery-credits
 import { reserveDiscoveryCredits, settleDiscoveryCredits } from "./discovery-credits.js";
 import type { DiscoveryProvider, FoundCompany, LeftReason } from "./discovery-provider.js";
 import { fitsRegistry } from "./discovery-provider.js";
-import { rankFoundCompanies } from "./discovery-ranking.js";
+import { scoreFoundCompanies } from "./discovery-ranking.js";
 import { NOT_SET_UP } from "./not-set-up.js";
 
 type Db = Pick<
@@ -458,11 +458,19 @@ export async function discoverySearch(
       }
     }
 
-    finalCompanies = rankFoundCompanies(eligible, {
+    finalCompanies = scoreFoundCompanies(eligible, {
       now,
       postedWithin: criteria.postedWithin,
       plausibilityScore: plausibility?.score,
-    }).slice(0, target);
+    })
+      .slice(0, target)
+      .map(({ company, score }) => ({
+        ...company,
+        profile: {
+          ...(company.profile ?? {}),
+          searchScore: Number(score.toFixed(4)),
+        },
+      }));
 
     for (const company of finalCompanies) {
       const candidateResult = await addCandidate(

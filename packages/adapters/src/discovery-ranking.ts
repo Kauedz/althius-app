@@ -11,6 +11,17 @@ const POSTED_WITHIN_DAYS: Record<PostedWithin, number> = {
   "30d": 30,
 };
 
+type RankOptions = {
+  now?: Date;
+  postedWithin?: PostedWithin;
+  plausibilityScore?: number;
+};
+
+export type RankedFoundCompany = {
+  company: FoundCompany;
+  score: number;
+};
+
 function freshnessOf(
   publishedAt: string | null | undefined,
   windowDays: number,
@@ -32,14 +43,14 @@ function confidenceOf(company: FoundCompany): number {
   return Math.min(1, Math.max(0, match.confidence / 100));
 }
 
-export function rankFoundCompanies(
+function postingsOf(company: FoundCompany): number {
+  return Math.min(1, Math.max(0, (company.postings ?? 0) / 3));
+}
+
+export function scoreFoundCompanies(
   companies: readonly FoundCompany[],
-  options: {
-    now?: Date;
-    postedWithin?: PostedWithin;
-    plausibilityScore?: number;
-  } = {},
-): FoundCompany[] {
+  options: RankOptions = {},
+): RankedFoundCompany[] {
   const nowMs = (options.now ?? new Date()).getTime();
   const windowDays = options.postedWithin ? POSTED_WITHIN_DAYS[options.postedWithin] : 30;
   const plausibility = Math.min(1, Math.max(0, (options.plausibilityScore ?? 0) / 3));
@@ -48,12 +59,20 @@ export function rankFoundCompanies(
     .map((company, index) => {
       const freshness = freshnessOf(company.evidence?.publishedAt, windowDays, nowMs);
       const confidence = confidenceOf(company);
+      const postings = postingsOf(company);
       return {
         company,
         index,
-        score: freshness * 0.55 + confidence * 0.25 + plausibility * 0.2,
+        score: freshness * 0.4 + confidence * 0.35 + plausibility * 0.15 + postings * 0.1,
       };
     })
     .sort((a, b) => b.score - a.score || a.index - b.index)
-    .map(({ company }) => company);
+    .map(({ company, score }) => ({ company, score }));
+}
+
+export function rankFoundCompanies(
+  companies: readonly FoundCompany[],
+  options: RankOptions = {},
+): FoundCompany[] {
+  return scoreFoundCompanies(companies, options).map(({ company }) => company);
 }

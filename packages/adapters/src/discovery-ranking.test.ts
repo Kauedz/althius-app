@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FoundCompany } from "./discovery-provider.js";
-import { rankFoundCompanies } from "./discovery-ranking.js";
+import { rankFoundCompanies, scoreFoundCompanies } from "./discovery-ranking.js";
 
 const company = (name: string, publishedAt?: string): FoundCompany => ({
   name,
@@ -60,5 +60,29 @@ describe("rankFoundCompanies", () => {
     };
 
     expect(rankFoundCompanies([low, high], { now, postedWithin: "7d" })).toEqual([high, low]);
+  });
+
+  it("scores freshness, confidence, plausibility and postings with the agreed weights", () => {
+    const complete: FoundCompany = {
+      ...company("Complete", hoursAgo(12)),
+      postings: 3,
+      profile: {
+        match: { method: "domain", confidence: 100, tier: "high" },
+      },
+    };
+
+    expect(
+      scoreFoundCompanies([complete], { now, postedWithin: "30d", plausibilityScore: 3 }),
+    ).toEqual([{ company: complete, score: 1 }]);
+  });
+
+  it("adds up to a tenth of the score for three postings", () => {
+    const fresh = company("Fresh", hoursAgo(12));
+    const hiring: FoundCompany = { ...company("Hiring"), postings: 3 };
+
+    expect(scoreFoundCompanies([fresh, hiring], { now, postedWithin: "30d" })).toEqual([
+      { company: fresh, score: 0.4 },
+      { company: hiring, score: 0.1 },
+    ]);
   });
 });

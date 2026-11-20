@@ -106,6 +106,7 @@ describe("discoverySearch", () => {
     expect(result.found).toBe(3);
     expect(result.companies).toHaveLength(3);
     expect(result.companies.map((c) => c.name)).toEqual(["Empresa 1", "Empresa 2", "Empresa 3"]);
+    expect(result.companies.every((c) => typeof c.profile?.searchScore === "number")).toBe(true);
     expect(result.explanation).toBeUndefined();
   });
 

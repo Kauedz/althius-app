@@ -84,6 +84,7 @@ export const CandidateProfileSchema = z.object({
       note: z.string().max(40).optional(),
     })
     .optional(),
+  searchScore: z.number().min(0).max(1).optional(),
 });
 export type CandidateProfile = z.infer<typeof CandidateProfileSchema>;
 

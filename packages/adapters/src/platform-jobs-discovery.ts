@@ -298,6 +298,10 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
       const key = item.name.toLowerCase();
       postings.set(key, (postings.get(key) ?? 0) + 1);
     }
+    const withPostings = (company: FoundCompany): FoundCompany => ({
+      ...company,
+      postings: postings.get(company.name.toLowerCase()),
+    });
 
     const left: Partial<Record<LeftReason, number>> = {};
     const leave = (reason: LeftReason) => {
@@ -387,14 +391,14 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
           leave("activity");
           continue;
         }
-        verifiedFound.push(company);
+        verifiedFound.push(withPostings(company));
       }
       for (const company of matchRes.unconfirmed) {
         if (!asksHrSector && company.profile?.cnae?.code?.startsWith("78")) {
           leave("activity");
           continue;
         }
-        unconfirmedFound.push(company);
+        unconfirmedFound.push(withPostings(company));
       }
     }
 

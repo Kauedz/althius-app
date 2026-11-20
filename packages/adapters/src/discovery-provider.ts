@@ -32,6 +32,7 @@ export type FoundCompany = {
   taxRegime?: TaxRegime;
   /** The signal that brought it, when the search was for a signal. */
   evidence?: Evidence;
+  postings?: number;
   /** The CNPJ, digits only, once the cascade found it. */
   cnpj?: string;
   /** The full address and exact point, when the source gives them (a map listing does). */
@@ -1051,12 +1052,14 @@ export class RoutedDiscovery implements DiscoveryProvider {
       for (const company of companies)
         postings.set(keyOf(company), (postings.get(keyOf(company)) ?? 0) + 1);
       const seen = new Set<string>();
-      return companies.filter((company) => {
-        const key = keyOf(company);
-        if (seen.has(key) || (postings.get(key) ?? 0) < minPostings) return false;
-        seen.add(key);
-        return inPlace(company, criteria);
-      });
+      return companies
+        .filter((company) => {
+          const key = keyOf(company);
+          if (seen.has(key) || (postings.get(key) ?? 0) < minPostings) return false;
+          seen.add(key);
+          return inPlace(company, criteria);
+        })
+        .map((company) => ({ ...company, postings: postings.get(keyOf(company)) }));
     };
 
     const firstPlaced = filterPlaced(firstNamed);

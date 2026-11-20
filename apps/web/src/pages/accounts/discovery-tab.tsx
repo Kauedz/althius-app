@@ -35,7 +35,7 @@ import { lazyComponent } from "../../lib/preload-recovery";
 import { useSpaceQueries } from "../../lib/query";
 import { rpc } from "../../lib/rpc";
 import { BotDock } from "./bot-dock";
-import { byFreshness } from "./candidate-evidence";
+import { byRankedScore } from "./candidate-evidence";
 import { CnpjLookup } from "./cnpj-lookup";
 import { type CandidateActions, CompanyPanel } from "./company-panel";
 import { DiscoveryFiltersPanel } from "./discovery-filters";
@@ -249,7 +249,7 @@ export function DiscoveryTab({
         fits(candidate, filters) &&
         (!round || candidate.roundId === round.id || candidate.reason === round.name),
     )
-    .sort(byFreshness);
+    .sort(byRankedScore);
   // How many of the companies found are head offices and how many branches, whatever the choice on that is.
   const branchCounts = (() => {
     const counts = { matriz: 0, filial: 0 };
