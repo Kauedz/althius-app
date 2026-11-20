@@ -1,6 +1,7 @@
 import type {
   DataProvider,
   DiscoveryCriteria,
+  DiscoveryFunnelActor,
   RoundRunStatus,
   RoundStats,
 } from "@althius/contracts";
@@ -25,6 +26,11 @@ import type { CnpjFinder } from "./discovery-cascade.js";
 import { enrichAll } from "./discovery-cascade.js";
 import type { DiscoveryReservation } from "./discovery-credits.js";
 import { reserveDiscoveryCredits, settleDiscoveryCredits } from "./discovery-credits.js";
+import {
+  emptyDiscoveryFunnel,
+  finishDiscoveryFunnel,
+  recordDiscoveryStats,
+} from "./discovery-funnel.js";
 import type { DiscoveryProvider, FoundCompany } from "./discovery-provider.js";
 import { fitsRegistry, isSizeUnconfirmed, normalizePlace } from "./discovery-provider.js";
 import { EnrichmentCallError } from "./enrichment.js";
@@ -94,30 +100,41 @@ export async function runRound(
         | "fromCache"
       >
     | undefined;
+  let cost = 0;
+  const funnel = emptyDiscoveryFunnel();
+  const actor: DiscoveryFunnelActor = {
+    name: deps.provider.name ?? "Source 1",
+    status: "ok",
+    rows: 0,
+  };
+  const searchStartedAt = Date.now();
   // What was held for the companies asked for; settled once, by what the run delivered.
   let held: DiscoveryReservation | undefined;
   const done = async (status: RoundRunStatus, found = 0, known = 0): Promise<RoundRun> => {
     const credits = held
       ? await settleDiscoveryCredits(deps.credits, held, found).catch(() => undefined)
       : undefined;
+    finishDiscoveryFunnel(funnel, found);
+    if (!funnel.actors.some((item) => item.name === actor.name)) {
+      actor.seconds = Number(((Date.now() - searchStartedAt) / 1000).toFixed(2));
+      if (cost > 0) actor.costMicros = cost;
+      funnel.actors.push(actor);
+    }
     await finishRound(
       deps.prisma,
       round,
       {
         status,
         found,
-        ...(stats
-          ? {
-              stats: {
-                ...stats,
-                added: found,
-                ...(known ? { known } : {}),
-                ...(credits
-                  ? { creditsCharged: credits.charged, creditsRefunded: credits.refunded }
-                  : {}),
-              },
-            }
-          : {}),
+        stats: {
+          ...(stats ?? { returned: 0, named: 0, inPlace: 0 }),
+          added: found,
+          funnel,
+          ...(known ? { known } : {}),
+          ...(credits
+            ? { creditsCharged: credits.charged, creditsRefunded: credits.refunded }
+            : {}),
+        },
       },
       now,
     );
@@ -150,7 +167,6 @@ export async function runRound(
   if ("reservation" in spent) held = spent.reservation;
   const heldEntryId = held?.entryId ?? null;
 
-  let cost = 0;
   /** What the platform's own paid services billed, by service, apart from the data service's lookups. */
   const providerMicros: Partial<Record<DataProvider, number>> = {};
   let added = 0;
@@ -295,6 +311,7 @@ export async function runRound(
       },
       (seen) => {
         stats = seen;
+        recordDiscoveryStats(funnel, actor, seen);
       },
       {
         spaceId: round.spaceId,
@@ -322,6 +339,7 @@ export async function runRound(
       },
     );
   } catch (error) {
+    actor.status = isNotSetUp(error) ? "skipped" : "error";
     // What was already delivered is charged; the rest of the hold is given back.
     await writeCost();
     if (added > 0 || known > 0) return done("ok", added, known);
@@ -330,6 +348,7 @@ export async function runRound(
     return done(isNotSetUp(error) ? "no_key" : "error");
   }
 
+  actor.status = companies.length > 0 || handed.size > 0 ? "ok" : "empty";
   getLogger().info("discovery round searched", {
     roundId: round.id,
     returned: stats?.returned ?? 0,

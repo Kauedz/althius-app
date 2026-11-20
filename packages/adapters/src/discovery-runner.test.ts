@@ -131,6 +131,15 @@ describe("running a round", () => {
       leaseUntil: null,
     });
     expect(db.finished[0]?.lastRunStats).toMatchObject({ creditsCharged: 2, creditsRefunded: 8 });
+    expect(db.finished[0]?.lastRunStats).toMatchObject({
+      funnel: {
+        scraped: 4,
+        titleOk: 3,
+        sectorOk: 2,
+        shown: 2,
+        actors: [{ name: "Source 1", status: "ok", rows: 4, costMicros: 1500 }],
+      },
+    });
   });
 
   it("holds and charges two credits a company when the search asks something only a paid source answers", async () => {
@@ -478,9 +487,7 @@ describe("running a round", () => {
     expect(c.refund).toHaveBeenCalledOnce();
   });
 
-  it("passes when CNPJ sede is in SP and vacancy was in RJ, saving CNPJ location (CNPJ > vaga)", async () => {
-    // Decisão documentada: Se o lugar da vaga e o do CNPJ divergirem, vale o do CNPJ (sede) e o da vaga:
-    // passa se qualquer um bater com o pedido (a empresa contrata na região).
+  it("drops a vacancy whose UF is outside the round even when the CNPJ sede is in the requested state", async () => {
     const db = database([
       roundRow({
         criteria: { query: "sdr", state: "SP", country: "BR" },
@@ -506,14 +513,8 @@ describe("running a round", () => {
       },
     };
     const [run] = await createDiscoveryRunner({ ...deps(db, provider([vagaRj])), cascade })();
-    expect(run).toMatchObject({ status: "ok", found: 1 });
-    expect(db.created).toHaveLength(1);
-    expect(db.created[0]).toMatchObject({
-      name: "Empresa Contratando",
-      cnpjRoot: "11222333",
-      // Lugar exibido consistente: CNPJ > vaga
-      location: expect.objectContaining({ city: "São Paulo", state: "SP" }),
-    });
+    expect(run).toMatchObject({ status: "ok", found: 0 });
+    expect(db.created).toHaveLength(0);
   });
 
   it("filters companies after cascade when criteria asks for website and phone without them", async () => {

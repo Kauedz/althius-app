@@ -22,6 +22,11 @@ import type { CascadeDeps } from "./discovery-cascade.js";
 import { enrichAll } from "./discovery-cascade.js";
 import type { DiscoveryCredits, DiscoveryReservation } from "./discovery-credits.js";
 import { reserveDiscoveryCredits, settleDiscoveryCredits } from "./discovery-credits.js";
+import {
+  emptyDiscoveryFunnel,
+  finishDiscoveryFunnel,
+  recordDiscoveryStats,
+} from "./discovery-funnel.js";
 import type { DiscoveryProvider, FoundCompany, LeftReason } from "./discovery-provider.js";
 import { fitsRegistry } from "./discovery-provider.js";
 import { scoreFoundCompanies } from "./discovery-ranking.js";
@@ -333,17 +338,7 @@ export async function discoverySearch(
       }
     : undefined;
   const deadline = Date.now() + (deps.deadlineMs ?? SEARCH_DEADLINE_MS);
-  const funnel: DiscoveryFunnel = {
-    scraped: 0,
-    dateCut: 0,
-    placeCut: 0,
-    titleOk: 0,
-    matched: 0,
-    sectorOk: 0,
-    shown: 0,
-    left: {},
-    actors: [],
-  };
+  const funnel = emptyDiscoveryFunnel();
   const eligible: FoundCompany[] = [];
   const seenKeys = new Set<string>();
   const poolLimit = target * 2;
@@ -377,19 +372,7 @@ export async function discoverySearch(
             criteria,
             remaining * 2,
             undefined,
-            (stats) => {
-              funnel.scraped += stats.returned;
-              funnel.titleOk += stats.named;
-              funnel.sectorOk += stats.inPlace;
-              funnel.matched +=
-                (stats.matchedHigh ?? 0) + (stats.matchedMedium ?? 0) + (stats.matchedLow ?? 0);
-              actor.rows += stats.returned;
-              for (const [reason, count] of Object.entries(stats.left ?? {}) as [
-                LeftReason,
-                number,
-              ][])
-                funnel.left[reason] = (funnel.left[reason] ?? 0) + count;
-            },
+            (stats) => recordDiscoveryStats(funnel, actor, stats),
             {
               spaceId: input.spaceId,
               deadlineMs: left,
@@ -542,9 +525,7 @@ export async function discoverySearch(
     throw error;
   }
 
-  funnel.dateCut = funnel.left.opened ?? 0;
-  funnel.placeCut = funnel.left.place ?? 0;
-  funnel.shown = finalCompanies.length;
+  finishDiscoveryFunnel(funnel, finalCompanies.length);
   const funnelSummary = `Funnel: ${funnel.scraped} listed, ${funnel.dateCut} outside the dates, ${funnel.placeCut} outside the place, ${funnel.titleOk} with a matching title, ${funnel.sectorOk} in the sector, ${funnel.matched} matched in the registry, ${funnel.shown} shown.`;
   const saveFunnel = async (credits?: { charged: number; refunded: number }) => {
     if (!input.savedSearchId || !deps.prisma.discoveryRound.update) return;
