@@ -26,6 +26,7 @@ describe("metropolitan regions", () => {
   it("resolves Greater and region names to a city and state", () => {
     expect(metroPlaceOf("Greater Rio de Janeiro")).toEqual({ city: "Rio de Janeiro", state: "RJ" });
     expect(metroPlaceOf("Grande São Paulo")).toEqual({ city: "São Paulo", state: "SP" });
+    expect(metroPlaceOf("Greater Natal")).toEqual({ city: "Natal", state: "RN" });
     expect(metroPlaceOf("Região Metropolitana de Natal")).toEqual({ city: "Natal", state: "RN" });
     expect(metroPlaceOf("Baixada Santista")).toEqual({ city: "Santos", state: "SP" });
     expect(metroPlaceOf("Entorno do DF")).toEqual({ city: "Brasília", state: "DF" });

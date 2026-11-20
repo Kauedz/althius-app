@@ -155,6 +155,9 @@ describe("inPlace", () => {
     expect(inPlace({ name: "A", city: "Greater Rio de Janeiro" }, criteria({ state: "SP" }))).toBe(
       false,
     );
+    expect(inPlace({ name: "A", city: "Greater Natal" }, criteria({ state: "RN" }))).toBe(true);
+    expect(inPlace({ name: "A", city: "Greater Natal" }, criteria({ state: "SP" }))).toBe(false);
+    expect(inPlace({ name: "A", city: "Greater Natal" }, criteria({ state: "PB" }))).toBe(false);
     expect(
       inPlace({ name: "A", city: "Região Metropolitana de Natal" }, criteria({ state: "RN" })),
     ).toBe(true);
