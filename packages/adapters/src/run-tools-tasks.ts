@@ -12,6 +12,7 @@ import {
   accountUpdate,
   contactAdd,
   contactList,
+  DISCOVERY_VIEW,
   discoveryPropose,
   discoveryRoundCreate,
   discoveryRoundList,
@@ -45,8 +46,6 @@ import { messageSend } from "./message-tools.js";
 import { NOT_SET_UP } from "./not-set-up.js";
 import { publishMessage } from "./run-messages.js";
 import type { ToolHandlers } from "./run-tool-gate.js";
-
-const DISCOVERY_VIEW = "/app/contas?tab=discovery";
 
 import {
   cancelScheduleFromTool,

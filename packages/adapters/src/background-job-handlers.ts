@@ -14,6 +14,7 @@ import { messagingDeliverJob } from "@althius/adapter-kit";
 import type { PrismaClient, ThreadEvents } from "@althius/db";
 import { runAsSystem, runAsTenant } from "@althius/db";
 import { getLogger } from "@althius/logging";
+import { DISCOVERY_VIEW } from "./account-tools.js";
 import { settleCallRequest } from "./call-request.js";
 import type { CloudAgentConnection } from "./cloud-agent-factory.js";
 import { pollCloudAgent } from "./cloud-agent-poll.js";
@@ -28,7 +29,7 @@ import { compactHistory } from "./history-compaction.js";
 import type { MemoryProviderResolver } from "./memory-provider-factory.js";
 import { deliverMessagingOutbound, mirrorMessagingOutbound } from "./messaging-delivery.js";
 import { pollPurchase } from "./purchase-poll.js";
-import { publishMessage } from "./run-messages.js";
+import { isUniqueViolation, publishMessage } from "./run-messages.js";
 import { expireTaughtSkillTeaching } from "./teaching-session.js";
 
 type Tenant = { spaceId: string; userId: string };
@@ -143,12 +144,21 @@ export function createBackgroundJobHandlers(deps: {
         select: { id: true, spaceId: true, threadId: true, botId: true, trigger: true },
       });
       if (!row) return;
+      // The answer is the search's mark of done: a retry that finds it stops, so neither the search nor its credits
+      // are repeated. A retry before it holds the same credits through the same key.
+      const clientNonce = `discovery.search:${payload.runId}:${payload.callId}`;
+      const answered = await deps.prisma.message.findFirst({
+        where: { threadId: row.threadId, clientNonce },
+        select: { id: true },
+      });
+      if (answered) return;
       const result = await discoverySearch(
         { prisma: deps.prisma, ...deps.discovery },
         {
           ...payload.args,
           spaceId: row.spaceId,
           exactCount: Number(payload.args.exactCount ?? 10),
+          idempotencyKey: `${payload.runId}:${payload.callId}`,
         },
       );
       const roundId = payload.args.savedSearchId ?? payload.args.roundId;
@@ -159,13 +169,26 @@ export function createBackgroundJobHandlers(deps: {
               {
                 kind: "text" as const,
                 text: result.ok
-                  ? result.found > 0
-                    ? `A busca terminou e encontrou ${result.found} ${result.found === 1 ? "empresa" : "empresas"}. Veja em /app/contas?tab=discovery.`
-                    : "A busca terminou e não encontrou novas empresas. Veja em /app/contas?tab=discovery."
+                  ? [
+                      result.found > 0
+                        ? `A busca terminou e encontrou ${result.found} ${result.found === 1 ? "empresa" : "empresas"}.`
+                        : "A busca terminou e não encontrou novas empresas.",
+                      result.warning
+                        ? "Atenção: o cargo combina pouco com o CNAE escolhido, então parte delas pode não ter a vaga."
+                        : undefined,
+                      `Veja em [Descoberta](${DISCOVERY_VIEW}).`,
+                    ]
+                      .filter(Boolean)
+                      .join(" ")
                   : "A busca não pôde ser concluída. Tente novamente em instantes.",
               },
             ];
-      await publishMessage(deps, row, "bot", blocks);
+      try {
+        await publishMessage(deps, row, "bot", blocks, undefined, clientNonce);
+      } catch (error) {
+        // Another delivery of the same job answered first.
+        if (!isUniqueViolation(error)) throw error;
+      }
     }),
     "messaging.credential-cleanup": async ({ installationId, ref }) => {
       await runAsSystem("clean up a retired messaging credential", async () => {

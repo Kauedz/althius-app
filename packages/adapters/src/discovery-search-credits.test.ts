@@ -83,6 +83,22 @@ describe("the credits of a search in the chat follow the companies delivered", (
     expect(result.explanation).toContain("Only new companies are charged");
   });
 
+  it("holds a retried search's credits under the same key, so the ledger keeps one hold", async () => {
+    const m = meter();
+    const ask = () =>
+      discoverySearch(
+        { prisma: database(), provider: finds(10), credits: m.credits },
+        { spaceId: "space-1", exactCount: 10, idempotencyKey: "run-1:call-1" },
+      );
+    await ask();
+    await ask();
+    const sources = m.credits.spend.mock.calls.map(([input]) => input.source);
+    expect(sources).toEqual([
+      "discovery_search:space-1:run-1:call-1",
+      "discovery_search:space-1:run-1:call-1",
+    ]);
+  });
+
   it("gives everything back when nothing is found", async () => {
     const { result, spent } = await spentFor(10, 0);
     expect(spent).toBe(0);

@@ -58,6 +58,8 @@ export type DiscoverySearchDeps = {
 export type DiscoverySearchInput = {
   spaceId: string;
   exactCount: number;
+  /** One search asked once, such as a background job's run and call: a retry holds the same credits, not new ones. */
+  idempotencyKey?: string;
   roles?: string[];
   postedWithin?: PostedWithin | "";
   /** The model's plan for the roles; checked here, and dropped for the dictionary when it does not hold. */
@@ -311,7 +313,7 @@ export async function discoverySearch(
       spaceId: input.spaceId,
       requested: target,
       criteria,
-      source: `discovery_search:${input.spaceId}:${now.toISOString()}`,
+      source: `discovery_search:${input.spaceId}:${input.idempotencyKey ?? now.toISOString()}`,
     });
     if (!reserved.ok) {
       return {

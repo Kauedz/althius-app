@@ -443,7 +443,8 @@ export async function discoveryRoundList(deps: AccountToolDeps, input: { spaceId
 }
 
 /** Where the companies a search found are shown, in the app. */
-const DISCOVERY_VIEW = "/app/contas?tab=discovery";
+/** The Discovery tab, where a search's companies are listed. */
+export const DISCOVERY_VIEW = "/app/contas?tab=discovery";
 
 /**
  * Asks for one run of a search. The person approves it on a card that shows what the bot passed, so the numbers are
