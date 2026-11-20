@@ -22,6 +22,7 @@ import type { DiscoveryCredits, DiscoveryReservation } from "./discovery-credits
 import { reserveDiscoveryCredits, settleDiscoveryCredits } from "./discovery-credits.js";
 import type { DiscoveryProvider, FoundCompany, LeftReason } from "./discovery-provider.js";
 import { fitsRegistry } from "./discovery-provider.js";
+import { rankFoundCompanies } from "./discovery-ranking.js";
 import { NOT_SET_UP } from "./not-set-up.js";
 
 type Db = Pick<
@@ -332,14 +333,16 @@ export async function discoverySearch(
     : undefined;
   const deadline = Date.now() + (deps.deadlineMs ?? SEARCH_DEADLINE_MS);
   const funnel = { listed: 0, left: {} as Partial<Record<LeftReason, number>> };
-  const collected: FoundCompany[] = [];
-  const alreadyKnown = new Set<FoundCompany>();
+  const eligible: FoundCompany[] = [];
   const seenKeys = new Set<string>();
+  const poolLimit = target * 2;
+  const alreadyKnown = new Set<FoundCompany>();
+  let finalCompanies: FoundCompany[] = [];
 
   try {
     for (const provider of providers) {
-      if (collected.length >= target) break;
-      const remaining = target - collected.length;
+      if (eligible.length >= poolLimit) break;
+      const remaining = Math.max(1, target - eligible.length);
 
       let batch: FoundCompany[] = [];
       const left = deadline - Date.now();
@@ -389,7 +392,7 @@ export async function discoverySearch(
         deps.cascade && criteria.country === "BR" ? await enrichAll(batch, deps.cascade) : batch;
 
       for (const company of enriched) {
-        if (collected.length >= target) break;
+        if (eligible.length >= poolLimit) break;
 
         const normDomain = company.domain ? normalizeDomain(company.domain) : null;
         const cnpjRoot = cnpjRootOf(company.cnpj);
@@ -451,45 +454,50 @@ export async function discoverySearch(
           continue;
         }
 
-        // Persist as candidate
-        const candidateResult = await addCandidate(
-          deps.prisma as unknown as Parameters<typeof addCandidate>[0],
-          input.spaceId,
-          {
-            name: company.name,
-            ...(company.domain ? { domain: company.domain } : {}),
-            ...(company.cnpj ? { cnpj: company.cnpj } : {}),
-            ...(company.industry ? { segment: company.industry } : {}),
-            ...(company.evidence ? { evidence: company.evidence } : {}),
-            ...(company.description ? { description: company.description.slice(0, 1000) } : {}),
-            ...(company.employees !== undefined ? { employees: company.employees } : {}),
-            ...(company.taxRegime ? { taxRegime: company.taxRegime } : {}),
-            reason: input.savedSearchName ?? "Direct search",
-            ...(input.savedSearchId ? { roundId: input.savedSearchId } : {}),
-            ...(company.profile && Object.keys(company.profile).length > 0
-              ? { profile: company.profile }
-              : {}),
-            ...(company.location || company.city || company.state
-              ? {
-                  location: {
-                    ...(company.city ? { city: company.city } : {}),
-                    ...(company.state ? { state: company.state } : {}),
-                    ...(company.country ? { country: company.country } : {}),
-                    ...(company.location ?? {}),
-                  },
-                }
-              : {}),
-          },
-          { source: "bot", createdByBotId: null, createdByUserId: null },
-        );
+        eligible.push(company);
+      }
+    }
 
-        if ("result" in candidateResult && candidateResult.result === "added") {
-          collected.push(company);
-        } else if ("result" in candidateResult && candidateResult.result === "exists") {
-          // Already exists in candidate pool: shown, but not new, so it is not charged.
-          collected.push(company);
-          alreadyKnown.add(company);
-        }
+    finalCompanies = rankFoundCompanies(eligible, {
+      now,
+      postedWithin: criteria.postedWithin,
+      plausibilityScore: plausibility?.score,
+    }).slice(0, target);
+
+    for (const company of finalCompanies) {
+      const candidateResult = await addCandidate(
+        deps.prisma as unknown as Parameters<typeof addCandidate>[0],
+        input.spaceId,
+        {
+          name: company.name,
+          ...(company.domain ? { domain: company.domain } : {}),
+          ...(company.cnpj ? { cnpj: company.cnpj } : {}),
+          ...(company.industry ? { segment: company.industry } : {}),
+          ...(company.evidence ? { evidence: company.evidence } : {}),
+          ...(company.description ? { description: company.description.slice(0, 1000) } : {}),
+          ...(company.employees !== undefined ? { employees: company.employees } : {}),
+          ...(company.taxRegime ? { taxRegime: company.taxRegime } : {}),
+          reason: input.savedSearchName ?? "Direct search",
+          ...(input.savedSearchId ? { roundId: input.savedSearchId } : {}),
+          ...(company.profile && Object.keys(company.profile).length > 0
+            ? { profile: company.profile }
+            : {}),
+          ...(company.location || company.city || company.state
+            ? {
+                location: {
+                  ...(company.city ? { city: company.city } : {}),
+                  ...(company.state ? { state: company.state } : {}),
+                  ...(company.country ? { country: company.country } : {}),
+                  ...(company.location ?? {}),
+                },
+              }
+            : {}),
+        },
+        { source: "bot", createdByBotId: null, createdByUserId: null },
+      );
+
+      if ("result" in candidateResult && candidateResult.result === "exists") {
+        alreadyKnown.add(company);
       }
     }
   } catch (error) {
@@ -501,10 +509,10 @@ export async function discoverySearch(
   getLogger().info("discovery search funnel", {
     target,
     listed: funnel.listed,
-    delivered: collected.length,
+    delivered: finalCompanies.length,
     left: JSON.stringify(funnel.left),
   });
-  if (collected.length === 0) {
+  if (finalCompanies.length === 0) {
     const credits = await settle(0);
     return {
       ok: true,
@@ -519,7 +527,6 @@ export async function discoverySearch(
     };
   }
 
-  const finalCompanies = collected.slice(0, target);
   const credits = await settle(
     finalCompanies.filter((company) => !alreadyKnown.has(company)).length,
   );

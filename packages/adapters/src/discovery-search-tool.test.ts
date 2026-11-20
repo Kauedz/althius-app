@@ -321,6 +321,45 @@ describe("discoverySearch", () => {
     expect(candidates).toHaveLength(1);
     expect(candidates[0]?.name).toBe("Advocacia Silva");
   });
+
+  it("keeps the freshest posting when two sources bring more companies than asked", async () => {
+    const { prisma, candidates } = mockPrisma();
+    const now = Date.now();
+    const evidence = (publishedAt: string) => ({
+      typeId: "abertura-de-vagas",
+      phrase: "Estamos contratando",
+      source: "vagas",
+      publishedAt,
+    });
+    const older: DiscoveryProvider = {
+      search: vi.fn(async () => [
+        {
+          name: "Vaga Antiga",
+          domain: "antiga.com.br",
+          evidence: evidence(new Date(now - 20 * 86_400_000).toISOString()),
+        },
+      ]),
+    };
+    const fresher: DiscoveryProvider = {
+      search: vi.fn(async () => [
+        {
+          name: "Vaga Recente",
+          domain: "recente.com.br",
+          evidence: evidence(new Date(now - 2 * 3_600_000).toISOString()),
+        },
+      ]),
+    };
+
+    const result = await discoverySearch(
+      { prisma, providers: [older, fresher] },
+      { spaceId: "space-1", exactCount: 1, postedWithin: "30d" },
+    );
+
+    expect(result.ok).toBe(true);
+    expect(result.companies.map((company) => company.name)).toEqual(["Vaga Recente"]);
+    expect(candidates).toHaveLength(1);
+    expect(candidates[0]?.name).toBe("Vaga Recente");
+  });
 });
 
 describe("what a direct search delivers", () => {
