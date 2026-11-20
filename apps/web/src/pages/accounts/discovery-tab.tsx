@@ -15,6 +15,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { List, SlidersHorizontal } from "lucide-react";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { biggestFunnelLoss } from "../../../../../packages/adapters/src/discovery-funnel.js";
 import { IconTooltip } from "../../components/IconTooltip";
 import { preconnectMapHost } from "../../components/maps/map-host";
 import {
@@ -103,6 +104,48 @@ function FunnelPanel({ funnel }: { funnel: DiscoveryFunnel }) {
         return status;
     }
   };
+  const lossName = (loss: ReturnType<typeof biggestFunnelLoss>) => {
+    switch (loss) {
+      case "no_postings":
+        return t`the sources listed no postings`;
+      case "date":
+        return t`the date filter`;
+      case "place":
+        return t`the place filter`;
+      case "title":
+        return t`the title filter`;
+      case "sector":
+        return t`the sector filter`;
+      case "registry":
+        return t`registry matching`;
+      case "shown":
+        return t`the shown limit`;
+      case "no_site":
+        return t`companies without a website`;
+      case "rating":
+        return t`the rating filter`;
+      case "reviews":
+        return t`the reviews filter`;
+      case "not_in_registry":
+        return t`registry confirmation`;
+      case "size":
+        return t`the company size filter`;
+      case "simples":
+        return t`the Simples Nacional filter`;
+      case "mei":
+        return t`the MEI filter`;
+      case "branch":
+        return t`the branch filter`;
+      case "activity":
+        return t`the activity filter`;
+      case "closed":
+        return t`closed companies`;
+      case "known":
+        return t`companies already in the workspace`;
+      case "filter":
+        return t`a source filter`;
+    }
+  };
   return (
     <div className="rounded-md border border-border bg-muted/40 p-3 text-[12px]">
       <p className="font-medium">{t`Last run funnel`}</p>
@@ -114,6 +157,11 @@ function FunnelPanel({ funnel }: { funnel: DiscoveryFunnel }) {
           </div>
         ))}
       </dl>
+      {funnel.shown === 0 ? (
+        <p className="mt-2 text-muted-foreground">
+          {t`Biggest loss: ${lossName(biggestFunnelLoss(funnel))}.`}
+        </p>
+      ) : null}
       {funnel.actors.length > 0 ? (
         <div className="mt-2 border-t border-border pt-2">
           <p className="font-medium">{t`Sources`}</p>

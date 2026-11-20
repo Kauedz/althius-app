@@ -997,6 +997,10 @@ msgstr "Um post que está sendo publicado não pode ser excluído agora."
 msgid "A sign-in tab opened at <0>{0}</0>. Enter this code there — this window keeps waiting:"
 msgstr "Uma aba de login foi aberta em <0>{0}</0>. Digite este código lá — esta janela continua aguardando:"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "a source filter"
+msgstr "um filtro da fonte"
+
 #: src/pages/model-settings/use-model-settings.ts
 msgid "A subscription credential is stored securely."
 msgstr "Uma credencial de assinatura está armazenada com segurança."
@@ -2146,6 +2150,11 @@ msgstr "Antes de buscar pessoas"
 msgid "Beta"
 msgstr "Beta"
 
+#. placeholder {0}: lossName(biggestFunnelLoss(funnel))
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Biggest loss: {0}."
+msgstr "Maior perda: {0}."
+
 #: src/pages/settings-nav.ts
 msgid "Billing"
 msgstr "Cobrança"
@@ -3006,6 +3015,10 @@ msgstr "Fechar configurações do usuário"
 msgid "Close voice settings"
 msgstr "Fechar configurações de voz"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "closed companies"
+msgstr "empresas baixadas"
+
 #: src/pages/memory-providers/ConnectionModeFields.tsx
 msgid "Cloud"
 msgstr "Nuvem"
@@ -3143,6 +3156,14 @@ msgstr "Compacto"
 #: src/pages/marketing/engagement-tab.tsx
 msgid "companies"
 msgstr "empresas"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "companies already in the workspace"
+msgstr "empresas já no espaço"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "companies without a website"
+msgstr "empresas sem site"
 
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AdminCompanies.tsx
@@ -10173,6 +10194,14 @@ msgstr "O cadastro está fechado"
 msgid "Registrations and contracts"
 msgstr "Registros e contratos"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "registry confirmation"
+msgstr "confirmação na Receita"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "registry matching"
+msgstr "correspondência na Receita"
+
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Registry status"
 msgstr "Situação cadastral"
@@ -12423,6 +12452,58 @@ msgstr "Isso não parece um endereço de e-mail."
 #: src/pages/accounts/account-site.tsx
 msgid "That site can't be used."
 msgstr "Esse site não pode ser usado."
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the activity filter"
+msgstr "o filtro de atividade"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the branch filter"
+msgstr "o filtro de filial"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the company size filter"
+msgstr "o filtro de porte da empresa"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the date filter"
+msgstr "o filtro de data"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the MEI filter"
+msgstr "o filtro do MEI"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the place filter"
+msgstr "o filtro de local"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the rating filter"
+msgstr "o filtro de avaliação"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the reviews filter"
+msgstr "o filtro de número de avaliações"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the sector filter"
+msgstr "o filtro de setor"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the shown limit"
+msgstr "o limite de resultados exibidos"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the Simples Nacional filter"
+msgstr "o filtro do Simples Nacional"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the sources listed no postings"
+msgstr "as fontes não listaram vagas"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the title filter"
+msgstr "o filtro de título"
 
 #: src/pages/sequences/sequence-labels.ts
 msgid "The account is archived"
