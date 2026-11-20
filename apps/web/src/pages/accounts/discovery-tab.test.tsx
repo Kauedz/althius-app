@@ -1182,7 +1182,7 @@ describe("searching by signal", () => {
     await click("#cnae-5611201");
     await pick("Signal", "abertura-de-vagas");
     await act(async () => button("More areas")?.click());
-    await click("#role-Tech Lead");
+    await click('[id="role-Tech Lead"]');
     const alert = () => container.querySelector('[role="alert"]');
     expect(alert()?.textContent).toContain("does not fit");
     expect(alert()?.textContent).toContain("Gerente de restaurante");
