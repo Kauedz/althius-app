@@ -4,6 +4,7 @@ import type { PrismaClient } from "@althius/db";
 import { emailForPerson, type SiteContacts } from "./apify-actors.js";
 import type { ApifyPeopleSource } from "./apify-enrichment.js";
 import { hasEnoughPeople, mergeMembers } from "./committee-members.js";
+import type { EmailCheck, EmailVerdict } from "./email-check.js";
 import type {
   CommitteeLookup,
   CompanyLookup,
@@ -56,6 +57,8 @@ export class ChainedEnrichment implements EnrichmentProvider {
       budget?: ProviderBudget;
       deadlineMs?: number;
       tregWindowMs?: number;
+      /** Checks each address found before it is kept; without it nothing is checked. */
+      emailCheck?: EmailCheck;
     },
     private readonly organizationId?: string,
     /** When the scoped search started: its lookups share one deadline. */
@@ -72,6 +75,10 @@ export class ChainedEnrichment implements EnrichmentProvider {
 
   outOfTime(): boolean {
     return this.cut;
+  }
+
+  async checkEmail(email: string): Promise<EmailVerdict> {
+    return (await this.options.emailCheck?.check(email)) ?? "unknown";
   }
 
   /** What is left of the search's time, less what saving needs; unbounded outside a scoped search. */

@@ -266,8 +266,13 @@ async function findDetails(
   want: { email: boolean; phone: boolean },
   onCost: (micros: number) => void,
 ): Promise<FoundDetail> {
-  let email = want.email ? have.email : undefined;
-  let emailOrigin = want.email ? have.emailOrigin : undefined;
+  // An address that cannot take mail is dropped here, before it is saved or charged, and the next source is asked.
+  const deliverable = async (value: string | undefined) =>
+    value && (await attempt(async () => provider.checkEmail?.(value))) !== "invalid"
+      ? value
+      : undefined;
+  let email = want.email ? await deliverable(have.email) : undefined;
+  let emailOrigin = email ? have.emailOrigin : undefined;
   let emailVerified = false;
   let phone = want.phone ? have.phone : undefined;
   let phoneOrigin = want.phone ? have.phoneOrigin : undefined;
@@ -275,18 +280,22 @@ async function findDetails(
   for (const origin of sources.email) {
     if (!want.email || email) continue;
     if (origin.kind === "althius") {
-      const found = await attempt(async () => {
-        const result = await provider.workEmail(lookup, onCost);
-        emailVerified = result?.verified === true;
-        return anyEmail(result?.email);
-      });
+      let verified = false;
+      const found = await deliverable(
+        await attempt(async () => {
+          const result = await provider.workEmail(lookup, onCost);
+          verified = result?.verified === true;
+          return anyEmail(result?.email);
+        }),
+      );
       if (found) {
         email = found;
         emailOrigin = origin;
+        emailVerified = verified;
       }
     } else {
-      const found = await attempt(async () =>
-        anyEmail(await connected?.get(origin.app)?.workEmail?.(lookup)),
+      const found = await deliverable(
+        await attempt(async () => anyEmail(await connected?.get(origin.app)?.workEmail?.(lookup))),
       );
       if (found) {
         email = found;

@@ -20,6 +20,7 @@ import {
   createMatrixClient,
   createOutboundSender,
   createSequenceDispatcher,
+  dnsEmailCheck,
   EnrichmentSettings,
   IntegrationProviderSettings,
   lastRunUsedGraphicalTools,
@@ -441,6 +442,7 @@ async function main() {
           }),
       }),
       budget: platformProviderBudget(prisma),
+      emailCheck: dnsEmailCheck(),
     }),
     // Signals are collected through Treg + Apify.
     signals: routeSignalCollectors({

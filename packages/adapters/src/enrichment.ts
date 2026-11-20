@@ -1,5 +1,6 @@
 import type { PlatformAction } from "@althius/contracts";
 import { getLogger } from "@althius/logging";
+import type { EmailVerdict } from "./email-check.js";
 
 export type EnrichedPerson = {
   fullName: string;
@@ -73,6 +74,8 @@ export interface EnrichmentProvider {
   scoped?(scope: { organizationId: string }): EnrichmentProvider;
   /** True once a scoped search skipped or cut a lookup because it ran out of time: what it returns is partial. */
   outOfTime?(): boolean;
+  /** Whether an address can take mail, before it is saved or charged; absent means nothing is checked. */
+  checkEmail?(email: string): Promise<EmailVerdict>;
   /** The LinkedIn page of a company, from its domain or else its name; null when none is known. */
   companyLinkedin?(
     lookup: { domain?: string; name?: string },

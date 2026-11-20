@@ -62,6 +62,7 @@ import {
   createWebProvider,
   deploymentMessaging,
   deploymentModelUsageLookup,
+  dnsEmailCheck,
   EmailEmulator,
   EnrichmentProfilePhoto,
   EnrichmentSettings,
@@ -808,6 +809,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
           }),
       }),
       budget: platformProviderBudget(prisma),
+      emailCheck: dnsEmailCheck(),
     }),
     signals: routeSignalCollectors({
       treg: new TregSignalCollector({ credentials: () => enrichment.resolve() }),

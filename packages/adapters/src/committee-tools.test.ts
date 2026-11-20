@@ -420,6 +420,39 @@ describe("committee_find", () => {
     expect(asked).toEqual(expect.arrayContaining(["SDR", "closer", "Compras"]));
   });
 
+  it("neither saves nor charges an e-mail that cannot take mail, and asks the next source", async () => {
+    const meter = credits();
+    const checkEmail = vi.fn(async (email: string) =>
+      email === "caio.lima@acme.com.br" ? ("valid" as const) : ("invalid" as const),
+    );
+    const lookup = provider({
+      people: vi.fn(async () => [{ ...caio, email: "caio@acme.com.br" }]),
+      workEmail: vi.fn(async () => ({ email: "c.lima@acme.com.br" })),
+      checkEmail,
+    });
+    const result = (await run({ people: 1 }, { credits: meter, provider: lookup })) as {
+      people: Array<{ email?: string }>;
+    };
+    expect(result.people).toHaveLength(1);
+    expect(result.people[0]?.email).toBeUndefined();
+    expect(checkEmail).toHaveBeenCalledWith("caio@acme.com.br");
+    expect(checkEmail).toHaveBeenCalledWith("c.lima@acme.com.br");
+    const sources = meter.spend.mock.calls.map(
+      (call) => (call as unknown as [{ source: string }])[0].source,
+    );
+    expect(sources.some((source) => source.endsWith(":email"))).toBe(false);
+
+    const kept = provider({
+      people: vi.fn(async () => [{ ...caio, email: "caio@acme.com.br" }]),
+      workEmail: vi.fn(async () => ({ email: "caio.lima@acme.com.br" })),
+      checkEmail,
+    });
+    const found = (await run({ people: 1 }, { provider: kept })) as {
+      people: Array<{ email?: string }>;
+    };
+    expect(found.people[0]?.email).toBe("caio.lima@acme.com.br");
+  });
+
   it("looks for three people when it is not told how many", async () => {
     const lookup = provider();
     await run({}, { provider: lookup });
