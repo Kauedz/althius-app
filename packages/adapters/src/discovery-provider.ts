@@ -43,6 +43,8 @@ export type FoundCompany = {
 
 /** Finds companies that match what a round looks for. A provider answers with what it found; failures throw. */
 export interface DiscoveryProvider {
+  /** How the source names itself in a run's funnel. */
+  name?: string;
   /** `onCost` hears what the search cost, in millionths of a dollar, when the service says. */
   search(
     criteria: DiscoveryCriteria,
@@ -876,6 +878,7 @@ export function companyOfPlace(row: unknown): FoundCompany | null {
  * answer and the name of the source are dropped here, so nothing about the vendor goes further.
  */
 export class RoutedDiscovery implements DiscoveryProvider {
+  readonly name = "data";
   private readonly fetcher: typeof fetch;
   private readonly credentials: () => Promise<{ baseUrl: string; token: string } | undefined>;
 

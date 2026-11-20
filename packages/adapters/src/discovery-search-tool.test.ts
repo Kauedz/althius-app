@@ -43,6 +43,7 @@ function mockPrisma() {
       },
       discoveryRound: {
         findUnique: vi.fn(async () => null),
+        update: vi.fn(async () => ({})),
       },
     } as any,
   };
@@ -410,9 +411,58 @@ describe("what a direct search delivers", () => {
     };
     const result = await discoverySearch({ prisma, provider }, { spaceId: "ws", exactCount: 5 });
     expect(result.found).toBe(0);
-    expect(result.funnel).toEqual({ listed: 10, left: { size: 8, no_site: 2 } });
+    expect(result.funnel).toMatchObject({
+      scraped: 10,
+      dateCut: 0,
+      placeCut: 0,
+      titleOk: 0,
+      sectorOk: 0,
+      matched: 0,
+      shown: 0,
+      left: { size: 8, no_site: 2 },
+      actors: [{ name: "Source 1", status: "empty", rows: 10 }],
+    });
+    expect(result.explanation).toContain("10 listed");
     expect(result.explanation).toContain("8 were of another company size than asked");
     expect(result.explanation).toContain("2 had no website on the map");
+  });
+
+  it("saves the funnel in the last run stats of the saved search", async () => {
+    const { prisma } = mockPrisma();
+    const provider: DiscoveryProvider = {
+      name: "jobs",
+      search: vi.fn(async (_criteria, _limit, _cost, onStats) => {
+        onStats?.({
+          returned: 4,
+          named: 3,
+          inPlace: 2,
+          matchedHigh: 1,
+          left: { opened: 1, place: 1 },
+        });
+        return [company("11222333000181", "Aberta"), company("22333444000192", "Segunda")];
+      }),
+    };
+    const result = await discoverySearch(
+      { prisma, provider },
+      { spaceId: "ws", exactCount: 2, savedSearchId: "round-1" },
+    );
+    expect(result.funnel).toMatchObject({
+      scraped: 4,
+      dateCut: 1,
+      placeCut: 1,
+      titleOk: 3,
+      sectorOk: 2,
+      matched: 1,
+      shown: 2,
+      actors: [{ name: "jobs", status: "ok", rows: 4 }],
+    });
+    const call = prisma.discoveryRound.update.mock.calls[0]?.[0] as {
+      where: { id: string };
+      data: { lastRunFound: number; lastRunStats: { funnel: { shown: number } } };
+    };
+    expect(call.where.id).toBe("round-1");
+    expect(call.data.lastRunFound).toBe(2);
+    expect(call.data.lastRunStats.funnel.shown).toBe(2);
   });
 });
 

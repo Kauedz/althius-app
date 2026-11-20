@@ -158,6 +158,7 @@ type AdsPrisma = MapsFirstDeps["prisma"] &
  * without an active CNPJ.
  */
 export class PlatformAdsDiscovery implements DiscoveryProvider {
+  readonly name = "ads";
   private readonly registry: DiscoveryActorRegistry;
 
   constructor(

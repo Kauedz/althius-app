@@ -2,6 +2,8 @@ import type {
   CompanySizeCode,
   DataProvider,
   DiscoveryCriteria,
+  DiscoveryFunnel,
+  DiscoveryFunnelActor,
   PostedWithin,
   YesNoAny,
 } from "@althius/contracts";
@@ -13,7 +15,7 @@ import {
 } from "@althius/contracts";
 import { checkRoleCnaePlausibility, SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
-import { addCandidate } from "@althius/db";
+import { addCandidate, type Prisma } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import { isDisconnectedError } from "./composio-apify-discovery.js";
 import type { CascadeDeps } from "./discovery-cascade.js";
@@ -142,7 +144,7 @@ export type DiscoverySearchResult = {
   /** What the companies delivered cost and what was given back for the ones not delivered. */
   credits?: { charged: number; refunded: number };
   /** How many the sources listed and why the rest were left out, so the reply can say what was missing. */
-  funnel?: { listed: number; left: Partial<Record<LeftReason, number>> };
+  funnel?: DiscoveryFunnel;
 };
 
 /** What each reason means, for the model to put in the person's words. */
@@ -163,16 +165,15 @@ const LEFT_REASONS: Record<LeftReason, string> = {
 };
 
 /** The funnel in one sentence, for an empty or short answer. */
-export function funnelSentence(funnel: {
-  listed: number;
-  left: Partial<Record<LeftReason, number>>;
-}): string | undefined {
+export function funnelSentence(
+  funnel: Pick<DiscoveryFunnel, "scraped" | "left">,
+): string | undefined {
   const parts = (Object.entries(funnel.left) as [LeftReason, number][])
     .filter(([, count]) => count > 0)
     .sort((a, b) => b[1] - a[1])
     .map(([reason, count]) => `${count} ${LEFT_REASONS[reason]}`);
-  return funnel.listed > 0 && parts.length > 0
-    ? `The sources listed ${funnel.listed} companies; ${parts.join("; ")}. Reply in one sentence with how many came, then offer one next step: loosen the filter that left the most out, or widen the place. Give these numbers only if asked.`
+  return funnel.scraped > 0 && parts.length > 0
+    ? `The sources listed ${funnel.scraped} companies; ${parts.join("; ")}. Reply in one sentence with how many came, then offer one next step: loosen the filter that left the most out, or widen the place. Give these numbers only if asked.`
     : undefined;
 }
 
@@ -332,7 +333,17 @@ export async function discoverySearch(
       }
     : undefined;
   const deadline = Date.now() + (deps.deadlineMs ?? SEARCH_DEADLINE_MS);
-  const funnel = { listed: 0, left: {} as Partial<Record<LeftReason, number>> };
+  const funnel: DiscoveryFunnel = {
+    scraped: 0,
+    dateCut: 0,
+    placeCut: 0,
+    titleOk: 0,
+    matched: 0,
+    sectorOk: 0,
+    shown: 0,
+    left: {},
+    actors: [],
+  };
   const eligible: FoundCompany[] = [];
   const seenKeys = new Set<string>();
   const poolLimit = target * 2;
@@ -340,13 +351,25 @@ export async function discoverySearch(
   let finalCompanies: FoundCompany[] = [];
 
   try {
-    for (const provider of providers) {
+    for (const [providerIndex, provider] of providers.entries()) {
       if (eligible.length >= poolLimit) break;
       const remaining = Math.max(1, target - eligible.length);
+      const startedAt = Date.now();
+      const costBefore = Object.values(providerMicros).reduce((sum, micros) => sum + micros, 0);
+      const actor: DiscoveryFunnelActor = {
+        name: provider.name ?? `Source ${providerIndex + 1}`,
+        status: "ok",
+        rows: 0,
+      };
 
       let batch: FoundCompany[] = [];
       const left = deadline - Date.now();
-      if (left <= 0) break;
+      if (left <= 0) {
+        actor.status = "skipped";
+        actor.seconds = 0;
+        funnel.actors.push(actor);
+        break;
+      }
       try {
         batch = await withinTime(
           left,
@@ -355,7 +378,12 @@ export async function discoverySearch(
             remaining * 2,
             undefined,
             (stats) => {
-              funnel.listed += stats.returned;
+              funnel.scraped += stats.returned;
+              funnel.titleOk += stats.named;
+              funnel.sectorOk += stats.inPlace;
+              funnel.matched +=
+                (stats.matchedHigh ?? 0) + (stats.matchedMedium ?? 0) + (stats.matchedLow ?? 0);
+              actor.rows += stats.returned;
               for (const [reason, count] of Object.entries(stats.left ?? {}) as [
                 LeftReason,
                 number,
@@ -374,15 +402,15 @@ export async function discoverySearch(
             },
           ),
         );
+        actor.status = batch.length > 0 ? "ok" : "empty";
       } catch (error) {
-        if (isDisconnectedError(error)) {
-          // Fall back to subsequent primary provider gracefully without aborting
-          continue;
-        }
-        if (providers.length === 1) {
-          throw error;
-        }
-        continue;
+        actor.status = isDisconnectedError(error) ? "skipped" : "error";
+        if (!isDisconnectedError(error) && providers.length === 1) throw error;
+      } finally {
+        const spent = Object.values(providerMicros).reduce((sum, micros) => sum + micros, 0);
+        if (spent > costBefore) actor.costMicros = spent - costBefore;
+        actor.seconds = Number(((Date.now() - startedAt) / 1000).toFixed(2));
+        funnel.actors.push(actor);
       }
 
       if (batch.length === 0) continue;
@@ -514,23 +542,58 @@ export async function discoverySearch(
     throw error;
   }
 
+  funnel.dateCut = funnel.left.opened ?? 0;
+  funnel.placeCut = funnel.left.place ?? 0;
+  funnel.shown = finalCompanies.length;
+  const funnelSummary = `Funnel: ${funnel.scraped} listed, ${funnel.dateCut} outside the dates, ${funnel.placeCut} outside the place, ${funnel.titleOk} with a matching title, ${funnel.sectorOk} in the sector, ${funnel.matched} matched in the registry, ${funnel.shown} shown.`;
+  const saveFunnel = async (credits?: { charged: number; refunded: number }) => {
+    if (!input.savedSearchId || !deps.prisma.discoveryRound.update) return;
+    const previous = await deps.prisma.discoveryRound
+      .findUnique({ where: { id: input.savedSearchId } })
+      .catch(() => null);
+    const stats = {
+      ...((previous?.lastRunStats ?? {}) as Record<string, unknown>),
+      returned: funnel.scraped,
+      named: funnel.titleOk,
+      inPlace: funnel.sectorOk,
+      added: funnel.shown,
+      left: funnel.left,
+      funnel,
+      ...(credits ? { creditsCharged: credits.charged, creditsRefunded: credits.refunded } : {}),
+    } as Prisma.InputJsonValue;
+    await deps.prisma.discoveryRound
+      .update({
+        where: { id: input.savedSearchId },
+        data: {
+          lastRunAt: new Date(),
+          lastRunStatus: funnel.shown > 0 ? "ok" : "empty",
+          lastRunFound: funnel.shown,
+          lastRunStats: stats,
+        },
+      })
+      .catch(() => undefined);
+  };
+
   getLogger().info("discovery search funnel", {
     target,
-    listed: funnel.listed,
+    listed: funnel.scraped,
     delivered: finalCompanies.length,
     left: JSON.stringify(funnel.left),
   });
   if (finalCompanies.length === 0) {
     const credits = await settle(0);
+    await saveFunnel(credits);
     return {
       ok: true,
       found: 0,
       target,
       companies: [],
-      explanation:
+      explanation: [
         funnelSentence(funnel) ?? "No companies found matching the criteria in available sources.",
+        funnelSummary,
+      ].join(" "),
+      funnel,
       ...(plausibilityWarning ? { warning: plausibilityWarning } : {}),
-      ...(funnel.listed > 0 ? { funnel } : {}),
       ...(credits ? { credits } : {}),
     };
   }
@@ -538,22 +601,22 @@ export async function discoverySearch(
   const credits = await settle(
     finalCompanies.filter((company) => !alreadyKnown.has(company)).length,
   );
-  const explanation =
+  await saveFunnel(credits);
+  const shortfall =
     finalCompanies.length < target
-      ? [
-          `Found ${finalCompanies.length} companies matching the criteria before primary sources were exhausted. Only new companies are charged; the rest of the ${target} asked for is given back.`,
-          funnelSentence(funnel),
-        ]
-          .filter(Boolean)
-          .join(" ")
+      ? `Found ${finalCompanies.length} companies matching the criteria before primary sources were exhausted. Only new companies are charged; the rest of the ${target} asked for is given back.`
       : undefined;
+  const explanation = shortfall
+    ? [shortfall, funnelSummary, funnelSentence(funnel)].filter(Boolean).join(" ")
+    : undefined;
 
   return {
     ok: true,
     found: finalCompanies.length,
     target,
     companies: finalCompanies,
-    ...(explanation ? { explanation } : {}),
+    explanation,
+    funnel,
     ...(plausibilityWarning ? { warning: plausibilityWarning } : {}),
     ...(credits ? { credits } : {}),
   };

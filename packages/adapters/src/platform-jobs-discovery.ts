@@ -87,6 +87,7 @@ type JobsPrisma = MapsFirstDeps["prisma"] &
  * Federal Revenue matching.
  */
 export class PlatformJobsDiscovery implements DiscoveryProvider {
+  readonly name = "jobs";
   private readonly registry: DiscoveryActorRegistry;
 
   constructor(

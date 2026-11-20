@@ -1,4 +1,4 @@
-import type { Candidate, Round } from "@althius/contracts";
+import type { Candidate, DiscoveryFunnel, Round } from "@althius/contracts";
 import {
   discoveryCredits,
   discoverySearchAgentContext,
@@ -57,6 +57,84 @@ const TERM_REQUIRED = "LGPD_ACCEPTANCE_REQUIRED";
 /** Room the companies take over the map on a wide screen: their width and their margin. */
 const PANEL_INSET = 384;
 const WIDE = "(min-width: 1024px)";
+
+function FunnelPanel({ funnel }: { funnel: DiscoveryFunnel }) {
+  const { t } = useLingui();
+  const rows = [
+    { label: t`Scraped`, value: funnel.scraped },
+    { label: t`Outside the dates`, value: funnel.dateCut },
+    { label: t`Outside the place`, value: funnel.placeCut },
+    { label: t`With a matching title`, value: funnel.titleOk },
+    { label: t`In the sector`, value: funnel.sectorOk },
+    { label: t`Matched in the registry`, value: funnel.matched },
+    { label: t`Shown`, value: funnel.shown },
+  ];
+  const sourceName = (name: string) => {
+    switch (name) {
+      case "map":
+        return t`Map`;
+      case "jobs":
+        return t`Jobs`;
+      case "ads":
+        return t`Ads`;
+      case "registry":
+        return t`Registry`;
+      case "public_tenders":
+        return t`Public tenders`;
+      case "public_financing":
+        return t`Public financing`;
+      case "data":
+        return t`Data service`;
+      default:
+        return name;
+    }
+  };
+  const statusName = (status: string) => {
+    switch (status) {
+      case "ok":
+        return t`ok`;
+      case "empty":
+        return t`empty`;
+      case "error":
+        return t`error`;
+      case "skipped":
+        return t`skipped`;
+      default:
+        return status;
+    }
+  };
+  return (
+    <div className="rounded-md border border-border bg-muted/40 p-3 text-[12px]">
+      <p className="font-medium">{t`Last run funnel`}</p>
+      <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
+        {rows.map((row) => (
+          <div className="flex justify-between gap-2" key={row.label}>
+            <dt className="text-muted-foreground">{row.label}</dt>
+            <dd className="font-medium tabular-nums">{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {funnel.actors.length > 0 ? (
+        <div className="mt-2 border-t border-border pt-2">
+          <p className="font-medium">{t`Sources`}</p>
+          <div className="mt-1 flex flex-col gap-1">
+            {funnel.actors.map((actor, index) => (
+              <div className="flex justify-between gap-2" key={`${actor.name}-${index.toString()}`}>
+                <span className="text-muted-foreground">{sourceName(actor.name)}</span>
+                <span className="text-right tabular-nums">
+                  {actor.rows} · {statusName(actor.status)} · {(actor.seconds ?? 0).toFixed(2)}s
+                  {actor.costMicros !== undefined
+                    ? ` · $${(actor.costMicros / 1_000_000).toFixed(2)}`
+                    : ""}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 /** Whether the screen is wide enough for the panel to float over the map. */
 function useWide() {
@@ -415,6 +493,9 @@ export function DiscoveryTab({
                   setFilters(NO_FILTERS);
                 }}
               />
+            ) : null}
+            {round?.lastRunStats?.funnel ? (
+              <FunnelPanel funnel={round.lastRunStats.funnel} />
             ) : null}
           </div>
         </DiscoveryFiltersPanel>

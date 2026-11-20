@@ -583,7 +583,7 @@ function roundRunExplanation(
     parsed.success && parsed.data.strictPlace
       ? metroRegionOf(place, parsed.data.state)?.name
       : undefined;
-  const sentence = funnelSentence({ listed: returned, left: left ?? {} });
+  const sentence = funnelSentence({ scraped: returned, left: left ?? {} });
   return [
     `${found} of ${max} found${widenedTo ? `, already looking in ${widenedTo} too` : ""}.`,
     rules,

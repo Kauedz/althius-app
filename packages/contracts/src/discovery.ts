@@ -88,6 +88,29 @@ export const CandidateProfileSchema = z.object({
 });
 export type CandidateProfile = z.infer<typeof CandidateProfileSchema>;
 
+export const DiscoveryFunnelActorSchema = z.object({
+  name: z.string().max(80),
+  status: z.enum(["ok", "empty", "error", "skipped"]),
+  rows: z.number().int().nonnegative(),
+  costMicros: z.number().int().nonnegative().optional(),
+  seconds: z.number().nonnegative().optional(),
+});
+export type DiscoveryFunnelActor = z.infer<typeof DiscoveryFunnelActorSchema>;
+
+/** What the search saw and where companies left, so the screen and the bot can tell the same story. */
+export const DiscoveryFunnelSchema = z.object({
+  scraped: z.number().int().nonnegative(),
+  dateCut: z.number().int().nonnegative(),
+  placeCut: z.number().int().nonnegative(),
+  titleOk: z.number().int().nonnegative(),
+  matched: z.number().int().nonnegative(),
+  sectorOk: z.number().int().nonnegative(),
+  shown: z.number().int().nonnegative(),
+  left: z.record(z.string().max(40), z.number().int().nonnegative()),
+  actors: z.array(DiscoveryFunnelActorSchema).max(20),
+});
+export type DiscoveryFunnel = z.infer<typeof DiscoveryFunnelSchema>;
+
 export const CandidateSchema = z.object({
   id: Id,
   name: z.string(),

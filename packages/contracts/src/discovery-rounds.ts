@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { CompanySizeSchema, TaxRegimeSchema } from "./discovery.js";
+import { CompanySizeSchema, DiscoveryFunnelSchema, TaxRegimeSchema } from "./discovery.js";
 import { PostedWithinSchema } from "./discovery-search-request.js";
 import { Id } from "./ids.js";
 
@@ -140,6 +140,8 @@ export const RoundStatsSchema = z.object({
   place: z.string().max(120).optional(),
   /** The cities the run looked in, when it widened past the ones named, such as the metropolitan region. */
   widenedTo: z.string().max(120).optional(),
+  /** The full funnel of the last run, for the screen to show where companies were lost. */
+  funnel: DiscoveryFunnelSchema.optional(),
   /** Breakdown of registry match confidence tiers and cache hits for observability. */
   matchedHigh: z.number().int().nonnegative().optional(),
   matchedMedium: z.number().int().nonnegative().optional(),
