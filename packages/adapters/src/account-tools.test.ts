@@ -967,17 +967,18 @@ describe("discoveryRoundCreate", () => {
       ...round,
       rolePlan: { family: "sales", terms: ["SDR", "pré-vendas", "desenvolvedor"], negatives: [] },
     });
-    const saved = (create.mock.calls[0]?.[0].data as { criteria: Record<string, unknown> })
-      .criteria;
-    expect(saved.rolePlan).toMatchObject({ family: "sales", terms: ["SDR", "pré-vendas"] });
+    const criteriaOf = (call: number) =>
+      (create.mock.calls[call]?.[0] as { data: { criteria: Record<string, unknown> } } | undefined)
+        ?.data.criteria;
+    const saved = criteriaOf(0);
+    expect(saved?.rolePlan).toMatchObject({ family: "sales", terms: ["SDR", "pré-vendas"] });
 
     await discoveryRoundCreate(d, {
       ...round,
       rolePlan: { family: "technology", terms: ["desenvolvedor"], negatives: [] },
     });
-    const dropped = (create.mock.calls[1]?.[0].data as { criteria: Record<string, unknown> })
-      .criteria;
-    expect(dropped.rolePlan).toBeUndefined();
+    const dropped = criteriaOf(1);
+    expect(dropped?.rolePlan).toBeUndefined();
   });
 
   it("explains a search that describes nothing, without saving it", async () => {
