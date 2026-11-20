@@ -537,6 +537,99 @@ describe("committee_find", () => {
     });
   });
 
+  it("with all, asks the platform and every connected app at once and charges only the platform's data", async () => {
+    const meter = credits();
+    let releaseAlthius: (people: EnrichedMember[]) => void = () => {};
+    const lookup = provider({
+      people: vi.fn(
+        () =>
+          new Promise<EnrichedMember[]>((resolve) => {
+            releaseAlthius = resolve;
+          }),
+      ),
+    });
+    const apolloPeople = vi.fn(async () => [{ ...caio, email: "caio.lima@gmail.com" }]);
+    const hunterPeople = vi.fn(async () => [rita]);
+    const clayPeople = vi.fn(async () => []);
+    const search = run(
+      { people: 3, providers: { profiles: "all", emails: "all", phones: "all" } },
+      {
+        credits: meter,
+        provider: lookup,
+        connected: connectedApps(
+          app("apollo", { people: apolloPeople }),
+          app("clay", { people: clayPeople }),
+          app("hunter", { people: hunterPeople }),
+        ),
+      },
+    );
+    // The apps were asked while the platform's own search was still running.
+    await vi.waitFor(() => {
+      expect(apolloPeople).toHaveBeenCalled();
+      expect(clayPeople).toHaveBeenCalled();
+      expect(hunterPeople).toHaveBeenCalled();
+    });
+    releaseAlthius([{ fullName: "Bia Nunes", linkedinUrl: "https://linkedin.com/in/bia" }]);
+    const result = await search;
+    expect(result).toMatchObject({
+      found: 3,
+      sources: {
+        althius: { people: 1 },
+        apollo: { people: 1, emails: 1 },
+        hunter: { people: 1, emails: 1, phones: 1 },
+        clay: { people: 0 },
+      },
+    });
+    const charged = meter.spend.mock.calls.map(
+      (call) => (call as unknown as [{ source: string }])[0].source,
+    );
+    expect(charged.every((source) => source.endsWith(":profile"))).toBe(true);
+    expect(charged).toHaveLength(1);
+  });
+
+  it("cuts a connected app that hangs at the search's deadline and marks the answer partial", async () => {
+    vi.useFakeTimers();
+    try {
+      const hang = () => new Promise<never>(() => {});
+      const started = Date.now();
+      let settledAt = Number.POSITIVE_INFINITY;
+      const search = run(
+        { people: 2, providers: { profiles: "all", emails: "all", phones: "all" } },
+        {
+          provider: provider({ people: vi.fn(async () => [caio]) }),
+          connected: connectedApps(
+            app("apollo", { people: vi.fn(hang), workEmail: vi.fn(hang), phone: vi.fn(hang) }),
+          ),
+        },
+      ).then((result) => {
+        settledAt = Date.now() - started;
+        return result;
+      });
+      await vi.advanceTimersByTimeAsync(95_000);
+      const result = await search;
+      expect(settledAt).toBeLessThanOrEqual(95_000);
+      expect(result).toMatchObject({ partial: true, found: 1 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("tells an app whose connection was revoked apart from one never connected", async () => {
+    const result = await run(
+      { people: 1, providers: { profiles: "all", emails: "althius", phones: "althius" } },
+      {
+        provider: provider({ people: vi.fn(async () => [rita]) }),
+        connected: connectedApps(),
+        reconnect: ["apollo"],
+      },
+    );
+    expect(result).toMatchObject({
+      reconnectProviders: ["apollo"],
+      unavailableProviders: ["clay", "hunter"],
+    });
+    expect((result as { guidance: string }).guidance).toMatch(/reconnect/);
+  });
+
   it("uses only the connected app the person chose and spends no credits", async () => {
     const meter = credits();
     const lookup = provider({

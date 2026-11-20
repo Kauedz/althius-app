@@ -26,7 +26,7 @@ export const COMMITTEE_DEADLINE_MS = 90_000;
 /** Treg's share of it, when the actors left people to find. */
 export const TREG_WINDOW_MS = 25_000;
 /** Kept back at the end of the search to merge and save what was found. */
-const SAVE_RESERVE_MS = 5_000;
+export const COMMITTEE_SAVE_RESERVE_MS = 5_000;
 /** An actor run cut at its deadline still reads its dataset, which takes a moment. */
 const APIFY_READ_GRACE_MS = 3_000;
 
@@ -85,7 +85,7 @@ export class ChainedEnrichment implements EnrichmentProvider {
   private left(): number {
     if (this.startedAt === undefined) return Number.POSITIVE_INFINITY;
     const deadline = this.options.deadlineMs ?? COMMITTEE_DEADLINE_MS;
-    return this.startedAt + deadline - SAVE_RESERVE_MS - Date.now();
+    return this.startedAt + deadline - COMMITTEE_SAVE_RESERVE_MS - Date.now();
   }
 
   /**

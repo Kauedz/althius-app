@@ -9,6 +9,7 @@ import { committeeRoleTitles } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
 import { addContactToAccount } from "@althius/db";
 import { getLogger } from "@althius/logging";
+import { COMMITTEE_DEADLINE_MS, COMMITTEE_SAVE_RESERVE_MS } from "./chained-enrichment.js";
 import {
   CONNECTED_COMMITTEE_APPS,
   type ConnectedCommitteeApp,
@@ -47,7 +48,11 @@ interface Resolution {
   providers: CommitteeProviders;
   connected: Map<ConnectedCommitteeApp, ConnectedCommitteeSource> | undefined;
   unavailable: ConnectedCommitteeApp[];
+  /** Chosen apps whose connection was revoked or stopped working. */
+  reconnect: ConnectedCommitteeApp[];
   sources: Record<SourceName, SourceCounts>;
+  /** Set when a connected app's call was cut at the search's deadline. */
+  appsCut: boolean;
   explicit: boolean;
 }
 
@@ -189,9 +194,55 @@ function chosenSources(
   return sources;
 }
 
+/**
+ * The connected apps cut at the search's deadline, like the platform's own lookups, so asking every source never makes
+ * the search outlast it. A call cut short is a miss.
+ */
+function appsWithinDeadline(
+  connected: Map<ConnectedCommitteeApp, ConnectedCommitteeSource> | undefined,
+  deadlineAt: number,
+  onCut: () => void,
+): Map<ConnectedCommitteeApp, ConnectedCommitteeSource> | undefined {
+  if (!connected) return undefined;
+  const cut = <T>(call: () => Promise<T>, miss: T): Promise<T> => {
+    const left = deadlineAt - Date.now();
+    if (left <= 0) {
+      onCut();
+      return Promise.resolve(miss);
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    return Promise.race([
+      call(),
+      new Promise<T>((resolve) => {
+        timer = setTimeout(() => {
+          onCut();
+          resolve(miss);
+        }, left);
+      }),
+    ]).finally(() => clearTimeout(timer));
+  };
+  return new Map(
+    [...connected].map(([app, source]): [ConnectedCommitteeApp, ConnectedCommitteeSource] => {
+      const { workEmail, phone } = source;
+      return [
+        app,
+        {
+          app,
+          people: (lookup) => cut(() => source.people(lookup), []),
+          ...(workEmail
+            ? { workEmail: (lookup) => cut(() => workEmail.call(source, lookup), null) }
+            : {}),
+          ...(phone ? { phone: (lookup) => cut(() => phone.call(source, lookup), null) } : {}),
+        },
+      ];
+    }),
+  );
+}
+
 function resolveProviders(input: {
   args: Record<string, unknown>;
   connected?: Map<ConnectedCommitteeApp, ConnectedCommitteeSource> | undefined;
+  reconnect?: ConnectedCommitteeApp[] | undefined;
 }): Resolution {
   const parsed = CommitteeProvidersSchema.safeParse(input.args.providers);
   const providers = parsed.success ? parsed.data : {};
@@ -202,13 +253,24 @@ function resolveProviders(input: {
       if ((choice === "all" || choice === app) && !input.connected?.has(app)) unavailable.add(app);
     }
   }
-  return {
+  const reconnect = [...unavailable].filter((app) => input.reconnect?.includes(app));
+  const resolution: Resolution = {
     providers,
-    connected: input.connected,
-    unavailable: [...unavailable],
+    connected: undefined,
+    unavailable: [...unavailable].filter((app) => !reconnect.includes(app)),
+    reconnect,
     sources: emptySources(),
     explicit: parsed.success,
+    appsCut: false,
   };
+  resolution.connected = appsWithinDeadline(
+    input.connected,
+    Date.now() + COMMITTEE_DEADLINE_MS - COMMITTEE_SAVE_RESERVE_MS,
+    () => {
+      resolution.appsCut = true;
+    },
+  );
+  return resolution;
 }
 
 function countFound(
@@ -228,9 +290,13 @@ function countFound(
 
 /** The source breakdown and the note about an app the person chose but has not connected go on every answer. */
 function withExtras<T extends object>(answer: T, resolution: Resolution): T {
-  const guidance = resolution.unavailable.length
+  const notConnected = resolution.unavailable.length
     ? `${resolution.unavailable.join(", ")} ${resolution.unavailable.length === 1 ? "is" : "are"} not connected in this space. Tell the person, in their language, that the app they chose is not connected here and ask whether to use another one; do not name any other supplier.`
     : undefined;
+  const reconnect = resolution.reconnect.length
+    ? `The connection to ${resolution.reconnect.join(", ")} was revoked or stopped working. Tell the person, in their language, to reconnect it in the integrations settings and ask whether to go on without it meanwhile; do not name any other supplier.`
+    : undefined;
+  const guidance = [notConnected, reconnect].filter(Boolean).join(" ") || undefined;
   if (!resolution.explicit && !guidance) return answer;
   const previous =
     "guidance" in answer && typeof answer.guidance === "string" ? answer.guidance : "";
@@ -239,7 +305,10 @@ function withExtras<T extends object>(answer: T, resolution: Resolution): T {
     ...(resolution.explicit ? { sources: resolution.sources } : {}),
     ...(guidance
       ? {
-          unavailableProviders: resolution.unavailable,
+          ...(resolution.unavailable.length
+            ? { unavailableProviders: resolution.unavailable }
+            : {}),
+          ...(resolution.reconnect.length ? { reconnectProviders: resolution.reconnect } : {}),
           guidance: [previous, guidance].filter(Boolean).join(" "),
         }
       : {}),
@@ -558,6 +627,8 @@ export async function findCommittee(input: {
   effectKey: string;
   args: Record<string, unknown>;
   connected?: Map<ConnectedCommitteeApp, ConnectedCommitteeSource> | undefined;
+  /** Chosen apps whose connection was revoked or stopped working, told apart from apps never connected. */
+  reconnect?: ConnectedCommitteeApp[] | undefined;
 }) {
   const wanted = input.args.people === undefined ? DEFAULT_PEOPLE : Number(input.args.people);
   if (!Number.isInteger(wanted) || wanted < 1 || wanted > MAX_PEOPLE) return { error: NO_PEOPLE };
@@ -627,27 +698,42 @@ export async function findCommittee(input: {
   const provider = input.provider.scoped?.({ organizationId }) ?? input.provider;
 
   let searchCost = 0;
-  let candidatesResult: Awaited<ReturnType<typeof findCommitteeCandidates>> = {
-    members: [],
-    source: "none",
+  const lookup = {
+    ...(account.domain ? { domain: account.domain } : {}),
+    ...(account.name ? { company: account.name } : {}),
+    roles,
+    limit: wanted + known.length,
   };
-  if (profileSources.some((origin) => origin.kind === "althius")) {
-    candidatesResult = await findCommitteeCandidates({
-      provider,
-      account: { name: account.name, domain: account.domain, cnpj: account.legalIdentifier },
-      roles,
-      wanted,
-      knownCount: known.length,
-      onCost: (micros) => {
-        searchCost += micros;
-      },
+  // Every chosen source looks at once: with "all", the apps no longer wait for the platform's search to end.
+  const [candidatesResult, appResults] = await Promise.all([
+    profileSources.some((origin) => origin.kind === "althius")
+      ? findCommitteeCandidates({
+          provider,
+          account: { name: account.name, domain: account.domain, cnpj: account.legalIdentifier },
+          roles,
+          wanted,
+          knownCount: known.length,
+          onCost: (micros) => {
+            searchCost += micros;
+          },
+        })
+      : Promise.resolve<Awaited<ReturnType<typeof findCommitteeCandidates>>>({
+          members: [],
+          source: "none",
+        }),
+    Promise.all(
+      profileSources.flatMap((origin) => {
+        if (origin.kind === "althius") return [];
+        const app = resolution.connected?.get(origin.app);
+        if (!app) return [];
+        return [attempt(() => app.people(lookup)).then((found) => ({ origin, found }))];
+      }),
+    ),
+  ]);
+  if (candidatesResult.failure) {
+    getLogger().warn("committee_find lookup failed", {
+      kind: candidatesResult.failure,
     });
-
-    if (candidatesResult.failure) {
-      getLogger().warn("committee_find lookup failed", {
-        kind: candidatesResult.failure,
-      });
-    }
   }
 
   const candidates: Candidate[] = candidatesResult.members.map((member) => ({
@@ -660,18 +746,7 @@ export async function findCommittee(input: {
     ...(member.phone ? { phoneOrigin: ALTHIUS } : {}),
   }));
 
-  for (const origin of profileSources) {
-    if (origin.kind === "althius") continue;
-    const app = resolution.connected?.get(origin.app);
-    if (!app) continue;
-    const found = await attempt(() =>
-      app.people({
-        ...(account.domain ? { domain: account.domain } : {}),
-        ...(account.name ? { company: account.name } : {}),
-        roles,
-        limit: wanted + known.length,
-      }),
-    );
+  for (const { origin, found } of appResults) {
     for (const member of found ?? []) {
       const email = anyEmail(member.email);
       candidates.push({
@@ -874,13 +949,14 @@ export async function findCommittee(input: {
   }
   countFound(resolution, reported);
   // The search hit its deadline: what was found by then is saved, and the answer says it may be incomplete.
-  const partial = provider.outOfTime?.()
-    ? {
-        partial: true,
-        partialGuidance:
-          "The search ran out of time: these are the people found so far, already saved to the account. Tell the person the list may be incomplete and that searching again can find more.",
-      }
-    : {};
+  const partial =
+    provider.outOfTime?.() || resolution.appsCut
+      ? {
+          partial: true,
+          partialGuidance:
+            "The search ran out of time: these are the people found so far, already saved to the account. Tell the person the list may be incomplete and that searching again can find more.",
+        }
+      : {};
 
   if (people.length === 0) {
     const targetSite = account.domain || account.name;

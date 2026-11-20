@@ -468,6 +468,31 @@ export function createComposioCommitteeSource(deps: {
   };
 }
 
+/**
+ * The committee apps whose connection in the space was revoked or stopped working: they need reconnecting, not
+ * connecting. An app that also has a working connection is not listed.
+ */
+export async function committeeAppsToReconnect(deps: {
+  prisma: Pick<PrismaClient, "connection">;
+  spaceId: string;
+}): Promise<ConnectedCommitteeApp[]> {
+  const rows = await deps.prisma.connection.findMany({
+    where: {
+      spaceId: deps.spaceId,
+      connectorId: "composio",
+      provider: { in: [...CONNECTED_COMMITTEE_APPS] },
+      status: { in: ["connected", "revoked", "error"] },
+    },
+    select: { provider: true, status: true },
+  });
+  const working = new Set(
+    rows.filter((row) => row.status === "connected").map((row) => row.provider),
+  );
+  return CONNECTED_COMMITTEE_APPS.filter(
+    (app) => !working.has(app) && rows.some((row) => row.provider === app),
+  );
+}
+
 /** The apps the workspace connected, one source per app; the run user's own connection wins. */
 export async function connectedCommitteeSources(deps: {
   prisma: Pick<PrismaClient, "connection">;

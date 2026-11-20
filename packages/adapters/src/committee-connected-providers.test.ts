@@ -4,6 +4,7 @@ import {
   buildClayPeopleQuery,
   type ConnectedCommitteeSource,
   ConnectedProviderError,
+  committeeAppsToReconnect,
   connectedCommitteeSources,
   createComposioCommitteeSource,
   isPersonalEmail,
@@ -275,6 +276,26 @@ describe("connected committee apps", () => {
           provider: { in: ["apollo", "clay", "hunter"] },
           status: "connected",
         }),
+      }),
+    );
+  });
+});
+
+describe("committeeAppsToReconnect", () => {
+  it("lists the apps whose connection was revoked or broke, unless another one of theirs works", async () => {
+    const findMany = vi.fn(async () => [
+      { provider: "apollo", status: "revoked" },
+      { provider: "hunter", status: "error" },
+      { provider: "hunter", status: "connected" },
+    ]);
+    const apps = await committeeAppsToReconnect({
+      prisma: { connection: { findMany } } as never,
+      spaceId: "ws_1",
+    });
+    expect(apps).toEqual(["apollo"]);
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ spaceId: "ws_1", connectorId: "composio" }),
       }),
     );
   });

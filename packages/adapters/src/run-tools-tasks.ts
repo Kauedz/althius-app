@@ -21,7 +21,10 @@ import {
   signalAdd,
 } from "./account-tools.js";
 import { ApifySettings } from "./apify-settings.js";
-import { connectedCommitteeSources } from "./committee-connected-providers.js";
+import {
+  committeeAppsToReconnect,
+  connectedCommitteeSources,
+} from "./committee-connected-providers.js";
 import { committeeWithPartners, recordPartners } from "./committee-partners.js";
 import { findCommittee } from "./committee-tools.js";
 import { companyProfileSet } from "./company-profile-tools.js";
@@ -515,6 +518,11 @@ export const taskTools: ToolHandlers = {
           preferUserId: ctx.run.userId,
         }).catch(() => undefined)
       : undefined;
+    const reconnect = asksApp
+      ? await committeeAppsToReconnect({ prisma: ctx.deps.prisma, spaceId: ctx.run.spaceId }).catch(
+          () => undefined,
+        )
+      : undefined;
     return call.finish(
       await committeeWithPartners({
         partners: {
@@ -537,6 +545,7 @@ export const taskTools: ToolHandlers = {
             effectKey: call.effectKey,
             args: call.args,
             connected,
+            reconnect,
           })) as Record<string, unknown>,
       }),
     );
