@@ -9,6 +9,7 @@ import type {
 import { BRAZIL_STATES, normalizeDomain, segmentCnaes, splitCityPlace } from "@althius/contracts";
 import { CNAE_SUBCLASSES, cnaeByCode } from "@althius/contracts/cnae-catalog";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
+import { expandJobRoles, jobTitleMatchesRoles } from "./discovery-role-families.js";
 import type { CostReport } from "./enrichment.js";
 import type { HoldProviderCost } from "./provider-hold.js";
 
@@ -944,11 +945,12 @@ export class RoutedDiscovery implements DiscoveryProvider {
     onCost?: CostReport,
     onStats?: (stats: SearchStats) => void,
   ): Promise<FoundCompany[]> {
-    const roles = criteria.jobRoles ?? [];
-    if (roles.length === 0) {
+    const askedRoles = criteria.jobRoles ?? [];
+    if (askedRoles.length === 0) {
       onStats?.({ returned: 0, named: 0, inPlace: 0 });
       return [];
     }
+    const queryRoles = expandJobRoles(askedRoles);
     const searchCities = [criteria.city, ...(criteria.cities ?? [])]
       .filter((c): c is string => Boolean(c))
       .map((c) => splitCityPlace(c).name)
@@ -960,7 +962,7 @@ export class RoutedDiscovery implements DiscoveryProvider {
 
     const firstBody = {
       job: {
-        title: { include: roles },
+        title: { include: queryRoles },
         ...(criteria.country === "BR"
           ? {
               location: {
@@ -1011,7 +1013,10 @@ export class RoutedDiscovery implements DiscoveryProvider {
 
     const firstNamed = firstRows
       .map((row) => companyOfJob(row, signalId))
-      .filter((company): company is FoundCompany => company !== null);
+      .filter(
+        (company): company is FoundCompany =>
+          company !== null && jobTitleMatchesRoles(company.evidence?.phrase, askedRoles),
+      );
 
     const keyOf = (company: FoundCompany) => company.domain ?? company.name.toLowerCase();
     const recipe = SIGNAL_DISCOVERY_RECIPES[signalId];
@@ -1036,7 +1041,7 @@ export class RoutedDiscovery implements DiscoveryProvider {
     const secondNamed: FoundCompany[] = [];
 
     if (firstPlaced.length === 0) {
-      const cardRoles = roles.slice(0, MAX_JOB_CARD_ROLES);
+      const cardRoles = queryRoles.slice(0, MAX_JOB_CARD_ROLES);
       const stateName = criteria.state
         ? (BRAZIL_STATES.find((s) => s.code === criteria.state)?.name ?? criteria.state)
         : undefined;
@@ -1084,7 +1089,10 @@ export class RoutedDiscovery implements DiscoveryProvider {
         secondRows.push(...rows);
         const named = rows
           .map((row) => companyOfJobCard(row, signalId))
-          .filter((company): company is FoundCompany => company !== null);
+          .filter(
+            (company): company is FoundCompany =>
+              company !== null && jobTitleMatchesRoles(company.evidence?.phrase, askedRoles),
+          );
         secondNamed.push(...named);
       }
     }

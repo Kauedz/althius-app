@@ -22,6 +22,7 @@ import type {
   SearchStats,
 } from "./discovery-provider.js";
 import { inPlace, normalizePlace } from "./discovery-provider.js";
+import { expandJobRoles, jobTitleMatchesRoles } from "./discovery-role-families.js";
 import { EnrichmentCallError } from "./enrichment.js";
 import { asksRegistry, type MapsFirstDeps } from "./platform-maps-discovery.js";
 import { underCeiling } from "./provider-hold.js";
@@ -41,7 +42,7 @@ const FOOTER_CUTOFF_MS = 15_000;
 /** No new place starts matching this close to the answer. */
 const PLACE_CUTOFF_MS = 6_000;
 /** Bumped when the scrape inputs change, so a cached scrape from the old inputs is not served again. */
-const SCRAPE_CACHE_VERSION = 2;
+const SCRAPE_CACHE_VERSION = 3;
 const MAX_CHARGE_PER_JOBS_RUN_USD = 0.5;
 /** Gupy runs per search (one per role). */
 const MAX_GUPY_RUNS = 2;
@@ -50,26 +51,6 @@ const MAX_CHARGE_PER_GUPY_RUN_USD = 0.1;
 
 const ATS_OR_STAFFING_NAME =
   /^(abler(\s+vagas)?|gupy|vagas\.com(\.br)?|infojobs|catho|randstad|adecco|manpower|michael\s+page|robert\s+half|page\s+personnel|robertwalters|hays|sagarh)$/i;
-
-const foldText = (value: string) =>
-  value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
-
-/** Ensures fuzzy job searches did not return an unrelated job title that lacks the asked role keywords. */
-function titleMatchesRoles(title: string | undefined, roles: string[]): boolean {
-  if (!title) return false;
-  const foldedTitle = foldText(title);
-  const titleWords = new Set(foldedTitle.split(/[^a-z0-9]+/).filter(Boolean));
-  const stop = new Set(["de", "da", "do", "dos", "das", "em", "para", "e", "jr", "pl", "sr"]);
-  return roles.some((role) => {
-    const tokens = foldText(role)
-      .split(/[^a-z0-9]+/)
-      .filter((token) => token.length >= 2 && !stop.has(token));
-    if (tokens.length === 0) return true;
-    return tokens.some((token) =>
-      token.length >= 3 ? foldedTitle.includes(token) : titleWords.has(token),
-    );
-  });
-}
 
 /** Where the actors look: the state (and its first city) the person asked for, else all of Brazil. */
 export function actorPlace(criteria: Pick<DiscoveryCriteria, "state" | "cities">): {
@@ -132,11 +113,12 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
   ): Promise<FoundCompany[]> {
     const searchEndsAt =
       Date.now() + (scope?.deadlineMs ?? DEFAULT_SCRAPE_WINDOW_MS + DEFAULT_MATCH_WINDOW_MS);
-    const roles = (criteria.jobRoles ?? []).slice(0, MAX_ROLES);
-    if (roles.length === 0) {
+    const askedRoles = (criteria.jobRoles ?? []).slice(0, MAX_ROLES);
+    if (askedRoles.length === 0) {
       onStats?.({ returned: 0, named: 0, inPlace: 0 });
       return [];
     }
+    const queryRoles = expandJobRoles(askedRoles);
     const token = await this.deps.token();
     if (!token) throw new Error("Discovery jobs is not set up");
 
@@ -149,18 +131,25 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
     const share = Math.min(
       MAX_POSTINGS_PER_ROLE,
       MAX_POSTINGS_PER_RUN,
-      Math.max(10, Math.ceil((limit * (isNarrowed ? 12 : 4)) / roles.length)),
+      Math.max(10, Math.ceil((limit * (isNarrowed ? 12 : 4)) / queryRoles.length)),
     );
     const signal = criteria.signal ?? "abertura-de-vagas";
-    const urls = linkedinJobsSearchUrls(roles, criteria.state);
+    const urls = linkedinJobsSearchUrls(queryRoles, criteria.state);
     const queryHash = createHash("sha256")
       .update(
-        JSON.stringify({ v: SCRAPE_CACHE_VERSION, signal, roles, state: criteria.state, share }),
+        JSON.stringify({
+          v: SCRAPE_CACHE_VERSION,
+          signal,
+          askedRoles,
+          queryRoles,
+          state: criteria.state,
+          share,
+        }),
       )
       .digest("hex")
       .slice(0, 32);
 
-    await scope?.onProgress?.({ stage: "scrape", place: roles.join(", ") });
+    await scope?.onProgress?.({ stage: "scrape", place: queryRoles.join(", ") });
 
     let scrapedItems: ScrapedCompanyItem[] = [];
     let returnedCount = 0;
@@ -198,9 +187,10 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
         scope?.ceiling?.organizationId,
         "apify",
         Math.round(
-          roles.length *
-            (MAX_CHARGE_PER_JOBS_RUN_USD +
-              (families.includes("gupy") ? MAX_CHARGE_PER_GUPY_RUN_USD : 0)) *
+          (families.filter((family) => family !== "gupy").length * MAX_CHARGE_PER_JOBS_RUN_USD +
+            (families.includes("gupy")
+              ? Math.min(MAX_GUPY_RUNS, queryRoles.length) * MAX_CHARGE_PER_GUPY_RUN_USD
+              : 0)) *
             1_000_000,
         ),
         async (spend) => {
@@ -209,8 +199,8 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
           // which keeps the search within the few concurrent runs a small Apify plan allows.
           const runs = families.flatMap((family) =>
             family === "gupy"
-              ? roles.slice(0, MAX_GUPY_RUNS).map((role) => ({ family, queries: [role] }))
-              : [{ family, queries: roles }],
+              ? queryRoles.slice(0, MAX_GUPY_RUNS).map((role) => ({ family, queries: [role] }))
+              : [{ family, queries: queryRoles }],
           );
           const settled = await Promise.allSettled(
             runs.map((run) =>
@@ -244,7 +234,8 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
           const perActor = done.map((r) => `${r.actorId}:${r.rows.length}/${r.items.length}`);
           getLogger().info("discovery jobs scrape", {
             signal,
-            roles: roles.length,
+            roles: askedRoles.length,
+            queries: queryRoles,
             share,
             runs: perActor,
             failed: failures.length,
@@ -271,7 +262,7 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
       activeActorId = runRes.actorId || activeActorId;
       scrapedItems = runRes.items;
       const relevant = scrapedItems.filter((item) =>
-        titleMatchesRoles(item.evidence.phrase, roles),
+        jobTitleMatchesRoles(item.evidence.phrase, askedRoles),
       );
       // Only a scrape that found postings for the roles asked is kept: an empty or off-topic one is tried afresh.
       if (this.deps.prisma.discoveryScrapeRun && relevant.length > 0) {
@@ -281,7 +272,7 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
             signal,
             actorId: activeActorId,
             queryHash,
-            queryText: roles.join(" | "),
+            queryText: queryRoles.join(" | "),
             itemsJson: scrapedItems as unknown as Parameters<
               typeof saveScrapeRunCache
             >[1]["itemsJson"],
@@ -297,7 +288,7 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
     const asksHrSector = (effectiveCriteria.cnaes ?? []).some((c) => c.startsWith("78"));
     const named = scrapedItems.filter((item) => {
       if (!asksHrSector && ATS_OR_STAFFING_NAME.test(item.name.trim())) return false;
-      return titleMatchesRoles(item.evidence.phrase, roles);
+      return jobTitleMatchesRoles(item.evidence.phrase, askedRoles);
     });
 
     const recipe = criteria.signal ? SIGNAL_DISCOVERY_RECIPES[criteria.signal] : undefined;

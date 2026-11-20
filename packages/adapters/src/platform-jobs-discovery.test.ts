@@ -123,6 +123,60 @@ describe("companies hiring, through the platform's job search", () => {
     });
   });
 
+  it("searches similar sales titles and drops postings that still name another field", async () => {
+    const rows = [
+      posting("VendasTech", "Consultor de vendas"),
+      posting("PreVenda", "Pré-vendas"),
+      posting("TechTI", "Gerente de TI"),
+    ];
+    const bodies: Record<string, unknown>[] = [];
+    const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes("/runs?")) {
+        bodies.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>);
+        return Response.json({ data: { id: "run", status: "SUCCEEDED", defaultDatasetId: "ds" } });
+      }
+      return Response.json(rows);
+    });
+    const prisma = registry(
+      [
+        baseRow({
+          cnpj: "11222333000181",
+          root: "11222333",
+          tradeName: "VENDASTECH",
+          legalName: "VENDASTECH TECNOLOGIA LTDA",
+        }),
+        baseRow({
+          cnpj: "22333444000182",
+          root: "22333444",
+          tradeName: "PREVENDA",
+          legalName: "PREVENDA SOLUCOES LTDA",
+        }),
+        baseRow({
+          cnpj: "33444555000183",
+          root: "33444555",
+          tradeName: "TECHTI",
+          legalName: "TECHTI LTDA",
+        }),
+      ],
+      true,
+    ).prisma;
+    const found = await new PlatformJobsDiscovery({
+      prisma: prisma as never,
+      token: async () => "fake-token",
+      fetcher: fetcher as never,
+    }).search({ country: "BR", signal: "abertura-de-vagas", jobRoles: ["vendas em geral"] }, 5);
+
+    expect(found.map((company) => company.cnpj).sort()).toEqual([
+      "11222333000181",
+      "22333444000182",
+    ]);
+    const linkedinInput = bodies.find((body) => Array.isArray(body.urls));
+    const urls = linkedinInput?.urls as string[] | undefined;
+    expect(urls?.some((url) => url.includes("keywords=vendas"))).toBe(true);
+    expect(urls?.some((url) => url.includes("keywords=executivo+de+contas"))).toBe(true);
+    expect(urls?.some((url) => url.includes("keywords=SDR"))).toBe(true);
+  });
+
   it("leaves out a company the registry cannot confirm when registry facts were asked", async () => {
     const { provider } = jobs([posting("Desconhecida", "Motorista")], []);
     const found = await provider.search(
