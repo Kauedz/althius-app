@@ -32,6 +32,15 @@ export const DiscoveryCriteriaSchema = z
     /** The roles to look for when the signal is job postings. */
     jobRoles: z.array(z.string().trim().min(1).max(80)).max(6).optional(),
     postedWithin: PostedWithinSchema.optional(),
+    /** The model's checked plan for the job search: the terms it searches, titles it leaves out and the level. */
+    rolePlan: z
+      .object({
+        family: z.string().trim().min(1).max(40),
+        terms: z.array(z.string().trim().min(1).max(80)).min(1).max(6),
+        negatives: z.array(z.string().trim().min(1).max(80)).max(6),
+        seniority: z.string().trim().max(20).optional(),
+      })
+      .optional(),
     /** What the person picked from the list of segments; it also fills the industry and the words below. */
     segment: z.string().trim().max(40).optional(),
     /** A free-text description of the companies, such as "transportadoras de carga refrigerada". */

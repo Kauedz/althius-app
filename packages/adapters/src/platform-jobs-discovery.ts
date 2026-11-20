@@ -6,7 +6,7 @@ import {
   POSTED_WITHIN_DAYS,
   segmentCnaes,
 } from "@althius/contracts";
-import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
+import { SIGNAL_DISCOVERY_RECIPES, validJobRolePlan } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
 import { findCachedScrapeRun, knownCnpjRoots, saveScrapeRunCache } from "@althius/db";
 import { getLogger } from "@althius/logging";
@@ -28,7 +28,11 @@ import type {
   SearchStats,
 } from "./discovery-provider.js";
 import { inPlace, normalizePlace } from "./discovery-provider.js";
-import { expandJobRoles, jobTitleMatchesRoles } from "./discovery-role-families.js";
+import {
+  expandJobRoles,
+  jobTitleFitsPlan,
+  jobTitleMatchesRoles,
+} from "./discovery-role-families.js";
 import { EnrichmentCallError } from "./enrichment.js";
 import { asksRegistry, type MapsFirstDeps } from "./platform-maps-discovery.js";
 import { underCeiling } from "./provider-hold.js";
@@ -125,7 +129,11 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
       onStats?.({ returned: 0, named: 0, inPlace: 0 });
       return [];
     }
-    const queryRoles = expandJobRoles(askedRoles);
+    // A plan the model gave searches its own terms; without one, or with one that does not hold, the dictionary's.
+    const plan = criteria.rolePlan ? validJobRolePlan(criteria.rolePlan, askedRoles) : undefined;
+    const queryRoles = plan?.terms ?? expandJobRoles(askedRoles);
+    const titleFits = (title: string | undefined) =>
+      jobTitleMatchesRoles(title, askedRoles) && (!plan || jobTitleFitsPlan(title, plan));
     const token = await this.deps.token();
     if (!token) throw new Error("Discovery jobs is not set up");
 
@@ -271,9 +279,7 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
       returnedCount = runRes.rows.length;
       activeActorId = runRes.actorId || activeActorId;
       scrapedItems = runRes.items;
-      const relevant = scrapedItems.filter((item) =>
-        jobTitleMatchesRoles(item.evidence.phrase, askedRoles),
-      );
+      const relevant = scrapedItems.filter((item) => titleFits(item.evidence.phrase));
       // Only a scrape that found postings for the roles asked is kept: an empty or off-topic one is tried afresh.
       if (this.deps.prisma.discoveryScrapeRun && relevant.length > 0) {
         await saveScrapeRunCache(
@@ -317,7 +323,7 @@ export class PlatformJobsDiscovery implements DiscoveryProvider {
     const asksHrSector = (effectiveCriteria.cnaes ?? []).some((c) => c.startsWith("78"));
     const named = inWindow.filter((item) => {
       if (!asksHrSector && ATS_OR_STAFFING_NAME.test(item.name.trim())) return false;
-      return jobTitleMatchesRoles(item.evidence.phrase, askedRoles);
+      return titleFits(item.evidence.phrase);
     });
 
     const recipe = criteria.signal ? SIGNAL_DISCOVERY_RECIPES[criteria.signal] : undefined;

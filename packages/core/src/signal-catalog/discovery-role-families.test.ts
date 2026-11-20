@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { jobTitleMatchesRoles } from "./discovery-role-families.js";
+import {
+  jobTitleFitsPlan,
+  jobTitleMatchesRoles,
+  validJobRolePlan,
+} from "./discovery-role-families.js";
 import { LABELED_JOB_TITLES } from "./discovery-role-titles.fixture.js";
 
 function measure() {
@@ -41,5 +45,34 @@ describe("job title classifier on labeled titles", () => {
   it("rejects an IT manager for a sales role and accepts pre-sales for SDR", () => {
     expect(jobTitleMatchesRoles("Gerente de TI", ["Gerente comercial"])).toBe(false);
     expect(jobTitleMatchesRoles("Pré-vendas", ["SDR"])).toBe(true);
+  });
+});
+
+describe("a model's role plan", () => {
+  it("drops terms outside the family and falls back on anything it cannot read", () => {
+    expect(
+      validJobRolePlan({ family: "sales", terms: ["Closer", "closer", "Tech Lead"] }, ["Closer"]),
+    ).toEqual({ family: "sales", terms: ["Closer"], negatives: [] });
+    expect(validJobRolePlan("not json", ["SDR"])).toBeUndefined();
+    expect(validJobRolePlan(["SDR"], ["SDR"])).toBeUndefined();
+    expect(validJobRolePlan({ family: "sales", terms: "SDR" }, ["SDR"])).toBeUndefined();
+    expect(validJobRolePlan({ family: "sales", terms: ["SDR"], seniority: "rei" }, [])).toEqual({
+      family: "sales",
+      terms: ["SDR"],
+      negatives: [],
+    });
+  });
+
+  it("leaves out the plan's negatives and titles of another level", () => {
+    const plan = validJobRolePlan(
+      { family: "sales", terms: ["vendas"], negatives: ["varejo"], seniority: "gerente" },
+      ["Gerente comercial"],
+    )!;
+    expect(jobTitleFitsPlan("Gerente de Vendas", plan)).toBe(true);
+    expect(jobTitleFitsPlan("Head Comercial", plan)).toBe(true);
+    expect(jobTitleFitsPlan("Vendas", plan)).toBe(true);
+    expect(jobTitleFitsPlan("Gerente de Vendas Varejo", plan)).toBe(false);
+    expect(jobTitleFitsPlan("Vendedor Júnior", plan)).toBe(false);
+    expect(jobTitleFitsPlan("SDR", plan)).toBe(false);
   });
 });

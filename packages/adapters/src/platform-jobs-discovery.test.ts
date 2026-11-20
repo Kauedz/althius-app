@@ -178,6 +178,53 @@ describe("companies hiring, through the platform's job search", () => {
     expect(urls?.some((url) => url.includes("keywords=SDR"))).toBe(true);
   });
 
+  it("searches the plan's terms on every source and leaves out its negatives", async () => {
+    const rows = [posting("VendasTech", "Inside Sales"), posting("Varejao", "Inside Sales Varejo")];
+    const bodies: Record<string, unknown>[] = [];
+    const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes("/runs?")) {
+        bodies.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>);
+        return Response.json({ data: { id: "run", status: "SUCCEEDED", defaultDatasetId: "ds" } });
+      }
+      return Response.json(rows);
+    });
+    const { prisma } = registry(
+      [
+        baseRow({ cnpj: "11222333000181", root: "11222333", tradeName: "VENDASTECH" }),
+        baseRow({ cnpj: "55666777000185", root: "55666777", tradeName: "VAREJAO" }),
+      ],
+      true,
+    );
+    const found = await new PlatformJobsDiscovery({
+      prisma: prisma as never,
+      token: async () => "fake-token",
+      fetcher: fetcher as never,
+    }).search(
+      {
+        country: "BR",
+        signal: "abertura-de-vagas",
+        jobRoles: ["SDR"],
+        rolePlan: {
+          family: "sales",
+          terms: ["inside sales", "pré-vendas", "growth"],
+          negatives: ["varejo"],
+        },
+      },
+      5,
+    );
+
+    expect(found.map((company) => company.cnpj)).toEqual(["11222333000181"]);
+    const urls = bodies.find((body) => Array.isArray(body.urls))?.urls as string[];
+    expect(urls.map((url) => new URL(url).searchParams.get("keywords"))).toEqual([
+      "inside sales",
+      "pré-vendas",
+    ]);
+    expect(bodies.filter((body) => "searchTerm" in body).map((body) => body.searchTerm)).toEqual([
+      "inside sales",
+      "pré-vendas",
+    ]);
+  });
+
   it("asks each source for the window, leaves older postings out and keeps the undated ones", async () => {
     const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
     const rows = [

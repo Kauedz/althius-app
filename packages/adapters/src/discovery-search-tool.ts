@@ -13,7 +13,11 @@ import {
   POSTED_WITHIN_VALUES,
   resolveSegment,
 } from "@althius/contracts";
-import { checkRoleCnaePlausibility, SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
+import {
+  checkRoleCnaePlausibility,
+  SIGNAL_DISCOVERY_RECIPES,
+  validJobRolePlan,
+} from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
 import { addCandidate, type Prisma } from "@althius/db";
 import { getLogger } from "@althius/logging";
@@ -56,6 +60,8 @@ export type DiscoverySearchInput = {
   exactCount: number;
   roles?: string[];
   postedWithin?: PostedWithin | "";
+  /** The model's plan for the roles; checked here, and dropped for the dictionary when it does not hold. */
+  rolePlan?: unknown;
   signal?: string;
   segment?: string;
   cnaes?: string[];
@@ -90,6 +96,7 @@ export function criteriaFromSearchInput(input: DiscoverySearchInput): DiscoveryC
   const roles = input.roles ?? (anyInput.jobRoles as string[] | undefined);
   const rawPostedWithin = input.postedWithin ?? (anyInput.postedWithin as string | undefined);
   const postedWithin = POSTED_WITHIN_VALUES.find((value) => value === rawPostedWithin);
+  const rolePlan = input.rolePlan ? validJobRolePlan(input.rolePlan, roles ?? []) : undefined;
   const signal = input.signal ?? (anyInput.signalId as string | undefined);
   const rawSegment = input.segment ?? (anyInput.segmentId as string | undefined);
   const resolvedSegment = resolveSegment(rawSegment);
@@ -107,6 +114,7 @@ export function criteriaFromSearchInput(input: DiscoverySearchInput): DiscoveryC
     ...(signal ? { signal } : {}),
     ...(roles?.length ? { jobRoles: roles } : {}),
     ...(postedWithin ? { postedWithin } : {}),
+    ...(rolePlan ? { rolePlan } : {}),
     ...(segment ? { segment } : {}),
     ...(industry ? { industry } : {}),
     ...(cnaes?.length ? { cnaes } : {}),

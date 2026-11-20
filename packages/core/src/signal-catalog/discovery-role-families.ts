@@ -3,7 +3,19 @@ export const MAX_JOB_QUERY_ROLES = 6;
 const MAX_QUERIES_PER_ROLE = 3;
 const MAX_ASKED_ROLES = 3;
 
-const SENIORITY: Readonly<Record<string, readonly string[]>> = {
+export const ROLE_SENIORITIES = [
+  "estagio",
+  "junior",
+  "pleno",
+  "senior",
+  "coordenador",
+  "gerente",
+  "head",
+  "diretor",
+] as const;
+export type RoleSeniority = (typeof ROLE_SENIORITIES)[number];
+
+const SENIORITY: Readonly<Record<RoleSeniority, readonly string[]>> = {
   estagio: ["estagio", "estagiario"],
   junior: ["junior", "jr"],
   pleno: ["pleno", "pl"],
@@ -27,7 +39,16 @@ type RoleFamily = {
   negatives: readonly string[];
 };
 
-export type RoleFamilyId = "sales" | "legal" | "technology";
+export const ROLE_FAMILY_IDS = ["sales", "legal", "technology"] as const;
+export type RoleFamilyId = (typeof ROLE_FAMILY_IDS)[number];
+
+/** A model's plan for the job search: the family, the terms to search, titles to leave out and the level. */
+export type JobRolePlan = {
+  family: RoleFamilyId;
+  terms: string[];
+  negatives: string[];
+  seniority?: RoleSeniority;
+};
 
 const FAMILIES: Readonly<Record<RoleFamilyId, RoleFamily>> = {
   sales: {
@@ -346,4 +367,67 @@ export function jobTitleMatchesRoles(title: string | undefined, roles: readonly 
     }
     return true;
   });
+}
+
+const MAX_PLAN_NEGATIVES = 6;
+
+function planStrings(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const kept: string[] = [];
+  for (const item of value) {
+    const clean = typeof item === "string" ? item.trim() : "";
+    if (clean && clean.length <= 80 && !kept.some((existing) => fold(existing) === fold(clean))) {
+      kept.push(clean);
+    }
+  }
+  return kept;
+}
+
+/**
+ * The plan a model gave, checked: a term outside the family is dropped, and a plan that is not valid JSON, names
+ * another family than the roles asked, or keeps no term is undefined, so the search falls back to the dictionary.
+ */
+export function validJobRolePlan(
+  raw: unknown,
+  askedRoles: readonly string[],
+): JobRolePlan | undefined {
+  let value = raw;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return undefined;
+    }
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const input = value as Record<string, unknown>;
+  const family = ROLE_FAMILY_IDS.find((id) => id === input.family);
+  if (!family) return undefined;
+  if (askedRoles.length > 0 && !askedRoles.some((role) => familyOfRole(role) === family)) {
+    return undefined;
+  }
+  const terms = planStrings(input.terms)
+    .filter((term) => familyOfRole(term) === family)
+    .slice(0, MAX_JOB_QUERY_ROLES);
+  if (terms.length === 0) return undefined;
+  const seniority = ROLE_SENIORITIES.find((level) => level === input.seniority);
+  return {
+    family,
+    terms,
+    negatives: planStrings(input.negatives).slice(0, MAX_PLAN_NEGATIVES),
+    ...(seniority ? { seniority } : {}),
+  };
+}
+
+/** Whether a title the roles already let through also keeps clear of the plan's negatives and fits its level. */
+export function jobTitleFitsPlan(title: string | undefined, plan: JobRolePlan): boolean {
+  if (!title) return false;
+  const words = wordsOf(title);
+  if (hasAnyPhrase(words, plan.negatives)) return false;
+  if (!plan.seniority) return true;
+  const titleSeniorities = impliedSenioritiesOf(words);
+  return (
+    titleSeniorities.length === 0 ||
+    titleSeniorities.some((seniority) => seniorityFits(seniority, [plan.seniority!]))
+  );
 }

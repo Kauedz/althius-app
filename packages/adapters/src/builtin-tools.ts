@@ -38,7 +38,11 @@ import {
   TICKET_STATUSES,
   TICKET_TITLE_MAX_LENGTH,
 } from "@althius/contracts";
-import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
+import {
+  ROLE_FAMILY_IDS,
+  ROLE_SENIORITIES,
+  SIGNAL_DISCOVERY_RECIPES,
+} from "@althius/core/signal-catalog";
 import { z } from "zod";
 import { allowPrivateHttpSecretOrigins } from "./bot-secrets.js";
 import { BROWSER_ACT_KINDS } from "./browser-tools.js";
@@ -1483,6 +1487,18 @@ export const builtinAgentTools: ConnectorTool[] = [
           type: "array",
           items: { type: "string" },
           description: "Job roles or titles to look for.",
+        },
+        rolePlan: {
+          type: "object",
+          description:
+            "Optional plan for the roles: the family they belong to, up to 6 job-board terms of that family (synonyms and similar titles), titles to leave out, and the level when the request names one. Terms outside the family are dropped; without a valid plan the search uses its own synonyms.",
+          properties: {
+            family: { type: "string", enum: [...ROLE_FAMILY_IDS] },
+            terms: { type: "array", items: { type: "string" }, maxItems: 6 },
+            negatives: { type: "array", items: { type: "string" }, maxItems: 6 },
+            seniority: { type: "string", enum: [...ROLE_SENIORITIES] },
+          },
+          required: ["family", "terms"],
         },
         postedWithin: {
           type: "string",

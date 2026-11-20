@@ -484,6 +484,39 @@ describe("search criteria", () => {
       }),
     ).not.toHaveProperty("postedWithin");
   });
+
+  it("keeps a role plan's terms of the family and drops a plan that does not hold", () => {
+    const search = (rolePlan: unknown) =>
+      criteriaFromSearchInput({
+        spaceId: "ws",
+        exactCount: 10,
+        signal: "abertura-de-vagas",
+        roles: ["SDR"],
+        rolePlan,
+      });
+    expect(
+      search({
+        family: "sales",
+        terms: ["SDR", "pré-vendas", "growth hacker", "Desenvolvedor"],
+        negatives: ["estágio"],
+        seniority: "junior",
+      }).rolePlan,
+    ).toEqual({
+      family: "sales",
+      terms: ["SDR", "pré-vendas"],
+      negatives: ["estágio"],
+      seniority: "junior",
+    });
+    expect(search('{"family":"sales","terms":["inside sales"]}').rolePlan).toEqual({
+      family: "sales",
+      terms: ["inside sales"],
+      negatives: [],
+    });
+    expect(search('{"family":"sales","terms":[').rolePlan).toBeUndefined();
+    expect(search({ family: "technology", terms: ["dev"] }).rolePlan).toBeUndefined();
+    expect(search({ family: "sales", terms: ["growth hacker"] }).rolePlan).toBeUndefined();
+    expect(search({ family: "marketing", terms: ["SDR"] }).rolePlan).toBeUndefined();
+  });
 });
 
 describe("a search that cannot be answered, or that takes too long", () => {
