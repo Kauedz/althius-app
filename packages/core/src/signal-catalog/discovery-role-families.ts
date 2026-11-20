@@ -20,7 +20,8 @@ const SENIORITY: Readonly<Record<RoleSeniority, readonly string[]>> = {
   junior: ["junior", "jr"],
   pleno: ["pleno", "pl"],
   senior: ["senior", "sr"],
-  coordenador: ["coordenador", "coord"],
+  // A supervisor leads a team at the same step as a coordinator.
+  coordenador: ["coordenador", "coord", "supervisor"],
   gerente: ["gerente", "manager"],
   head: ["head"],
   diretor: ["diretor", "director"],
@@ -32,11 +33,114 @@ const INDIVIDUAL_SENIORITIES = ["estagio", "junior", "pleno", "senior"];
 /** Leadership levels in order: a role asked at one also takes the level next to it, a head for a manager. */
 const LEADERSHIP_LADDER = ["coordenador", "gerente", "head", "diretor"];
 
+/**
+ * A narrower trade inside a family: a role that names one takes only titles of the same trade, so an SDR is not matched
+ * by any sales title nor a data analyst by any technology one. `leads` names the trade whose titles also count when they
+ * carry a lead word or a senior level ("Lead Developer", "Engenheiro de Software Sênior" for a tech lead).
+ */
+type RoleSpecialty = { anchors: readonly string[]; leads?: readonly string[] };
+
 type RoleFamily = {
   anchors: readonly string[];
+  /** Checked in order: the first a role names is its trade. */
+  specialties?: readonly RoleSpecialty[];
   queries: readonly string[];
   seniorQueries: Readonly<Record<string, readonly string[]>>;
   negatives: readonly string[];
+};
+
+/** Words that make a title the lead of a trade. */
+const LEAD_WORDS = ["lead", "lider", "lideranca"];
+
+const SALES_PRESALES: RoleSpecialty = {
+  anchors: [
+    "sdr",
+    "bdr",
+    "ldr",
+    "pre vendas",
+    "pre venda",
+    "pre vendedor",
+    "inside sales",
+    "sales development",
+    "business development representative",
+    "lead development",
+    "representante de vendas internas",
+    "representante de desenvolvimento de negocios",
+    "prospeccao",
+    "prospector",
+    "hunter",
+    "auxiliar de vendas",
+  ],
+};
+
+const SALES_CLOSING: RoleSpecialty = {
+  anchors: [
+    "closer",
+    "executivo de contas",
+    "executivo de vendas",
+    "executivo de negocios",
+    "executivo comercial",
+    "account executive",
+    "key account",
+    "kam",
+    "account manager",
+    "gerente de contas",
+    "consultor comercial",
+    "consultor de vendas",
+    "vendedor interno",
+  ],
+};
+
+const TECH_DEV: RoleSpecialty = {
+  anchors: [
+    "desenvolvedor",
+    "dev",
+    "developer",
+    "programador",
+    "engenheiro de software",
+    "engenharia de software",
+    "software engineer",
+    "backend engineer",
+    "frontend engineer",
+    "full stack",
+    "fullstack",
+    "front end",
+    "back end",
+    "arquiteto de software",
+  ],
+};
+
+const TECH_LEAD: RoleSpecialty = {
+  anchors: [
+    "tech lead",
+    "technical lead",
+    "lider tecnico",
+    "lider de desenvolvimento",
+    "lider de engenharia",
+    "engineering manager",
+    "gerente de engenharia",
+    "head de engenharia",
+    "staff engineer",
+    "principal engineer",
+    "arquiteto de software",
+  ],
+  leads: TECH_DEV.anchors,
+};
+
+const TECH_DATA: RoleSpecialty = {
+  anchors: [
+    "analista de dados",
+    "data analyst",
+    "cientista de dados",
+    "data scientist",
+    "data science",
+    "engenheiro de dados",
+    "data engineer",
+    "analista de bi",
+    "bi analyst",
+    "business intelligence",
+    "analytics engineer",
+  ],
 };
 
 export const ROLE_FAMILY_IDS = ["sales", "legal", "technology"] as const;
@@ -52,7 +156,9 @@ export type JobRolePlan = {
 
 const FAMILIES: Readonly<Record<RoleFamilyId, RoleFamily>> = {
   sales: {
+    specialties: [SALES_PRESALES, SALES_CLOSING],
     anchors: [
+      "consultor de negocios",
       "venda",
       "vendas",
       "vendedor",
@@ -160,6 +266,7 @@ const FAMILIES: Readonly<Record<RoleFamilyId, RoleFamily>> = {
     ],
   },
   technology: {
+    specialties: [TECH_LEAD, TECH_DATA, TECH_DEV],
     anchors: [
       "desenvolvedor",
       "desenvolvedora",
@@ -241,10 +348,33 @@ const STOP_WORDS = new Set([
 
 const fold = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
+/** Job words written in the feminine, folded to the form the families list. */
+const GENDERED: Readonly<Record<string, string>> = {
+  advogada: "advogado",
+  advogadas: "advogados",
+  vendedora: "vendedor",
+  vendedoras: "vendedores",
+  executiva: "executivo",
+  consultora: "consultor",
+  desenvolvedora: "desenvolvedor",
+  programadora: "programador",
+  engenheira: "engenheiro",
+  coordenadora: "coordenador",
+  diretora: "diretor",
+  supervisora: "supervisor",
+  estagiaria: "estagiario",
+  prospectora: "prospector",
+  juridica: "juridico",
+  juridicas: "juridicos",
+  interna: "interno",
+  externa: "externo",
+};
+
 function wordsOf(value: string): string[] {
   return fold(value)
     .split(/[^a-z0-9]+/)
-    .filter(Boolean);
+    .filter(Boolean)
+    .map((word) => GENDERED[word] ?? word);
 }
 
 function hasPhrase(words: readonly string[], phrase: string): boolean {
@@ -282,10 +412,57 @@ function impliedSenioritiesOf(words: readonly string[]): string[] {
   return hasAnyPhrase(words, ENTRY_LEVEL_ROLES) ? INDIVIDUAL_SENIORITIES : [];
 }
 
+function familyAnchors(family: RoleFamily): readonly string[] {
+  return [...family.anchors, ...(family.specialties ?? []).flatMap((trade) => trade.anchors)];
+}
+
+function specialtyOf(family: RoleFamily, words: readonly string[]): RoleSpecialty | undefined {
+  return family.specialties?.find((trade) => hasAnyPhrase(words, trade.anchors));
+}
+
+function fitsSpecialty(trade: RoleSpecialty, words: readonly string[]): boolean {
+  if (hasAnyPhrase(words, trade.anchors)) return true;
+  const leading =
+    LEAD_WORDS.some((word) => words.includes(word)) || senioritiesOf(words).includes("senior");
+  return Boolean(trade.leads && leading && hasAnyPhrase(words, trade.leads));
+}
+
+/** What a technology word can be developed: "desenvolvedor de software" is a developer, "de mercado" is not. */
+const BUILT_IN_TECHNOLOGY = new Set([
+  "software",
+  "sistemas",
+  "sistema",
+  "aplicativos",
+  "aplicacoes",
+  "apps",
+  "jogos",
+  "games",
+  "web",
+  "bi",
+  "dados",
+  "integracoes",
+  "automacao",
+  "testes",
+]);
+
+/** "Desenvolvedor de negócios", "desenvolvimento de produto": a business title that only shares the word. */
+function businessDevelopment(words: readonly string[]): boolean {
+  return words.some(
+    (word, index) =>
+      (word === "desenvolvedor" || word === "desenvolvimento") &&
+      ["de", "do", "da", "dos", "das"].includes(words[index + 1] ?? "") &&
+      words[index + 2] !== undefined &&
+      !BUILT_IN_TECHNOLOGY.has(words[index + 2] ?? ""),
+  );
+}
+
+/** A helper of a trade is not the trade: "Ajudante de Motorista" is not a driver. */
+const HELPER_WORDS = ["ajudante", "auxiliar"];
+
 export function familyOfRole(role: string): RoleFamilyId | undefined {
   const words = wordsOf(role);
   return (Object.keys(FAMILIES) as RoleFamilyId[]).find((id) =>
-    hasAnyPhrase(words, FAMILIES[id].anchors),
+    hasAnyPhrase(words, familyAnchors(FAMILIES[id])),
   );
 }
 
@@ -410,16 +587,25 @@ export function jobTitleMatchesRoles(title: string | undefined, roles: readonly 
     const familyId = familyOfRole(role);
     if (!familyId) {
       const meaningful = roleWords.filter((word) => word.length >= 2 && !STOP_WORDS.has(word));
+      if (HELPER_WORDS.some((word) => titleWords.includes(word) && !roleWords.includes(word))) {
+        return false;
+      }
       return meaningful.length > 0 && meaningful.every((word) => titleWords.includes(word));
     }
 
     const family = FAMILIES[familyId];
-    if (!hasAnyPhrase(titleWords, family.anchors)) return false;
+    if (!hasAnyPhrase(titleWords, familyAnchors(family))) return false;
     if (hasAnyPhrase(titleWords, family.negatives)) return false;
+    if (familyId === "technology" && businessDevelopment(titleWords)) return false;
+    const trade = specialtyOf(family, roleWords);
+    if (trade && !fitsSpecialty(trade, titleWords)) return false;
 
     const roleSeniorities = impliedSenioritiesOf(roleWords);
     if (roleSeniorities.length > 0) {
       const titleSeniorities = impliedSenioritiesOf(titleWords);
+      // A role that leads a team takes only titles that lead one too: a sales manager is not hired as a salesperson.
+      const leads = roleSeniorities.some((seniority) => LEADERSHIP_LADDER.includes(seniority));
+      if (leads && titleSeniorities.length === 0) return false;
       if (
         titleSeniorities.length > 0 &&
         !titleSeniorities.some((seniority) => seniorityFits(seniority, roleSeniorities))

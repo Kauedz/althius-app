@@ -5,15 +5,15 @@ import {
   jobTitleMatchesRoles,
   validJobRolePlan,
 } from "./discovery-role-families.js";
-import { LABELED_JOB_TITLES } from "./discovery-role-titles.fixture.js";
+import { LABELED_JOB_TITLES, type LabeledJobTitle } from "./discovery-role-titles.fixture.js";
 import { HELD_OUT_JOB_TITLES } from "./discovery-role-titles.holdout.fixture.js";
 
-function measure() {
+function measure(labeled: readonly LabeledJobTitle[] = LABELED_JOB_TITLES) {
   let truePositives = 0;
   let falsePositives = 0;
   let falseNegatives = 0;
   const mistakes: string[] = [];
-  for (const { roles, title, relevant } of LABELED_JOB_TITLES) {
+  for (const { roles, title, relevant } of labeled) {
     const accepted = jobTitleMatchesRoles(title, roles);
     if (accepted && relevant) truePositives += 1;
     else if (accepted) {
@@ -50,6 +50,14 @@ describe("job title classifier on labeled titles", () => {
     const tuning = new Set(LABELED_JOB_TITLES.map(key));
     expect(HELD_OUT_JOB_TITLES.length).toBeGreaterThanOrEqual(60);
     expect(HELD_OUT_JOB_TITLES.filter((item) => tuning.has(key(item)))).toEqual([]);
+  });
+
+  it("keeps precision at 90% or more and recall at 80% or more on titles it was never tuned on", () => {
+    const { precision, recall, mistakes } = measure(HELD_OUT_JOB_TITLES);
+    expect({ precision, recall, mistakes }).toMatchObject({
+      precision: expect.toSatisfy((value: number) => value >= 0.9),
+      recall: expect.toSatisfy((value: number) => value >= 0.8),
+    });
   });
 
   it("rejects an IT manager for a sales role and accepts pre-sales for SDR", () => {
