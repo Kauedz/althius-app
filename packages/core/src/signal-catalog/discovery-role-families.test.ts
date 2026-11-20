@@ -6,6 +6,7 @@ import {
   validJobRolePlan,
 } from "./discovery-role-families.js";
 import { LABELED_JOB_TITLES } from "./discovery-role-titles.fixture.js";
+import { HELD_OUT_JOB_TITLES } from "./discovery-role-titles.holdout.fixture.js";
 
 function measure() {
   let truePositives = 0;
@@ -41,6 +42,14 @@ describe("job title classifier on labeled titles", () => {
       precision: expect.toSatisfy((value: number) => value >= 0.9),
       recall: expect.toSatisfy((value: number) => value >= 0.8),
     });
+  });
+
+  it("keeps a held-out set of at least 60 titles apart from the tuning set", () => {
+    const key = (item: { roles: readonly string[]; title: string }) =>
+      `${item.roles.join("|")}::${item.title.toLowerCase()}`;
+    const tuning = new Set(LABELED_JOB_TITLES.map(key));
+    expect(HELD_OUT_JOB_TITLES.length).toBeGreaterThanOrEqual(60);
+    expect(HELD_OUT_JOB_TITLES.filter((item) => tuning.has(key(item)))).toEqual([]);
   });
 
   it("rejects an IT manager for a sales role and accepts pre-sales for SDR", () => {
