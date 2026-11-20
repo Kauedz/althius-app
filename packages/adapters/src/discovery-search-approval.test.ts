@@ -50,6 +50,22 @@ describe("a search before its card", () => {
       args: { exactCount: 10, signal: "abertura-de-vagas" },
     });
   });
+
+  it("stops an implausible role and CNAE before the person confirms a search", () => {
+    expect(
+      shapeDiscoverySearchArgs({
+        exactCount: 10,
+        signal: "abertura-de-vagas",
+        jobRoles: ["Tech Lead"],
+        cnaes: ["56.10-1"],
+      }),
+    ).toMatchObject({
+      stop: true,
+      reason: "implausible_sector",
+      guidance: expect.stringContaining("Do not spend credits"),
+      suggestions: expect.arrayContaining(["Gerente de restaurante"]),
+    });
+  });
 });
 
 describe("one card per request", () => {

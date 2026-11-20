@@ -11,7 +11,7 @@ import {
   POSTED_WITHIN_VALUES,
   resolveSegment,
 } from "@althius/contracts";
-import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
+import { checkRoleCnaePlausibility, SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
 import { addCandidate } from "@althius/db";
 import { getLogger } from "@althius/logging";
@@ -133,6 +133,11 @@ export type DiscoverySearchResult = {
   companies: FoundCompany[];
   explanation?: string;
   error?: string;
+  stop?: boolean;
+  reason?: string;
+  guidance?: string;
+  suggestions?: string[];
+  warning?: string;
   /** What the companies delivered cost and what was given back for the ones not delivered. */
   credits?: { charged: number; refunded: number };
   /** How many the sources listed and why the rest were left out, so the reply can say what was missing. */
@@ -252,6 +257,29 @@ export async function discoverySearch(
         'Call discovery_search again at once with roles: up to three job titles taken from the person\'s words, as they are written in Brazilian job posts (for sales: "Gerente comercial", "Executivo de vendas", "SDR"). Do not ask the person unless their words name no role or area at all.',
     } as DiscoverySearchResult;
   }
+
+  const plausibility = checkRoleCnaePlausibility({
+    signal: input.signal,
+    roles: criteria.jobRoles,
+    cnaes: criteria.cnaes,
+    segment: criteria.segment,
+  });
+  if (plausibility?.status === "implausible") {
+    return {
+      ok: false,
+      found: 0,
+      target,
+      companies: [],
+      error:
+        plausibility.message ??
+        "This job title does not fit the selected CNAE. Choose another title or CNAE before searching.",
+      stop: true,
+      reason: plausibility.reason,
+      guidance: plausibility.guidance,
+      suggestions: plausibility.suggestions,
+    };
+  }
+  const plausibilityWarning = plausibility?.status === "low" ? plausibility.message : undefined;
 
   // The credits for the companies asked for are held first; only the companies delivered are charged in the end.
   let held: DiscoveryReservation | undefined;
@@ -485,6 +513,7 @@ export async function discoverySearch(
       companies: [],
       explanation:
         funnelSentence(funnel) ?? "No companies found matching the criteria in available sources.",
+      ...(plausibilityWarning ? { warning: plausibilityWarning } : {}),
       ...(funnel.listed > 0 ? { funnel } : {}),
       ...(credits ? { credits } : {}),
     };
@@ -510,6 +539,7 @@ export async function discoverySearch(
     target,
     companies: finalCompanies,
     ...(explanation ? { explanation } : {}),
+    ...(plausibilityWarning ? { warning: plausibilityWarning } : {}),
     ...(credits ? { credits } : {}),
   };
 }

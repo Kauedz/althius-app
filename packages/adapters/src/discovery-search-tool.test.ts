@@ -430,4 +430,31 @@ describe("a search that cannot be answered, or that takes too long", () => {
     expect(Date.now() - started).toBeLessThan(2_000);
     expect(result).toMatchObject({ ok: true, found: 0 });
   });
+
+  it("stops an implausible job and CNAE before holding credit or searching", async () => {
+    const { prisma } = mockPrisma();
+    const provider: DiscoveryProvider = { search: vi.fn(async () => []) };
+    const credits = { spend: vi.fn(), refund: vi.fn() } as never;
+    const result = await discoverySearch(
+      { prisma, provider, credits },
+      {
+        spaceId: "ws",
+        exactCount: 10,
+        signal: "abertura-de-vagas",
+        roles: ["Tech Lead"],
+        cnaes: ["56.10-1"],
+      },
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      found: 0,
+      stop: true,
+      reason: "implausible_sector",
+      suggestions: expect.arrayContaining(["Gerente de restaurante"]),
+    });
+    expect(provider.search).not.toHaveBeenCalled();
+    expect(
+      (credits as unknown as { spend: ReturnType<typeof vi.fn> }).spend,
+    ).not.toHaveBeenCalled();
+  });
 });

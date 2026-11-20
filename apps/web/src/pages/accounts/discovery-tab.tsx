@@ -5,12 +5,16 @@ import {
   filtersToSearchRequest,
   segmentById,
 } from "@althius/contracts";
-import { discoveryChoices } from "@althius/core/signal-catalog";
+import {
+  checkRoleCnaePlausibility,
+  discoveryChoices,
+  type RoleCnaeCheck,
+} from "@althius/core/signal-catalog";
 import { Button, cn, Dialog, DialogContent, DialogHeader, DialogTitle } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { List, SlidersHorizontal } from "lucide-react";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
 import { preconnectMapHost } from "../../components/maps/map-host";
 import {
@@ -129,6 +133,18 @@ export function DiscoveryTab({
   const [saveOpen, setSaveOpen] = useState(false);
   // "Personalizar filtros": the person's own description of the companies, sent with the search.
   const [customProfile, setCustomProfile] = useState("");
+  const [blockedCheck, setBlockedCheck] = useState<RoleCnaeCheck | null>(null);
+  const plausibility = useMemo(
+    () =>
+      checkRoleCnaePlausibility({
+        signal: filters.signal,
+        roles: filters.roles,
+        cnaes: filters.cnaes,
+        segment: filters.segment,
+      }),
+    [filters],
+  );
+  const shownPlausibility = plausibility?.status === "implausible" ? plausibility : blockedCheck;
 
   async function startSearch(botId: string, targetRound?: Round | null) {
     const roundToUse = targetRound ?? round;
@@ -152,6 +168,18 @@ export function DiscoveryTab({
       excludeAlreadyInAccounts: true,
       excludeDismissedAndSimilar: true,
     });
+
+    const searchPlausibility = checkRoleCnaePlausibility({
+      signal: request.signalId,
+      roles: request.jobRoles,
+      cnaes: request.cnaes,
+      segment: request.segmentId,
+    });
+    if (searchPlausibility?.status === "implausible") {
+      setBlockedCheck(searchPlausibility);
+      return;
+    }
+    setBlockedCheck(null);
 
     const count = request.exactCount;
     const parts: string[] = [t`${count} companies`];
@@ -198,6 +226,7 @@ export function DiscoveryTab({
   function changeFilters(next: DiscoveryFilters) {
     // Changing the choices makes another search than the saved one.
     setRoundId(null);
+    setBlockedCheck(null);
     setFilters(next);
   }
   const dockBot = dock ? runner.bots.find((bot) => bot.id === dock.botId) : undefined;
@@ -302,6 +331,22 @@ export function DiscoveryTab({
                   </Trans>
                 </p>
               ) : null}
+              {shownPlausibility?.status === "implausible" ? (
+                <p
+                  role="alert"
+                  className="ui-card px-3 py-2 text-[13px] leading-5 text-destructive"
+                >
+                  <Trans>
+                    This job title does not fit the selected CNAE. Choose another title or CNAE
+                    before searching.
+                  </Trans>{" "}
+                  <Trans>Suggestions:</Trans> {shownPlausibility.suggestions.join(", ")}
+                </p>
+              ) : shownPlausibility?.status === "low" ? (
+                <p className="ui-card px-3 py-2 text-[13px] leading-5 text-muted-foreground">
+                  <Trans>Expected fit is low; results may be scarce.</Trans>
+                </p>
+              ) : null}
               <SearchLauncher
                 filters={filters}
                 exactCount={exactCount}
@@ -314,6 +359,7 @@ export function DiscoveryTab({
                 selectedId={round?.id ?? null}
                 onSelect={(next) => {
                   setRoundId(next.id);
+                  setBlockedCheck(null);
                   setFilters(filtersOf(next.criteria));
                 }}
                 onRun={(targetRound) => {
@@ -365,6 +411,7 @@ export function DiscoveryTab({
                 }}
                 onClose={() => {
                   setRoundId(null);
+                  setBlockedCheck(null);
                   setFilters(NO_FILTERS);
                 }}
               />

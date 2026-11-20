@@ -5605,6 +5605,10 @@ msgstr "Expandir tabla"
 msgid "Expansion: branch in another state"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Expected fit is low; results may be scarce."
+msgstr ""
+
 #: src/components/CloudAgentCard.tsx
 msgid "expired"
 msgstr "caducado"
@@ -12215,6 +12219,10 @@ msgstr ""
 msgid "Suggested activities"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Suggestions:"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Summarize older notes and review the company profile; never edits the vault."
 msgstr "Resume notas antiguas y revisa el perfil de la empresa; nunca edita el baúl."
@@ -12742,6 +12750,10 @@ msgstr "Esto va más allá de lo que pediste."
 #: src/lib/agent-import-errors.ts
 msgid "This import was already used. Choose the files again."
 msgstr "Esta importación ya se usó. Vuelve a elegir los archivos."
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "This job title does not fit the selected CNAE. Choose another title or CNAE before searching."
+msgstr ""
 
 #: src/pages/HostComputerPrompt.tsx
 msgid "this Mac"
