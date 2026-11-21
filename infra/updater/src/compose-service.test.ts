@@ -236,3 +236,52 @@ describe("the point-in-time recovery sidecar", () => {
     });
   });
 });
+
+describe("the internal searxng discovery service", () => {
+  const searxng = compose.services.searxng as ComposeService & {
+    expose?: string[];
+    healthcheck?: { test?: unknown };
+  };
+
+  it("uses a pinned official image, publishes no ports, and stays internal to the app network", () => {
+    expect(searxng).toBeDefined();
+    expect(searxng.image).toMatch(
+      /^\$\{SEARXNG_IMAGE:-searxng\/searxng:\d{4}\.\d{2}\.\d{2}-[0-9a-f]+@sha256:[0-9a-f]{64}\}$/,
+    );
+    expect(searxng.ports).toBeUndefined();
+    expect(searxng.networks).toEqual(["app"]);
+    expect(searxng.healthcheck).toBeDefined();
+    expect(searxng.env_file).toBeUndefined();
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: this is the literal Compose expression
+    expect(searxng.environment?.SEARXNG_SECRET).toBe("${SEARXNG_SECRET:-}");
+    expect(searxng.volumes).toContain("../searxng/settings.yml:/etc/searxng/settings.yml:ro");
+
+    const caddyfile = readFileSync(path.join(composeDir, "Caddyfile.prod"), "utf8");
+    expect(caddyfile).not.toContain("searxng");
+  });
+
+  it("mounts a versioned settings.yml with json enabled, no committed secret, and only the allowed engines", () => {
+    const settingsFile = path.resolve(composeDir, "../searxng/settings.yml");
+    const settings = parse(readFileSync(settingsFile, "utf8")) as {
+      use_default_settings?: { engines?: { keep_only?: string[] } };
+      search?: { formats?: string[] };
+      server?: { secret_key?: string; limiter?: boolean; public_instance?: boolean };
+      outgoing?: { request_timeout?: number };
+      engines?: Array<{ name: string; disabled?: boolean; inactive?: boolean }>;
+    };
+    expect(settings.search?.formats).toEqual(["html", "json"]);
+    expect(settings.server?.secret_key).toBeUndefined();
+    expect(settings.server?.limiter).toBe(false);
+    expect(settings.server?.public_instance).toBe(false);
+    expect(settings.outgoing?.request_timeout).toBe(3);
+    const expectedEngines = ["bing", "brave", "duckduckgo", "mojeek", "qwant", "wikipedia"];
+    expect([...(settings.use_default_settings?.engines?.keep_only ?? [])].sort()).toEqual(
+      expectedEngines,
+    );
+    const configured = new Map((settings.engines ?? []).map((engine) => [engine.name, engine]));
+    for (const name of expectedEngines) {
+      expect(configured.get(name)?.disabled).toBe(false);
+    }
+    expect(configured.get("mojeek")?.inactive).toBe(false);
+  });
+});

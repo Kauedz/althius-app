@@ -18,8 +18,11 @@ import {
   platformMapSource,
 } from "./platform-maps-discovery.js";
 import { BndesDiscovery, PncpTenderDiscovery } from "./public-signal-discovery.js";
-import { createKeyedWebSearch } from "./tavily-web-search.js";
-import { webCompanySource } from "./web-search-discovery.js";
+import {
+  createDiscoveryWebSearch,
+  createWebSearchCache,
+  webCompanySource,
+} from "./web-search-discovery.js";
 
 export type DiscoveryDependencies = {
   provider: DiscoveryProvider;
@@ -43,12 +46,19 @@ export function createDiscoveryDependencies(
   // Discovery uses only the Federal Revenue base, public open sources (PNCP/BNDES), Apify, and Treg fallback.
   const platformKey = () =>
     secrets ? new ApifySettings(prisma, secrets).resolve() : Promise.resolve(undefined);
-  // The operator's own web search key, when set, is looked at before the paid map.
-  const webSearch = createKeyedWebSearch();
+  // Discovery web search (SearXNG first, Tavily as reserve when configured) is looked at before the paid map.
+  const webSearch = createDiscoveryWebSearch();
   const mapsFirst = new MapsFirstDiscovery({
     prisma,
     map: platformMapSource({ token: platformKey }),
-    web: webSearch ? webCompanySource({ search: webSearch }) : undefined,
+    web: webSearch
+      ? webCompanySource({
+          search: webSearch.primary,
+          fallback: webSearch.fallback,
+          maxPerRun: webSearch.maxPerRun,
+          cache: createWebSearchCache({ prisma }),
+        })
+      : undefined,
   });
   const registryBase = new RegistryBaseDiscovery({ prisma });
   const routed = routeDiscovery({

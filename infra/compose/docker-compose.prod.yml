@@ -262,7 +262,10 @@ x-app-environment: &app-environment
   WEB_PROVIDER:
   KEENABLE_API_KEY:
   WEB_SEARCH_PROVIDER:
+  WEB_SEARCH_FALLBACK:
   WEB_SEARCH_API_KEY:
+  SEARXNG_URL:
+  WEB_SEARCH_MAX_PER_RUN:
   COMPOSIO_API_KEY:
   # Own OAuth app (Composio auth config id, ac_...) for ad networks without a shared sign-in.
   COMPOSIO_AUTH_CONFIG_METAADS:
@@ -702,6 +705,40 @@ services:
       interval: 15s
       timeout: 5s
       retries: 10
+
+  # Internal metasearch instance for discovery web searches. Never publishes host ports and has
+  # no Caddy route; only the API and worker reach it over the internal `app` network.
+  searxng:
+    image: ${SEARXNG_IMAGE:-searxng/searxng:2026.11.21-c6ee3e9fd@sha256:fc1d81d7e9d04d3c8b3e23c7162feddf5c3d6aecd32e67a56eaabcb8d8747f79}
+    restart: unless-stopped
+    logging: *logging
+    user: "977:977"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 128
+    mem_limit: 512m
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:-}
+      SEARXNG_BASE_URL: http://searxng:8080/
+      FORCE_OWNERSHIP: "false"
+    expose:
+      - "8080"
+    volumes:
+      - ../searxng/settings.yml:/etc/searxng/settings.yml:ro
+    tmpfs:
+      - /tmp
+      - /var/cache/searxng:uid=977,gid=977
+    networks:
+      - app
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   caddy:
     image: ${CADDY_IMAGE:-caddy:2@sha256:df7f1c2fb114453b951de51a98efc010db1655a92c2e86be6706714e2417a78d}

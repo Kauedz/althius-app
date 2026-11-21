@@ -254,7 +254,10 @@ x-app-environment: &app-environment
   WEB_PROVIDER:
   KEENABLE_API_KEY:
   WEB_SEARCH_PROVIDER:
+  WEB_SEARCH_FALLBACK:
   WEB_SEARCH_API_KEY:
+  SEARXNG_URL:
+  WEB_SEARCH_MAX_PER_RUN:
   COMPOSIO_API_KEY:
   # Own OAuth app (Composio auth config id, ac_...) for ad networks without a shared sign-in.
   COMPOSIO_AUTH_CONFIG_METAADS:

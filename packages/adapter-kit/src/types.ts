@@ -999,6 +999,8 @@ export interface WebSearchHit {
   title: string;
   url: string;
   snippet: string;
+  /** Originating search engine reported by a metasearch provider such as SearXNG. */
+  engine?: string;
 }
 
 export interface WebFetchRequest {

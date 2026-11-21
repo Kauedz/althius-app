@@ -22,11 +22,15 @@ const responseSchema = z.object({
   ),
 });
 
-/** A Tavily search answer that could not be used, with the status the shared retry policy reads. */
+/** Machine-readable reason why a web search answer could not be used. */
+export type WebSearchErrorCode = "http" | "captcha" | "invalid_response" | "invalid_request";
+
+/** A web search answer that could not be used, with the status the shared retry policy reads. */
 export class WebSearchError extends Error {
   constructor(
     message: string,
     readonly status?: number,
+    readonly code?: WebSearchErrorCode,
   ) {
     super(message);
     this.name = "WebSearchError";
@@ -94,7 +98,7 @@ export class TavilyWebSearchProvider implements WebSearchProvider {
   }
 }
 
-function publicUrl(raw: string): string | undefined {
+export function publicUrl(raw: string): string | undefined {
   try {
     const url = new URL(raw);
     return url.protocol === "https:" || url.protocol === "http:" ? url.href : undefined;
@@ -104,7 +108,7 @@ function publicUrl(raw: string): string | undefined {
 }
 
 /**
- * The keyed web search the operator chose for discovery, or none. `WEB_SEARCH_PROVIDER` names it (only `tavily` today)
+ * The keyed web search the operator chose for discovery, or none. `WEB_SEARCH_PROVIDER` names it
  * and `WEB_SEARCH_API_KEY` holds its key; without both, discovery goes straight to the map as before.
  */
 export function createKeyedWebSearch(
@@ -112,7 +116,7 @@ export function createKeyedWebSearch(
   fetcher?: typeof fetch,
 ): WebSearchProvider | undefined {
   const kind = env.WEB_SEARCH_PROVIDER?.trim().toLowerCase();
-  if (!kind || kind === "disabled") return undefined;
+  if (!kind || kind === "disabled" || kind === "off") return undefined;
   if (kind !== "tavily") throw new Error(`Unknown web search provider "${kind}"`);
   const apiKey = env.WEB_SEARCH_API_KEY?.trim();
   if (!apiKey) return undefined;

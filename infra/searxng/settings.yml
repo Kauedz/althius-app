@@ -1,0 +1,53 @@
+# SearXNG internal configuration for Althius discovery.
+# Verified against searxng/searxng:2026.11.21-c6ee3e9fd.
+# server.secret_key is supplied via the SEARXNG_SECRET environment variable (never commit a secret here).
+use_default_settings:
+  engines:
+    keep_only:
+      - duckduckgo
+      - bing
+      - brave
+      - mojeek
+      - qwant
+      - wikipedia
+
+general:
+  debug: false
+  instance_name: "Althius Search"
+  # Required by the wikipedia engine (Wikimedia User-Agent policy).
+  contact_url: "https://github.com/kauedz/althius-app"
+  enable_metrics: false
+
+search:
+  safe_search: 0
+  autocomplete: ""
+  default_lang: "pt-BR"
+  formats:
+    - html
+    - json
+
+server:
+  limiter: false
+  public_instance: false
+  image_proxy: false
+
+outgoing:
+  request_timeout: 3.0
+  max_request_timeout: 5.0
+  pool_connections: 50
+  enable_http2: true
+
+engines:
+  - name: duckduckgo
+    disabled: false
+  - name: bing
+    disabled: false
+  - name: brave
+    disabled: false
+  - name: mojeek
+    disabled: false
+    inactive: false
+  - name: qwant
+    disabled: false
+  - name: wikipedia
+    disabled: false

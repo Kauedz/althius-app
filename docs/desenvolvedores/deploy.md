@@ -13,6 +13,7 @@ Este documento resume como o Althius vai para um servidor. Os guias completos, e
 | `api` | A API (`apps/api`). |
 | `worker` | O worker (`apps/worker`). |
 | `web` | Os arquivos estáticos do app. |
+| `searxng` | Metabuscador interno da descoberta (sem porta pública nem rota no Caddy). |
 | `caddy` | Proxy reverso com **HTTPS automático**. |
 
 Perfis opcionais: `pitr` (restauração para um ponto no tempo) e `updater` (atualização automática).

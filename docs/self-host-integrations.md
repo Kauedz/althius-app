@@ -27,6 +27,41 @@ servers. Anonymous access is rate limited per IP address; set `KEENABLE_API_KEY`
 worker to send a key and lift those limits. Errors, per-bot disabled tools and the way back to
 the default work as described for Parallel.
 
+### Discovery web search (SearXNG and Tavily)
+
+Company discovery can query the web before calling the paid map actor (Apify). Confirmed sites are
+checked against the Federal Revenue CNPJ base, and the map only runs when web results fall short.
+
+The production Compose file (`infra/compose/docker-compose.prod.yml`) includes an internal
+`searxng` service pinned to an official `searxng/searxng` image and configured via
+`infra/searxng/settings.yml` (JSON output enabled, rate limiter and public-instance mode off,
+3 s outgoing timeout, and only DuckDuckGo, Bing, Brave, Mojeek, Qwant and Wikipedia enabled). It
+publishes no host ports and has no Caddy route: only the `api` and `worker` containers reach it
+over the internal `app` network at `http://searxng:8080`.
+
+```dotenv
+# Generate SEARXNG_SECRET directly on the server: openssl rand -hex 32
+SEARXNG_SECRET=<openssl rand -hex 32>
+WEB_SEARCH_PROVIDER=searxng      # searxng | tavily | off
+WEB_SEARCH_FALLBACK=tavily       # tavily | off (used when WEB_SEARCH_API_KEY is set)
+SEARXNG_URL=http://searxng:8080
+WEB_SEARCH_API_KEY=              # optional Tavily key for reserve fallback
+WEB_SEARCH_MAX_PER_RUN=6         # cap on web queries executed per discovery run
+```
+
+Order during discovery:
+
+1. **SearXNG** (primary when `WEB_SEARCH_PROVIDER=searxng`).
+2. **Tavily** (fallback on error, HTTP 403/5xx, captcha, timeout, or empty results when `WEB_SEARCH_FALLBACK=tavily` and `WEB_SEARCH_API_KEY` is set).
+3. **Apify** map actor (final reserve whenever web results fail or find fewer confirmed companies than requested).
+
+Built-in protections against upstream blocking:
+
+- **24-hour query cache** in memory and Postgres (`discovery_scrape_runs`, shared across API and worker).
+- **Bounded concurrency** (at most 2 simultaneous queries per run) with a short pause between batches.
+- **Temporary circuit breaker**: 3 consecutive empty (or captcha) SearXNG responses pause SearXNG for 10 minutes and route straight to the fallback during that window.
+- **Structured logs** record the provider used, result count, cache status and duration for every query.
+
 ## Self-hosted memory
 
 Supermemory and Honcho can run on your own network. In **Settings → Memory**, choose **Local**
