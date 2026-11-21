@@ -553,6 +553,8 @@ export function AccountInteractions({
   contacts,
   archived,
   onCreate,
+  watching,
+  onWatch,
   sources,
   gmail = false,
   initialFilter = null,
@@ -563,6 +565,9 @@ export function AccountInteractions({
   contacts: Contact[];
   archived: boolean;
   onCreate: (input: CreateInteractionInput) => Promise<void>;
+  /** Whether the person hears when each contact replies, and the way to change it. */
+  watching?: ReadonlyMap<string, boolean>;
+  onWatch?: (contactId: string, watching: boolean) => void;
   /** Connectors a record came from, drawn beside the inbox controls. */
   sources?: readonly { name: string; slug: string }[];
   /** The person has Gmail connected, so writing an e-mail opens it instead of the mail app. */
@@ -584,6 +589,8 @@ export function AccountInteractions({
         sources={sources ?? []}
         initialContactId={initialFilter}
         {...(pickerOpenFor ? { pickerOpenFor } : {})}
+        {...(watching ? { watching } : {})}
+        {...(onWatch && !archived ? { onWatch } : {})}
         onOpenRecord={(activeContactId) => {
           setRecordContactId(activeContactId ?? "");
           setRecording(true);

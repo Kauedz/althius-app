@@ -15,6 +15,7 @@ import {
 } from "../../lib/accounts/use-accounts";
 import { useCommitteeSources } from "../../lib/accounts/use-committee-sources";
 import { useWorkspaceOwnership } from "../../lib/accounts/use-ownership";
+import { useContactWatching } from "../../lib/accounts/use-reply-notices";
 import { authClient } from "../../lib/auth";
 import { useCrm } from "../../lib/crm/use-crm";
 import { useGmailConnected } from "../../lib/sequences/use-sender-accounts";
@@ -105,6 +106,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
   const data = useAccounts();
   const { signals } = useAccountSignals(accountId);
   const { interactions, createInteraction } = useAccountInteractions(accountId);
+  const contactWatch = useContactWatching(accountId);
   const gmail = useGmailConnected();
   const crm = useCrm();
   const accountNotes = useAccountNotes(accountId);
@@ -276,6 +278,10 @@ export function AccountPage({ accountId }: { accountId: string }) {
                     contacts={contacts}
                     archived={archived}
                     onCreate={createInteraction}
+                    watching={contactWatch.watching}
+                    onWatch={(contactId, next) =>
+                      void contactWatch.watch(contactId, next).catch(() => undefined)
+                    }
                     gmail={gmail}
                   />
                 </AccountSection>
@@ -291,6 +297,15 @@ export function AccountPage({ accountId }: { accountId: string }) {
                     onDelete={data.deleteContacts}
                     onAddHandle={data.addContactHandle}
                     onRemoveHandle={data.removeContactHandle}
+                    {...(archived
+                      ? {}
+                      : {
+                          watch: {
+                            watching: contactWatch.watching,
+                            onChange: (contactId: string, next: boolean) =>
+                              void contactWatch.watch(contactId, next).catch(() => undefined),
+                          },
+                        })}
                   />
                 </AccountSection>
                 <AccountSection

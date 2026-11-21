@@ -594,6 +594,31 @@ describe("AccountInteractions", () => {
     });
   });
 
+  it("turns on hearing of a contact's replies from the conversation", async () => {
+    const onWatch = vi.fn();
+    render({
+      onWatch,
+      watching: new Map([["c-1", false]]),
+      interactions: [
+        interaction({
+          id: "i-3",
+          kind: "message_received",
+          channel: "whatsapp",
+          contactId: "c-1",
+          note: "Oi!",
+          origin: "bridge",
+          occurredAt: "2026-10-20T00:05:00.000Z",
+        }),
+      ],
+    });
+    const bell = container.querySelector<HTMLButtonElement>(
+      "button[aria-label='Notify me when they reply']",
+    );
+    expect(bell?.getAttribute("aria-pressed")).toBe("false");
+    await act(async () => bell?.click());
+    expect(onWatch).toHaveBeenCalledWith("c-1", true);
+  });
+
   it("does not offer to move a message to the other side: the inbox holds only what the person sent", () => {
     render({
       interactions: [

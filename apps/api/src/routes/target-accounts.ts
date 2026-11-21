@@ -4,7 +4,7 @@ import {
   FallbackRegistry,
   ReceitaWsRegistry,
 } from "@althius/adapters";
-import type { AccountEvent } from "@althius/contracts";
+import type { AccountEvent, Interaction } from "@althius/contracts";
 import {
   ACCOUNT_LIST_LIMIT,
   AccountLocationSchema,
@@ -16,6 +16,7 @@ import {
   activeCrmLink,
   addContactHandle,
   clearAccountRegistry,
+  contactWatching,
   createAccount,
   createContact,
   createInteraction,
@@ -27,14 +28,17 @@ import {
   listAccountRows,
   listContactRows,
   listInteractionRows,
+  listReplyNotices,
   listSignalRows,
   markAccountInCrm,
+  readReplyNotices,
   removeContactHandle,
   setAccountArchived,
   setAccountLocation,
   setAccountNextStep,
   setAccountRegistry,
   setAccountWon,
+  setContactWatch,
   toAccountDetailDto,
   toAccountDto,
   toContactDto,
@@ -316,6 +320,43 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         if (!result.ok) throw refuse(result.error);
         await deps.accountEvents.notify(context.actor.spaceId);
         return toInteractionDto(result.value);
+      }),
+    },
+    replies: {
+      list: authed.replies.list.handler(async ({ context }) => {
+        const { items, unread } = await listReplyNotices(deps.prisma, context.actor);
+        return {
+          unread,
+          items: items.map((notice) => ({
+            id: notice.id,
+            accountId: notice.accountId,
+            accountName: notice.account.name,
+            contactId: notice.contactId,
+            contactName: notice.contact?.name ?? null,
+            channel: (notice.interaction.channel ?? null) as Interaction["channel"],
+            call: notice.interaction.kind === "call",
+            preview: notice.interaction.note ? notice.interaction.note.slice(0, 140) : null,
+            createdAt: notice.createdAt.toISOString(),
+            read: notice.readAt !== null,
+          })),
+        };
+      }),
+      read: authed.replies.read.handler(async ({ context, input }) => {
+        await readReplyNotices(deps.prisma, context.actor, input.ids);
+        return { ok: true as const };
+      }),
+      watching: authed.replies.watching.handler(async ({ context, input }) =>
+        contactWatching(deps.prisma, context.actor, input.accountId),
+      ),
+      watch: authed.replies.watch.handler(async ({ context, input }) => {
+        const saved = await setContactWatch(
+          deps.prisma,
+          context.actor,
+          input.contactId,
+          input.watching,
+        );
+        if (!saved) throw refuse("Contact not found.");
+        return input;
       }),
     },
     contacts: {

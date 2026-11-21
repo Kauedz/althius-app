@@ -515,6 +515,39 @@ export type FlipInteractionInput = z.infer<typeof FlipInteractionInput>;
 export const ListInteractionsInput = z.object({ accountId: Id });
 export type ListInteractionsInput = z.infer<typeof ListInteractionsInput>;
 
+/** A reply someone is told about, with what they need to read it at a glance. */
+export const ReplyNoticeSchema = z.object({
+  id: Id,
+  accountId: Id,
+  accountName: z.string(),
+  contactId: Id.nullable(),
+  contactName: z.string().nullable(),
+  channel: InteractionChannelSchema.nullable(),
+  /** A call, which has no text of its own. */
+  call: z.boolean(),
+  preview: z.string().nullable(),
+  createdAt: z.string(),
+  read: z.boolean(),
+});
+export type ReplyNotice = z.infer<typeof ReplyNoticeSchema>;
+
+export const ReplyNoticesSchema = z.object({
+  items: z.array(ReplyNoticeSchema),
+  unread: z.number().int().nonnegative(),
+});
+export type ReplyNotices = z.infer<typeof ReplyNoticesSchema>;
+
+/** Marks these notices read, or all of them when none are named. */
+export const ReadReplyNoticesInput = z.object({ ids: z.array(Id).max(100).optional() });
+export type ReadReplyNoticesInput = z.infer<typeof ReadReplyNoticesInput>;
+
+/** Whether the person hears when this contact replies. */
+export const ContactWatchSchema = z.object({ contactId: Id, watching: z.boolean() });
+export type ContactWatch = z.infer<typeof ContactWatchSchema>;
+
+export const SetContactWatchInput = ContactWatchSchema;
+export type SetContactWatchInput = z.infer<typeof SetContactWatchInput>;
+
 export const CreateInteractionInput = z.object({
   accountId: Id,
   contactId: Id.optional(),

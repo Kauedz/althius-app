@@ -1,4 +1,4 @@
-import type { Bot, NavLink } from "@althius/contracts";
+import type { Bot, NavLink, ReplyNotice } from "@althius/contracts";
 import { accountDisplay } from "@althius/core";
 import {
   Button,
@@ -21,6 +21,7 @@ import { InviteDialog } from "../../components/InviteDialog";
 import { PasskeyOffer } from "../../components/PasskeyOffer";
 import { AccountMenu, ConnectAppsPill } from "../../components/SidebarFooter";
 import { useBilling } from "../../components/SubscriptionGate";
+import { useReplyNotices } from "../../lib/accounts/use-reply-notices";
 import { useWaitingApprovals } from "../../lib/approvals/use-pending-approvals";
 import { formatBillingDate } from "../../lib/billing";
 import {
@@ -43,6 +44,7 @@ import { SpaceSearchResults } from "../SpaceSearch";
 import type { SettingsSection } from "../shell-overlay";
 import { ActivityDrawer } from "./activity-drawer";
 import { ModuleMenu, RailModuleMenu } from "./module-menu";
+import { ReplyNoticeList, useReplyNoticeText } from "./reply-notices";
 import { SidebarHeader } from "./sidebar-header";
 import type { SidebarSearch } from "./use-sidebar-search";
 
@@ -61,11 +63,14 @@ export type RailSlots = {
  */
 function RailNotices({
   children,
+  replies,
   unread,
   onOpenActivity,
 }: {
   children: ReactNode;
-  /** Undismissed announcements: drawn as a small count on the bell. */
+  /** The latest replies of the contacts the person follows; `close` shuts the bell when one is opened. */
+  replies?: (close: () => void) => ReactNode;
+  /** Undismissed announcements and unread replies: drawn as a small count on the bell. */
   unread: number;
   onOpenActivity: () => void;
 }) {
@@ -99,7 +104,10 @@ function RailNotices({
         data-testid="rail-notices"
         className="app-no-drag w-[320px] gap-3 rounded-2xl p-3"
       >
-        <div className="peer space-y-2 empty:hidden">{children}</div>
+        <div className="peer space-y-2 empty:hidden">
+          {replies?.(() => setOpen(false))}
+          {children}
+        </div>
         <p className="hidden px-1 text-[13px] text-muted-foreground peer-empty:block">
           <Trans>Nothing new right now.</Trans>
         </p>
@@ -217,6 +225,15 @@ export function ShellSidebar({
   });
   const { label: userName, initial: initials } = accountDisplay(user ?? {}, t`You`);
   const announcements = useAnnouncements();
+  const replyNoticeText = useReplyNoticeText();
+  const openReplyNotice = (notice: ReplyNotice) => {
+    void replyNotices.read([notice.id]).catch(() => undefined);
+    navigate(`/app/contas/${encodeURIComponent(notice.accountId)}?tab=activity`);
+  };
+  const replyNotices = useReplyNotices({
+    describe: replyNoticeText,
+    onOpen: (notice) => openReplyNotice(notice),
+  });
   const day = freeUntil ? formatBillingDate(freeUntil, i18n.locale || "en") : "";
 
   const {
@@ -404,7 +421,20 @@ export function ShellSidebar({
               ) : null,
             notices: (
               <RailNotices
-                unread={announcements.enabled ? announcements.items.length : 0}
+                unread={
+                  (announcements.enabled ? announcements.items.length : 0) + replyNotices.unread
+                }
+                replies={(close) => (
+                  <ReplyNoticeList
+                    notices={replyNotices.notices}
+                    unread={replyNotices.unread}
+                    onReadAll={() => void replyNotices.read().catch(() => undefined)}
+                    onOpen={(notice) => {
+                      close();
+                      openReplyNotice(notice);
+                    }}
+                  />
+                )}
                 onOpenActivity={() => setActivityOpen(true)}
               >
                 <SidebarOnboardingChip

@@ -6693,6 +6693,7 @@ msgstr ""
 
 #: src/components/call/VoiceChatCard.tsx
 #: src/pages/accounts/interactions-inbox.tsx
+#: src/pages/shell/reply-notices.tsx
 msgid "Incoming call"
 msgstr "Appel entrant"
 
@@ -7462,6 +7463,10 @@ msgstr ""
 
 #: src/pages/accounts/discovery-map.tsx
 msgid "Map of the companies found"
+msgstr ""
+
+#: src/pages/shell/reply-notices.tsx
+msgid "Mark all as read"
 msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
@@ -8874,6 +8879,10 @@ msgstr "Son de notification"
 #: src/pages/shell/bot-panel.tsx
 msgid "Notifications"
 msgstr "Notifications"
+
+#: src/pages/accounts/watch-button.tsx
+msgid "Notify me when they reply"
+msgstr ""
 
 #: src/pages/ActivityList.tsx
 msgid "Now"
@@ -12224,6 +12233,10 @@ msgstr ""
 
 #: src/components/composer/DictationPill.tsx
 msgid "Stop dictation"
+msgstr ""
+
+#: src/pages/accounts/watch-button.tsx
+msgid "Stop notifying me when they reply"
 msgstr ""
 
 #: src/pages/shell/message-view.tsx

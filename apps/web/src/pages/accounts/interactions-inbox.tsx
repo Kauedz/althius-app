@@ -9,6 +9,7 @@ import { addressText, inferredChannel, replyTargets } from "../../lib/accounts/c
 import { ChannelMark } from "../sequences/channel-mark";
 import { ContactAvatar } from "./contact-avatar";
 import { ReplyAction } from "./reply-action";
+import { WatchButton } from "./watch-button";
 
 export type InboxChannel = "email" | "linkedin" | "whatsapp";
 
@@ -151,6 +152,8 @@ export function InteractionsInbox({
   sources = [],
   initialContactId = null,
   pickerOpenFor,
+  watching,
+  onWatch,
   onOpenRecord,
 }: {
   interactions: readonly Interaction[];
@@ -160,6 +163,9 @@ export function InteractionsInbox({
   sources?: readonly { name: string; slug: string }[];
   initialContactId?: string | null;
   pickerOpenFor?: string;
+  /** Whether the person hears when each contact replies, and the way to change it. */
+  watching?: ReadonlyMap<string, boolean>;
+  onWatch?: (contactId: string, watching: boolean) => void;
   onOpenRecord?: (activeContactId: string | null) => void;
 }) {
   const { t, i18n } = useLingui();
@@ -609,6 +615,12 @@ export function InteractionsInbox({
                   </div>
 
                   <div className="flex items-center gap-2">
+                    {onWatch && selectedThread.contactId && !archived ? (
+                      <WatchButton
+                        watching={watching?.get(selectedThread.contactId) ?? false}
+                        onChange={(next) => onWatch(selectedThread.contactId as string, next)}
+                      />
+                    ) : null}
                     {replyTarget ? (
                       <ReplyAction
                         channel={replyTarget.channel}

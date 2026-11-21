@@ -138,6 +138,30 @@ describe("recordMatrixReply", () => {
     });
   });
 
+  it("tells the people who follow the contact of what the person sent", async () => {
+    const { prisma } = setup();
+    const createMany = vi.fn(async () => ({ count: 1 }));
+    const withNotices = {
+      ...(prisma as object),
+      targetAccount: {
+        findFirst: vi.fn(async () => ({
+          id: "acc-1",
+          archivedAt: null,
+          assignedUserId: "u1",
+          createdByUserId: null,
+        })),
+      },
+      contactWatch: { findMany: vi.fn(async () => []) },
+      spaceMember: { findMany: vi.fn(async () => [{ userId: "u1" }]) },
+      replyNotice: { createMany },
+    } as never;
+    expect(await recordMatrixReply(withNotices, reply)).toBe("recorded");
+    expect(createMany).toHaveBeenCalledWith({
+      data: [expect.objectContaining({ userId: "u1", accountId: "acc-1", contactId: "c-1" })],
+      skipDuplicates: true,
+    });
+  });
+
   it("keeps only the start of a long reply", async () => {
     const { prisma, targetInteraction } = setup();
     await recordMatrixReply(prisma, { ...reply, text: "a".repeat(2000) });

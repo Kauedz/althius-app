@@ -6693,6 +6693,7 @@ msgstr "Incluir todos os portes"
 
 #: src/components/call/VoiceChatCard.tsx
 #: src/pages/accounts/interactions-inbox.tsx
+#: src/pages/shell/reply-notices.tsx
 msgid "Incoming call"
 msgstr "Chamada recebida"
 
@@ -7463,6 +7464,10 @@ msgstr "Mapa do Brasil"
 #: src/pages/accounts/discovery-map.tsx
 msgid "Map of the companies found"
 msgstr "Mapa das empresas encontradas"
+
+#: src/pages/shell/reply-notices.tsx
+msgid "Mark all as read"
+msgstr "Marcar tudo como lido"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Mark as in CRM"
@@ -8874,6 +8879,10 @@ msgstr "Som de notificação"
 #: src/pages/shell/bot-panel.tsx
 msgid "Notifications"
 msgstr "Notificações"
+
+#: src/pages/accounts/watch-button.tsx
+msgid "Notify me when they reply"
+msgstr "Avisar quando responder"
 
 #: src/pages/ActivityList.tsx
 msgid "Now"
@@ -12225,6 +12234,10 @@ msgstr "Parar computador"
 #: src/components/composer/DictationPill.tsx
 msgid "Stop dictation"
 msgstr "Parar o ditado"
+
+#: src/pages/accounts/watch-button.tsx
+msgid "Stop notifying me when they reply"
+msgstr "Parar de avisar quando responder"
 
 #: src/pages/shell/message-view.tsx
 msgid "Stop speaking"

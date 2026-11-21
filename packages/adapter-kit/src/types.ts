@@ -819,10 +819,13 @@ export interface ArtifactPut {
 }
 
 export interface NotificationMessage {
-  kind: "completion" | "failure" | "help" | "takeover";
+  /** `reply`: a contact the person follows replied; it opens no chat. */
+  kind: "completion" | "failure" | "help" | "takeover" | "reply";
   title: string;
   body: string;
-  botId: string;
+  /** The bot whose chat a tap opens; none for a contact's reply. */
+  botId?: string;
+  /** The chat a tap opens, and what collapses a newer push of the same chat over the older one. */
   threadId: string;
   /** Group chat that owns threadId, so a tap does not open the bot's direct thread. */
   groupId?: string;

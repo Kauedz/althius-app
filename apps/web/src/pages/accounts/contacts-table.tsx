@@ -20,6 +20,7 @@ import { useCopyText } from "../../lib/copy-text";
 import { ContactLink } from "./account-parts";
 import { ContactPhoto } from "./contact-photo";
 import { FIRST_CELL, FIRST_HEAD, HEAD } from "./table-style";
+import { WatchButton } from "./watch-button";
 
 function ChannelIcon({ Icon, label }: { Icon: LucideIcon; label: string }) {
   return (
@@ -155,6 +156,7 @@ export function ContactsTable({
   showCompany = true,
   onEdit,
   onDelete,
+  watch,
   selection,
   filters,
 }: {
@@ -164,6 +166,11 @@ export function ContactsTable({
   onEdit?: (contact: Contact) => void;
   /** With it, each row offers Delete. */
   onDelete?: (contact: Contact) => void;
+  /** With it each row offers to hear, or not, when the contact replies. */
+  watch?: {
+    watching: ReadonlyMap<string, boolean>;
+    onChange: (contactId: string, next: boolean) => void;
+  };
   /** With it each row can be ticked, to act on several contacts at once. */
   selection?: { ids: ReadonlySet<string>; onChange: (ids: Set<string>) => void };
   /** With it each column title opens a filter over the values the column holds in `contacts`. */
@@ -184,7 +191,7 @@ export function ContactsTable({
   };
   const everyone =
     contacts.length > 0 && contacts.every((contact) => selection?.ids.has(contact.id));
-  const actions = Boolean(onEdit ?? onDelete);
+  const actions = Boolean(onEdit ?? onDelete ?? watch);
   const title = (column: ContactColumn, label: string) =>
     filters ? (
       <ColumnFilterHeader
@@ -271,6 +278,12 @@ export function ContactsTable({
             {actions ? (
               <TableCell>
                 <span className="flex items-center gap-1">
+                  {watch ? (
+                    <WatchButton
+                      watching={watch.watching.get(contact.id) ?? false}
+                      onChange={(next) => watch.onChange(contact.id, next)}
+                    />
+                  ) : null}
                   {onEdit ? (
                     <Button
                       variant="ghost"

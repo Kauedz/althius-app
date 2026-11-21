@@ -211,6 +211,7 @@ import { monitoringRoutes } from "./monitoring.js";
 import { pluginSubmissionRoutes } from "./plugin-submissions.js";
 import { mountPublishedPagesRoute } from "./published-pages.js";
 import { sendReferralEmails, startReferralEmails } from "./referral-email.js";
+import { deliverReplyNotices } from "./reply-pushes.js";
 import { mountApiRequestBodyLimits } from "./request-body-limit.js";
 import { createRouter } from "./router.js";
 import { mountScreenTarget } from "./screen-proxy.js";
@@ -1229,7 +1230,18 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     mountMatrixAppservice(app, {
       hsToken: matrixConfig.hsToken,
       ownPrefix: "@althius_",
-      db: { recordReply: (reply) => recordMatrixReply(prisma, reply) },
+      db: {
+        recordReply: async (reply) => {
+          const outcome = await recordMatrixReply(prisma, reply);
+          // Telling the people who follow the contact must not hold the homeserver's transaction back.
+          if (outcome === "recorded") {
+            void deliverReplyNotices({ prisma, notifications, accountEvents }).catch((error) => {
+              getLogger().error("reply notice delivery", error);
+            });
+          }
+          return outcome;
+        },
+      },
       ...(matrixClient
         ? {
             line: {

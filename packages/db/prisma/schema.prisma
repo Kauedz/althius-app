@@ -64,6 +64,8 @@ model User {
   createdTargetContacts       TargetContact[]                 @relation("TargetContactCreatorUser")
   createdTargetSignals        TargetAccountSignal[]           @relation("TargetSignalCreatorUser")
   createdTargetInteractions   TargetInteraction[]             @relation("TargetInteractionCreatorUser")
+  contactWatches              ContactWatch[]
+  replyNotices                ReplyNotice[]
   createdTargetSequences      TargetSequence[]                @relation("TargetSequenceCreatorUser")
   approvedTargetSequences     TargetSequence[]                @relation("TargetSequenceApprover")
   senderAccounts              SenderAccount[]
@@ -632,6 +634,8 @@ model Space {
   instagramProfileCaches InstagramProfileCache[]
   publishedPages         PublishedPage[]
   announcementDismissals AnnouncementDismissal[]
+  contactWatches         ContactWatch[]
+  replyNotices           ReplyNotice[]
 
   @@unique([id, organizationId])
   @@index([organizationId, createdAt])
@@ -2483,6 +2487,7 @@ model TargetAccount {
   crmLinks        AccountCrmLink[]
   notes           AccountNote[]
   instagramEngagements InstagramEngagement[]
+  replyNotices    ReplyNotice[]
 
   @@unique([spaceId, domain])
   @@index([spaceId, stage])
@@ -2524,6 +2529,8 @@ model TargetContact {
   /// More phones, e-mails or LinkedIn profiles than the primary columns above.
   handles         TargetContactHandle[]
   instagramEngagements InstagramEngagement[]
+  watches         ContactWatch[]
+  replyNotices    ReplyNotice[]
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
 
@@ -2676,11 +2683,53 @@ model TargetInteraction {
   createdByBot    Bot?           @relation("TargetInteractionCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
   createdByUserId String?
   createdByUser   User?          @relation("TargetInteractionCreatorUser", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  replyNotices    ReplyNotice[]
   createdAt       DateTime       @default(now())
 
   @@index([accountId, occurredAt])
   @@index([spaceId])
   @@map("target_interactions")
+}
+
+/// One person's choice to hear, or not, when a contact replies. Without one, the account's owner hears and others do not.
+model ContactWatch {
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contactId String
+  contact   TargetContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  spaceId   String
+  space     Space         @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  watching  Boolean
+  updatedAt DateTime      @updatedAt
+
+  @@id([userId, contactId])
+  @@index([contactId])
+  @@index([spaceId])
+  @@map("contact_watches")
+}
+
+/// A reply a person is told about: listed under the notices until read, and pushed to their phone once.
+model ReplyNotice {
+  id            String            @id @default(cuid())
+  spaceId       String
+  space         Space             @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId     String
+  account       TargetAccount     @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  contactId     String?
+  contact       TargetContact?    @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  interactionId String
+  interaction   TargetInteraction @relation(fields: [interactionId], references: [id], onDelete: Cascade)
+  /// Taken by the instance that pushes it, so a phone hears of a reply once.
+  pushedAt      DateTime?
+  readAt        DateTime?
+  createdAt     DateTime          @default(now())
+
+  @@unique([userId, interactionId])
+  @@index([userId, spaceId, readAt])
+  @@index([spaceId])
+  @@map("reply_notices")
 }
 
 /// The outreach planned for one account. It starts proposed; a person approves it once and it becomes active.

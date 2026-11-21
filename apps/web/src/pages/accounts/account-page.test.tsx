@@ -115,6 +115,12 @@ const api = vi.hoisted(() => ({
   contacts: { list: vi.fn(), create: vi.fn() },
   signals: { list: vi.fn() },
   interactions: { list: vi.fn(), create: vi.fn(), flip: vi.fn() },
+  replies: {
+    list: vi.fn(async () => ({ items: [], unread: 0 })),
+    read: vi.fn(async () => ({ ok: true })),
+    watching: vi.fn(async () => []),
+    watch: vi.fn(async (input: unknown) => input),
+  },
   notes: { list: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn(), sync: vi.fn() },
   crm: { destinations: vi.fn(), check: vi.fn(), confirm: vi.fn(), import: vi.fn() },
   bots: { list: vi.fn() },

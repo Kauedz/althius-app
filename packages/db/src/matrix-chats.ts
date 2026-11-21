@@ -1,6 +1,7 @@
 import { INTERACTION_CHANNELS, type InteractionChannel } from "@althius/contracts";
 import { createInteraction } from "./accounts-interactions.js";
 import type { PrismaClient } from "./client.js";
+import { createReplyNotices } from "./reply-notices.js";
 import { recordProbeReply } from "./signal-probes.js";
 
 type ChatDb = Pick<PrismaClient, "matrixChat">;
@@ -14,7 +15,8 @@ type ReplyDb = ChatDb &
     | "targetInteraction"
     | "targetSequence"
     | "signalProbe"
-  >;
+  > &
+  Partial<Pick<PrismaClient, "replyNotice" | "contactWatch" | "spaceMember">>;
 
 /** The longest part of a reply kept on the account's history. */
 export const REPLY_NOTE_LENGTH = 300;
@@ -188,5 +190,18 @@ export async function recordMatrixReply(
       ...(who === "owner" ? { createdByUserId: chat.userId } : {}),
     },
   );
-  return result.ok ? "recorded" : "ignored";
+  if (!result.ok) return "ignored";
+  // The people who follow this contact hear of what the person sent; what the owner wrote is no news to them.
+  if (who === "person" && prisma.replyNotice && prisma.contactWatch && prisma.spaceMember) {
+    await createReplyNotices(
+      {
+        replyNotice: prisma.replyNotice,
+        contactWatch: prisma.contactWatch,
+        targetAccount: prisma.targetAccount,
+        spaceMember: prisma.spaceMember,
+      },
+      result.value,
+    );
+  }
+  return "recorded";
 }
