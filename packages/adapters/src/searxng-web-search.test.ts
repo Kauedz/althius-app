@@ -84,7 +84,7 @@ describe("SearXNG web search adapter", () => {
   });
 
   it("respects maxResults and uses the default internal URL", async () => {
-    const fetcher = vi.fn(async () =>
+    const fetcher = vi.fn(async (_url: string, _init?: RequestInit) =>
       Response.json({
         results: [
           { url: "https://a.example.com/", title: "A", content: "1", engine: "bing" },
