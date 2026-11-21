@@ -104,7 +104,10 @@ export interface MatrixClient {
   joinedRooms(userId: string): Promise<string[]>;
   sendText(userId: string, roomId: string, text: string, txnId: string): Promise<void>;
   /** The bytes of a file the homeserver keeps (an mxc:// address), read as the appservice; refused past `maxBytes`. */
-  downloadMedia(mxcUrl: string, maxBytes: number): Promise<{ bytes: Uint8Array; contentType: string }>;
+  downloadMedia(
+    mxcUrl: string,
+    maxBytes: number,
+  ): Promise<{ bytes: Uint8Array; contentType: string }>;
   /** Sends a LinkedIn connection invitation, optionally with a note of up to 300 characters. */
   sendConnectionRequest(
     userId: string,
@@ -235,9 +238,8 @@ export function parseLinkedinCookiesInput(
       const parsed = JSON.parse(raw) as unknown;
       if (Array.isArray(parsed)) {
         const pairs = parsed
-          .filter(
-            (item): item is { name: string; value: string } =>
-              Boolean(item && typeof item === "object" && "name" in item && "value" in item),
+          .filter((item): item is { name: string; value: string } =>
+            Boolean(item && typeof item === "object" && "name" in item && "value" in item),
           )
           .map((item) => `${item.name}=${item.value}`);
         const header = normalizeCookieHeader(pairs.join("; "));
@@ -280,9 +282,7 @@ export function parseLinkedinCookiesInput(
 
   // 2) cURL command copied from DevTools (bash single/double quotes or cmd ^ escapes)
   if (/^\s*curl\b/i.test(raw)) {
-    const normalized = raw
-      .replace(/\\\r?\n/g, " ")
-      .replace(/\^\r?\n/g, " ");
+    const normalized = raw.replace(/\\\r?\n/g, " ").replace(/\^\r?\n/g, " ");
     const headerRegex = /(?:^|\s)(?:-H|--header)\s+(?:\$'([^']*)'|'([^']*)'|"((?:\\.|[^"])*)")/gi;
     const headers = new Map<string, string>();
     for (const match of normalized.matchAll(headerRegex)) {
@@ -292,9 +292,8 @@ export function parseLinkedinCookiesInput(
         headers.set(content.slice(0, colon).trim().toLowerCase(), content.slice(colon + 1).trim());
       }
     }
-    const cookieFlag = /(?:^|\s)(?:-b|--cookie)\s+(?:\$'([^']*)'|'([^']*)'|"((?:\\.|[^"])*)")/i.exec(
-      normalized,
-    );
+    const cookieFlag =
+      /(?:^|\s)(?:-b|--cookie)\s+(?:\$'([^']*)'|'([^']*)'|"((?:\\.|[^"])*)")/i.exec(normalized);
     const flagCookie = cookieFlag
       ? cleanShellArg(cookieFlag[1] ?? cookieFlag[2] ?? cookieFlag[3]?.replace(/\\"/g, '"') ?? "")
       : undefined;

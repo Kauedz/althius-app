@@ -161,7 +161,13 @@ export async function recordMatrixReply(
   now: Date = new Date(),
   hooks: {
     /** A voice message was recorded: the caller fetches and transcribes it, off the homeserver's request. */
-    onAudio?: (audio: { interactionId: string; spaceId: string; userId: string; url: string; mimeType: string }) => void;
+    onAudio?: (audio: {
+      interactionId: string;
+      spaceId: string;
+      userId: string;
+      url: string;
+      mimeType: string;
+    }) => void;
   } = {},
 ): Promise<"recorded" | "probe" | "unknown_room" | "duplicate" | "ignored"> {
   const chat = await prisma.matrixChat.findUnique({ where: { roomId: reply.roomId } });

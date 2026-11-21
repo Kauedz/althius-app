@@ -59,7 +59,11 @@ function replyOf(event: unknown, ownPrefix: string): MatrixReply | null {
   if (typeof e.event_id !== "string" || typeof e.room_id !== "string") return null;
   if (typeof e.sender !== "string" || e.sender.startsWith(ownPrefix)) return null;
   const content = e.content;
-  if (content?.msgtype === "m.audio" && typeof content.url === "string" && content.url.startsWith("mxc://")) {
+  if (
+    content?.msgtype === "m.audio" &&
+    typeof content.url === "string" &&
+    content.url.startsWith("mxc://")
+  ) {
     const duration = content.info?.duration;
     return {
       roomId: e.room_id,
