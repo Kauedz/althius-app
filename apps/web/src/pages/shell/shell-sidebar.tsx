@@ -44,7 +44,7 @@ import { SpaceSearchResults } from "../SpaceSearch";
 import type { SettingsSection } from "../shell-overlay";
 import { ActivityDrawer } from "./activity-drawer";
 import { ModuleMenu, RailModuleMenu } from "./module-menu";
-import { ReplyNoticeList, useReplyNoticeText } from "./reply-notices";
+import { groupReplyNotices, ReplyNoticeList, useReplyNoticeText } from "./reply-notices";
 import { SidebarHeader } from "./sidebar-header";
 import type { SidebarSearch } from "./use-sidebar-search";
 
@@ -422,16 +422,18 @@ export function ShellSidebar({
             notices: (
               <RailNotices
                 unread={
-                  (announcements.enabled ? announcements.items.length : 0) + replyNotices.unread
+                  (announcements.enabled ? announcements.items.length : 0) +
+                  groupReplyNotices(replyNotices.notices).length
                 }
                 replies={(close) => (
                   <ReplyNoticeList
                     notices={replyNotices.notices}
-                    unread={replyNotices.unread}
-                    onReadAll={() => void replyNotices.read().catch(() => undefined)}
-                    onOpen={(notice) => {
+                    onClearAll={() => void replyNotices.read().catch(() => undefined)}
+                    onDismiss={(group) => void replyNotices.read(group.ids).catch(() => undefined)}
+                    onOpen={(group) => {
                       close();
-                      openReplyNotice(notice);
+                      void replyNotices.read(group.ids).catch(() => undefined);
+                      openReplyNotice(group.latest);
                     }}
                   />
                 )}
@@ -591,6 +593,10 @@ export function ShellSidebar({
           setMobileOpen(false);
           if (run.groupId) navigate(`/app/g/${run.groupId}`);
           else navigate(`/app/${run.botId}`);
+        }}
+        onOpenReply={(notice) => {
+          setMobileOpen(false);
+          openReplyNotice(notice);
         }}
       />
       {referral ? (

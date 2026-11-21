@@ -619,6 +619,47 @@ describe("AccountInteractions", () => {
     expect(onWatch).toHaveBeenCalledWith("c-1", true);
   });
 
+  it("shows a voice message as a player with its transcript, and names it in the list before it is transcribed", () => {
+    render({
+      interactions: [
+        interaction({
+          id: "v-1",
+          kind: "message_received",
+          channel: "whatsapp",
+          contactId: "c-1",
+          origin: "bridge",
+          note: "Pode me ligar amanhã?",
+          audio: { durationMs: 29000 },
+          occurredAt: "2026-10-20T00:05:00.000Z",
+        }),
+      ],
+    });
+    expect(
+      container.querySelector("button[aria-label='Play voice message']")?.textContent,
+    ).toContain("0:29");
+    expect(container.querySelector('[data-testid="inbox-message"] p')?.textContent).toBe(
+      "Pode me ligar amanhã?",
+    );
+
+    render({
+      interactions: [
+        interaction({
+          id: "v-2",
+          kind: "message_received",
+          channel: "whatsapp",
+          contactId: "c-1",
+          origin: "bridge",
+          note: null,
+          audio: { durationMs: null },
+          occurredAt: "2026-10-20T00:06:00.000Z",
+        }),
+      ],
+    });
+    expect(container.querySelector('[data-testid="inbox-thread"]')?.textContent).toContain(
+      "Voice message",
+    );
+  });
+
   it("does not offer to move a message to the other side: the inbox holds only what the person sent", () => {
     render({
       interactions: [

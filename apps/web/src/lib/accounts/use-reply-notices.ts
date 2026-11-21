@@ -30,7 +30,7 @@ export function useReplyNotices(options: {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
   const query = useQuery({
-    ...queries.replies.list.queryOptions(),
+    ...queries.replies.list.queryOptions({ input: { unreadOnly: true } }),
     refetchInterval: REFRESH_MS,
     refetchOnWindowFocus: true,
   });

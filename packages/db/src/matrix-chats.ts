@@ -150,8 +150,19 @@ export async function whoWrote(
  */
 export async function recordMatrixReply(
   prisma: ReplyDb,
-  reply: { roomId: string; eventId: string; text: string; sender?: string; call?: true },
+  reply: {
+    roomId: string;
+    eventId: string;
+    text: string;
+    sender?: string;
+    call?: true;
+    audio?: { url: string; mimeType: string; durationMs: number | null };
+  },
   now: Date = new Date(),
+  hooks: {
+    /** A voice message was recorded: the caller fetches and transcribes it, off the homeserver's request. */
+    onAudio?: (audio: { interactionId: string; spaceId: string; userId: string; url: string; mimeType: string }) => void;
+  } = {},
 ): Promise<"recorded" | "probe" | "unknown_room" | "duplicate" | "ignored"> {
   const chat = await prisma.matrixChat.findUnique({ where: { roomId: reply.roomId } });
   if (!chat) return "unknown_room";
@@ -162,8 +173,8 @@ export async function recordMatrixReply(
     throw error;
   }
   if (chat.probeId) {
-    // A test hears back in writing; a call in its room is no answer to grade.
-    if (reply.call) return "ignored";
+    // A test hears back in writing; a call or a voice message in its room is no answer to grade.
+    if (reply.call || reply.audio) return "ignored";
     return (await recordProbeReply(prisma, chat.probeId, reply.text, now)) === "recorded"
       ? "probe"
       : "ignored";
@@ -180,17 +191,36 @@ export async function recordMatrixReply(
       kind: reply.call ? "call" : who === "person" ? "message_received" : "message_sent",
       ...(channel ? { channel } : {}),
       ...(chat.contactId && chat.address ? { address: chat.address } : {}),
-      ...(reply.call ? {} : { note: reply.text.trim().slice(0, REPLY_NOTE_LENGTH) }),
+      // A voice message gets its text once transcribed; the file name the bridge gives is no text.
+      ...(reply.call || reply.audio ? {} : { note: reply.text.trim().slice(0, REPLY_NOTE_LENGTH) }),
     },
     {
       origin: "bridge",
       trustAddress: true,
       ...(reply.call && who === "person" ? { reply: true } : {}),
+      ...(reply.audio
+        ? {
+            media: {
+              url: reply.audio.url,
+              type: reply.audio.mimeType,
+              durationMs: reply.audio.durationMs,
+            },
+          }
+        : {}),
       // What the owner wrote on their phone is theirs, so it is kept as theirs.
       ...(who === "owner" ? { createdByUserId: chat.userId } : {}),
     },
   );
   if (!result.ok) return "ignored";
+  if (reply.audio) {
+    hooks.onAudio?.({
+      interactionId: result.value.id,
+      spaceId: chat.spaceId,
+      userId: chat.userId,
+      url: reply.audio.url,
+      mimeType: reply.audio.mimeType,
+    });
+  }
   // The people who follow this contact hear of what the person sent; what the owner wrote is no news to them.
   if (who === "person" && prisma.replyNotice && prisma.contactWatch && prisma.spaceMember) {
     await createReplyNotices(

@@ -323,8 +323,11 @@ export function targetAccountsRoutes(ctx: RouterContext) {
       }),
     },
     replies: {
-      list: authed.replies.list.handler(async ({ context }) => {
-        const { items, unread } = await listReplyNotices(deps.prisma, context.actor);
+      list: authed.replies.list.handler(async ({ context, input }) => {
+        const { items, unread } = await listReplyNotices(deps.prisma, context.actor, {
+          ...(input?.unreadOnly ? { unreadOnly: true } : {}),
+          ...(input?.before ? { before: new Date(input.before) } : {}),
+        });
         return {
           unread,
           items: items.map((notice) => ({
@@ -335,6 +338,7 @@ export function targetAccountsRoutes(ctx: RouterContext) {
             contactName: notice.contact?.name ?? null,
             channel: (notice.interaction.channel ?? null) as Interaction["channel"],
             call: notice.interaction.kind === "call",
+            audio: notice.interaction.mediaType?.startsWith("audio/") ?? false,
             preview: notice.interaction.note ? notice.interaction.note.slice(0, 140) : null,
             createdAt: notice.createdAt.toISOString(),
             read: notice.readAt !== null,

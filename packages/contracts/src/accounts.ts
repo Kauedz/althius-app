@@ -505,6 +505,8 @@ export const InteractionSchema = z.object({
   origin: InteractionOriginSchema.nullable().optional(),
   /** Who wrote it down, when it was a person or a bot of the workspace. */
   author: InteractionAuthorSchema.nullable().optional(),
+  /** A voice message the person sent; its sound is read from the interaction's audio address. */
+  audio: z.object({ durationMs: z.number().int().nonnegative().nullable() }).nullable().optional(),
 });
 export type Interaction = z.infer<typeof InteractionSchema>;
 
@@ -525,6 +527,8 @@ export const ReplyNoticeSchema = z.object({
   channel: InteractionChannelSchema.nullable(),
   /** A call, which has no text of its own. */
   call: z.boolean(),
+  /** A voice message; its text, when transcribed, is the preview. */
+  audio: z.boolean(),
   preview: z.string().nullable(),
   createdAt: z.string(),
   read: z.boolean(),
@@ -536,6 +540,12 @@ export const ReplyNoticesSchema = z.object({
   unread: z.number().int().nonnegative(),
 });
 export type ReplyNotices = z.infer<typeof ReplyNoticesSchema>;
+
+/** The bell asks for the unread ones only; the history pages back by date. */
+export const ListReplyNoticesInput = z
+  .object({ unreadOnly: z.boolean().optional(), before: z.string().datetime().optional() })
+  .optional();
+export type ListReplyNoticesInput = z.infer<typeof ListReplyNoticesInput>;
 
 /** Marks these notices read, or all of them when none are named. */
 export const ReadReplyNoticesInput = z.object({ ids: z.array(Id).max(100).optional() });

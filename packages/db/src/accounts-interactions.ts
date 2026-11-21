@@ -9,6 +9,7 @@ import {
   channelOfKind,
   handleKindForChannel,
   INTERACTION_CHANNELS,
+  INTERACTION_NOTE_MAX_LENGTH,
   INTERACTION_ORIGINS,
   isUsableAddress,
 } from "@althius/contracts";
@@ -28,6 +29,8 @@ type Creator = {
   trustAddress?: boolean;
   /** The person reached out, so it counts as their reply even though it is no message (a call they made). */
   reply?: boolean;
+  /** A voice message or file that came with it, kept where the bridge stored it. */
+  media?: { url: string; type: string; durationMs?: number | null };
 };
 
 /** Most interactions one account page loads, newest first. */
@@ -55,6 +58,10 @@ export function toInteractionDto(row: InteractionRowWithAuthor): Interaction {
     address: row.address ?? null,
     origin: INTERACTION_ORIGINS.find((origin) => origin === row.origin) ?? null,
     author,
+    audio:
+      row.mediaUrl && row.mediaType?.startsWith("audio/")
+        ? { durationMs: row.mediaDurationMs ?? null }
+        : null,
   };
 }
 
@@ -166,6 +173,13 @@ export async function createInteraction(
       note: input.note || null,
       address,
       origin: creator.origin ?? null,
+      ...(creator.media
+        ? {
+            mediaUrl: creator.media.url,
+            mediaType: creator.media.type,
+            mediaDurationMs: creator.media.durationMs ?? null,
+          }
+        : {}),
       createdByBotId: creator.createdByBotId ?? null,
       createdByUserId: creator.createdByUserId ?? null,
     },
@@ -255,4 +269,32 @@ async function stopSequenceFor(
       data: { status: "ended", endedBy: "meeting" },
     });
   }
+}
+
+/** Writes what a voice message said, once it is transcribed, as the interaction's text. */
+export async function setInteractionTranscript(
+  prisma: Pick<PrismaClient, "targetInteraction">,
+  spaceId: string,
+  id: string,
+  text: string,
+): Promise<void> {
+  await prisma.targetInteraction.updateMany({
+    where: { id, spaceId, note: null },
+    data: { note: text.trim().slice(0, INTERACTION_NOTE_MAX_LENGTH) || null },
+  });
+}
+
+/** Where an interaction's voice message is kept, when it has one in the space. */
+export async function interactionAudio(
+  prisma: Pick<PrismaClient, "targetInteraction">,
+  spaceId: string,
+  id: string,
+): Promise<{ url: string; type: string } | null> {
+  const row = await prisma.targetInteraction.findFirst({
+    where: { id, spaceId },
+    select: { mediaUrl: true, mediaType: true },
+  });
+  return row?.mediaUrl && row.mediaType?.startsWith("audio/")
+    ? { url: row.mediaUrl, type: row.mediaType }
+    : null;
 }

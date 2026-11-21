@@ -4,6 +4,8 @@ type Person = { userId: string; spaceId: string };
 
 /** Most notices the list returns, newest first. */
 export const REPLY_NOTICE_LIST_LIMIT = 30;
+/** Most unread notices the bell reads; it groups them by person, so this is many people. */
+const REPLY_NOTICE_UNREAD_LIMIT = 200;
 /** A push is for news: a notice older than this is listed but no longer pushed. */
 const PUSH_WINDOW_MS = 10 * 60_000;
 
@@ -54,18 +56,25 @@ export async function createReplyNotices(
   return created.count;
 }
 
-/** A person's latest notices with what they need to read them, and how many are still unread. */
+/**
+ * A person's notices, newest first, with what they need to read them, and how many are still unread: only the unread
+ * ones for the bell, or a page of all of them, before a date, for the history.
+ */
 export async function listReplyNotices(
   prisma: Pick<PrismaClient, "replyNotice">,
   person: Person,
-  limit = REPLY_NOTICE_LIST_LIMIT,
+  options: { unreadOnly?: boolean; before?: Date } = {},
 ) {
   const where = { userId: person.userId, spaceId: person.spaceId };
   const [items, unread] = await Promise.all([
     prisma.replyNotice.findMany({
-      where,
+      where: {
+        ...where,
+        ...(options.unreadOnly ? { readAt: null } : {}),
+        ...(options.before ? { createdAt: { lt: options.before } } : {}),
+      },
       orderBy: { createdAt: "desc" },
-      take: limit,
+      take: options.unreadOnly ? REPLY_NOTICE_UNREAD_LIMIT : REPLY_NOTICE_LIST_LIMIT,
       select: {
         id: true,
         accountId: true,
@@ -74,7 +83,7 @@ export async function listReplyNotices(
         readAt: true,
         account: { select: { name: true } },
         contact: { select: { name: true } },
-        interaction: { select: { kind: true, channel: true, note: true } },
+        interaction: { select: { kind: true, channel: true, note: true, mediaType: true } },
       },
     }),
     prisma.replyNotice.count({ where: { ...where, readAt: null } }),
@@ -171,7 +180,7 @@ export async function claimReplyNoticePushes(
       contactId: true,
       account: { select: { name: true } },
       contact: { select: { name: true } },
-      interaction: { select: { kind: true, channel: true, note: true } },
+      interaction: { select: { kind: true, channel: true, note: true, mediaType: true } },
     },
   });
   const claimed: typeof pending = [];

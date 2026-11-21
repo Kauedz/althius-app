@@ -2679,6 +2679,10 @@ model TargetInteraction {
   address         String?
   /// manual | bot | sequence | bridge; null for the ones from before it was kept.
   origin          String?
+  /// A voice message or file the person sent, kept where the bridge stored it (an mxc:// address).
+  mediaUrl        String?
+  mediaType       String?
+  mediaDurationMs Int?
   createdByBotId  String?
   createdByBot    Bot?           @relation("TargetInteractionCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
   createdByUserId String?

@@ -162,6 +162,29 @@ describe("recordMatrixReply", () => {
     });
   });
 
+  it("records a voice message with no text yet, keeps where it is, and hands it over to be transcribed", async () => {
+    const { prisma, targetInteraction } = setup();
+    const onAudio = vi.fn();
+    const voice = {
+      ...reply,
+      text: "Voice message.ogg",
+      audio: { url: "mxc://althius.local/abc", mimeType: "audio/ogg", durationMs: 4000 },
+    };
+    expect(await recordMatrixReply(prisma, voice, new Date(), { onAudio })).toBe("recorded");
+    expect(targetInteraction.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        kind: "message_received",
+        note: null,
+        mediaUrl: "mxc://althius.local/abc",
+        mediaType: "audio/ogg",
+        mediaDurationMs: 4000,
+      }),
+    });
+    expect(onAudio).toHaveBeenCalledWith(
+      expect.objectContaining({ spaceId: "ws", userId: "u1", url: "mxc://althius.local/abc" }),
+    );
+  });
+
   it("keeps only the start of a long reply", async () => {
     const { prisma, targetInteraction } = setup();
     await recordMatrixReply(prisma, { ...reply, text: "a".repeat(2000) });

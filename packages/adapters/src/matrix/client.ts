@@ -41,6 +41,10 @@ export type LoginStep =
   | { kind: "unsupported"; loginId: string; type: string };
 
 /** The request was refused for good (HTTP 4xx); `status` is the HTTP code and `code` Matrix's errcode when it sent one. */
+/** A file address on the homeserver: mxc://<server>/<media id>. */
+const MXC_URL = /^mxc:\/\/([^/]+)\/([A-Za-z0-9_-]+)$/;
+const MEDIA_TIMEOUT_MS = 30_000;
+
 export class MatrixRequestError extends Error {
   constructor(
     readonly status: number,
@@ -99,6 +103,8 @@ export interface MatrixClient {
   /** The rooms the user has joined. */
   joinedRooms(userId: string): Promise<string[]>;
   sendText(userId: string, roomId: string, text: string, txnId: string): Promise<void>;
+  /** The bytes of a file the homeserver keeps (an mxc:// address), read as the appservice; refused past `maxBytes`. */
+  downloadMedia(mxcUrl: string, maxBytes: number): Promise<{ bytes: Uint8Array; contentType: string }>;
   /** Sends a LinkedIn connection invitation, optionally with a note of up to 300 characters. */
   sendConnectionRequest(
     userId: string,
@@ -555,6 +561,32 @@ export function createMatrixClient(
       return Array.isArray(body.joined_rooms)
         ? body.joined_rooms.filter((room): room is string => typeof room === "string")
         : [];
+    },
+
+    async downloadMedia(mxcUrl, maxBytes) {
+      const match = MXC_URL.exec(mxcUrl);
+      if (!match) throw new MatrixRequestError(400, "M_INVALID_PARAM", "Not a media address.");
+      const [, server = "", mediaId = ""] = match;
+      const response = await fetcher(
+        `${home}/_matrix/client/v1/media/download/${encodeURIComponent(server)}/${encodeURIComponent(mediaId)}`,
+        {
+          headers: { authorization: `Bearer ${config.asToken}` },
+          signal: AbortSignal.timeout(MEDIA_TIMEOUT_MS),
+        },
+      );
+      if (!response.ok) {
+        throw new MatrixRequestError(response.status, undefined, "Media not available.");
+      }
+      const declared = Number(response.headers.get("content-length") ?? "0");
+      if (declared > maxBytes) throw new MatrixRequestError(413, "M_TOO_LARGE", "Media too large.");
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (bytes.byteLength > maxBytes) {
+        throw new MatrixRequestError(413, "M_TOO_LARGE", "Media too large.");
+      }
+      return {
+        bytes,
+        contentType: response.headers.get("content-type") ?? "application/octet-stream",
+      };
     },
 
     async sendText(userId, roomId, text, txnId) {

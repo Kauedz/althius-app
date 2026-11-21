@@ -98,6 +98,33 @@ describe("handleMatrixTransaction", () => {
     );
   });
 
+  it("takes a voice message with where it is kept, its type and length", async () => {
+    const { result, recordReply } = run({
+      events: [
+        message({
+          event_id: "$voice",
+          content: {
+            msgtype: "m.audio",
+            body: "Voice message.ogg",
+            url: "mxc://althius.local/abc123",
+            info: { mimetype: "audio/ogg; codecs=opus", duration: 29000 },
+          },
+        }),
+      ],
+    });
+    await result;
+    expect(recordReply).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventId: "$voice",
+        audio: {
+          url: "mxc://althius.local/abc123",
+          mimeType: "audio/ogg; codecs=opus",
+          durationMs: 29000,
+        },
+      }),
+    );
+  });
+
   it("handles every event of a batch", async () => {
     const { result, recordReply } = run({
       events: [

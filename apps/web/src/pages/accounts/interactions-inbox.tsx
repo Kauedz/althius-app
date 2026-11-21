@@ -9,6 +9,7 @@ import { addressText, inferredChannel, replyTargets } from "../../lib/accounts/c
 import { ChannelMark } from "../sequences/channel-mark";
 import { ContactAvatar } from "./contact-avatar";
 import { ReplyAction } from "./reply-action";
+import { VoiceNote } from "./voice-note";
 import { WatchButton } from "./watch-button";
 
 export type InboxChannel = "email" | "linkedin" | "whatsapp";
@@ -567,7 +568,9 @@ export function InteractionsInbox({
                           {thread.preview ||
                             (thread.messages[0]?.kind === "call"
                               ? t`Incoming call`
-                              : t`Empty message`)}
+                              : thread.messages[0]?.audio
+                                ? t`Voice message`
+                                : t`Empty message`)}
                         </p>
                         {msgCount > 1 ? (
                           <span className="shrink-0 rounded-full border border-border bg-background px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
@@ -733,6 +736,18 @@ export function InteractionsInbox({
                                   <PhoneIncoming size={14} strokeWidth={1.8} aria-hidden="true" />
                                   <Trans>Incoming call</Trans>
                                 </p>
+                              ) : msg.audio ? (
+                                <>
+                                  <VoiceNote
+                                    interactionId={msg.id}
+                                    durationMs={msg.audio.durationMs}
+                                  />
+                                  {msg.note ? (
+                                    <p className="mt-1.5 text-[13px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
+                                      {msg.note}
+                                    </p>
+                                  ) : null}
+                                </>
                               ) : (
                                 <p className="mt-1.5 text-[13px] leading-relaxed whitespace-pre-wrap text-foreground/95">
                                   {msg.note}

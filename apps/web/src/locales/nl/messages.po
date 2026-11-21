@@ -2880,6 +2880,7 @@ msgid "Clear {0}’s conversation?"
 msgstr "Gesprek van {0} wissen?"
 
 #: src/pages/accounts/filters-menu.tsx
+#: src/pages/shell/reply-notices.tsx
 msgid "Clear all"
 msgstr ""
 
@@ -4074,6 +4075,7 @@ msgstr "Deze chat laden mislukt."
 
 #: src/components/ArtifactFileCard.tsx
 #: src/components/DocumentPreview.tsx
+#: src/pages/accounts/voice-note.tsx
 msgid "Could not load this file."
 msgstr "Dit bestand laden mislukt."
 
@@ -5101,6 +5103,7 @@ msgstr ""
 #: src/pages/AnnouncementsPage.tsx
 #: src/pages/shell/discovery-results-card.tsx
 #: src/pages/shell/message-cards.tsx
+#: src/pages/shell/reply-notices.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Dismiss"
 msgstr "Sluiten"
@@ -7227,6 +7230,7 @@ msgstr "Eerdere berichten laden"
 
 #: src/components/CreditLedgerCard.tsx
 #: src/pages/Artifacts.tsx
+#: src/pages/shell/reply-notices.tsx
 msgid "Load more"
 msgstr "Meer laden"
 
@@ -7463,10 +7467,6 @@ msgstr ""
 
 #: src/pages/accounts/discovery-map.tsx
 msgid "Map of the companies found"
-msgstr ""
-
-#: src/pages/shell/reply-notices.tsx
-msgid "Mark all as read"
 msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
@@ -8606,6 +8606,10 @@ msgstr ""
 msgid "No replies received yet"
 msgstr ""
 
+#: src/pages/shell/reply-notices.tsx
+msgid "No replies yet"
+msgstr ""
+
 #: src/lib/signals/localized-signals.ts
 msgid "No reply"
 msgstr ""
@@ -9616,6 +9620,10 @@ msgstr ""
 msgid "Play {name}"
 msgstr "{name} afspelen"
 
+#: src/pages/accounts/voice-note.tsx
+msgid "Play voice message"
+msgstr ""
+
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Playing…"
 msgstr "Bezig met afspelen…"
@@ -10539,6 +10547,7 @@ msgstr ""
 msgid "Replied?"
 msgstr ""
 
+#: src/pages/shell/activity-drawer.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Replies"
 msgstr ""
@@ -10922,6 +10931,7 @@ msgid "Running…"
 msgstr "Bezig met draaien…"
 
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/shell/activity-drawer.tsx
 msgid "Runs"
 msgstr "Uitvoeringen"
 
@@ -13762,6 +13772,11 @@ msgstr ""
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Voice"
 msgstr "Stem"
+
+#: src/pages/accounts/interactions-inbox.tsx
+#: src/pages/shell/reply-notices.tsx
+msgid "Voice message"
+msgstr ""
 
 #: src/lib/tts.ts
 msgid "Voice request timed out."

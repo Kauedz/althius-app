@@ -2880,6 +2880,7 @@ msgid "Clear {0}’s conversation?"
 msgstr "Clear {0}’s conversation?"
 
 #: src/pages/accounts/filters-menu.tsx
+#: src/pages/shell/reply-notices.tsx
 msgid "Clear all"
 msgstr "Clear all"
 
@@ -4074,6 +4075,7 @@ msgstr "Could not load this chat."
 
 #: src/components/ArtifactFileCard.tsx
 #: src/components/DocumentPreview.tsx
+#: src/pages/accounts/voice-note.tsx
 msgid "Could not load this file."
 msgstr "Could not load this file."
 
@@ -5101,6 +5103,7 @@ msgstr "Discovery"
 #: src/pages/AnnouncementsPage.tsx
 #: src/pages/shell/discovery-results-card.tsx
 #: src/pages/shell/message-cards.tsx
+#: src/pages/shell/reply-notices.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Dismiss"
 msgstr "Dismiss"
@@ -7227,6 +7230,7 @@ msgstr "Load earlier messages"
 
 #: src/components/CreditLedgerCard.tsx
 #: src/pages/Artifacts.tsx
+#: src/pages/shell/reply-notices.tsx
 msgid "Load more"
 msgstr "Load more"
 
@@ -7464,10 +7468,6 @@ msgstr "Map of Brazil"
 #: src/pages/accounts/discovery-map.tsx
 msgid "Map of the companies found"
 msgstr "Map of the companies found"
-
-#: src/pages/shell/reply-notices.tsx
-msgid "Mark all as read"
-msgstr "Mark all as read"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Mark as in CRM"
@@ -8606,6 +8606,10 @@ msgstr "No replies match these filters"
 msgid "No replies received yet"
 msgstr "No replies received yet"
 
+#: src/pages/shell/reply-notices.tsx
+msgid "No replies yet"
+msgstr "No replies yet"
+
 #: src/lib/signals/localized-signals.ts
 msgid "No reply"
 msgstr "No reply"
@@ -9616,6 +9620,10 @@ msgstr "Platform"
 msgid "Play {name}"
 msgstr "Play {name}"
 
+#: src/pages/accounts/voice-note.tsx
+msgid "Play voice message"
+msgstr "Play voice message"
+
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Playing…"
 msgstr "Playing…"
@@ -10539,6 +10547,7 @@ msgstr "Replied"
 msgid "Replied?"
 msgstr "Replied?"
 
+#: src/pages/shell/activity-drawer.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Replies"
 msgstr "Replies"
@@ -10922,6 +10931,7 @@ msgid "Running…"
 msgstr "Running…"
 
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/shell/activity-drawer.tsx
 msgid "Runs"
 msgstr "Runs"
 
@@ -13762,6 +13772,11 @@ msgstr "View source"
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Voice"
 msgstr "Voice"
+
+#: src/pages/accounts/interactions-inbox.tsx
+#: src/pages/shell/reply-notices.tsx
+msgid "Voice message"
+msgstr "Voice message"
 
 #: src/lib/tts.ts
 msgid "Voice request timed out."

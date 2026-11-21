@@ -10,6 +10,8 @@ export interface MatrixReply {
   sender: string;
   /** A call on the network, which the bridge posts as a notice in the chat instead of a message. */
   call?: true;
+  /** A voice message: where the homeserver keeps it (an mxc:// address), its type and length. */
+  audio?: { url: string; mimeType: string; durationMs: number | null };
 }
 
 export interface MatrixReplyDb {
@@ -48,12 +50,29 @@ function replyOf(event: unknown, ownPrefix: string): MatrixReply | null {
     content?: {
       msgtype?: unknown;
       body?: unknown;
+      url?: unknown;
+      info?: { mimetype?: unknown; duration?: unknown };
       "com.beeper.action_message"?: { type?: unknown };
     };
   };
   if (e?.type !== "m.room.message") return null;
   if (typeof e.event_id !== "string" || typeof e.room_id !== "string") return null;
   if (typeof e.sender !== "string" || e.sender.startsWith(ownPrefix)) return null;
+  const content = e.content;
+  if (content?.msgtype === "m.audio" && typeof content.url === "string" && content.url.startsWith("mxc://")) {
+    const duration = content.info?.duration;
+    return {
+      roomId: e.room_id,
+      eventId: e.event_id,
+      text: typeof content.body === "string" ? content.body : "",
+      sender: e.sender,
+      audio: {
+        url: content.url,
+        mimeType: typeof content.info?.mimetype === "string" ? content.info.mimetype : "audio/ogg",
+        durationMs: typeof duration === "number" && duration >= 0 ? Math.round(duration) : null,
+      },
+    };
+  }
   if (e.content?.msgtype !== "m.text" || typeof e.content.body !== "string") return null;
   const action = e.content["com.beeper.action_message"];
   if (action && action.type !== "call") return null;

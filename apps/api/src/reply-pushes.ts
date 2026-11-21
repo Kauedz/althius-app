@@ -32,6 +32,7 @@ export async function deliverReplyNotices(deps: {
   for (const notice of claimed) {
     const channel = CHANNEL_NAMES[notice.interaction.channel ?? ""] ?? "";
     const call = notice.interaction.kind === "call";
+    const audio = notice.interaction.mediaType?.startsWith("audio/") ?? false;
     await deps.notifications
       .send(
         {
@@ -39,7 +40,9 @@ export async function deliverReplyNotices(deps: {
           title: notice.contact?.name
             ? `${notice.contact.name} · ${notice.account.name}`
             : notice.account.name,
-          body: call ? `☎ ${channel}`.trim() : (notice.interaction.note ?? channel),
+          body: call
+            ? `☎ ${channel}`.trim()
+            : (notice.interaction.note ?? (audio ? `🎤 ${channel}`.trim() : channel)),
           // A newer reply from the same person takes the place of the older one on the phone.
           threadId: `reply:${notice.contactId ?? notice.accountId}`,
         },

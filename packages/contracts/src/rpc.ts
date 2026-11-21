@@ -30,6 +30,7 @@ import {
   LookupLocationInput,
   MarkInCrmInput,
   MoveAccountInput,
+  ListReplyNoticesInput,
   ReadReplyNoticesInput,
   RefreshRegistryInput,
   RemoveContactHandleInput,
@@ -1365,7 +1366,7 @@ export const appContract = {
   },
   /** What a person is told when a contact they follow replies, and which contacts they follow. */
   replies: {
-    list: oc.output(ReplyNoticesSchema),
+    list: oc.input(ListReplyNoticesInput).output(ReplyNoticesSchema),
     read: oc.input(ReadReplyNoticesInput).output(z.object({ ok: z.literal(true) })),
     watching: oc.input(ListInteractionsInput).output(z.array(ContactWatchSchema)),
     watch: oc.input(SetContactWatchInput).output(ContactWatchSchema),

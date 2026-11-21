@@ -181,6 +181,7 @@ import { mountArtifactDownloadRoute, storeInboundAttachment } from "./artifacts.
 import { mountAssistantAccess } from "./assistant-access.js";
 import { createBillingService } from "./billing.js";
 import { mountBillingRoutes } from "./billing-webhook.js";
+import { mountInteractionAudioRoute, transcribeBridgedAudio } from "./bridged-audio.js";
 import { clientBuildMiddleware, readDeployedWebBuild } from "./client-build.js";
 import {
   clientIpMiddleware,
@@ -1200,6 +1201,11 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     artifacts,
     enabled: env.publishedAppsEnabled,
   });
+  if (matrixClient) {
+    mountInteractionAudioRoute(app, { prisma, matrix: matrixClient }, (c) =>
+      sessionActor(c.req.raw),
+    );
+  }
   mountVoiceHttpRoutes(app, { prisma, secrets, env }, async (c) => {
     const actor = await sessionActor(c.req.raw);
     if (actor) enrichLogContext({ "user.id": actor.userId, "space.id": actor.spaceId });
@@ -1232,7 +1238,17 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       ownPrefix: "@althius_",
       db: {
         recordReply: async (reply) => {
-          const outcome = await recordMatrixReply(prisma, reply);
+          const outcome = await recordMatrixReply(prisma, reply, new Date(), {
+            onAudio: (audio) => {
+              if (!matrixClient) return;
+              void transcribeBridgedAudio(
+                { prisma, matrix: matrixClient, voice: { prisma, secrets, env }, accountEvents },
+                audio,
+              ).catch((error) => {
+                getLogger().error("bridged audio transcription", error);
+              });
+            },
+          });
           // Telling the people who follow the contact must not hold the homeserver's transaction back.
           if (outcome === "recorded") {
             void deliverReplyNotices({ prisma, notifications, accountEvents }).catch((error) => {
