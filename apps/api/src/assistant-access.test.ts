@@ -110,11 +110,17 @@ describe("revokeAssistant", () => {
         calls.push([name, args]);
         return { count: 1 };
       });
-    const prisma = {
+    const tx = {
       oauthConsent: { deleteMany: record("consent") },
       oauthAccessToken: { updateMany: record("access") },
       oauthRefreshToken: { updateMany: record("refresh") },
-      $transaction: vi.fn(async (operations: Array<Promise<unknown>>) => Promise.all(operations)),
+    };
+    // Like the row-security client: a batch $transaction([...]) cannot carry the database context.
+    const prisma = {
+      $transaction: vi.fn(async (work: unknown) => {
+        if (typeof work !== "function") throw new Error("batch transaction");
+        return work(tx);
+      }),
     };
     await revokeAssistant(
       prisma as never,

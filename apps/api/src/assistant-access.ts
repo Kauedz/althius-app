@@ -65,17 +65,18 @@ export async function revokeAssistant(
   now: Date = new Date(),
 ): Promise<void> {
   const own = { clientId, userId: owner.userId, referenceId: owner.spaceId };
-  await prisma.$transaction([
-    prisma.oauthConsent.deleteMany({ where: own }),
-    prisma.oauthAccessToken.updateMany({
+  // Interactive, not a batch: the row-security client refuses a batch, which cannot carry the database context.
+  await prisma.$transaction(async (tx) => {
+    await tx.oauthConsent.deleteMany({ where: own });
+    await tx.oauthAccessToken.updateMany({
       where: { ...own, revoked: null },
       data: { revoked: now },
-    }),
-    prisma.oauthRefreshToken.updateMany({
+    });
+    await tx.oauthRefreshToken.updateMany({
       where: { ...own, revoked: null },
       data: { revoked: now },
-    }),
-  ]);
+    });
+  });
 }
 
 export type AssistantAccessDeps = {
