@@ -85,9 +85,8 @@ function makeDeps(input: {
             return withPrefs(credentials.find((entry) => entry.provider === where.provider));
           }
           if (where.provider && "in" in where.provider) {
-            return withPrefs(
-              credentials.find((entry) => where.provider.in.includes(entry.provider)),
-            );
+            const allowed = where.provider.in;
+            return withPrefs(credentials.find((entry) => allowed.includes(entry.provider)));
           }
           return null;
         },
@@ -97,7 +96,8 @@ function makeDeps(input: {
         if (typeof where.provider === "string") {
           return credentials.filter((entry) => entry.provider === where.provider);
         }
-        return credentials.filter((entry) => where.provider.in.includes(entry.provider));
+        const allowed = where.provider.in;
+        return credentials.filter((entry) => allowed.includes(entry.provider));
       }),
     },
     userModelPreference: {

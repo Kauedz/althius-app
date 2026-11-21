@@ -1,4 +1,4 @@
-import type { DecisionProvider } from "@althius/adapter-kit";
+import type { DecisionProvider, DecisionResult } from "@althius/adapter-kit";
 import type { MessageBlock } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { resolveCallRouterMode, routeCallMessage } from "./call-router.js";
@@ -38,10 +38,12 @@ describe("routeCallMessage", () => {
 
   it("routes simple conversation via Laya when confident", async () => {
     const provider: DecisionProvider = {
-      decide: vi.fn(async () => ({
-        model: "convaiinnovations/laya-multilingual",
-        answers: { route: { type: "choice", choice: "simple", confidence: 0.92 } },
-      })),
+      decide: vi.fn(
+        async (): Promise<DecisionResult> => ({
+          model: "convaiinnovations/laya-multilingual",
+          answers: { route: { type: "choice", choice: "simple", confidence: 0.92 } },
+        }),
+      ),
     };
 
     const result = await routeCallMessage(textBlocks("O que é um ICP?"), {
@@ -59,10 +61,12 @@ describe("routeCallMessage", () => {
 
   it("routes action requests via Laya when confident", async () => {
     const provider: DecisionProvider = {
-      decide: vi.fn(async () => ({
-        model: "convaiinnovations/laya-multilingual",
-        answers: { route: { type: "choice", choice: "action", confidence: 0.87 } },
-      })),
+      decide: vi.fn(
+        async (): Promise<DecisionResult> => ({
+          model: "convaiinnovations/laya-multilingual",
+          answers: { route: { type: "choice", choice: "action", confidence: 0.87 } },
+        }),
+      ),
     };
 
     const result = await routeCallMessage(
@@ -107,8 +111,8 @@ describe("routeCallMessage", () => {
   it("falls back to isQuickMessage when Laya times out", async () => {
     const provider: DecisionProvider = {
       decide: vi.fn(
-        async (_req, ctx) =>
-          new Promise((_resolve, reject) => {
+        async (_req, ctx): Promise<DecisionResult> =>
+          new Promise<DecisionResult>((_resolve, reject) => {
             ctx.signal.addEventListener("abort", () => reject(new Error("aborted")));
           }),
       ),
@@ -128,10 +132,12 @@ describe("routeCallMessage", () => {
 
   it("falls back to isQuickMessage when Laya abstains (low or missing confidence)", async () => {
     const lowConfidence: DecisionProvider = {
-      decide: vi.fn(async () => ({
-        model: "convaiinnovations/laya-multilingual",
-        answers: { route: { type: "choice", choice: "simple", confidence: 0.35 } },
-      })),
+      decide: vi.fn(
+        async (): Promise<DecisionResult> => ({
+          model: "convaiinnovations/laya-multilingual",
+          answers: { route: { type: "choice", choice: "simple", confidence: 0.35 } },
+        }),
+      ),
     };
     await expect(
       routeCallMessage(textBlocks("Agenda uma reunião amanhã às 14h"), {
@@ -146,10 +152,12 @@ describe("routeCallMessage", () => {
     });
 
     const missingConfidence: DecisionProvider = {
-      decide: vi.fn(async () => ({
-        model: "convaiinnovations/laya-multilingual",
-        answers: { route: { type: "choice", choice: "action" } },
-      })),
+      decide: vi.fn(
+        async (): Promise<DecisionResult> => ({
+          model: "convaiinnovations/laya-multilingual",
+          answers: { route: { type: "choice", choice: "action" } },
+        }),
+      ),
     };
     await expect(
       routeCallMessage(textBlocks("Bom dia!"), { env: layaEnv, provider: missingConfidence }),
