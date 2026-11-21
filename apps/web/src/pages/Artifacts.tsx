@@ -39,6 +39,12 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { DataResultBytesPreview, isDataResultArtifact } from "../components/DataResultCard";
+import {
+  DOCX_MIME_TYPE,
+  DocxPreview,
+  isPlainTextPreviewMimeType,
+  PlainTextPreview,
+} from "../components/DocumentPreview";
 import { IconTooltip } from "../components/IconTooltip";
 import { PdfViewer } from "../components/PdfViewer";
 import { SandboxedHtmlViewer } from "../components/SandboxedHtmlViewer";
@@ -804,6 +810,9 @@ function mimeLabel(mimeType: string): string {
   if (mimeType === "text/html") return "HTML";
   if (mimeType === "text/markdown") return "MD";
   if (mimeType === "application/pdf") return "PDF";
+  if (mimeType === DOCX_MIME_TYPE) return "DOCX";
+  if (mimeType === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    return "XLSX";
   const slash = mimeType.indexOf("/");
   return (slash === -1 ? mimeType : mimeType.slice(slash + 1)).toUpperCase().slice(0, 6);
 }
@@ -962,6 +971,12 @@ function ArtifactPreview({ artifact, bytes }: { artifact: Artifact; bytes: Uint8
   }
   if (isSpreadsheetPreviewMimeType(artifact.mimeType)) {
     return <SpreadsheetPreview artifactId={artifact.id} />;
+  }
+  if (artifact.mimeType === DOCX_MIME_TYPE) {
+    return <DocxPreview bytes={bytes} title={artifact.name} />;
+  }
+  if (isPlainTextPreviewMimeType(artifact.mimeType)) {
+    return <PlainTextPreview bytes={bytes} mimeType={artifact.mimeType} />;
   }
   return (
     <div className="grid h-full place-items-center px-6 text-center text-sm text-muted-foreground/80">

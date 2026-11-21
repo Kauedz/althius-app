@@ -4079,6 +4079,7 @@ msgid "Could not load this chat."
 msgstr "לא ניתן לטעון את הצ׳אט הזה."
 
 #: src/components/ArtifactFileCard.tsx
+#: src/components/DocumentPreview.tsx
 msgid "Could not load this file."
 msgstr "לא ניתן לטעון את הקובץ הזה."
 
@@ -7279,6 +7280,7 @@ msgid "Loading model catalog…"
 msgstr "טוען קטלוג מודלים…"
 
 #: src/components/ArtifactFileCard.tsx
+#: src/components/DocumentPreview.tsx
 #: src/components/SpreadsheetPreview.tsx
 msgid "Loading preview…"
 msgstr "טוען תצוגה מקדימה…"

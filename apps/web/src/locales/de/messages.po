@@ -4079,6 +4079,7 @@ msgid "Could not load this chat."
 msgstr "Dieser Chat konnte nicht geladen werden."
 
 #: src/components/ArtifactFileCard.tsx
+#: src/components/DocumentPreview.tsx
 msgid "Could not load this file."
 msgstr "Datei konnte nicht geladen werden."
 
@@ -7279,6 +7280,7 @@ msgid "Loading model catalog…"
 msgstr "Modellkatalog wird geladen…"
 
 #: src/components/ArtifactFileCard.tsx
+#: src/components/DocumentPreview.tsx
 #: src/components/SpreadsheetPreview.tsx
 msgid "Loading preview…"
 msgstr "Vorschau wird geladen…"

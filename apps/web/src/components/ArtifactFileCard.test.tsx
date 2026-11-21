@@ -25,6 +25,14 @@ vi.mock("@lingui/core/macro", () => ({
     `«${strings.reduce((text, part, index) => text + part + (values[index] ?? ""), "")}»`,
 }));
 vi.mock("./PdfViewer", () => ({ PdfViewer: () => null }));
+vi.mock("./SandboxedHtmlViewer", () => ({
+  SandboxedHtmlViewer: ({ html }: { html: string }) => (
+    <div data-testid="sandbox" data-html={html} />
+  ),
+}));
+vi.mock("mammoth", () => ({
+  default: { convertToHtml: vi.fn(async () => ({ value: "<p>Proposta</p>", messages: [] })) },
+}));
 vi.mock("@althius/chat-ui/web", () => ({ ChatMarkdown: () => null }));
 
 import { ArtifactFileCard } from "./ArtifactFileCard";
@@ -220,4 +228,41 @@ it("translates every size unit and rolls up instead of 1,024.0 KB or 1,536.0 MB"
     (el) => el.textContent,
   );
   expect(sizes).toEqual(["«512 B»", "«1 KB»", "«1 MB»", "«1.5 GB»", "«1.5 TB»"]);
+});
+
+async function openPreview(name: string, mimeType: string) {
+  await act(async () =>
+    root?.render(
+      <ArtifactFileCard
+        target={{ botId: "bot-1" }}
+        artifactId="file-1"
+        name={name}
+        mimeType={mimeType}
+        size={3}
+      />,
+    ),
+  );
+  await act(async () =>
+    document.querySelector<HTMLButtonElement>(`button[aria-label="Preview ${name}"]`)?.click(),
+  );
+}
+
+it("opens a Word document in the sandboxed viewer", async () => {
+  await openPreview(
+    "proposta.docx",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  );
+  await vi.waitFor(() =>
+    expect(document.querySelector('[data-testid="sandbox"]')?.getAttribute("data-html")).toContain(
+      "<main><p>Proposta</p></main>",
+    ),
+  );
+});
+
+it("shows JSON indented", async () => {
+  mocks.fetch.mockResolvedValue(new TextEncoder().encode('{"etapa":"T1"}'));
+  await openPreview("dados.json", "application/json");
+  await vi.waitFor(() =>
+    expect(document.querySelector("pre")?.textContent).toBe('{\n  "etapa": "T1"\n}'),
+  );
 });
