@@ -75,6 +75,22 @@ Uma **habilidade** é uma receita que o bot segue para uma tarefa que se repete.
 | **Battlecard de concorrente** | Comparativo honesto contra um concorrente, com respostas a objeções. |
 | **Estudo de caso** | Transforma um cliente real em case: problema, solução e resultado. |
 | **Briefing de campanha** | Público, mensagem, canais, metas e prazos de uma campanha. |
+| **Plano de conta** | Plano de ataque para uma conta: quem falar, com que motivo e quando. |
+| **Qualificação BANT e MEDDIC** | O que já se sabe da oportunidade e o que falta perguntar. |
+| **Resposta a lead** | Propõe a resposta à última mensagem do lead, no tom do canal, para você enviar. |
+| **Reativar conta parada** | Acha contas sem contato há muito tempo e propõe como retomar. |
+| **Mapa do comitê** | Quem decide, quem influencia e quem falta no comitê. |
+| **Revisão semanal de pipeline** | Contas que avançaram, esfriaram ou estão em risco, e o que fazer. |
+| **Nutrição por e-mail** | Sequência de 3 a 5 e-mails, com objetivo e intervalo. |
+| **Roteiro de vídeo curto** | Gancho, cenas e legenda para Reels ou LinkedIn. |
+| **Landing page de oferta** | Página de uma oferta, publicada quando você pede. |
+| **Newsletter mensal** | Junta os conteúdos e casos do mês num e-mail. |
+| **Contrato a partir de modelo** | Preenche o seu modelo .docx com os dados da conta, sem escrever cláusulas. |
+| **Relatório para cliente** | Relatório em PDF com resultados, gráficos e próximos passos. |
+| **Limpar lista de contatos** | Padroniza CNPJ, telefone e e-mail e marca duplicados antes de importar. |
+| **Reunião para o CRM** | Transforma a reunião em nota da conta e próximo passo. |
+| **Onboarding de vendedor** | Guia do ICP, das personas, da oferta e das objeções para quem chega. |
+| **Treino de objeções** | O bot faz o papel do cliente para você treinar. |
 | **Tarefas e lembretes** | Organiza pendências com prazo e lembretes agendados. |
 
 **PDF**, **Documentos Word**, **Planilhas** e **Criar site** usam o [computador do bot](/docs/conexoes/computador). Sem ele, o bot avisa e trabalha com o texto que você colar.

@@ -37,6 +37,22 @@ describe("BUILTIN_AGENT_SKILLS", () => {
       "Battlecard de concorrente",
       "Estudo de caso",
       "Briefing de campanha",
+      "Plano de conta",
+      "Qualificação BANT e MEDDIC",
+      "Resposta a lead",
+      "Reativar conta parada",
+      "Mapa do comitê",
+      "Revisão semanal de pipeline",
+      "Nutrição por e-mail",
+      "Roteiro de vídeo curto",
+      "Landing page de oferta",
+      "Newsletter mensal",
+      "Contrato a partir de modelo",
+      "Relatório para cliente",
+      "Limpar lista de contatos",
+      "Reunião para o CRM",
+      "Onboarding de vendedor",
+      "Treino de objeções",
     ];
     for (const name of salesSkills) {
       const skill = BUILTIN_AGENT_SKILLS.find((s) => s.name === name);
@@ -79,6 +95,13 @@ describe("BUILTIN_AGENT_SKILLS", () => {
       "web_search",
       "web_fetch",
       "interaction_add",
+      "interaction_list",
+      "account_next_step",
+      "sequence_propose",
+      "committee_find",
+      "committee_partners",
+      "accounts_import",
+      "account_mark_in_crm",
     ];
     for (const toolName of expectedBuiltinTools) {
       expect(BUILTIN_TOOL_NAMES).toContain(toolName);
