@@ -2411,6 +2411,10 @@ msgstr ""
 msgid "Call back"
 msgstr ""
 
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Call model"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Call prep"
 msgstr ""
@@ -2461,7 +2465,6 @@ msgstr "이미지를 읽을 수 없음"
 
 #: src/components/AccountDataSettings.tsx
 #: src/components/AskCard.tsx
-#: src/components/composer/DictationPill.tsx
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/markdown-link-prompt.tsx
@@ -5015,10 +5018,6 @@ msgstr "세부 정보"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Developer"
-msgstr ""
-
-#: src/components/composer/DictationPill.tsx
-msgid "Dictate"
 msgstr ""
 
 #: src/lib/dictation.ts
@@ -8992,6 +8991,10 @@ msgstr ""
 msgid "Onboarding {percent}%"
 msgstr ""
 
+#: src/lib/call-session.ts
+msgid "One moment, let me check."
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 msgid "One-page call plan: goal, discovery questions, and next step."
 msgstr ""
@@ -12249,10 +12252,6 @@ msgstr "중지"
 msgid "Stop computer"
 msgstr ""
 
-#: src/components/composer/DictationPill.tsx
-msgid "Stop dictation"
-msgstr ""
-
 #: src/pages/accounts/watch-button.tsx
 msgid "Stop notifying me when they reply"
 msgstr ""
@@ -13634,6 +13633,10 @@ msgstr ""
 
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "Use up to 512 letters, digits, _ or -."
+msgstr ""
+
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Used for quick replies during voice calls on your own connected provider. Leave empty to pick a fast model from your connected provider automatically."
 msgstr ""
 
 #: src/pages/accounts/reply-action.tsx

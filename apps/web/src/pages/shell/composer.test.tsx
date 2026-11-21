@@ -1378,10 +1378,12 @@ describe("tools row", () => {
 });
 
 describe("dictation button", () => {
-  it("shows when a voice provider can transcribe, and not otherwise", () => {
-    renderComposer(vi.fn(), { dictationTranscribe: true });
-    expect(container?.querySelector('[aria-label="Dictate"]')).not.toBeNull();
-    rerenderComposer({ dictationTranscribe: false });
+  it("omits the draft dictation pill beside @ and keeps hold-to-talk when enabled", () => {
+    renderComposer(vi.fn(), { dictationTranscribe: true, phoneCallsEnabled: true });
     expect(container?.querySelector('[aria-label="Dictate"]')).toBeNull();
+    expect(container?.querySelector('[aria-label="Hold to talk"]')).not.toBeNull();
+    rerenderComposer({ dictationTranscribe: false, phoneCallsEnabled: false });
+    expect(container?.querySelector('[aria-label="Dictate"]')).toBeNull();
+    expect(container?.querySelector('[aria-label="Hold to talk"]')).toBeNull();
   });
 });

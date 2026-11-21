@@ -55,6 +55,7 @@ export async function createReplyState(
     pendingProgress: "",
     lastProgressAt: 0,
     hasStreamedText: false,
+    firstWordLogged: false,
     assistantTurnBreakPending: false,
     redactor: createStreamingRedactor(secrets),
   };

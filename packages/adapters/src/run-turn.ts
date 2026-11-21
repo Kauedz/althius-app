@@ -11,6 +11,7 @@ import {
 import {
   containsSecret,
   displayName,
+  endsSentence,
   humanizeToolName,
   isBackgroundRunTrigger,
   redactSecrets,
@@ -245,6 +246,18 @@ async function streamText(ctx: RunContext, event: RuntimeEvent<"text">) {
   const { reply } = ctx.state;
   reply.assistantTurnText += event.text;
   if (event.text) reply.narrationStatusShowing = false;
+  if (
+    ctx.source.voiceCall &&
+    !ctx.source.callEndRun &&
+    !reply.firstWordLogged &&
+    event.text.trim().length > 0
+  ) {
+    reply.firstWordLogged = true;
+    getLogger().info("call.first_word", {
+      runId: ctx.runId,
+      firstWordMs: Math.max(0, Date.now() - reply.turnStartedAtMs),
+    });
+  }
   reply.textSinceLastStep += event.text;
   if (reply.assistantTurnBreakPending && event.text) {
     reply.assistantTurnBreakPending = false;
@@ -261,7 +274,14 @@ async function streamText(ctx: RunContext, event: RuntimeEvent<"text">) {
   tryFlushPendingTools(reply);
   reply.pendingProgress += reply.redactor.push(event.text);
   const now = Date.now();
-  if (!ctx.scripted && reply.pendingProgress && now - reply.lastProgressAt >= 250) {
+  const voiceCallStreaming = ctx.source.voiceCall && !ctx.source.callEndRun;
+  const flushIntervalMs = voiceCallStreaming ? 100 : 250;
+  const flushOnSentence = voiceCallStreaming && endsSentence(reply.currentTextSegment);
+  if (
+    !ctx.scripted &&
+    reply.pendingProgress &&
+    (flushOnSentence || now - reply.lastProgressAt >= flushIntervalMs)
+  ) {
     await flushProgress(ctx);
   }
 }

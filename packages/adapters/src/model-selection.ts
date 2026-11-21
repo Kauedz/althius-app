@@ -779,6 +779,8 @@ export type ModelChoice = {
   modelProvider: string | null;
   modelId: string | null;
   thinkingLevel: string | null;
+  /** Optional pinned user connection id (e.g. an OpenAI-compatible server with a custom base URL). */
+  credentialId?: string;
 };
 
 /**

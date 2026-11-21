@@ -71,7 +71,9 @@ ALTHIUS_LAYA_URL=http://127.0.0.1:8000/v1/systemone
 ```
 
 `ALTHIUS_LAYA_API_KEY` is optional, for a server behind a gateway that asks for one. The first start downloads the
-model (about 1.3 GB) into the `decide-models` volume. Laya runs on the processor.
+model (about 1.3 GB) into the `decide-models` volume. Laya runs on the processor. When `ALTHIUS_LAYA_URL` is set,
+the same server also acts as the default voice call router (`CALL_ROUTER=laya`) to distinguish quick spoken
+replies from requests that need bot tools.
 
 Measure before you trust it: out of the box Laya is a fast base, not a ready judge. Its own model card scores the base
 checkpoint at 36% on a decision benchmark, and the good numbers come after fine-tuning on a team's own decisions.
@@ -139,11 +141,31 @@ managed endpoints, the deployment-wide fallback remains
 
 ## Fast replies
 
-In **Settings → Models**, **Fast replies** takes a small, fast model, such as one on Groq or Cerebras, or a local
-Qwen3 or Gemma through the connections above. A short question or chat from a person gets its answer from that model.
+In **Settings → Models**, **Fast replies** takes a small, fast model from any provider you connected
+(such as Groq, Cerebras, Gemini, OpenRouter, or a local Qwen3 or Gemma through an OpenAI-compatible
+connection). A short question or chat from a person gets its answer from that model.
 Everything else keeps the bot's usual model: messages with an attachment, a link, code or an `@`, any request to act
 (send, create, search, change), long messages, routines, and bots that have a model of their own. The fast model
 runs only while it is connected, so choosing one cannot break a reply.
+
+## Call model
+
+In **Settings → Models → Call model** (available per account and per space), each user can choose a
+model for quick replies during voice calls. Call replies always run on the user's own connected
+provider (their own API key, connected subscription, or custom OpenAI-compatible server) and are
+billed to that user's provider account; the deployment does not need a platform LLM key for calls.
+
+For simple voice-call turns, Althius picks a model in this order:
+
+1. The user's or space's **Call model** (`call`) if connected.
+2. The user's or space's **Fast replies** model (`fast`) if connected.
+3. Automatically, a fast-tier model on the **same provider** the user already connected (for example
+   a mini, flash, or haiku tier from that provider's catalog).
+4. The bot's usual model, with minimal thinking.
+
+During a live call, the bot receives a concise spoken instruction (1 to 3 sentences, plain speech with
+no markdown or lists) and keeps thinking at minimum so the first spoken sentence arrives as soon as
+possible. Missing or disconnected role overrides never break a call reply.
 
 ## Thinking
 
@@ -240,3 +262,8 @@ Bots can call a user in the app, and users can hold to talk, when `PHONE_CALLS_E
 the API and worker. `PHONE_CALL_COOLDOWN_MINUTES` (default `2`) is the minimum time between a bot's
 calls to the same person, and `PHONE_CALL_RING_SECONDS` (default `45`) how long an unanswered call
 rings.
+
+`CALL_ROUTER` controls how live call turns are routed between quick spoken replies (the call model
+without heavy tools) and full bot runs with tools: `laya` (the default when `ALTHIUS_LAYA_URL` is
+set), `rules` (default otherwise, using local message heuristics), or `off` (always run the full bot).
+When Laya is unavailable, times out (~350 ms), or abstains, routing falls back to `rules`.

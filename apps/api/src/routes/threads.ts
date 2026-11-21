@@ -6,7 +6,9 @@ import {
   CALL_CLIENT_NONCE_PREFIX,
   callClientNonce,
   expandSkillReferencesInPrompt,
+  isCallClientNonce,
   MODEL_REQUIRED_SEND_ERROR,
+  newClientId,
   QUEUE_HOLDING_RUN_STATUSES,
 } from "@althius/core";
 import type { Prisma } from "@althius/db";
@@ -357,6 +359,10 @@ export function threadsRoutes(ctx: RouterContext) {
       }),
       followUp: authed.threads.followUp.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        const clientNonce =
+          input.source === "call" && !isCallClientNonce(input.clientNonce)
+            ? callClientNonce(newClientId())
+            : input.clientNonce;
         if (target.kind === "bot") {
           await assertTeachingSendAllowed(deps.prisma, context.actor.spaceId, target.botId);
           const sent = await deps.events.sendUserMessage({
@@ -367,7 +373,7 @@ export function threadsRoutes(ctx: RouterContext) {
             blocks: [{ kind: "text", text: input.text }],
             prompt: input.text,
             trigger: "follow_up",
-            clientNonce: input.clientNonce,
+            clientNonce,
           });
           if (sent.taskId && sent.runId) {
             await deps.jobs.enqueue(runContinueJob(sent.runId)).catch((error) => {
@@ -377,10 +383,10 @@ export function threadsRoutes(ctx: RouterContext) {
           return { ok: true as const };
         }
         const committed = await deps.prisma.$transaction(async (tx) => {
-          if (input.clientNonce) {
+          if (clientNonce) {
             const existing = await tx.message.findUnique({
               where: {
-                threadId_clientNonce: { threadId: target.threadId, clientNonce: input.clientNonce },
+                threadId_clientNonce: { threadId: target.threadId, clientNonce },
               },
             });
             if (existing) return null;
@@ -401,7 +407,7 @@ export function threadsRoutes(ctx: RouterContext) {
             threadId: target.threadId,
             role: "user",
             blocks,
-            clientNonce: input.clientNonce,
+            clientNonce,
           });
           const active = await tx.run.findFirst({
             where: {

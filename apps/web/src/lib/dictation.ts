@@ -188,6 +188,12 @@ export class Dictation {
   private meterTimer: ReturnType<typeof setInterval> | undefined;
   private partialsWanted: (() => boolean) | null = null;
   private partials: ReturnType<typeof createPartialTranscripts> | null = null;
+  private lastTranscriptionDurationMs: number | null = null;
+
+  /** Duration in ms of the last completed transcription (0 for on-device browser speech). */
+  get lastTranscriptionMs(): number | null {
+    return this.lastTranscriptionDurationMs;
+  }
 
   /** How loud the microphone is now, 0 to 1, while a recording is going; silent when the browser listens by itself. */
   subscribeLevel(fn: (level: number) => void): () => void {
@@ -307,6 +313,7 @@ export class Dictation {
     const spaceId = selectedSpaceId();
     this.onFinal = opts.onFinal;
     this.partialsWanted = opts.partials ?? null;
+    this.lastTranscriptionDurationMs = null;
     this.set({ status: "listening", transcript: "" });
     const transcribe = Boolean(opts.transcribe);
     // Desktop system speech is a fallback for an unconfigured transcription provider.
@@ -646,6 +653,7 @@ export class Dictation {
       this.finish(prefix, mine);
       return;
     }
+    const startedAt = typeof performance === "undefined" ? Date.now() : performance.now();
     this.set({ status: "transcribing", transcript: this.snapshot.transcript });
     const abort = new AbortController();
     this.transcribeAbort = abort;
@@ -685,9 +693,12 @@ export class Dictation {
       // The recorder captures fresh audio, so matching words are intentional repetitions.
       const prefix = normalizedTranscript(this.snapshot.transcript);
       const text = body.text ?? "";
+      const finishedAt = typeof performance === "undefined" ? Date.now() : performance.now();
       this.finish(
         prefix ? [prefix, normalizedTranscript(text)].filter(Boolean).join(" ") : text,
         mine,
+        undefined,
+        Math.max(0, Math.round(finishedAt - startedAt)),
       );
     } catch (error) {
       // User cancel bumps token in stop() before aborting, so a matching token
@@ -745,10 +756,11 @@ export class Dictation {
     this.set({ ...IDLE, error: message });
   }
 
-  private finish(text: string, mine: number, error?: string) {
+  private finish(text: string, mine: number, error?: string, transcriptionMs = 0) {
     if (this.token !== mine) return;
     const trimmed = text.trim();
     const onFinal = this.onFinal;
+    this.lastTranscriptionDurationMs = transcriptionMs;
     this.stop("submit");
     if (error) this.set({ ...IDLE, error });
     if (trimmed) onFinal?.(trimmed);

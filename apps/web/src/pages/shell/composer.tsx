@@ -21,13 +21,11 @@ import { useLingui } from "@lingui/react/macro";
 import { ArrowUp, AtSign, Box, Paperclip, Plus, Settings, Square, X } from "lucide-react";
 import type { ClipboardEvent, DragEvent, ReactNode, RefObject } from "react";
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { DictationPill } from "../../components/composer/DictationPill";
 import {
   HoldToTalkControls,
   HoldToTalkStrip,
   useHoldToTalk,
 } from "../../components/composer/HoldToTalk";
-import { useDictateToDraft } from "../../components/composer/use-dictate-to-draft";
 import type { ArtifactTarget } from "../../lib/artifact-open";
 import { attachmentPickerAccept } from "../../lib/attachment-picker-accept";
 import { useCallSession } from "../../lib/call-session";
@@ -39,7 +37,6 @@ import {
   subscribeComposerDraftAccepted,
   writeComposerDraft,
 } from "../../lib/composer-draft";
-import { webSpeechAvailable } from "../../lib/dictation";
 import { isFileDrag, isFilePaste } from "../../lib/pending-attachments";
 import { ComposerReplyPreview } from "./chat-context";
 import type { PendingAttachment } from "./chat-shared";
@@ -210,12 +207,6 @@ export const Composer = memo(function Composer({
         .catch(() => appendDictation(text));
     },
   });
-  const dictate = useDictateToDraft({
-    transcribe: dictationTranscribe,
-    disabled: disabled || onCall,
-    onText: (text) => appendDictation(text),
-  });
-  const canDictate = dictationTranscribe === true || webSpeechAvailable();
   const [selectedSkill, setSelectedSkill] = useState<AgentSkillCatalogEntry | null>(null);
   const editRevision = useRef(0);
   useEffect(
@@ -930,16 +921,6 @@ export const Composer = memo(function Composer({
         >
           {talk.recording?.locked ? null : (
             <>
-              {canDictate ? (
-                <DictationPill
-                  state={dictate.state}
-                  live={dictate.live}
-                  disabled={disabled || onCall}
-                  onStart={dictate.start}
-                  onFinish={dictate.finish}
-                  onCancel={dictate.cancel}
-                />
-              ) : null}
               <Button
                 variant="ghost"
                 size="icon"

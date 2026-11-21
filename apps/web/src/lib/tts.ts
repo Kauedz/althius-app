@@ -29,7 +29,13 @@ interface SpeakOptions {
   messageId?: string;
 }
 
+interface PrefetchedClip {
+  controller: AbortController;
+  promise: Promise<Blob>;
+}
+
 const IDLE: SpeechSnapshot = { status: "idle" };
+const MAX_PREFETCHED_CLIPS = 4;
 
 export class Speaker {
   private snapshot: SpeechSnapshot = IDLE;
@@ -40,6 +46,7 @@ export class Speaker {
   private settlePlayback: ((finished: boolean) => void) | null = null;
   private request: AbortController | null = null;
   private playbackRate = 1;
+  private prefetched = new Map<string, PrefetchedClip>();
 
   /** How fast replies play, 1 being as the voice speaks; it applies at once to what is playing. */
   get rate(): number {
@@ -73,13 +80,63 @@ export class Speaker {
     return messageId ? this.snapshot.messageId === messageId : true;
   }
 
-  stop() {
+  private prefetchKey(text: string, opts: SpeakOptions, spaceId: string | null): string {
+    return JSON.stringify([
+      spaceId ?? "",
+      opts.scope ?? "",
+      opts.voiceId ?? "",
+      opts.botId ?? "",
+      text,
+    ]);
+  }
+
+  /**
+   * Starts synthesizing the next queued sentence while the current sentence plays, so
+   * sentence-by-sentence call replies flow with minimal gaps. `stop()` aborts every prefetch.
+   */
+  prefetch(text: string, opts: SpeakOptions = {}): void {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    const spaceId = opts.spaceId ?? selectedSpaceId();
+    const key = this.prefetchKey(trimmed, opts, spaceId);
+    if (this.prefetched.has(key)) return;
+    if (this.prefetched.size >= MAX_PREFETCHED_CLIPS) {
+      const oldest = this.prefetched.keys().next().value;
+      if (oldest !== undefined) {
+        this.prefetched.get(oldest)?.controller.abort();
+        this.prefetched.delete(oldest);
+      }
+    }
+    const controller = new AbortController();
+    const promise = this.render(trimmed, opts, controller.signal, spaceId);
+    // Avoid unhandled rejections if the clip is later discarded or aborted on barge-in.
+    void promise.catch(() => undefined);
+    this.prefetched.set(key, { controller, promise });
+  }
+
+  private takePrefetch(key: string): PrefetchedClip | undefined {
+    const entry = this.prefetched.get(key);
+    if (entry) this.prefetched.delete(key);
+    return entry;
+  }
+
+  private clearPrefetches() {
+    for (const entry of this.prefetched.values()) entry.controller.abort();
+    this.prefetched.clear();
+  }
+
+  private stopCurrent() {
     this.token += 1;
     this.request?.abort();
     this.request = null;
     if (this.settlePlayback) this.settlePlayback(false);
     else this.teardownAudio();
     if (this.snapshot.status !== "idle" || this.snapshot.error) this.set(IDLE);
+  }
+
+  stop() {
+    this.clearPrefetches();
+    this.stopCurrent();
   }
 
   private teardownAudio() {
@@ -96,14 +153,42 @@ export class Speaker {
 
   /** Resolves with this request's failure text; stopping or superseding it resolves with none. */
   async speak(text: string, opts: SpeakOptions = {}): Promise<string | undefined> {
-    this.stop();
+    const spaceId = opts.spaceId ?? selectedSpaceId();
+    const prefetched = this.takePrefetch(this.prefetchKey(text.trim(), opts, spaceId));
+    this.stopCurrent();
     const mine = this.token;
     const controller = new AbortController();
     this.request = controller;
     const live = () => this.token === mine && !controller.signal.aborted;
-    const spaceId = opts.spaceId ?? selectedSpaceId();
 
     this.set({ status: "preparing", botId: opts.botId, messageId: opts.messageId });
+
+    if (prefetched) {
+      const abortPrefetch = () => prefetched.controller.abort();
+      controller.signal.addEventListener("abort", abortPrefetch, { once: true });
+      try {
+        const blob = await withAbort(prefetched.promise, controller.signal);
+        if (!live()) return;
+        this.set({
+          status: "speaking",
+          botId: opts.botId,
+          messageId: opts.messageId,
+          caption: text.trim(),
+        });
+        await this.play(blob, live);
+        if (live()) this.set(IDLE);
+        if (this.request === controller) this.request = null;
+        return;
+      } catch (error) {
+        const failure = live() ? errorText(error) : undefined;
+        if (failure) this.set({ ...IDLE, error: failure });
+        if (this.request === controller) this.request = null;
+        return failure;
+      } finally {
+        controller.signal.removeEventListener("abort", abortPrefetch);
+      }
+    }
+
     let utterances: string[];
     try {
       utterances = await withAbort(

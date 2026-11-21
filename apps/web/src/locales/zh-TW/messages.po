@@ -2411,6 +2411,10 @@ msgstr "通話"
 msgid "Call back"
 msgstr "回撥"
 
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Call model"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Call prep"
 msgstr ""
@@ -2461,7 +2465,6 @@ msgstr "無法讀取影像"
 
 #: src/components/AccountDataSettings.tsx
 #: src/components/AskCard.tsx
-#: src/components/composer/DictationPill.tsx
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/markdown-link-prompt.tsx
@@ -5015,10 +5018,6 @@ msgstr "詳細資訊"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Developer"
-msgstr ""
-
-#: src/components/composer/DictationPill.tsx
-msgid "Dictate"
 msgstr ""
 
 #: src/lib/dictation.ts
@@ -8992,6 +8991,10 @@ msgstr ""
 msgid "Onboarding {percent}%"
 msgstr ""
 
+#: src/lib/call-session.ts
+msgid "One moment, let me check."
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 msgid "One-page call plan: goal, discovery questions, and next step."
 msgstr ""
@@ -12249,10 +12252,6 @@ msgstr "停止"
 msgid "Stop computer"
 msgstr "停止電腦"
 
-#: src/components/composer/DictationPill.tsx
-msgid "Stop dictation"
-msgstr ""
-
 #: src/pages/accounts/watch-button.tsx
 msgid "Stop notifying me when they reply"
 msgstr ""
@@ -13635,6 +13634,10 @@ msgstr ""
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "Use up to 512 letters, digits, _ or -."
 msgstr "最多可使用 512 個英文字母、數字、_ 或 -。"
+
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Used for quick replies during voice calls on your own connected provider. Leave empty to pick a fast model from your connected provider automatically."
+msgstr ""
 
 #: src/pages/accounts/reply-action.tsx
 msgid "used in this conversation"

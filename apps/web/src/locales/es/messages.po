@@ -2411,6 +2411,10 @@ msgstr "Llamada"
 msgid "Call back"
 msgstr "Devolver llamada"
 
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Call model"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Call prep"
 msgstr "Preparación de llamada"
@@ -2461,7 +2465,6 @@ msgstr "No puede leer imágenes"
 
 #: src/components/AccountDataSettings.tsx
 #: src/components/AskCard.tsx
-#: src/components/composer/DictationPill.tsx
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/markdown-link-prompt.tsx
@@ -5016,10 +5019,6 @@ msgstr "Detalles"
 #: src/pages/PluginsOverlay.tsx
 msgid "Developer"
 msgstr "Desarrollo"
-
-#: src/components/composer/DictationPill.tsx
-msgid "Dictate"
-msgstr ""
 
 #: src/lib/dictation.ts
 msgid "Dictation ended unexpectedly."
@@ -8992,6 +8991,10 @@ msgstr ""
 msgid "Onboarding {percent}%"
 msgstr ""
 
+#: src/lib/call-session.ts
+msgid "One moment, let me check."
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 msgid "One-page call plan: goal, discovery questions, and next step."
 msgstr "Guion de una página para la llamada: objetivo, preguntas de descubrimiento y siguiente paso."
@@ -12249,10 +12252,6 @@ msgstr "Detener"
 msgid "Stop computer"
 msgstr "Detener computadora"
 
-#: src/components/composer/DictationPill.tsx
-msgid "Stop dictation"
-msgstr ""
-
 #: src/pages/accounts/watch-button.tsx
 msgid "Stop notifying me when they reply"
 msgstr ""
@@ -13635,6 +13634,10 @@ msgstr ""
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "Use up to 512 letters, digits, _ or -."
 msgstr "Usa hasta 512 letras, dígitos, _ o -."
+
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Used for quick replies during voice calls on your own connected provider. Leave empty to pick a fast model from your connected provider automatically."
+msgstr ""
 
 #: src/pages/accounts/reply-action.tsx
 msgid "used in this conversation"

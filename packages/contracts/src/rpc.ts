@@ -371,6 +371,8 @@ const threadSendFields = threadTarget.safeExtend({
   replyToMessageId: Id.optional(),
   replyQuote: z.string().trim().min(1).max(REPLY_QUOTE_MAX_LENGTH).optional(),
   clientNonce: z.string().min(1).max(200).optional(),
+  /** Where the message was sent from: ordinary chat or a live voice call. */
+  source: z.enum(["chat", "call"]).optional(),
 });
 
 const threadSendInput = threadSendFields.superRefine((input, ctx) => {
@@ -738,6 +740,8 @@ export const appContract = {
           text: z.string().min(1),
           /** Carries the call id, so a turn taken mid-run stays in the call's card. */
           clientNonce: z.string().min(1).max(200).optional(),
+          /** Where the follow-up was sent from: ordinary chat or a live voice call. */
+          source: z.enum(["chat", "call"]).optional(),
         }),
       )
       .output(z.object({ ok: z.literal(true) })),

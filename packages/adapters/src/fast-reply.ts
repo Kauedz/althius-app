@@ -34,11 +34,13 @@ export async function fastReplyChoice(
     run,
     primary.provider,
     primary.modelId,
+    { credentialId: primary.credentialId },
   ).catch(() => null);
   if (!credential) return null;
   return {
     modelProvider: primary.provider,
     modelId: primary.modelId,
     thinkingLevel: primary.thinkingLevel ?? null,
+    ...(primary.credentialId ? { credentialId: primary.credentialId } : {}),
   };
 }

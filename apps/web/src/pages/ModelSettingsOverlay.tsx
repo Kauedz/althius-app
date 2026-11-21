@@ -348,6 +348,25 @@ export function ModelSettingsOverlay({
             thinking
             onChanged={() => void refresh()}
           />
+          <ModelRoleSettings
+            userId={me.userId}
+            spaceId={me.spaceId}
+            scope={scope}
+            credentials={credentials}
+            modelRole="call"
+            title={t`Call model`}
+            description={t`Used for quick replies during voice calls on your own connected provider. Leave empty to pick a fast model from your connected provider automatically.`}
+            defaultLabel={t`Choose a model`}
+            providers={providers}
+            providerLabel={providerLabel}
+            onConnect={(next, intent) => openConnection(next, intent, null, "call")}
+            onManage={(id, credentialId) =>
+              openConnection({ id, name: id }, null, credentialId, "call")
+            }
+            panel={connectionAt === "call" ? panelFor(true) : null}
+            thinking
+            onChanged={() => void refresh()}
+          />
           {scope === "space" ? null : (
             <ProvidersSection
               credentials={credentials}

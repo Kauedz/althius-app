@@ -2411,6 +2411,10 @@ msgstr "Call"
 msgid "Call back"
 msgstr "Call back"
 
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Call model"
+msgstr "Call model"
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Call prep"
 msgstr "Call prep"
@@ -2461,7 +2465,6 @@ msgstr "Can't read images"
 
 #: src/components/AccountDataSettings.tsx
 #: src/components/AskCard.tsx
-#: src/components/composer/DictationPill.tsx
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/markdown-link-prompt.tsx
@@ -5016,10 +5019,6 @@ msgstr "Details"
 #: src/pages/PluginsOverlay.tsx
 msgid "Developer"
 msgstr "Developer"
-
-#: src/components/composer/DictationPill.tsx
-msgid "Dictate"
-msgstr "Dictate"
 
 #: src/lib/dictation.ts
 msgid "Dictation ended unexpectedly."
@@ -8992,6 +8991,10 @@ msgstr "Onboarding {0}%"
 msgid "Onboarding {percent}%"
 msgstr "Onboarding {percent}%"
 
+#: src/lib/call-session.ts
+msgid "One moment, let me check."
+msgstr "One moment, let me check."
+
 #: src/pages/KnowledgeSection.tsx
 msgid "One-page call plan: goal, discovery questions, and next step."
 msgstr "One-page call plan: goal, discovery questions, and next step."
@@ -12249,10 +12252,6 @@ msgstr "Stop"
 msgid "Stop computer"
 msgstr "Stop computer"
 
-#: src/components/composer/DictationPill.tsx
-msgid "Stop dictation"
-msgstr "Stop dictation"
-
 #: src/pages/accounts/watch-button.tsx
 msgid "Stop notifying me when they reply"
 msgstr "Stop notifying me when they reply"
@@ -13635,6 +13634,10 @@ msgstr "Use the screen"
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "Use up to 512 letters, digits, _ or -."
 msgstr "Use up to 512 letters, digits, _ or -."
+
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Used for quick replies during voice calls on your own connected provider. Leave empty to pick a fast model from your connected provider automatically."
+msgstr "Used for quick replies during voice calls on your own connected provider. Leave empty to pick a fast model from your connected provider automatically."
 
 #: src/pages/accounts/reply-action.tsx
 msgid "used in this conversation"

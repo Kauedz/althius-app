@@ -26,8 +26,9 @@ export function deploymentModelRole(
   role: ModelRole,
   defaults: DeploymentModelDefaults,
 ): ModelRoleSettings {
-  // Fast replies are the member's own choice: with none, every message keeps the bot's usual model.
-  if (role === "fast") return { primary: null, backups: [] };
+  // Fast replies and call models belong solely to the member's own connected providers:
+  // never supply a deployment/platform model when the member left them empty.
+  if (role === "fast" || role === "call") return { primary: null, backups: [] };
   if (role === "approval") {
     const checker = resolveAutoReviewChecker(defaults.env);
     return {
