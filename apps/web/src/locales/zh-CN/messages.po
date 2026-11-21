@@ -1476,6 +1476,7 @@ msgid "Agree"
 msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/committee-search.tsx
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/marketing/calendar-tab.tsx
@@ -1583,7 +1584,6 @@ msgid "Althius intelligence"
 msgstr ""
 
 #: src/lib/accounts/contact-origin.ts
-#: src/pages/accounts/committee-search.tsx
 msgid "Althius Intelligence"
 msgstr ""
 
@@ -3093,10 +3093,6 @@ msgstr "第 {index} 列"
 msgid "Com base no seu perfil e conexões"
 msgstr ""
 
-#: src/pages/accounts/committee-search.tsx
-msgid "Combine all"
-msgstr ""
-
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Comfortable"
 msgstr "舒适"
@@ -3377,7 +3373,6 @@ msgstr ""
 #: src/components/integrations/AssistantCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
-#: src/pages/accounts/committee-search.tsx
 #: src/pages/marketing/channels-strip.tsx
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
@@ -3506,7 +3501,6 @@ msgstr "请在“模型”中连接你自己的 API 密钥，或在“账单”�
 #: src/components/integrations/AssistantCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
-#: src/pages/accounts/committee-search.tsx
 #: src/pages/McpOAuthCallback.tsx
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -8508,10 +8502,6 @@ msgstr ""
 msgid "No credit movements yet."
 msgstr ""
 
-#: src/pages/accounts/committee-search.tsx
-msgid "no credits"
-msgstr ""
-
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "No credits. Renews {date}"
 msgstr ""
@@ -8745,7 +8735,6 @@ msgstr "尚未检查"
 msgid "Not configured"
 msgstr ""
 
-#: src/pages/accounts/committee-search.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Not connected"
 msgstr ""
@@ -9862,6 +9851,10 @@ msgstr "受保护输入"
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Provider"
 msgstr "提供方"
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Provider for {title}"
+msgstr ""
 
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Provider rate limit reached; manual sync waits 1 hour per account."
@@ -11974,7 +11967,6 @@ msgid "Skills join the library all your bots share."
 msgstr "技能会加入所有 Bot 共享的技能库。"
 
 #: src/components/BusinessQuestions.tsx
-#: src/pages/accounts/committee-search.tsx
 #: src/pages/shell/computer-release-actions.tsx
 msgid "Skip"
 msgstr "跳过"

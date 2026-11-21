@@ -1476,6 +1476,7 @@ msgid "Agree"
 msgstr "Concordar"
 
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/committee-search.tsx
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/marketing/calendar-tab.tsx
@@ -1583,7 +1584,6 @@ msgid "Althius intelligence"
 msgstr "Inteligência Althius"
 
 #: src/lib/accounts/contact-origin.ts
-#: src/pages/accounts/committee-search.tsx
 msgid "Althius Intelligence"
 msgstr "Inteligência Althius"
 
@@ -3093,10 +3093,6 @@ msgstr "coluna {index}"
 msgid "Com base no seu perfil e conexões"
 msgstr "Com base no seu perfil e conexões"
 
-#: src/pages/accounts/committee-search.tsx
-msgid "Combine all"
-msgstr "Combinar todos"
-
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Comfortable"
 msgstr "Confortável"
@@ -3377,7 +3373,6 @@ msgstr "Confirma o CNPJ, o porte e o endereço da empresa e lista os sócios."
 #: src/components/integrations/AssistantCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
-#: src/pages/accounts/committee-search.tsx
 #: src/pages/marketing/channels-strip.tsx
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
@@ -3506,7 +3501,6 @@ msgstr "Conecte sua própria chave de API em Modelos ou escolha créditos Althiu
 #: src/components/integrations/AssistantCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
-#: src/pages/accounts/committee-search.tsx
 #: src/pages/McpOAuthCallback.tsx
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -8508,10 +8502,6 @@ msgstr "Nenhum contato ainda"
 msgid "No credit movements yet."
 msgstr "Nenhuma movimentação de créditos ainda."
 
-#: src/pages/accounts/committee-search.tsx
-msgid "no credits"
-msgstr "sem créditos"
-
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "No credits. Renews {date}"
 msgstr "Sem créditos. Renova em {date}"
@@ -8745,7 +8735,6 @@ msgstr "Ainda não verificado"
 msgid "Not configured"
 msgstr "Não configurado"
 
-#: src/pages/accounts/committee-search.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Not connected"
 msgstr "Não conectado"
@@ -9862,6 +9851,10 @@ msgstr "Entrada protegida"
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Provider"
 msgstr "Provedor"
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Provider for {title}"
+msgstr "Provedor de {title}"
 
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Provider rate limit reached; manual sync waits 1 hour per account."
@@ -11974,7 +11967,6 @@ msgid "Skills join the library all your bots share."
 msgstr "As habilidades entram na biblioteca que todos os seus bots compartilham."
 
 #: src/components/BusinessQuestions.tsx
-#: src/pages/accounts/committee-search.tsx
 #: src/pages/shell/computer-release-actions.tsx
 msgid "Skip"
 msgstr "Pular"

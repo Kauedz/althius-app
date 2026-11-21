@@ -9,10 +9,15 @@ import {
   committeeCreditsForProviders,
   formatCnpj,
 } from "@althius/contracts";
-import { AlthiusMark, Button, NativeSelect, NativeSelectOption } from "@althius/ui-web";
+import {
+  Button,
+  ChipGroup,
+  NativeSelect,
+  NativeSelectOption,
+  SegmentedControl,
+} from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
-import { ConnectorMark } from "../../components/scribble/connector-mark";
 import type {
   CommitteeChoice,
   CommitteeMethodId,
@@ -147,62 +152,6 @@ function useMethodText() {
   };
 }
 
-/** One mutually exclusive choice: the Althius mark, an app's logo, or a plain label for combining and skipping. */
-function ProviderChip({
-  provider,
-  name,
-  on,
-  connected,
-  connecting,
-  onToggle,
-  onConnect,
-}: {
-  provider: CommitteeChoice;
-  name: string;
-  on: boolean;
-  connected: boolean;
-  connecting: boolean;
-  onToggle: () => void;
-  onConnect?: (() => void) | undefined;
-}) {
-  const { t } = useLingui();
-  const external = provider !== "althius" && provider !== "all" && provider !== "none";
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <Button
-        size="xs"
-        variant="outline"
-        aria-pressed={on}
-        disabled={!connected}
-        title={connected ? t`Connected` : t`Not connected`}
-        className={on ? "border-foreground/25 bg-foreground/[0.07] text-foreground" : undefined}
-        onClick={onToggle}
-      >
-        {provider === "althius" || provider === "all" ? (
-          <AlthiusMark aria-hidden="true" className="h-3" />
-        ) : external ? (
-          <ConnectorMark name={name} slug={provider} size={14} />
-        ) : null}
-        {name}
-        {external ? (
-          <span className="text-[10px] text-muted-foreground">{t`no credits`}</span>
-        ) : null}
-      </Button>
-      {connected || !onConnect ? null : (
-        <button
-          type="button"
-          disabled={connecting}
-          onClick={onConnect}
-          className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:no-underline"
-          aria-label={t`Connect ${name}`}
-        >
-          {connecting ? <Trans>Connecting…</Trans> : <Trans>Connect</Trans>}
-        </button>
-      )}
-    </span>
-  );
-}
-
 /**
  * Asks a bot to find the people of the account's buying committee: where to look (the platform's own intelligence,
  * which uses credits, and the apps the workspace connected, which do not), how many people, and which bot. The people
@@ -245,6 +194,7 @@ export function CommitteeSearch({
   const [failed, setFailed] = useState(false);
   const [connecting, setConnecting] = useState<string | null>(null);
   const connectAbort = useRef<AbortController | null>(null);
+  const lastChoice = useRef<Partial<Record<CommitteeMethodId, CommitteeChoice>>>({});
   // Leaving the screen ends the wait for an authorization nobody is looking at.
   useEffect(() => () => connectAbort.current?.abort(), []);
   const bot = botId || bots[0]?.id;
@@ -264,6 +214,28 @@ export function CommitteeSearch({
     const next = { ...providers, [method]: choice };
     setProviders(next);
     writeCommitteeProviders(spaceId, next);
+  }
+
+  // A search switched off is "none"; switching it back on brings back the provider it had.
+  const on = COMMITTEE_METHODS.filter((method) => choiceFor(providers, method.id) !== "none").map(
+    (method) => method.id,
+  );
+  function switchMethods(next: string[]) {
+    const updated = { ...providers };
+    for (const method of COMMITTEE_METHODS) {
+      const choice = choiceFor(providers, method.id);
+      if (!next.includes(method.id) && choice !== "none") {
+        lastChoice.current[method.id] = choice;
+        updated[method.id] = "none";
+      } else if (next.includes(method.id) && choice === "none") {
+        updated[method.id] = lastChoice.current[method.id] ?? "althius";
+      }
+    }
+    setProviders(updated);
+    writeCommitteeProviders(spaceId, updated);
+  }
+  function providerName(provider: CommitteeChoice) {
+    return provider === "althius" ? "Althius" : (appNames[provider] ?? provider);
   }
 
   async function connectApp(id: string) {
@@ -311,51 +283,66 @@ export function CommitteeSearch({
 
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
-      <ul aria-label={t`Where to look`} className="m-0 flex list-none flex-col gap-2.5 p-0">
-        {COMMITTEE_METHODS.map((method) => {
-          const text = methodText(method.id);
-          const chips: Array<{ id: CommitteeChoice; name: string }> = [
-            ...method.providers.map((provider) => ({
-              id: provider as CommitteeChoice,
-              name:
-                provider === "althius" ? t`Althius Intelligence` : (appNames[provider] ?? provider),
-            })),
-            ...(method.combine ? [{ id: "all" as const, name: t`Combine all` }] : []),
-            { id: "none" as const, name: t`Skip` },
-          ];
-          return (
-            <li
-              key={method.id}
-              data-method={method.id}
-              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5"
-            >
-              <span className="flex min-w-0 flex-col">
-                <span className="text-sm font-medium">{text.title}</span>
-                <span className="text-xs text-muted-foreground">{text.about}</span>
-              </span>
-              <span className="flex flex-wrap items-center gap-2">
-                {chips.map((chip) => (
-                  <ProviderChip
-                    key={chip.id}
-                    provider={chip.id}
-                    name={chip.name}
-                    on={choiceFor(providers, method.id) === chip.id}
-                    connected={
-                      chip.id === "althius" ||
-                      chip.id === "all" ||
-                      chip.id === "none" ||
-                      connected.has(chip.id)
-                    }
-                    connecting={connecting === chip.id}
-                    onConnect={onConnect ? () => void connectApp(chip.id) : undefined}
-                    onToggle={() => chooseProvider(method.id, chip.id)}
-                  />
-                ))}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+      <ChipGroup
+        label={t`Where to look`}
+        options={COMMITTEE_METHODS.map((method) => ({
+          value: method.id,
+          label: methodText(method.id).title,
+          title: methodText(method.id).about,
+        }))}
+        value={on}
+        onValueChange={switchMethods}
+      />
+      {on.length > 0 ? (
+        <ul className="m-0 flex list-none flex-col rounded-lg border border-border p-0">
+          {COMMITTEE_METHODS.filter((method) => on.includes(method.id)).map((method) => {
+            const choice = choiceFor(providers, method.id);
+            const missing = choice !== "all" && choice !== "althius" && !connected.has(choice);
+            const name = providerName(choice);
+            const title = methodText(method.id).title;
+            return (
+              <li
+                key={method.id}
+                data-method={method.id}
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-border px-3 py-2 first:border-t-0"
+              >
+                <span className="text-sm font-medium">{title}</span>
+                {method.providers.length === 1 ? (
+                  <span className="text-xs text-muted-foreground">
+                    {providerName(method.providers[0] as CommitteeChoice)}
+                  </span>
+                ) : (
+                  <span className="flex flex-wrap items-center gap-2.5">
+                    {missing && onConnect ? (
+                      <button
+                        type="button"
+                        disabled={connecting === choice}
+                        onClick={() => void connectApp(choice)}
+                        className="text-xs text-foreground underline underline-offset-2 disabled:no-underline disabled:text-muted-foreground"
+                      >
+                        {connecting === choice ? <Trans>Connecting…</Trans> : t`Connect ${name}`}
+                      </button>
+                    ) : null}
+                    <SegmentedControl
+                      label={t`Provider for ${title}`}
+                      value={choice}
+                      onValueChange={(next) => chooseProvider(method.id, next as CommitteeChoice)}
+                      options={[
+                        ...method.providers.map((provider) => ({
+                          value: provider,
+                          label: providerName(provider),
+                          muted: provider !== "althius" && !connected.has(provider),
+                        })),
+                        ...(method.combine ? [{ value: "all", label: t`All` }] : []),
+                      ]}
+                    />
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <NativeSelect
           aria-label={t`People`}

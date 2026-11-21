@@ -170,9 +170,21 @@ const choose = (label: string, value: string) => chooseOption(label, value, cont
 
 const method = (id: string) => container.querySelector<HTMLElement>(`[data-method="${id}"]`);
 const chip = (methodId: string, label: string) =>
-  [...(method(methodId)?.querySelectorAll("button") ?? [])].find((b) =>
-    b.textContent?.includes(label),
+  [...(method(methodId)?.querySelectorAll<HTMLButtonElement>('[data-slot="segment"]') ?? [])].find(
+    (b) => b.textContent?.trim() === label,
   );
+const TITLES: Record<string, string> = {
+  profiles: "Professional profiles",
+  emails: "Email finder",
+  public: "Public records",
+  phones: "Phone finder",
+};
+/** The chip on top that switches a search on or off. */
+const searchChip = (methodId: string) =>
+  [...container.querySelectorAll<HTMLButtonElement>('[data-slot="chip"]')].find(
+    (b) => b.textContent?.trim() === TITLES[methodId],
+  );
+const toggle = (methodId: string) => click(searchChip(methodId));
 
 describe("CommitteeSearch", () => {
   it("lists four methods, each with one line saying what it does", () => {
@@ -186,8 +198,10 @@ describe("CommitteeSearch", () => {
       "Public records",
       "Phone finder",
     ]);
+    // Each search is a chip on top, switched on, whose hover says what it does.
     for (const id of ["profiles", "emails", "public", "phones"]) {
-      expect(method(id)?.textContent?.length).toBeGreaterThan(30);
+      expect(searchChip(id)?.getAttribute("aria-pressed")).toBe("true");
+      expect(searchChip(id)?.getAttribute("title")?.length).toBeGreaterThan(10);
     }
     // The old generic labels that did not say who does what are gone.
     expect(container.textContent).not.toContain("Althius AI");
@@ -203,62 +217,44 @@ describe("CommitteeSearch", () => {
       ],
     });
     const providers = (id: string) =>
-      [...(method(id)?.querySelectorAll("button") ?? [])].map((b) =>
-        b.textContent?.replace("no credits", "").trim(),
+      [...(method(id)?.querySelectorAll('[data-slot="segment"]') ?? [])].map((b) =>
+        b.textContent?.trim(),
       );
-    expect(providers("profiles")).toEqual([
-      "Althius Intelligence",
-      "Apollo",
-      "Clay",
-      "Combine all",
-      "Skip",
-    ]);
-    expect(providers("emails")).toEqual([
-      "Althius Intelligence",
-      "Apollo",
-      "Clay",
-      "Hunter.io",
-      "Combine all",
-      "Skip",
-    ]);
-    expect(providers("public")).toEqual(["Althius Intelligence", "Skip"]);
-    expect(providers("phones")).toEqual([
-      "Althius Intelligence",
-      "Apollo",
-      "Clay",
-      "Combine all",
-      "Skip",
-    ]);
+    expect(providers("profiles")).toEqual(["Althius", "Apollo", "Clay", "All"]);
+    expect(providers("emails")).toEqual(["Althius", "Apollo", "Clay", "Hunter.io", "All"]);
+    // Public records has only Althius, so it says so instead of offering a choice.
+    expect(providers("public")).toEqual([]);
+    expect(method("public")?.textContent).toBe("Public recordsAlthius");
+    expect(providers("phones")).toEqual(["Althius", "Apollo", "Clay", "All"]);
   });
 
-  it("marks the Althius chip with its mark and a calm selected style", () => {
+  it("starts every search on Althius", () => {
     render();
-    const althius = chip("profiles", "Althius Intelligence");
-    expect(althius?.querySelector('svg[aria-label="Althius"]')).not.toBeNull();
-    expect(althius?.querySelector("svg.lucide-sparkles")).toBeNull();
-    expect(althius?.getAttribute("aria-pressed")).toBe("true");
-    expect(althius?.className).toContain("bg-foreground/[0.07]");
-    expect(althius?.hasAttribute("disabled")).toBe(false);
+    for (const id of ["profiles", "emails", "phones"]) {
+      expect(chip(id, "Althius")?.getAttribute("aria-pressed")).toBe("true");
+      expect(chip(id, "Apollo")?.getAttribute("aria-pressed")).toBe("false");
+    }
   });
 
-  it("leaves an app that is not connected out of reach and offers to connect it", () => {
+  it("lets the person pick an app that is not connected, drawn quieter, and offers to connect it then", async () => {
     render({ onConnect: vi.fn() });
-    expect(chip("emails", "Clay")?.hasAttribute("disabled")).toBe(true);
-    expect(chip("emails", "Apollo")?.hasAttribute("disabled")).toBe(false);
-    expect(container.querySelector('button[aria-label="Connect Clay"]')).not.toBeNull();
-    // A connected app has nothing to connect, and neither does the Althius Intelligence.
-    expect(container.querySelector('button[aria-label="Connect Apollo"]')).toBeNull();
-    expect(container.querySelector('button[aria-label="Connect Althius Intelligence"]')).toBeNull();
-    expect(chip("emails", "Clay")?.getAttribute("title")).toBe("Not connected");
-    expect(chip("emails", "Apollo")?.getAttribute("title")).toBe("Connected");
+    expect(chip("emails", "Clay")?.hasAttribute("data-muted")).toBe(true);
+    expect(chip("emails", "Apollo")?.hasAttribute("data-muted")).toBe(false);
+    expect(button("Connect Clay")).toBeUndefined();
+    await click(chip("emails", "Clay"));
+    expect(chip("emails", "Clay")?.getAttribute("aria-pressed")).toBe("true");
+    expect(button("Connect Clay", method("emails") ?? container)).not.toBeUndefined();
+    // A connected app has nothing to connect, and neither does Althius.
+    await click(chip("profiles", "Apollo"));
+    expect(button("Connect Apollo")).toBeUndefined();
   });
 
-  it("says external providers spend no credits, and Althius does", () => {
+  it("says external providers spend no credits, and Althius does", async () => {
     render();
-    expect(chip("emails", "Apollo")?.textContent).toContain("no credits");
-    expect(chip("emails", "Hunter.io")?.textContent).toContain("no credits");
-    expect(chip("emails", "Althius Intelligence")?.textContent).not.toContain("no credits");
     expect(container.textContent).toContain(`Reserves ${committeeCreditsCeiling(3)} credits`);
+    expect(container.textContent).not.toContain("External providers: no credits");
+    await click(chip("emails", "Hunter.io"));
+    expect(container.textContent).toContain("External providers: no credits");
   });
 
   it("connects the app the person picked, from its own authorization, and waits for it", async () => {
@@ -270,30 +266,28 @@ describe("CommitteeSearch", () => {
         }),
     );
     render({ onConnect });
-    const connect = container.querySelector<HTMLButtonElement>('button[aria-label="Connect Clay"]');
-    await click(connect ?? undefined);
+    await click(chip("emails", "Clay"));
+    const connect = button("Connect Clay");
+    await click(connect);
     // The app is named, so the person lands on that app's authorization, not on a list of connectors.
     expect(onConnect).toHaveBeenCalledWith("clay", expect.any(AbortSignal));
     expect(connect?.textContent).toBe("Connecting…");
     expect(connect?.hasAttribute("disabled")).toBe(true);
-    // Only the app that is being connected waits.
-    expect(container.querySelector('button[aria-label="Connect Apollo"]')).toBeNull();
     await act(async () => finish("connected"));
-    expect(container.querySelector('button[aria-label="Connect Clay"]')?.textContent).toBe(
-      "Connect",
-    );
+    expect(connect?.textContent).toBe("Connect Clay");
   });
 
   it("says so when connecting an app failed", async () => {
     render({ onConnect: vi.fn(async () => Promise.reject(new Error("down"))) });
-    await click(container.querySelector('button[aria-label="Connect Clay"]') ?? undefined);
+    await click(chip("emails", "Clay"));
+    await click(button("Connect Clay"));
     expect(container.textContent).toContain("Couldn't do it. Try again.");
   });
 
-  it("offers no way to connect when the screen cannot", () => {
+  it("offers no way to connect when the screen cannot", async () => {
     render();
-    expect(container.querySelector('button[aria-label="Connect Clay"]')).toBeNull();
-    expect(chip("emails", "Clay")?.hasAttribute("disabled")).toBe(true);
+    await click(chip("emails", "Clay"));
+    expect(button("Connect Clay")).toBeUndefined();
   });
 
   it("asks the bot for the people with a short user-visible text, keeping details in agentContext", async () => {
@@ -306,7 +300,7 @@ describe("CommitteeSearch", () => {
       ],
     });
     await choose("People", "4");
-    for (const id of ["profiles", "emails", "phones"]) await click(chip(id, "Combine all"));
+    for (const id of ["profiles", "emails", "phones"]) await click(chip(id, "All"));
     await click(button("Find committee"));
     expect(onAsk).toHaveBeenCalledOnce();
     const [botId, text, agentContext, request] = onAsk.mock.calls[0] as unknown as [
@@ -387,7 +381,7 @@ describe("CommitteeSearch", () => {
   it("uses only the connected apps when the person skips Althius everywhere", async () => {
     const { onAsk } = render();
     for (const id of ["profiles", "emails", "phones"]) await click(chip(id, "Apollo"));
-    await click(chip("public", "Skip"));
+    await toggle("public");
     await click(button("Find committee"));
     const [, text, agentContext] = onAsk.mock.calls[0] as unknown as [string, string, string];
     expect(text).toBe("Find about 3 people in the buying committee of Acme Cargas.");
@@ -401,7 +395,7 @@ describe("CommitteeSearch", () => {
 
   it("does nothing when every capability is skipped", async () => {
     const { onAsk } = render();
-    for (const id of ["profiles", "emails", "public", "phones"]) await click(chip(id, "Skip"));
+    for (const id of ["profiles", "emails", "public", "phones"]) await toggle(id);
     expect(button("Find committee")?.hasAttribute("disabled")).toBe(true);
     await click(button("Find committee"));
     expect(onAsk).not.toHaveBeenCalled();
@@ -411,13 +405,24 @@ describe("CommitteeSearch", () => {
     render();
     await click(chip("emails", "Hunter.io"));
     expect(chip("emails", "Hunter.io")?.getAttribute("aria-pressed")).toBe("true");
-    expect(chip("emails", "Althius Intelligence")?.getAttribute("aria-pressed")).toBe("false");
-    expect(chip("emails", "Combine all")?.getAttribute("aria-pressed")).toBe("false");
+    expect(chip("emails", "Althius")?.getAttribute("aria-pressed")).toBe("false");
+    expect(chip("emails", "All")?.getAttribute("aria-pressed")).toBe("false");
     expect(localStorage.getItem(committeeProvidersKey("space-1"))).toContain('"emails":"hunter"');
 
     act(() => root.unmount());
     root = createRoot(container);
     render();
+    expect(chip("emails", "Hunter.io")?.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("hides a search switched off, and brings back its provider when it is switched on again", async () => {
+    render();
+    await click(chip("emails", "Hunter.io"));
+    await toggle("emails");
+    expect(searchChip("emails")?.getAttribute("aria-pressed")).toBe("false");
+    expect(method("emails")).toBeNull();
+    expect(localStorage.getItem(committeeProvidersKey("space-1"))).toContain('"emails":"none"');
+    await toggle("emails");
     expect(chip("emails", "Hunter.io")?.getAttribute("aria-pressed")).toBe("true");
   });
 
@@ -431,7 +436,7 @@ describe("CommitteeSearch", () => {
     expect(on).toContain("committee_partners");
     expect(on).toContain("with their qualification and no cost");
     onAsk.mockClear();
-    await click(chip("public", "Skip"));
+    await toggle("public");
     await click(button("Find committee"));
     const off = (onAsk.mock.calls[0] as unknown as [string, string, string])[2];
     expect(off).not.toContain("public registry data");
@@ -446,7 +451,7 @@ describe("CommitteeSearch", () => {
     await click(chip("profiles", "Apollo"));
     expect(container.textContent).toContain("Reserves 20 credits");
     await click(chip("emails", "Hunter.io"));
-    await click(chip("phones", "Skip"));
+    await toggle("phones");
     expect(container.textContent).not.toContain("Reserves");
     expect(container.textContent).toContain("External providers: no credits");
   });
@@ -459,11 +464,12 @@ describe("CommitteeSearch", () => {
       return (onAsk.mock.calls[0] as unknown as [string, string, string])[2];
     };
     expect(await ask()).toContain('include=["email","phone"]');
-    await click(chip("phones", "Skip"));
+    await toggle("phones");
     expect(await ask()).toContain('include=["email"]');
-    await click(chip("emails", "Skip"));
+    await toggle("emails");
     expect(await ask()).toContain("include=[]");
-    await click(chip("phones", "Althius Intelligence"));
+    // Switching phones back on brings back the provider it had.
+    await toggle("phones");
     expect(await ask()).toContain('include=["phone"]');
   });
 
