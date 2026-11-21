@@ -67,13 +67,11 @@ function buildCallRouteRequest(utterance: string, model: string): DecisionReques
     questions: {
       route: {
         type: "choice",
-        instructions:
-          "Is this voice call utterance simple conversation/question answerable immediately, or does it request an action, tool, search, or account data?",
+        instructions: "Choose simple or action.",
         criteria: {
           simple:
-            "Greeting, chat, opinion, or direct question answerable immediately without tools, search, or account data.",
-          action:
-            "Requests an action, tool, web search, message, email, scheduling, file, or reading/updating account data.",
+            "Greeting, chat, or general question answerable directly without tools or account lookup.",
+          action: "Search, send email/message, schedule, edit files, or check/update account data.",
         },
       },
     },
@@ -107,7 +105,7 @@ export async function routeCallMessage(
 
   if (mode === "off") {
     return {
-      decision: "simple",
+      decision: "action",
       source: "off",
       reason: "off",
       durationMs: 0,

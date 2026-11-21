@@ -175,7 +175,7 @@ describe("routeCallMessage", () => {
         env: { CALL_ROUTER: "off" },
         provider,
       }),
-    ).resolves.toMatchObject({ decision: "simple", source: "off", reason: "off" });
+    ).resolves.toMatchObject({ decision: "action", source: "off", reason: "off" });
 
     expect(provider.decide).not.toHaveBeenCalled();
   });

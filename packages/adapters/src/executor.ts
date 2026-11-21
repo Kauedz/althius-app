@@ -670,7 +670,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
               source: route.source,
               reason: route.reason,
               routerMs: route.durationMs,
-              ...(route.decision === "action" ? { filler: true } : {}),
+              ...(route.decision === "action" && route.source !== "off" ? { filler: true } : {}),
             },
           };
         } else {
