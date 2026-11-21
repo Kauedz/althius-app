@@ -253,6 +253,8 @@ x-app-environment: &app-environment
   # Tools and integrations
   WEB_PROVIDER:
   KEENABLE_API_KEY:
+  WEB_SEARCH_PROVIDER:
+  WEB_SEARCH_API_KEY:
   COMPOSIO_API_KEY:
   # Own OAuth app (Composio auth config id, ac_...) for ad networks without a shared sign-in.
   COMPOSIO_AUTH_CONFIG_METAADS:
