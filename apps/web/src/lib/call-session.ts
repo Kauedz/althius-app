@@ -27,9 +27,12 @@ import {
 } from "./logo-avatar-activity.js";
 import { reportClientError } from "./monitoring";
 import { recheckSessionOnUnauthorized, rpc } from "./rpc.js";
+import type { SpeechRate } from "./speech-rate.js";
+import { readSpeechRate, saveSpeechRate } from "./speech-rate.js";
 import { isThreadSnapshotEvent, reduceThreadSnapshot } from "./thread-events.js";
 import { speaker } from "./tts.js";
 import { errorText } from "./user-error";
+import { createVoiceOnset } from "./voice-onset.js";
 
 /** `ringing` until the call picks up; the rest describe the conversation. */
 type CallPhase = "ringing" | "listening" | "thinking" | "speaking";
@@ -49,6 +52,8 @@ export interface CallState {
   caption: string;
   heard: string;
   exchanges: CallExchange[];
+  /** How fast the bot's replies play. */
+  speechRate: SpeechRate;
 }
 
 const RUN_ACTIVE = ["running", "queued", "leased"];
@@ -85,6 +90,8 @@ const hangUps = new Set<Promise<void>>();
 /** Bumped when the session ends: a hang-up still queued then would run signed out or as someone else. */
 let sessionEpoch = 0;
 let transcribe: boolean | undefined;
+/** The voice server transcribes at no per-use cost, so the caller's words show while they talk. */
+let livePartials = false;
 let thread: ThreadSnapshot | null = null;
 let feed: {
   controller: AbortController;
@@ -94,6 +101,7 @@ let feed: {
 const spokenMessageIds = new Set<string>();
 let unsubSpeech: (() => void) | null = null;
 let unsubDictation: (() => void) | null = null;
+let unsubLevel: (() => void) | null = null;
 let hangUpAfterReply = false;
 /** The bot hung up itself: its farewell is the last thing this call speaks. */
 let botEndedCall = false;
@@ -106,14 +114,21 @@ let micOpen = false;
 let bargedIn = false;
 /** A turn is in flight: its reply must be spoken even if the mic reopened meanwhile. */
 let awaitingReply = false;
-/** Counting down an interim phrase heard over the reply, before it counts as cutting in. */
-const interim = createInterimBargeIn(() => {
+/**
+ * The caller talked over the reply: stop the audio and the rest of the reply, and keep the microphone on so what they
+ * say is the next turn. The cut-off message never resumes, and the idle it emits does not reopen the mic.
+ */
+function cutIn() {
   if (state?.phase !== "speaking") return;
-  // Never resume the cut-off message, and keep the idle it emits from reopening the mic.
   bargedIn = true;
   speaker.stop();
   set({ phase: "listening", caption: "" });
-});
+  void openMic();
+}
+/** Counting down an interim phrase heard over the reply, before it counts as cutting in. */
+const interim = createInterimBargeIn(cutIn);
+/** The caller's voice rising over the reply, from the microphone's loudness: no transcript needed. */
+const onset = createVoiceOnset({ onOnset: cutIn });
 const watchers = new Set<() => void>();
 
 export function subscribe(watcher: () => void): () => void {
@@ -147,6 +162,8 @@ export function startCall(call: {
   botColor?: string;
   botAvatarSet?: BotAvatarSet;
   transcribe?: boolean;
+  /** Show what the caller says while they talk, from partial transcriptions. */
+  livePartials?: boolean;
   /** The bot called and the user picked up: no ringing, and the bot speaks first. */
   answered?: { callId: string; opening: string };
 }): void {
@@ -154,11 +171,14 @@ export function startCall(call: {
   endCall();
   callId = call.answered?.callId ?? newClientId();
   transcribe = call.transcribe;
+  livePartials = Boolean(call.livePartials);
   spokenMemory.clear();
   interim.clear();
   micOpen = false;
   bargedIn = false;
   awaitingReply = false;
+  const speechRate = readSpeechRate(identity);
+  speaker.setRate(speechRate);
   state = {
     botId: call.botId,
     botName: call.botName,
@@ -172,11 +192,14 @@ export function startCall(call: {
     caption: "",
     heard: "",
     exchanges: [],
+    speechRate,
   };
   unsubSpeech = speaker.subscribe((speech) => {
     if (!state || state.phase === "ringing") return;
     if (openingPending && speech.status === "idle") openingPending = false;
     if (speech.status === "speaking") {
+      // A new reply: its own echo is learned again before the caller's voice can cut it.
+      if (state.phase !== "speaking") onset.reset();
       bargedIn = false;
       set({ phase: "speaking", caption: speech.caption ?? "" });
       // The mic stays open through playback so the caller can talk over the reply.
@@ -190,13 +213,16 @@ export function startCall(call: {
   unsubDictation = dictation.subscribe((heard) => {
     if (!state) return;
     if (heard.status === "listening") {
-      set({ heard: pendingSecretAsk(thread) ? "" : heard.transcript });
+      set({ heard: pendingSecretAsk(thread) ? "" : (heard.partial ?? heard.transcript) });
       watchInterim(heard.transcript);
     } else interim.clear();
     if (heard.error) {
       if (heard.status === "idle") micOpen = false;
       set({ caption: heard.error });
     }
+  });
+  unsubLevel = dictation.subscribeLevel((level) => {
+    if (state?.phase === "speaking" && !state.muted) onset.hear(level);
   });
   watchThread(call.botId);
   emit();
@@ -271,8 +297,10 @@ function dropCall(): void {
   awaitingReply = false;
   unsubSpeech?.();
   unsubDictation?.();
+  unsubLevel?.();
   unsubSpeech = null;
   unsubDictation = null;
+  unsubLevel = null;
   dictation.stop("cancel");
   speaker.stop();
   thread = null;
@@ -339,6 +367,7 @@ export function syncCallIdentity(userId: string | null): void {
   const previous = identity;
   if (previous === userId) return;
   identity = userId;
+  speaker.setRate(readSpeechRate(userId));
   publishSignedInUser(userId);
   if (typeof previous === "string") reloadForNewSession();
   else if (userId !== null) watchOtherTabs();
@@ -387,6 +416,13 @@ export function toggleMute(): void {
   }
   if (state.phase === "listening") void listen();
   else if (state.phase === "speaking") void openMic();
+}
+
+/** Plays replies at this speed from now on, and keeps it for the signed-in user. */
+export function setSpeechRate(rate: SpeechRate): void {
+  saveSpeechRate(identity, rate);
+  speaker.setRate(rate);
+  set({ speechRate: rate });
 }
 
 export function toggleTranscript(): void {
@@ -539,6 +575,8 @@ async function openMic() {
     await dictation.listen({
       mode: "endpoint",
       transcribe,
+      // Only while the caller has the turn: over a reply, a partial would be the bot's own echo.
+      ...(livePartials ? { partials: () => state?.phase === "listening" } : {}),
       onFinal: (text) => void handleTranscript(text),
     });
   } catch (error) {

@@ -6339,6 +6339,10 @@ msgstr "Central de ajuda"
 msgid "Hi, this is how I'll sound when I read replies out loud."
 msgstr "Olá, é assim que vou soar quando ler as respostas em voz alta."
 
+#: src/pages/VoiceSettingsOverlay.tsx
+msgid "Hi, this is my voice."
+msgstr "Olá, esta é a minha voz."
+
 #: src/components/LoginFields.tsx
 msgid "Hidden"
 msgstr "Oculto"
@@ -12134,6 +12138,10 @@ msgstr "Falando"
 msgid "Speech model"
 msgstr "Modelo de fala"
 
+#: src/components/call/CallCard.tsx
+msgid "Speech speed"
+msgstr "Velocidade da fala"
+
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Spend"
 msgstr "Investimento"
@@ -13781,6 +13789,10 @@ msgstr "Mensagem de voz"
 #: src/lib/tts.ts
 msgid "Voice request timed out."
 msgstr "O pedido de voz expirou."
+
+#: src/components/call/CallCard.tsx
+msgid "Voice settings"
+msgstr "Configurações de voz"
 
 #. placeholder {0}: step.delayDays
 #: src/pages/sequences/step-list.tsx

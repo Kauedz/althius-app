@@ -1,6 +1,7 @@
 import type { AdapterContext, SecretStore } from "@althius/adapter-kit";
 import { VoiceAccountError } from "@althius/adapter-kit";
 import {
+  BUILT_IN_VOICE_PROVIDER_ID,
   createVoiceProvider,
   isFishSpeechModelId,
   isVoiceProviderId,
@@ -95,6 +96,8 @@ export function toVoiceStatus(cred: { provider: string; voiceId: string } | null
     configured: Boolean(cred),
     ready: Boolean(cred?.voiceId),
     transcribe: Boolean(entry?.transcribe && cred),
+    // Only the deployment's own voice server: every partial is a transcription of its own.
+    livePartials: Boolean(entry?.transcribe && cred?.provider === BUILT_IN_VOICE_PROVIDER_ID),
     provider: cred?.provider ?? null,
     voiceId: cred?.voiceId ?? "",
   };

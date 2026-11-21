@@ -1787,6 +1787,8 @@ export const VoiceStatusSchema = z.object({
   configured: z.boolean(),
   ready: z.boolean(),
   transcribe: z.boolean(),
+  /** Transcription has no per-use cost, so a call may show the caller's words while they talk. */
+  livePartials: z.boolean().optional(),
   provider: z.string().nullable(),
   voiceId: z.string(),
 });

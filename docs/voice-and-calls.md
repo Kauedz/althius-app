@@ -6,7 +6,9 @@ Talk to your bots instead of typing, have them read replies aloud, or call them.
 
 A deployment can run its own voice server, which gives every bot three Brazilian Portuguese voices
 (Dora, Alex and Santa) and turns speech into text with punctuation, with no key and no per-use cost.
-It is open source: Kokoro for the voices and Whisper for dictation.
+It is open source: Kokoro for the voices and Whisper for dictation. Those three are every Brazilian
+Portuguese voice Kokoro ships; more would need another engine on the same server (for example Piper's
+`pt_BR` voices), which it does not run today.
 
 ```bash
 docker compose -f infra/compose/docker-compose.voice.yml up -d --build
@@ -58,7 +60,8 @@ Open **Settings → Voice**, pick a **Provider** and add its **API key**:
 - **macOS** uses the voices installed on the Mac running your server, with no key. It appears only
   when the server runs on a Mac.
 
-Then choose a **Voice**, and use **Hear a sample** to check it. **Speech model** and
+Then choose a **Voice**: each one you pick says a short line in its own voice, and **Hear a sample**
+plays a longer one. **Speech model** and
 **Transcription model** let you pick the provider's models.
 
 Voice settings apply to every [space](./spaces.md). A space can customize them in its settings.
@@ -79,6 +82,16 @@ don't have to keep holding.
 Choose **Call** at the top of the chat to talk with the bot in real time. During a call you can
 **Mute**, open the **Transcript**, minimize the call and keep using the app, or **Hang up**. The
 transcript stays in the chat afterwards.
+
+- **Settings** in the call sets the **Speech speed** (0.75× to 2×). Each user keeps their own speed
+  in that browser, and it also applies to **Speak this reply**.
+- Start talking while the bot speaks and it stops at once, drops the rest of that reply and listens to
+  you. The microphone runs with echo cancellation, and the bot's own voice is measured at the start of
+  each reply, so it does not cut itself off. This works where dictation records for the voice server;
+  where the browser recognizes speech itself, the bot stops once your words are recognized.
+- With the deployment's own voice server, what you say shows on screen while you talk and is replaced
+  by the final text when you stop. A hosted provider charges for each transcription, so there the
+  text shows once you stop.
 
 Bots can call you too: ask "call me at 5 to go over the day", or a bot may call when you've missed
 the same reminder several times. You'll see that the bot is calling you; answer or **Decline**. A

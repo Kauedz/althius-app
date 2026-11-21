@@ -39,6 +39,17 @@ export class Speaker {
   private objectUrl: string | null = null;
   private settlePlayback: ((finished: boolean) => void) | null = null;
   private request: AbortController | null = null;
+  private playbackRate = 1;
+
+  /** How fast replies play, 1 being as the voice speaks; it applies at once to what is playing. */
+  get rate(): number {
+    return this.playbackRate;
+  }
+
+  setRate(rate: number) {
+    this.playbackRate = rate;
+    if (this.audio) this.audio.playbackRate = rate;
+  }
 
   subscribe(fn: (s: SpeechSnapshot) => void): () => void {
     this.watchers.add(fn);
@@ -210,6 +221,9 @@ export class Speaker {
       this.teardownAudio();
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
+      // A faster reply keeps the voice's own pitch.
+      audio.preservesPitch = true;
+      audio.playbackRate = this.playbackRate;
       this.audio = audio;
       this.objectUrl = url;
       let settled = false;

@@ -6339,6 +6339,10 @@ msgstr "Help center"
 msgid "Hi, this is how I'll sound when I read replies out loud."
 msgstr "Hi, this is how I'll sound when I read replies out loud."
 
+#: src/pages/VoiceSettingsOverlay.tsx
+msgid "Hi, this is my voice."
+msgstr "Hi, this is my voice."
+
 #: src/components/LoginFields.tsx
 msgid "Hidden"
 msgstr "Hidden"
@@ -12134,6 +12138,10 @@ msgstr "Speaking"
 msgid "Speech model"
 msgstr "Speech model"
 
+#: src/components/call/CallCard.tsx
+msgid "Speech speed"
+msgstr "Speech speed"
+
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Spend"
 msgstr "Spend"
@@ -13781,6 +13789,10 @@ msgstr "Voice message"
 #: src/lib/tts.ts
 msgid "Voice request timed out."
 msgstr "Voice request timed out."
+
+#: src/components/call/CallCard.tsx
+msgid "Voice settings"
+msgstr "Voice settings"
 
 #. placeholder {0}: step.delayDays
 #: src/pages/sequences/step-list.tsx

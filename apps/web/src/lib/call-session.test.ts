@@ -9,7 +9,14 @@ import {
 import { ORPCError } from "@orpc/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pickUp } from "./call-pickup.js";
-import { ECHO_GUARD_MS, endCall, getSnapshot, startCall, toggleMute } from "./call-session";
+import {
+  ECHO_GUARD_MS,
+  endCall,
+  getSnapshot,
+  setSpeechRate,
+  startCall,
+  toggleMute,
+} from "./call-session";
 import { dictation } from "./dictation.js";
 import { recheckSessionOnUnauthorized, rpc } from "./rpc.js";
 import { reduceThreadSnapshot } from "./thread-events.js";
@@ -34,6 +41,7 @@ vi.mock("./dictation.js", () => ({
     listen: vi.fn(async () => undefined),
     stop: vi.fn(),
     subscribe: vi.fn(() => () => undefined),
+    subscribeLevel: vi.fn(() => () => undefined),
   },
 }));
 
@@ -43,6 +51,7 @@ vi.mock("./tts.js", () => ({
     stop: vi.fn(),
     isSpeaking: vi.fn(() => false),
     subscribe: vi.fn(() => () => undefined),
+    setRate: vi.fn(),
   },
 }));
 
@@ -940,6 +949,86 @@ describe("call session", () => {
     expect(send).toHaveBeenCalledWith(expect.objectContaining({ text: "what about the deploy" }));
   });
 
+  it("cuts the reply the moment the caller's voice rises over it, and keeps the mic for their turn", async () => {
+    await answeredCall({ botId: "call-bot", botName: "Ada", transcribe: true });
+    const speech = await speakingReply("Booked for Friday, and I also moved the meeting");
+    send.mockClear();
+    vi.mocked(speaker.stop).mockClear();
+    const sessions = listen.mock.calls.length;
+
+    // The bot's own echo while the reply starts, then the caller talking.
+    micLevels(0.05, 400);
+    expect(speaker.stop).not.toHaveBeenCalled();
+    micLevels(0.7, 420);
+    expect(speaker.stop).toHaveBeenCalled();
+    expect(getSnapshot()?.phase).toBe("listening");
+
+    // The rest of the reply is never spoken, and the open recording finishes the turn.
+    speech?.({ status: "idle" });
+    await vi.advanceTimersByTimeAsync(ECHO_GUARD_MS);
+    expect(listen).toHaveBeenCalledTimes(sessions);
+    await heard("no, keep it on Thursday");
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ text: "no, keep it on Thursday" }));
+  });
+
+  it("keeps playing while only the reply's echo reaches the mic", async () => {
+    await answeredCall({ botId: "call-bot", botName: "Ada", transcribe: true });
+    await speakingReply("Booked for Friday");
+    vi.mocked(speaker.stop).mockClear();
+
+    micLevels(0.15, 400);
+    micLevels(0.3, 5_000);
+
+    expect(speaker.stop).not.toHaveBeenCalled();
+    expect(getSnapshot()?.phase).toBe("speaking");
+  });
+
+  it("does not cut the reply for the caller's voice while muted", async () => {
+    await answeredCall({ botId: "call-bot", botName: "Ada", transcribe: true });
+    await speakingReply("Booked for Friday");
+    toggleMute();
+    vi.mocked(speaker.stop).mockClear();
+
+    micLevels(0, 400);
+    micLevels(0.8, 1_000);
+
+    expect(speaker.stop).not.toHaveBeenCalled();
+  });
+
+  it("plays replies at the speed picked and keeps it", async () => {
+    await answeredCall({ botId: "call-bot", botName: "Ada", transcribe: true });
+    expect(getSnapshot()?.speechRate).toBe(1);
+
+    setSpeechRate(1.5);
+
+    expect(speaker.setRate).toHaveBeenLastCalledWith(1.5);
+    expect(getSnapshot()?.speechRate).toBe(1.5);
+  });
+
+  it("shows the caller's words while they talk, then the final transcript", async () => {
+    await answeredCall({
+      botId: "call-bot",
+      botName: "Ada",
+      transcribe: true,
+      livePartials: true,
+    });
+    const wanted = listen.mock.calls.at(-1)?.[0]?.partials;
+    expect(wanted?.()).toBe(true);
+    const watcher = vi.mocked(dictation.subscribe).mock.calls.at(-1)?.[0];
+
+    watcher?.({ status: "listening", transcript: "", partial: "quero marcar" });
+    expect(getSnapshot()?.heard).toBe("quero marcar");
+
+    getThread.mockResolvedValue(snapshot([]) as never);
+    await heard("quero marcar uma reunião");
+    expect(getSnapshot()?.heard).toBe("quero marcar uma reunião");
+  });
+
+  it("asks for no partials when the voice server charges for each one", async () => {
+    await answeredCall({ botId: "call-bot", botName: "Ada", transcribe: true });
+    expect(listen.mock.calls.at(-1)?.[0]?.partials).toBeUndefined();
+  });
+
   it("keeps playing when the interim is the reply leaking into the mic", async () => {
     await answeredCall({ botId: "call-bot", botName: "Ada", transcribe: false });
     await speakingReply("I'm here and hearing you");
@@ -1013,6 +1102,15 @@ async function speakingReply(text: string) {
   speech?.({ status: "speaking", caption: text });
   await Promise.resolve();
   return speech;
+}
+
+/** Microphone loudness readings every 70 ms for `ms`, the way the recorder's meter reports them. */
+function micLevels(level: number, ms: number) {
+  const meter = vi.mocked(dictation.subscribeLevel).mock.calls.at(-1)?.[0];
+  for (let elapsed = 0; elapsed < ms; elapsed += 70) {
+    meter?.(level);
+    vi.advanceTimersByTime(70);
+  }
 }
 
 /** One interim result from the open dictation session, the way the browser reports it. */
