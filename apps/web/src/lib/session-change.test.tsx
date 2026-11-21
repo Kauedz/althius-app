@@ -39,7 +39,12 @@ vi.mock("@althius/core", async (importOriginal) => ({
 }));
 vi.mock("./call-pickup.js", () => ({ pickUp: vi.fn(async () => undefined) }));
 vi.mock("./dictation.js", () => ({
-  dictation: { listen: mocks.listen, stop: mocks.stop, subscribe: () => () => undefined },
+  dictation: {
+    listen: mocks.listen,
+    stop: mocks.stop,
+    subscribe: () => () => undefined,
+    subscribeLevel: () => () => undefined,
+  },
 }));
 vi.mock("./tts.js", () => ({
   speaker: {
@@ -47,6 +52,7 @@ vi.mock("./tts.js", () => ({
     stop: vi.fn(),
     isSpeaking: () => false,
     subscribe: () => () => undefined,
+    setRate: vi.fn(),
   },
 }));
 vi.mock("./rpc", () => ({
