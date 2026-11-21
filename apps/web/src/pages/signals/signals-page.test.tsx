@@ -281,8 +281,9 @@ describe("SignalsPage", () => {
     await mount();
     expect(container.querySelector('[data-testid="signals-hero"]')).not.toBeNull();
     const upcoming = container.querySelector('[data-testid="upcoming-signals"]');
-    expect(upcoming?.querySelectorAll("li").length).toBeGreaterThanOrEqual(5);
-    expect(upcoming?.querySelector("button")).toBeNull();
+    const cards = upcoming?.querySelectorAll(".signal-shelf > li") ?? [];
+    expect(cards.length).toBeGreaterThanOrEqual(5);
+    expect(Array.from(cards).some((card) => card.querySelector("button"))).toBe(false);
   });
 
   it("pauses a monitor", async () => {

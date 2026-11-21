@@ -334,11 +334,6 @@ msgstr ""
 msgid "{0} sequences"
 msgstr ""
 
-#. placeholder {0}: upcoming.signals.length
-#: src/pages/signals/signals-hero.tsx
-msgid "{0} signals on the way"
-msgstr ""
-
 #. placeholder {0}: steps.length
 #: src/pages/sequences/sequence-page.tsx
 msgid "{0} step"
@@ -997,6 +992,10 @@ msgstr ""
 msgid "A sign-in tab opened at <0>{0}</0>. Enter this code there — this window keeps waiting:"
 msgstr "נפתחה לשונית התחברות בכתובת <0>{0}</0>. יש להזין שם את הקוד הזה — החלון הזה ממשיך להמתין:"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "a source filter"
+msgstr ""
+
 #: src/pages/model-settings/use-model-settings.ts
 msgid "A subscription credential is stored securely."
 msgstr "פרטי גישה של המנוי נשמרים בצורה מאובטחת."
@@ -1158,6 +1157,7 @@ msgid "Active"
 msgstr "פעיל"
 
 #: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
 msgid "Active debt"
 msgstr ""
 
@@ -1418,6 +1418,10 @@ msgstr ""
 
 #: src/pages/AdminCompanies.tsx
 msgid "Admin email"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Ads"
 msgstr ""
 
 #: src/pages/marketing/campaigns-tab.tsx
@@ -2144,6 +2148,11 @@ msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Beta"
+msgstr ""
+
+#. placeholder {0}: lossName(biggestFunnelLoss(funnel))
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Biggest loss: {0}."
 msgstr ""
 
 #: src/pages/settings-nav.ts
@@ -3006,6 +3015,10 @@ msgstr "סגירת הגדרות המשתמש"
 msgid "Close voice settings"
 msgstr "סגירת הגדרות הקול"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "closed companies"
+msgstr ""
+
 #: src/pages/memory-providers/ConnectionModeFields.tsx
 msgid "Cloud"
 msgstr "ענן"
@@ -3149,6 +3162,10 @@ msgstr ""
 msgid "Companies"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "companies already in the workspace"
+msgstr ""
+
 #: src/pages/accounts/company-panel.tsx
 msgid "Companies found"
 msgstr ""
@@ -3167,6 +3184,10 @@ msgstr ""
 
 #: src/lib/signals/upcoming-signals.ts
 msgid "Companies whose products fall under the Imposto Seletivo."
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "companies without a website"
 msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -4758,6 +4779,10 @@ msgstr ""
 msgid "Data limit for {name}, in reais"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Data service"
+msgstr ""
+
 #: src/pages/signals/signal-collector.tsx
 msgid "Data source connected"
 msgstr ""
@@ -5338,6 +5363,10 @@ msgstr ""
 msgid "Email verification required"
 msgstr "נדרש אימות אימייל"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "empty"
+msgstr ""
+
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Empty message"
 msgstr ""
@@ -5445,6 +5474,10 @@ msgstr "משתני סביבה"
 #: src/pages/shell/import-status.ts
 msgid "Environment variables: {names}"
 msgstr "משתני סביבה: {names}"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "error"
+msgstr ""
 
 #: src/lib/roster-status.ts
 #: src/pages/shell/bot-rail.tsx
@@ -6614,6 +6647,10 @@ msgstr "בתהליך"
 msgid "In review"
 msgstr "בבדיקה"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "In the sector"
+msgstr ""
+
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "In this bot"
 msgstr ""
@@ -6879,6 +6916,10 @@ msgstr ""
 msgid "Job postings"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Jobs"
+msgstr ""
+
 #: src/pages/marketing/post-media-field.tsx
 msgid "JPEG or PNG up to {imageMb} MB · MP4 or MOV up to {videoMb} MB"
 msgstr ""
@@ -6955,6 +6996,10 @@ msgstr ""
 msgid "Last run failed"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Last run funnel"
+msgstr ""
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "Last run: {found} new companies"
 msgstr ""
@@ -6973,6 +7018,7 @@ msgid "Later"
 msgstr "מאוחר יותר"
 
 #: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
 msgid "Lawsuits"
 msgstr ""
 
@@ -7404,6 +7450,10 @@ msgstr "ידני"
 msgid "Manual setup required"
 msgstr "נדרשת הגדרה ידנית"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Map"
+msgstr ""
+
 #: src/pages/accounts/account-location.tsx
 msgid "Map of Brazil"
 msgstr ""
@@ -7454,6 +7504,10 @@ msgstr ""
 msgid "Matched companies"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Matched in the registry"
+msgstr ""
+
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
 msgid "Max"
@@ -7494,6 +7548,7 @@ msgid "MCP servers"
 msgstr "שרתי MCP"
 
 #: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
 msgid "Meal voucher registry"
 msgstr ""
 
@@ -8875,6 +8930,10 @@ msgstr ""
 msgid "Offline"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "ok"
+msgstr ""
+
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 msgid "Ollama API key"
@@ -9246,6 +9305,14 @@ msgstr ""
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Output"
 msgstr "פלט"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Outside the dates"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Outside the place"
+msgstr ""
 
 #. placeholder {0}: money(low)
 #: src/pages/accounts/discovery-filters.tsx
@@ -9809,6 +9876,10 @@ msgstr ""
 msgid "Public data"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Public financing"
+msgstr ""
+
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Public HTTPS API URL needed."
 msgstr ""
@@ -9820,6 +9891,10 @@ msgstr ""
 #: src/lib/accounts/contact-origin.ts
 #: src/pages/accounts/committee-search.tsx
 msgid "Public records"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Public tenders"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -10171,6 +10246,18 @@ msgstr "ההרשמה סגורה"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Registrations and contracts"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Registry"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "registry confirmation"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "registry matching"
 msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
@@ -11055,6 +11142,10 @@ msgstr ""
 msgid "Scored"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Scraped"
+msgstr ""
+
 #: src/pages/shell/bot-panel.tsx
 msgid "Screen"
 msgstr ""
@@ -11093,6 +11184,10 @@ msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "Search accounts"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Search anyway"
 msgstr ""
 
 #: src/components/integrations/IntegrationSetup.tsx
@@ -11701,6 +11796,10 @@ msgstr ""
 msgid "Showing the first {0} of {totalRows} rows — download to view the full file."
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Shown"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Shows a card in the chat to connect an app, such as a CRM, email or calendar."
 msgstr ""
@@ -11873,6 +11972,10 @@ msgstr "דילוג"
 msgid "Skip or deploy key"
 msgstr "דילוג או מפתח התקנה"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "skipped"
+msgstr ""
+
 #: src/pages/shell/message-view.tsx
 msgid "Skipped"
 msgstr ""
@@ -11959,6 +12062,10 @@ msgstr "מוין לפי {column}, בסדר עולה"
 #: src/components/markdown-copy.tsx
 msgid "Sorted by {column}, descending"
 msgstr "מוין לפי {column}, בסדר יורד"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Sources"
+msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Sources:"
@@ -12301,6 +12408,7 @@ msgid "Tax obligation with a deadline"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
 msgid "Tax offsets"
 msgstr ""
 
@@ -12310,10 +12418,6 @@ msgstr ""
 
 #: src/pages/signals/signals-hero.tsx
 msgid "Tax Reform"
-msgstr ""
-
-#: src/pages/signals/signals-hero.tsx
-msgid "Tax Reform · coming soon"
 msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
@@ -12424,6 +12528,10 @@ msgstr ""
 msgid "The account is archived"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the activity filter"
+msgstr ""
+
 #: src/components/approval-ask-text.ts
 msgid "The automatic review could not run."
 msgstr "הבדיקה האוטומטית לא יכלה לפעול."
@@ -12436,8 +12544,16 @@ msgstr "הבוט יוכל להשתמש בקובץ, אבל לא יראה את ה�
 msgid "The bot proposed these updates. Approve to write them into the vault, or dismiss."
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the branch filter"
+msgstr ""
+
 #: src/lib/dictation.ts
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the company size filter"
 msgstr ""
 
 #: src/lib/computer-screen.ts
@@ -12472,6 +12588,10 @@ msgstr ""
 msgid "The contact replied"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the date filter"
+msgstr ""
+
 #: src/pages/SpaceMembersSection.tsx
 msgid "The e-mail could not be sent. Copy the invite link below instead."
 msgstr ""
@@ -12498,6 +12618,10 @@ msgstr ""
 
 #: src/pages/accounts/import-dialog.tsx
 msgid "The file needs a Company or Name column."
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the MEI filter"
 msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
@@ -12527,12 +12651,24 @@ msgstr ""
 msgid "the person"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the place filter"
+msgstr ""
+
 #: src/lib/model-connection-preflight.ts
 msgid "The provider is rate-limiting requests."
 msgstr "הספק מגביל את קצב הבקשות."
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the rating filter"
+msgstr ""
+
 #: src/lib/signals/upcoming-signals.ts
 msgid "The reform milestones that apply to each account in your list."
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the reviews filter"
 msgstr ""
 
 #: src/lib/computer-screen.ts
@@ -12547,12 +12683,28 @@ msgstr "המסך לא הגיב."
 msgid "The screen link expired."
 msgstr "קישור המסך פג."
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the sector filter"
+msgstr ""
+
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "The selected memory provider is not available in this build."
 msgstr "ספק הזיכרון שנבחר אינו זמין בגרסה הזו."
 
 #: src/pages/sequences/sequence-labels.ts
 msgid "The sender account needs attention"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the shown limit"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the Simples Nacional filter"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the sources listed no postings"
 msgstr ""
 
 #: src/pages/sequences/step-list.tsx
@@ -12565,6 +12717,10 @@ msgstr ""
 
 #: src/pages/sequences/sequence-page.tsx
 msgid "The time of each step is set when you approve."
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the title filter"
 msgstr ""
 
 #: src/pages/model-settings/space-bots-model.tsx
@@ -13514,6 +13670,7 @@ msgid "Vault"
 msgstr "כספת"
 
 #: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
 msgid "Vehicle fleet"
 msgstr ""
 
@@ -13911,6 +14068,10 @@ msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "with {person}"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "With a matching title"
 msgstr ""
 
 #: src/pages/accounts/filters-menu.tsx

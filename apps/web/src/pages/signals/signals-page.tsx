@@ -17,7 +17,7 @@ import { ProspectingSignals } from "./prospecting-signals";
 import { SignalCard } from "./signal-card";
 import { SignalDialog } from "./signal-dialog";
 import { SignalShelf } from "./signal-shelf";
-import { SignalsHero, UpcomingSignalsRow } from "./signals-hero";
+import { SignalsHero, UpcomingSignalsShelf } from "./signals-hero";
 import { WhenNear } from "./when-near";
 
 /**
@@ -136,7 +136,7 @@ export function SignalsPage() {
               </WhenNear>
             ) : null;
           })}
-          <UpcomingSignalsRow />
+          <UpcomingSignalsShelf />
         </>
       ) : null}
       <SignalDialog

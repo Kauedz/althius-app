@@ -2,14 +2,17 @@ import { cn } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { CaretLeft, CaretRight, Scales } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
-import cover2 from "../../assets/signals/cover-2.webp";
-import cover4 from "../../assets/signals/cover-4.webp";
+import { useEffect, useRef, useState } from "react";
 import { useUpcomingSignals } from "../../lib/signals/upcoming-signals";
+import type { ScribbleMap } from "./banner-scribble";
+import { drawBannerScribble } from "./banner-scribble";
+import { REFORMA_NEXT_SCRIBBLE, REFORMA_SCRIBBLE } from "./banner-scribble-maps";
+import { SignalCover } from "./signal-cover";
+import { SignalShelf } from "./signal-shelf";
 
 const ROTATE_MS = 8000;
 
-type Slide = { id: string; image: string; content: ReactNode };
+type Slide = { id: string; drawing: ScribbleMap; content: ReactNode };
 
 /** The "Em breve" badge every upcoming signal wears; never a button. */
 export function ComingSoonBadge({ className }: { className?: string }) {
@@ -26,6 +29,53 @@ export function ComingSoonBadge({ className }: { className?: string }) {
 }
 
 /**
+ * The banner's drawing, drawn in code at the size it shows so it stays sharp; drawn again when the banner changes
+ * size. A slide not yet shown waits to be drawn until it is.
+ */
+function ScribbleBackdrop({
+  drawing,
+  seed,
+  shown,
+}: {
+  drawing: ScribbleMap;
+  seed: number;
+  shown: boolean;
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [wanted, setWanted] = useState(shown);
+  if (shown && !wanted) setWanted(true);
+  useEffect(() => {
+    const element = canvas.current;
+    if (!element || !wanted) return;
+    let frame = 0;
+    const draw = () => {
+      const { width, height } = element.getBoundingClientRect();
+      const ctx = width > 0 && height > 0 ? element.getContext("2d") : null;
+      if (!ctx) return;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      element.width = Math.round(width * ratio);
+      element.height = Math.round(height * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      drawBannerScribble(ctx, width, height, drawing, seed);
+    };
+    if (typeof ResizeObserver === "undefined") {
+      draw();
+      return;
+    }
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(draw);
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [drawing, seed, wanted]);
+  return <canvas ref={canvas} className="absolute inset-0 -z-10 size-full opacity-70" />;
+}
+
+/**
  * The big banner at the top of Sinais, like a streaming catalog's hero: a drawing behind, the
  * headline in Oswald, and dots to move between slides. It rotates on its own (paused on hover and
  * for reduced motion). Today it promotes the upcoming Reforma Tributária signals.
@@ -38,10 +88,10 @@ export function SignalsHero() {
   const slides: Slide[] = [
     {
       id: "reforma",
-      image: cover2,
+      drawing: REFORMA_SCRIBBLE,
       content: (
         <>
-          <ComingSoonBadge />
+          <ComingSoonBadge className="self-start" />
           <h2 className="max-w-xl font-heading text-[30px] leading-[1.1] font-light tracking-wide text-white uppercase md:text-[38px]">
             {upcoming.hero.title}
           </h2>
@@ -61,10 +111,10 @@ export function SignalsHero() {
     },
     {
       id: "reforma-fase-2",
-      image: cover4,
+      drawing: REFORMA_NEXT_SCRIBBLE,
       content: (
         <>
-          <ComingSoonBadge />
+          <ComingSoonBadge className="self-start" />
           <h2 className="max-w-xl font-heading text-[30px] leading-[1.1] font-light tracking-wide text-white uppercase md:text-[38px]">
             <Trans>Next wave of Tax Reform signals</Trans>
           </h2>
@@ -121,10 +171,10 @@ export function SignalsHero() {
             slideIndex === index ? "opacity-100" : "pointer-events-none opacity-0",
           )}
         >
-          <img
-            src={slide.image}
-            alt=""
-            className="absolute inset-0 -z-10 size-full object-cover object-right opacity-70"
+          <ScribbleBackdrop
+            drawing={slide.drawing}
+            seed={slideIndex + 7}
+            shown={slideIndex === index}
           />
           <div className="absolute inset-0 -z-10 bg-gradient-to-r from-neutral-950 via-neutral-950/85 to-neutral-950/10" />
           <div className="flex h-full flex-col justify-center gap-3 p-6 md:p-10">
@@ -173,42 +223,51 @@ export function SignalsHero() {
   );
 }
 
-/** The upcoming signals as a catalog row of cards that are not clickable: each wears "Em breve". */
-export function UpcomingSignalsRow() {
+/**
+ * The upcoming signals on a shelf like the catalog's, in the same card: its cover, name and phrase, with "Em breve"
+ * where the arrow would be. Nothing on the card is a button.
+ */
+export function UpcomingSignalsShelf() {
   const { t } = useLingui();
   const upcoming = useUpcomingSignals();
   return (
-    <section className="flex flex-col gap-3" data-testid="upcoming-signals">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-lg font-light tracking-wide uppercase">
-          <Trans>Tax Reform · coming soon</Trans>
-        </h2>
-        <span className="text-[12.5px] text-muted-foreground">
-          {t`${upcoming.signals.length} signals on the way`}
-        </span>
-      </div>
-      <ul className="rk-scroll -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-2">
+    <div data-testid="upcoming-signals">
+      <SignalShelf id="upcoming" title={t`Coming soon`}>
         {upcoming.signals.map((signal) => (
-          <li
-            key={signal.id}
-            aria-disabled="true"
-            className="flex w-64 shrink-0 snap-start flex-col gap-2 rounded-xl border border-dashed border-border/80 bg-card/60 p-4"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11.5px] text-muted-foreground">
-                {signal.use === "monitoring"
-                  ? t`Monitoring`
-                  : signal.use === "prospecting"
-                    ? t`Prospecting`
-                    : t`Prospecting and monitoring`}
-              </span>
-              <ComingSoonBadge />
-            </div>
-            <h3 className="text-[14px] leading-snug font-medium">{signal.name}</h3>
-            <p className="line-clamp-3 text-[12.5px] text-muted-foreground">{signal.description}</p>
+          <li key={signal.id} aria-disabled="true" className="w-60 min-w-0 shrink-0 sm:w-64">
+            <article
+              aria-label={signal.name}
+              className="relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card"
+            >
+              <SignalCover
+                id={signal.id}
+                className="flex aspect-[2/1] w-full items-start justify-end rounded-t-[inherit] p-3"
+              >
+                <span
+                  aria-hidden="true"
+                  className="grid size-8 place-items-center rounded-full bg-background/60 text-foreground backdrop-blur-sm"
+                >
+                  <Scales weight="light" className="size-4" />
+                </span>
+              </SignalCover>
+              <div className="flex flex-1 flex-col items-center gap-2 p-4 text-center">
+                <h3 className="text-base leading-snug font-normal">{signal.name}</h3>
+                <p className="line-clamp-2 text-sm text-muted-foreground">{signal.description}</p>
+                <div className="mt-auto flex w-full items-end justify-between gap-3 pt-2">
+                  <span className="text-label tracking-wide text-muted-foreground uppercase">
+                    {signal.use === "monitoring"
+                      ? t`Monitoring`
+                      : signal.use === "prospecting"
+                        ? t`Prospecting`
+                        : t`Prospecting and monitoring`}
+                  </span>
+                  <ComingSoonBadge />
+                </div>
+              </div>
+            </article>
           </li>
         ))}
-      </ul>
-    </section>
+      </SignalShelf>
+    </div>
   );
 }

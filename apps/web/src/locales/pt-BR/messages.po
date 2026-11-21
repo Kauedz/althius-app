@@ -334,11 +334,6 @@ msgstr "{0} sequência"
 msgid "{0} sequences"
 msgstr "{0} sequências"
 
-#. placeholder {0}: upcoming.signals.length
-#: src/pages/signals/signals-hero.tsx
-msgid "{0} signals on the way"
-msgstr "{0} sinais a caminho"
-
 #. placeholder {0}: steps.length
 #: src/pages/sequences/sequence-page.tsx
 msgid "{0} step"
@@ -1162,6 +1157,7 @@ msgid "Active"
 msgstr "Ativo"
 
 #: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
 msgid "Active debt"
 msgstr "Dívida ativa"
 
@@ -1423,6 +1419,10 @@ msgstr "Ajustar créditos e limite"
 #: src/pages/AdminCompanies.tsx
 msgid "Admin email"
 msgstr "E-mail do administrador"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Ads"
+msgstr ""
 
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Ads dashboard disabled."
@@ -3157,18 +3157,14 @@ msgstr "Compacto"
 msgid "companies"
 msgstr "empresas"
 
-#: src/pages/accounts/discovery-tab.tsx
-msgid "companies already in the workspace"
-msgstr "empresas já no espaço"
-
-#: src/pages/accounts/discovery-tab.tsx
-msgid "companies without a website"
-msgstr "empresas sem site"
-
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AdminCompanies.tsx
 msgid "Companies"
 msgstr "Empresas"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "companies already in the workspace"
+msgstr "empresas já no espaço"
 
 #: src/pages/accounts/company-panel.tsx
 msgid "Companies found"
@@ -3189,6 +3185,10 @@ msgstr "Empresas que vendem pela internet, com o endereço da loja."
 #: src/lib/signals/upcoming-signals.ts
 msgid "Companies whose products fall under the Imposto Seletivo."
 msgstr "Empresas cujos produtos entram no Imposto Seletivo."
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "companies without a website"
+msgstr "empresas sem site"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Companies you won, and what they have in common."
@@ -4779,6 +4779,10 @@ msgstr "Custo de dados neste mês de {name}"
 msgid "Data limit for {name}, in reais"
 msgstr "Limite de dados de {name}, em reais"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Data service"
+msgstr ""
+
 #: src/pages/signals/signal-collector.tsx
 msgid "Data source connected"
 msgstr "Fonte de dados conectada"
@@ -5359,6 +5363,10 @@ msgstr "E-mail enviado"
 msgid "Email verification required"
 msgstr "É necessário verificar o e-mail"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "empty"
+msgstr ""
+
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Empty message"
 msgstr "Mensagem vazia"
@@ -5466,6 +5474,10 @@ msgstr "Variáveis de ambiente"
 #: src/pages/shell/import-status.ts
 msgid "Environment variables: {names}"
 msgstr "Variáveis de ambiente: {names}"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "error"
+msgstr ""
 
 #: src/lib/roster-status.ts
 #: src/pages/shell/bot-rail.tsx
@@ -6635,6 +6647,10 @@ msgstr "Em andamento"
 msgid "In review"
 msgstr "Em revisão"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "In the sector"
+msgstr ""
+
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "In this bot"
 msgstr "Neste bot"
@@ -6900,6 +6916,10 @@ msgstr "Contratação aberta por cargo"
 msgid "Job postings"
 msgstr "Vagas de emprego"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Jobs"
+msgstr ""
+
 #: src/pages/marketing/post-media-field.tsx
 msgid "JPEG or PNG up to {imageMb} MB · MP4 or MOV up to {videoMb} MB"
 msgstr "JPEG ou PNG até {imageMb} MB · MP4 ou MOV até {videoMb} MB"
@@ -6976,6 +6996,10 @@ msgstr "Último resultado"
 msgid "Last run failed"
 msgstr "A última execução falhou"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Last run funnel"
+msgstr ""
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "Last run: {found} new companies"
 msgstr "Última execução: {found} empresas novas"
@@ -6994,6 +7018,7 @@ msgid "Later"
 msgstr "Mais tarde"
 
 #: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
 msgid "Lawsuits"
 msgstr "Processos judiciais"
 
@@ -7425,6 +7450,10 @@ msgstr "Manual"
 msgid "Manual setup required"
 msgstr "Configuração manual necessária"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Map"
+msgstr ""
+
 #: src/pages/accounts/account-location.tsx
 msgid "Map of Brazil"
 msgstr "Mapa do Brasil"
@@ -7475,6 +7504,10 @@ msgstr "empresas identificadas"
 msgid "Matched companies"
 msgstr "Empresas identificadas"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Matched in the registry"
+msgstr ""
+
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
 msgid "Max"
@@ -7515,6 +7548,7 @@ msgid "MCP servers"
 msgstr "Servidores MCP"
 
 #: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
 msgid "Meal voucher registry"
 msgstr "Cadastro no PAT"
 
@@ -8896,6 +8930,10 @@ msgstr "O que a Receita Federal registra: empresas novas, filiais e expansão."
 msgid "Offline"
 msgstr "Offline"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "ok"
+msgstr ""
+
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 msgid "Ollama API key"
@@ -9267,6 +9305,14 @@ msgstr "Fora do alvo"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Output"
 msgstr "Saída"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Outside the dates"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Outside the place"
+msgstr ""
 
 #. placeholder {0}: money(low)
 #: src/pages/accounts/discovery-filters.tsx
@@ -9830,6 +9876,10 @@ msgstr "Contratos públicos (PNCP)"
 msgid "Public data"
 msgstr "Dados públicos"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Public financing"
+msgstr ""
+
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Public HTTPS API URL needed."
 msgstr "URL HTTPS pública da API necessária."
@@ -9842,6 +9892,10 @@ msgstr "URL HTTPS pública obrigatória para mídia"
 #: src/pages/accounts/committee-search.tsx
 msgid "Public records"
 msgstr "Registros públicos"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Public tenders"
+msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Publications and content"
@@ -10193,6 +10247,10 @@ msgstr "O cadastro está fechado"
 #: src/lib/signals/localized-signals.ts
 msgid "Registrations and contracts"
 msgstr "Registros e contratos"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Registry"
+msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "registry confirmation"
@@ -11084,6 +11142,10 @@ msgstr "Pontue os testes de WhatsApp pendentes: marque respostas que parecem bot
 msgid "Scored"
 msgstr "Avaliado"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Scraped"
+msgstr ""
+
 #: src/pages/shell/bot-panel.tsx
 msgid "Screen"
 msgstr "Tela"
@@ -11734,6 +11796,10 @@ msgstr "Mostrar quando um bot está trabalhando"
 msgid "Showing the first {0} of {totalRows} rows — download to view the full file."
 msgstr "Mostrando as primeiras {0} de {totalRows} linhas — baixe o arquivo para ver completo."
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Shown"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Shows a card in the chat to connect an app, such as a CRM, email or calendar."
 msgstr "Mostra no chat um cartão para conectar um app, como CRM, e-mail ou agenda."
@@ -11906,6 +11972,10 @@ msgstr "Pular"
 msgid "Skip or deploy key"
 msgstr "Ignorar ou implantar chave"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "skipped"
+msgstr ""
+
 #: src/pages/shell/message-view.tsx
 msgid "Skipped"
 msgstr "Ignorado"
@@ -11992,6 +12062,10 @@ msgstr "Ordenado por {column}, crescente"
 #: src/components/markdown-copy.tsx
 msgid "Sorted by {column}, descending"
 msgstr "Ordenado por {column}, decrescente"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Sources"
+msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Sources:"
@@ -12334,6 +12408,7 @@ msgid "Tax obligation with a deadline"
 msgstr "Obrigação fiscal com prazo"
 
 #: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
 msgid "Tax offsets"
 msgstr "Compensação de tributos"
 
@@ -12344,10 +12419,6 @@ msgstr "Perfil tributário"
 #: src/pages/signals/signals-hero.tsx
 msgid "Tax Reform"
 msgstr "Reforma Tributária"
-
-#: src/pages/signals/signals-hero.tsx
-msgid "Tax Reform · coming soon"
-msgstr "Reforma Tributária · em breve"
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Tax regime"
@@ -12453,61 +12524,13 @@ msgstr "Isso não parece um endereço de e-mail."
 msgid "That site can't be used."
 msgstr "Esse site não pode ser usado."
 
-#: src/pages/accounts/discovery-tab.tsx
-msgid "the activity filter"
-msgstr "o filtro de atividade"
-
-#: src/pages/accounts/discovery-tab.tsx
-msgid "the branch filter"
-msgstr "o filtro de filial"
-
-#: src/pages/accounts/discovery-tab.tsx
-msgid "the company size filter"
-msgstr "o filtro de porte da empresa"
-
-#: src/pages/accounts/discovery-tab.tsx
-msgid "the date filter"
-msgstr "o filtro de data"
-
-#: src/pages/accounts/discovery-tab.tsx
-msgid "the MEI filter"
-msgstr "o filtro do MEI"
-
-#: src/pages/accounts/discovery-tab.tsx
-msgid "the place filter"
-msgstr "o filtro de local"
-
-#: src/pages/accounts/discovery-tab.tsx
-msgid "the rating filter"
-msgstr "o filtro de avaliação"
-
-#: src/pages/accounts/discovery-tab.tsx
-msgid "the reviews filter"
-msgstr "o filtro de número de avaliações"
-
-#: src/pages/accounts/discovery-tab.tsx
-msgid "the sector filter"
-msgstr "o filtro de setor"
-
-#: src/pages/accounts/discovery-tab.tsx
-msgid "the shown limit"
-msgstr "o limite de resultados exibidos"
-
-#: src/pages/accounts/discovery-tab.tsx
-msgid "the Simples Nacional filter"
-msgstr "o filtro do Simples Nacional"
-
-#: src/pages/accounts/discovery-tab.tsx
-msgid "the sources listed no postings"
-msgstr "as fontes não listaram vagas"
-
-#: src/pages/accounts/discovery-tab.tsx
-msgid "the title filter"
-msgstr "o filtro de título"
-
 #: src/pages/sequences/sequence-labels.ts
 msgid "The account is archived"
 msgstr "A conta está arquivada"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the activity filter"
+msgstr "o filtro de atividade"
 
 #: src/components/approval-ask-text.ts
 msgid "The automatic review could not run."
@@ -12521,9 +12544,17 @@ msgstr "O bot pode usar o arquivo, mas não verá a imagem."
 msgid "The bot proposed these updates. Approve to write them into the vault, or dismiss."
 msgstr "O bot sugeriu estas atualizações. Aprove para gravar no vault, ou descarte."
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the branch filter"
+msgstr "o filtro de filial"
+
 #: src/lib/dictation.ts
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."
 msgstr "O navegador continua perdendo o microfone. Inicie o ditado de novo para tentar outra vez."
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the company size filter"
+msgstr "o filtro de porte da empresa"
 
 #: src/lib/computer-screen.ts
 msgid "The computer refused the screen connection."
@@ -12557,6 +12588,10 @@ msgstr "O telefone do contato é inválido"
 msgid "The contact replied"
 msgstr "O contato respondeu"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the date filter"
+msgstr "o filtro de data"
+
 #: src/pages/SpaceMembersSection.tsx
 msgid "The e-mail could not be sent. Copy the invite link below instead."
 msgstr "Não foi possível enviar o e-mail. Copie o link do convite abaixo."
@@ -12585,6 +12620,10 @@ msgstr "O arquivo está vazio."
 msgid "The file needs a Company or Name column."
 msgstr "O arquivo precisa de uma coluna Empresa ou Nome."
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the MEI filter"
+msgstr "o filtro do MEI"
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "The message did not go out. Try again."
 msgstr "A mensagem não foi enviada. Tente de novo."
@@ -12612,13 +12651,25 @@ msgstr "Os testes do mês acabaram."
 msgid "the person"
 msgstr "a pessoa"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the place filter"
+msgstr "o filtro de local"
+
 #: src/lib/model-connection-preflight.ts
 msgid "The provider is rate-limiting requests."
 msgstr "O provedor está limitando a frequência das solicitações."
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the rating filter"
+msgstr "o filtro de avaliação"
+
 #: src/lib/signals/upcoming-signals.ts
 msgid "The reform milestones that apply to each account in your list."
 msgstr "Os marcos da reforma que se aplicam a cada conta da sua lista."
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the reviews filter"
+msgstr "o filtro de número de avaliações"
 
 #: src/lib/computer-screen.ts
 msgid "The screen connection closed."
@@ -12632,6 +12683,10 @@ msgstr "A tela não respondeu."
 msgid "The screen link expired."
 msgstr "O link da tela expirou."
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the sector filter"
+msgstr "o filtro de setor"
+
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "The selected memory provider is not available in this build."
 msgstr "O provedor de memória selecionado não está disponível nesta compilação."
@@ -12639,6 +12694,18 @@ msgstr "O provedor de memória selecionado não está disponível nesta compila�
 #: src/pages/sequences/sequence-labels.ts
 msgid "The sender account needs attention"
 msgstr "A conta remetente precisa de atenção"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the shown limit"
+msgstr "o limite de resultados exibidos"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the Simples Nacional filter"
+msgstr "o filtro do Simples Nacional"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the sources listed no postings"
+msgstr "as fontes não listaram vagas"
 
 #: src/pages/sequences/step-list.tsx
 msgid "The steps below wait for your answer."
@@ -12651,6 +12718,10 @@ msgstr "Não foi possível enviar o e-mail de teste"
 #: src/pages/sequences/sequence-page.tsx
 msgid "The time of each step is set when you approve."
 msgstr "O horário de cada passo é definido na aprovação."
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the title filter"
+msgstr "o filtro de título"
 
 #: src/pages/model-settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
@@ -13599,6 +13670,7 @@ msgid "Vault"
 msgstr "Cofre"
 
 #: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
 msgid "Vehicle fleet"
 msgstr "Frota de veículos"
 
@@ -13997,6 +14069,10 @@ msgstr "Ampliar para {name}"
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "with {person}"
 msgstr "com {person}"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "With a matching title"
+msgstr ""
 
 #: src/pages/accounts/filters-menu.tsx
 msgid "With contacts"
