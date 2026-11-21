@@ -3999,6 +3999,10 @@ msgstr "Goedkeuringsregels laden mislukt"
 msgid "Could not load artifacts."
 msgstr "Artefacten laden mislukt."
 
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Could not load assistant access"
+msgstr ""
+
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Could not load billing"
 msgstr "Facturatie laden mislukt"
@@ -6329,6 +6333,7 @@ msgid "Help"
 msgstr ""
 
 #: src/docs/DocsPortal.tsx
+#: src/pages/shell/module-page.tsx
 msgid "Help center"
 msgstr ""
 
@@ -9983,6 +9988,10 @@ msgstr ""
 #: src/pages/shell/message-hover-actions.tsx
 msgid "React"
 msgstr "Reageren"
+
+#: src/lib/builtin-tool-text.ts
+msgid "React to your message"
+msgstr ""
 
 #: src/pages/shell/message-hover-actions.tsx
 msgid "Reactions"

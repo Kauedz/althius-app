@@ -174,6 +174,11 @@ export function AssistantAccessPanel({
           ))}
         </ul>
       ) : null}
+      {info.error || list.error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {errorText(info.error ?? list.error, t`Could not load assistant access`)}
+        </p>
+      ) : null}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       {target?.importsMemory && onImportMemory ? (
         <section className="ui-card space-y-2 p-4" data-testid="assistant-import-memory">

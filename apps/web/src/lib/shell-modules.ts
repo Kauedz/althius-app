@@ -50,13 +50,17 @@ export function activeShellModule(
   return page?.id ?? null;
 }
 
-export type ShellPageModuleId = ShellModuleId;
+/** The help center opens in the main pane like a module page, but has no place among the pinned modules. */
+export const HELP_PAGE_PATH = "/app/ajuda";
+
+export type ShellPageModuleId = ShellModuleId | "help";
 
 /** The new page module a route opens, if any; an open overlay is not considered. */
 export function routeModulePage(
   pathname: string,
   marketingEnabled = false,
 ): ShellPageModuleId | null {
+  if (pathname === HELP_PAGE_PATH || pathname.startsWith(`${HELP_PAGE_PATH}/`)) return "help";
   return activeShellModule(pathname, null, marketingEnabled);
 }
 

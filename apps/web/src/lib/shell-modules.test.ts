@@ -76,6 +76,8 @@ describe("module pages", () => {
     ["/app/sinais/familia", "signals"],
     ["/app/sequencias", "sequences"],
     ["/app/aprovacoes", "approvals"],
+    ["/app/ajuda", "help"],
+    ["/app/ajuda/prospeccao/comite", "help"],
   ])("opens the page module for %s", (path, module) => {
     expect(routeModulePage(path)).toBe(module);
   });
@@ -86,6 +88,10 @@ describe("module pages", () => {
       expect(routeModulePage(path)).toBeNull();
     },
   );
+
+  it("opens help in the main pane without marking a pinned module", () => {
+    expect(activeShellModule("/app/ajuda", null)).toBeNull();
+  });
 
   it("holds back automatic redirects while a module page is open", () => {
     const redirect = vi.fn();

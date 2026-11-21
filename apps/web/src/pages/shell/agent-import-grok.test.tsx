@@ -10,13 +10,10 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const flagState = {
-  grok: false,
   localApps: false,
 };
 
 vi.mock("../../lib/bootstrap", () => ({
-  getGrokBotImportEnabled: () => flagState.grok,
-  subscribeGrokBotImportEnabled: () => () => undefined,
   getAgentImportLocalAppsEnabled: () => flagState.localApps,
   subscribeAgentImportLocalAppsEnabled: () => () => undefined,
 }));
@@ -87,7 +84,6 @@ async function flush() {
 
 describe("AgentImportForm Grok Bot + Electron local apps", () => {
   beforeEach(() => {
-    flagState.grok = false;
     flagState.localApps = false;
     importPreview.mockReset();
     importCreate.mockReset();
@@ -118,17 +114,16 @@ describe("AgentImportForm Grok Bot + Electron local apps", () => {
     delete (window as unknown as Record<string, unknown>).althiusDesktop;
   });
 
-  it("hides Grok Bot and local apps UI when flags are disabled", async () => {
+  it("always offers the Grok Bot prompt and JSON files, and hides local apps when off", async () => {
     await renderForm();
-    expect(container!.querySelector('[data-testid="agent-import-copy-grok"]')).toBeNull();
+    expect(container!.querySelector('[data-testid="agent-import-copy-grok"]')).not.toBeNull();
     expect(container!.querySelector('[data-testid="agent-import-local-apps"]')).toBeNull();
     expect(
       container!.querySelector<HTMLInputElement>('[data-testid="agent-import-document"]')?.accept,
-    ).toBe(".md,text/markdown");
+    ).toBe(".md,.json,text/markdown,application/json");
   });
 
-  it("copies locale prompt and sends grok-bot-export.json when Grok flag is enabled", async () => {
-    flagState.grok = true;
+  it("copies locale prompt and sends grok-bot-export.json for a pasted Grok export", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
     importPreview.mockResolvedValue(grokPlan);

@@ -20,6 +20,7 @@ import {
   isVaultPath,
   LINKEDIN_KINDS,
   LOGIN_FIELD_LIMIT,
+  MESSAGE_REACTIONS,
   PAID_REQUEST_METHODS,
   POSTED_WITHIN_VALUES,
   PROBE_MESSAGE_MAX_LENGTH,
@@ -583,6 +584,16 @@ export const builtinAgentTools: ConnectorTool[] = [
         },
         required: ["message"],
       };
+    },
+  },
+  {
+    name: "react_to_message",
+    description:
+      "React with one emoji to the person's message that started this turn; it shows at once under their message. When their reply is a short go-ahead to something you proposed (for example ok, sure, go ahead, sim, pode, beleza), react with 👍 and, in the same turn, carry on with what they approved. Once per turn. Does not end your turn and is not a reply.",
+    inputSchema: {
+      type: "object",
+      properties: { emoji: { type: "string", enum: [...MESSAGE_REACTIONS] } },
+      required: ["emoji"],
     },
   },
   {

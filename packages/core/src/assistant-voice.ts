@@ -50,6 +50,7 @@ const KNOWN_TOOL_NAMES = [
   "probe_send",
   "message_send",
   "message_user",
+  "react_to_message",
   "ask_user",
   "run_subagent",
   "search_history",

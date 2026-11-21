@@ -641,6 +641,24 @@ export async function findCommittee(input: {
     select: { id: true, name: true, domain: true, legalIdentifier: true },
   });
   if (!account) return { error: "Account not found." };
+  return { ...(await searchCommittee(input, account, wanted)), ...accountLink(account) };
+}
+
+/** Where the account opens in the app, so the answer can name the company as a link to it. */
+export function accountLink(account: { id: string; name: string }) {
+  const link = `/app/contas/${encodeURIComponent(account.id)}`;
+  const label = account.name.replace(/[[\]\\]/g, "\\$&");
+  return {
+    account: { name: account.name, link },
+    accountGuidance: `When you name the company in your answer, write it as the markdown link [${label}](${link}) so the person can open the account.`,
+  };
+}
+
+async function searchCommittee(
+  input: Parameters<typeof findCommittee>[0],
+  account: { id: string; name: string; domain: string | null; legalIdentifier: string | null },
+  wanted: number,
+) {
   // The person may have switched the e-mail or the phone off for the platform's own search: only what is asked for is
   // looked up and paid for. Without `include`, both are.
   const include = Array.isArray(input.args.include)

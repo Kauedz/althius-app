@@ -158,6 +158,7 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
   web_fetch: () => ({ name: t`Read a page`, about: t`Opens a public page and reads its text.` }),
   ask_user: () => ({ name: t`Ask with options` }),
   message_user: () => ({ name: t`Share progress` }),
+  react_to_message: () => ({ name: t`React to your message` }),
   request_takeover: () => ({ name: t`Ask you to take over the screen` }),
   call_user: () => ({ name: t`Call you`, about: t`Rings your devices for a voice call.` }),
   end_call: () => ({ name: t`End the call` }),

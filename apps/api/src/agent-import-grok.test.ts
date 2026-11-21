@@ -3,7 +3,7 @@ import { call } from "@orpc/server";
 import { describe, expect, it, vi } from "vitest";
 import { createRouter, type RouterDeps } from "./router.js";
 
-describe("F11 Grok Bot import RPC gate and plan resolution", () => {
+describe("Grok Bot import plan resolution", () => {
   const grokContent = JSON.stringify({
     format: GROK_EXPORT_FORMAT,
     version: 1,
@@ -34,25 +34,10 @@ describe("F11 Grok Bot import RPC gate and plan resolution", () => {
     user: { findUnique: vi.fn(async () => ({ timezone: "America/Sao_Paulo" })) },
   });
 
-  it("returns NOT_FOUND when GROK_BOT_IMPORT_ENABLED is false", async () => {
+  it("previews Grok Bot JSON with no deployment switch, renames conflicting items, and keeps routines/skills/apps disabled", async () => {
     const router = createRouter({
       prisma: makePrisma(),
-      env: { grokBotImportEnabled: false },
-    } as unknown as RouterDeps);
-
-    await expect(
-      call(
-        router.bots.importPreview,
-        { files: [{ path: "grok-bot-export.json", content: grokContent }] },
-        { context: { actor: { userId: "u1", spaceId: "s1" } } as never },
-      ),
-    ).rejects.toThrow();
-  });
-
-  it("previews Grok Bot JSON when enabled, renames conflicting items, and keeps routines/skills/apps disabled", async () => {
-    const router = createRouter({
-      prisma: makePrisma(),
-      env: { grokBotImportEnabled: true },
+      env: {},
     } as unknown as RouterDeps);
 
     const plan = await call(

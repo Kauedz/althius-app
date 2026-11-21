@@ -3,9 +3,11 @@ import { useLingui } from "@lingui/react/macro";
 import { Menu } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { useLocation } from "react-router-dom";
+import { HelpCenter } from "../../docs/DocsPortal";
 import { getMarketingFlags, subscribeMarketingFlags } from "../../lib/bootstrap";
 import { useMarketingPosts } from "../../lib/marketing/use-marketing-calendar";
 import type { ShellPageModuleId } from "../../lib/shell-modules";
+import { HELP_PAGE_PATH } from "../../lib/shell-modules";
 import { AccountPage } from "../accounts/account-page";
 import { AccountsPage } from "../accounts/accounts-page";
 import { ApprovalsPage } from "../approvals/approvals-page";
@@ -59,6 +61,7 @@ export function ModulePage({
     signals: t`Signals`,
     marketing: t`Marketing`,
     approvals: t`Approvals`,
+    help: t`Help center`,
   };
   const Icon = MODULE_ICONS[module];
   return (
@@ -104,6 +107,7 @@ export function ModulePage({
         ) : null}
         {module === "signals" ? <SignalsPage /> : null}
         {module === "marketing" ? <MarketingPage /> : null}
+        {module === "help" ? <HelpCenter basePath={HELP_PAGE_PATH} /> : null}
       </div>
     </div>
   );

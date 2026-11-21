@@ -176,3 +176,19 @@ it("keeps the command line under Advanced, for Claude only", async () => {
   expect(grokView.host.querySelector("details")).toBeNull();
   await act(async () => grokView.root.unmount());
 });
+
+it("says so when the connection list cannot load, instead of waiting forever", async () => {
+  mocks.list.mockRejectedValue(new Error("offline"));
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <AssistantAccessPanel assistant="grok" />
+      </QueryClientProvider>,
+    ),
+  );
+  await vi.waitFor(() => expect(host.querySelector('[role="alert"]')?.textContent).toBeTruthy());
+  await act(async () => root.unmount());
+});

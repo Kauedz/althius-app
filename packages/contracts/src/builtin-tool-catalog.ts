@@ -77,6 +77,7 @@ export const BUILTIN_TOOL_CATALOG = {
   // interaction
   ask_user: { category: "interaction", placement: "hidden" },
   message_user: { category: "interaction", placement: "hidden" },
+  react_to_message: { category: "interaction", placement: "hidden" },
   request_takeover: { category: "interaction", placement: "hidden" },
   call_user: { category: "interaction", placement: "on" },
   end_call: { category: "interaction", placement: "hidden" },

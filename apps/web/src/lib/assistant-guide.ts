@@ -14,7 +14,8 @@ export const ASSISTANTS: ReadonlyArray<{
   // so this opens ChatGPT itself.
   { id: "chatgpt", name: "ChatGPT", connectorsUrl: "https://chatgpt.com/" },
   // Confirmed in xAI's docs: grok.com/connectors, New Connector, Custom.
-  { id: "grok", name: "Grok", connectorsUrl: "https://grok.com/connectors" },
+  // Its chat runs the same export prompt as Grok Bot, so its memory comes in the same way.
+  { id: "grok", name: "Grok", connectorsUrl: "https://grok.com/connectors", importsMemory: true },
   // Grok Bot connects the Althius MCP address from its chat ("add a custom connector"), and its memory
   // export (the structured prompt in the import panel) can be brought into Althius memory.
   { id: "grokbot", name: "Grok Bot", connectorsUrl: null, importsMemory: true },

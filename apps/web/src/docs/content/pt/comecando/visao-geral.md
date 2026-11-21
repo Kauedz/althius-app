@@ -26,7 +26,7 @@ A barra lateral à esquerda é o centro do app.
 | **Sequências** | As cadências de contato que os bots propõem e que você aprova. |
 | **Sinais** | O catálogo de sinais de compra e os que você já monitora. |
 | **Aprovações** | O que está esperando você decidir. |
-| **Menu da conta** (seu nome, embaixo) | Arquivos, Conectar aplicativos, Habilidades, Uso, Ajuda, Configurações e Sair. |
+| **Menu da conta** (seu nome, embaixo) | Arquivos, Conectar aplicativos, Habilidades, Uso, Ajuda (esta central, aberta dentro do app), Configurações e Sair. |
 
 No celular, a barra lateral abre pelo botão de navegação no alto da conversa.
 

@@ -35,6 +35,7 @@ import {
 } from "../../lib/bootstrap";
 import type { BotsSidebarDensity } from "../../lib/bots-sidebar-density-pref";
 import type { ShellModuleId } from "../../lib/shell-modules";
+import { HELP_PAGE_PATH } from "../../lib/shell-modules";
 import { useSignOut } from "../../lib/sign-out";
 import { ActivityList } from "../ActivityList";
 import { SidebarOnboardingChip } from "../company-graph";
@@ -339,7 +340,7 @@ export function ShellSidebar({
       onHelp={() => {
         setMenuOpen(false);
         setMobileOpen(false);
-        navigate("/docs");
+        navigate(HELP_PAGE_PATH);
       }}
       onUsage={() => {
         setMenuOpen(false);

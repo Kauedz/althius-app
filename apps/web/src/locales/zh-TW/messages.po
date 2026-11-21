@@ -3999,6 +3999,10 @@ msgstr "無法載入核准規則"
 msgid "Could not load artifacts."
 msgstr "無法載入成品。"
 
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Could not load assistant access"
+msgstr ""
+
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Could not load billing"
 msgstr "無法載入帳務資訊"
@@ -6329,6 +6333,7 @@ msgid "Help"
 msgstr ""
 
 #: src/docs/DocsPortal.tsx
+#: src/pages/shell/module-page.tsx
 msgid "Help center"
 msgstr ""
 
@@ -9983,6 +9988,10 @@ msgstr ""
 #: src/pages/shell/message-hover-actions.tsx
 msgid "React"
 msgstr "回應"
+
+#: src/lib/builtin-tool-text.ts
+msgid "React to your message"
+msgstr ""
 
 #: src/pages/shell/message-hover-actions.tsx
 msgid "Reactions"

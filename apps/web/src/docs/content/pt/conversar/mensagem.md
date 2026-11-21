@@ -59,6 +59,8 @@ Passe o mouse sobre uma mensagem (ou toque nela) para ver as ações:
 
 Para voltar ao assunto, toque na citação e o app leva você até a mensagem original.
 
+O bot também reage. Quando você aprova o que ele propôs com uma resposta curta (*"ok"*, *"pode"*, *"sim"*), ele coloca um 👍 na sua mensagem e já segue com o que foi aprovado.
+
 ## Ajustes no próprio campo
 
 Ao lado do campo ficam atalhos para o que muda a execução:

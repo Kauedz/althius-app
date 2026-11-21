@@ -349,6 +349,10 @@ export const Transcript = memo(function Transcript({
     onScrollRequestHandled();
   }, [messages, scrollRequest, scrollRef, endJumpScroll, onScrollRequestHandled, exchanges.lineOf]);
 
+  const followIfStillAtEnd = useCallback((element: HTMLElement) => {
+    if (!jumpScrolling.current && transcriptIsNearEnd(element)) following.current = true;
+  }, []);
+
   useLayoutEffect(() => {
     if (following.current) snapToEnd();
   }, [messages, running, snapToEnd]);
@@ -407,6 +411,10 @@ export const Transcript = memo(function Transcript({
           autoScrolling.current = false;
           following.current = false;
         }}
+        // A press that leaves the chat at its end (a card's button, a link, selecting text) keeps following it.
+        onPointerUp={(event) => followIfStillAtEnd(event.currentTarget)}
+        onPointerCancel={(event) => followIfStillAtEnd(event.currentTarget)}
+        onTouchEnd={(event) => followIfStillAtEnd(event.currentTarget)}
         onWheel={(event) => {
           if (event.deltaY < 0) {
             lastScrollTop.current = event.currentTarget.scrollTop;

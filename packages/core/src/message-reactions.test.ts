@@ -30,9 +30,16 @@ describe("reaction conversation presentation", () => {
     const reply = message("reply", "❤️", "old-parent");
     expect(projectMessageReactions([reply]).visibleMessages).toEqual([reply]);
   });
-  it("does not collapse ordinary replies, standalone emoji, or bot messages", () => {
+  it("does not collapse ordinary replies, standalone emoji, or system messages", () => {
     expect(messageReaction(message("one", "❤️"))).toBeNull();
     expect(messageReaction(message("two", "❤️ thank you", "parent"))).toBeNull();
-    expect(messageReaction({ ...message("three", "❤️", "parent"), role: "bot" })).toBeNull();
+    expect(messageReaction({ ...message("three", "❤️", "parent"), role: "system" })).toBeNull();
+  });
+  it("shows a bot's emoji reply to the person as a reaction under their message", () => {
+    const parent = message("parent", "ok, pode seguir");
+    const reaction = { ...message("bot-reaction", "👍", parent.id), role: "bot" };
+    const result = projectMessageReactions([parent, reaction]);
+    expect(result.visibleMessages).toEqual([parent]);
+    expect([...result.reactions.get(parent.id)!]).toEqual([["👍", 1]]);
   });
 });

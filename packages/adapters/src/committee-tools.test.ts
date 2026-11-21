@@ -50,6 +50,11 @@ function provider(over: Partial<EnrichmentProvider> = {}): EnrichmentProvider {
   } as EnrichmentProvider;
 }
 
+const linked = {
+  account: { name: "Acme Cargas", link: "/app/contas/acc-1" },
+  accountGuidance: expect.stringContaining("(/app/contas/acc-1)"),
+};
+
 const base = {
   context: { spaceId: "ws_1", userId: "u1" },
   botId: "bot-1",
@@ -95,6 +100,35 @@ const connectedApps = (...sources: ConnectedCommitteeSource[]) =>
   );
 
 describe("committee_find", () => {
+  it("links the account it searched, whether people were found or not", async () => {
+    const found = await run(
+      { people: 1 },
+      { provider: provider({ people: vi.fn(async () => [rita]) }) },
+    );
+    expect(found).toMatchObject({
+      found: 1,
+      account: { name: "Acme Cargas", link: "/app/contas/acc-1" },
+    });
+    expect((found as { accountGuidance: string }).accountGuidance).toContain(
+      "[Acme Cargas](/app/contas/acc-1)",
+    );
+    const none = await run({ people: 1 }, {});
+    expect(none).toMatchObject({
+      found: 0,
+      account: { link: "/app/contas/acc-1" },
+    });
+  });
+
+  it("escapes brackets of the company name inside the link text", async () => {
+    const result = await run(
+      { people: 1 },
+      { prisma: prisma({ account: { id: "a b", name: "Acme [BR]", domain: null } }) },
+    );
+    expect((result as { accountGuidance: string }).accountGuidance).toContain(
+      "[Acme \\[BR\\]](/app/contas/a%20b)",
+    );
+  });
+
   it("ends within 95 seconds when every lookup hangs, keeping and marking what was found", async () => {
     vi.useFakeTimers();
     try {
@@ -190,6 +224,7 @@ describe("committee_find", () => {
       notFound: 0,
       creditsSpent: COMMITTEE_MEMBER_MAX_CREDITS,
       source: "search",
+      ...linked,
     });
   });
 
@@ -221,6 +256,7 @@ describe("committee_find", () => {
       notFound: 0,
       creditsSpent: COMMITTEE_MEMBER_CREDITS.profile,
       source: "search",
+      ...linked,
     });
   });
 

@@ -27,6 +27,16 @@ describe("BUILTIN_AGENT_SKILLS", () => {
       "Analisar campanhas",
       "Planilha rápida",
       "Tarefas e lembretes",
+      "PDF",
+      "Documentos Word",
+      "Planilhas",
+      "Converter planilhas",
+      "Criar imagem",
+      "Criar site",
+      "E-mail frio",
+      "Battlecard de concorrente",
+      "Estudo de caso",
+      "Briefing de campanha",
     ];
     for (const name of salesSkills) {
       const skill = BUILTIN_AGENT_SKILLS.find((s) => s.name === name);
@@ -58,6 +68,17 @@ describe("BUILTIN_AGENT_SKILLS", () => {
       "content_post_update",
       "ads_overview",
       "ads_sync_now",
+      "data_load",
+      "data_describe",
+      "data_sql",
+      "data_show",
+      "data_export",
+      "create_spreadsheet",
+      "publish_page",
+      "unpublish_page",
+      "web_search",
+      "web_fetch",
+      "interaction_add",
     ];
     for (const toolName of expectedBuiltinTools) {
       expect(BUILTIN_TOOL_NAMES).toContain(toolName);

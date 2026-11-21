@@ -57,6 +57,8 @@ Mensagens que você pode encontrar, o que elas querem dizer e o que fazer. Se o 
 | **O Telegram não aceitou este token** | Copie de novo o token do @BotFather. |
 | WhatsApp com **Pendente** ou desconectado | Leia o QR code outra vez. Use um número separado. |
 | **Precisa de atenção** em uma conta remetente | Reconecte a conta. As sequências ficam pausadas até lá. |
+| **Importar memória** diz que não encontrou documento | Use **Copiar prompt do Grok Bot**, rode no Grok e cole só o bloco JSON que ele devolver. |
+| O painel de um assistente externo mostra erro | Confira a internet e abra o painel de novo. Para tirar o acesso, use **Revogar**. |
 
 ## Voz
 
