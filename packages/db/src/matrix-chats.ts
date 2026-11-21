@@ -148,7 +148,7 @@ export async function whoWrote(
  */
 export async function recordMatrixReply(
   prisma: ReplyDb,
-  reply: { roomId: string; eventId: string; text: string; sender?: string },
+  reply: { roomId: string; eventId: string; text: string; sender?: string; call?: true },
   now: Date = new Date(),
 ): Promise<"recorded" | "probe" | "unknown_room" | "duplicate" | "ignored"> {
   const chat = await prisma.matrixChat.findUnique({ where: { roomId: reply.roomId } });
@@ -160,6 +160,8 @@ export async function recordMatrixReply(
     throw error;
   }
   if (chat.probeId) {
+    // A test hears back in writing; a call in its room is no answer to grade.
+    if (reply.call) return "ignored";
     return (await recordProbeReply(prisma, chat.probeId, reply.text, now)) === "recorded"
       ? "probe"
       : "ignored";
@@ -172,14 +174,16 @@ export async function recordMatrixReply(
     {
       accountId: chat.accountId,
       ...(chat.contactId ? { contactId: chat.contactId } : {}),
-      kind: who === "person" ? "message_received" : "message_sent",
+      // A call is shown as a call in the reader's language, so the bridge's English notice is not kept as its text.
+      kind: reply.call ? "call" : who === "person" ? "message_received" : "message_sent",
       ...(channel ? { channel } : {}),
       ...(chat.contactId && chat.address ? { address: chat.address } : {}),
-      note: reply.text.trim().slice(0, REPLY_NOTE_LENGTH),
+      ...(reply.call ? {} : { note: reply.text.trim().slice(0, REPLY_NOTE_LENGTH) }),
     },
     {
       origin: "bridge",
       trustAddress: true,
+      ...(reply.call && who === "person" ? { reply: true } : {}),
       // What the owner wrote on their phone is theirs, so it is kept as theirs.
       ...(who === "owner" ? { createdByUserId: chat.userId } : {}),
     },

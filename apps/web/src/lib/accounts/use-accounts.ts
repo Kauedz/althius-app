@@ -166,21 +166,12 @@ export function useAccountSignals(accountId: string): {
 export function useAccountInteractions(accountId: string): {
   interactions: Interaction[];
   createInteraction(input: CreateInteractionInput): Promise<void>;
-  /** Moves a message that came in through a bridge to the other side. */
-  flipInteraction(id: string): Promise<void>;
 } {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
   const query = useQuery(queries.interactions.list.queryOptions({ input: { accountId } }));
   return {
     interactions: query.data ?? [],
-    async flipInteraction(id) {
-      await rpc.interactions.flip({ id });
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queries.interactions.list.key() }),
-        queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() }),
-      ]);
-    },
     async createInteraction(input) {
       await rpc.interactions.create(input);
       await Promise.all([

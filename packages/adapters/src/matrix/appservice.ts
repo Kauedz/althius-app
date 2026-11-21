@@ -8,6 +8,8 @@ export interface MatrixReply {
   text: string;
   /** Who wrote it: the bridge's user for the person on the network, like `@whatsapp_5511999990000:server`. */
   sender: string;
+  /** A call on the network, which the bridge posts as a notice in the chat instead of a message. */
+  call?: true;
 }
 
 export interface MatrixReplyDb {
@@ -32,20 +34,36 @@ function sameToken(given: string | null, expected: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** The text of an event when it is a person's message: not a notice from a bridge, and not from an Althius user. */
+/**
+ * The text of an event when it is a person's message: not a notice from a bridge, and not from an Althius user. A call
+ * comes as the bridge's own action message and is kept, marked as a call; its other action messages (a disappearing
+ * timer, a history notice) are the bridge's and not the person's.
+ */
 function replyOf(event: unknown, ownPrefix: string): MatrixReply | null {
   const e = event as {
     type?: unknown;
     event_id?: unknown;
     room_id?: unknown;
     sender?: unknown;
-    content?: { msgtype?: unknown; body?: unknown };
+    content?: {
+      msgtype?: unknown;
+      body?: unknown;
+      "com.beeper.action_message"?: { type?: unknown };
+    };
   };
   if (e?.type !== "m.room.message") return null;
   if (typeof e.event_id !== "string" || typeof e.room_id !== "string") return null;
   if (typeof e.sender !== "string" || e.sender.startsWith(ownPrefix)) return null;
   if (e.content?.msgtype !== "m.text" || typeof e.content.body !== "string") return null;
-  return { roomId: e.room_id, eventId: e.event_id, text: e.content.body, sender: e.sender };
+  const action = e.content["com.beeper.action_message"];
+  if (action && action.type !== "call") return null;
+  return {
+    roomId: e.room_id,
+    eventId: e.event_id,
+    text: e.content.body,
+    sender: e.sender,
+    ...(action ? { call: true as const } : {}),
+  };
 }
 
 /** The room the line's user was invited to, when the event is that invitation. */

@@ -6692,6 +6692,7 @@ msgid "Include every size"
 msgstr "Incluir todos os portes"
 
 #: src/components/call/VoiceChatCard.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 msgid "Incoming call"
 msgstr "Chamada recebida"
 
@@ -11618,7 +11619,6 @@ msgstr "Enviado, aguardando resposta"
 msgid "Sentry alert"
 msgstr "Alerta do Sentry"
 
-#: src/pages/accounts/account-page.tsx
 #: src/pages/sequences/sequences-table.tsx
 msgid "Sequence"
 msgstr "Sequência"
@@ -14159,7 +14159,6 @@ msgid "Writing the reply…"
 msgstr "Escrevendo a resposta…"
 
 #: src/pages/accounts/interaction-timeline.tsx
-#: src/pages/accounts/interactions-inbox.tsx
 msgid "Written by me"
 msgstr "Escrito por mim"
 

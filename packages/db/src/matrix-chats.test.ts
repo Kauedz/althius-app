@@ -121,6 +121,23 @@ describe("recordMatrixReply", () => {
     });
   });
 
+  it("records a call from the person as a call with no text, which pauses the sequence like a reply", async () => {
+    const { prisma, targetInteraction, targetSequence } = setup();
+    const call = {
+      ...reply,
+      text: "Incoming call. Use the WhatsApp app to answer.",
+      call: true as const,
+    };
+    expect(await recordMatrixReply(prisma, call)).toBe("recorded");
+    expect(targetInteraction.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ kind: "call", note: null, origin: "bridge" }),
+    });
+    expect(targetSequence.updateMany).toHaveBeenCalledWith({
+      where: { accountId: "acc-1", spaceId: "ws", status: "active" },
+      data: { status: "paused", pauseReason: "replied" },
+    });
+  });
+
   it("keeps only the start of a long reply", async () => {
     const { prisma, targetInteraction } = setup();
     await recordMatrixReply(prisma, { ...reply, text: "a".repeat(2000) });

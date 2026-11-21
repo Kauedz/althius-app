@@ -333,7 +333,7 @@ export function CompanyPanel({
 
   return (
     <section aria-label={t`Companies found`} className={cn("flex min-h-0 flex-col", className)}>
-      <div className="flex h-12 shrink-0 items-center gap-2.5 px-4 shadow-[inset_0_-0.5px_0_var(--border)]">
+      <div className="flex min-h-12 shrink-0 items-center gap-2.5 px-4 py-2 shadow-[inset_0_-0.5px_0_var(--border)]">
         <Checkbox
           aria-label={t`Select all`}
           checked={everyone}

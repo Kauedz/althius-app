@@ -104,7 +104,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
   } = useAccount(accountId);
   const data = useAccounts();
   const { signals } = useAccountSignals(accountId);
-  const { interactions, createInteraction, flipInteraction } = useAccountInteractions(accountId);
+  const { interactions, createInteraction } = useAccountInteractions(accountId);
   const gmail = useGmailConnected();
   const crm = useCrm();
   const accountNotes = useAccountNotes(accountId);
@@ -276,7 +276,6 @@ export function AccountPage({ accountId }: { accountId: string }) {
                     contacts={contacts}
                     archived={archived}
                     onCreate={createInteraction}
-                    onFlip={flipInteraction}
                     gmail={gmail}
                   />
                 </AccountSection>

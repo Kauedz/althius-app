@@ -26,6 +26,8 @@ type Creator = {
    * does not list is kept as it is instead of refused.
    */
   trustAddress?: boolean;
+  /** The person reached out, so it counts as their reply even though it is no message (a call they made). */
+  reply?: boolean;
 };
 
 /** Most interactions one account page loads, newest first. */
@@ -168,7 +170,12 @@ export async function createInteraction(
       createdByUserId: creator.createdByUserId ?? null,
     },
   });
-  await stopSequenceFor(prisma, spaceId, input.accountId, input.kind);
+  await stopSequenceFor(
+    prisma,
+    spaceId,
+    input.accountId,
+    creator.reply ? "message_received" : input.kind,
+  );
   return { ok: true, value: row };
 }
 

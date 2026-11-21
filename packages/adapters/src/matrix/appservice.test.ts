@@ -70,6 +70,34 @@ describe("handleMatrixTransaction", () => {
     expect(recordReply).not.toHaveBeenCalled();
   });
 
+  it("marks the bridge's call notice as a call, and leaves its other notices out", async () => {
+    const { result, recordReply } = run({
+      events: [
+        message({
+          event_id: "$call",
+          content: {
+            msgtype: "m.text",
+            body: "Incoming call. Use the WhatsApp app to answer.",
+            "com.beeper.action_message": { type: "call" },
+          },
+        }),
+        message({
+          event_id: "$timer",
+          content: {
+            msgtype: "m.text",
+            body: "Disappearing messages set to 90 days",
+            "com.beeper.action_message": { type: "disappearing_timer" },
+          },
+        }),
+      ],
+    });
+    await result;
+    expect(recordReply).toHaveBeenCalledOnce();
+    expect(recordReply).toHaveBeenCalledWith(
+      expect.objectContaining({ eventId: "$call", call: true }),
+    );
+  });
+
   it("handles every event of a batch", async () => {
     const { result, recordReply } = run({
       events: [

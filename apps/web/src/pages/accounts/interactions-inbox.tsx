@@ -1,7 +1,7 @@
 import type { Contact, Interaction, InteractionChannel } from "@althius/contracts";
 import { Button, cn, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ArrowLeftRight, ChevronLeft, ChevronRight, Inbox, Plus, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Inbox, PhoneIncoming, Plus, Search, X } from "lucide-react";
 import type { CSSProperties } from "react";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ConnectorMark } from "../../components/scribble/connector-mark";
@@ -26,8 +26,11 @@ export interface InboxThread {
 
 const CHANNELS: readonly InboxChannel[] = ["email", "linkedin", "whatsapp"];
 
-const isInboundKind = (kind: Interaction["kind"]) =>
-  kind === "email_received" || kind === "message_received";
+/** What the person sent: a reply, or a call they made, which the bridge records with no author. */
+const isInbound = (item: Interaction) =>
+  item.kind === "email_received" ||
+  item.kind === "message_received" ||
+  (item.kind === "call" && item.origin === "bridge" && !item.author);
 
 const toInboxChannel = (
   interaction: Interaction,
@@ -49,9 +52,8 @@ const clockLabel = (iso: string, locale?: string) =>
   new Date(iso).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 
 /**
- * Groups inbound lead replies (`email_received` / `message_received`) across Email, LinkedIn, and
- * WhatsApp by `(day, contact, channel)`, keeping each thread's messages chronological inside the day
- * and ordering threads newest-first.
+ * Groups what the lead sent (replies, and calls through the bridge) across Email, LinkedIn, and WhatsApp by
+ * `(day, contact, channel)`, newest first inside the day, and orders the threads newest first.
  */
 export function buildInboxThreads(
   interactions: readonly Interaction[],
@@ -61,7 +63,7 @@ export function buildInboxThreads(
   const buckets = new Map<string, InboxThread>();
 
   for (const item of interactions) {
-    if (!isInboundKind(item.kind)) continue;
+    if (!isInbound(item)) continue;
     const contact = item.contactId ? byContactId.get(item.contactId) : undefined;
     const channel = toInboxChannel(item, contact);
     if (!channel) continue;
@@ -91,8 +93,8 @@ export function buildInboxThreads(
 
   const out: InboxThread[] = [];
   for (const thread of buckets.values()) {
-    thread.messages.sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt));
-    const last = thread.messages[thread.messages.length - 1];
+    thread.messages.sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
+    const last = thread.messages[0];
     thread.latestAt = last?.occurredAt ?? thread.latestAt;
     thread.preview = (last?.note ?? "").replace(/\s+/g, " ").trim();
     out.push(thread);
@@ -149,7 +151,6 @@ export function InteractionsInbox({
   sources = [],
   initialContactId = null,
   pickerOpenFor,
-  onFlip,
   onOpenRecord,
 }: {
   interactions: readonly Interaction[];
@@ -159,7 +160,6 @@ export function InteractionsInbox({
   sources?: readonly { name: string; slug: string }[];
   initialContactId?: string | null;
   pickerOpenFor?: string;
-  onFlip?: (id: string) => Promise<void>;
   onOpenRecord?: (activeContactId: string | null) => void;
 }) {
   const { t, i18n } = useLingui();
@@ -250,8 +250,8 @@ export function InteractionsInbox({
   );
   const selectedThread = selectedIndex >= 0 ? visibleThreads[selectedIndex] : undefined;
 
-  // Chat-style history: the same contact on the same channel, oldest day first and up to the
-  // selected day, so the newest message sits at the bottom and older days are a scroll up away.
+  // The same contact on the same channel up to the selected day, newest first, so the latest message is the first
+  // thing read and older days are a scroll down away.
   const history = useMemo(() => {
     if (!selectedThread) return [];
     return allThreads
@@ -261,36 +261,22 @@ export function InteractionsInbox({
           th.channel === selectedThread.channel &&
           th.dayKey <= selectedThread.dayKey,
       )
-      .sort((a, b) => a.dayKey.localeCompare(b.dayKey));
+      .sort((a, b) => b.dayKey.localeCompare(a.dayKey));
   }, [allThreads, selectedThread]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  const stickToBottom = useRef(true);
-  const openedThread = useRef<string | null>(null);
-
+  // Another conversation opens at its top, on its latest message; a message arriving leaves the reader where they are.
+  const selectedThreadId = selectedThread?.id;
   useLayoutEffect(() => {
-    const changed = openedThread.current !== (selectedThread?.id ?? null);
-    openedThread.current = selectedThread?.id ?? null;
-    const el = scrollRef.current;
-    if (!el || !selectedThread) return;
-    if (changed || stickToBottom.current) {
-      el.scrollTop = el.scrollHeight;
-      stickToBottom.current = true;
-    }
-  }, [selectedThread, history]);
-
-  function onConversationScroll() {
-    const el = scrollRef.current;
-    if (!el) return;
-    stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight <= 48;
-  }
+    if (selectedThreadId && scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [selectedThreadId]);
 
   const hasFilters =
     channelFilter !== "all" || activeContactFilter !== null || search.trim().length > 0;
 
   const replyTarget = useMemo(() => {
     if (!selectedThread || !selectedThread.contact) return null;
-    const latest = selectedThread.messages[selectedThread.messages.length - 1];
+    const latest = selectedThread.messages[0];
     if (!latest) return null;
     return replyTargets(
       latest.kind,
@@ -302,7 +288,7 @@ export function InteractionsInbox({
 
   const usedAddress = useMemo(() => {
     if (!selectedThread) return null;
-    const latest = selectedThread.messages[selectedThread.messages.length - 1];
+    const latest = selectedThread.messages[0];
     return latest?.address ? addressText(selectedThread.channel, latest.address) : null;
   }, [selectedThread]);
 
@@ -572,7 +558,10 @@ export function InteractionsInbox({
                       </div>
                       <div className="flex items-center justify-between gap-2">
                         <p className="line-clamp-2 text-xs text-muted-foreground">
-                          {thread.preview || t`Empty message`}
+                          {thread.preview ||
+                            (thread.messages[0]?.kind === "call"
+                              ? t`Incoming call`
+                              : t`Empty message`)}
                         </p>
                         {msgCount > 1 ? (
                           <span className="shrink-0 rounded-full border border-border bg-background px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
@@ -673,7 +662,6 @@ export function InteractionsInbox({
 
                 <div
                   ref={scrollRef}
-                  onScroll={onConversationScroll}
                   data-testid="inbox-conversation"
                   className="max-h-[420px] flex-1 space-y-3 overflow-y-auto p-4"
                 >
@@ -720,24 +708,6 @@ export function InteractionsInbox({
                                   ) : null}
                                 </div>
                                 <div className="flex items-center gap-2">
-                                  {onFlip && !archived && msg.origin === "bridge" ? (
-                                    <button
-                                      type="button"
-                                      aria-label={t`Written by me`}
-                                      title={t`Written by me`}
-                                      onClick={() => void onFlip(msg.id).catch(() => undefined)}
-                                      className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                    >
-                                      <ArrowLeftRight
-                                        size={11}
-                                        strokeWidth={1.8}
-                                        aria-hidden="true"
-                                      />
-                                      <span>
-                                        <Trans>Written by me</Trans>
-                                      </span>
-                                    </button>
-                                  ) : null}
                                   <time
                                     dateTime={msg.occurredAt}
                                     className="text-muted-foreground tabular-nums"
@@ -746,9 +716,16 @@ export function InteractionsInbox({
                                   </time>
                                 </div>
                               </div>
-                              <p className="mt-1.5 text-[13px] leading-relaxed whitespace-pre-wrap text-foreground/95">
-                                {msg.note}
-                              </p>
+                              {msg.kind === "call" ? (
+                                <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-foreground/95">
+                                  <PhoneIncoming size={14} strokeWidth={1.8} aria-hidden="true" />
+                                  <Trans>Incoming call</Trans>
+                                </p>
+                              ) : (
+                                <p className="mt-1.5 text-[13px] leading-relaxed whitespace-pre-wrap text-foreground/95">
+                                  {msg.note}
+                                </p>
+                              )}
                             </li>
                           );
                         })}

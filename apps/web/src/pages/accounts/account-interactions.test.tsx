@@ -503,12 +503,12 @@ describe("AccountInteractions", () => {
       linkedinUrl: "linkedin.com/in/bruno",
     };
 
-    it("shows the oldest message first and the newest last", () => {
+    it("shows the newest message first and the oldest last", () => {
       render({ contacts: [person], interactions: chat(3, { channel: "whatsapp" }) });
       const notes = [...container.querySelectorAll('[data-testid="inbox-message"] p')].map(
         (p) => p.textContent,
       );
-      expect(notes).toEqual(["mensagem 0", "mensagem 1", "mensagem 2"]);
+      expect(notes).toEqual(["mensagem 2", "mensagem 1", "mensagem 0"]);
     });
 
     it("sorts conversations by their most recent message", () => {
@@ -550,33 +550,52 @@ describe("AccountInteractions", () => {
       );
     });
 
-    it("scrolls the conversation to the newest message when it opens", () => {
+    it("opens the conversation at its top, on the newest message", () => {
       withScrollBox(1000, () => {
         render({ contacts: [person], interactions: chat(3, { channel: "whatsapp" }) });
         expect(
           container.querySelector<HTMLElement>('[data-testid="inbox-conversation"]')?.scrollTop,
-        ).toBe(1000);
+        ).toBe(0);
       });
     });
 
-    it("keeps the reader's place when a message arrives while they scrolled up", () => {
+    it("keeps the reader's place when a message arrives while they read further down", () => {
       withScrollBox(1000, () => {
         render({ contacts: [person], interactions: chat(2, { channel: "whatsapp" }) });
         const scroller = container.querySelector<HTMLElement>('[data-testid="inbox-conversation"]');
-        expect(scroller?.scrollTop).toBe(1000);
         if (!scroller) throw new Error("Missing conversation scroller");
-        scroller.scrollTop = 0;
-        act(() => scroller.dispatchEvent(new Event("scroll")));
+        scroller.scrollTop = 400;
         render({ contacts: [person], interactions: chat(3, { channel: "whatsapp" }) });
-        expect(scroller.scrollTop).toBe(0);
+        expect(scroller.scrollTop).toBe(400);
       });
+    });
+
+    it("shows a WhatsApp call from the person as a call, in the reader's words", () => {
+      render({
+        contacts: [person],
+        interactions: [
+          ...chat(1, { channel: "whatsapp" }),
+          interaction({
+            id: "call-1",
+            kind: "call",
+            channel: "whatsapp",
+            contactId: "c-1",
+            origin: "bridge",
+            note: null,
+            occurredAt: "2026-10-20T13:00:00.000",
+          }),
+        ],
+      });
+      const first = container.querySelector('[data-testid="inbox-message"] p');
+      expect(first?.textContent).toBe("Incoming call");
+      expect(container.querySelector('[data-testid="inbox-thread"]')?.textContent).toContain(
+        "Incoming call",
+      );
     });
   });
 
-  it("offers to move a bridged message to the other side, and hides flip when archived", async () => {
-    const onFlip = vi.fn(async () => undefined);
+  it("does not offer to move a message to the other side: the inbox holds only what the person sent", () => {
     render({
-      onFlip,
       interactions: [
         interaction({
           id: "i-2",
@@ -589,27 +608,7 @@ describe("AccountInteractions", () => {
         }),
       ],
     });
-    const flip = container.querySelector<HTMLButtonElement>("button[aria-label='Written by me']");
-    expect(flip).not.toBeNull();
-    await act(async () => flip?.click());
-    expect(onFlip).toHaveBeenCalledWith("i-2");
-
-    render({
-      archived: true,
-      onFlip,
-      interactions: [
-        interaction({
-          id: "i-2",
-          kind: "message_received",
-          channel: "whatsapp",
-          contactId: "c-1",
-          note: "Oi!",
-          origin: "bridge",
-          occurredAt: "2026-10-20T00:05:00.000Z",
-        }),
-      ],
-    });
-    expect(container.querySelector("button[aria-label='Written by me']")).toBeNull();
+    expect(container.textContent).not.toContain("Written by me");
   });
 });
 

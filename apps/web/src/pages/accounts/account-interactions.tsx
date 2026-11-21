@@ -553,7 +553,6 @@ export function AccountInteractions({
   contacts,
   archived,
   onCreate,
-  onFlip,
   sources,
   gmail = false,
   initialFilter = null,
@@ -564,8 +563,6 @@ export function AccountInteractions({
   contacts: Contact[];
   archived: boolean;
   onCreate: (input: CreateInteractionInput) => Promise<void>;
-  /** Moves a message that came in through a bridge to the other side. */
-  onFlip?: (id: string) => Promise<void>;
   /** Connectors a record came from, drawn beside the inbox controls. */
   sources?: readonly { name: string; slug: string }[];
   /** The person has Gmail connected, so writing an e-mail opens it instead of the mail app. */
@@ -587,7 +584,6 @@ export function AccountInteractions({
         sources={sources ?? []}
         initialContactId={initialFilter}
         {...(pickerOpenFor ? { pickerOpenFor } : {})}
-        {...(onFlip && !archived ? { onFlip } : {})}
         onOpenRecord={(activeContactId) => {
           setRecordContactId(activeContactId ?? "");
           setRecording(true);
