@@ -59,7 +59,7 @@ function Header({
   crmSlot?: ReactNode;
 }) {
   return (
-    <header className="flex items-start gap-4 border-b-[0.5px] border-border pb-5">
+    <header className="flex items-start gap-4">
       <CompanyMark
         name={account.name}
         domain={account.domain}
@@ -222,10 +222,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
               onValueChange={(next) => openTab(next as AccountTab)}
               className="gap-4"
             >
-              <TabsList
-                variant="line"
-                className="w-full justify-start overflow-x-auto border-b-[0.5px] border-border pb-0"
-              >
+              <TabsList variant="segmented" className="max-w-full justify-start overflow-x-auto">
                 <TabsTrigger value="signals" className="gap-1.5">
                   <Trans>Signals</Trans>
                   <TabCount value={signals.length} />
@@ -245,12 +242,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
               </TabsList>
 
               <TabsContent value="signals" className="flex flex-col">
-                <AccountSection
-                  id="signals"
-                  title={<Trans>Signals</Trans>}
-                  count={signals.length || undefined}
-                  className="border-b-0 pt-1"
-                >
+                <AccountSection id="signals" className="border-b-0 pt-1">
                   <AccountSignals signals={signals} />
                 </AccountSection>
               </TabsContent>
@@ -260,7 +252,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
                   id="notes"
                   title={<Trans>Notes</Trans>}
                   count={accountNotes.notes.length || undefined}
-                  className="pt-1"
+                  className="border-b-0 pt-1"
                 >
                   <AccountNotes
                     notes={accountNotes.notes}
@@ -291,12 +283,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
               </TabsContent>
 
               <TabsContent value="contacts" className="flex flex-col">
-                <AccountSection
-                  id="contacts"
-                  title={<Trans>Contacts</Trans>}
-                  count={activeContacts.length || undefined}
-                  className="pt-1"
-                >
+                <AccountSection id="contacts" className="border-b-0 pt-1">
                   <AccountContacts
                     account={account}
                     contacts={activeContacts}
@@ -329,11 +316,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
               </TabsContent>
 
               <TabsContent value="sequences" className="flex flex-col">
-                <AccountSection
-                  id="sequence"
-                  title={<Trans>Sequence</Trans>}
-                  className="border-b-0 pt-1"
-                >
+                <AccountSection id="sequence" className="border-b-0 pt-1">
                   {sequences.length === 0 ? (
                     <SectionEmpty>
                       <Trans>No sequence</Trans>

@@ -47,7 +47,7 @@ export function AccountContacts({
           <Trans>No contacts yet</Trans>
         </SectionEmpty>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-xl border border-border">
           <ContactsTable
             contacts={contacts}
             showCompany={false}

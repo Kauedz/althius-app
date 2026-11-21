@@ -238,7 +238,7 @@ export function AccountActions({
   ) : null;
 
   return (
-    <div className="flex flex-col gap-3 border-b border-border pb-4">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         {showEnrich && chosen ? (
           <div className="flex items-center gap-1.5">
