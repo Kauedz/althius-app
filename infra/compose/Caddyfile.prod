@@ -23,6 +23,27 @@
 	lb_try_interval 250ms
 }
 
+# Pages a bot publishes live on their own origin, so they never share the app's cookies. Set
+# PUBLISHED_APPS_ORIGIN (for example https://pages.example.com) once its DNS points here; the
+# default stays on a local name that never asks a public CA for a certificate.
+{$PUBLISHED_APPS_ORIGIN:https://pages.localhost} {
+	import access_log
+	header {
+		X-Content-Type-Options nosniff
+	}
+
+	handle /api/p/* {
+		reverse_proxy api:3100 {
+			import deploy_retry
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+
+	handle {
+		respond 404
+	}
+}
+
 {$ALTHIUS_HOST:app.example.com} {
 	import access_log
 	encode zstd gzip

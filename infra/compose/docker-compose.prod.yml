@@ -715,6 +715,7 @@ services:
     mem_limit: 256m
     environment:
       ALTHIUS_HOST: ${ALTHIUS_HOST:-app.example.com}
+      PUBLISHED_APPS_ORIGIN: ${PUBLISHED_APPS_ORIGIN:-https://pages.localhost}
     ports:
       - "80:80"
       - "443:443"
