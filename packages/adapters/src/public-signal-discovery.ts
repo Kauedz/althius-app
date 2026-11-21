@@ -123,6 +123,7 @@ async function readJson(fetcher: typeof fetch, url: string): Promise<Row> {
  * reads each one's place and facts, so the place and registry filters apply after it.
  */
 export class PncpTenderDiscovery implements DiscoveryProvider {
+  readonly name = "public_tenders";
   private readonly fetcher: typeof fetch;
   private readonly now: () => Date;
   private readonly prisma?: RegistryDb;
@@ -204,6 +205,7 @@ export class PncpTenderDiscovery implements DiscoveryProvider {
  * lend, in the state asked, newest first, companies only (an individual's operation is left out).
  */
 export class BndesDiscovery implements DiscoveryProvider {
+  readonly name = "public_financing";
   private readonly fetcher: typeof fetch;
   private readonly now: () => Date;
   private readonly prisma?: RegistryDb;

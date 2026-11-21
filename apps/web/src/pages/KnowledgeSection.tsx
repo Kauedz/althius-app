@@ -223,11 +223,14 @@ function MemoryDocumentList({
   return (
     <section className={compact ? "mt-6" : undefined}>
       {compact ? (
-        <h3 className="mb-2 text-xs font-medium text-muted-foreground">
+        <h3 className="label-brand mb-2">
           <Trans>Memory</Trans>
         </h3>
       ) : null}
-      <div data-testid={testId} className={compact ? "rounded-xl bg-muted/50 p-4" : undefined}>
+      <div
+        data-testid={testId}
+        className={compact ? "rounded-xl border border-border/60 bg-card px-4 py-2" : undefined}
+      >
         {error ? <div className="pb-2 text-[13px] text-destructive">{error}</div> : null}
         {conflicted ? (
           <div className="pb-2 text-[13px] text-destructive">

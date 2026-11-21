@@ -89,7 +89,7 @@ export function CompanyGraphPanel({
       >
         <div className="flex items-center gap-2">
           <ScribbleDot className="size-3.5 shrink-0 fill-current text-foreground" seed="center" />
-          <h4 className="truncate text-[15px] font-semibold text-foreground">{companyName}</h4>
+          <h4 className="truncate text-[15px] font-medium text-foreground">{companyName}</h4>
         </div>
 
         <p className="mt-1.5 text-[13px] text-muted-foreground">
@@ -171,7 +171,7 @@ export function CompanyGraphPanel({
       >
         <div className="flex items-center gap-2">
           <ScribbleDot className={cn("size-3.5 shrink-0 fill-current", colorClass)} />
-          <h4 className="text-[15px] font-semibold text-foreground">{categoryTitle}</h4>
+          <h4 className="text-[15px] font-medium text-foreground">{categoryTitle}</h4>
         </div>
         <p className="mt-1.5 text-[13px] text-muted-foreground">{categoryDescription}</p>
 
@@ -275,7 +275,7 @@ export function CompanyGraphPanel({
           className={cn("size-3.5 shrink-0 fill-current", colorClass)}
           seed={colorClass}
         />
-        <h4 className="text-[15px] font-semibold text-foreground">{categoryTitle}</h4>
+        <h4 className="text-[15px] font-medium text-foreground">{categoryTitle}</h4>
       </div>
 
       <p className="mt-1.5 text-[13px] text-muted-foreground">

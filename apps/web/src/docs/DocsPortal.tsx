@@ -30,6 +30,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from "react-route
 import { authClient } from "../lib/auth";
 import { getActiveUiLocale } from "../lib/i18n";
 import { type LoadedDoc, loadAllDocs, loadDoc } from "./content";
+import { DocsBaseContext, docsLinks, useDocsLinks } from "./docs-links";
 import { type ParsedDoc, parseDoc } from "./markdown";
 import {
   allDocEntries,
@@ -200,6 +201,7 @@ function DocsTree({
   all?: boolean;
   onNavigate?: () => void;
 }) {
+  const links = useDocsLinks();
   const sections = all ? DOC_SECTIONS : DOC_SECTIONS.filter((item) => item.slug === activeSection);
   return (
     <div className="flex flex-col gap-5 py-4">
@@ -211,7 +213,7 @@ function DocsTree({
             return (
               <Link
                 key={page.slug}
-                to={docPath(section.slug, page.slug)}
+                to={links.page(section.slug, page.slug)}
                 aria-current={active ? "page" : undefined}
                 onClick={onNavigate}
                 className={cn(
@@ -231,13 +233,18 @@ function DocsTree({
   );
 }
 
-function DocsHome({ language }: { language: DocsLanguage }) {
+function DocsHome({ language, inApp = false }: { language: DocsLanguage; inApp?: boolean }) {
+  const links = useDocsLinks();
   return (
-    <main className="mx-auto w-full max-w-[1100px] px-4 pb-24 pt-14 lg:px-8">
-      <p className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
-        <Trans>Help center</Trans>
-      </p>
-      <h1 className="mt-2 text-4xl font-semibold tracking-tight">
+    <main
+      className={cn("mx-auto w-full max-w-[1100px] px-4 pb-24 lg:px-8", inApp ? "pt-4" : "pt-14")}
+    >
+      {inApp ? null : (
+        <p className="label-brand">
+          <Trans>Help center</Trans>
+        </p>
+      )}
+      <h1 className="mt-2 text-4xl font-medium tracking-tight">
         <Trans>How can we help?</Trans>
       </h1>
       <p className="mt-3 max-w-[640px] text-lg leading-8 text-muted-foreground">
@@ -252,7 +259,7 @@ function DocsHome({ language }: { language: DocsLanguage }) {
           return (
             <Link
               key={section.slug}
-              to={first ? docPath(section.slug, first.slug) : DOCS_HOME}
+              to={first ? links.page(section.slug, first.slug) : links.home}
               className="group flex flex-col rounded-2xl border border-border bg-card p-5 text-foreground no-underline transition-colors hover:border-foreground/30"
             >
               <span className="text-lg font-medium">{section.title[language]}</span>
@@ -283,14 +290,21 @@ function DocsArticle({
   entry,
   language,
   scroller,
+  inApp = false,
 }: {
   entry: DocEntry;
   language: DocsLanguage;
   scroller: React.RefObject<HTMLDivElement | null>;
+  /** Inside the app there is no portal header above, so the side columns stick to the top. */
+  inApp?: boolean;
 }) {
+  const sticky = inApp
+    ? "sticky top-4 max-h-[calc(100vh-8rem)] overflow-y-auto"
+    : "sticky top-[6.5rem] max-h-[calc(100vh-7rem)] overflow-y-auto";
   const { t } = useLingui();
   const navigate = useNavigate();
   const { hash } = useLocation();
+  const links = useDocsLinks();
   const [state, setState] = useState<ArticleState>({ status: "loading" });
   const sectionSlug = entry.section.slug;
   const pageSlug = entry.page.slug;
@@ -331,19 +345,25 @@ function DocsArticle({
         return;
       const anchor = event.target instanceof Element ? event.target.closest("a") : null;
       const href = anchor?.getAttribute("href");
-      if (!href || !(href === DOCS_HOME || href.startsWith(`${DOCS_HOME}/`))) return;
+      const target = href ? links.local(href) : undefined;
+      if (!target) return;
       event.preventDefault();
       event.stopPropagation();
-      void navigate(href);
+      void navigate(target);
     },
-    [navigate],
+    [navigate, links],
   );
 
   return (
     <div className="mx-auto grid w-full max-w-[1400px] gap-x-10 px-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:px-8 xl:grid-cols-[240px_minmax(0,1fr)_220px]">
       <aside className="hidden lg:block">
-        <div className="sticky top-[6.5rem] max-h-[calc(100vh-7rem)] overflow-y-auto">
-          <DocsTree language={language} activeSection={sectionSlug} activePage={pageSlug} />
+        <div className={sticky}>
+          <DocsTree
+            language={language}
+            activeSection={sectionSlug}
+            activePage={pageSlug}
+            all={inApp}
+          />
         </div>
       </aside>
       <main
@@ -352,10 +372,8 @@ function DocsArticle({
         data-testid="docs-article"
       >
         <article className="mx-auto max-w-[760px]">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            {entry.section.title[language]}
-          </p>
-          <h1 className="mt-2 text-[2.5rem] leading-tight font-semibold tracking-tight">
+          <p className="label-brand">{entry.section.title[language]}</p>
+          <h1 className="mt-2 text-[2.5rem] leading-tight font-medium tracking-tight">
             {entry.page.title[language]}
           </h1>
           {state.status === "ready" && state.doc.language !== language ? (
@@ -383,7 +401,7 @@ function DocsArticle({
             >
               {previous ? (
                 <PagerLink
-                  to={docPath(previous.section.slug, previous.page.slug)}
+                  to={links.page(previous.section.slug, previous.page.slug)}
                   label={t`Previous`}
                   title={previous.page.title[language]}
                   direction="previous"
@@ -393,7 +411,7 @@ function DocsArticle({
               )}
               {next ? (
                 <PagerLink
-                  to={docPath(next.section.slug, next.page.slug)}
+                  to={links.page(next.section.slug, next.page.slug)}
                   label={t`Next`}
                   title={next.page.title[language]}
                   direction="next"
@@ -405,7 +423,7 @@ function DocsArticle({
       </main>
       <aside className="hidden xl:block">
         {state.status === "ready" && state.parsed.sections.length > 1 ? (
-          <div className="sticky top-[6.5rem] max-h-[calc(100vh-7rem)] overflow-y-auto py-10">
+          <div className={cn(sticky, "py-10")}>
             <p className="flex items-center gap-2 pb-3 text-sm text-foreground">
               <List className="size-4" aria-hidden="true" />
               <Trans>On this page</Trans>
@@ -439,7 +457,7 @@ function ArticleBody({ parsed }: { parsed: ParsedDoc }) {
       ) : null}
       {parsed.sections.map((section) => (
         <section key={section.id} id={section.id} className="scroll-mt-28 pt-6">
-          <h2 className="text-[1.65rem] leading-tight font-semibold tracking-tight">
+          <h2 className="text-[1.65rem] leading-tight font-medium tracking-tight">
             <a href={`#${section.id}`} className="text-foreground no-underline">
               {section.title}
             </a>
@@ -495,6 +513,7 @@ function DocsSearch({
   const { t } = useLingui();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
+  const links = useDocsLinks();
   const [index, setIndex] = useState<SearchBlock[] | null>(null);
   const [selected, setSelected] = useState(0);
 
@@ -527,7 +546,7 @@ function DocsSearch({
     onOpenChange(false);
     setQuery("");
     const { section, page, headingId } = hit.block;
-    void navigate(`${docPath(section, page)}${headingId ? `#${headingId}` : ""}`);
+    void navigate(`${links.page(section, page)}${headingId ? `#${headingId}` : ""}`);
   };
 
   return (
@@ -618,4 +637,69 @@ function DocsSearch({
 
 function SearchNote({ children }: { children: ReactNode }) {
   return <p className="px-3 py-6 text-center text-sm text-muted-foreground">{children}</p>;
+}
+
+/** The help center inside the app: the same guide in the main pane, under the app's own page heading. */
+export function HelpCenter({ basePath }: { basePath: string }) {
+  const { t } = useLingui();
+  const { pathname } = useLocation();
+  const [section = "", page = ""] = pathname.slice(basePath.length).split("/").filter(Boolean);
+  const language = docsLanguageFor(getActiveUiLocale());
+  const scroller = useRef<HTMLDivElement>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const links = docsLinks(basePath);
+
+  const entry = section && page ? findDocEntry(section, page) : undefined;
+  const sectionOnly =
+    section && !page ? DOC_SECTIONS.find((item) => item.slug === section) : undefined;
+  if (sectionOnly?.pages[0]) {
+    return <Navigate to={links.page(sectionOnly.slug, sectionOnly.pages[0].slug)} replace />;
+  }
+  if ((section || page) && !entry) return <Navigate to={basePath} replace />;
+
+  return (
+    <DocsBaseContext.Provider value={basePath}>
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto" data-testid="help-center">
+        <div className="mx-auto flex w-full max-w-[1400px] items-center gap-2 px-4 lg:px-8">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="lg:hidden"
+            onClick={() => setMenuOpen(true)}
+            aria-label={t`Sections`}
+          >
+            <List className="size-5" aria-hidden="true" />
+          </Button>
+          <div className="flex-1" />
+          <Button variant="outline" className="rounded-full" onClick={() => setSearchOpen(true)}>
+            <MagnifyingGlass className="size-4" aria-hidden="true" />
+            <Trans>Search the help center</Trans>
+          </Button>
+        </div>
+        {entry ? (
+          <DocsArticle entry={entry} language={language} scroller={scroller} inApp />
+        ) : (
+          <DocsHome language={language} inApp />
+        )}
+        <DocsSearch open={searchOpen} onOpenChange={setSearchOpen} language={language} />
+        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+          <SheetContent side="left" className="overflow-y-auto p-4">
+            <SheetHeader className="p-0">
+              <SheetTitle>
+                <Trans>Help center</Trans>
+              </SheetTitle>
+            </SheetHeader>
+            <DocsTree
+              language={language}
+              activePage={entry?.page.slug}
+              activeSection={entry?.section.slug}
+              all
+              onNavigate={() => setMenuOpen(false)}
+            />
+          </SheetContent>
+        </Sheet>
+      </div>
+    </DocsBaseContext.Provider>
+  );
 }

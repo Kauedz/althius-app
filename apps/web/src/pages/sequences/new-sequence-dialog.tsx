@@ -5,11 +5,7 @@ import type {
   SequenceChannel,
   ValidateWhatsappResult,
 } from "@althius/contracts";
-import {
-  LINKEDIN_KINDS,
-  SEQUENCE_CHANNELS,
-  SEQUENCE_NAME_MAX_LENGTH,
-} from "@althius/contracts";
+import { LINKEDIN_KINDS, SEQUENCE_CHANNELS, SEQUENCE_NAME_MAX_LENGTH } from "@althius/contracts";
 import {
   Button,
   Dialog,

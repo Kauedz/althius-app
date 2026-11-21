@@ -108,13 +108,13 @@ export function SequenceScheduleCard({
   return (
     <div
       data-open={open ? "true" : "false"}
-      className="t-acc overflow-hidden rounded-xl border border-border bg-card"
+      className="t-acc overflow-hidden rounded-xl border border-border/60 bg-card"
     >
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="focus-brand flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-foreground/[0.03]"
       >
         <span className="flex min-w-0 items-center gap-2.5">
           <CalendarClock className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

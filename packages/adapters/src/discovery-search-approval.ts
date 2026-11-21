@@ -1,5 +1,5 @@
 import type { CompanySizeCode } from "@althius/contracts";
-import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
+import { checkRoleCnaePlausibility, SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
 
 /** How long a confirmed search covers the retries and filter changes of the same request. */
@@ -23,7 +23,15 @@ export function registrySizesOf(raw: string): CompanySizeCode[] {
   return Math.max(...numbers) <= 99 ? ["me", "epp"] : ["demais"];
 }
 
-export type ShapedSearchArgs = { args: Record<string, unknown> } | { error: string };
+export type ShapedSearchArgs =
+  | { args: Record<string, unknown> }
+  | {
+      error: string;
+      stop?: boolean;
+      reason?: string;
+      guidance?: string;
+      suggestions?: string[];
+    };
 
 /** Ads are read company by company: they are not a filter a search for new companies can apply yet. */
 const ADS_SIGNAL = /an[uú]nci|\bads?\b|meta|facebook|instagram|google-ads|linkedin-ads/i;
@@ -46,6 +54,32 @@ export function shapeDiscoverySearchArgs(args: Record<string, unknown>): ShapedS
       error: ADS_SIGNAL.test(signal)
         ? "Only Meta ads ('anuncios-meta') work as a discovery search filter; generic, Google, and LinkedIn ads are not a filter yet. Pass signal='anuncios-meta' to find active Meta advertisers, or search without it and check their ads afterward."
         : `This signal cannot be searched for. Use one of: ${Object.keys(SIGNAL_DISCOVERY_RECIPES).join(", ")}, or search without it.`,
+    };
+  }
+  const stringsOf = (value: unknown): string[] =>
+    Array.isArray(value)
+      ? value.flatMap((item) => (typeof item === "string" && item.trim() ? [item.trim()] : []))
+      : [];
+  const plausibility = checkRoleCnaePlausibility({
+    signal,
+    roles: stringsOf(shaped.jobRoles ?? shaped.roles),
+    cnaes: stringsOf(shaped.cnaes ?? shaped.cnaeCodes),
+    segment:
+      typeof shaped.segment === "string"
+        ? shaped.segment
+        : typeof shaped.segmentId === "string"
+          ? shaped.segmentId
+          : undefined,
+  });
+  if (plausibility?.status === "implausible" && args.proceedDespiteImplausible !== true) {
+    return {
+      error:
+        plausibility.message ??
+        "This job title does not fit the selected CNAE. Choose another title or CNAE before searching.",
+      stop: true,
+      reason: plausibility.reason,
+      guidance: plausibility.guidance,
+      suggestions: plausibility.suggestions,
     };
   }
   return { args: shaped };

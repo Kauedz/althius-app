@@ -51,7 +51,7 @@ export function AnnouncementsPage() {
         </Link>
         <div className="flex items-center gap-2">
           <Bell className="size-5 text-muted-foreground" aria-hidden="true" />
-          <h1 className="text-lg font-semibold text-foreground">
+          <h1 className="text-lg font-medium text-foreground">
             <Trans>Updates</Trans>
           </h1>
         </div>

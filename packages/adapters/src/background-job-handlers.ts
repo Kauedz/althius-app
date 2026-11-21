@@ -14,18 +14,22 @@ import { messagingDeliverJob } from "@althius/adapter-kit";
 import type { PrismaClient, ThreadEvents } from "@althius/db";
 import { runAsSystem, runAsTenant } from "@althius/db";
 import { getLogger } from "@althius/logging";
+import { DISCOVERY_VIEW } from "./account-tools.js";
 import { settleCallRequest } from "./call-request.js";
 import type { CloudAgentConnection } from "./cloud-agent-factory.js";
 import { pollCloudAgent } from "./cloud-agent-poll.js";
 import { expireComputerControl } from "./computer-control.js";
 import { scheduleComputerSleep, sleepComputerIfIdle } from "./computer-idle.js";
 import { performComputerUpdate } from "./computer-update.js";
+import type { DiscoverySearchDeps } from "./discovery-search-tool.js";
+import { discoverySearch } from "./discovery-search-tool.js";
 import type { createRunExecutor } from "./executor.js";
 import type { ExpoPushProvider } from "./expo-push.js";
 import { compactHistory } from "./history-compaction.js";
 import type { MemoryProviderResolver } from "./memory-provider-factory.js";
 import { deliverMessagingOutbound, mirrorMessagingOutbound } from "./messaging-delivery.js";
 import { pollPurchase } from "./purchase-poll.js";
+import { isUniqueViolation, publishMessage } from "./run-messages.js";
 import { expireTaughtSkillTeaching } from "./teaching-session.js";
 
 type Tenant = { spaceId: string; userId: string };
@@ -68,6 +72,7 @@ export function createBackgroundJobHandlers(deps: {
   cloudAgent?: CloudAgentConnection | null;
   paymentWallet?: PaymentWalletProvider | null;
   notifications?: ExpoPushProvider;
+  discovery?: Omit<DiscoverySearchDeps, "prisma">;
 }): BackgroundJobHandlers {
   const messagingDeps = deps.messaging
     ? {
@@ -130,6 +135,59 @@ export function createBackgroundJobHandlers(deps: {
           getLogger().error("messaging.deliver enqueue error", error);
           await drainMessaging();
         });
+      }
+    }),
+    "discovery.search": asOwner(run, async (payload) => {
+      if (!deps.discovery?.provider) return;
+      const row = await deps.prisma.run.findUnique({
+        where: { id: payload.runId },
+        select: { id: true, spaceId: true, threadId: true, botId: true, trigger: true },
+      });
+      if (!row) return;
+      // The answer is the search's mark of done: a retry that finds it stops, so neither the search nor its credits
+      // are repeated. A retry before it holds the same credits through the same key.
+      const clientNonce = `discovery.search:${payload.runId}:${payload.callId}`;
+      const answered = await deps.prisma.message.findFirst({
+        where: { threadId: row.threadId, clientNonce },
+        select: { id: true },
+      });
+      if (answered) return;
+      const result = await discoverySearch(
+        { prisma: deps.prisma, ...deps.discovery },
+        {
+          ...payload.args,
+          spaceId: row.spaceId,
+          exactCount: Number(payload.args.exactCount ?? 10),
+          idempotencyKey: `${payload.runId}:${payload.callId}`,
+        },
+      );
+      const roundId = payload.args.savedSearchId ?? payload.args.roundId;
+      const blocks =
+        result.ok && roundId && result.found > 0
+          ? [{ kind: "discovery_results" as const, roundId: String(roundId), since: payload.since }]
+          : [
+              {
+                kind: "text" as const,
+                text: result.ok
+                  ? [
+                      result.found > 0
+                        ? `A busca terminou e encontrou ${result.found} ${result.found === 1 ? "empresa" : "empresas"}.`
+                        : "A busca terminou e não encontrou novas empresas.",
+                      result.warning
+                        ? "Atenção: o cargo combina pouco com o CNAE escolhido, então parte delas pode não ter a vaga."
+                        : undefined,
+                      `Veja em [Descoberta](${DISCOVERY_VIEW}).`,
+                    ]
+                      .filter(Boolean)
+                      .join(" ")
+                  : "A busca não pôde ser concluída. Tente novamente em instantes.",
+              },
+            ];
+      try {
+        await publishMessage(deps, row, "bot", blocks, undefined, clientNonce);
+      } catch (error) {
+        // Another delivery of the same job answered first.
+        if (!isUniqueViolation(error)) throw error;
       }
     }),
     "messaging.credential-cleanup": async ({ installationId, ref }) => {

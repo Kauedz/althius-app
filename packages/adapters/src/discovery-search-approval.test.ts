@@ -22,6 +22,24 @@ describe("a search before its card", () => {
     });
   });
 
+  it("keeps posting recency with the other search filters", () => {
+    expect(
+      shapeDiscoverySearchArgs({
+        exactCount: 10,
+        signal: "abertura-de-vagas",
+        sizes: ["2-20"],
+        postedWithin: "24h",
+      }),
+    ).toEqual({
+      args: {
+        exactCount: 10,
+        signal: "abertura-de-vagas",
+        sizes: ["me", "epp"],
+        postedWithin: "24h",
+      },
+    });
+  });
+
   it("refuses a signal no source can look for, while allowing Meta ads discovery", () => {
     const ads = shapeDiscoverySearchArgs({ exactCount: 10, signal: "anuncios" });
     expect(ads).toMatchObject({ error: expect.stringContaining("not a filter") });
@@ -30,6 +48,38 @@ describe("a search before its card", () => {
     });
     expect(shapeDiscoverySearchArgs({ exactCount: 10, signal: "abertura-de-vagas" })).toEqual({
       args: { exactCount: 10, signal: "abertura-de-vagas" },
+    });
+  });
+
+  it("stops an implausible role and CNAE before the person confirms a search", () => {
+    expect(
+      shapeDiscoverySearchArgs({
+        exactCount: 10,
+        signal: "abertura-de-vagas",
+        jobRoles: ["Tech Lead"],
+        cnaes: ["56.10-1"],
+      }),
+    ).toMatchObject({
+      stop: true,
+      reason: "implausible_sector",
+      guidance: expect.stringContaining("Do not spend credits"),
+      suggestions: expect.arrayContaining(["Gerente de restaurante"]),
+    });
+  });
+
+  it("lets an implausible role and CNAE through only after the person chose to proceed", () => {
+    const args = {
+      exactCount: 10,
+      signal: "abertura-de-vagas",
+      jobRoles: ["Tech Lead"],
+      cnaes: ["56.10-1"],
+    };
+    expect(shapeDiscoverySearchArgs({ ...args, proceedDespiteImplausible: true })).toEqual({
+      args: { ...args, proceedDespiteImplausible: true },
+    });
+    expect(shapeDiscoverySearchArgs({ ...args, proceedDespiteImplausible: "true" })).toMatchObject({
+      stop: true,
+      reason: "implausible_sector",
     });
   });
 });

@@ -20,6 +20,7 @@ import {
   createMatrixClient,
   createOutboundSender,
   createSequenceDispatcher,
+  dnsEmailCheck,
   EnrichmentSettings,
   IntegrationProviderSettings,
   lastRunUsedGraphicalTools,
@@ -433,8 +434,15 @@ async function main() {
       }),
       apify: new ApifyPeopleSource({
         token: () => new ApifySettings(prisma, secrets).resolve(),
+        order: () =>
+          prisma.discoveryActor.findMany({
+            where: { signal: "comite-de-compra" },
+            orderBy: [{ priority: "asc" }],
+            select: { actorId: true, enabled: true },
+          }),
       }),
       budget: platformProviderBudget(prisma),
+      emailCheck: dnsEmailCheck(),
     }),
     // Signals are collected through Treg + Apify.
     signals: routeSignalCollectors({
@@ -496,6 +504,7 @@ async function main() {
     cloudAgent,
     paymentWallet,
     notifications,
+    discovery,
   });
   let lastCrmPassAt = 0;
   const CRM_PASS_INTERVAL_MS = 10 * 60 * 1000;

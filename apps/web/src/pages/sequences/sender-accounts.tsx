@@ -43,13 +43,11 @@ function ChannelRow({
   const status = account?.status;
   const canConnect = channel === "email" || Boolean(bridge);
   return (
-    <li className="flex items-center justify-between gap-3 px-4 py-3 text-sm transition-colors hover:bg-muted/30">
+    <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm transition-colors duration-150 hover:bg-foreground/[0.03] motion-reduce:transition-none">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-background">
-          <ChannelMark channel={channel} size={16} />
-        </span>
+        <ChannelMark channel={channel} size={18} />
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate font-medium text-foreground">{labels[channel]}</span>
+          <span className="truncate text-sm text-foreground">{labels[channel]}</span>
           {status ? (
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <span
@@ -73,8 +71,9 @@ function ChannelRow({
       <div className="flex shrink-0 items-center gap-1.5">
         {status === "connected" ? null : (
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
+            className="rounded-full"
             disabled={busy || !canConnect}
             onClick={() => (bridge ? setBridging(true) : void run(() => onConnect(channel)))}
           >
@@ -112,7 +111,7 @@ function ChannelRow({
 }
 
 /**
- * Unified sender accounts strip (Square UI segmented summary card pattern). E-mail connects via Gmail;
+ * Sender accounts as one segmented strip (square-ui segmented summary pattern). E-mail connects via Gmail;
  * WhatsApp and LinkedIn through Matrix bridges.
  */
 export function SenderAccounts({
@@ -132,16 +131,12 @@ export function SenderAccounts({
   onDisconnect: (channel: SequenceChannel) => Promise<void>;
 }) {
   return (
-    <section
-      aria-label="Sender accounts"
-      className="overflow-hidden rounded-xl border border-border bg-card"
-    >
-      <div className="flex items-center justify-between border-b border-border px-4 py-2">
-        <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-          <Trans>Sender accounts</Trans>
-        </h2>
-      </div>
-      <ul className="grid grid-cols-1 divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0">
+    <section aria-label="Sender accounts" className="flex flex-col gap-2">
+      <h2 className="label-brand">
+        <Trans>Sender accounts</Trans>
+      </h2>
+      {/* One segmented strip instead of three cards: hairline dividers, no card-in-card. */}
+      <ul className="grid grid-cols-1 divide-y divide-border/50 overflow-hidden rounded-xl border border-border/60 md:grid-cols-3 md:divide-x md:divide-y-0 rtl:md:divide-x-reverse">
         {SEQUENCE_CHANNELS.map((channel) => (
           <ChannelRow
             key={channel}

@@ -18,15 +18,37 @@ function actor(id: string, over: Partial<PeopleActor> = {}): PeopleActor {
   };
 }
 
-/** A fetcher that answers each run by the actor named in its address. */
+/**
+ * A fetcher that answers each run by the actor named in its address: a synced run answers its rows, a collected run
+ * starts as done and its dataset answers the rows.
+ */
 function runs(answers: Record<string, () => Response>) {
   return vi.fn(async (url: string) => {
+    const dataset = /datasets\/([^/]+)\/items/.exec(url)?.[1];
+    if (dataset) {
+      const answer = answers[decodeURIComponent(dataset)];
+      if (!answer) throw new Error(`unexpected dataset ${dataset}`);
+      return answer();
+    }
     const id = decodeURIComponent(/acts\/([^/]+)\//.exec(url)?.[1] ?? "");
     const answer = answers[id];
     if (!answer) throw new Error(`unexpected actor ${id}`);
+    if (/\/runs\?/.test(url)) {
+      const probe = answer();
+      if (!probe.ok) return probe;
+      return new Response(
+        JSON.stringify({
+          data: { id: `run-${id}`, status: "SUCCEEDED", defaultDatasetId: encodeURIComponent(id) },
+        }),
+        { status: 201 },
+      );
+    }
     return answer();
   });
 }
+/** How many runs a fetcher started, synced or collected. */
+const starts = (fetcher: ReturnType<typeof runs>) =>
+  fetcher.mock.calls.filter(([url]) => /\/runs\?|run-sync/.test(String(url))).length;
 const rows = (items: unknown[]) => new Response(JSON.stringify(items), { status: 200 });
 const refused = (status: number) => new Response(JSON.stringify({}), { status });
 
@@ -34,16 +56,88 @@ const source = (fetcher: ReturnType<typeof runs>, actors: PeopleActor[], token =
   new ApifyPeopleSource({ token: async () => token, fetcher: fetcher as never, actors });
 
 describe("ApifyPeopleSource", () => {
-  it("stops at the first actor that finds people and reports what it cost", async () => {
+  it("runs the first two actors side by side and starts no third once they found enough", async () => {
+    const withEmail = (rows: unknown[]) =>
+      rows.map((row) => {
+        const n = String((row as { n: string }).n);
+        return { fullName: n, email: `${n.toLowerCase()}@acme.com.br` };
+      });
     const fetcher = runs({
-      a: () => rows([{ n: "Ana" }, { n: "Bia" }]),
+      a: () => rows([{ n: "Ana" }, { n: "Bia" }, { n: "Cid" }]),
       b: () => rows([{ n: "Caio" }]),
+      c: () => rows([{ n: "Duda" }]),
     });
     const onCost = vi.fn();
-    const found = await source(fetcher, [actor("a"), actor("b")]).people(lookup, onCost);
-    expect(found.map((member) => member.fullName)).toEqual(["Ana", "Bia"]);
-    expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(onCost).toHaveBeenCalledWith(Math.round((0.01 + 0.002 * 2) * 1_000_000));
+    const found = await source(fetcher, [
+      actor("a", { members: withEmail }),
+      actor("b"),
+      actor("c"),
+    ]).people(lookup, onCost);
+    expect(found.map((member) => member.fullName)).toEqual(["Ana", "Bia", "Cid"]);
+    expect(starts(fetcher)).toBe(2);
+    expect(onCost).toHaveBeenCalledWith(Math.round((0.01 + 0.002 * 3) * 1_000_000));
+  });
+
+  it("starts the second actor before the first one ends", async () => {
+    let releaseFirst: () => void = () => {};
+    const firstDone = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    const started: string[] = [];
+    const fetcher = runs({ a: () => rows([{ n: "Ana" }]), b: () => rows([{ n: "Bia" }]) });
+    const slowFetcher = vi.fn(async (url: string) => {
+      const id = decodeURIComponent(/acts\/([^/]+)\//.exec(url)?.[1] ?? "");
+      if (/\/runs\?/.test(url)) {
+        started.push(id);
+        if (id === "a") await firstDone;
+      }
+      return fetcher(url);
+    });
+    const search = source(slowFetcher as never, [actor("a"), actor("b")]).people(lookup);
+    await vi.waitFor(() => expect(started).toEqual(["a", "b"]));
+    releaseFirst();
+    expect((await search).map((member) => member.fullName)).toEqual(["Ana", "Bia"]);
+  });
+
+  it("asks the next actor while people or contacts are missing, and merges what each finds", async () => {
+    const fetcher = runs({
+      a: () => rows([{ n: "Ana" }]),
+      b: () => rows([{ n: "Ana" }, { n: "Bia" }]),
+    });
+    const second = actor("b", {
+      members: (found) =>
+        found.map((row) => {
+          const n = String((row as { n: string }).n);
+          return { fullName: n, phone: "+5511999990000" };
+        }),
+    });
+    const found = await source(fetcher, [actor("a"), second]).people(lookup);
+    expect(found).toEqual([
+      { fullName: "Ana", phone: "+5511999990000" },
+      { fullName: "Bia", phone: "+5511999990000" },
+    ]);
+    expect(starts(fetcher)).toBe(2);
+  });
+
+  it("follows the registry's order and skips an actor it disabled", async () => {
+    const fetcher = runs({ a: () => rows([{ n: "Ana" }]), b: () => rows([{ n: "Bia" }]) });
+    const ordered = new ApifyPeopleSource({
+      token: async () => "tok",
+      fetcher: fetcher as never,
+      actors: [actor("a"), actor("b")],
+      order: async () => [
+        { actorId: "b", enabled: true },
+        { actorId: "a", enabled: false },
+      ],
+    });
+    expect((await ordered.people(lookup)).map((member) => member.fullName)).toEqual(["Bia"]);
+    expect(starts(fetcher)).toBe(1);
+  });
+
+  it("keeps the people found when a later actor is refused for credit", async () => {
+    const fetcher = runs({ a: () => rows([{ n: "Ana" }]), b: () => refused(402) });
+    const found = await source(fetcher, [actor("a"), actor("b")]).people(lookup);
+    expect(found.map((member) => member.fullName)).toEqual(["Ana"]);
   });
 
   it("goes on to the next actor when one finds nobody or fails", async () => {
@@ -54,7 +148,7 @@ describe("ApifyPeopleSource", () => {
     });
     const found = await source(fetcher, [actor("a"), actor("b"), actor("c")]).people(lookup);
     expect(found.map((member) => member.fullName)).toEqual(["Caio"]);
-    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(starts(fetcher)).toBe(3);
   });
 
   it("skips an actor that does not have what it needs", async () => {
@@ -63,17 +157,26 @@ describe("ApifyPeopleSource", () => {
       lookup,
     );
     expect(found).toHaveLength(1);
-    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(starts(fetcher)).toBe(1);
   });
 
-  it("stops for good when the account has no credit", async () => {
-    const fetcher = runs({ a: () => refused(402), b: () => rows([{ n: "Caio" }]) });
-    const error = await source(fetcher, [actor("a"), actor("b")])
+  it("stops for good when the account has no credit, keeping what the other opening actor found", async () => {
+    const broke = runs({
+      a: () => refused(402),
+      b: () => refused(402),
+      c: () => rows([{ n: "C" }]),
+    });
+    const error = await source(broke, [actor("a"), actor("b"), actor("c")])
       .people(lookup)
       .catch((e) => e);
     expect(error).toBeInstanceOf(EnrichmentCallError);
     expect(error).toMatchObject({ kind: "out_of_balance" });
-    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(starts(broke)).toBe(2);
+
+    const half = runs({ a: () => refused(402), b: () => rows([{ n: "Caio" }]), c: () => rows([]) });
+    const found = await source(half, [actor("a"), actor("b"), actor("c")]).people(lookup);
+    expect(found.map((member) => member.fullName)).toEqual(["Caio"]);
+    expect(starts(half)).toBe(2);
   });
 
   it("fails when no actor answered and one failed, and is empty when they answered and found nobody", async () => {
@@ -160,7 +263,7 @@ describe("ApifyPeopleSource.siteContacts", () => {
       people: [{ fullName: "Ana Souza", email: "ana@exemplo.com.br" }],
       personalEmails: [],
     });
-    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(starts(fetcher)).toBe(1);
     expect(onCost).toHaveBeenCalledWith(Math.round((0.001 + 0.005) * 1_000_000));
   });
 
@@ -187,7 +290,7 @@ describe("ApifyPeopleSource.siteContacts", () => {
       people: [{ fullName: "Ana Souza", email: "ana@exemplo.com.br" }],
       personalEmails: [],
     });
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(starts(fetcher)).toBe(2);
     expect(onCost).toHaveBeenCalledTimes(1);
     expect(onCost).toHaveBeenCalledWith(Math.round((0.001 + 0.004) * 1_000_000));
   });
@@ -206,7 +309,7 @@ describe("ApifyPeopleSource.siteContacts", () => {
       people: [{ fullName: "Ana Souza", email: "ana@exemplo.com.br" }],
       personalEmails: [],
     });
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(starts(fetcher)).toBe(2);
   });
 
   it("a 402 throws out_of_balance and does not call the second actor", async () => {
@@ -221,7 +324,7 @@ describe("ApifyPeopleSource.siteContacts", () => {
       .catch((e) => e);
     expect(error).toBeInstanceOf(EnrichmentCallError);
     expect(error).toMatchObject({ kind: "out_of_balance" });
-    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(starts(fetcher)).toBe(1);
   });
 
   it("throws not_configured when there is no token", async () => {
@@ -262,7 +365,7 @@ describe("ApifyPeopleSource.siteContacts", () => {
     );
     expect(result).toBeNull();
     expect(onCost).not.toHaveBeenCalled();
-    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(starts(fetcher)).toBe(1);
   });
 });
 

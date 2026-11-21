@@ -87,7 +87,9 @@ import {
   VaultRevealed,
   VaultRevealInput,
 } from "./bot-secrets.js";
+import { CommitteeEnrichmentRequestSchema } from "./committee-enrichment-request.js";
 import { ComputerCostSummarySchema } from "./computer-cost.js";
+import { CreditLedgerPageSchema } from "./credit-ledger.js";
 import {
   AccountNoteSchema,
   CheckAccountCrmInput,
@@ -347,6 +349,7 @@ const threadSendFields = threadTarget.safeExtend({
    * never written into the chat bubble the person sees.
    */
   agentContext: z.string().max(20000).optional(),
+  enrichmentRequest: CommitteeEnrichmentRequestSchema.optional(),
   /**
    * The person clicked a button that spends credits, and what it showed. The server turns this into a one-time token
    * that goes to the model privately, so the gate can tell a real click from a flag the model wrote itself.
@@ -1795,6 +1798,14 @@ export const appContract = {
     list: oc.output(z.array(UsageRecordSchema)),
     summary: oc.output(UsageSummarySchema),
     platformCredits: oc.output(PlatformCreditsSummarySchema),
+    creditLedger: oc
+      .input(
+        z.object({
+          cursor: z.string().optional(),
+          limit: z.number().int().min(1).max(100).optional(),
+        }),
+      )
+      .output(CreditLedgerPageSchema),
     computerSummary: oc.output(ComputerCostSummarySchema),
   },
   export: {
@@ -1970,6 +1981,7 @@ export const appContract = {
       markPublished: oc.input(MarkPostPublishedInput).output(ContentPostSchema),
       duplicate: oc.input(DuplicateContentPostInput).output(ContentPostSchema),
       verify: oc.input(z.object({ id: Id })).output(ContentPostSchema),
+      remove: oc.input(z.object({ id: Id })).output(z.object({ deleted: z.boolean() })),
     },
     ads: {
       accounts: {

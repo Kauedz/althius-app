@@ -30,6 +30,7 @@ import {
 import { fetchFresh, writeSaved } from "@althius/core/query";
 import {
   Badge,
+  BrandPulse,
   Button,
   Dialog,
   DialogClose,
@@ -48,13 +49,22 @@ import {
   Input,
   NativeSelect,
   NativeSelectOption,
-  Spinner,
 } from "@althius/ui-web";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { queryOptions, skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Plug,
+  Plus,
+  RefreshCw,
+  Search,
+  X,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { IconTooltip } from "../components/IconTooltip";
 import { AssistantAccessPanel } from "../components/integrations/AssistantAccessPanel";
 import { AssistantCards } from "../components/integrations/AssistantCards";
 import { IntegrationSetup } from "../components/integrations/IntegrationSetup";
@@ -91,7 +101,7 @@ function ConnectorIcon({
   name,
   slug,
   logo,
-  size = 36,
+  size = 40,
 }: {
   name: string;
   logo?: string | null;
@@ -138,11 +148,14 @@ export function PluginsOverlay({
   onClose,
   onOpenMcp,
   activeBotId,
+  onImportMemory,
 }: {
   onConnectedAppsChange?: (apps: ReturnType<typeof connectedAppMarks>) => void;
   onClose: () => void;
   onOpenMcp?: () => void;
   activeBotId?: string;
+  /** Opens the Grok Bot / other-bot memory and context import. */
+  onImportMemory?: () => void;
 }) {
   const { t } = useLingui();
   const [query, setQuery] = useState("");
@@ -674,9 +687,10 @@ export function PluginsOverlay({
       return (
         <Button
           type="button"
-          variant="secondary"
+          variant="ghost"
           size="sm"
           disabled={connecting}
+          className="h-7 shrink-0 rounded-full border border-success/30 bg-success/12 px-2.5 text-[12px] font-normal text-success hover:bg-success/20 hover:text-success"
           onClick={(event) => {
             event.stopPropagation();
             openDetail(item);
@@ -689,9 +703,10 @@ export function PluginsOverlay({
     return (
       <Button
         type="button"
-        variant="secondary"
+        variant="outline"
         size="sm"
         disabled={connecting}
+        className="h-8 shrink-0 rounded-full border-border/60 px-3.5 text-[13px] font-normal"
         onClick={(event) => {
           event.stopPropagation();
           void connect(item);
@@ -711,17 +726,24 @@ export function PluginsOverlay({
     const connected = itemConnected(item);
     const openable = connected || pluginForApp.has(catalogItemKey(item));
     const tileTestId = opts?.tileTestId !== false && connected;
-    const icon = <ConnectorIcon name={label} logo={logo} slug={item.slug} />;
+    const icon = <ConnectorIcon name={label} logo={logo} slug={item.slug} size={40} />;
     const title = (
       <div className="min-w-0 flex-1 text-start">
         <div className="truncate text-[15px] font-medium text-foreground">{label}</div>
+        {item.description ? (
+          <div className="line-clamp-1 text-[13px] text-muted-foreground">{item.description}</div>
+        ) : null}
       </div>
     );
     return (
       <div
         key={catalogItemKey(item)}
         data-testid={tileTestId ? `connection-tile-${item.slug.toLowerCase()}` : undefined}
-        className={`flex min-w-0 items-center gap-3 rounded-xl px-2.5 py-2${openable ? ` ${ROW_HOVER}` : ""}`}
+        className={`flex min-w-0 items-center gap-3 rounded-xl border border-border/60 bg-card/70 px-3.5 py-3 transition-colors${
+          openable
+            ? " hover:border-border hover:bg-card has-[button:focus-visible]:border-border"
+            : ""
+        }`}
       >
         {openable ? (
           <button
@@ -884,7 +906,7 @@ export function PluginsOverlay({
     if (category || searching)
       return resultTiles.length ? (
         <section data-testid="plugin-results" className="mt-2">
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {resultTiles.slice(0, pluginCount).map((tile) => renderTile(tile))}
           </div>
           {pluginCount < resultTiles.length ? (
@@ -922,10 +944,10 @@ export function PluginsOverlay({
       <>
         {recommended.length ? (
           <section data-testid="plugin-section" className="mt-8">
-            <h2 className="mb-2 px-2.5 text-[15px] font-medium text-foreground">
+            <h2 className="label-brand mb-2.5 px-1">
               <Trans>Recommended</Trans>
             </h2>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {recommended.map(({ entry, item }) =>
                 item ? renderCatalogTile(item, item.name, item.logo) : renderPluginRow(entry),
               )}
@@ -934,17 +956,17 @@ export function PluginsOverlay({
         ) : null}
         {homeSections.map(({ category: name, tiles }) => (
           <section key={name} data-testid="plugin-section" className="mt-8">
-            <div className="mb-2 flex items-center justify-between px-2.5">
-              <h2 className="text-[15px] font-medium text-foreground">
+            <div className="mb-2.5 flex items-center justify-between px-1">
+              <h2 className="label-brand">
                 {name === OTHER_PLUGINS ? t`More` : categoryLabel(name)}
               </h2>
               {tiles.length > SECTION_SIZE ? (
-                <Button variant="text" size="sm" onClick={() => setCategory(name)}>
+                <Button variant="ghost" size="sm" onClick={() => setCategory(name)}>
                   <Trans>View all</Trans>
                 </Button>
               ) : null}
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {tiles.slice(0, SECTION_SIZE).map((tile) => renderTile(tile))}
             </div>
           </section>
@@ -1211,7 +1233,11 @@ export function PluginsOverlay({
         {renderViewTitle(ASSISTANTS.find((item) => item.id === assistant)?.name, () =>
           setView("browse"),
         )}
-        <AssistantAccessPanel key={assistant} assistant={assistant} />
+        <AssistantAccessPanel
+          key={assistant}
+          assistant={assistant}
+          onImportMemory={onImportMemory}
+        />
       </div>
     );
   }
@@ -1308,7 +1334,7 @@ export function PluginsOverlay({
                 {sourceError}
               </p>
             ) : null}
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {connectedItems.map((item) =>
                 renderCatalogTile(item, item.name, item.logo, { tileTestId: false }),
               )}
@@ -1402,30 +1428,43 @@ export function PluginsOverlay({
     >
       <DialogContent
         showCloseButton={false}
-        className="flex h-[760px] max-h-[calc(100%-2rem)] w-[1080px] max-w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-2xl bg-card p-0 sm:max-w-[1080px]"
+        aria-label={t`Integrations`}
+        className="flex h-[760px] max-h-[calc(100%-2rem)] w-[920px] max-w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-2xl bg-panel p-0 sm:max-w-[920px]"
       >
-        <DialogHeader className="flex-row items-start justify-between px-8 pt-7">
-          <DialogTitle className="text-heading2 text-foreground">
-            <Trans>Integrations</Trans>
+        <DialogHeader className="flex-row items-center justify-between px-6 pt-6">
+          <DialogTitle className="font-light text-[24px] leading-tight text-foreground">
+            <Trans>Apps</Trans>
           </DialogTitle>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             {browsing && connectedCount > 0 ? (
               <Button
                 variant="ghost"
-                className="-my-1 h-9 gap-2.5 px-2.5 text-[14px] text-muted-foreground"
+                className="-my-1 h-8 gap-2 rounded-full px-2.5 text-[13px] text-muted-foreground hover:text-foreground"
                 onClick={() => setView("manage")}
               >
                 <span aria-hidden className="flex -space-x-1.5">
                   {connectedMarks.map((mark) => (
-                    <span key={mark.key} className="rounded-[9px] ring-2 ring-card">
-                      <ConnectorIcon name={mark.name} size={24} />
+                    <span key={mark.key} className="rounded-full bg-panel ring-2 ring-panel">
+                      <ConnectorIcon name={mark.name} size={20} />
                     </span>
                   ))}
                 </span>
                 <Plural value={connectedCount} one="# connected" other="# connected" />
-                <ChevronRight />
+                <ChevronRight size={14} aria-hidden="true" />
               </Button>
             ) : null}
+            <IconTooltip label={t`Refresh`}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t`Refresh`}
+                disabled={integrations.isFetching}
+                onClick={() => void refresh()}
+              >
+                <RefreshCw size={15} aria-hidden="true" />
+              </Button>
+            </IconTooltip>
             {browsing || view === "manage" ? renderAddMenu() : null}
             <DialogClose
               render={<Button variant="ghost" size="icon-sm" aria-label={t`Close integrations`} />}
@@ -1436,36 +1475,66 @@ export function PluginsOverlay({
         </DialogHeader>
 
         {browsing ? (
-          <div className="space-y-4 px-8 pt-4">
-            <Input
-              disabled={loading}
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setVisibleCount(CONNECTION_CATALOG_PAGE_SIZE);
-              }}
-              aria-label={t`Search apps`}
-              placeholder={t`Search apps`}
-              className="h-11 rounded-xl px-4 md:text-[15px]"
-            />
+          <div className="space-y-3 px-6 pt-4">
+            <div className="flex items-center gap-2.5">
+              <div className="relative min-w-0 flex-1">
+                <Search
+                  size={16}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                  disabled={loading}
+                  value={query}
+                  onChange={(event) => {
+                    setQuery(event.target.value);
+                    setVisibleCount(CONNECTION_CATALOG_PAGE_SIZE);
+                  }}
+                  aria-label={t`Search apps`}
+                  placeholder={t`Search apps`}
+                  className="h-11 rounded-full border-border/60 bg-background ps-10 pe-4 md:text-[14px]"
+                />
+              </div>
+              {onOpenMcp ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onOpenMcp}
+                  className="h-11 shrink-0 rounded-full border-border/60 px-4 text-[13px] font-normal"
+                >
+                  <Plug size={15} aria-hidden="true" />
+                  <Trans>MCP servers</Trans>
+                </Button>
+              ) : null}
+            </div>
             {categories.length >= 2 || category ? (
-              <div className="flex flex-wrap gap-2" data-testid="integration-categories">
-                {[null, ...categories.slice(0, CHIP_COUNT)].map((name) => (
-                  <Button
-                    key={name ?? "all"}
-                    type="button"
-                    size="sm"
-                    variant={category === name ? "default" : "secondary"}
-                    aria-pressed={category === name}
-                    className="h-8 rounded-full px-3.5 text-[13px]"
-                    onClick={() => {
-                      setCategory(name);
-                      setPluginCount(PLUGIN_PAGE_SIZE);
-                    }}
-                  >
-                    {name ? categoryLabel(name) : <Trans>All</Trans>}
-                  </Button>
-                ))}
+              <div
+                className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full bg-foreground/[0.05] p-1"
+                data-testid="integration-categories"
+              >
+                {[null, ...categories.slice(0, CHIP_COUNT)].map((name) => {
+                  const selected = category === name;
+                  return (
+                    <Button
+                      key={name ?? "all"}
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      aria-pressed={selected}
+                      className={`h-7 rounded-full px-3 text-[13px] font-normal ${
+                        selected
+                          ? "bg-panel text-foreground shadow-sm hover:bg-panel"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                      onClick={() => {
+                        setCategory(name);
+                        setPluginCount(PLUGIN_PAGE_SIZE);
+                      }}
+                    >
+                      {name ? categoryLabel(name) : <Trans>All</Trans>}
+                    </Button>
+                  );
+                })}
                 {categories.length > CHIP_COUNT ? (
                   <DropdownMenu>
                     <DropdownMenuTrigger
@@ -1473,12 +1542,12 @@ export function PluginsOverlay({
                         <Button
                           type="button"
                           size="sm"
-                          variant={
+                          variant="ghost"
+                          className={`h-7 rounded-full px-3 text-[13px] font-normal ${
                             category && !categories.slice(0, CHIP_COUNT).includes(category)
-                              ? "default"
-                              : "secondary"
-                          }
-                          className="h-8 rounded-full px-3.5 text-[13px]"
+                              ? "bg-panel text-foreground shadow-sm hover:bg-panel"
+                              : "text-muted-foreground hover:text-foreground"
+                          }`}
                         />
                       }
                     >
@@ -1511,21 +1580,21 @@ export function PluginsOverlay({
 
         {loading ? (
           <div className="grid flex-1 place-items-center" aria-busy="true">
-            <Spinner
-              className="size-5 text-muted-foreground"
-              aria-label={t`Loading integrations…`}
-            />
+            <BrandPulse size="md" label={t`Loading integrations…`} />
           </div>
         ) : null}
 
         <div
           id="integration-list"
           hidden={loading}
-          className="rk-scroll flex-1 overflow-y-auto px-8 py-6"
+          className="rk-scroll flex-1 overflow-y-auto px-6 py-5"
         >
           {catalogError || loadError ? (
-            <div className="mb-4 flex items-center gap-3">
-              <p className="text-sm text-destructive">{catalogError ?? loadError}</p>
+            <div
+              role="alert"
+              className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-warning/30 bg-warning/12 px-4 py-2.5 text-[13px] text-warning"
+            >
+              <p>{catalogError ?? loadError}</p>
               {!catalogLoaded || (loadError && !catalogError) ? (
                 <Button variant="outline" size="sm" onClick={() => void integrations.refetch()}>
                   <Trans>Retry</Trans>
@@ -1562,6 +1631,7 @@ export function PluginsOverlay({
             <>
               {!category && !query.trim() ? (
                 <AssistantCards
+                  onImportMemory={onImportMemory}
                   onPick={(next) => {
                     setAssistant(next);
                     openAddView("assistants");
@@ -1570,14 +1640,17 @@ export function PluginsOverlay({
               ) : null}
               {catalogLoaded && showFeatured && !category ? (
                 <div className="mb-6" data-testid="featured-connectors">
+                  <h2 className="label-brand mb-2.5 px-1">
+                    <Trans>Featured</Trans>
+                  </h2>
                   {catalog.length === 0 ? (
                     plugins.length ? null : (
-                      <p className="text-[13.5px] leading-6 text-muted-foreground/80">
+                      <p className="px-1 text-[13.5px] leading-6 text-muted-foreground/80">
                         <Trans>Configure a plugin catalog on the server to connect apps.</Trans>
                       </p>
                     )
                   ) : (
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       {featuredTiles.map((tile) => {
                         const item = tile.item;
                         const key = item ? catalogItemKey(item) : tile.id;
@@ -1591,11 +1664,11 @@ export function PluginsOverlay({
                         return (
                           <div
                             key={key}
-                            className={`flex min-w-0 items-center gap-3 rounded-xl px-2.5 py-2 ${
+                            className={`flex min-w-0 items-center gap-3 rounded-xl border border-border/60 bg-card/60 px-3.5 py-3 ${
                               disabled ? "opacity-70" : ""
                             }`}
                           >
-                            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-sm font-semibold text-foreground">
+                            <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-sm font-medium text-foreground">
                               {tile.label[0]}
                             </div>
                             <div className="min-w-0 flex-1">
@@ -1603,7 +1676,7 @@ export function PluginsOverlay({
                                 {tile.label}
                               </div>
                               {disabled ? (
-                                <div className="truncate text-[12.5px] text-muted-foreground">
+                                <div className="truncate text-[13px] text-muted-foreground">
                                   <Trans>Not in the plugin catalog</Trans>
                                 </div>
                               ) : null}
@@ -1631,7 +1704,7 @@ export function PluginsOverlay({
               ) : (
                 <>
                   {strongMatches.length > 0 && !category ? (
-                    <div className="mb-2 grid grid-cols-2 gap-2">
+                    <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                       {strongMatches.map((item) =>
                         renderCatalogTile(item, item.name, item.logo, { tileTestId: true }),
                       )}
@@ -1639,7 +1712,7 @@ export function PluginsOverlay({
                   ) : null}
                   {renderPluginSections()}
                   {rendered.length > 0 && !category ? (
-                    <div className="mt-2 grid grid-cols-2 gap-2">
+                    <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                       {rendered.map((item) =>
                         renderCatalogTile(item, item.name, item.logo, { tileTestId: true }),
                       )}

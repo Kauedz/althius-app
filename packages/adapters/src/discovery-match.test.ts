@@ -133,6 +133,19 @@ describe("domain-owner (Layer A & Layer B)", () => {
 });
 
 describe("matchDiscoveryCompanies (Layered A-E)", () => {
+  it("skips the site footer once the deadline passed, so a search out of time still answers", async () => {
+    const prisma = mockPrisma([]);
+    const fetchHtml = vi.fn(async () => "19.112.633/0001-10");
+    await matchDiscoveryCompanies({
+      prisma: prisma as never,
+      criteria: { country: "BR", signal: "abertura-de-vagas" },
+      items: [scraped({ name: "Central dos Benefícios", domain: "centraldosbeneficios.com.br" })],
+      fetchHtml,
+      deadlineAt: Date.now() - 1,
+    });
+    expect(fetchHtml).not.toHaveBeenCalled();
+  });
+
   it("resolves high confidence with multi-CNPJ footer tie-breaking and +6 agreement boost", async () => {
     const rows = [
       row({

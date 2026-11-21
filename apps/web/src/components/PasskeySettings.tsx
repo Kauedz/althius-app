@@ -98,7 +98,7 @@ function PasskeyList({ onRetry }: { onRetry: () => void }) {
   }
 
   return (
-    <div className="divide-y divide-border" data-testid="passkey-settings">
+    <div className="ui-card-rows" data-testid="passkey-settings">
       <SettingsRow
         label={<Trans>Passkeys</Trans>}
         control={
@@ -127,7 +127,7 @@ function PasskeyList({ onRetry }: { onRetry: () => void }) {
         ) : null}
       </SettingsRow>
       {passkeys.length > 0 ? (
-        <ul className="divide-y divide-border">
+        <ul className="ui-card-rows">
           {passkeys.map((passkey) => (
             <li key={passkey.id} className="flex min-h-14 items-center gap-2 py-2 pr-3 pl-8">
               {renaming?.id === passkey.id ? (

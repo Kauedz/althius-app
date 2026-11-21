@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { DiscoveryProvider } from "./discovery-provider.js";
-import { discoverySearch } from "./discovery-search-tool.js";
+import { criteriaFromSearchInput, discoverySearch } from "./discovery-search-tool.js";
 
 function mockPrisma() {
   const accounts: Array<{ spaceId: string; domain?: string; legalIdentifier?: string }> = [];
@@ -43,6 +43,7 @@ function mockPrisma() {
       },
       discoveryRound: {
         findUnique: vi.fn(async () => null),
+        update: vi.fn(async () => ({})),
       },
     } as any,
   };
@@ -106,6 +107,7 @@ describe("discoverySearch", () => {
     expect(result.found).toBe(3);
     expect(result.companies).toHaveLength(3);
     expect(result.companies.map((c) => c.name)).toEqual(["Empresa 1", "Empresa 2", "Empresa 3"]);
+    expect(result.companies.every((c) => typeof c.profile?.searchScore === "number")).toBe(true);
     expect(result.explanation).toBeUndefined();
   });
 
@@ -321,6 +323,45 @@ describe("discoverySearch", () => {
     expect(candidates).toHaveLength(1);
     expect(candidates[0]?.name).toBe("Advocacia Silva");
   });
+
+  it("keeps the freshest posting when two sources bring more companies than asked", async () => {
+    const { prisma, candidates } = mockPrisma();
+    const now = Date.now();
+    const evidence = (publishedAt: string) => ({
+      typeId: "abertura-de-vagas",
+      phrase: "Estamos contratando",
+      source: "vagas",
+      publishedAt,
+    });
+    const older: DiscoveryProvider = {
+      search: vi.fn(async () => [
+        {
+          name: "Vaga Antiga",
+          domain: "antiga.com.br",
+          evidence: evidence(new Date(now - 20 * 86_400_000).toISOString()),
+        },
+      ]),
+    };
+    const fresher: DiscoveryProvider = {
+      search: vi.fn(async () => [
+        {
+          name: "Vaga Recente",
+          domain: "recente.com.br",
+          evidence: evidence(new Date(now - 2 * 3_600_000).toISOString()),
+        },
+      ]),
+    };
+
+    const result = await discoverySearch(
+      { prisma, providers: [older, fresher] },
+      { spaceId: "space-1", exactCount: 1, postedWithin: "30d" },
+    );
+
+    expect(result.ok).toBe(true);
+    expect(result.companies.map((company) => company.name)).toEqual(["Vaga Recente"]);
+    expect(candidates).toHaveLength(1);
+    expect(candidates[0]?.name).toBe("Vaga Recente");
+  });
 });
 
 describe("what a direct search delivers", () => {
@@ -370,9 +411,111 @@ describe("what a direct search delivers", () => {
     };
     const result = await discoverySearch({ prisma, provider }, { spaceId: "ws", exactCount: 5 });
     expect(result.found).toBe(0);
-    expect(result.funnel).toEqual({ listed: 10, left: { size: 8, no_site: 2 } });
+    expect(result.funnel).toMatchObject({
+      scraped: 10,
+      dateCut: 0,
+      placeCut: 0,
+      titleOk: 0,
+      sectorOk: 0,
+      matched: 0,
+      shown: 0,
+      left: { size: 8, no_site: 2 },
+      actors: [{ name: "Source 1", status: "empty", rows: 10 }],
+    });
+    expect(result.explanation).toContain("10 listed");
     expect(result.explanation).toContain("8 were of another company size than asked");
     expect(result.explanation).toContain("2 had no website on the map");
+  });
+
+  it("saves the funnel in the last run stats of the saved search", async () => {
+    const { prisma } = mockPrisma();
+    const provider: DiscoveryProvider = {
+      name: "jobs",
+      search: vi.fn(async (_criteria, _limit, _cost, onStats) => {
+        onStats?.({
+          returned: 4,
+          named: 3,
+          inPlace: 2,
+          matchedHigh: 1,
+          left: { opened: 1, place: 1 },
+        });
+        return [company("11222333000181", "Aberta"), company("22333444000192", "Segunda")];
+      }),
+    };
+    const result = await discoverySearch(
+      { prisma, provider },
+      { spaceId: "ws", exactCount: 2, savedSearchId: "round-1" },
+    );
+    expect(result.funnel).toMatchObject({
+      scraped: 4,
+      dateCut: 1,
+      placeCut: 1,
+      titleOk: 3,
+      sectorOk: 2,
+      matched: 1,
+      shown: 2,
+      actors: [{ name: "jobs", status: "ok", rows: 4 }],
+    });
+    const call = prisma.discoveryRound.update.mock.calls[0]?.[0] as {
+      where: { id: string };
+      data: { lastRunFound: number; lastRunStats: { funnel: { shown: number } } };
+    };
+    expect(call.where.id).toBe("round-1");
+    expect(call.data.lastRunFound).toBe(2);
+    expect(call.data.lastRunStats.funnel.shown).toBe(2);
+  });
+});
+
+describe("search criteria", () => {
+  it("keeps a supported posting recency and drops an unsupported one", () => {
+    expect(
+      criteriaFromSearchInput({
+        spaceId: "ws",
+        exactCount: 10,
+        signal: "abertura-de-vagas",
+        postedWithin: "48h",
+      }),
+    ).toMatchObject({ signal: "abertura-de-vagas", postedWithin: "48h" });
+    expect(
+      criteriaFromSearchInput({
+        spaceId: "ws",
+        exactCount: 10,
+        postedWithin: "12h" as never,
+      }),
+    ).not.toHaveProperty("postedWithin");
+  });
+
+  it("keeps a role plan's terms of the family and drops a plan that does not hold", () => {
+    const search = (rolePlan: unknown) =>
+      criteriaFromSearchInput({
+        spaceId: "ws",
+        exactCount: 10,
+        signal: "abertura-de-vagas",
+        roles: ["SDR"],
+        rolePlan,
+      });
+    expect(
+      search({
+        family: "sales",
+        terms: ["SDR", "pré-vendas", "growth hacker", "Desenvolvedor"],
+        negatives: ["estágio"],
+        seniority: "junior",
+      }).rolePlan,
+    ).toEqual({
+      family: "sales",
+      terms: ["SDR", "pré-vendas"],
+      negatives: ["estágio"],
+      seniority: "junior",
+    });
+    expect(search('{"family":"sales","terms":["inside sales"]}').rolePlan).toEqual({
+      family: "sales",
+      terms: ["inside sales"],
+      negatives: [],
+    });
+    expect(search('{"family":"sales","terms":[').rolePlan).toBeUndefined();
+    expect(search({ family: "technology", terms: ["dev"] }).rolePlan).toBeUndefined();
+    expect(search({ family: "sales", terms: ["growth hacker"] }).rolePlan).toBeUndefined();
+    expect(search({ family: "marketing", terms: ["SDR"] }).rolePlan).toBeUndefined();
   });
 });
 
@@ -409,5 +552,51 @@ describe("a search that cannot be answered, or that takes too long", () => {
     );
     expect(Date.now() - started).toBeLessThan(2_000);
     expect(result).toMatchObject({ ok: true, found: 0 });
+  });
+
+  it("stops an implausible job and CNAE before holding credit or searching", async () => {
+    const { prisma } = mockPrisma();
+    const provider: DiscoveryProvider = { search: vi.fn(async () => []) };
+    const credits = { spend: vi.fn(), refund: vi.fn() } as never;
+    const result = await discoverySearch(
+      { prisma, provider, credits },
+      {
+        spaceId: "ws",
+        exactCount: 10,
+        signal: "abertura-de-vagas",
+        roles: ["Tech Lead"],
+        cnaes: ["56.10-1"],
+      },
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      found: 0,
+      stop: true,
+      reason: "implausible_sector",
+      suggestions: expect.arrayContaining(["Gerente de restaurante"]),
+    });
+    expect(provider.search).not.toHaveBeenCalled();
+    expect(
+      (credits as unknown as { spend: ReturnType<typeof vi.fn> }).spend,
+    ).not.toHaveBeenCalled();
+  });
+
+  it("searches with a warning after the person agreed to an implausible job and CNAE", async () => {
+    const { prisma } = mockPrisma();
+    const provider: DiscoveryProvider = { search: vi.fn(async () => []) };
+    const result = await discoverySearch(
+      { prisma, provider },
+      {
+        spaceId: "ws",
+        exactCount: 10,
+        signal: "abertura-de-vagas",
+        roles: ["Tech Lead"],
+        cnaes: ["56.10-1"],
+        proceedDespiteImplausible: true,
+      },
+    );
+    expect(result.ok).toBe(true);
+    expect(provider.search).toHaveBeenCalled();
+    expect(result.warning).toContain("implausible");
   });
 });

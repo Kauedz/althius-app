@@ -19,7 +19,7 @@ import {
   voiceChatHoldsMessage,
 } from "@althius/core";
 import type { GroupAvatarMember } from "@althius/ui-web";
-import { Button, cn, Spinner } from "@althius/ui-web";
+import { AlthiusMark, Button, cn, Spinner } from "@althius/ui-web";
 import { i18n } from "@lingui/core";
 import { useLingui } from "@lingui/react/macro";
 import { ArrowDown } from "lucide-react";
@@ -349,6 +349,10 @@ export const Transcript = memo(function Transcript({
     onScrollRequestHandled();
   }, [messages, scrollRequest, scrollRef, endJumpScroll, onScrollRequestHandled, exchanges.lineOf]);
 
+  const followIfStillAtEnd = useCallback((element: HTMLElement) => {
+    if (!jumpScrolling.current && transcriptIsNearEnd(element)) following.current = true;
+  }, []);
+
   useLayoutEffect(() => {
     if (following.current) snapToEnd();
   }, [messages, running, snapToEnd]);
@@ -407,6 +411,10 @@ export const Transcript = memo(function Transcript({
           autoScrolling.current = false;
           following.current = false;
         }}
+        // A press that leaves the chat at its end (a card's button, a link, selecting text) keeps following it.
+        onPointerUp={(event) => followIfStillAtEnd(event.currentTarget)}
+        onPointerCancel={(event) => followIfStillAtEnd(event.currentTarget)}
+        onTouchEnd={(event) => followIfStillAtEnd(event.currentTarget)}
         onWheel={(event) => {
           if (event.deltaY < 0) {
             lastScrollTop.current = event.currentTarget.scrollTop;
@@ -457,6 +465,16 @@ export const Transcript = memo(function Transcript({
             {loadingOlder ? <Spinner aria-label={t`Loading…`} /> : null}
             {t`Load earlier messages`}
           </Button>
+        ) : null}
+        {reactionView.visibleMessages.length === 0 && !running && olderCursor == null ? (
+          // Empty chat: the brand mark, large and quiet, where there is room for it.
+          <div
+            data-testid="transcript-empty-mark"
+            aria-hidden="true"
+            className="pointer-events-none m-auto flex flex-col items-center gap-3 text-foreground/15 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300"
+          >
+            <AlthiusMark className="h-16 w-auto" />
+          </div>
         ) : null}
         {groupVoiceChats(reactionView.visibleMessages).map((item) => {
           if (item.kind === "voiceChat") {

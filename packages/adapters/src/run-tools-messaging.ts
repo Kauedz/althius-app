@@ -1,3 +1,4 @@
+import { MESSAGE_REACTIONS, MessageReactionSchema } from "@althius/contracts";
 import { isBackgroundRunTrigger, redactSecrets } from "@althius/core";
 import {
   connectAgent,
@@ -7,7 +8,7 @@ import {
 import { messageBot } from "./bot-messages.js";
 import { endCallFromTool, requestUserCall } from "./call-request.js";
 import { handoffToGroupBot } from "./group-handoff.js";
-import { publishMessage } from "./run-messages.js";
+import { isUniqueViolation, publishBotReaction, publishMessage } from "./run-messages.js";
 import {
   canPublishDurableProgress,
   flushProgress,
@@ -102,6 +103,30 @@ export const messagingTools: ToolHandlers = {
           }
         : { ok: true },
     );
+  },
+  async react_to_message(ctx, call) {
+    const { deps, run, thread } = ctx;
+    const emoji = MessageReactionSchema.safeParse(call.args.emoji).data;
+    if (!emoji) return call.finish({ error: `emoji is one of ${MESSAGE_REACTIONS.join(" ")}` });
+    if (ctx.source.messagingChannelRun) {
+      return call.finish({ error: "Reactions show only in the app's chat; just carry on." });
+    }
+    const source = run.sourceMessageId
+      ? await deps.prisma.message.findFirst({
+          where: { id: run.sourceMessageId, threadId: thread.id, role: "user" },
+          select: { id: true },
+        })
+      : null;
+    if (!source)
+      return call.finish({ error: "No message of the person to react to in this turn." });
+    try {
+      await publishBotReaction(deps, run, source.id, emoji);
+    } catch (error) {
+      // One reaction per turn: a second call finds the first one already there.
+      if (!isUniqueViolation(error)) throw error;
+      return call.finish({ ok: true, note: "You already reacted in this turn." });
+    }
+    return call.finish({ ok: true });
   },
   async message_bot(ctx, call) {
     const { deps, run, bot } = ctx;

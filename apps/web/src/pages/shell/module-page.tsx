@@ -1,27 +1,39 @@
-import { Button } from "@althius/ui-web";
+import { Button, toast } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { Menu } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { useLocation } from "react-router-dom";
+import { HelpCenter } from "../../docs/DocsPortal";
 import { getMarketingFlags, subscribeMarketingFlags } from "../../lib/bootstrap";
 import { useMarketingPosts } from "../../lib/marketing/use-marketing-calendar";
 import type { ShellPageModuleId } from "../../lib/shell-modules";
+import { HELP_PAGE_PATH } from "../../lib/shell-modules";
 import { AccountPage } from "../accounts/account-page";
 import { AccountsPage } from "../accounts/accounts-page";
 import { ApprovalsPage } from "../approvals/approvals-page";
 import { MarketingPage } from "../marketing/marketing-page";
+import { friendlyPostError } from "../marketing/post-errors";
 import { SequencePage } from "../sequences/sequence-page";
 import { SequencesPage } from "../sequences/sequences-page";
 import { SignalsPage } from "../signals/signals-page";
 import { MODULE_ICONS } from "./module-icons";
 
-function ApprovalsWithMarketingPosts() {
-  const { posts, approvePost, rejectPost } = useMarketingPosts({ enabled: true });
+/** Only posts still waiting for a decision belong on Approvals; approved or rejected ones leave the list. */
+export function ApprovalsWithMarketingPosts() {
+  const { t } = useLingui();
+  const { posts, approvePost, rejectPost, deletePost } = useMarketingPosts({ enabled: true });
+  const proposed = posts.filter((post) => post.status === "proposed");
+  const run = (action: Promise<unknown>, done: string) =>
+    action.then(
+      () => void toast.success(done),
+      (error: unknown) => void toast.error(friendlyPostError(error)),
+    );
   return (
     <ApprovalsPage
-      posts={posts}
-      onApprovePost={(id) => void approvePost(id)}
-      onRejectPost={(id) => void rejectPost(id)}
+      posts={proposed}
+      onApprovePost={(id) => run(approvePost(id), t`Post approved`)}
+      onRejectPost={(id) => run(rejectPost(id), t`Post rejected`)}
+      onDeletePost={(id) => run(deletePost(id), t`Post deleted`)}
     />
   );
 }
@@ -49,6 +61,7 @@ export function ModulePage({
     signals: t`Signals`,
     marketing: t`Marketing`,
     approvals: t`Approvals`,
+    help: t`Help center`,
   };
   const Icon = MODULE_ICONS[module];
   return (
@@ -65,38 +78,37 @@ export function ModulePage({
         </Button>
       </div>
       <h1 className="flex items-center gap-3 px-6 pt-6 pb-4 text-heading2 md:pt-10">
-        <Icon
-          aria-hidden="true"
-          weight="duotone"
-          className="size-6 shrink-0 text-muted-foreground"
-        />
+        <Icon aria-hidden="true" weight="light" className="size-6 shrink-0 text-muted-foreground" />
         <span className="text-brand-gradient font-light tracking-wide uppercase">
           {titles[module]}
         </span>
       </h1>
-      {module === "accounts" ? (
-        itemId ? (
-          <AccountPage accountId={decodeURIComponent(itemId)} />
-        ) : (
-          <AccountsPage />
-        )
-      ) : null}
-      {module === "sequences" ? (
-        itemId ? (
-          <SequencePage sequenceId={decodeURIComponent(itemId)} />
-        ) : (
-          <SequencesPage />
-        )
-      ) : null}
-      {module === "approvals" ? (
-        marketingFlags.marketingPostsEnabled ? (
-          <ApprovalsWithMarketingPosts />
-        ) : (
-          <ApprovalsPage />
-        )
-      ) : null}
-      {module === "signals" ? <SignalsPage /> : null}
-      {module === "marketing" ? <MarketingPage /> : null}
+      <div key={`${module}:${itemId ?? ""}`} className="t-page-enter flex min-h-0 flex-1 flex-col">
+        {module === "accounts" ? (
+          itemId ? (
+            <AccountPage accountId={decodeURIComponent(itemId)} />
+          ) : (
+            <AccountsPage />
+          )
+        ) : null}
+        {module === "sequences" ? (
+          itemId ? (
+            <SequencePage sequenceId={decodeURIComponent(itemId)} />
+          ) : (
+            <SequencesPage />
+          )
+        ) : null}
+        {module === "approvals" ? (
+          marketingFlags.marketingPostsEnabled ? (
+            <ApprovalsWithMarketingPosts />
+          ) : (
+            <ApprovalsPage />
+          )
+        ) : null}
+        {module === "signals" ? <SignalsPage /> : null}
+        {module === "marketing" ? <MarketingPage /> : null}
+        {module === "help" ? <HelpCenter basePath={HELP_PAGE_PATH} /> : null}
+      </div>
     </div>
   );
 }

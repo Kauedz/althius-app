@@ -28,6 +28,7 @@ function OptionSelect<T extends string>({
   size = "default",
   className,
   "aria-label": ariaLabel,
+  "aria-labelledby": labelledBy,
   "aria-describedby": describedBy,
   "data-testid": testId,
 }: {
@@ -40,6 +41,7 @@ function OptionSelect<T extends string>({
   size?: "sm" | "default";
   className?: string;
   "aria-label"?: string;
+  "aria-labelledby"?: string;
   "aria-describedby"?: string;
   "data-testid"?: string;
 }) {
@@ -57,6 +59,7 @@ function OptionSelect<T extends string>({
         id={id}
         size={size}
         aria-label={ariaLabel}
+        aria-labelledby={labelledBy}
         aria-describedby={describedBy}
         data-testid={testId}
         data-value={value ?? ""}

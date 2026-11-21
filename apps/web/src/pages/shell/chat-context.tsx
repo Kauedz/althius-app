@@ -62,10 +62,7 @@ function ReplyThumbnail({
 export function TimeSeparator({ createdAt, locale }: { createdAt: string; locale: string }) {
   const { t } = useLingui();
   return (
-    <h3
-      data-testid="time-separator"
-      className="my-3 select-none text-center text-xs font-normal text-muted-foreground"
-    >
+    <h3 data-testid="time-separator" className="label-brand my-4 select-none text-center">
       {formatTimeSeparator(createdAt, locale, { today: t`Today`, yesterday: t`Yesterday` })}
     </h3>
   );
@@ -80,7 +77,7 @@ export function UnreadDivider({ afterSeparator = false }: { afterSeparator?: boo
       className={`flex select-none items-center gap-2.5 pb-2 ${afterSeparator ? "pt-0" : "pt-3.5"}`}
     >
       <span aria-hidden="true" className="h-px flex-1 bg-unread opacity-50" />
-      <span className="text-[12px] leading-4 font-semibold uppercase tracking-[0.5px] text-unread">
+      <span className="label-brand text-unread">
         <span aria-hidden="true">{t`New`}</span>
         <span className="sr-only">{t`New messages`}</span>
       </span>

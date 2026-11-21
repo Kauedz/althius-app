@@ -195,6 +195,8 @@ export type LayeredMatchOptions = {
   /** Keep active CNPJ "medium" matches (e.g. "marca/produto") as unconfirmed entries rather than dropping them. */
   includeUnconfirmedMedium?: boolean;
   fetchHtml?: (url: string) => Promise<string | null>;
+  /** Past this instant the slow per-site footer reads are skipped; the base, email and cache layers still run. */
+  deadlineAt?: number;
   rdapFetcher?: typeof fetch;
   domainOwnerClient?: DomainOwnerClient;
   knownRoots?: ReadonlySet<string>;
@@ -356,7 +358,7 @@ export async function matchDiscoveryCompanies(
       }
 
       // Layer C: CNPJ in website footer (/, /contato, /politica-de-privacidade, /sobre, /termos)
-      if (item.domain) {
+      if (item.domain && !(options.deadlineAt !== undefined && Date.now() > options.deadlineAt)) {
         const footer = await extractCnpjsFromWebsite(item.domain, {
           companyName: item.name,
           ...(fetchHtml ? { fetchHtml } : {}),

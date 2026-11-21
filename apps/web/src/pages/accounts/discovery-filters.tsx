@@ -1,4 +1,9 @@
-import { BRAZIL_STATES, segmentById } from "@althius/contracts";
+import {
+  BRAZIL_STATES,
+  POSTED_WITHIN_VALUES,
+  type PostedWithin,
+  segmentById,
+} from "@althius/contracts";
 import type { CnaeActivityItem } from "@althius/contracts/cnae-synonyms";
 import { discoverableSignalsForSegment, nichesForDiscovery } from "@althius/core/signal-catalog";
 import {
@@ -15,6 +20,8 @@ import {
   RadioGroupItem,
   Slider,
   Switch,
+  ToggleGroup,
+  ToggleGroupItem,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ChevronDown, MapPin, X } from "lucide-react";
@@ -346,7 +353,7 @@ export function CnaePicker({
             <ul className="max-h-56 overflow-y-auto rounded-lg border border-border p-1">
               {searchGroups.map((group) => (
                 <li key={group.sector} className="mb-2 last:mb-0">
-                  <div className="px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+                  <div className="px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
                     {group.sector}
                   </div>
                   <ul className="flex flex-col gap-0.5">{group.items.map(renderActivityItem)}</ul>
@@ -360,12 +367,12 @@ export function CnaePicker({
           )
         ) : open && popularGroups.length > 0 ? (
           <div className="max-h-56 overflow-y-auto rounded-lg border border-border p-1">
-            <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="label-brand px-2.5 py-1">
               <Trans>Suggested activities</Trans>
             </div>
             {popularGroups.map((group) => (
               <div key={group.sector} className="mb-2 last:mb-0">
-                <div className="px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+                <div className="px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
                   {group.sector}
                 </div>
                 <ul className="flex flex-col gap-0.5">{group.items.map(renderActivityItem)}</ul>
@@ -492,18 +499,22 @@ function FilterGroup({
     return (
       <section aria-label={title} className="flex flex-col gap-2">
         <h3 className="text-[13px] font-medium">{title}</h3>
-        <div className="grid items-start gap-2 md:grid-cols-2">{children}</div>
+        {/* Equal-height cards in a two-column grid; an odd last card spans the row instead of floating alone. */}
+        <div className="grid items-stretch gap-3 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
+          {children}
+        </div>
       </section>
     );
   }
   return (
     <Collapsible defaultOpen={defaultOpen} className="flex flex-col">
-      <CollapsibleTrigger className="group/group flex w-full cursor-pointer items-center gap-1 rounded-md py-1.5 text-start text-[13px] font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-        <Chevron className="-rotate-90 group-data-panel-open/group:rotate-0" />
+      <CollapsibleTrigger className="group/group flex h-[30px] w-full cursor-pointer items-center gap-1.5 rounded-[6px] px-1 text-start text-[13px] leading-[18px] font-medium text-muted-foreground outline-none transition-colors duration-[120ms] hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+        <Chevron className="-rotate-90 transition-transform duration-200 group-data-panel-open/group:rotate-0 motion-reduce:transition-none" />
         {title}
       </CollapsibleTrigger>
       <CollapsibleContent hiddenUntilFound>
-        <div className="flex flex-col gap-1.5 pb-2">{children}</div>
+        {/* One card per group with hairline rows (OpenMausBot SettingsPrimitives SIMPLE_CARD + Row). */}
+        <div className="ui-card ui-card-rows mb-3 flex flex-col">{children}</div>
       </CollapsibleContent>
     </Collapsible>
   );
@@ -537,10 +548,7 @@ function FilterRow({
     ) : null;
   if (layout === "dialog") {
     return (
-      <section
-        aria-label={title}
-        className="flex min-w-0 flex-col gap-3 rounded-lg border border-border p-3"
-      >
+      <section aria-label={title} className="ui-card flex h-full min-w-0 flex-col gap-3 p-4">
         <div className="flex items-center justify-between gap-2">
           <h4 className="text-sm">{title}</h4>
           {clear}
@@ -550,20 +558,16 @@ function FilterRow({
     );
   }
   return (
-    <Collapsible
-      open={open}
-      onOpenChange={setOpen}
-      className="flex min-w-0 flex-col rounded-lg border border-border"
-    >
-      <div className="flex items-center gap-1 px-2.5 py-1.5">
-        <CollapsibleTrigger className="group/row flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-md py-0.5 text-start text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+    <Collapsible open={open} onOpenChange={setOpen} className="flex min-w-0 flex-col">
+      <div className="flex min-h-10 items-center gap-1 px-3">
+        <CollapsibleTrigger className="group/row flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-md py-1 text-start text-[13px] leading-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
           <span className="truncate">{title}</span>
-          <Chevron className="group-data-panel-open/row:rotate-180" />
+          <Chevron className="text-muted-foreground transition-transform duration-200 group-data-panel-open/row:rotate-180 motion-reduce:transition-none" />
         </CollapsibleTrigger>
         {clear}
       </div>
       {!open && chips.length > 0 ? (
-        <ul className="flex flex-wrap gap-1 px-2.5 pb-2">
+        <ul className="flex flex-wrap gap-1 px-3 pb-2.5">
           {chips.map((chip) => (
             <li key={chip.label} className="min-w-0 max-w-full">
               <Chip chip={chip} />
@@ -572,7 +576,7 @@ function FilterRow({
         </ul>
       ) : null}
       <CollapsibleContent hiddenUntilFound>
-        <div className="flex flex-col gap-3 px-2.5 pt-1 pb-3">{children}</div>
+        <div className="flex flex-col gap-3 px-3 pt-0.5 pb-3">{children}</div>
       </CollapsibleContent>
     </Collapsible>
   );
@@ -819,6 +823,13 @@ export function DiscoveryFiltersPanel({
     set({ ...patch, roles: nextRoles });
   };
   const signalName = suggestedSignals.find((item) => item.id === filters.signal)?.name;
+  const postedWithinLabels: Record<PostedWithin, string> = {
+    "24h": t`24h`,
+    "48h": t`48h`,
+    "3d": t`3 days`,
+    "7d": t`7 days`,
+    "30d": t`30 days`,
+  };
   const now = new Date().getFullYear();
   const ceilings = revenueCeilings(now);
   const revenue = rangeOfSizes(filters.sizes);
@@ -851,9 +862,24 @@ export function DiscoveryFiltersPanel({
       onRemove: () => setActivity({ cnaes: filters.cnaes.filter((item) => item !== code) }),
     })),
   ];
-  const signalChips: RowChip[] = filters.signal
-    ? [{ label: signalName ?? filters.signal, onRemove: () => set({ signal: "", roles: [] }) }]
-    : [];
+  const signalChips: RowChip[] = [
+    ...(filters.signal
+      ? [
+          {
+            label: signalName ?? filters.signal,
+            onRemove: () => set({ signal: "", roles: [], postedWithin: "" }),
+          },
+        ]
+      : []),
+    ...(filters.postedWithin && recipeOf(filters.signal)?.source === "jobs"
+      ? [
+          {
+            label: `${t`Posted within`} ${postedWithinLabels[filters.postedWithin]}`,
+            onRemove: () => set({ postedWithin: "" }),
+          },
+        ]
+      : []),
+  ];
   const capitalOption = CAPITAL_OPTIONS.find((item) => item.value === filters.capitalMin);
   const revenueChips: RowChip[] = [
     ...(filters.sizes.length > 0
@@ -972,20 +998,33 @@ export function DiscoveryFiltersPanel({
             title={t`Signal`}
             layout={layout}
             chips={signalChips}
-            onClear={() => set({ signal: "", roles: [] })}
+            onClear={() => set({ signal: "", roles: [], postedWithin: "" })}
           >
             {layout === "dialog" ? (
               <SignalList
                 value={filters.signal}
                 signals={suggestedSignals}
-                onChange={(signal) => set({ signal, roles: [] })}
+                onChange={(signal) =>
+                  set({
+                    signal,
+                    roles: [],
+                    postedWithin: recipeOf(signal)?.source === "jobs" ? filters.postedWithin : "",
+                  })
+                }
               />
             ) : (
               <NativeSelect
                 aria-label={t`Signal`}
                 className="w-full"
                 value={filters.signal}
-                onChange={(event) => set({ signal: event.target.value, roles: [] })}
+                onChange={(event) => {
+                  const signal = event.target.value;
+                  set({
+                    signal,
+                    roles: [],
+                    postedWithin: recipeOf(signal)?.source === "jobs" ? filters.postedWithin : "",
+                  });
+                }}
               >
                 <NativeSelectOption value="">{t`Any signal`}</NativeSelectOption>
                 {suggestedSignals.map((item) => (
@@ -1049,6 +1088,30 @@ export function DiscoveryFiltersPanel({
                       : null}
                   </div>
                 ) : null}
+              </fieldset>
+            ) : null}
+            {recipeOf(filters.signal)?.source === "jobs" ? (
+              <fieldset className="flex flex-col gap-2">
+                <legend className="mb-1 text-xs text-muted-foreground">{t`Posted within`}</legend>
+                <ToggleGroup
+                  aria-label={t`Posted within`}
+                  className="flex w-full flex-wrap rounded-lg bg-muted p-1"
+                  value={[filters.postedWithin || "30d"]}
+                  onValueChange={([next]) =>
+                    set({ postedWithin: !next || next === "30d" ? "" : (next as PostedWithin) })
+                  }
+                  spacing={1}
+                >
+                  {POSTED_WITHIN_VALUES.map((value) => (
+                    <ToggleGroupItem
+                      key={value}
+                      value={value}
+                      className="flex-1 text-xs aria-pressed:bg-background aria-pressed:shadow-sm"
+                    >
+                      {postedWithinLabels[value]}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
               </fieldset>
             ) : null}
           </FilterRow>

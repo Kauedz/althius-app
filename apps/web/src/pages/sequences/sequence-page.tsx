@@ -180,7 +180,7 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
             </Link>
           </p>
         </div>
-        <span className="rounded-md border border-border px-1.5 py-0.5 text-xs text-muted-foreground">
+        <span className="inline-flex h-[22px] items-center rounded-full border border-border/60 px-2 text-[12px] text-muted-foreground">
           {statuses[sequence.status]}
         </span>
         {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
@@ -204,8 +204,8 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
         <div
           className={
             waitText(nextPlanned)
-              ? "flex items-center gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm"
-              : "flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm"
+              ? "flex items-center gap-3 rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm"
+              : "flex items-center gap-3 rounded-xl border border-border/60 bg-card px-4 py-3 text-sm"
           }
         >
           <span
@@ -265,7 +265,7 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
         onSave={(schedule) => edit(sequenceId, { schedule })}
       />
       {step ? (
-        <div className="grid gap-5 rounded-2xl border border-border bg-card p-4 sm:p-5 lg:grid-cols-[minmax(24rem,33rem)_minmax(0,1fr)]">
+        <div className="grid gap-6 lg:grid-cols-[minmax(24rem,33rem)_minmax(0,1fr)]">
           <StepList
             steps={steps}
             sent={sequence.steps.map((item) => item.status === "sent")}

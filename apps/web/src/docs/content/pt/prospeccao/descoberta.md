@@ -13,6 +13,8 @@ Abra em **Contas e Contatos → Descoberta**, ou peça ao bot: *"Ache 20 empresa
 
 Antes de rodar, o app mostra a **estimativa de créditos**. Só as empresas realmente entregues são cobradas, e o que não for usado volta para o seu saldo.
 
+Quando você pede pela conversa, o bot roda a busca **em segundo plano**: você continua conversando, e ele avisa quando as empresas chegarem. Se a combinação de cargo e atividade parecer improvável, o app avisa antes e deixa você seguir mesmo assim.
+
 ## Os filtros
 
 | Filtro | O que faz |
@@ -45,7 +47,7 @@ Dá para marcar várias e agir em lote. Empresas já em **Contas** aparecem marc
 
 ### Quando a busca traz pouco
 
-O Althius explica o que aconteceu: quantas listadas estavam **fechadas na Receita**, **fora do local**, **já no seu espaço**, **sem site** ou **abaixo da nota**. Ele também pode **ampliar para as cidades vizinhas** e dizer *"Também procurei em…"*.
+O Althius explica o que aconteceu: quantas listadas estavam **fechadas na Receita**, **fora do local**, **já no seu espaço**, **sem site** ou **abaixo da nota**. A última execução mostra esse **funil** etapa por etapa e aponta onde a busca mais perdeu empresas, para você saber qual filtro afrouxar. Ele também pode **ampliar para as cidades vizinhas** e dizer *"Também procurei em…"*.
 
 ## Buscas salvas
 

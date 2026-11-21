@@ -84,8 +84,92 @@ export const CandidateProfileSchema = z.object({
       note: z.string().max(40).optional(),
     })
     .optional(),
+  searchScore: z.number().min(0).max(1).optional(),
 });
 export type CandidateProfile = z.infer<typeof CandidateProfileSchema>;
+
+export const DiscoveryFunnelActorSchema = z.object({
+  name: z.string().max(80),
+  status: z.enum(["ok", "empty", "error", "skipped"]),
+  rows: z.number().int().nonnegative(),
+  costMicros: z.number().int().nonnegative().optional(),
+  seconds: z.number().nonnegative().optional(),
+});
+export type DiscoveryFunnelActor = z.infer<typeof DiscoveryFunnelActorSchema>;
+
+/** What the search saw and where companies left, so the screen and the bot can tell the same story. */
+export const DiscoveryFunnelSchema = z.object({
+  scraped: z.number().int().nonnegative(),
+  dateCut: z.number().int().nonnegative(),
+  placeCut: z.number().int().nonnegative(),
+  titleOk: z.number().int().nonnegative(),
+  matched: z.number().int().nonnegative(),
+  sectorOk: z.number().int().nonnegative(),
+  shown: z.number().int().nonnegative(),
+  left: z.record(z.string().max(40), z.number().int().nonnegative()),
+  actors: z.array(DiscoveryFunnelActorSchema).max(20),
+});
+export type DiscoveryFunnel = z.infer<typeof DiscoveryFunnelSchema>;
+
+/** The step or source filter that lost the most companies in a search that showed none. */
+export type DiscoveryFunnelLoss =
+  | "no_postings"
+  | "date"
+  | "place"
+  | "title"
+  | "sector"
+  | "registry"
+  | "shown"
+  | "no_site"
+  | "rating"
+  | "reviews"
+  | "not_in_registry"
+  | "size"
+  | "simples"
+  | "mei"
+  | "branch"
+  | "activity"
+  | "closed"
+  | "known"
+  | "filter";
+
+const LEFT_LOSS_REASONS = new Set<string>([
+  "no_site",
+  "rating",
+  "reviews",
+  "not_in_registry",
+  "size",
+  "simples",
+  "mei",
+  "branch",
+  "activity",
+  "closed",
+  "known",
+]);
+
+/** Names the biggest loss so an empty search can say what stopped the companies, not just that none came. */
+export function biggestFunnelLoss(funnel: DiscoveryFunnel): DiscoveryFunnelLoss {
+  if (funnel.scraped === 0) return "no_postings";
+  const [biggestLeft] = (Object.entries(funnel.left) as [string, number][])
+    .filter(([, count]) => count > 0)
+    .sort(([a, countA], [b, countB]) => countB - countA || a.localeCompare(b));
+  if (biggestLeft) {
+    const reason = biggestLeft[0]!;
+    if (reason === "opened" || reason === "posted") return "date";
+    if (reason === "place") return "place";
+    return LEFT_LOSS_REASONS.has(reason) ? (reason as DiscoveryFunnelLoss) : "filter";
+  }
+  const drops: [DiscoveryFunnelLoss, number][] = [
+    ["date", funnel.dateCut],
+    ["place", funnel.placeCut],
+    ["title", funnel.scraped - funnel.titleOk],
+    ["sector", funnel.titleOk - funnel.sectorOk],
+    ["registry", funnel.sectorOk - funnel.matched],
+    ["shown", funnel.matched - funnel.shown],
+  ];
+  const biggest = drops.reduce((best, drop) => (drop[1] > best[1] ? drop : best));
+  return biggest[1] > 0 ? biggest[0]! : "filter";
+}
 
 export const CandidateSchema = z.object({
   id: Id,

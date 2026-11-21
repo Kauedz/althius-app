@@ -1,17 +1,32 @@
-import type { AccountDetail, Contact } from "@althius/contracts";
-import { committeeCreditsCeiling, formatCnpj } from "@althius/contracts";
+import type {
+  AccountDetail,
+  CommitteeEnrichmentRequest,
+  CommitteeProviders,
+  Contact,
+} from "@althius/contracts";
+import {
+  COMMITTEE_ENRICHMENT_REQUEST_VERSION,
+  committeeCreditsForProviders,
+  formatCnpj,
+} from "@althius/contracts";
 import { AlthiusMark, Button, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import { ConnectorMark } from "../../components/scribble/connector-mark";
-import type { CommitteeMethodId, CommitteeProviderId } from "../../lib/accounts/committee-methods";
+import type {
+  CommitteeChoice,
+  CommitteeMethodId,
+  CommitteeProviderId,
+} from "../../lib/accounts/committee-methods";
 import {
   COMMITTEE_METHODS,
+  choiceFor,
   chosenCommitteeProviders,
-  isCommitteeProviderOn,
-  toggleCommitteeProvider,
+  readCommitteeProviders,
+  writeCommitteeProviders,
 } from "../../lib/accounts/committee-methods";
-import { type ActionBot, accountDisplayName } from "./account-actions";
+import type { ActionBot } from "./account-actions";
+import { accountDisplayName } from "./account-actions";
 import { LgpdDialog } from "./lgpd-dialog";
 
 /** An app the person may search with, and whether this workspace has it connected. */
@@ -132,7 +147,7 @@ function useMethodText() {
   };
 }
 
-/** A provider as a chip: the Althius intelligence with its mark, a connected app with its logo, a missing one with a way to connect it. */
+/** One mutually exclusive choice: the Althius mark, an app's logo, or a plain label for combining and skipping. */
 function ProviderChip({
   provider,
   name,
@@ -142,7 +157,7 @@ function ProviderChip({
   onToggle,
   onConnect,
 }: {
-  provider: CommitteeProviderId;
+  provider: CommitteeChoice;
   name: string;
   on: boolean;
   connected: boolean;
@@ -151,21 +166,27 @@ function ProviderChip({
   onConnect?: (() => void) | undefined;
 }) {
   const { t } = useLingui();
+  const external = provider !== "althius" && provider !== "all" && provider !== "none";
   return (
     <span className="inline-flex items-center gap-1.5">
       <Button
         size="xs"
-        variant={on ? "default" : "outline"}
+        variant="outline"
         aria-pressed={on}
         disabled={!connected}
+        title={connected ? t`Connected` : t`Not connected`}
+        className={on ? "border-foreground/25 bg-foreground/[0.07] text-foreground" : undefined}
         onClick={onToggle}
       >
-        {provider === "althius" ? (
+        {provider === "althius" || provider === "all" ? (
           <AlthiusMark aria-hidden="true" className="h-3" />
-        ) : (
+        ) : external ? (
           <ConnectorMark name={name} slug={provider} size={14} />
-        )}
+        ) : null}
         {name}
+        {external ? (
+          <span className="text-[10px] text-muted-foreground">{t`no credits`}</span>
+        ) : null}
       </Button>
       {connected || !onConnect ? null : (
         <button
@@ -201,14 +222,22 @@ export function CommitteeSearch({
   bots: ActionBot[];
   connectors: CommitteeConnector[];
   lgpd: { remembered: boolean; accept(remember: boolean): Promise<void> };
-  onAsk: (botId: string, text: string, agentContext?: string) => Promise<void>;
+  onAsk: (
+    botId: string,
+    text: string,
+    agentContext?: string,
+    request?: CommitteeEnrichmentRequest,
+  ) => Promise<void>;
   /** Connects one of the apps from its own authorization; without it the chip only says it is not connected. */
   onConnect?: (id: string, signal: AbortSignal) => Promise<"connected" | "pending" | "aborted">;
 }) {
   const { t } = useLingui();
   const methodText = useMethodText();
   const requestParts = useRequestParts();
-  const [optOut, setOptOut] = useState<ReadonlySet<string>>(() => new Set());
+  const spaceId = account.spaceId ?? "default";
+  const [providers, setProviders] = useState<CommitteeProviders>(() =>
+    readCommitteeProviders(spaceId),
+  );
   const [people, setPeople] = useState(DEFAULT_PEOPLE);
   const [botId, setBotId] = useState("");
   const [term, setTerm] = useState(false);
@@ -223,13 +252,19 @@ export function CommitteeSearch({
 
   const connected = new Set(connectors.filter((app) => app.connected).map((app) => app.id));
   const appNames = Object.fromEntries(connectors.map((app) => [app.id, app.name]));
-  const chosen = chosenCommitteeProviders(optOut, connected);
-  const anything = Object.values(chosen).some((providers) => providers.length > 0);
-  // The platform's intelligence is what uses credits, in the methods that find people.
-  const usesCredits =
-    chosen.profiles.includes("althius") ||
-    chosen.emails.includes("althius") ||
-    chosen.phones.includes("althius");
+  const chosen = chosenCommitteeProviders(providers, connected);
+  const anything = Object.values(chosen).some((list) => list.length > 0);
+  const credits = committeeCreditsForProviders(people, providers);
+  const usesCredits = credits > 0;
+  const usesExternal = Object.values(chosen).some((list) =>
+    list.some((provider) => provider !== "althius"),
+  );
+
+  function chooseProvider(method: CommitteeMethodId, choice: CommitteeChoice) {
+    const next = { ...providers, [method]: choice };
+    setProviders(next);
+    writeCommitteeProviders(spaceId, next);
+  }
 
   async function connectApp(id: string) {
     if (!onConnect) return;
@@ -258,7 +293,15 @@ export function CommitteeSearch({
         chosen,
         appNames,
       });
-      await onAsk(bot as string, text, agentContext);
+      const request: CommitteeEnrichmentRequest = {
+        version: COMMITTEE_ENRICHMENT_REQUEST_VERSION,
+        people,
+        // Every capability is spelled out, so the server never has to guess a default.
+        providers: Object.fromEntries(
+          COMMITTEE_METHODS.map((method) => [method.id, choiceFor(providers, method.id)]),
+        ) as CommitteeProviders,
+      };
+      await onAsk(bot as string, text, agentContext, request);
     } catch {
       setFailed(true);
     } finally {
@@ -271,6 +314,15 @@ export function CommitteeSearch({
       <ul aria-label={t`Where to look`} className="m-0 flex list-none flex-col gap-2.5 p-0">
         {COMMITTEE_METHODS.map((method) => {
           const text = methodText(method.id);
+          const chips: Array<{ id: CommitteeChoice; name: string }> = [
+            ...method.providers.map((provider) => ({
+              id: provider as CommitteeChoice,
+              name:
+                provider === "althius" ? t`Althius Intelligence` : (appNames[provider] ?? provider),
+            })),
+            ...(method.combine ? [{ id: "all" as const, name: t`Combine all` }] : []),
+            { id: "none" as const, name: t`Skip` },
+          ];
           return (
             <li
               key={method.id}
@@ -282,18 +334,21 @@ export function CommitteeSearch({
                 <span className="text-xs text-muted-foreground">{text.about}</span>
               </span>
               <span className="flex flex-wrap items-center gap-2">
-                {method.providers.map((provider) => (
+                {chips.map((chip) => (
                   <ProviderChip
-                    key={provider}
-                    provider={provider}
-                    name={provider === "althius" ? t`Althius AI` : (appNames[provider] ?? provider)}
-                    on={isCommitteeProviderOn(optOut, connected, method.id, provider)}
-                    connected={provider === "althius" || connected.has(provider)}
-                    connecting={connecting === provider}
-                    onConnect={onConnect ? () => void connectApp(provider) : undefined}
-                    onToggle={() =>
-                      setOptOut((current) => toggleCommitteeProvider(current, method.id, provider))
+                    key={chip.id}
+                    provider={chip.id}
+                    name={chip.name}
+                    on={choiceFor(providers, method.id) === chip.id}
+                    connected={
+                      chip.id === "althius" ||
+                      chip.id === "all" ||
+                      chip.id === "none" ||
+                      connected.has(chip.id)
                     }
+                    connecting={connecting === chip.id}
+                    onConnect={onConnect ? () => void connectApp(chip.id) : undefined}
+                    onToggle={() => chooseProvider(method.id, chip.id)}
                   />
                 ))}
               </span>
@@ -334,9 +389,10 @@ export function CommitteeSearch({
           <Trans>Find committee</Trans>
         </Button>
         {usesCredits ? (
-          <span className="text-xs text-muted-foreground">
-            {t`Reserves ${committeeCreditsCeiling(people)} credits`}
-          </span>
+          <span className="text-xs text-muted-foreground">{t`Reserves ${credits} credits`}</span>
+        ) : null}
+        {usesExternal ? (
+          <span className="text-xs text-muted-foreground">{t`External providers: no credits`}</span>
         ) : null}
       </div>
       {failed ? (

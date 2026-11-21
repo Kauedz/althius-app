@@ -56,7 +56,7 @@ export function isUniqueViolation(error: unknown): boolean {
 }
 
 export async function publishMessage(
-  deps: ExecutorDeps,
+  deps: Pick<ExecutorDeps, "prisma" | "events" | "runLease">,
   run: { id: string; spaceId: string; threadId: string; botId: string; trigger: string },
   role: "user" | "bot" | "system",
   blocks: MessageBlock[],
@@ -155,4 +155,46 @@ export async function persistMessageInTransaction(
     eventSeq: event.seq,
     firstResponseRunId: event.firstResponse ? run.id : undefined,
   };
+}
+
+/**
+ * A bot's emoji reaction to a message of the person, saved like the person's own reactions: a one-emoji reply. It
+ * marks nothing unread and starts no turn.
+ */
+export async function publishBotReaction(
+  deps: Pick<ExecutorDeps, "prisma" | "events" | "runLease">,
+  run: { id: string; spaceId: string; threadId: string; botId: string },
+  parentId: string,
+  emoji: string,
+) {
+  const lease = runLeaseFor(deps, run.id);
+  const blocks: MessageBlock[] = [{ kind: "text", text: emoji }];
+  const committed = await withTransactionRetry(() =>
+    deps.prisma.$transaction(async (tx) => {
+      const message = await createThreadMessageInTransaction(tx, {
+        threadId: run.threadId,
+        role: "bot",
+        blocks,
+        botId: run.botId,
+        runId: run.id,
+        replyToMessageId: parentId,
+        markUnread: false,
+        clientNonce: `reaction:${run.id}`,
+        lease,
+      });
+      const event = await appendEventInTransaction(tx, {
+        spaceId: run.spaceId,
+        threadId: run.threadId,
+        botId: run.botId,
+        type: "thread.message.created",
+        runId: run.id,
+        lease,
+        payload: { messageId: message.id, role: "bot", blocks, replyToMessageId: parentId },
+      });
+      return event.seq;
+    }),
+  );
+  await deps.events.notify(run.threadId, committed).catch((error) => {
+    getLogger().error("thread reaction realtime notification", error);
+  });
 }

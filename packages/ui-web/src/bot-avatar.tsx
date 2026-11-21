@@ -1,21 +1,19 @@
-import type { BotAvatarSet } from "@althius/contracts";
+﻿import type { BotAvatarSet } from "@althius/contracts";
 import type { BotColorDef, LogoAvatarActivity } from "@althius/core";
 import {
   ACTIVE_RUN_STATUSES,
   BOT_AVATAR_COLORS,
   BOT_COLOR_LIST,
   CELESTIAL_BODY_KEYS,
-  celestialBodyForIdentity,
-  celestialBodyForShape,
   DEFAULT_BOT_AVATAR_COLOR,
   resolvePersonaColorDef,
 } from "@althius/core";
 import type { ComponentProps } from "react";
 import { memo, useMemo } from "react";
 import { useBotAvatarActivity } from "./bot-avatar-activity.js";
-import { CelestialBody } from "./celestial-body.js";
 import { cn } from "./lib/utils.js";
-import { LogoAvatar } from "./logo-avatar.js";
+import { PicoAvatar } from "./pico-avatar.js";
+import { SinalAvatar } from "./sinal-avatar.js";
 import "./styles.css";
 
 export type { BotColorDef };
@@ -125,10 +123,9 @@ export const BotAvatar = memo(function BotAvatar({
   }
 
   if (parsed.shapeIndex === undefined && avatarSet === "althius") {
-    const Avatar = activity === undefined ? LiveLogoAvatar : LogoAvatar;
     return (
-      <Avatar
-        avatarValue={color ? colorDef.hex : undefined}
+      <LivePicoAvatar
+        color={color ? colorDef.hex : undefined}
         identity={effectiveId}
         size={size}
         activity={activity}
@@ -138,70 +135,35 @@ export const BotAvatar = memo(function BotAvatar({
     );
   }
   return (
-    <CelestialBody
-      body={
-        parsed.shapeIndex === undefined
-          ? celestialBodyForIdentity(effectiveId)
-          : celestialBodyForShape(parsed.shapeIndex)
-      }
+    <SinalAvatar
       color={colorDef.hex}
       size={size}
-      working={isWorking}
+      activity={activity ?? (isWorking ? "working" : "idle")}
       className={className}
     />
   );
 });
 
 /** Only live Althius consumers subscribe to public activity updates. */
-function LiveLogoAvatar({
+function LivePicoAvatar({
+  identity,
   status,
+  activity,
   ...props
-}: ComponentProps<typeof LogoAvatar> & { status?: string }) {
-  const activity = useBotAvatarActivity(props.identity ?? "", status);
-  return <LogoAvatar {...props} activity={activity} />;
+}: Omit<ComponentProps<typeof PicoAvatar>, "activity"> & {
+  identity: string;
+  status?: string;
+  activity?: LogoAvatarActivity;
+}) {
+  if (activity !== undefined) return <PicoAvatar {...props} activity={activity} />;
+  return <SubscribedPico {...props} identity={identity} status={status} />;
 }
 
-export function BotShapePreview({
-  shapeIndex,
+function SubscribedPico({
   identity,
-  label,
-  color,
-  selected,
-  onClick,
-}: {
-  /** A catalog body by index; omit it to draw the body `identity` gets. */
-  shapeIndex?: number;
-  identity?: string;
-  label?: string;
-  color: string;
-  selected?: boolean;
-  onClick?: () => void;
-}) {
-  const body = shapeIndex === undefined ? undefined : celestialBodyForShape(shapeIndex);
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label ?? body}
-      aria-pressed={selected ?? false}
-      className={cn(
-        "relative flex size-11 items-center justify-center rounded-xl transition-transform hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-popover",
-        selected
-          ? "ring-2 ring-primary ring-offset-2 ring-offset-popover bg-white/10"
-          : "hover:bg-white/5",
-      )}
-    >
-      {body === undefined ? (
-        <BotAvatar color={color} identity={identity} size={32} />
-      ) : (
-        <CelestialBody
-          body={body}
-          color={resolvePersonaColorDef("preview", color).hex}
-          size={32}
-          motion={false}
-        />
-      )}
-    </button>
-  );
+  status,
+  ...props
+}: Omit<ComponentProps<typeof PicoAvatar>, "activity"> & { identity: string; status?: string }) {
+  const activity = useBotAvatarActivity(identity, status);
+  return <PicoAvatar {...props} activity={activity} />;
 }

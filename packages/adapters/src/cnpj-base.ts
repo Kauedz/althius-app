@@ -307,6 +307,7 @@ function citiesOf(values: (string | undefined)[]) {
  * that activity in the place asked, whether or not it is on a map, with every registry filter answered by the data.
  */
 export class RegistryBaseDiscovery implements DiscoveryProvider {
+  readonly name = "registry";
   private readonly prisma: PrismaClient;
   private readonly now: () => Date;
 

@@ -188,6 +188,7 @@ describe("builtin tools", () => {
         "request_takeover",
         "ask_user",
         "message_user",
+        "react_to_message",
         "request_secret",
         "run_subagent",
         "create_space",

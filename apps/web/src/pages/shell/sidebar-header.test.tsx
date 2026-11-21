@@ -45,7 +45,7 @@ it("keeps Cmd/Ctrl-N pressed before the sidebar shows, so the menu opens with it
   }
 });
 
-describe("SidebarHeader logo", () => {
+describe("SidebarHeader controls", () => {
   async function show(mini: boolean) {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     const collapse = vi.fn();
@@ -56,19 +56,11 @@ describe("SidebarHeader logo", () => {
       root.render(
         <SidebarHeader
           mini={mini}
-          createMenuOpen={false}
-          setCreateMenuOpen={vi.fn()}
           activityMode={false}
           toggleActivityMode={vi.fn()}
           searchOpen={false}
           onSearch={vi.fn()}
           setBotsSidebarCollapsedPref={collapse}
-          bots={[]}
-          setMobileSidebarOpen={vi.fn()}
-          setPanel={vi.fn()}
-          navigate={vi.fn()}
-          setNewSpaceOpen={vi.fn()}
-          setCreateBotOpen={vi.fn()}
         />,
       ),
     );
@@ -78,12 +70,11 @@ describe("SidebarHeader logo", () => {
       done: () => act(async () => root.unmount()).then(() => host.remove()),
     };
   }
-  const viewBox = (host: HTMLElement) =>
-    host.querySelector('svg[aria-label="Althius"]')?.getAttribute("viewBox");
 
-  it("opens with the symbol alone, and the button folds the menu", async () => {
+  it("renders search, activity, and minimize when expanded", async () => {
     const { host, collapse, done } = await show(false);
-    expect(viewBox(host)).toMatch(/^0 0 6\.9 /);
+    expect(host.querySelector('[data-testid="sidebar-search-trigger"]')).not.toBeNull();
+    expect(host.querySelector('[aria-label="Activity"]')).not.toBeNull();
     await act(async () =>
       host.querySelector<HTMLElement>('[data-testid="minimize-bots-sidebar"]')?.click(),
     );
@@ -91,9 +82,8 @@ describe("SidebarHeader logo", () => {
     await done();
   });
 
-  it("folded, keeps only the symbol and the button unfolds the menu", async () => {
+  it("shows restore trigger when mini", async () => {
     const { host, collapse, done } = await show(true);
-    expect(viewBox(host)).toMatch(/^0 0 6\.9 /);
     await act(async () =>
       host.querySelector<HTMLElement>('[data-testid="restore-bots-sidebar"]')?.click(),
     );

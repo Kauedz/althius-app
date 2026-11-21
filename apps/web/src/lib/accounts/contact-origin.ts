@@ -6,15 +6,15 @@ import type {
 import { useLingui } from "@lingui/react/macro";
 
 /**
- * Where a contact detail came from and how sure it is, in the reader's words: "Althius AI · verified". The platform's
- * own intelligence is always the Althius AI; the connections the person made are named, because they chose them.
+ * Where a contact detail came from and how sure it is, in the reader's words: "Althius Intelligence · verified". The
+ * platform's own intelligence is always Althius Intelligence; the connections the person made are named.
  */
 export function useContactOriginLabel(): (origin: ContactDatumOrigin | undefined) => string {
   const { t } = useLingui();
   const source = (value: ContactDataSource) => {
     switch (value) {
       case "platform_ai":
-        return t`Althius AI`;
+        return t`Althius Intelligence`;
       case "apollo":
         return "Apollo";
       case "clay":

@@ -1,5 +1,11 @@
 import { COMMITTEE_MEMBER_CREDITS, COMMITTEE_MEMBER_MAX_CREDITS } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
+import type { ApifyPeopleSource } from "./apify-enrichment.js";
+import { ChainedEnrichment } from "./chained-enrichment.js";
+import type {
+  ConnectedCommitteeApp,
+  ConnectedCommitteeSource,
+} from "./committee-connected-providers.js";
 import { findCommittee, isGenericContactName } from "./committee-tools.js";
 import { type EnrichedMember, EnrichmentCallError, type EnrichmentProvider } from "./enrichment.js";
 
@@ -44,6 +50,11 @@ function provider(over: Partial<EnrichmentProvider> = {}): EnrichmentProvider {
   } as EnrichmentProvider;
 }
 
+const linked = {
+  account: { name: "Acme Cargas", link: "/app/contas/acc-1" },
+  accountGuidance: expect.stringContaining("(/app/contas/acc-1)"),
+};
+
 const base = {
   context: { spaceId: "ws_1", userId: "u1" },
   botId: "bot-1",
@@ -74,7 +85,82 @@ const run = (args: Record<string, unknown>, deps: Partial<Parameters<typeof find
     ...deps,
   });
 
+const app = (
+  name: ConnectedCommitteeApp,
+  over: Partial<ConnectedCommitteeSource> = {},
+): ConnectedCommitteeSource => ({
+  app: name,
+  people: vi.fn(async () => []),
+  ...over,
+});
+
+const connectedApps = (...sources: ConnectedCommitteeSource[]) =>
+  new Map<ConnectedCommitteeApp, ConnectedCommitteeSource>(
+    sources.map((source) => [source.app, source]),
+  );
+
 describe("committee_find", () => {
+  it("links the account it searched, whether people were found or not", async () => {
+    const found = await run(
+      { people: 1 },
+      { provider: provider({ people: vi.fn(async () => [rita]) }) },
+    );
+    expect(found).toMatchObject({
+      found: 1,
+      account: { name: "Acme Cargas", link: "/app/contas/acc-1" },
+    });
+    expect((found as { accountGuidance: string }).accountGuidance).toContain(
+      "[Acme Cargas](/app/contas/acc-1)",
+    );
+    const none = await run({ people: 1 }, {});
+    expect(none).toMatchObject({
+      found: 0,
+      account: { link: "/app/contas/acc-1" },
+    });
+  });
+
+  it("escapes brackets of the company name inside the link text", async () => {
+    const result = await run(
+      { people: 1 },
+      { prisma: prisma({ account: { id: "a b", name: "Acme [BR]", domain: null } }) },
+    );
+    expect((result as { accountGuidance: string }).accountGuidance).toContain(
+      "[Acme \\[BR\\]](/app/contas/a%20b)",
+    );
+  });
+
+  it("ends within 95 seconds when every lookup hangs, keeping and marking what was found", async () => {
+    vi.useFakeTimers();
+    try {
+      const hang = () => new Promise<never>(() => {});
+      const apify = {
+        configured: async () => true,
+        people: vi.fn(async () => [caio]),
+        siteContacts: vi.fn(hang),
+        companyLinkedin: vi.fn(hang),
+        linkedinEmployees: vi.fn(hang),
+        workEmail: vi.fn(hang),
+      } as unknown as ApifyPeopleSource;
+      const chain = new ChainedEnrichment({
+        primary: provider({ people: vi.fn(hang), workEmail: vi.fn(hang), phone: vi.fn(hang) }),
+        apify,
+      });
+      const started = Date.now();
+      let settledAt = Number.POSITIVE_INFINITY;
+      const search = run({ people: 2 }, { provider: chain }).then((result) => {
+        settledAt = Date.now() - started;
+        return result;
+      });
+      await vi.advanceTimersByTimeAsync(95_000);
+      const result = await search;
+      expect(settledAt).toBeLessThanOrEqual(95_000);
+      expect(result).toMatchObject({ partial: true, found: 1 });
+      expect((result as { people: Array<{ name: string }> }).people[0]?.name).toBe("Caio Lima");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("charges person with email and phone in three stages (profile, email, phone), each at its own price", async () => {
     const meter = credits();
     const lookup = provider({
@@ -138,6 +224,7 @@ describe("committee_find", () => {
       notFound: 0,
       creditsSpent: COMMITTEE_MEMBER_MAX_CREDITS,
       source: "search",
+      ...linked,
     });
   });
 
@@ -169,6 +256,7 @@ describe("committee_find", () => {
       notFound: 0,
       creditsSpent: COMMITTEE_MEMBER_CREDITS.profile,
       source: "search",
+      ...linked,
     });
   });
 
@@ -360,6 +448,47 @@ describe("committee_find", () => {
     expect(await run({ people: 11 }, {})).toEqual({ error: "people is a number from 1 to 10." });
   });
 
+  it("searches an area asked as a persona by its family's titles", async () => {
+    const lookup = provider({ people: vi.fn(async () => [caio]) });
+    await run({ people: 1, roles: ["comercial", "Compras"] }, { provider: lookup });
+    const asked = vi.mocked(lookup.people).mock.calls[0]?.[0].roles;
+    expect(asked?.[0]).toBe("gerente comercial");
+    expect(asked).toEqual(expect.arrayContaining(["SDR", "closer", "Compras"]));
+  });
+
+  it("neither saves nor charges an e-mail that cannot take mail, and asks the next source", async () => {
+    const meter = credits();
+    const checkEmail = vi.fn(async (email: string) =>
+      email === "caio.lima@acme.com.br" ? ("valid" as const) : ("invalid" as const),
+    );
+    const lookup = provider({
+      people: vi.fn(async () => [{ ...caio, email: "caio@acme.com.br" }]),
+      workEmail: vi.fn(async () => ({ email: "c.lima@acme.com.br" })),
+      checkEmail,
+    });
+    const result = (await run({ people: 1 }, { credits: meter, provider: lookup })) as {
+      people: Array<{ email?: string }>;
+    };
+    expect(result.people).toHaveLength(1);
+    expect(result.people[0]?.email).toBeUndefined();
+    expect(checkEmail).toHaveBeenCalledWith("caio@acme.com.br");
+    expect(checkEmail).toHaveBeenCalledWith("c.lima@acme.com.br");
+    const sources = meter.spend.mock.calls.map(
+      (call) => (call as unknown as [{ source: string }])[0].source,
+    );
+    expect(sources.some((source) => source.endsWith(":email"))).toBe(false);
+
+    const kept = provider({
+      people: vi.fn(async () => [{ ...caio, email: "caio@acme.com.br" }]),
+      workEmail: vi.fn(async () => ({ email: "caio.lima@acme.com.br" })),
+      checkEmail,
+    });
+    const found = (await run({ people: 1 }, { provider: kept })) as {
+      people: Array<{ email?: string }>;
+    };
+    expect(found.people[0]?.email).toBe("caio.lima@acme.com.br");
+  });
+
   it("looks for three people when it is not told how many", async () => {
     const lookup = provider();
     await run({}, { provider: lookup });
@@ -442,6 +571,219 @@ describe("committee_find", () => {
         }),
       ],
     });
+  });
+
+  it("with all, asks the platform and every connected app at once and charges only the platform's data", async () => {
+    const meter = credits();
+    let releaseAlthius: (people: EnrichedMember[]) => void = () => {};
+    const lookup = provider({
+      people: vi.fn(
+        () =>
+          new Promise<EnrichedMember[]>((resolve) => {
+            releaseAlthius = resolve;
+          }),
+      ),
+    });
+    const apolloPeople = vi.fn(async () => [{ ...caio, email: "caio.lima@gmail.com" }]);
+    const hunterPeople = vi.fn(async () => [rita]);
+    const clayPeople = vi.fn(async () => []);
+    const search = run(
+      { people: 3, providers: { profiles: "all", emails: "all", phones: "all" } },
+      {
+        credits: meter,
+        provider: lookup,
+        connected: connectedApps(
+          app("apollo", { people: apolloPeople }),
+          app("clay", { people: clayPeople }),
+          app("hunter", { people: hunterPeople }),
+        ),
+      },
+    );
+    // The apps were asked while the platform's own search was still running.
+    await vi.waitFor(() => {
+      expect(apolloPeople).toHaveBeenCalled();
+      expect(clayPeople).toHaveBeenCalled();
+      expect(hunterPeople).toHaveBeenCalled();
+    });
+    releaseAlthius([{ fullName: "Bia Nunes", linkedinUrl: "https://linkedin.com/in/bia" }]);
+    const result = await search;
+    expect(result).toMatchObject({
+      found: 3,
+      sources: {
+        althius: { people: 1 },
+        apollo: { people: 1, emails: 1 },
+        hunter: { people: 1, emails: 1, phones: 1 },
+        clay: { people: 0 },
+      },
+    });
+    const charged = meter.spend.mock.calls.map(
+      (call) => (call as unknown as [{ source: string }])[0].source,
+    );
+    expect(charged.every((source) => source.endsWith(":profile"))).toBe(true);
+    expect(charged).toHaveLength(1);
+  });
+
+  it("cuts a connected app that hangs at the search's deadline and marks the answer partial", async () => {
+    vi.useFakeTimers();
+    try {
+      const hang = () => new Promise<never>(() => {});
+      const started = Date.now();
+      let settledAt = Number.POSITIVE_INFINITY;
+      const search = run(
+        { people: 2, providers: { profiles: "all", emails: "all", phones: "all" } },
+        {
+          provider: provider({ people: vi.fn(async () => [caio]) }),
+          connected: connectedApps(
+            app("apollo", { people: vi.fn(hang), workEmail: vi.fn(hang), phone: vi.fn(hang) }),
+          ),
+        },
+      ).then((result) => {
+        settledAt = Date.now() - started;
+        return result;
+      });
+      await vi.advanceTimersByTimeAsync(95_000);
+      const result = await search;
+      expect(settledAt).toBeLessThanOrEqual(95_000);
+      expect(result).toMatchObject({ partial: true, found: 1 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("tells an app whose connection was revoked apart from one never connected", async () => {
+    const result = await run(
+      { people: 1, providers: { profiles: "all", emails: "althius", phones: "althius" } },
+      {
+        provider: provider({ people: vi.fn(async () => [rita]) }),
+        connected: connectedApps(),
+        reconnect: ["apollo"],
+      },
+    );
+    expect(result).toMatchObject({
+      reconnectProviders: ["apollo"],
+      unavailableProviders: ["clay", "hunter"],
+    });
+    expect((result as { guidance: string }).guidance).toMatch(/reconnect/);
+  });
+
+  it("uses only the connected app the person chose and spends no credits", async () => {
+    const meter = credits();
+    const lookup = provider({
+      people: vi.fn(async () => {
+        throw new Error("Althius should not be called");
+      }),
+    });
+    const hunterPeople = vi.fn(async () => [rita]);
+    const result = await run(
+      { people: 1, providers: { profiles: "hunter", emails: "hunter", phones: "hunter" } },
+      {
+        credits: meter,
+        provider: lookup,
+        connected: connectedApps(app("hunter", { people: hunterPeople })),
+      },
+    );
+    expect(lookup.people).not.toHaveBeenCalled();
+    expect(hunterPeople).toHaveBeenCalledWith(
+      expect.objectContaining({ domain: "acme.com.br", roles: [], limit: 1 }),
+    );
+    expect(meter.spend).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      found: 1,
+      creditsSpent: 0,
+      people: [{ name: "Rita Souza", email: "rita@acme.com.br" }],
+      sources: { hunter: { people: 1, emails: 1, phones: 1 } },
+    });
+  });
+
+  it("merges Althius and a connected app by profile, charging once and keeping the app's free detail", async () => {
+    const meter = credits();
+    const lookup = provider({ people: vi.fn(async () => [caio]) });
+    const apolloPeople = vi.fn(async () => [{ ...caio, email: "caio@acme.com.br" }]);
+    const result = await run(
+      { people: 1, providers: { profiles: "all", emails: "apollo", phones: "none" } },
+      {
+        credits: meter,
+        provider: lookup,
+        connected: connectedApps(app("apollo", { people: apolloPeople })),
+      },
+    );
+    expect(apolloPeople).toHaveBeenCalled();
+    expect(meter.spend).toHaveBeenCalledTimes(1);
+    expect(result).toMatchObject({
+      found: 1,
+      creditsSpent: COMMITTEE_MEMBER_CREDITS.profile,
+      people: [{ name: "Caio Lima", email: "caio@acme.com.br" }],
+      sources: {
+        althius: { people: 1, emails: 0, phones: 0 },
+        apollo: { people: 0, emails: 1, phones: 0 },
+      },
+    });
+    expect((result as { people: unknown[] }).people).toHaveLength(1);
+  });
+
+  it("fills a missing e-mail with a connected app without charging for the e-mail", async () => {
+    const meter = credits();
+    const workEmail = vi.fn(async () => null);
+    const lookup = provider({ people: vi.fn(async () => [caio]), workEmail });
+    const appEmail = vi.fn(async () => "caio@acme.com.br");
+    const result = await run(
+      { people: 1, providers: { profiles: "althius", emails: "apollo", phones: "none" } },
+      {
+        credits: meter,
+        provider: lookup,
+        connected: connectedApps(app("apollo", { workEmail: appEmail })),
+      },
+    );
+    expect(workEmail).not.toHaveBeenCalled();
+    expect(appEmail).toHaveBeenCalled();
+    expect(meter.spend).toHaveBeenCalledTimes(1);
+    expect(result).toMatchObject({
+      people: [{ name: "Caio Lima", email: "caio@acme.com.br" }],
+      creditsSpent: COMMITTEE_MEMBER_CREDITS.profile,
+      sources: { apollo: { people: 0, emails: 1, phones: 0 } },
+    });
+  });
+
+  it("reports the apps the person chose that are not connected, without naming another supplier", async () => {
+    const lookup = provider({ people: vi.fn(async () => [rita]) });
+    const result = await run(
+      { people: 1, providers: { profiles: "all", emails: "all", phones: "all" } },
+      {
+        provider: lookup,
+        connected: connectedApps(app("apollo", { people: vi.fn(async () => []) })),
+      },
+    );
+    expect(result).toMatchObject({
+      unavailableProviders: ["clay", "hunter"],
+      found: 1,
+    });
+    expect((result as { guidance?: string }).guidance).toMatch(/clay, hunter are not connected/i);
+    expect((result as { guidance?: string }).guidance).toMatch(/do not name any other supplier/i);
+  });
+
+  it("makes it clear when no profile source was chosen", async () => {
+    const lookup = provider({ people: vi.fn(async () => [rita]) });
+    const result = await run(
+      { people: 2, providers: { profiles: "none", emails: "none", phones: "none" } },
+      { provider: lookup },
+    );
+    expect(lookup.people).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      error: "No profile source chosen.",
+      people: [],
+      creditsSpent: 0,
+      notFound: 2,
+    });
+    expect((result as { guidance?: string }).guidance).toMatch(/no profile source chosen/i);
+  });
+
+  it("keeps the old answer when no providers were requested", async () => {
+    const result = await run(
+      { people: 1 },
+      { provider: provider({ people: vi.fn(async () => [caio]) }) },
+    );
+    expect((result as { sources?: unknown }).sources).toBeUndefined();
+    expect((result as { unavailableProviders?: unknown }).unavailableProviders).toBeUndefined();
   });
 });
 

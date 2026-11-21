@@ -136,18 +136,34 @@ describe("inPlace", () => {
     expect(inPlace(rj, crit)).toBe(false);
   });
 
-  it("passes when CNPJ sede is in SP and vaga is in RJ (hiring in the region)", () => {
-    // Decision: If the vacancy location and CNPJ head office diverge, both are valid:
-    // the company passes if either matches the criteria, because the company is hiring in that region.
+  it("lets the vacancy UF decide, even when the CNPJ sede is in the requested state", () => {
     const company = {
       name: "Empresa Mista",
       city: "Rio de Janeiro",
       state: "RJ",
       location: { city: "São Paulo", state: "SP" },
     };
-    expect(inPlace(company, criteria({ state: "SP" }))).toBe(true);
+    expect(inPlace(company, criteria({ state: "SP" }))).toBe(false);
     expect(inPlace(company, criteria({ state: "RJ" }))).toBe(true);
     expect(inPlace(company, criteria({ state: "MG" }))).toBe(false);
+  });
+
+  it("resolves Greater and region names before applying the UF cut", () => {
+    expect(inPlace({ name: "A", city: "Greater Rio de Janeiro" }, criteria({ state: "RJ" }))).toBe(
+      true,
+    );
+    expect(inPlace({ name: "A", city: "Greater Rio de Janeiro" }, criteria({ state: "SP" }))).toBe(
+      false,
+    );
+    expect(inPlace({ name: "A", city: "Greater Natal" }, criteria({ state: "RN" }))).toBe(true);
+    expect(inPlace({ name: "A", city: "Greater Natal" }, criteria({ state: "SP" }))).toBe(false);
+    expect(inPlace({ name: "A", city: "Greater Natal" }, criteria({ state: "PB" }))).toBe(false);
+    expect(
+      inPlace({ name: "A", city: "Região Metropolitana de Natal" }, criteria({ state: "RN" })),
+    ).toBe(true);
+    expect(
+      inPlace({ name: "A", city: "Região Metropolitana de Natal" }, criteria({ state: "PB" })),
+    ).toBe(false);
   });
 
   it("drops a company the search placed in another state, city or country", () => {

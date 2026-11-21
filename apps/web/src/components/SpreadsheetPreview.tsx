@@ -85,7 +85,7 @@ export function SpreadsheetPreview({ artifactId }: { artifactId: string }) {
                 {headers.map((header, colIdx) => (
                   <th
                     key={`${colIdx}-${header}`}
-                    className="border-b border-e border-border px-3 py-2 text-start font-semibold whitespace-nowrap text-foreground last:border-e-0"
+                    className="border-b border-e border-border px-3 py-2 text-start font-medium whitespace-nowrap text-foreground last:border-e-0"
                   >
                     {header}
                   </th>

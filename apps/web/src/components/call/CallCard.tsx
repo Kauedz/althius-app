@@ -127,7 +127,7 @@ export function CallCard({ onSettings }: { onSettings: () => void }) {
           />
         </button>
         <div className="flex flex-col items-center gap-1 text-center">
-          <span className="text-2xl font-semibold text-foreground md:text-xl" dir="auto">
+          <span className="text-2xl font-medium text-foreground md:text-xl" dir="auto">
             {call.botName}
           </span>
           <span

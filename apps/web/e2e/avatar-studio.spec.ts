@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+﻿import { expect, test } from "@playwright/test";
 import { captureScreenshot, completeOnboarding, openBotPanelTab, signup } from "./helpers";
 
 test("bot settings open Avatar Studio on the Bot tab", async ({ page }, testInfo) => {
@@ -49,7 +49,7 @@ test("bot settings open Avatar Studio on the Bot tab", async ({ page }, testInfo
 
   await captureScreenshot(page, testInfo, "avatar-studio-bot-tab");
   await studio.getByRole("tab", { name: "Orbe", exact: true }).click();
-  await expect(studio.locator(".althius-logo-avatar").first()).toBeVisible();
+  await expect(studio.locator(".alt-pico").first()).toBeVisible();
   await studio.getByRole("button", { name: "Done", exact: true }).click();
   await page.reload();
   await openBotPanelTab(page, "Computer");

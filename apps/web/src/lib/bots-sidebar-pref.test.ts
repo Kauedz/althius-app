@@ -29,6 +29,10 @@ describe("bots sidebar collapse preference", () => {
         },
       },
     });
+    // Rail-only shell is the default until the person opens the nav panel.
+    expect(readBotsSidebarCollapsed(null)).toBe(true);
+    expect(readBotsSidebarCollapsed("user-1")).toBe(true);
+    writeBotsSidebarCollapsed("user-1", false);
     expect(readBotsSidebarCollapsed("user-1")).toBe(false);
     writeBotsSidebarCollapsed("user-1", true);
     expect(readBotsSidebarCollapsed("user-1")).toBe(true);
@@ -48,14 +52,14 @@ describe("bots sidebar width preference", () => {
       },
     });
     try {
-      expect(readBotsSidebarWidth("first")).toBe(316);
+      expect(readBotsSidebarWidth("first")).toBe(312);
       writeBotsSidebarWidth("first", 420);
       expect(readBotsSidebarWidth("first")).toBe(420);
-      expect(readBotsSidebarWidth("second")).toBe(316);
+      expect(readBotsSidebarWidth("second")).toBe(312);
       writeBotsSidebarWidth("second", 900);
       expect(readBotsSidebarWidth("second")).toBe(480);
       store.set(botsSidebarWidthStorageKey("first")!, "NaN");
-      expect(readBotsSidebarWidth("first")).toBe(316);
+      expect(readBotsSidebarWidth("first")).toBe(312);
       expect(maximumBotsSidebarWidth(768)).toBe(448);
       expect(clampBotsSidebarWidth(480, 768)).toBe(448);
     } finally {
@@ -70,7 +74,7 @@ describe("bots sidebar width preference", () => {
       },
     });
     try {
-      expect(readBotsSidebarWidth("user")).toBe(316);
+      expect(readBotsSidebarWidth("user")).toBe(312);
       expect(() => writeBotsSidebarWidth("user", 400)).not.toThrow();
     } finally {
       vi.unstubAllGlobals();

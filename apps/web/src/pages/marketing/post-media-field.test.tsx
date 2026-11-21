@@ -97,6 +97,7 @@ async function renderSheet() {
         onReject={unused}
         onDuplicate={unused}
         onVerify={unused}
+        onDelete={unused}
         onAskBot={() => undefined}
       />,
     ),

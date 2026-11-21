@@ -30,6 +30,14 @@ Cada fonte mostra o custo antes: *"Reserva N créditos"*. **Só o que for encont
 
 Antes de buscar pessoas, o app confirma o CNPJ, o porte e o endereço, para buscar na empresa certa.
 
+### Pelo chat
+
+Peça ao bot, por exemplo: *"Buscar cerca de 3 pessoas do comitê de compra da empresa X"*. Você pode pedir por cargo (*"diretor de compras"*) ou por área inteira (*"comercial"*, *"financeiro"*): o bot procura os cargos parecidos daquela área.
+
+1. O bot mostra um cartão com a **reserva de créditos** e quantas pessoas vai buscar. Nada é cobrado antes de você confirmar.
+2. A busca consulta as fontes ao mesmo tempo e termina em até cerca de um minuto e meio. Se o tempo acabar, o bot diz que a lista pode estar **incompleta** e que buscar de novo pode achar mais.
+3. Na resposta, o nome da empresa vem como **link**: toque para abrir a página da conta e ver as pessoas salvas como sugestão. Os **sócios** do cadastro público entram de graça, e o bot oferece buscar o contato deles.
+
 ## Aceitar ou descartar
 
 As pessoas encontradas chegam como **sugestões**:

@@ -149,5 +149,6 @@ export const CONNECTOR_LOGO_SLUGS = [
   "claude",
   "chatgpt",
   "grok",
+  "grokbot",
   "higgsfield",
 ] as const;

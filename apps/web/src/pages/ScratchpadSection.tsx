@@ -107,8 +107,10 @@ export function ScratchpadSection({ botId }: { botId: string }) {
 
   return (
     <div className="mt-6" data-testid="bot-scratchpad">
-      <h3 className="mb-2 flex items-center justify-between text-xs font-medium text-muted-foreground pe-1">
-        <Trans>Open work</Trans>
+      <div className="mb-2 flex items-center justify-between pe-1">
+        <h3 className="label-brand">
+          <Trans>Open work</Trans>
+        </h3>
         <Button
           variant="ghost"
           size="icon-xs"
@@ -118,8 +120,8 @@ export function ScratchpadSection({ botId }: { botId: string }) {
         >
           <Plus className="size-4" />
         </Button>
-      </h3>
-      <div className="rounded-xl bg-muted/50 p-4">
+      </div>
+      <div className="rounded-xl border border-border/60 bg-card px-4 py-2">
         {(showAll ? items : items.slice(0, 5)).map((item) => (
           <div
             key={item.id}

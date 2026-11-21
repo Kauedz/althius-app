@@ -180,7 +180,6 @@ export interface RouterDeps {
     teamMapEnabled?: boolean;
     teamMapBroadcastEnabled?: boolean;
     automationsPageEnabled?: boolean;
-    grokBotImportEnabled?: boolean;
     agentImportLocalAppsEnabled?: boolean;
     screensGridEnabled?: boolean;
     marketingAdsDashboardEnabled?: boolean;

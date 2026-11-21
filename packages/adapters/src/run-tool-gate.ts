@@ -380,7 +380,17 @@ export async function gateToolCall(
   if (name === "discovery_search") {
     const sameEffect = effectRequest === args;
     const shaped = shapeDiscoverySearchArgs(args);
-    if ("error" in shaped) return { result: { error: shaped.error } };
+    if ("error" in shaped) {
+      return {
+        result: {
+          error: shaped.error,
+          ...(shaped.stop ? { stop: true } : {}),
+          ...(shaped.reason ? { reason: shaped.reason } : {}),
+          ...(shaped.guidance ? { guidance: shaped.guidance } : {}),
+          ...(shaped.suggestions ? { suggestions: shaped.suggestions } : {}),
+        },
+      };
+    }
     args = shaped.args;
     if (
       !tainted &&

@@ -1,5 +1,6 @@
 import * as z from "zod";
-import { CompanySizeSchema, TaxRegimeSchema } from "./discovery.js";
+import { CompanySizeSchema, DiscoveryFunnelSchema, TaxRegimeSchema } from "./discovery.js";
+import { PostedWithinSchema } from "./discovery-search-request.js";
 import { Id } from "./ids.js";
 
 /** How often a round looks again. A manual round runs only when asked. */
@@ -30,6 +31,16 @@ export const DiscoveryCriteriaSchema = z
     signal: z.string().trim().max(80).optional(),
     /** The roles to look for when the signal is job postings. */
     jobRoles: z.array(z.string().trim().min(1).max(80)).max(6).optional(),
+    postedWithin: PostedWithinSchema.optional(),
+    /** The model's checked plan for the job search: the terms it searches, titles it leaves out and the level. */
+    rolePlan: z
+      .object({
+        family: z.string().trim().min(1).max(40),
+        terms: z.array(z.string().trim().min(1).max(80)).min(1).max(6),
+        negatives: z.array(z.string().trim().min(1).max(80)).max(6),
+        seniority: z.string().trim().max(20).optional(),
+      })
+      .optional(),
     /** What the person picked from the list of segments; it also fills the industry and the words below. */
     segment: z.string().trim().max(40).optional(),
     /** A free-text description of the companies, such as "transportadoras de carga refrigerada". */
@@ -138,6 +149,8 @@ export const RoundStatsSchema = z.object({
   place: z.string().max(120).optional(),
   /** The cities the run looked in, when it widened past the ones named, such as the metropolitan region. */
   widenedTo: z.string().max(120).optional(),
+  /** The full funnel of the last run, for the screen to show where companies were lost. */
+  funnel: DiscoveryFunnelSchema.optional(),
   /** Breakdown of registry match confidence tiers and cache hits for observability. */
   matchedHigh: z.number().int().nonnegative().optional(),
   matchedMedium: z.number().int().nonnegative().optional(),

@@ -1,8 +1,9 @@
-import type { AccountDetail } from "@althius/contracts";
+import type { AccountDetail, CommitteeEnrichmentRequest } from "@althius/contracts";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@althius/ui-web";
 import { Trans } from "@lingui/react/macro";
 import { ChevronLeft } from "lucide-react";
-import { type ReactNode, useEffect } from "react";
+import type { ReactNode } from "react";
+import { useEffect } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAccountNotes } from "../../lib/accounts/use-account-notes";
 import {
@@ -12,12 +13,12 @@ import {
   useAccountSignals,
   useAccounts,
 } from "../../lib/accounts/use-accounts";
+import { useCommitteeSources } from "../../lib/accounts/use-committee-sources";
 import { useWorkspaceOwnership } from "../../lib/accounts/use-ownership";
 import { authClient } from "../../lib/auth";
 import { useCrm } from "../../lib/crm/use-crm";
-import { useCommitteeSources } from "../../lib/accounts/use-committee-sources";
-import { useSequences } from "../../lib/sequences/use-sequences";
 import { useGmailConnected } from "../../lib/sequences/use-sender-accounts";
+import { useSequences } from "../../lib/sequences/use-sequences";
 import { SequenceTimeline } from "../sequences/sequence-timeline";
 import { AccountActions, EnrichAccountAction } from "./account-actions";
 import { AccountCommittee } from "./account-committee";
@@ -25,13 +26,7 @@ import { AccountContacts } from "./account-contacts";
 import { AccountCrm } from "./account-crm";
 import { AccountInteractions } from "./account-interactions";
 import { AccountNotes } from "./account-notes";
-import {
-  canTransferAccount,
-  CompanyMark,
-  FitLabel,
-  HeatBadge,
-  HeatReasons,
-} from "./account-parts";
+import { CompanyMark, canTransferAccount, FitLabel, HeatBadge, HeatReasons } from "./account-parts";
 import { AccountSection, NotFound, SectionEmpty } from "./account-section";
 import { AccountSidebar } from "./account-sidebar";
 import { AccountSignals } from "./account-signals";
@@ -64,17 +59,17 @@ function Header({
   crmSlot?: ReactNode;
 }) {
   return (
-    <header className="flex items-start gap-4 border-b border-border pb-5">
+    <header className="flex items-start gap-4 border-b-[0.5px] border-border pb-5">
       <CompanyMark
         name={account.name}
         domain={account.domain}
-        className="size-11 rounded-md text-sm"
+        className="size-14 rounded-[12px] text-base shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--foreground)_16%,transparent)]"
       />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <h2 className="truncate text-3xl leading-tight font-medium sm:text-4xl sm:leading-none">
+        <h2 className="truncate text-[28px] leading-9 font-light tracking-tight sm:text-[32px]">
           {account.name}
         </h2>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-muted-foreground">
           <AccountSite
             domain={account.domain}
             archived={Boolean(account.archivedAt)}
@@ -158,8 +153,13 @@ export function AccountPage({ accountId }: { accountId: string }) {
   );
   const activityCount = interactions.length + accountNotes.notes.length;
 
-  const askBot = async (botId: string, text: string, agentContext?: string) => {
-    await actions.ask(botId, text, agentContext);
+  const askBot = async (
+    botId: string,
+    text: string,
+    agentContext?: string,
+    enrichmentRequest?: CommitteeEnrichmentRequest,
+  ) => {
+    await actions.ask(botId, text, agentContext, enrichmentRequest);
     navigate(`/app/${botId}`);
   };
 
@@ -167,7 +167,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-6 pb-6">
       <Link
         to={from}
-        className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        className="inline-flex h-7 w-fit items-center gap-1 rounded-full pe-2.5 ps-1.5 text-[13px] text-muted-foreground transition-colors duration-[120ms] hover:bg-foreground/[0.05] hover:text-foreground"
       >
         <ChevronLeft size={16} strokeWidth={1.8} aria-hidden="true" />
         <Trans>Accounts</Trans>
@@ -185,7 +185,9 @@ export function AccountPage({ accountId }: { accountId: string }) {
                   connected={crm.destinations.length > 0}
                   archived={archived}
                   onCheck={() => crm.check(account.id)}
-                  onConfirm={(provider, externalId) => crm.confirm(account.id, provider, externalId)}
+                  onConfirm={(provider, externalId) =>
+                    crm.confirm(account.id, provider, externalId)
+                  }
                 />
               }
             />
@@ -201,7 +203,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
               onMarkInCrm={actions.markInCrm}
             />
             {archived ? (
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
+              <div className="ui-card flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                 <span>
                   <Trans>This account is archived</Trans>
                 </span>
@@ -222,7 +224,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
             >
               <TabsList
                 variant="line"
-                className="w-full justify-start overflow-x-auto border-b border-border pb-0"
+                className="w-full justify-start overflow-x-auto border-b-[0.5px] border-border pb-0"
               >
                 <TabsTrigger value="signals" className="gap-1.5">
                   <Trans>Signals</Trans>
@@ -305,7 +307,11 @@ export function AccountPage({ accountId }: { accountId: string }) {
                     onRemoveHandle={data.removeContactHandle}
                   />
                 </AccountSection>
-                <AccountSection id="committee" title={<Trans>Buying committee</Trans>} className="border-b-0">
+                <AccountSection
+                  id="committee"
+                  title={<Trans>Buying committee</Trans>}
+                  className="border-b-0"
+                >
                   <EnrichAccountAction account={account} bots={actions.bots} onAsk={askBot} />
                   {archived ? null : (
                     <CommitteeSearch
@@ -323,7 +329,11 @@ export function AccountPage({ accountId }: { accountId: string }) {
               </TabsContent>
 
               <TabsContent value="sequences" className="flex flex-col">
-                <AccountSection id="sequence" title={<Trans>Sequence</Trans>} className="border-b-0 pt-1">
+                <AccountSection
+                  id="sequence"
+                  title={<Trans>Sequence</Trans>}
+                  className="border-b-0 pt-1"
+                >
                   {sequences.length === 0 ? (
                     <SectionEmpty>
                       <Trans>No sequence</Trans>

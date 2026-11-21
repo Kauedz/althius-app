@@ -1,9 +1,11 @@
 export { AlthiusLogo, AlthiusMark } from "./althius-logo.js";
 export { AppMarkStack } from "./app-mark-stack.js";
+export { avatarNeedsInkRing, isDefaultAvatarColor } from "./avatar-paint.js";
+export type { AvatarVisualState } from "./avatar-state.js";
+export { visualStateFor } from "./avatar-state.js";
 export {
   BOT_AVATAR_COLORS,
   BotAvatar,
-  BotShapePreview,
   DEFAULT_BOT_AVATAR_COLOR,
   defaultBotAvatarValue,
   parseBotAvatar,
@@ -11,7 +13,9 @@ export {
 } from "./bot-avatar.js";
 export type { BotAvatarActivitySource } from "./bot-avatar-activity.js";
 export { BotAvatarActivityProvider } from "./bot-avatar-activity.js";
+export { BrandPulse } from "./brand-pulse.js";
 export { CelestialBody } from "./celestial-body.js";
+export { CountUp, type CountUpProps } from "./components/motion/CountUp.js";
 export * from "./components/ui/alert-dialog.js";
 export * from "./components/ui/badge.js";
 export * from "./components/ui/button.js";
@@ -25,6 +29,7 @@ export * from "./components/ui/dialog.js";
 export * from "./components/ui/disclosure.js";
 export * from "./components/ui/dropdown-menu.js";
 export * from "./components/ui/field.js";
+export * from "./components/ui/hover-card.js";
 export * from "./components/ui/input.js";
 export * from "./components/ui/input-group.js";
 export * from "./components/ui/input-otp.js";
@@ -56,3 +61,5 @@ export { usePointerSpotlight } from "./hooks/use-pointer-spotlight.js";
 export { cn } from "./lib/utils.js";
 export { LogoAvatar } from "./logo-avatar.js";
 export { ModelThinkingOptions } from "./model-thinking-options.js";
+export { PicoAvatar, type PicoAvatarProps } from "./pico-avatar.js";
+export { SinalAvatar, type SinalAvatarProps } from "./sinal-avatar.js";

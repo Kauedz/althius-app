@@ -4,6 +4,7 @@ import type {
   PluginSubmissionStatus,
 } from "@althius/contracts";
 import {
+  BrandPulse,
   Button,
   Dialog,
   DialogContent,
@@ -11,7 +12,6 @@ import {
   DialogHeader,
   DialogTitle,
   Disclosure,
-  Spinner,
   Tabs,
   TabsList,
   TabsTrigger,
@@ -99,7 +99,7 @@ export function PluginSubmissionsPanel() {
 
       {submissions.isPending ? (
         <div className="grid place-items-center py-10">
-          <Spinner className="size-5 text-muted-foreground" aria-label={t`Loading…`} />
+          <BrandPulse size="md" label={t`Loading…`} />
         </div>
       ) : submissions.isError ? (
         <div role="alert" className="flex items-center gap-3 text-sm text-destructive">

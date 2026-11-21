@@ -57,47 +57,47 @@ async function key(value: string) {
 }
 
 it("previews every drag position, commits an expanded width, and remembers it through mini mode", async () => {
-  await pointer("pointerdown", 316);
+  await pointer("pointerdown", 312);
   await pointer("pointermove", 400);
   expect(current.width).toBe(400);
   expect(current.resizing).toBe(true);
-  expect(readBotsSidebarWidth("user")).toBe(316);
+  expect(readBotsSidebarWidth("user")).toBe(312);
   await pointer("pointerup", 400);
   expect(current.resizing).toBe(false);
   expect(readBotsSidebarWidth("user")).toBe(400);
   await key("Home");
-  expect(current.width).toBe(72);
+  expect(current.width).toBe(64);
   await key("Enter");
   expect(current.width).toBe(400);
 });
 
 it("snaps a narrow drag to mini and expands a mini drag to the expanded minimum", async () => {
-  await pointer("pointerdown", 316);
+  await pointer("pointerdown", 312);
   await pointer("pointermove", 130);
-  expect(current.width).toBe(72);
+  expect(current.width).toBe(64);
   expect(host.querySelector("hr")?.getAttribute("data-collapsed")).toBe("true");
   await pointer("pointerup", 130);
-  expect(current.width).toBe(72);
-  await pointer("pointerdown", 72);
+  expect(current.width).toBe(64);
+  await pointer("pointerdown", 64);
   await pointer("pointermove", 180);
   await pointer("pointerup", 180);
-  expect(current.width).toBe(240);
+  expect(current.width).toBe(248);
 });
 
 it("cancels a drag without changing its saved width", async () => {
-  await pointer("pointerdown", 316);
+  await pointer("pointerdown", 312);
   await pointer("pointermove", 450);
   await pointer("pointercancel", 450);
-  expect(current.width).toBe(316);
-  expect(readBotsSidebarWidth("user")).toBe(316);
+  expect(current.width).toBe(312);
+  expect(readBotsSidebarWidth("user")).toBe(312);
   expect(current.resizing).toBe(false);
 });
 
 it("resizes pointer and keyboard gestures in the visual direction for RTL", async () => {
   document.documentElement.dir = "rtl";
   await key("ArrowLeft");
-  expect(current.width).toBe(348);
-  await pointer("pointerdown", 852);
+  expect(current.width).toBe(344);
+  await pointer("pointerdown", 856);
   await pointer("pointermove", 800);
   await pointer("pointerup", 800);
   expect(current.width).toBe(400);
@@ -105,9 +105,9 @@ it("resizes pointer and keyboard gestures in the visual direction for RTL", asyn
   expect(current.width).toBe(368);
   await key("Home");
   await key("ArrowLeft");
-  expect(current.width).toBe(240);
+  expect(current.width).toBe(248);
   await key("ArrowRight");
-  expect(current.width).toBe(72);
+  expect(current.width).toBe(64);
 });
 
 it("limits the sidebar on viewport resize without discarding the preferred width", async () => {
@@ -121,15 +121,15 @@ it("limits the sidebar on viewport resize without discarding the preferred width
   await act(async () => window.dispatchEvent(new Event("resize")));
   expect(current.width).toBe(480);
   await act(async () => root.render(<Harness userId="another-user" />));
-  expect(current.width).toBe(316);
+  expect(current.width).toBe(312);
 });
 
 it("does not treat a drag back to its starting point as a toggle", async () => {
-  await pointer("pointerdown", 316);
+  await pointer("pointerdown", 312);
   await pointer("pointermove", 400);
-  await pointer("pointermove", 316);
-  await pointer("pointerup", 316);
-  expect(current.width).toBe(316);
+  await pointer("pointermove", 312);
+  await pointer("pointerup", 312);
+  expect(current.width).toBe(312);
   expect(host.querySelector("hr")?.getAttribute("data-collapsed")).toBe("false");
 });
 
@@ -138,20 +138,20 @@ it.each(["ltr", "rtl"])("snaps layout and width together while held (%s)", async
   const physicalX = (x: number) => (dir === "rtl" ? 1200 - x : x);
   await key("Home");
   commitCollapsed.mockClear();
-  await pointer("pointerdown", physicalX(72));
+  await pointer("pointerdown", physicalX(64));
   for (const [x, expectedWidth, expectedMini] of [
-    [120, 72, true],
-    [180, 240, false],
-    [165, 240, false],
-    [140, 72, true],
-    [165, 72, true],
+    [120, 64, true],
+    [180, 248, false],
+    [165, 248, false],
+    [140, 64, true],
+    [165, 64, true],
     [260, 260, false],
   ] as const) {
     await pointer("pointermove", physicalX(x));
     expect(current.width).toBe(expectedWidth);
     expect(host.querySelector("hr")?.getAttribute("data-collapsed")).toBe(String(expectedMini));
     expect(commitCollapsed).not.toHaveBeenCalled();
-    expect(readBotsSidebarWidth("user")).toBe(316);
+    expect(readBotsSidebarWidth("user")).toBe(312);
   }
   await pointer("pointerup", physicalX(260));
   expect(commitCollapsed).toHaveBeenLastCalledWith(false);
@@ -159,21 +159,21 @@ it.each(["ltr", "rtl"])("snaps layout and width together while held (%s)", async
 });
 
 it("restores the starting mode and width when a snap is cancelled or capture is lost", async () => {
-  await pointer("pointerdown", 316);
+  await pointer("pointerdown", 312);
   await pointer("pointermove", 120);
-  expect(current.width).toBe(72);
+  expect(current.width).toBe(64);
   await pointer("pointercancel", 120);
-  expect(current.width).toBe(316);
+  expect(current.width).toBe(312);
   expect(host.querySelector("hr")?.getAttribute("data-collapsed")).toBe("false");
   expect(commitCollapsed).not.toHaveBeenCalled();
   await key("Home");
   commitCollapsed.mockClear();
-  await pointer("pointerdown", 72);
+  await pointer("pointerdown", 64);
   await pointer("pointermove", 300);
   expect(current.width).toBe(300);
   await pointer("lostpointercapture", 300);
-  expect(current.width).toBe(72);
+  expect(current.width).toBe(64);
   expect(host.querySelector("hr")?.getAttribute("data-collapsed")).toBe("true");
   expect(commitCollapsed).not.toHaveBeenCalled();
-  expect(readBotsSidebarWidth("user")).toBe(316);
+  expect(readBotsSidebarWidth("user")).toBe(312);
 });

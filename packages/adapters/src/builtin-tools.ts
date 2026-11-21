@@ -20,7 +20,9 @@ import {
   isVaultPath,
   LINKEDIN_KINDS,
   LOGIN_FIELD_LIMIT,
+  MESSAGE_REACTIONS,
   PAID_REQUEST_METHODS,
+  POSTED_WITHIN_VALUES,
   PROBE_MESSAGE_MAX_LENGTH,
   PURCHASE_CARD_FIELDS,
   SEQUENCE_CHANNELS,
@@ -37,7 +39,11 @@ import {
   TICKET_STATUSES,
   TICKET_TITLE_MAX_LENGTH,
 } from "@althius/contracts";
-import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
+import {
+  ROLE_FAMILY_IDS,
+  ROLE_SENIORITIES,
+  SIGNAL_DISCOVERY_RECIPES,
+} from "@althius/core/signal-catalog";
 import { z } from "zod";
 import { allowPrivateHttpSecretOrigins } from "./bot-secrets.js";
 import { BROWSER_ACT_KINDS } from "./browser-tools.js";
@@ -256,10 +262,23 @@ const fleetGroupTargetProperties = {
   group_name: { type: "string", description: "Exact name of the group." },
 };
 
+/** The model's plan for a job search, the same for a search run now and a round saved to run later. */
+const ROLE_PLAN_PARAMETER = {
+  type: "object",
+  description:
+    "Optional plan for the roles: the family they belong to, up to 6 job-board terms of that family (synonyms and similar titles), titles to leave out, and the level when the request names one. Terms outside the family are dropped; without a valid plan the search uses its own synonyms.",
+  properties: {
+    family: { type: "string", enum: [...ROLE_FAMILY_IDS] },
+    terms: { type: "array", items: { type: "string" }, maxItems: 6 },
+    negatives: { type: "array", items: { type: "string" }, maxItems: 6 },
+    seniority: { type: "string", enum: [...ROLE_SENIORITIES] },
+  },
+  required: ["family", "terms"],
+};
+
 /**
  * Signal collection checks company news, jobs, posts, ads, reviews and social channels.
  */
-
 export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "generate_image",
@@ -565,6 +584,16 @@ export const builtinAgentTools: ConnectorTool[] = [
         },
         required: ["message"],
       };
+    },
+  },
+  {
+    name: "react_to_message",
+    description:
+      "React with one emoji to the person's message that started this turn; it shows at once under their message. When their reply is a short go-ahead to something you proposed (for example ok, sure, go ahead, sim, pode, beleza), react with 👍 and, in the same turn, carry on with what they approved. Once per turn. Does not end your turn and is not a reply.",
+    inputSchema: {
+      type: "object",
+      properties: { emoji: { type: "string", enum: [...MESSAGE_REACTIONS] } },
+      required: ["emoji"],
     },
   },
   {
@@ -1405,6 +1434,13 @@ export const builtinAgentTools: ConnectorTool[] = [
           description:
             "Job titles to look for, in the language the postings use, when the signal is about job postings. Give two or three variants (for example in Portuguese and English).",
         },
+        rolePlan: ROLE_PLAN_PARAMETER,
+        postedWithin: {
+          type: "string",
+          enum: [...POSTED_WITHIN_VALUES],
+          description:
+            "How recent job postings must be, not the date the company opened. Pass any postedWithin from the request unchanged; 30d is the default.",
+        },
         cnaes: { type: "array", items: { type: "string" }, description: "CNAE codes." },
         cnaeScope: { type: "string", enum: ["any", "primary"] },
         cities: {
@@ -1445,7 +1481,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "discovery_round_run",
     description:
-      "Run one of the workspace's saved company searches now by name or id. Resolves and executes the search immediately, after the person confirms its cost on a card. When the person already confirmed it by clicking, the request carries a confirmation token: pass it as confirmationToken and the search runs without a card.",
+      "Start one of the workspace's saved company searches by name or id. The search runs in the background and the bot announces the results when it finishes. Ask for the cost confirmation on a card first; when the person already confirmed it by clicking, pass the confirmation token as confirmationToken.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1464,7 +1500,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "discovery_search",
     description:
-      "Search for companies matching criteria directly using primary sources (signals, job openings, maps) and public registry verification. Collects the exact target count of companies without exceeding, and explains if sources exhaust earlier. Never cites vendor names to the user. It is the only way to bring the person new companies: one cost card per request, so put every filter in the first call; a retry or a changed filter of the same request needs no new card. Only the companies delivered are charged, never the ones the workspace already has.",
+      "Start a background search for companies matching criteria directly using primary sources (signals, job openings, maps) and public registry verification. Answer immediately that the search is running; the bot announces the companies when they arrive. Collects the exact target count of companies without exceeding. Never cites vendor names to the user. It is the only way to bring the person new companies: one cost card per request, so put every filter in the first call; a retry or a changed filter of the same request needs no new card. Only the companies delivered are charged, never the ones the workspace already has. Pass proceedDespiteImplausible only after asking about an implausible role/CNAE warning and getting the person's agreement; leave it out of the first call so the warning stops and asks.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1476,6 +1512,13 @@ export const builtinAgentTools: ConnectorTool[] = [
           type: "array",
           items: { type: "string" },
           description: "Job roles or titles to look for.",
+        },
+        rolePlan: ROLE_PLAN_PARAMETER,
+        postedWithin: {
+          type: "string",
+          enum: [...POSTED_WITHIN_VALUES],
+          description:
+            "How recent job postings must be, not the date the company opened. Pass any postedWithin from the request unchanged; 30d is the default.",
         },
         signal: {
           type: "string",
@@ -1526,6 +1569,7 @@ export const builtinAgentTools: ConnectorTool[] = [
         excludeDismissedAndSimilar: { type: "boolean" },
         savedSearchId: { type: "string" },
         savedSearchName: { type: "string" },
+        proceedDespiteImplausible: { type: "boolean" },
         confirmationToken: {
           type: "string",
           description:
@@ -1632,7 +1676,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "committee_find",
     description:
-      "Find people of an account's buying committee with the platform's own lookups: their name, job title, work e-mail, phone and LinkedIn profile. Pass the job titles that would buy what the workspace sells in roles (a few, such as the head of purchasing or of operations). Calling this tool puts a card in front of the person with the most it costs and buttons to confirm or cancel: call it straight away and never ask them to reply yes or no in text. Each person found costs credits and is given back when nothing comes of them. Answers the people it found, with notFound for the ones it could not. With contactIds it completes the e-mail and phone of people the account already has instead of searching for new ones. When the account has a CNPJ, the company's partners from the public registry are also recorded as suggestions at no cost and come in `partners`: in a small company the administrator partner usually decides, so name them first. Each person found is already recorded in the account as a suggestion, with the e-mail, phone and profile that were found: do not add them again. To place one in the committee, call contact_add with their name and committeeRole (it completes the same person); a person who does not fit is not added. If the answer has an error or stop, tell the person the people search is unavailable: do not compensate person by person with connected apps and do not name any supplier. Whenever people is empty, with or without an error, you may then read the company's own website and public pages (web_fetch or web_search) to find its directors, and record only the people those pages actually name with contact_add. If people is empty with no error, you may also try at most one grouped pass with connected apps for what is still missing, never N separate per-person app calls. People already in the committee are left out.",
+      "Find people of an account's buying committee with the platform's own lookups and the apps the person chose: their name, job title, e-mail (personal first, work as the fallback), phone (mobile first) and LinkedIn profile. Pass the job titles that would buy what the workspace sells in roles (a few, such as the head of purchasing or of operations). Pass the request's providers object verbatim as providers: the tool itself runs the chosen apps, so never call an app tool yourself. Calling this tool puts a card in front of the person with the most it costs and buttons to confirm or cancel: call it straight away and never ask them to reply yes or no in text. Each person found by the platform costs credits and is given back when nothing comes of them; people found by a connected app cost no product credits. Answers the people it found, with notFound for the ones it could not. With contactIds it completes the e-mail and phone of people the account already has instead of searching for new ones. When the account has a CNPJ, the company's partners from the public registry are also recorded as suggestions at no cost and come in `partners`: in a small company the administrator partner usually decides, so name them first. Each person found is already recorded in the account as a suggestion, with the e-mail, phone and profile that were found: do not add them again. To place one in the committee, call contact_add with their name and committeeRole (it completes the same person); a person who does not fit is not added. If the answer has an error or stop, tell the person the people search is unavailable and do not name any supplier. If the answer says an app is not connected, tell the person that the app they chose is not connected here. Whenever people is empty, with or without an error, you may then read the company's own website and public pages (web_fetch or web_search) to find its directors, and record only the people those pages actually name with contact_add. People already in the committee are left out.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1648,7 +1692,8 @@ export const builtinAgentTools: ConnectorTool[] = [
           type: "array",
           items: { type: "string", maxLength: 80 },
           maxItems: 5,
-          description: "Job titles to look for, in order of priority.",
+          description:
+            "Job titles to look for, in order of priority. An area named on its own (comercial, jurídico, TI) searches that area's usual titles, from first contact to the one who signs.",
         },
         contactIds: {
           type: "array",
@@ -1662,6 +1707,29 @@ export const builtinAgentTools: ConnectorTool[] = [
           items: { type: "string", enum: ["email", "phone"] },
           description:
             "What to look for about each person besides their profile. Leave it out for both; pass only what the person asked for, so nothing else is looked up or charged.",
+        },
+        providers: {
+          type: "object",
+          properties: {
+            profiles: {
+              type: "string",
+              enum: ["althius", "apollo", "clay", "hunter", "all", "none"],
+            },
+            emails: {
+              type: "string",
+              enum: ["althius", "apollo", "clay", "hunter", "all", "none"],
+            },
+            public: {
+              type: "string",
+              enum: ["althius", "apollo", "clay", "hunter", "all", "none"],
+            },
+            phones: {
+              type: "string",
+              enum: ["althius", "apollo", "clay", "hunter", "all", "none"],
+            },
+          },
+          description:
+            "The sources the person chose on the committee card; pass exactly what the COMMITTEE ENRICHMENT REQUEST says.",
         },
       },
       required: ["accountId", "company"],

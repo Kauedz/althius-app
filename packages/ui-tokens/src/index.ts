@@ -172,6 +172,12 @@ export type WebColorTokens = ColorTokens & {
   stageReachingOut: string;
   stageReplied: string;
   stageMeeting: string;
+  /** Floating surface for popovers, menus and dialogs. */
+  panel: string;
+  /** Subtle elevated fill for active nav/sidebar items. */
+  raised: string;
+  /** Subtle 8% hairline divider where adjacent panels meet. */
+  edge: string;
   stageInCrm: string;
   stageDiscarded: string;
   stageWon: string;
@@ -242,6 +248,9 @@ export const webDarkOverrides = {
   overlay: "#000000B2",
   scrollbar: "#F4F4F438",
   scrollbarHover: "#F4F4F480",
+  panel: "#212121",
+  raised: "#35353566",
+  edge: "#F4F4F414",
 } as const satisfies Partial<WebColorTokens>;
 
 export const webLightOverrides = {
@@ -303,6 +312,9 @@ export const webLightOverrides = {
   overlay: "#00000080",
   scrollbar: "#1313133D",
   scrollbarHover: "#13131385",
+  panel: "#FFFFFF",
+  raised: "#1313130F",
+  edge: "#13131314",
 } as const satisfies Partial<WebColorTokens>;
 
 export const webDarkTokens: WebColorTokens = { ...darkTokens, ...webDarkOverrides };

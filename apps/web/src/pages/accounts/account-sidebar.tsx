@@ -21,7 +21,7 @@ const PEOPLE_PREVIEW_LIMIT = 6;
 function DetailRow({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dt className="text-[12px] text-muted-foreground">{label}</dt>
       <dd className="min-w-0 text-sm text-foreground">{children}</dd>
     </>
   );
@@ -73,10 +73,10 @@ export function AccountSidebar({
   return (
     <aside
       aria-label={t`Account details`}
-      className="flex flex-col border-t border-border pt-2 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6"
+      className="ui-card flex flex-col px-4 pt-4 lg:sticky lg:top-2"
     >
       <AccountSection id="details" title={<Trans>Details</Trans>} className="pt-0 pb-5">
-        <dl className="grid grid-cols-[7.25rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5">
+        <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5">
           <DetailRow label={<Trans>Stage</Trans>}>
             <StagePicker
               account={account}
@@ -150,7 +150,7 @@ export function AccountSidebar({
                 <button
                   type="button"
                   onClick={() => onFocusContact(person.id)}
-                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-muted/60"
+                  className="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-[8px] px-1.5 py-1 text-left transition-colors duration-[120ms] hover:bg-foreground/[0.04]"
                 >
                   <ContactAvatar name={person.name} photo={person.photo} />
                   <span className="min-w-0 flex-1">

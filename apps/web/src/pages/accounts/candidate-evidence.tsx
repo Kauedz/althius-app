@@ -48,3 +48,13 @@ export function byFreshness(a: Candidate, b: Candidate): number {
     new Date(candidate.evidence?.publishedAt ?? candidate.createdAt).getTime();
   return at(b) - at(a);
 }
+
+export function byRankedScore(a: Candidate, b: Candidate): number {
+  const aScore = a.profile?.searchScore;
+  const bScore = b.profile?.searchScore;
+  if (aScore !== undefined || bScore !== undefined) {
+    const difference = (bScore ?? -1) - (aScore ?? -1);
+    if (difference !== 0) return difference;
+  }
+  return byFreshness(a, b);
+}

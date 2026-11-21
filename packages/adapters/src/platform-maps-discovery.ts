@@ -538,6 +538,7 @@ function cityOfPlace(place: FoundCompany, cities: City[]): City | undefined {
  * At most three map runs and about ninety seconds; each step's companies are handed over as soon as they are confirmed.
  */
 export class MapsFirstDiscovery implements DiscoveryProvider {
+  readonly name = "map";
   constructor(private readonly deps: MapsFirstDeps) {}
 
   async search(

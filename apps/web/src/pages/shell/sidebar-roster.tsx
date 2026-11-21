@@ -155,7 +155,7 @@ export function SidebarRoster({
                       render={
                         group.emptySpaceId ? <button type="button" /> : <CollapsibleTrigger />
                       }
-                      className={`flex min-w-0 items-center justify-between gap-2 rounded-lg px-2.5 py-1 text-[11px] font-semibold tracking-wider uppercase text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ${hasSpaceActions ? "col-start-1 row-start-1 w-full" : "flex-1"}`}
+                      className={`group/section flex h-[30px] min-w-0 items-center justify-between gap-1.5 rounded-[6px] px-2.5 text-[13px] leading-[18px] font-normal text-muted-foreground transition-colors duration-[120ms] hover:bg-foreground/[0.04] hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ${hasSpaceActions ? "col-start-1 row-start-1 w-full" : "flex-1"}`}
                       onClick={() => {
                         if (group.emptySpaceId) {
                           openSpaceChat(group.emptySpaceId, "/onboarding");
@@ -200,9 +200,11 @@ export function SidebarRoster({
                         <ChevronDown
                           size={14}
                           strokeWidth={1.8}
-                          className={
-                            collapsed ? "-rotate-90 transition-transform" : "transition-transform"
-                          }
+                          className={`transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none ${
+                            collapsed
+                              ? "-rotate-90 opacity-100"
+                              : "opacity-0 group-hover/section:opacity-100 group-focus-visible/section:opacity-100"
+                          }`}
                           aria-hidden="true"
                         />
                       )}
@@ -305,7 +307,7 @@ export function SidebarRoster({
                       avatarSet={item.chat.avatarSet}
                       color={item.chat.color}
                       identity={item.chat.id}
-                      size={mini ? 40 : compact ? 28 : 38}
+                      size={mini ? 36 : compact ? 24 : 32}
                       status={item.chat.status}
                     />
                   ) : (
@@ -315,7 +317,7 @@ export function SidebarRoster({
                           ? (activeSnapshot.members ?? item.chat.members)
                           : item.chat.members
                       }
-                      size={mini ? 40 : compact ? 28 : 38}
+                      size={mini ? 36 : compact ? 24 : 32}
                     />
                   );
                 const chatTrigger = (
@@ -393,14 +395,14 @@ export function SidebarRoster({
                       mini
                         ? "mx-auto size-12 justify-center rounded-xl"
                         : compact
-                          ? "w-full min-h-11 gap-2 rounded-xl px-2.5 py-1.5"
-                          : "w-full gap-3 rounded-xl px-2.5 py-[10px]"
-                    } text-start ${
+                          ? "w-full min-h-9 gap-2.5 rounded-[8px] px-2.5 py-1.5"
+                          : "w-full gap-2.5 rounded-[8px] px-2.5 py-2"
+                    } text-start transition-colors duration-[120ms] ${
                       item.kind === "bot" ? "cursor-grab active:cursor-grabbing" : ""
                     } ${
                       selected || rosterDropKey === rowDropKey
-                        ? "bg-sidebar-accent"
-                        : "group-hover/row:bg-accent"
+                        ? "bg-foreground/[0.07]"
+                        : "hover:bg-foreground/[0.04]"
                     }`}
                   >
                     {mini ? (
@@ -448,7 +450,7 @@ export function SidebarRoster({
                             <span
                               dir="auto"
                               data-roster-bot-name={item.kind === "bot" ? "" : undefined}
-                              className={`max-w-full shrink-0 truncate text-body2 text-foreground ${
+                              className={`max-w-full shrink-0 truncate text-[14px] leading-5 text-foreground ${
                                 item.chat.unread ? "font-semibold" : "font-medium"
                               }`}
                             >
@@ -464,7 +466,7 @@ export function SidebarRoster({
                             {!compact ? (
                               <span
                                 data-roster-time
-                                className="text-label text-faint-foreground tabular-nums"
+                                className="text-[12px] text-faint-foreground tabular-nums"
                               >
                                 {formatRosterTime(item.chat.updatedAt)}
                               </span>
@@ -473,7 +475,7 @@ export function SidebarRoster({
                               <span
                                 aria-hidden="true"
                                 data-roster-unread-dot
-                                className="inline-block h-2 w-2 rounded-full bg-unread"
+                                className="inline-block size-1.5 rounded-full bg-unread"
                               />
                             ) : null}
                           </div>
@@ -493,7 +495,7 @@ export function SidebarRoster({
                                 rowError
                                   ? "font-medium text-destructive"
                                   : workStatusLabel
-                                    ? "font-semibold text-status-working"
+                                    ? "font-medium text-status-working"
                                     : "font-medium text-foreground/75"
                               }`}
                             >
@@ -505,9 +507,9 @@ export function SidebarRoster({
                           <div
                             dir="auto"
                             data-roster-preview={!workStatusLabel ? "true" : undefined}
-                            className={`mt-1 truncate text-label ${
+                            className={`mt-0.5 truncate text-[13px] ${
                               workStatusLabel
-                                ? "font-semibold text-status-working"
+                                ? "font-medium text-status-working"
                                 : item.chat.unread
                                   ? "font-medium text-foreground/75"
                                   : "text-muted-foreground"

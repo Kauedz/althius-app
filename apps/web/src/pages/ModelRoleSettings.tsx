@@ -274,7 +274,7 @@ export function ModelRoleSettings({
       {description ? (
         <p className="-mt-1.5 mb-2.5 text-[13px] text-muted-foreground">{description}</p>
       ) : null}
-      <ol className="divide-y divide-border rounded-xl border border-border">
+      <ol className="ui-card-rows ui-card">
         {primary ? null : (
           <li className={`${rowClass} ${ordered ? "ps-8" : ""}`} data-testid="model-role-default">
             {ordered ? number(0) : null}

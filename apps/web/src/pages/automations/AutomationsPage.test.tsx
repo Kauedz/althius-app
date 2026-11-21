@@ -40,6 +40,7 @@ vi.mock("../RoutineEditor", () => ({
 
 vi.mock("@lingui/react/macro", () => ({
   useLingui: () => ({
+    i18n: { locale: "en" },
     t: (strings: TemplateStringsArray, ...values: unknown[]) =>
       strings.reduce((acc, part, idx) => acc + part + (values[idx] ?? ""), ""),
   }),
@@ -48,6 +49,8 @@ vi.mock("@lingui/react/macro", () => ({
 
 vi.mock("@althius/ui-web", () => ({
   Badge: ({ children }: { children: ReactNode }) => <span>{children}</span>,
+  BotAvatar: () => <span data-testid="bot-avatar" />,
+  BrandPulse: () => <span data-testid="brand-pulse" />,
   Button: ({
     variant: _v,
     size: _s,
@@ -176,7 +179,10 @@ describe("AutomationsPage (F6)", () => {
     const listEl = container.querySelector('[data-testid="automations-list"]')!;
     expect(listEl.textContent).toContain("Daily Digest");
     expect(listEl.textContent).toContain("Chief");
-    expect(listEl.textContent).toContain("completed");
+    // The raw status reads as a human badge; rows are left-aligned list items.
+    expect(listEl.textContent).toContain("Completed");
+    expect(listEl.textContent).not.toContain("completed");
+    expect(listEl.querySelectorAll('[data-testid="automation-row"]')).toHaveLength(2);
 
     // Filter to Paused -> shows Night Sync only
     const stateSelect = container.querySelector<HTMLSelectElement>(
@@ -209,5 +215,15 @@ describe("AutomationsPage (F6)", () => {
     )!;
     await act(async () => calBtn.click());
     expect(container.querySelector('[data-testid="automations-calendar"]')).not.toBeNull();
+    // A real month grid: 7 weekday headers plus whole weeks of day cells.
+    const grid = container.querySelector('[data-testid="automations-month-grid"]');
+    expect(grid).not.toBeNull();
+    expect((grid?.children.length ?? 0) % 7).toBe(0);
+    expect(container.querySelector("[data-today]")).not.toBeNull();
+    const weekBtn = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Week",
+    )!;
+    await act(async () => weekBtn.click());
+    expect(container.querySelector('[data-testid="automations-week-grid"]')).not.toBeNull();
   });
 });

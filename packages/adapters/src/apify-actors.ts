@@ -1,3 +1,4 @@
+import { preferPersonalEmail } from "./committee-connected-providers.js";
 import { isGenericContactName } from "./committee-tools.js";
 import type { EmailLookup, EnrichedEmail, EnrichedMember } from "./enrichment.js";
 
@@ -180,7 +181,8 @@ const harvestapiLinkedinEmployees: PeopleActor = {
     return {
       companies: [lookup.companyLinkedinUrl],
       maxItems: Math.max(10, lookup.limit * 3),
-      profileScraperMode: "Full + email search",
+      // The value must be the store's exact option label: the bare "Full + email search" is refused as invalid input.
+      profileScraperMode: "Full + email search ($12 per 1k)",
     };
   },
   members(rows, lookup) {
@@ -193,7 +195,7 @@ const harvestapiLinkedinEmployees: PeopleActor = {
       if (!fullName || isGenericContactName(fullName)) continue;
       const positions = Array.isArray(row.currentPositions) ? objects(row.currentPositions) : [];
       const emails = Array.isArray(row.emails) ? row.emails : [];
-      const firstEmail = emails.map(text).find(Boolean) ?? text(row.email);
+      const firstEmail = preferPersonalEmail([...emails.map(text), text(row.email)]);
       found.push(
         defined({
           fullName,
@@ -247,14 +249,105 @@ const linkedinEmployees: PeopleActor = {
   },
 };
 
+/** A row some lead actors add to explain an empty search: it names nobody. */
+const isDiagnosticRow = (row: Record<string, unknown>) =>
+  Boolean(row.rowType || row.recordType) && !text(row.fullName) && !text(row.firstName);
+
+/** Leads by the company's website with LinkedIn, e-mail and phone, from Apollo/ZoomInfo/Lusha-style data; cheapest per lead. */
+const pipelineLabsLeads: PeopleActor = {
+  id: "pipelinelabs~lead-scraper-apollo-zoominfo-lusha-ppe",
+  needs: "domain",
+  costPerRunUsd: 0.00001,
+  costPerResultUsd: 0.001,
+  timeoutSeconds: 60,
+  input(lookup) {
+    if (!lookup.domain) return null;
+    // No title filter: it over-constrains the search into an empty diagnostic row, so roles are ranked here instead.
+    return {
+      totalResults: Math.min(25, Math.max(5, lookup.limit * 3)),
+      companyDomainIncludes: [lookup.domain],
+    };
+  },
+  members(rows, lookup) {
+    const found: EnrichedMember[] = [];
+    for (const row of objects(rows)) {
+      if (isDiagnosticRow(row)) continue;
+      const company = text(row.companyName);
+      const domain = text(row.companyDomain);
+      if ((company || domain) && !sameCompany({ company, domain }, lookup)) continue;
+      const fullName =
+        text(row.fullName) ?? [text(row.firstName), text(row.lastName)].filter(Boolean).join(" ");
+      if (!fullName || isGenericContactName(fullName)) continue;
+      found.push(
+        defined({
+          fullName,
+          title: text(row.title) ?? text(row.position),
+          linkedinUrl: text(row.linkedinUrl),
+          email: preferPersonalEmail([text(row.email)]),
+          phone: text(row.phone),
+          company,
+          companyDomain: domain,
+        }),
+      );
+    }
+    return prioritizeRoles(found, lookup.roles);
+  },
+};
+
+/** Leads by the company's website and the roles, with LinkedIn, e-mail and mobile phone when the data has it. */
+const microworldsLeads: PeopleActor = {
+  id: "microworlds~leads-finder",
+  needs: "domain",
+  costPerRunUsd: 0.001,
+  costPerResultUsd: 0.003,
+  timeoutSeconds: 60,
+  input(lookup) {
+    if (!lookup.domain) return null;
+    return defined({
+      max_result: Math.min(25, Math.max(5, lookup.limit)),
+      company_domains: [lookup.domain],
+      contact_job_titles: roleWords(lookup).length > 0 ? roleWords(lookup) : undefined,
+      include_mobile: true,
+    });
+  },
+  members(rows, lookup) {
+    const found: EnrichedMember[] = [];
+    for (const row of objects(rows)) {
+      const company = text(row.organization_name);
+      const domain = text(row.organization_primary_domain) ?? text(row.organization_website_url);
+      if ((company || domain) && !sameCompany({ company, domain }, lookup)) continue;
+      const fullName =
+        text(row.full_name) ??
+        [text(row.first_name), text(row.last_name)].filter(Boolean).join(" ");
+      if (!fullName || isGenericContactName(fullName)) continue;
+      found.push(
+        defined({
+          fullName,
+          title: text(row.title) ?? text(row.headline),
+          linkedinUrl: text(row.linkedin_url),
+          email: preferPersonalEmail([text(row.email), text(row.personal_email)]),
+          phone: text(row.mobile_number) ?? text(row.mobile_number_formatted) ?? text(row.phone),
+          company,
+          companyDomain: domain,
+        }),
+      );
+    }
+    return prioritizeRoles(found, lookup.roles);
+  },
+};
+
 /**
- * In the order they are tried: domain leads finders with work e-mails first, LinkedIn company employee scrapers after.
+ * In the order they are tried (the "comite-de-compra" rows of the actor registry can reorder or disable them): lead
+ * finders by the company's website with LinkedIn, e-mail and phone first, LinkedIn company employee scrapers next,
+ * the reserve lead finders last.
  */
 export const PEOPLE_ACTORS: PeopleActor[] = [
-  b2bLeadsFinder,
-  codeCrafterLeadsFinder,
+  pipelineLabsLeads,
+  microworldsLeads,
   harvestapiLinkedinEmployees,
   linkedinEmployees,
+  b2bLeadsFinder,
+  codeCrafterLeadsFinder,
 ];
 
 export type CompanyLinkedinActor = {
@@ -303,7 +396,8 @@ const harvestapiCompanyLinkedin: CompanyLinkedinActor = {
   maxChargeUsd: 0.05,
   input(lookup) {
     return {
-      searches: [lookup.domain ?? lookup.company],
+      // The actor searches LinkedIn by company name: a bare domain finds nothing.
+      searches: [lookup.company || lookup.domain],
     };
   },
   url(rows) {
@@ -415,13 +509,15 @@ const vdrmotaContactScraper: ContactActor = {
   id: "vdrmota~contact-info-scraper",
   costPerRunUsd: 0,
   costPerSiteUsd: 0.015,
-  maxChargeUsd: 0.05,
+  // Apify refuses a run of this actor capped below $0.50; it still costs cents.
+  maxChargeUsd: 0.5,
   timeoutSeconds: 60,
   input(domain) {
     return {
       startUrls: [{ url: `https://${domain}` }],
       maxRequestsPerStartUrl: 5,
       sameDomain: true,
+      proxyConfig: { useApifyProxy: true },
     };
   },
   contacts(rows) {

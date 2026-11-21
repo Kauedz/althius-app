@@ -6,34 +6,125 @@ import {
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   Sidebar,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { Bell, Search, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
-import { useState } from "react";
-import { AnnouncementCard } from "../../components/AnnouncementCard";
+import { useState, useSyncExternalStore } from "react";
+import { AnnouncementCard, useAnnouncements } from "../../components/AnnouncementCard";
+import { IconTooltip } from "../../components/IconTooltip";
 import { InviteDialog } from "../../components/InviteDialog";
 import { PasskeyOffer } from "../../components/PasskeyOffer";
-import { SidebarFooter } from "../../components/SidebarFooter";
+import { AccountMenu, ConnectAppsPill } from "../../components/SidebarFooter";
 import { useBilling } from "../../components/SubscriptionGate";
 import { useWaitingApprovals } from "../../lib/approvals/use-pending-approvals";
 import { formatBillingDate } from "../../lib/billing";
+import {
+  getAnnouncementsEnabled,
+  getAutomationsPageEnabled,
+  getScreensGridEnabled,
+  getTeamMapEnabled,
+  subscribeAnnouncementsEnabled,
+  subscribeAutomationsPageEnabled,
+  subscribeScreensGridEnabled,
+  subscribeTeamMapEnabled,
+} from "../../lib/bootstrap";
 import type { BotsSidebarDensity } from "../../lib/bots-sidebar-density-pref";
-import type { Panel } from "../../lib/right-panel-state";
 import type { ShellModuleId } from "../../lib/shell-modules";
+import { HELP_PAGE_PATH } from "../../lib/shell-modules";
 import { useSignOut } from "../../lib/sign-out";
 import { ActivityList } from "../ActivityList";
 import { SidebarOnboardingChip } from "../company-graph";
 import { SpaceSearchResults } from "../SpaceSearch";
 import type { SettingsSection } from "../shell-overlay";
-import { ModuleMenu } from "./module-menu";
+import { ActivityDrawer } from "./activity-drawer";
+import { ModuleMenu, RailModuleMenu } from "./module-menu";
 import { SidebarHeader } from "./sidebar-header";
 import type { SidebarSearch } from "./use-sidebar-search";
 
 type User = { name?: string | null; email?: string; image?: string | null };
 
-/** The bots sidebar: a drawer on phones, collapsible to icons elsewhere. */
+/** What the shell hands the rail to place: the account menu always, module icons only while the panel is closed. */
+export type RailSlots = {
+  accountMenu: ReactNode;
+  modules: ReactNode;
+  notices: ReactNode;
+};
+
+/**
+ * Bell in the rail footer. Onboarding, passkey offer, announcements and the free-plan notice live here
+ * instead of stacking up in the sidebar; "Ver toda a atividade" opens the activity drawer.
+ */
+function RailNotices({
+  children,
+  unread,
+  onOpenActivity,
+}: {
+  children: ReactNode;
+  /** Undismissed announcements: drawn as a small count on the bell. */
+  unread: number;
+  onOpenActivity: () => void;
+}) {
+  const { t } = useLingui();
+  const [open, setOpen] = useState(false);
+  const label = unread > 0 ? `${t`Notices`} (${unread})` : t`Notices`;
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <IconTooltip side="inline-end" label={t`Notices`}>
+        <PopoverTrigger
+          aria-label={label}
+          data-testid="rail-notices-trigger"
+          className="t-rail-lift focus-brand app-no-drag relative flex size-9 items-center justify-center rounded-xl text-muted-foreground transition-colors duration-150 hover:bg-foreground/[0.06] hover:text-foreground motion-reduce:transition-none"
+        >
+          <Bell size={18} strokeWidth={1.7} aria-hidden="true" />
+          {unread > 0 ? (
+            <span
+              aria-hidden="true"
+              data-testid="rail-notices-badge"
+              className="t-badge-pop absolute end-1 top-1 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-primary px-0.5 text-[9px] font-medium leading-none text-primary-foreground tabular-nums ring-2 ring-sidebar"
+            >
+              {unread > 9 ? "9+" : unread}
+            </span>
+          ) : null}
+        </PopoverTrigger>
+      </IconTooltip>
+      <PopoverContent
+        side="right"
+        align="end"
+        sideOffset={10}
+        data-testid="rail-notices"
+        className="app-no-drag w-[320px] gap-3 rounded-2xl p-3"
+      >
+        <div className="peer space-y-2 empty:hidden">{children}</div>
+        <p className="hidden px-1 text-[13px] text-muted-foreground peer-empty:block">
+          <Trans>Nothing new right now.</Trans>
+        </p>
+        <Button
+          variant="ghost"
+          size="sm"
+          data-testid="rail-notices-activity"
+          className="w-full justify-start rounded-lg"
+          onClick={() => {
+            setOpen(false);
+            onOpenActivity();
+          }}
+        >
+          <Trans>See all activity</Trans>
+        </Button>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/**
+ * Grok Bot style shell: on desktop the 64px rail (modules, search, bots, notices, apps, account) is the
+ * whole sidebar. Search lives in the Cmd-K dialog and all activity in the bell's drawer; the nav panel
+ * below only renders inside the mobile drawer.
+ */
 export function ShellSidebar({
   isMobile,
   mobileOpen,
@@ -42,20 +133,17 @@ export function ShellSidebar({
   collapsed,
   mini,
   setCollapsedPref,
-  createMenuOpen,
-  setCreateMenuOpen,
   search,
   bots,
-  setPanel,
   navigate,
-  setNewSpaceOpen,
-  setCreateBotOpen,
+  renderRail,
   roster,
   archived,
   footerLogos,
   user,
   ticketBoardEnabled,
   publishedAppsEnabled,
+  computerSettingsEnabled = false,
   navLinks,
   openSettings,
   openIntegrations,
@@ -70,20 +158,17 @@ export function ShellSidebar({
   collapsed: boolean;
   mini: boolean;
   setCollapsedPref: (collapsed: boolean) => void;
-  createMenuOpen: boolean;
-  setCreateMenuOpen: (open: boolean) => void;
   search: SidebarSearch;
   bots: Bot[];
-  setPanel: (panel: Panel) => void;
   navigate: (path: string) => void;
-  setNewSpaceOpen: (open: boolean) => void;
-  setCreateBotOpen: (open: boolean) => void;
+  renderRail: (slots: RailSlots) => ReactNode;
   roster: ReactNode;
   archived: ReactNode;
   footerLogos: Array<{ name: string; logo?: string | null }>;
   user: User | undefined;
   ticketBoardEnabled: boolean;
   publishedAppsEnabled?: boolean;
+  computerSettingsEnabled?: boolean;
   navLinks: NavLink[];
   openSettings: (section: SettingsSection) => void;
   openIntegrations: () => void;
@@ -92,8 +177,48 @@ export function ShellSidebar({
   activeModule: ShellModuleId | null;
   onSelectModule: (id: ShellModuleId) => void;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const waitingApprovals = useWaitingApprovals();
+  const teamMapEnabled = useSyncExternalStore(
+    subscribeTeamMapEnabled,
+    getTeamMapEnabled,
+    () => false,
+  );
+  const automationsPageEnabled = useSyncExternalStore(
+    subscribeAutomationsPageEnabled,
+    getAutomationsPageEnabled,
+    () => false,
+  );
+  const screensGridEnabled = useSyncExternalStore(
+    subscribeScreensGridEnabled,
+    getScreensGridEnabled,
+    () => false,
+  );
+  const announcementsEnabled = useSyncExternalStore(
+    subscribeAnnouncementsEnabled,
+    getAnnouncementsEnabled,
+    () => false,
+  );
+  const { status: billing, showPlans } = useBilling();
+  const freeUntil =
+    billing?.funding === "byok" &&
+    billing.byokFreeUntil &&
+    new Date(billing.byokFreeUntil) > new Date()
+      ? billing.byokFreeUntil
+      : null;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [activityOpen, setActivityOpen] = useState(false);
+  const referral = billing?.referral;
+  const [logOutError, setLogOutError] = useState<string | null>(null);
+  const { signingOut, logOut } = useSignOut("/sign-in", (message) => {
+    setMenuOpen(true);
+    setLogOutError(message);
+  });
+  const { label: userName, initial: initials } = accountDisplay(user ?? {}, t`You`);
+  const announcements = useAnnouncements();
+  const day = freeUntil ? formatBillingDate(freeUntil, i18n.locale || "en") : "";
+
   const {
     query,
     setQuery,
@@ -112,6 +237,132 @@ export function ShellSidebar({
     activityFiltersId,
     activityFilterCount,
   } = search;
+
+  const accountMenuNode = (
+    <AccountMenu
+      mini={mini}
+      popoverSide="right"
+      popoverAlign="end"
+      name={userName}
+      initials={initials}
+      image={user?.image}
+      email={user?.email}
+      open={menuOpen}
+      onOpenChange={(open) => {
+        setMenuOpen(open);
+        if (!open) setLogOutError(null);
+      }}
+      onSettings={() => {
+        setMenuOpen(false);
+        openSettings("general");
+      }}
+      onComputerSettings={
+        computerSettingsEnabled
+          ? () => {
+              setMenuOpen(false);
+              openSettings("computer");
+            }
+          : undefined
+      }
+      onIntegrations={() => {
+        setMenuOpen(false);
+        openIntegrations();
+      }}
+      onSkills={() => {
+        setMenuOpen(false);
+        openSkills();
+      }}
+      onTeamMap={
+        teamMapEnabled
+          ? () => {
+              setMenuOpen(false);
+              setMobileOpen(false);
+              navigate("/app/equipe");
+            }
+          : undefined
+      }
+      onAutomations={
+        automationsPageEnabled
+          ? () => {
+              setMenuOpen(false);
+              setMobileOpen(false);
+              navigate("/app/automations");
+            }
+          : undefined
+      }
+      onScreens={
+        screensGridEnabled
+          ? () => {
+              setMenuOpen(false);
+              setMobileOpen(false);
+              navigate("/app/screens");
+            }
+          : undefined
+      }
+      onAnnouncements={
+        announcementsEnabled
+          ? () => {
+              setMenuOpen(false);
+              setMobileOpen(false);
+              navigate("/app/announcements");
+            }
+          : undefined
+      }
+      onBoard={
+        ticketBoardEnabled
+          ? () => {
+              setMenuOpen(false);
+              setMobileOpen(false);
+              navigate("/app/board");
+            }
+          : undefined
+      }
+      onPublishedApps={
+        publishedAppsEnabled
+          ? () => {
+              setMenuOpen(false);
+              setMobileOpen(false);
+              navigate("/app/published-apps");
+            }
+          : undefined
+      }
+      links={navLinks}
+      onLink={(link) => {
+        setMenuOpen(false);
+        setMobileOpen(false);
+        navigate(`/app/x/${link.id}`);
+      }}
+      onArtifacts={() => {
+        setMenuOpen(false);
+        setMobileOpen(false);
+        navigate("/app/artifacts");
+      }}
+      onHelp={() => {
+        setMenuOpen(false);
+        setMobileOpen(false);
+        navigate(HELP_PAGE_PATH);
+      }}
+      onUsage={() => {
+        setMenuOpen(false);
+        openSettings("usage");
+      }}
+      onInvite={
+        referral
+          ? () => {
+              setMenuOpen(false);
+              setInviteOpen(true);
+            }
+          : undefined
+      }
+      onLogOut={() => {
+        setLogOutError(null);
+        void logOut();
+      }}
+      signingOut={signingOut}
+      logOutError={logOutError}
+    />
+  );
+
   return (
     <>
       <button
@@ -121,7 +372,7 @@ export function ShellSidebar({
         inert={mobileOpen ? undefined : true}
         tabIndex={mobileOpen ? undefined : -1}
         onClick={() => setMobileOpen(false)}
-        className={`absolute inset-y-0 end-0 start-[min(calc(100%-48px),316px)] z-30 bg-overlay transition-opacity duration-150 ease-out motion-reduce:transition-none md:hidden ${
+        className={`absolute inset-y-0 end-0 start-[min(calc(100%-48px),312px)] z-30 bg-overlay transition-opacity duration-150 ease-out motion-reduce:transition-none md:hidden ${
           mobileOpen ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
       />
@@ -136,296 +387,181 @@ export function ShellSidebar({
         data-collapsed={collapsed ? "true" : "false"}
         className={
           isMobile
-            ? `absolute inset-y-0 start-0 z-40 flex w-[calc(100%-48px)] max-w-[316px] shrink-0 flex-col border-e border-sidebar-border bg-sidebar transition-transform duration-200 ease-out motion-reduce:transition-none ${mobileOpen ? "translate-x-0" : "-translate-x-full rtl:translate-x-full"}`
-            : "h-full overflow-hidden border-sidebar-border"
+            ? `absolute inset-y-0 start-0 z-40 flex w-[calc(100%-48px)] max-w-[312px] shrink-0 flex-row border-e border-edge bg-sidebar transition-transform duration-200 ease-out motion-reduce:transition-none ${mobileOpen ? "translate-x-0" : "-translate-x-full rtl:translate-x-full"}`
+            : "h-full overflow-hidden border-edge"
         }
       >
-        <SidebarHeader
-          mini={mini}
-          createMenuOpen={createMenuOpen}
-          setCreateMenuOpen={setCreateMenuOpen}
-          activityMode={activityMode}
-          toggleActivityMode={() => {
-            if (mini) setCollapsedPref(false);
-            toggleActivityMode();
-          }}
-          searchOpen={searchOpen && !mini}
-          onSearch={
-            activityMode && !mini
-              ? undefined
-              : () => {
-                  if (searchOpen && !mini) {
+        <div className="flex h-full min-h-0 w-full flex-row overflow-hidden bg-sidebar">
+          {renderRail({
+            accountMenu: accountMenuNode,
+            modules:
+              mini && !isMobile ? (
+                <RailModuleMenu
+                  active={activeModule}
+                  onSelect={onSelectModule}
+                  waiting={{ approvals: waitingApprovals }}
+                />
+              ) : null,
+            notices: (
+              <RailNotices
+                unread={announcements.enabled ? announcements.items.length : 0}
+                onOpenActivity={() => setActivityOpen(true)}
+              >
+                <SidebarOnboardingChip
+                  bots={bots}
+                  navigate={navigate}
+                  closeMobileSidebar={() => setMobileOpen(false)}
+                />
+                <PasskeyOffer />
+                <AnnouncementCard state={announcements} />
+                {freeUntil ? (
+                  <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                    <span className="min-w-0 truncate">
+                      <Trans>Free plan ends {day}</Trans>
+                    </span>
+                    {billing?.canManage ? (
+                      <Button variant="outline" size="sm" onClick={showPlans}>
+                        <Trans>Upgrade</Trans>
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </RailNotices>
+            ),
+          })}
+
+          {!mini || isMobile ? (
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-sidebar">
+              <SidebarHeader
+                mini={false}
+                activityMode={activityMode}
+                toggleActivityMode={toggleActivityMode}
+                searchOpen={searchOpen}
+                onSearch={() => {
+                  if (searchOpen) {
                     setQuery("");
                     setSearchOpen(false);
                     return;
                   }
-                  if (mini) setCollapsedPref(false);
                   setSearchOpen(true);
                   requestAnimationFrame(() =>
                     document
                       .querySelector<HTMLInputElement>('input[name="sidebar-search"]')
                       ?.focus(),
                   );
-                }
-          }
-          setBotsSidebarCollapsedPref={setCollapsedPref}
-          bots={bots}
-          setMobileSidebarOpen={setMobileOpen}
-          setPanel={setPanel}
-          navigate={navigate}
-          setNewSpaceOpen={setNewSpaceOpen}
-          setCreateBotOpen={setCreateBotOpen}
-        />
-        {mini || !(activityMode || searchOpen || query) ? null : (
-          <InputGroup
-            data-testid="sidebar-search"
-            className="mx-2.5 mb-3 w-auto rounded-xl bg-card dark:bg-input border border-border text-muted-foreground focus-within:border-ring"
-          >
-            <InputGroupAddon>
-              <Search size={16} strokeWidth={1.8} aria-hidden="true" />
-            </InputGroupAddon>
-            <InputGroupInput
-              value={activityMode ? activityFilters.query : query}
-              onChange={(e) => {
-                if (activityMode) setActivityFilters({ ...activityFilters, query: e.target.value });
-                else setQuery(e.target.value);
-              }}
-              onKeyDown={(event) => {
-                if (
-                  event.key !== "Escape" ||
-                  event.nativeEvent.isComposing ||
-                  event.keyCode === 229
-                )
-                  return;
-                if (activityMode) {
-                  setActivityFilters({ ...activityFilters, query: "" });
-                  return;
-                }
-                setQuery("");
-                setSearchOpen(false);
-              }}
-              placeholder={activityMode ? t`Search runs` : t`Search`}
-              aria-label={activityMode ? t`Search runs` : t`Search`}
-              autoComplete="off"
-              name="sidebar-search"
-            />
-            {activityMode ? (
-              <InputGroupAddon align="inline-end">
-                <InputGroupButton
-                  size="icon-sm"
-                  aria-label={t`Filters`}
-                  aria-expanded={activityFiltersExpanded}
-                  aria-controls={activityFiltersId}
-                  onClick={() => setActivityFiltersExpanded((expanded) => !expanded)}
-                  className="relative rounded-lg"
-                >
-                  <SlidersHorizontal size={16} aria-hidden="true" />
-                  {activityFilterCount > 0 ? (
-                    <span
-                      data-testid="activity-filter-indicator"
-                      aria-hidden="true"
-                      className="absolute end-1 top-1 size-1.5 rounded-full bg-primary"
-                    />
-                  ) : null}
-                </InputGroupButton>
-              </InputGroupAddon>
-            ) : null}
-          </InputGroup>
-        )}
-        <div className="rk-scroll scroll-fade-y scroll-fade-12 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2.5 pb-2.5">
-          {showSpaceSearch && !mini ? (
-            <SpaceSearchResults
-              hits={searchHits}
-              loading={searchLoading}
-              onSelect={(hit) => jumpToSearchHit(hit)}
-            />
-          ) : (
-            <>
-              {activityMode && !mini ? (
-                <ActivityList
-                  filters={activityFilters}
-                  onFiltersChange={setActivityFilters}
-                  filtersExpanded={activityFiltersExpanded}
-                  filtersId={activityFiltersId}
-                  onOpenRun={(run) => {
-                    setMobileOpen(false);
-                    if (run.groupId) navigate(`/app/g/${run.groupId}`);
-                    else navigate(`/app/${run.botId}`);
-                  }}
-                />
-              ) : null}
-              {roster}
-            </>
-          )}
-          <div className={mini ? "hidden" : "contents"}>{archived}</div>
-        </div>
-        <ModuleMenu
-          active={activeModule}
-          mini={mini}
-          onSelect={onSelectModule}
-          waiting={{ approvals: waitingApprovals }}
-        />
-        <div className={mini ? "hidden" : "contents"}>
-          <SidebarOnboardingChip
-            bots={bots}
-            navigate={navigate}
-            closeMobileSidebar={() => setMobileOpen(false)}
-          />
-          <PasskeyOffer />
-          <AnnouncementCard />
-        </div>
-        <ShellSidebarFooter
-          mini={mini}
-          logos={footerLogos}
-          user={user}
-          ticketBoardEnabled={ticketBoardEnabled}
-          publishedAppsEnabled={publishedAppsEnabled}
-          navLinks={navLinks}
-          closeMobileSidebar={() => setMobileOpen(false)}
-          navigate={navigate}
-          openSettings={openSettings}
-          openIntegrations={openIntegrations}
-          openSkills={openSkills}
-        />
-      </Sidebar>
-    </>
-  );
-}
+                }}
+                setBotsSidebarCollapsedPref={setCollapsedPref}
+              />
 
-function ShellSidebarFooter({
-  mini,
-  logos,
-  user,
-  ticketBoardEnabled,
-  publishedAppsEnabled,
-  navLinks,
-  closeMobileSidebar,
-  navigate,
-  openSettings,
-  openIntegrations,
-  openSkills,
-}: {
-  mini: boolean;
-  logos: Array<{ name: string; logo?: string | null }>;
-  user: User | undefined;
-  ticketBoardEnabled: boolean;
-  publishedAppsEnabled?: boolean;
-  navLinks: NavLink[];
-  closeMobileSidebar: () => void;
-  navigate: (path: string) => void;
-  openSettings: (section: SettingsSection) => void;
-  openIntegrations: () => void;
-  openSkills: () => void;
-}) {
-  const { t, i18n } = useLingui();
-  const { status: billing, showPlans } = useBilling();
-  const freeUntil =
-    billing?.funding === "byok" &&
-    billing.byokFreeUntil &&
-    new Date(billing.byokFreeUntil) > new Date()
-      ? billing.byokFreeUntil
-      : null;
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [inviteOpen, setInviteOpen] = useState(false);
-  const referral = billing?.referral;
-  const [logOutError, setLogOutError] = useState<string | null>(null);
-  const { signingOut, logOut } = useSignOut("/sign-in", (message) => {
-    // A failed sign-out reloads the page: reopen the menu so its error shows.
-    setMenuOpen(true);
-    setLogOutError(message);
-  });
-  const { label: userName, initial: initials } = accountDisplay(user ?? {}, t`You`);
-  const day = freeUntil ? formatBillingDate(freeUntil, i18n.locale || "en") : "";
-  return (
-    <>
-      {freeUntil && !mini ? (
-        <div className="mx-2.5 flex items-center justify-between gap-2 ps-2.5 text-sm text-muted-foreground">
-          <span className="min-w-0 truncate">
-            <Trans>Free plan ends {day}</Trans>
-          </span>
-          {billing?.canManage ? (
-            <Button variant="outline" size="sm" onClick={showPlans}>
-              <Trans>Upgrade</Trans>
-            </Button>
+              {!(activityMode || searchOpen || query) ? null : (
+                <InputGroup
+                  data-testid="sidebar-search"
+                  className="mx-3 mb-2 w-auto rounded-xl border border-border/60 bg-background text-muted-foreground focus-within:border-ring"
+                >
+                  <InputGroupAddon>
+                    <Search size={15} strokeWidth={1.7} aria-hidden="true" />
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    value={activityMode ? activityFilters.query : query}
+                    onChange={(e) => {
+                      if (activityMode)
+                        setActivityFilters({ ...activityFilters, query: e.target.value });
+                      else setQuery(e.target.value);
+                    }}
+                    onKeyDown={(event) => {
+                      if (
+                        event.key !== "Escape" ||
+                        event.nativeEvent.isComposing ||
+                        event.keyCode === 229
+                      )
+                        return;
+                      if (activityMode) {
+                        setActivityFilters({ ...activityFilters, query: "" });
+                        return;
+                      }
+                      setQuery("");
+                      setSearchOpen(false);
+                    }}
+                    placeholder={activityMode ? t`Search runs` : t`Search`}
+                    aria-label={activityMode ? t`Search runs` : t`Search`}
+                    autoComplete="off"
+                    name="sidebar-search"
+                  />
+                  {activityMode ? (
+                    <InputGroupAddon align="inline-end">
+                      <InputGroupButton
+                        size="icon-sm"
+                        aria-label={t`Filters`}
+                        aria-expanded={activityFiltersExpanded}
+                        aria-controls={activityFiltersId}
+                        onClick={() => setActivityFiltersExpanded((expanded) => !expanded)}
+                        className="relative rounded-lg"
+                      >
+                        <SlidersHorizontal size={15} aria-hidden="true" />
+                        {activityFilterCount > 0 ? (
+                          <span
+                            data-testid="activity-filter-indicator"
+                            aria-hidden="true"
+                            className="absolute end-1 top-1 size-1.5 rounded-full bg-primary"
+                          />
+                        ) : null}
+                      </InputGroupButton>
+                    </InputGroupAddon>
+                  ) : null}
+                </InputGroup>
+              )}
+
+              <ModuleMenu
+                active={activeModule}
+                mini={false}
+                onSelect={onSelectModule}
+                waiting={{ approvals: waitingApprovals }}
+              />
+
+              <div className="rk-scroll scroll-fade-y scroll-fade-12 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-2">
+                {showSpaceSearch ? (
+                  <SpaceSearchResults
+                    hits={searchHits}
+                    loading={searchLoading}
+                    onSelect={(hit) => jumpToSearchHit(hit)}
+                  />
+                ) : activityMode ? (
+                  <ActivityList
+                    filters={activityFilters}
+                    onFiltersChange={setActivityFilters}
+                    filtersExpanded={activityFiltersExpanded}
+                    filtersId={activityFiltersId}
+                    onOpenRun={(run) => {
+                      setMobileOpen(false);
+                      if (run.groupId) navigate(`/app/g/${run.groupId}`);
+                      else navigate(`/app/${run.botId}`);
+                    }}
+                  />
+                ) : (
+                  <>
+                    {roster}
+                    {archived}
+                  </>
+                )}
+              </div>
+
+              {/* Apps live in the rail footer; this pill stays only for the opt-in expanded panel. */}
+              <div data-testid="sidebar-footer" className="shrink-0 px-3 pb-3 pt-1">
+                <ConnectAppsPill logos={footerLogos} onIntegrations={openIntegrations} />
+              </div>
+            </div>
           ) : null}
         </div>
-      ) : null}
-      <SidebarFooter
-        mini={mini}
-        logos={logos}
-        name={userName}
-        initials={initials}
-        image={user?.image}
-        email={user?.email}
-        open={menuOpen}
-        onOpenChange={(open) => {
-          setMenuOpen(open);
-          if (!open) setLogOutError(null);
+      </Sidebar>
+      <ActivityDrawer
+        open={activityOpen}
+        onOpenChange={setActivityOpen}
+        search={search}
+        onOpenRun={(run) => {
+          setMobileOpen(false);
+          if (run.groupId) navigate(`/app/g/${run.groupId}`);
+          else navigate(`/app/${run.botId}`);
         }}
-        onSettings={() => {
-          setMenuOpen(false);
-          openSettings("general");
-        }}
-        onIntegrations={() => {
-          setMenuOpen(false);
-          openIntegrations();
-        }}
-        onSkills={() => {
-          setMenuOpen(false);
-          openSkills();
-        }}
-        onBoard={
-          ticketBoardEnabled
-            ? () => {
-                setMenuOpen(false);
-                closeMobileSidebar();
-                navigate("/app/board");
-              }
-            : undefined
-        }
-        onPublishedApps={
-          publishedAppsEnabled
-            ? () => {
-                setMenuOpen(false);
-                closeMobileSidebar();
-                navigate("/app/published-apps");
-              }
-            : undefined
-        }
-        links={navLinks}
-        onLink={(link) => {
-          setMenuOpen(false);
-          closeMobileSidebar();
-          navigate(`/app/x/${link.id}`);
-        }}
-        onArtifacts={() => {
-          setMenuOpen(false);
-          closeMobileSidebar();
-          navigate("/app/artifacts");
-        }}
-        onHelp={() => {
-          setMenuOpen(false);
-          closeMobileSidebar();
-          navigate("/docs");
-        }}
-        onUsage={() => {
-          setMenuOpen(false);
-          openSettings("usage");
-        }}
-        onInvite={
-          referral
-            ? () => {
-                setMenuOpen(false);
-                setInviteOpen(true);
-              }
-            : undefined
-        }
-        onLogOut={() => {
-          setLogOutError(null);
-          void logOut();
-        }}
-        signingOut={signingOut}
-        logOutError={logOutError}
       />
       {referral ? (
         <InviteDialog referral={referral} open={inviteOpen} onOpenChange={setInviteOpen} />

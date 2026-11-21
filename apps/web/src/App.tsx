@@ -59,7 +59,7 @@ import {
   sessionRetryDelayMs,
   showSessionUnavailable,
 } from "./lib/session-gate";
-import { SHELL_MODULES } from "./lib/shell-modules";
+import { HELP_PAGE_PATH, SHELL_MODULES } from "./lib/shell-modules";
 import { syncLogOutFailure } from "./lib/sign-out";
 import { completeSsoCallback, SSO_CALLBACK_PATH } from "./lib/sso-flow";
 import { AssistantConnectPage } from "./pages/AssistantConnectPage";
@@ -425,6 +425,7 @@ function SessionApp() {
                 {marketingEnabled ? (
                   <Route path="/app/marketing/*" element={<ShellPage />} />
                 ) : null}
+                <Route path={`${HELP_PAGE_PATH}/*`} element={<ShellPage />} />
                 <Route path="/app/artifacts" element={<ArtifactsPage />} />
                 <Route path="/app/artifacts/:artifactId" element={<ArtifactsPage />} />
                 {publishedAppsEnabled ? (

@@ -6,19 +6,18 @@ import {
 } from "@althius/core";
 import {
   Badge,
+  BrandPulse,
   Button,
-  Card,
   Dialog,
   DialogContent,
   NativeSelect,
   NativeSelectOption,
-  Spinner,
-  Switch,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ArrowLeft, Calendar, ChevronLeft, ChevronRight, Clock, List, Pencil } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, List } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { cronLabels } from "../../lib/cron";
 import { parseModelOptionKey } from "../../lib/model-catalog";
 import { rpc } from "../../lib/rpc";
 import { errorText } from "../../lib/user-error";
@@ -30,6 +29,8 @@ import {
   routineTriggerSummary,
   watchFromDraft,
 } from "../RoutineEditor";
+import { AutomationRow } from "./automation-row";
+import { AutomationsCalendar, type CalendarSpan, calendarRange } from "./automations-calendar";
 
 function formatInTimezone(iso: string | null, timezone: string): string {
   if (!iso) return "—";
@@ -38,41 +39,19 @@ function formatInTimezone(iso: string | null, timezone: string): string {
   try {
     return new Intl.DateTimeFormat(undefined, {
       timeZone: timezone || "America/Sao_Paulo",
-      dateStyle: "short",
-      timeStyle: "short",
+      weekday: "short",
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
     }).format(date);
   } catch {
     return date.toISOString();
   }
 }
 
-function triggerKinds(routine: SpaceRoutineSummary): string[] {
-  const kinds: string[] = [];
-  if (routine.crons.length > 0) kinds.push("schedule");
-  if (routine.webhookEnabled) kinds.push("webhook");
-  if (routine.githubEnabled) kinds.push("github");
-  if (routine.messageProvider) kinds.push(routine.messageProvider);
-  if (routine.watch) kinds.push("watch");
-  return kinds;
-}
-
-function startOfMonthUtc(anchor: Date): Date {
-  return new Date(Date.UTC(anchor.getUTCFullYear(), anchor.getUTCMonth(), 1, 0, 0, 0, 0));
-}
-
-function endOfMonthUtc(anchor: Date): Date {
-  return new Date(Date.UTC(anchor.getUTCFullYear(), anchor.getUTCMonth() + 1, 0, 23, 59, 59, 999));
-}
-
-function startOfWeekUtc(anchor: Date): Date {
-  const day = anchor.getUTCDay();
-  const d = new Date(Date.UTC(anchor.getUTCFullYear(), anchor.getUTCMonth(), anchor.getUTCDate()));
-  d.setUTCDate(d.getUTCDate() - day);
-  return d;
-}
-
 export function AutomationsPage() {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const tRef = useRef(t);
   tRef.current = t;
   const navigate = useNavigate();
@@ -81,7 +60,7 @@ export function AutomationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
-  const [calendarSpan, setCalendarSpan] = useState<"month" | "week">("month");
+  const [calendarSpan, setCalendarSpan] = useState<CalendarSpan>("month");
   const [calendarCursor, setCalendarCursor] = useState(() => new Date());
   const [botFilter, setBotFilter] = useState("all");
   const [stateFilter, setStateFilter] = useState<"all" | "active" | "paused">("all");
@@ -127,17 +106,10 @@ export function AutomationsPage() {
     });
   }, [botFilter, routines, stateFilter]);
 
-  const calendarWindow = useMemo(() => {
-    if (calendarSpan === "week") {
-      const start = startOfWeekUtc(calendarCursor);
-      const end = new Date(start.getTime() + 7 * 86_400_000 - 1);
-      return { start, end };
-    }
-    return {
-      start: startOfMonthUtc(calendarCursor),
-      end: endOfMonthUtc(calendarCursor),
-    };
-  }, [calendarCursor, calendarSpan]);
+  const calendarWindow = useMemo(
+    () => calendarRange(calendarCursor, calendarSpan),
+    [calendarCursor, calendarSpan],
+  );
 
   const calendarEvents = useMemo(() => {
     const routineById = new Map(filteredRoutines.map((r) => [r.id, r]));
@@ -231,21 +203,14 @@ export function AutomationsPage() {
     }
   }
 
-  function shiftCalendar(delta: number) {
-    setCalendarCursor((prev) => {
-      const next = new Date(prev);
-      if (calendarSpan === "week") {
-        next.setUTCDate(next.getUTCDate() + delta * 7);
-      } else {
-        next.setUTCMonth(next.getUTCMonth() + delta);
-      }
-      return next;
-    });
+  /** "Dias úteis às 09:00": the routine's triggers in the person's language. */
+  function humanSchedule(routine: SpaceRoutineSummary): string {
+    return routineTriggerSummary({ ...routine, active: true }, cronLabels(i18n.locale));
   }
 
   return (
     <div className="flex h-screen flex-col bg-background text-foreground">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-3 px-6 pt-6 pb-4 md:pt-8">
         <div className="flex items-center gap-2">
           <Button
             variant="ghost"
@@ -255,11 +220,18 @@ export function AutomationsPage() {
           >
             <ArrowLeft size={16} aria-hidden="true" />
           </Button>
-          <Clock size={18} className="text-muted-foreground" aria-hidden="true" />
-          <h1 className="text-sm font-semibold">
+          <Clock
+            size={22}
+            strokeWidth={1.5}
+            className="shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <h1 className="text-heading2 font-light tracking-wide uppercase text-brand-gradient">
             <Trans>Automations</Trans>
           </h1>
-          <Badge variant="secondary">{filteredRoutines.length}</Badge>
+          <Badge variant="secondary" className="rounded-full tabular-nums">
+            {filteredRoutines.length}
+          </Badge>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -286,10 +258,12 @@ export function AutomationsPage() {
             <NativeSelectOption value="paused">{t`Paused`}</NativeSelectOption>
           </NativeSelect>
 
-          <div className="flex items-center gap-1 rounded-md border border-border p-0.5">
+          <div className="flex items-center gap-0.5 rounded-full bg-foreground/[0.06] p-1">
             <Button
               size="sm"
-              variant={viewMode === "list" ? "secondary" : "ghost"}
+              className={viewMode === "list" ? "bg-panel shadow-sm hover:bg-panel" : undefined}
+              variant="ghost"
+              aria-pressed={viewMode === "list"}
               onClick={() => setViewMode("list")}
             >
               <List size={14} className="mr-1" aria-hidden="true" />
@@ -297,7 +271,9 @@ export function AutomationsPage() {
             </Button>
             <Button
               size="sm"
-              variant={viewMode === "calendar" ? "secondary" : "ghost"}
+              className={viewMode === "calendar" ? "bg-panel shadow-sm hover:bg-panel" : undefined}
+              variant="ghost"
+              aria-pressed={viewMode === "calendar"}
               onClick={() => setViewMode("calendar")}
             >
               <Calendar size={14} className="mr-1" aria-hidden="true" />
@@ -307,147 +283,49 @@ export function AutomationsPage() {
         </div>
       </header>
 
-      <main className="flex-1 overflow-auto p-6">
+      <main className="flex-1 overflow-auto px-6 pt-2 pb-8">
         {loading ? (
           <div className="flex h-full items-center justify-center">
-            <Spinner />
+            <BrandPulse size="md" />
           </div>
         ) : error ? (
-          <div
-            role="alert"
-            className="mx-auto max-w-md rounded-lg border border-border p-4 text-sm text-destructive"
-          >
+          <div role="alert" className="mx-auto max-w-md ui-card p-4 text-sm text-destructive">
             {error}
           </div>
         ) : filteredRoutines.length === 0 ? (
-          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+          <div className="flex h-full items-center justify-center font-hand text-lg text-muted-foreground">
             <Trans>No automations match the current filters.</Trans>
           </div>
         ) : viewMode === "list" ? (
-          <div className="mx-auto max-w-5xl space-y-2" data-testid="automations-list">
+          <ul
+            className="t-stagger ui-card mx-auto flex max-w-5xl flex-col divide-y divide-border/60 overflow-hidden p-0"
+            data-testid="automations-list"
+          >
             {filteredRoutines.map((routine) => (
-              <Card
+              <AutomationRow
                 key={routine.id}
-                className="flex flex-wrap items-center justify-between gap-4 p-4"
-              >
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-sm">{routine.name}</span>
-                    <Badge variant="outline">{routine.botName}</Badge>
-                    {triggerKinds(routine).map((kind) => (
-                      <Badge key={kind} variant="secondary">
-                        {kind}
-                      </Badge>
-                    ))}
-                  </div>
-                  <p className="text-xs text-muted-foreground">{routineTriggerSummary(routine)}</p>
-                  <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-                    <span>
-                      <Trans>Next run:</Trans>{" "}
-                      {formatInTimezone(routine.nextRunAt, routine.timezone || "America/Sao_Paulo")}
-                    </span>
-                    <span>
-                      <Trans>Last result:</Trans> {routine.lastRunStatus ?? "—"}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <Switch
-                    checked={routine.active}
-                    disabled={togglingId === routine.id || routine.editable === false}
-                    aria-label={t`Toggle ${routine.name}`}
-                    onCheckedChange={(checked) => void toggleActive(routine, checked)}
-                  />
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={routine.editable === false}
-                    onClick={() => openEditor(routine)}
-                  >
-                    <Pencil size={13} className="mr-1" aria-hidden="true" />
-                    <Trans>Edit</Trans>
-                  </Button>
-                </div>
-              </Card>
+                routine={routine}
+                schedule={humanSchedule(routine)}
+                nextRun={formatInTimezone(
+                  routine.nextRunAt,
+                  routine.timezone || "America/Sao_Paulo",
+                )}
+                toggling={togglingId === routine.id}
+                onToggle={(checked) => void toggleActive(routine, checked)}
+                onEdit={() => openEditor(routine)}
+              />
             ))}
-          </div>
+          </ul>
         ) : (
-          <div className="mx-auto max-w-5xl space-y-4" data-testid="automations-calendar">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Button
-                  size="icon-sm"
-                  variant="outline"
-                  aria-label={t`Previous period`}
-                  onClick={() => shiftCalendar(-1)}
-                >
-                  <ChevronLeft size={14} aria-hidden="true" />
-                </Button>
-                <span className="text-sm font-medium">
-                  {calendarWindow.start.toISOString().slice(0, 10)} –{" "}
-                  {calendarWindow.end.toISOString().slice(0, 10)}
-                </span>
-                <Button
-                  size="icon-sm"
-                  variant="outline"
-                  aria-label={t`Next period`}
-                  onClick={() => shiftCalendar(1)}
-                >
-                  <ChevronRight size={14} aria-hidden="true" />
-                </Button>
-              </div>
-              <div className="flex items-center gap-1">
-                <Button
-                  size="sm"
-                  variant={calendarSpan === "month" ? "secondary" : "ghost"}
-                  onClick={() => setCalendarSpan("month")}
-                >
-                  <Trans>Month</Trans>
-                </Button>
-                <Button
-                  size="sm"
-                  variant={calendarSpan === "week" ? "secondary" : "ghost"}
-                  onClick={() => setCalendarSpan("week")}
-                >
-                  <Trans>Week</Trans>
-                </Button>
-              </div>
-            </div>
-
-            {calendarEvents.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                <Trans>No scheduled occurrences in this period.</Trans>
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {calendarEvents.map((event) => (
-                  <Card
-                    key={`${event.routineId}:${event.runAt.toISOString()}`}
-                    className="flex items-center justify-between gap-3 p-3"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs font-mono text-muted-foreground">
-                        {formatInTimezone(
-                          event.runAt.toISOString(),
-                          event.routine.timezone || "America/Sao_Paulo",
-                        )}
-                      </span>
-                      <span className="text-sm font-medium">{event.routine.name}</span>
-                      <Badge variant="outline">{event.routine.botName}</Badge>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={event.routine.editable === false}
-                      onClick={() => openEditor(event.routine)}
-                    >
-                      <Trans>Edit</Trans>
-                    </Button>
-                  </Card>
-                ))}
-              </div>
-            )}
+          <div className="mx-auto max-w-6xl">
+            <AutomationsCalendar
+              events={calendarEvents}
+              cursor={calendarCursor}
+              span={calendarSpan}
+              onCursorChange={setCalendarCursor}
+              onSpanChange={setCalendarSpan}
+              onOpen={openEditor}
+            />
           </div>
         )}
       </main>

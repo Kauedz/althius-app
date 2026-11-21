@@ -226,7 +226,7 @@ export function ArtifactsPage() {
               <ChevronLeft size={16} strokeWidth={1.9} aria-hidden="true" />
               <Trans>Bots</Trans>
             </Link>
-            <h1 className="text-heading2 font-semibold">
+            <h1 className="text-heading2 font-medium">
               <Trans>Artifacts</Trans>
             </h1>
           </div>
@@ -652,17 +652,17 @@ function ArtifactCard({
           </span>
           <div className="flex items-center gap-1.5">
             {artifact.versionCount > 1 ? (
-              <span className="rounded-md bg-muted px-2 py-1 text-[11px] font-semibold text-muted-foreground">
+              <span className="rounded-md bg-muted px-2 py-1 text-[11px] font-medium text-muted-foreground">
                 {`v${artifact.version}`}
               </span>
             ) : null}
-            <span className="rounded-md bg-muted px-2 py-1 text-[11px] font-semibold text-muted-foreground">
+            <span className="rounded-md bg-muted px-2 py-1 text-[11px] font-medium text-muted-foreground">
               {mimeLabel(artifact.mimeType)}
             </span>
           </div>
         </div>
         <div className="min-w-0">
-          <div className="truncate text-[15px] font-semibold">{artifact.name}</div>
+          <div className="truncate text-[15px] font-medium">{artifact.name}</div>
           {artifact.description ? (
             <div className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">
               {artifact.description}
@@ -727,7 +727,7 @@ function ArtifactRow({
           </span>
           <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{artifact.name}</span>
           {artifact.versionCount > 1 ? (
-            <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[10.5px] font-semibold text-muted-foreground">
+            <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
               {`v${artifact.version}`}
             </span>
           ) : null}
@@ -855,7 +855,7 @@ function PreviewPane({
     <div className="flex min-w-0 flex-1 flex-col">
       <header className="flex items-center gap-3 border-b border-border px-6 py-3">
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[16px] font-semibold">
+          <h2 className="truncate text-[16px] font-medium">
             {state.status === "ready" ? state.artifact.name : null}
           </h2>
           {state.status === "ready" && state.artifact.description ? (

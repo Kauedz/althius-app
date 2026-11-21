@@ -952,6 +952,35 @@ describe("discoveryRoundCreate", () => {
     });
   });
 
+  it("keeps the model's role plan when it checks out against the roles, and drops one of another family", async () => {
+    const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) => created(data));
+    const { deps: d } = deps({ discoveryRound: { create } });
+    const round = {
+      spaceId: "ws",
+      name: "SDRs em SP",
+      state: "SP",
+      signal: "abertura-de-vagas",
+      jobRoles: ["SDR"],
+      ...creator,
+    };
+    await discoveryRoundCreate(d, {
+      ...round,
+      rolePlan: { family: "sales", terms: ["SDR", "pré-vendas", "desenvolvedor"], negatives: [] },
+    });
+    const criteriaOf = (call: number) =>
+      (create.mock.calls[call]?.[0] as { data: { criteria: Record<string, unknown> } } | undefined)
+        ?.data.criteria;
+    const saved = criteriaOf(0);
+    expect(saved?.rolePlan).toMatchObject({ family: "sales", terms: ["SDR", "pré-vendas"] });
+
+    await discoveryRoundCreate(d, {
+      ...round,
+      rolePlan: { family: "technology", terms: ["desenvolvedor"], negatives: [] },
+    });
+    const dropped = criteriaOf(1);
+    expect(dropped?.rolePlan).toBeUndefined();
+  });
+
   it("explains a search that describes nothing, without saving it", async () => {
     const create = vi.fn();
     const { deps: d } = deps({ discoveryRound: { create } });
@@ -1145,7 +1174,7 @@ describe("running a company search from a bot", () => {
     expect(updateMany).not.toHaveBeenCalled();
   });
 
-  it("wakes discovery execution immediately when available", async () => {
+  it("does not execute in the request; the worker wakes from the saved run request", async () => {
     const updateMany = vi.fn(async () => ({ count: 1 }));
     const runDiscovery = vi.fn(async () => {});
     const onAccountChange = vi.fn(async () => {});
@@ -1158,13 +1187,14 @@ describe("running a company search from a bot", () => {
     ).runDiscovery = runDiscovery;
     (d as unknown as { onAccountChange?: typeof onAccountChange }).onAccountChange =
       onAccountChange;
-    await discoveryRoundRun(d, {
+    const result = await discoveryRoundRun(d, {
       spaceId: "ws",
       roundId: "round-1",
       credits: 10,
       maxCompanies: 10,
     });
-    expect(runDiscovery).toHaveBeenCalledOnce();
+    expect(result).toMatchObject({ ok: true, status: "running" });
+    expect(runDiscovery).not.toHaveBeenCalled();
     expect(onAccountChange).toHaveBeenCalledWith("ws");
   });
 

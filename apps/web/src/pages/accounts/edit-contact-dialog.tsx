@@ -90,7 +90,7 @@ export function ContactHandles({
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className="flex flex-col gap-2 border-t border-border pt-3"
+      className="flex flex-col gap-2 border-t-[0.5px] border-border pt-3"
     >
       <div>
         <h3 id={`${id}-title`} className="text-sm font-medium">
@@ -107,7 +107,7 @@ export function ContactHandles({
             return (
               <li
                 key={handle.id}
-                className="flex items-center gap-2 rounded-md border border-border px-2.5 py-1.5 text-sm"
+                className="ui-card flex min-h-9 items-center gap-2 px-3 py-1.5 text-sm"
               >
                 <span className="w-16 shrink-0 text-xs text-muted-foreground">
                   {kindLabel[handle.kind]}

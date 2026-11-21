@@ -1,4 +1,6 @@
+import { discoverySearchJob } from "@althius/adapter-kit";
 import type { CompanySizeCode } from "@althius/contracts";
+import { CommitteeProvidersSchema, POSTED_WITHIN_VALUES } from "@althius/contracts";
 import type { RoundFilters } from "./account-tools.js";
 import {
   accountCreate,
@@ -10,6 +12,7 @@ import {
   accountUpdate,
   contactAdd,
   contactList,
+  DISCOVERY_VIEW,
   discoveryPropose,
   discoveryRoundCreate,
   discoveryRoundList,
@@ -19,6 +22,10 @@ import {
   signalAdd,
 } from "./account-tools.js";
 import { ApifySettings } from "./apify-settings.js";
+import {
+  committeeAppsToReconnect,
+  connectedCommitteeSources,
+} from "./committee-connected-providers.js";
 import { committeeWithPartners, recordPartners } from "./committee-partners.js";
 import { findCommittee } from "./committee-tools.js";
 import { companyProfileSet } from "./company-profile-tools.js";
@@ -26,7 +33,6 @@ import {
   desktopProtectionGuardMessage,
   protectedComputerLifecycleRefusal,
 } from "./desktop-command-guard.js";
-import { discoverySearch } from "./discovery-search-tool.js";
 import { platformCreditsOf } from "./enrichment-credits.js";
 import {
   adsOverviewTool,
@@ -40,6 +46,7 @@ import { messageSend } from "./message-tools.js";
 import { NOT_SET_UP } from "./not-set-up.js";
 import { publishMessage } from "./run-messages.js";
 import type { ToolHandlers } from "./run-tool-gate.js";
+
 import {
   cancelScheduleFromTool,
   commandWatchFromTool,
@@ -362,6 +369,7 @@ export const taskTools: ToolHandlers = {
         jobRoles: Array.isArray(args.jobRoles)
           ? args.jobRoles.map(String).filter(Boolean).slice(0, 6)
           : undefined,
+        rolePlan: args.rolePlan,
         filters: roundFiltersOf(args),
       }),
     );
@@ -406,33 +414,20 @@ export const taskTools: ToolHandlers = {
         ...NOT_SET_UP,
       });
     }
-    const result = await discoverySearch(
-      {
-        prisma: deps.prisma,
-        provider,
-        cascade: deps.discovery?.cascade,
-        credits: deps.discovery?.credits,
-      },
-      {
-        ...(args as Record<string, unknown>),
-        spaceId: run.spaceId,
-        exactCount: Number(args.exactCount ?? 10),
-      },
+    const since = new Date().toISOString();
+    await deps.jobs.enqueue(
+      discoverySearchJob(run.id, call.effectKey, since, args as Record<string, unknown>),
     );
-    const targetRoundId =
-      args.savedSearchId != null
-        ? String(args.savedSearchId)
-        : args.roundId != null
-          ? String(args.roundId)
-          : undefined;
-    if (targetRoundId && result.ok && result.found > 0) {
-      try {
-        await publishMessage(deps, run, "bot", [
-          { kind: "discovery_results", roundId: targetRoundId, since: new Date().toISOString() },
-        ]);
-      } catch {}
-    }
-    return call.finish(result);
+    return call.finish({
+      ok: true,
+      found: 0,
+      target: Number(args.exactCount ?? 10),
+      companies: [],
+      status: "running",
+      since,
+      view: DISCOVERY_VIEW,
+      note: "The search is running. I will tell you when its companies arrive.",
+    });
   },
   async account_update(ctx, call) {
     const { deps, run } = ctx;
@@ -501,6 +496,33 @@ export const taskTools: ToolHandlers = {
     if (!ctx.providers.enrichment)
       return call.finish({ error: "Lookup is not set up.", ...NOT_SET_UP });
     const provider = ctx.providers.enrichment;
+    const parsed = CommitteeProvidersSchema.safeParse(call.args.providers);
+    const choices = parsed.success ? parsed.data : undefined;
+    const asksApp = Boolean(
+      choices &&
+        (["profiles", "emails", "phones"] as const).some((capability) => {
+          const choice = choices[capability];
+          return (
+            choice === "all" || choice === "apollo" || choice === "clay" || choice === "hunter"
+          );
+        }),
+    );
+    const composio = asksApp
+      ? (ctx.deps.connectors?.managed("composio") ?? ctx.deps.connector)
+      : undefined;
+    const connected = composio
+      ? await connectedCommitteeSources({
+          prisma: ctx.deps.prisma,
+          composio,
+          spaceId: ctx.run.spaceId,
+          preferUserId: ctx.run.userId,
+        }).catch(() => undefined)
+      : undefined;
+    const reconnect = asksApp
+      ? await committeeAppsToReconnect({ prisma: ctx.deps.prisma, spaceId: ctx.run.spaceId }).catch(
+          () => undefined,
+        )
+      : undefined;
     return call.finish(
       await committeeWithPartners({
         partners: {
@@ -522,6 +544,8 @@ export const taskTools: ToolHandlers = {
             runId: ctx.runId,
             effectKey: call.effectKey,
             args: call.args,
+            connected,
+            reconnect,
           })) as Record<string, unknown>,
       }),
     );
@@ -925,6 +949,7 @@ function roundFiltersOf(args: Record<string, unknown>): RoundFilters | undefined
   const filters: RoundFilters = {
     cnaes: strings(args.cnaes)?.slice(0, 10),
     cnaeScope: oneOf(args.cnaeScope, ["any", "primary"] as const),
+    postedWithin: oneOf(args.postedWithin, POSTED_WITHIN_VALUES),
     cities: strings(args.cities),
     excludeCities: strings(args.excludeCities),
     sizes: strings(args.sizes)

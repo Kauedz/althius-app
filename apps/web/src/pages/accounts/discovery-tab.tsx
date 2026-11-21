@@ -1,16 +1,21 @@
-import type { Candidate, Round } from "@althius/contracts";
+import type { Candidate, DiscoveryFunnel, Round } from "@althius/contracts";
 import {
+  biggestFunnelLoss,
   discoveryCredits,
   discoverySearchAgentContext,
   filtersToSearchRequest,
   segmentById,
 } from "@althius/contracts";
-import { discoveryChoices } from "@althius/core/signal-catalog";
+import {
+  checkRoleCnaePlausibility,
+  discoveryChoices,
+  type RoleCnaeCheck,
+} from "@althius/core/signal-catalog";
 import { Button, cn, Dialog, DialogContent, DialogHeader, DialogTitle } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { List, SlidersHorizontal } from "lucide-react";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
 import { preconnectMapHost } from "../../components/maps/map-host";
 import {
@@ -31,10 +36,11 @@ import { lazyComponent } from "../../lib/preload-recovery";
 import { useSpaceQueries } from "../../lib/query";
 import { rpc } from "../../lib/rpc";
 import { BotDock } from "./bot-dock";
-import { byFreshness } from "./candidate-evidence";
+import { byRankedScore } from "./candidate-evidence";
 import { CnpjLookup } from "./cnpj-lookup";
 import { type CandidateActions, CompanyPanel } from "./company-panel";
 import { DiscoveryFiltersPanel } from "./discovery-filters";
+import { DiscoveryProfileCard } from "./discovery-profile";
 import { ExclusionsSheet } from "./exclusions-sheet";
 import { LgpdDialog } from "./lgpd-dialog";
 import { SaveSearchDialog } from "./save-search-dialog";
@@ -52,6 +58,131 @@ const TERM_REQUIRED = "LGPD_ACCEPTANCE_REQUIRED";
 /** Room the companies take over the map on a wide screen: their width and their margin. */
 const PANEL_INSET = 384;
 const WIDE = "(min-width: 1024px)";
+
+function FunnelPanel({ funnel }: { funnel: DiscoveryFunnel }) {
+  const { t } = useLingui();
+  const rows = [
+    { label: t`Scraped`, value: funnel.scraped },
+    { label: t`Outside the dates`, value: funnel.dateCut },
+    { label: t`Outside the place`, value: funnel.placeCut },
+    { label: t`With a matching title`, value: funnel.titleOk },
+    { label: t`In the sector`, value: funnel.sectorOk },
+    { label: t`Matched in the registry`, value: funnel.matched },
+    { label: t`Shown`, value: funnel.shown },
+  ];
+  const sourceName = (name: string) => {
+    switch (name) {
+      case "map":
+        return t`Map`;
+      case "jobs":
+        return t`Jobs`;
+      case "ads":
+        return t`Ads`;
+      case "registry":
+        return t`Registry`;
+      case "public_tenders":
+        return t`Public tenders`;
+      case "public_financing":
+        return t`Public financing`;
+      case "data":
+        return t`Data service`;
+      default:
+        return name;
+    }
+  };
+  const statusName = (status: string) => {
+    switch (status) {
+      case "ok":
+        return t`ok`;
+      case "empty":
+        return t`empty`;
+      case "error":
+        return t`error`;
+      case "skipped":
+        return t`skipped`;
+      default:
+        return status;
+    }
+  };
+  const lossName = (loss: ReturnType<typeof biggestFunnelLoss>) => {
+    switch (loss) {
+      case "no_postings":
+        return t`the sources listed no postings`;
+      case "date":
+        return t`the date filter`;
+      case "place":
+        return t`the place filter`;
+      case "title":
+        return t`the title filter`;
+      case "sector":
+        return t`the sector filter`;
+      case "registry":
+        return t`registry matching`;
+      case "shown":
+        return t`the shown limit`;
+      case "no_site":
+        return t`companies without a website`;
+      case "rating":
+        return t`the rating filter`;
+      case "reviews":
+        return t`the reviews filter`;
+      case "not_in_registry":
+        return t`registry confirmation`;
+      case "size":
+        return t`the company size filter`;
+      case "simples":
+        return t`the Simples Nacional filter`;
+      case "mei":
+        return t`the MEI filter`;
+      case "branch":
+        return t`the branch filter`;
+      case "activity":
+        return t`the activity filter`;
+      case "closed":
+        return t`closed companies`;
+      case "known":
+        return t`companies already in the workspace`;
+      case "filter":
+        return t`a source filter`;
+    }
+  };
+  return (
+    <div className="rounded-md border border-border bg-muted/40 p-3 text-[12px]">
+      <p className="font-medium">{t`Last run funnel`}</p>
+      <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
+        {rows.map((row) => (
+          <div className="flex justify-between gap-2" key={row.label}>
+            <dt className="text-muted-foreground">{row.label}</dt>
+            <dd className="font-medium tabular-nums">{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {funnel.shown === 0 ? (
+        <p className="mt-2 text-muted-foreground">
+          {t`Biggest loss: ${lossName(biggestFunnelLoss(funnel))}.`}
+        </p>
+      ) : null}
+      {funnel.actors.length > 0 ? (
+        <div className="mt-2 border-t border-border pt-2">
+          <p className="font-medium">{t`Sources`}</p>
+          <div className="mt-1 flex flex-col gap-1">
+            {funnel.actors.map((actor, index) => (
+              <div className="flex justify-between gap-2" key={`${actor.name}-${index.toString()}`}>
+                <span className="text-muted-foreground">{sourceName(actor.name)}</span>
+                <span className="text-right tabular-nums">
+                  {actor.rows} · {statusName(actor.status)} · {(actor.seconds ?? 0).toFixed(2)}s
+                  {actor.costMicros !== undefined
+                    ? ` · $${(actor.costMicros / 1_000_000).toFixed(2)}`
+                    : ""}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 /** Whether the screen is wide enough for the panel to float over the map. */
 function useWide() {
@@ -126,8 +257,26 @@ export function DiscoveryTab({
   const round = rounds.rounds.find((item) => item.id === roundId) ?? null;
   const [exactCount, setExactCount] = useState(10);
   const [saveOpen, setSaveOpen] = useState(false);
+  // "Personalizar filtros": the person's own description of the companies, sent with the search.
+  const [customProfile, setCustomProfile] = useState("");
+  const [blockedCheck, setBlockedCheck] = useState<RoleCnaeCheck | null>(null);
+  const plausibility = useMemo(
+    () =>
+      checkRoleCnaePlausibility({
+        signal: filters.signal,
+        roles: filters.roles,
+        cnaes: filters.cnaes,
+        segment: filters.segment,
+      }),
+    [filters],
+  );
+  const shownPlausibility = plausibility?.status === "implausible" ? plausibility : blockedCheck;
 
-  async function startSearch(botId: string, targetRound?: Round | null) {
+  async function startSearch(
+    botId: string,
+    targetRound?: Round | null,
+    proceedDespiteImplausible = false,
+  ) {
     const roundToUse = targetRound ?? round;
     const searchFilters = targetRound ? filtersOf(targetRound.criteria) : filters;
     const segment = segmentById(searchFilters.segment);
@@ -145,9 +294,26 @@ export function DiscoveryTab({
       signalLabel,
       ...(roundToUse ? { savedSearchId: roundToUse.id, savedSearchName: roundToUse.name } : {}),
       alreadyConfirmed: true,
+      proceedDespiteImplausible,
+      customProfile,
       excludeAlreadyInAccounts: true,
       excludeDismissedAndSimilar: true,
     });
+
+    const searchPlausibility = checkRoleCnaePlausibility({
+      signal: request.signalId,
+      roles: request.jobRoles,
+      cnaes: request.cnaes,
+      segment: request.segmentId,
+    });
+    if (searchPlausibility?.status === "implausible") {
+      if (!proceedDespiteImplausible) {
+        setBlockedCheck(searchPlausibility);
+        return;
+      }
+    } else {
+      setBlockedCheck(null);
+    }
 
     const count = request.exactCount;
     const parts: string[] = [t`${count} companies`];
@@ -194,6 +360,7 @@ export function DiscoveryTab({
   function changeFilters(next: DiscoveryFilters) {
     // Changing the choices makes another search than the saved one.
     setRoundId(null);
+    setBlockedCheck(null);
     setFilters(next);
   }
   const dockBot = dock ? runner.bots.find((bot) => bot.id === dock.botId) : undefined;
@@ -216,7 +383,7 @@ export function DiscoveryTab({
         fits(candidate, filters) &&
         (!round || candidate.roundId === round.id || candidate.reason === round.name),
     )
-    .sort(byFreshness);
+    .sort(byRankedScore);
   // How many of the companies found are head offices and how many branches, whatever the choice on that is.
   const branchCounts = (() => {
     const counts = { matriz: 0, filial: 0 };
@@ -291,11 +458,39 @@ export function DiscoveryTab({
           toolbar={
             <>
               {registryLoading ? (
-                <p className="rounded-lg bg-muted px-3 py-2 text-[13px] leading-5 text-muted-foreground">
+                <p className="ui-card px-3 py-2 text-[13px] leading-5 text-muted-foreground">
                   <Trans>
                     The Federal Revenue data is still loading. Searches by activity are complete
                     once it finishes.
                   </Trans>
+                </p>
+              ) : null}
+              {shownPlausibility?.status === "implausible" ? (
+                <p
+                  role="alert"
+                  className="ui-card px-3 py-2 text-[13px] leading-5 text-destructive"
+                >
+                  <Trans>
+                    This job title does not fit the selected CNAE. Choose another title or CNAE
+                    before searching.
+                  </Trans>{" "}
+                  <Trans>Suggestions:</Trans> {shownPlausibility.suggestions.join(", ")}{" "}
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="link"
+                    className="px-0 text-destructive underline"
+                    onClick={() => {
+                      const bot = runner.bots[0];
+                      if (bot) void startSearch(bot.id, undefined, true);
+                    }}
+                  >
+                    <Trans>Search anyway</Trans>
+                  </Button>
+                </p>
+              ) : shownPlausibility?.status === "low" ? (
+                <p className="ui-card px-3 py-2 text-[13px] leading-5 text-muted-foreground">
+                  <Trans>Expected fit is low; results may be scarce.</Trans>
                 </p>
               ) : null}
               <SearchLauncher
@@ -310,6 +505,7 @@ export function DiscoveryTab({
                 selectedId={round?.id ?? null}
                 onSelect={(next) => {
                   setRoundId(next.id);
+                  setBlockedCheck(null);
                   setFilters(filtersOf(next.criteria));
                 }}
                 onRun={(targetRound) => {
@@ -329,8 +525,16 @@ export function DiscoveryTab({
                   variant="outline"
                   aria-label={t`Customize filters`}
                   onClick={() => setFiltersOpen(true)}
+                  className="relative"
                 >
                   <SlidersHorizontal aria-hidden="true" />
+                  {customProfile.trim() ? (
+                    <span
+                      aria-hidden="true"
+                      data-testid="discovery-profile-dot"
+                      className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-primary"
+                    />
+                  ) : null}
                 </Button>
               </IconTooltip>
             </>
@@ -353,15 +557,19 @@ export function DiscoveryTab({
                 }}
                 onClose={() => {
                   setRoundId(null);
+                  setBlockedCheck(null);
                   setFilters(NO_FILTERS);
                 }}
               />
+            ) : null}
+            {round?.lastRunStats?.funnel ? (
+              <FunnelPanel funnel={round.lastRunStats.funnel} />
             ) : null}
           </div>
         </DiscoveryFiltersPanel>
         <ExclusionsSheet exclusions={discovery.exclusions} onRestore={discovery.restoreExclusion} />
       </aside>
-      <section className="relative flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card lg:block">
+      <section className="ui-card relative flex min-h-0 flex-col overflow-hidden rounded-[14px] lg:block">
         <div className="h-80 shrink-0 lg:absolute lg:inset-0 lg:h-auto">
           <Suspense fallback={<div aria-hidden="true" className="size-full bg-muted" />}>
             <DiscoveryMap
@@ -379,7 +587,7 @@ export function DiscoveryTab({
         {listFolded ? (
           <Button
             variant="outline"
-            className="absolute top-3 left-3 z-10 bg-background shadow-lg"
+            className="menu-surface absolute top-3 left-3 z-10 h-8 rounded-full border-0 px-3 text-[13px]"
             onClick={() => setListMinimized(false)}
           >
             <List aria-hidden="true" />
@@ -389,7 +597,7 @@ export function DiscoveryTab({
         <CompanyPanel
           onMinimize={wide ? () => setListMinimized(true) : undefined}
           className={cn(
-            "border-t border-border bg-background lg:absolute lg:top-3 lg:bottom-3 lg:left-3 lg:w-[22rem] lg:rounded-xl lg:border lg:shadow-lg",
+            "t-panel-reveal border-t border-border bg-background lg:absolute lg:bg-panel lg:shadow-[0_0_0_0.5px_color-mix(in_oklab,var(--foreground)_14%,transparent),0_12px_32px_-12px_rgb(0_0_0/0.35)] lg:top-3 lg:bottom-3 lg:left-3 lg:w-[22rem] lg:rounded-[12px] lg:border-0",
             listFolded && "hidden",
           )}
           candidates={discovery.loading ? [] : shown}
@@ -430,16 +638,33 @@ export function DiscoveryTab({
         ) : null}
       </section>
       <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
-        <DialogContent className="max-h-[calc(100dvh-4rem)] overflow-y-auto sm:max-w-3xl">
+        <DialogContent
+          className="max-h-[calc(100dvh-4rem)] gap-5 overflow-y-auto sm:max-w-4xl"
+          data-testid="discovery-customize"
+        >
           <DialogHeader>
             <DialogTitle>{t`Customize filters`}</DialogTitle>
           </DialogHeader>
+          <DiscoveryProfileCard
+            prompt={customProfile}
+            onPromptChange={setCustomProfile}
+            filters={filters}
+            onApply={changeFilters}
+          />
+          <h3 className="-mb-2 text-[13px] font-medium text-muted-foreground">
+            <Trans>Detailed filters</Trans>
+          </h3>
           <DiscoveryFiltersPanel
             layout="dialog"
             filters={filters}
             onChange={changeFilters}
             branchCounts={branchCounts}
           />
+          <div className="flex justify-end">
+            <Button type="button" className="rounded-full" onClick={() => setFiltersOpen(false)}>
+              <Trans>Done</Trans>
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
       <SaveSearchDialog

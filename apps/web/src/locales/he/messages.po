@@ -14,9 +14,14 @@ msgstr ""
 "Plural-Forms: \n"
 "X-Generator: @lingui/cli\n"
 
+#: src/pages/shell/bot-rail.tsx
 #: src/pages/shell/sidebar-roster.tsx
 msgid " (unread)"
 msgstr " (לא נקראה)"
+
+#: src/pages/marketing/delete-post-dialog.tsx
+msgid "\"{title}\" will be removed from the calendar and the approvals. This can't be undone."
+msgstr ""
 
 #: src/components/ColumnFilterHeader.tsx
 msgid "(Blank)"
@@ -904,6 +909,11 @@ msgstr ""
 msgid "@{0}"
 msgstr "@{0}"
 
+#. placeholder {0}: dayEvents.length - MAX_CHIPS_PER_DAY
+#: src/pages/automations/automations-calendar.tsx
+msgid "+{0} more"
+msgstr ""
+
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "1 interaction"
 msgstr ""
@@ -928,9 +938,33 @@ msgstr ""
 msgid "1 step"
 msgstr ""
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "24h"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "3 days"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "30 days"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "48h"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "7 days"
+msgstr ""
+
 #: src/pages/shell/message-cards.tsx
 msgid "A bit of everything"
 msgstr "קצת מהכול"
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "A change in the rules that affects your accounts."
+msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 msgid "A command's output"
@@ -940,8 +974,16 @@ msgstr ""
 msgid "A mystery lead reaches out to the company and evaluates response quality."
 msgstr ""
 
+#: src/lib/signals/upcoming-signals.ts
+msgid "A new obligation with a date coming up (DeRE, national NFS-e, NFGas/NFAg)."
+msgstr ""
+
 #: src/pages/marketing/post-media-field.tsx
 msgid "A post can have up to {max} files."
+msgstr ""
+
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "A post that is being published can't be deleted right now."
 msgstr ""
 
 #. placeholder {0}: oauth.verificationUri.replace(/^https:\/\//, "")
@@ -949,6 +991,10 @@ msgstr ""
 #: src/pages/Onboarding.tsx
 msgid "A sign-in tab opened at <0>{0}</0>. Enter this code there — this window keeps waiting:"
 msgstr "נפתחה לשונית התחברות בכתובת <0>{0}</0>. יש להזין שם את הקוד הזה — החלון הזה ממשיך להמתין:"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "a source filter"
+msgstr ""
 
 #: src/pages/model-settings/use-model-settings.ts
 msgid "A subscription credential is stored securely."
@@ -1047,6 +1093,10 @@ msgstr ""
 msgid "Account vault"
 msgstr ""
 
+#: src/lib/signals/upcoming-signals.ts
+msgid "Accounting firms and the reform"
+msgstr ""
+
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/accounts-page.tsx
 msgid "Accounts"
@@ -1107,6 +1157,7 @@ msgid "Active"
 msgstr "פעיל"
 
 #: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
 msgid "Active debt"
 msgstr ""
 
@@ -1119,6 +1170,8 @@ msgid "Active test"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/discovery-profile.tsx
+#: src/pages/shell/activity-drawer.tsx
 #: src/pages/shell/sidebar-header.tsx
 msgid "Activity"
 msgstr "פעילות"
@@ -1367,6 +1420,10 @@ msgstr ""
 msgid "Admin email"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Ads"
+msgstr ""
+
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Ads dashboard disabled."
 msgstr ""
@@ -1420,6 +1477,7 @@ msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/interactions-inbox.tsx
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/marketing/calendar-tab.tsx
 #: src/pages/marketing/campaigns-tab.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -1515,11 +1573,6 @@ msgstr "כבר יש חשבון?"
 msgid "Also looked in {widened}."
 msgstr ""
 
-#: src/lib/accounts/contact-origin.ts
-#: src/pages/accounts/committee-search.tsx
-msgid "Althius AI"
-msgstr ""
-
 #: src/components/ModelCredits.tsx
 #: src/pages/Onboarding.tsx
 msgid "Althius credits"
@@ -1527,6 +1580,11 @@ msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Althius intelligence"
+msgstr ""
+
+#: src/lib/accounts/contact-origin.ts
+#: src/pages/accounts/committee-search.tsx
+msgid "Althius Intelligence"
 msgstr ""
 
 #: src/lib/localized-provider-hint.ts
@@ -1725,6 +1783,10 @@ msgstr ""
 msgid "Apply"
 msgstr "החלה"
 
+#: src/pages/accounts/discovery-profile.tsx
+msgid "Apply filters"
+msgstr ""
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "Applying filters…"
 msgstr ""
@@ -1740,6 +1802,10 @@ msgstr "גבולות אישור"
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Approval model"
 msgstr "מודל אישור"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Approval type"
+msgstr ""
 
 #: src/pages/settings-nav.ts
 #: src/pages/shell/module-menu.tsx
@@ -1776,11 +1842,11 @@ msgstr ""
 msgid "Approve this server to let your agent use its tools."
 msgstr "יש לאשר את השרת הזה כדי שהסוכן יוכל להשתמש בכלים שלו."
 
-#: src/pages/marketing/post-status-badge.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Approved"
 msgstr ""
 
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Approving…"
 msgstr ""
@@ -1981,8 +2047,8 @@ msgstr "שולחים אוטומטיים יופיעו כאן אחרי שיפרס�
 msgid "Automated service"
 msgstr ""
 
+#: src/components/SidebarFooter.tsx
 #: src/pages/automations/AutomationsPage.tsx
-#: src/pages/shell/sidebar-header.tsx
 msgid "Automations"
 msgstr ""
 
@@ -2026,6 +2092,7 @@ msgstr ""
 #: src/pages/screens/ScreensPage.tsx
 #: src/pages/SettingsOverlay.tsx
 #: src/pages/shell/agent-import.tsx
+#: src/pages/shell/computer-panel.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Back"
 msgstr "חזרה"
@@ -2083,6 +2150,11 @@ msgstr ""
 msgid "Beta"
 msgstr ""
 
+#. placeholder {0}: lossName(biggestFunnelLoss(funnel))
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Biggest loss: {0}."
+msgstr ""
+
 #: src/pages/settings-nav.ts
 msgid "Billing"
 msgstr "חיוב"
@@ -2130,6 +2202,7 @@ msgstr "מפעיל שולחן עבודה חי…"
 msgid "bot"
 msgstr "בוט"
 
+#: src/components/CreditLedgerCard.tsx
 #: src/lib/identity-display.ts
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/committee-search.tsx
@@ -2223,6 +2296,7 @@ msgid "Brain label"
 msgstr "תווית Brain"
 
 #: src/pages/accounts/candidate-facts.tsx
+#: src/pages/accounts/discovery-profile.tsx
 msgid "Branch"
 msgstr ""
 
@@ -2240,6 +2314,11 @@ msgstr ""
 
 #: src/lib/voice-description.ts
 msgid "Brazilian Portuguese"
+msgstr ""
+
+#. placeholder {0}: target.name
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Bring what {0} (or another bot) already knows about you and your business into Althius memory: copy the export prompt, run it there, then paste or upload the result."
 msgstr ""
 
 #: src/lib/voice-description.ts
@@ -2285,6 +2364,10 @@ msgstr ""
 
 #: src/pages/accounts/account-page.tsx
 msgid "Buying committee"
+msgstr ""
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Buying committee enrichment"
 msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -2357,8 +2440,13 @@ msgstr "קריאות"
 msgid "Campaign"
 msgstr ""
 
+#: src/pages/marketing/campaigns-tab.tsx
 #: src/pages/marketing/marketing-page.tsx
 msgid "Campaigns"
+msgstr ""
+
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Campaigns list"
 msgstr ""
 
 #: src/App.tsx
@@ -2399,6 +2487,7 @@ msgstr "לא ניתן לקרוא תמונות"
 #: src/pages/AssistantConnectPage.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/KnowledgeSection.tsx
+#: src/pages/marketing/delete-post-dialog.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/model-settings/connection-controls.tsx
@@ -2454,6 +2543,7 @@ msgstr "בוטל"
 
 #: src/components/AskCard.tsx
 #: src/pages/ActivityList.tsx
+#: src/pages/automations/automation-row.tsx
 msgid "Cancelled"
 msgstr "בוטל"
 
@@ -2591,6 +2681,10 @@ msgstr ""
 msgid "Chart failed to render: {error}"
 msgstr "לא ניתן להציג את התרשים: {error}"
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Chart metric"
+msgstr ""
+
 #: src/pages/shell/composer-mentions.tsx
 msgid "Chat Settings"
 msgstr "הגדרות צ׳אט"
@@ -2604,8 +2698,13 @@ msgid "ChatGPT subscription"
 msgstr ""
 
 #: src/lib/identity-display.ts
+#: src/pages/approvals/approvals-page.tsx
 msgid "Chats"
 msgstr "צ׳אטים"
+
+#: src/pages/shell/command-palette.tsx
+msgid "Chats and runs"
+msgstr ""
 
 #: src/components/ComputersUnavailableHint.tsx
 #: src/pages/HostComputerPrompt.tsx
@@ -2753,6 +2852,10 @@ msgstr ""
 
 #: src/pages/accounts/account-location.tsx
 msgid "City"
+msgstr ""
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "City joining the national NFS-e"
 msgstr ""
 
 #: src/components/integrations/AssistantAccessPanel.tsx
@@ -2912,6 +3015,10 @@ msgstr "סגירת הגדרות המשתמש"
 msgid "Close voice settings"
 msgstr "סגירת הגדרות הקול"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "closed companies"
+msgstr ""
+
 #: src/pages/memory-providers/ConnectionModeFields.tsx
 msgid "Cloud"
 msgstr "ענן"
@@ -2986,13 +3093,23 @@ msgstr "עמודה {index}"
 msgid "Com base no seu perfil e conexões"
 msgstr ""
 
+#: src/pages/accounts/committee-search.tsx
+msgid "Combine all"
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Comfortable"
 msgstr "מרווח"
 
+#: src/lib/signals/upcoming-signals.ts
 #: src/pages/RoutineEditor.tsx
+#: src/pages/signals/signals-hero.tsx
 msgid "Coming soon"
 msgstr "בקרוב"
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "Coming soon: Tax Reform signals"
+msgstr ""
 
 #: src/pages/signals/signal-dialog.tsx
 msgid "Coming soon: this signal has no source to read from yet."
@@ -3045,8 +3162,16 @@ msgstr ""
 msgid "Companies"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "companies already in the workspace"
+msgstr ""
+
 #: src/pages/accounts/company-panel.tsx
 msgid "Companies found"
+msgstr ""
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "Companies in cities moving to the national NFS-e."
 msgstr ""
 
 #: src/pages/marketing/engagement-tab.tsx
@@ -3057,6 +3182,14 @@ msgstr ""
 msgid "Companies that sell online, with the store's address."
 msgstr ""
 
+#: src/lib/signals/upcoming-signals.ts
+msgid "Companies whose products fall under the Imposto Seletivo."
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "companies without a website"
+msgstr ""
+
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Companies you won, and what they have in common."
 msgstr "חברות שסגרתם ומה המשותף להן."
@@ -3065,14 +3198,23 @@ msgstr "חברות שסגרתם ומה המשותף להן."
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/discovery-profile.tsx
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/sequences/sequences-table.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Company"
 msgstr ""
 
+#: src/components/CreditLedgerCard.tsx
+msgid "Company discovery"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Company dossier before outreach: fit, signals, committee, and angle."
+msgstr ""
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Company enrichment"
 msgstr ""
 
 #: src/pages/marketing/engagement-tab.tsx
@@ -3121,11 +3263,13 @@ msgid "Complete from CNPJ"
 msgstr ""
 
 #: src/components/SubagentCard.tsx
+#: src/pages/automations/automation-row.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/sequences-page.tsx
 msgid "Completed"
 msgstr "הושלם"
 
+#: src/components/SidebarFooter.tsx
 #: src/pages/settings-nav.ts
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/message-view.tsx
@@ -3149,6 +3293,11 @@ msgstr "המחשב במצב שינה. יש לפתוח אותו כדי להעיר
 #: src/pages/shell/computer-view.tsx
 msgid "Computer is stopped"
 msgstr "המחשב כבוי"
+
+#: src/pages/shell/bot-panel.tsx
+#: src/pages/shell/computer-panel.tsx
+msgid "Computer settings"
+msgstr ""
 
 #: src/pages/AdminComputerCostCard.tsx
 msgid "Computer usage (estimate)"
@@ -3282,6 +3431,7 @@ msgstr "חיבור מפתח API"
 
 #: src/components/SidebarFooter.tsx
 #: src/pages/Shell.tsx
+#: src/pages/shell/bot-rail.tsx
 msgid "Connect apps"
 msgstr "חיבור אפליקציות"
 
@@ -3321,6 +3471,10 @@ msgstr ""
 msgid "Connect this model's provider first."
 msgstr "יש לחבר קודם את הספק של המודל הזה."
 
+#: src/pages/marketing/post-errors.ts
+msgid "Connect this post's channel in Marketing before approving it."
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Connect to a third-party agent"
 msgstr ""
@@ -3352,6 +3506,7 @@ msgstr "חבר מפתח API משלך במודלים או בחר בקרדיטים
 #: src/components/integrations/AssistantCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/accounts/committee-search.tsx
 #: src/pages/McpOAuthCallback.tsx
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -3844,6 +3999,10 @@ msgstr "לא ניתן לטעון את כללי האישור"
 msgid "Could not load artifacts."
 msgstr "לא ניתן לטעון את התוצרים."
 
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Could not load assistant access"
+msgstr ""
+
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Could not load billing"
 msgstr "לא ניתן לטעון את החיוב"
@@ -3859,6 +4018,10 @@ msgstr ""
 #: src/components/VaultSettings.tsx
 msgid "Could not load credentials."
 msgstr "לא ניתן לטעון את פרטי הגישה."
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Could not load credit history"
+msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Could not load credits"
@@ -4349,9 +4512,9 @@ msgstr ""
 #: src/pages/Board.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/shell/agent-import.tsx
+#: src/pages/shell/bot-rail.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
-#: src/pages/shell/sidebar-header.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Create"
 msgstr "יצירה"
@@ -4494,6 +4657,19 @@ msgstr "פרטי גישה: {names}"
 msgid "Credit amount"
 msgstr ""
 
+#: src/components/CreditLedgerCard.tsx
+msgid "Credit history"
+msgstr ""
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Credit spent"
+msgstr ""
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Credit top-up"
+msgstr ""
+
+#: src/components/CreditLedgerCard.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminCredits.tsx
 msgid "Credits"
@@ -4528,6 +4704,10 @@ msgstr ""
 msgid "cURL or cookie JSON"
 msgstr ""
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Currency"
+msgstr ""
+
 #: src/components/ApprovalRulePreview.tsx
 msgid "Current"
 msgstr "נוכחי"
@@ -4540,6 +4720,10 @@ msgstr "סיסמה נוכחית"
 #: src/components/VaultSettings.tsx
 msgid "Custom header"
 msgstr "כותרת מותאמת אישית"
+
+#: src/pages/accounts/discovery-profile.tsx
+msgid "Custom profile"
+msgstr ""
 
 #: src/pages/shell/dialogs.tsx
 msgid "Customer support"
@@ -4599,8 +4783,16 @@ msgstr ""
 msgid "Data limit for {name}, in reais"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Data service"
+msgstr ""
+
 #: src/pages/signals/signal-collector.tsx
 msgid "Data source connected"
+msgstr ""
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Date"
 msgstr ""
 
 #: src/pages/marketing/campaigns-tab.tsx
@@ -4641,7 +4833,6 @@ msgstr "דחייה"
 #: src/pages/model-settings/role-model-picker.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/Onboarding.tsx
-#: src/pages/shell/avatar-studio-popover.tsx
 msgid "Default"
 msgstr "ברירת מחדל"
 
@@ -4674,6 +4865,7 @@ msgstr "היקף ברירת מחדל"
 #: src/pages/BotContextMenu.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/KnowledgeSection.tsx
+#: src/pages/marketing/post-composer-sheet.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-actions.tsx
@@ -4695,6 +4887,7 @@ msgstr "למחוק את \"{0}\"?"
 #. placeholder {0}: bot.name
 #. placeholder {0}: contact.name
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/accounts/discovery-profile.tsx
 #: src/pages/accounts/saved-searches.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/archived-chats.tsx
@@ -4738,6 +4931,12 @@ msgstr "מחיקת הקבוצה"
 msgid "Delete memories too"
 msgstr "מחיקת הזיכרונות גם כן"
 
+#: src/pages/approvals/approvals-page.tsx
+#: src/pages/marketing/delete-post-dialog.tsx
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Delete post"
+msgstr ""
+
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Delete section"
 msgstr "מחיקת המקטע"
@@ -4749,6 +4948,10 @@ msgstr "מחיקת המרחב"
 
 #: src/pages/sequences/step-editor.tsx
 msgid "Delete step"
+msgstr ""
+
+#: src/pages/marketing/delete-post-dialog.tsx
+msgid "Delete this post?"
 msgstr ""
 
 #: src/pages/SpaceSettingOverrides.tsx
@@ -4781,6 +4984,11 @@ msgstr "נדחה"
 msgid "Deny"
 msgstr "דחייה"
 
+#: src/pages/accounts/discovery-profile.tsx
+msgid "Describe the company profile you're looking for"
+msgstr ""
+
+#: src/components/CreditLedgerCard.tsx
 #: src/pages/Board.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "Description"
@@ -4797,6 +5005,10 @@ msgstr "אפליקציית הדסקטופ"
 #: src/components/DesktopUpdates.tsx
 msgid "Desktop update"
 msgstr "עדכון לאפליקציית הדסקטופ"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Detailed filters"
+msgstr ""
 
 #: src/pages/accounts/account-sidebar.tsx
 #: src/pages/RoutineRunHistory.tsx
@@ -4939,6 +5151,7 @@ msgstr ""
 
 #: src/components/AccountDataSettings.tsx
 #: src/lib/ticket-status.ts
+#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
 #: src/pages/shell/import-setup-card.tsx
@@ -4973,7 +5186,6 @@ msgid "Downloading…"
 msgstr "מוריד…"
 
 #: src/pages/AdminAnnouncements.tsx
-#: src/pages/marketing/post-status-badge.tsx
 msgid "Draft"
 msgstr ""
 
@@ -5018,6 +5230,10 @@ msgstr "שכפול"
 msgid "E-mail"
 msgstr ""
 
+#: src/pages/accounts/discovery-profile.tsx
+msgid "E.g. food distributors in São Paulo, small size, head office, with a website, that are hiring sales reps"
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Each name can be used once."
 msgstr "ניתן להשתמש בכל שם פעם אחת בלבד."
@@ -5035,7 +5251,6 @@ msgstr ""
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminAnnouncements.tsx
 #: src/pages/AdminCompanies.tsx
-#: src/pages/automations/AutomationsPage.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
@@ -5044,7 +5259,9 @@ msgid "Edit"
 msgstr "עריכה"
 
 #. placeholder {0}: contact.name
+#. placeholder {0}: routine.name
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/automations/automation-row.tsx
 msgid "Edit {0}"
 msgstr ""
 
@@ -5118,6 +5335,10 @@ msgstr ""
 msgid "Email"
 msgstr "אימייל"
 
+#: src/components/CreditLedgerCard.tsx
+msgid "Email enrichment"
+msgstr ""
+
 #: src/pages/accounts/committee-search.tsx
 msgid "Email finder"
 msgstr ""
@@ -5145,6 +5366,10 @@ msgstr ""
 #: src/lib/user-error.ts
 msgid "Email verification required"
 msgstr "נדרש אימות אימייל"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "empty"
+msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Empty message"
@@ -5254,7 +5479,12 @@ msgstr "משתני סביבה"
 msgid "Environment variables: {names}"
 msgstr "משתני סביבה: {names}"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "error"
+msgstr ""
+
 #: src/lib/roster-status.ts
+#: src/pages/shell/bot-rail.tsx
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Error"
 msgstr "שגיאה"
@@ -5370,6 +5600,10 @@ msgstr ""
 msgid "Everything about using Althius, step by step: from your first bot to sequences that run with your approval."
 msgstr ""
 
+#: src/pages/shell/activity-drawer.tsx
+msgid "Everything your bots ran, recent and old. Click a run to open it."
+msgstr ""
+
 #: src/pages/accounts/search-launcher.tsx
 msgid "Exact company count"
 msgstr ""
@@ -5406,6 +5640,10 @@ msgstr "הרחבת טבלה"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Expansion: branch in another state"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Expected fit is low; results may be scarce."
 msgstr ""
 
 #: src/components/CloudAgentCard.tsx
@@ -5458,6 +5696,10 @@ msgstr ""
 msgid "External conversation"
 msgstr "שיחה חיצונית"
 
+#: src/pages/accounts/committee-search.tsx
+msgid "External providers: no credits"
+msgstr ""
+
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
 msgid "Extra high"
@@ -5478,7 +5720,7 @@ msgstr "נכשל"
 
 #: src/components/SubagentCard.tsx
 #: src/pages/ActivityList.tsx
-#: src/pages/marketing/post-status-badge.tsx
+#: src/pages/automations/automation-row.tsx
 msgid "Failed"
 msgstr "נכשל"
 
@@ -5501,6 +5743,10 @@ msgstr "טיפול בכשלים"
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Fast replies"
+msgstr ""
+
+#: src/pages/PluginsOverlay.tsx
+msgid "Featured"
 msgstr ""
 
 #: src/pages/accounts/account-sidebar.tsx
@@ -5556,6 +5802,10 @@ msgstr ""
 msgid "Filter {label}"
 msgstr ""
 
+#: src/lib/signals/upcoming-signals.ts
+msgid "Filter and prospect by the company's tax profile."
+msgstr ""
+
 #: src/pages/GroupPanel.tsx
 msgid "Filter bots"
 msgstr ""
@@ -5580,6 +5830,10 @@ msgstr ""
 msgid "Filter by state"
 msgstr ""
 
+#: src/pages/marketing/campaigns-tab.tsx
+msgid "Filter by status"
+msgstr ""
+
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Filter replies by channel"
 msgstr ""
@@ -5591,9 +5845,14 @@ msgstr ""
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/Artifacts.tsx
+#: src/pages/shell/activity-drawer.tsx
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Filters"
 msgstr "מסננים"
+
+#: src/pages/accounts/discovery-profile.tsx
+msgid "Filters found in your text. Remove what doesn't fit, then apply."
+msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Finance"
@@ -5706,6 +5965,10 @@ msgstr "הסתיים."
 msgid "Finishing MCP connection…"
 msgstr "משלים את חיבור ה-MCP…"
 
+#: src/lib/signals/upcoming-signals.ts
+msgid "Firms that will guide their client portfolio through the reform."
+msgstr ""
+
 #. placeholder {0}: score.firstReplyMinutes
 #. placeholder {1}: score.quality ?? "-"
 #: src/pages/signals/hidden-customer-panel.tsx
@@ -5747,6 +6010,10 @@ msgstr ""
 msgid "followed up"
 msgstr ""
 
+#: src/pages/shell/computer-panel.tsx
+msgid "Following"
+msgstr ""
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "For what happened outside Althius: a call, a meeting, a message from your phone."
 msgstr ""
@@ -5769,6 +6036,10 @@ msgstr "שכחת סיסמה?"
 
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Format"
+msgstr ""
+
+#: src/pages/shell/computer-panel.tsx
+msgid "Forward"
 msgstr ""
 
 #: src/pages/signals/signal-shelf.tsx
@@ -5816,6 +6087,10 @@ msgstr "מ-{0}"
 
 #: src/lib/accounts/contact-origin.ts
 msgid "From a note"
+msgstr ""
+
+#: src/pages/shell/computer-panel.tsx
+msgid "Full screen"
 msgstr ""
 
 #: src/pages/WindowChrome.tsx
@@ -5980,11 +6255,16 @@ msgid "Hang up, then enter the code on screen."
 msgstr "יש לנתק את השיחה ואז להזין את הקוד שעל המסך."
 
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/discovery-profile.tsx
 msgid "Has a phone"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Has a site"
+msgstr ""
+
+#: src/pages/accounts/discovery-profile.tsx
+msgid "Has a website"
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
@@ -5996,6 +6276,7 @@ msgid "Hashtags"
 msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
+#: src/pages/accounts/discovery-profile.tsx
 msgid "Head office"
 msgstr ""
 
@@ -6052,6 +6333,7 @@ msgid "Help"
 msgstr ""
 
 #: src/docs/DocsPortal.tsx
+#: src/pages/shell/module-page.tsx
 msgid "Help center"
 msgstr ""
 
@@ -6115,6 +6397,10 @@ msgstr ""
 
 #: src/lib/voice-description.ts
 msgid "Hindi"
+msgstr ""
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "Hiring a tax analyst or citing IBS/CBS in job openings."
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -6320,6 +6606,15 @@ msgstr ""
 msgid "Import from CRM"
 msgstr ""
 
+#: src/components/integrations/AssistantAccessPanel.tsx
+#: src/components/integrations/AssistantCards.tsx
+msgid "Import memory"
+msgstr ""
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "Import memory and context"
+msgstr ""
+
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Impressions"
 msgstr ""
@@ -6327,6 +6622,10 @@ msgstr ""
 #. placeholder {0}: link.label
 #: src/pages/accounts/account-crm.tsx
 msgid "In {0}"
+msgstr ""
+
+#: src/components/integrations/AssistantAccessPanel.tsx
+msgid "In a chat with Grok Bot, ask it to add a custom MCP connector and paste the address."
 msgstr ""
 
 #: src/pages/shell/discovery-results-card.tsx
@@ -6353,6 +6652,10 @@ msgstr "בתהליך"
 msgid "In review"
 msgstr "בבדיקה"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "In the sector"
+msgstr ""
+
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "In this bot"
 msgstr ""
@@ -6363,6 +6666,10 @@ msgstr ""
 
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "In vault (always in bot memory)"
+msgstr ""
+
+#: src/pages/accounts/discovery-profile.tsx
+msgid "In your own words. We turn it into filters you can review, and the bot uses the text to refine the search and rank the companies by fit."
 msgstr ""
 
 #: src/pages/BillingSettingsPanel.tsx
@@ -6614,6 +6921,10 @@ msgstr ""
 msgid "Job postings"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Jobs"
+msgstr ""
+
 #: src/pages/marketing/post-media-field.tsx
 msgid "JPEG or PNG up to {imageMb} MB · MP4 or MOV up to {videoMb} MB"
 msgstr ""
@@ -6682,12 +6993,16 @@ msgstr ""
 msgid "Last contact"
 msgstr ""
 
-#: src/pages/automations/AutomationsPage.tsx
-msgid "Last result:"
+#: src/pages/automations/automation-row.tsx
+msgid "Last result"
 msgstr ""
 
 #: src/pages/accounts/saved-searches.tsx
 msgid "Last run failed"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Last run funnel"
 msgstr ""
 
 #: src/pages/accounts/saved-searches.tsx
@@ -6708,6 +7023,7 @@ msgid "Later"
 msgstr "מאוחר יותר"
 
 #: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
 msgid "Lawsuits"
 msgstr ""
 
@@ -6912,6 +7228,7 @@ msgstr ""
 msgid "Load earlier messages"
 msgstr "טעינת הודעות קודמות"
 
+#: src/components/CreditLedgerCard.tsx
 #: src/pages/Artifacts.tsx
 msgid "Load more"
 msgstr "טעינת עוד"
@@ -6924,6 +7241,10 @@ msgstr "טעינת הרצות ישנות יותר"
 msgid "Load web images automatically"
 msgstr "טעינה אוטומטית של תמונות מהרשת"
 
+#: src/components/integrations/plugin-marketplace.tsx
+msgid "Loading"
+msgstr ""
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Loading activities…"
 msgstr ""
@@ -6934,6 +7255,10 @@ msgstr "טוען פעילות…"
 
 #: src/pages/AdminComputerCostCard.tsx
 msgid "Loading computer usage…"
+msgstr ""
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Loading credit history"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -7130,6 +7455,10 @@ msgstr "ידני"
 msgid "Manual setup required"
 msgstr "נדרשת הגדרה ידנית"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Map"
+msgstr ""
+
 #: src/pages/accounts/account-location.tsx
 msgid "Map of Brazil"
 msgstr ""
@@ -7180,6 +7509,10 @@ msgstr ""
 msgid "Matched companies"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Matched in the registry"
+msgstr ""
+
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
 msgid "Max"
@@ -7214,11 +7547,13 @@ msgid "MCP server"
 msgstr ""
 
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/PluginsOverlay.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "MCP servers"
 msgstr "שרתי MCP"
 
 #: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
 msgid "Meal voucher registry"
 msgstr ""
 
@@ -7256,6 +7591,14 @@ msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "MEI"
+msgstr ""
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "MEI and fiscal documents"
+msgstr ""
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "MEIs facing the new fiscal document rules."
 msgstr ""
 
 #: src/lib/identity-display.ts
@@ -7453,6 +7796,10 @@ msgstr ""
 msgid "Microphone failed"
 msgstr "המיקרופון נכשל"
 
+#: src/pages/accounts/discovery-profile.tsx
+msgid "Mid or large size"
+msgstr ""
+
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "min between sends"
 msgstr ""
@@ -7500,10 +7847,6 @@ msgstr ""
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Missed call"
-msgstr ""
-
-#: src/pages/marketing/post-status-badge.tsx
-msgid "Missed window"
 msgstr ""
 
 #: src/pages/sequences/sequence-times.ts
@@ -7600,6 +7943,7 @@ msgid "Monitor this buying signal for the accounts in my account list: {0}. {1}"
 msgstr ""
 
 #: src/pages/signals/signal-dialog.tsx
+#: src/pages/signals/signals-hero.tsx
 msgid "Monitoring"
 msgstr ""
 
@@ -7607,7 +7951,7 @@ msgstr ""
 msgid "month"
 msgstr "חודש"
 
-#: src/pages/automations/AutomationsPage.tsx
+#: src/pages/automations/automations-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Month"
 msgstr ""
@@ -7618,6 +7962,14 @@ msgstr "חודשי"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Monthly {monthly} · Top-ups {topup}"
+msgstr ""
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Monthly allowance changed"
+msgstr ""
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Monthly allowance reset to default"
 msgstr ""
 
 #: src/components/ModelCredits.tsx
@@ -7641,6 +7993,7 @@ msgid "Monthly data limit reached"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/shell/computer-panel.tsx
 #: src/pages/shell/message-hover-actions.tsx
 msgid "More"
 msgstr "עוד"
@@ -7839,6 +8192,10 @@ msgstr ""
 msgid "Never ask"
 msgstr "לא לשאול אף פעם"
 
+#: src/pages/automations/automation-row.tsx
+msgid "Never ran"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/shell/chat-context.tsx
 msgid "New"
@@ -7967,6 +8324,7 @@ msgstr ""
 
 #: src/docs/DocsPortal.tsx
 #: src/pages/sequences/sequence-timeline.tsx
+#: src/pages/signals/signals-hero.tsx
 msgid "Next"
 msgstr ""
 
@@ -7978,6 +8336,7 @@ msgstr ""
 msgid "Next conversation"
 msgstr ""
 
+#: src/pages/automations/automations-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Next month"
 msgstr ""
@@ -7986,12 +8345,8 @@ msgstr ""
 msgid "Next page"
 msgstr "העמוד הבא"
 
-#: src/pages/automations/AutomationsPage.tsx
-msgid "Next period"
-msgstr ""
-
-#: src/pages/automations/AutomationsPage.tsx
-msgid "Next run:"
+#: src/pages/automations/automation-row.tsx
+msgid "Next run"
 msgstr ""
 
 #: src/pages/SettingsOverlay.tsx
@@ -8002,6 +8357,11 @@ msgstr ""
 msgid "Next step"
 msgstr ""
 
+#: src/pages/signals/signals-hero.tsx
+msgid "Next wave of Tax Reform signals"
+msgstr ""
+
+#: src/pages/automations/automations-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 #: src/pages/sequences/sequence-agenda.tsx
 msgid "Next week"
@@ -8142,12 +8502,24 @@ msgstr ""
 msgid "No contacts yet"
 msgstr ""
 
+#: src/components/CreditLedgerCard.tsx
+msgid "No credit movements yet."
+msgstr ""
+
+#: src/pages/accounts/committee-search.tsx
+msgid "no credits"
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "No credits. Renews {date}"
 msgstr ""
 
 #: src/pages/accounts/crm-send-menu.tsx
 msgid "No CRM connected. Connect HubSpot, Pipedrive or Salesforce first."
+msgstr ""
+
+#: src/pages/accounts/discovery-profile.tsx
+msgid "No filter could be read from the text. Pick an activity below; the bot still uses your description when it searches."
 msgstr ""
 
 #: src/pages/sequences/sequence-times.ts
@@ -8268,7 +8640,7 @@ msgstr "עדיין אין הרצות"
 msgid "No saved searches"
 msgstr ""
 
-#: src/pages/automations/AutomationsPage.tsx
+#: src/pages/automations/automations-calendar.tsx
 msgid "No scheduled occurrences in this period."
 msgstr ""
 
@@ -8371,6 +8743,7 @@ msgstr "טרם נבדק"
 msgid "Not configured"
 msgstr ""
 
+#: src/pages/accounts/committee-search.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Not connected"
 msgstr ""
@@ -8482,6 +8855,10 @@ msgstr ""
 msgid "Nothing found: of {returned} listed, {cutText}"
 msgstr ""
 
+#: src/pages/shell/shell-sidebar.tsx
+msgid "Nothing new right now."
+msgstr ""
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "Nothing new: all {known} found were already known"
 msgstr ""
@@ -8492,6 +8869,10 @@ msgstr "עדיין אין זיכרונות"
 
 #: src/pages/approvals/approvals-page.tsx
 msgid "Nothing waiting for you"
+msgstr ""
+
+#: src/pages/shell/shell-sidebar.tsx
+msgid "Notices"
 msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
@@ -8552,6 +8933,10 @@ msgstr ""
 #: src/components/PublishedPageCard.tsx
 #: src/pages/PublishedApps.tsx
 msgid "Offline"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "ok"
 msgstr ""
 
 #: src/pages/model-settings/connection-controls.tsx
@@ -8926,6 +9311,14 @@ msgstr ""
 msgid "Output"
 msgstr "פלט"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Outside the dates"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Outside the place"
+msgstr ""
+
 #. placeholder {0}: money(low)
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Over {0}"
@@ -9068,6 +9461,12 @@ msgstr "יש להדביק את מפתח ה-API ולבדוק שוב."
 msgid "Pause"
 msgstr ""
 
+#. placeholder {0}: monitor.name
+#: src/pages/signals/my-signals.tsx
+msgid "Pause {0}"
+msgstr ""
+
+#: src/pages/automations/automation-row.tsx
 #: src/pages/automations/AutomationsPage.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
@@ -9133,6 +9532,10 @@ msgstr "הרשאות"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Person"
+msgstr ""
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Person enrichment"
 msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -9204,10 +9607,6 @@ msgstr ""
 msgid "Plan this week's B2B content calendar for Instagram and LinkedIn using our brand voice."
 msgstr ""
 
-#: src/pages/shell/avatar-studio-popover.tsx
-msgid "Planets"
-msgstr "כוכבי לכת"
-
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Platform"
 msgstr ""
@@ -9244,16 +9643,41 @@ msgstr ""
 msgid "Post \"No changes\" in chat"
 msgstr ""
 
+#: src/pages/shell/module-page.tsx
+msgid "Post approved"
+msgstr ""
+
+#: src/pages/marketing/post-composer-sheet.tsx
+#: src/pages/shell/module-page.tsx
+msgid "Post deleted"
+msgstr ""
+
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Post details"
+msgstr ""
+
+#: src/pages/shell/module-page.tsx
+msgid "Post rejected"
 msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 msgid "POST to"
 msgstr "POST אל"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Posted within"
+msgstr ""
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Posts"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Posts a compact table or chart artifact card into the conversation."
+msgstr ""
+
+#: src/pages/marketing/post-errors.ts
+msgid "Posts with images need the app's public address configured on the server."
 msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
@@ -9288,6 +9712,7 @@ msgid "Previews or imports accounts and contacts from CSV or XLSX into the space
 msgstr ""
 
 #: src/docs/DocsPortal.tsx
+#: src/pages/signals/signals-hero.tsx
 msgid "Previous"
 msgstr ""
 
@@ -9295,6 +9720,7 @@ msgstr ""
 msgid "Previous conversation"
 msgstr ""
 
+#: src/pages/automations/automations-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Previous month"
 msgstr ""
@@ -9303,14 +9729,11 @@ msgstr ""
 msgid "Previous page"
 msgstr "העמוד הקודם"
 
-#: src/pages/automations/AutomationsPage.tsx
-msgid "Previous period"
-msgstr ""
-
 #: src/pages/SettingsOverlay.tsx
 msgid "Previous settings sections"
 msgstr ""
 
+#: src/pages/automations/automations-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 #: src/pages/sequences/sequence-agenda.tsx
 msgid "Previous week"
@@ -9365,6 +9788,10 @@ msgstr ""
 msgid "profile lookups"
 msgstr ""
 
+#: src/pages/accounts/discovery-profile.tsx
+msgid "Profile name"
+msgstr ""
+
 #: src/pages/shell/import-status.ts
 msgid "Program: {name}"
 msgstr "תוכנה: {name}"
@@ -9385,7 +9812,6 @@ msgstr ""
 msgid "proposed"
 msgstr ""
 
-#: src/pages/marketing/post-status-badge.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "Proposed"
 msgstr ""
@@ -9393,6 +9819,14 @@ msgstr ""
 #. placeholder {0}: sequence.createdByName
 #: src/pages/approvals/approvals-page.tsx
 msgid "Proposed by {0}"
+msgstr ""
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Proposed posts"
+msgstr ""
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Proposed sequences"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -9404,8 +9838,17 @@ msgid "Proposes new instructions for the bot itself, which you approve."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
+#: src/pages/signals/signals-hero.tsx
 #: src/pages/signals/signals-page.tsx
 msgid "Prospecting"
+msgstr ""
+
+#: src/pages/signals/signals-hero.tsx
+msgid "Prospecting and monitoring"
+msgstr ""
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "Prospecting and monitoring of who is affected by IBS, CBS and the Selective Tax."
 msgstr ""
 
 #: src/components/teach/TeachRecordingChrome.tsx
@@ -9438,6 +9881,10 @@ msgstr ""
 msgid "Public data"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Public financing"
+msgstr ""
+
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Public HTTPS API URL needed."
 msgstr ""
@@ -9449,6 +9896,10 @@ msgstr ""
 #: src/lib/accounts/contact-origin.ts
 #: src/pages/accounts/committee-search.tsx
 msgid "Public records"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Public tenders"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -9464,7 +9915,6 @@ msgid "published"
 msgstr ""
 
 #: src/pages/AdminAnnouncements.tsx
-#: src/pages/marketing/post-status-badge.tsx
 msgid "Published"
 msgstr ""
 
@@ -9479,10 +9929,6 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Publishes an HTML dashboard or static site at an unguessable public link after approval."
-msgstr ""
-
-#: src/pages/marketing/post-status-badge.tsx
-msgid "Publishing"
 msgstr ""
 
 #: src/pages/marketing/channels-strip.tsx
@@ -9519,6 +9965,7 @@ msgid "Query table with SQL"
 msgstr ""
 
 #: src/pages/ActivityList.tsx
+#: src/pages/automations/automation-row.tsx
 msgid "Queued"
 msgstr "בתור"
 
@@ -9541,6 +9988,10 @@ msgstr ""
 #: src/pages/shell/message-hover-actions.tsx
 msgid "React"
 msgstr "הוספת אמוג׳י"
+
+#: src/lib/builtin-tool-text.ts
+msgid "React to your message"
+msgstr ""
 
 #: src/pages/shell/message-hover-actions.tsx
 msgid "Reactions"
@@ -9759,9 +10210,18 @@ msgstr "כתובת הפניה (Redirect URI)"
 msgid "Refine this {platform} post (\"{0}\")."
 msgstr ""
 
+#: src/lib/signals/upcoming-signals.ts
+msgid "Reform calendar per account"
+msgstr ""
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "Reform-related job openings"
+msgstr ""
+
 #: src/components/ErrorBoundary.tsx
 #: src/components/ModelCredits.tsx
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/PluginsOverlay.tsx
 msgid "Refresh"
 msgstr "רענון"
 
@@ -9781,6 +10241,10 @@ msgstr "רענון התצוגה"
 msgid "Refreshing…"
 msgstr "מרענן…"
 
+#: src/components/CreditLedgerCard.tsx
+msgid "Refund"
+msgstr ""
+
 #: src/lib/signals/localized-signals.ts
 msgid "Refund requests and offset declarations the company filed with the tax authority."
 msgstr ""
@@ -9791,6 +10255,18 @@ msgstr "ההרשמה סגורה"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Registrations and contracts"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Registry"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "registry confirmation"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "registry matching"
 msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
@@ -9809,7 +10285,6 @@ msgstr ""
 msgid "Reject {0}"
 msgstr ""
 
-#: src/pages/marketing/post-status-badge.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "Rejected"
@@ -9819,6 +10294,7 @@ msgstr ""
 msgid "Rejected proposal"
 msgstr ""
 
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Rejecting…"
 msgstr ""
@@ -9834,6 +10310,7 @@ msgstr "שחרור השליטה"
 #: src/App.tsx
 #: src/components/ErrorBoundary.tsx
 #: src/components/InstructionSettings.tsx
+#: src/pages/shell/computer-panel.tsx
 msgid "Reload"
 msgstr "טעינה מחדש"
 
@@ -9865,6 +10342,7 @@ msgstr "הסרה"
 #. placeholder {0}: device.name
 #: src/components/ComputerDeviceSettings.tsx
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/discovery-profile.tsx
 #: src/pages/shell/composer.tsx
 msgid "Remove {0}"
 msgstr "הסרת {0}"
@@ -10130,9 +10608,7 @@ msgid "Resend"
 msgstr ""
 
 #. placeholder {0}: committeeCreditsCeiling(DEFAULT_PEOPLE)
-#. placeholder {0}: committeeCreditsCeiling(people)
 #: src/pages/accounts/account-actions.tsx
-#: src/pages/accounts/committee-search.tsx
 msgid "Reserves {0} credits"
 msgstr ""
 
@@ -10148,6 +10624,10 @@ msgstr ""
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Reserves {cost} credits; only the new companies found are charged."
+msgstr ""
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Reserves {credits} credits"
 msgstr ""
 
 #: src/components/ComputerMaintenanceActions.tsx
@@ -10199,6 +10679,10 @@ msgstr ""
 msgid "Resize panel"
 msgstr "שינוי גודל החלונית"
 
+#: src/pages/marketing/post-composer-sheet.tsx
+msgid "Resize post drawer"
+msgstr ""
+
 #: src/components/DesktopUpdates.tsx
 msgid "Restart to update"
 msgstr "הפעלה מחדש לעדכון"
@@ -10239,6 +10723,11 @@ msgstr ""
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/signals/my-signals.tsx
 msgid "Resume"
+msgstr ""
+
+#. placeholder {0}: monitor.name
+#: src/pages/signals/my-signals.tsx
+msgid "Resume {0}"
 msgstr ""
 
 #: src/components/AccountAccess.tsx
@@ -10342,6 +10831,7 @@ msgid "Routine"
 msgstr "רוטינה"
 
 #: src/lib/builtin-tool-text.ts
+#: src/pages/RoutineEditor.tsx
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/bot-panel.tsx
 msgid "Routines"
@@ -10358,6 +10848,10 @@ msgstr "שורה"
 #. placeholder {0}: reasons[reason] ?? reason
 #: src/pages/accounts/import-dialog.tsx
 msgid "Row {row}: {0}"
+msgstr ""
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "Rule change alert"
 msgstr ""
 
 #. placeholder {0}: round.name
@@ -10413,6 +10907,7 @@ msgstr "פועל"
 #: src/components/McpServerHealthLine.tsx
 #: src/components/SubagentCard.tsx
 #: src/pages/ActivityList.tsx
+#: src/pages/automations/automation-row.tsx
 #: src/pages/RoutineEditor.tsx
 msgid "Running"
 msgstr "פועל"
@@ -10459,6 +10954,7 @@ msgstr "שבת"
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-notes.tsx
+#: src/pages/accounts/discovery-profile.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -10501,6 +10997,10 @@ msgstr "שמירת פרטי הגישה"
 msgid "Save new value"
 msgstr "שמירת הערך החדש"
 
+#: src/pages/accounts/discovery-profile.tsx
+msgid "Save profile"
+msgstr ""
+
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Save schedule"
 msgstr ""
@@ -10540,6 +11040,10 @@ msgstr "שמירה בכספת"
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Saved"
 msgstr "נשמר"
+
+#: src/pages/accounts/discovery-profile.tsx
+msgid "Saved profiles"
+msgstr ""
 
 #: src/pages/accounts/saved-searches.tsx
 msgid "Saved searches"
@@ -10615,10 +11119,6 @@ msgstr ""
 msgid "scheduled"
 msgstr ""
 
-#: src/pages/marketing/post-status-badge.tsx
-msgid "Scheduled"
-msgstr ""
-
 #: src/components/ModelCredits.tsx
 msgid "Scheduled routines"
 msgstr ""
@@ -10651,12 +11151,20 @@ msgstr ""
 msgid "Scored"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Scraped"
+msgstr ""
+
+#: src/pages/shell/bot-panel.tsx
+msgid "Screen"
+msgstr ""
+
 #: src/pages/shell/use-computer.tsx
 msgid "Screen not connected"
 msgstr "המסך אינו מחובר"
 
+#: src/components/SidebarFooter.tsx
 #: src/pages/screens/ScreensPage.tsx
-#: src/pages/shell/sidebar-header.tsx
 msgid "Screens"
 msgstr ""
 
@@ -10671,6 +11179,7 @@ msgstr ""
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/sequences/sequences-page.tsx
 #: src/pages/shell/bot-picker.tsx
+#: src/pages/shell/bot-rail.tsx
 #: src/pages/shell/chat-model-picker.tsx
 #: src/pages/shell/command-palette.tsx
 #: src/pages/shell/shell-sidebar.tsx
@@ -10686,6 +11195,10 @@ msgstr ""
 msgid "Search accounts"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Search anyway"
+msgstr ""
+
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Search apps"
@@ -10695,16 +11208,16 @@ msgstr "חיפוש אפליקציות"
 msgid "Search artifacts…"
 msgstr "חיפוש תוצרים…"
 
-#: src/pages/shell/command-palette.tsx
-msgid "Search bots, actions, and settings"
-msgstr ""
-
 #: src/pages/PluginsOverlay.tsx
 msgid "Search by domain"
 msgstr "חיפוש לפי דומיין"
 
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Search campaigns..."
+msgstr ""
+
+#: src/pages/shell/command-palette.tsx
+msgid "Search chats, runs, bots, modules and settings"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -10753,6 +11266,7 @@ msgstr ""
 msgid "Search replies..."
 msgstr ""
 
+#: src/pages/shell/activity-drawer.tsx
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Search runs"
 msgstr "חיפוש הרצות"
@@ -10801,6 +11315,7 @@ msgstr ""
 
 #: src/pages/accounts/saved-searches.tsx
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/shell/command-palette.tsx
 #: src/pages/SpaceSearch.tsx
 msgid "Searching…"
 msgstr "מחפש…"
@@ -10821,6 +11336,14 @@ msgstr ""
 msgid "Sector"
 msgstr ""
 
+#: src/lib/signals/upcoming-signals.ts
+msgid "Sector with a differentiated regime"
+msgstr ""
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "Sectors with a reduced rate or a specific CBS/IBS regime."
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Security"
 msgstr "אבטחה"
@@ -10839,6 +11362,15 @@ msgstr ""
 
 #: src/pages/accounts/account-sidebar.tsx
 msgid "See all"
+msgstr ""
+
+#. placeholder {0}: sorted.length
+#: src/pages/signals/my-signals.tsx
+msgid "See all ({0})"
+msgstr ""
+
+#: src/pages/shell/shell-sidebar.tsx
+msgid "See all activity"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -10925,6 +11457,14 @@ msgstr ""
 
 #: src/pages/accounts/selection-bar.tsx
 msgid "Selection"
+msgstr ""
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "Selective Tax"
+msgstr ""
+
+#: src/pages/signals/signals-hero.tsx
+msgid "Selective Tax, tax profile, the reform calendar for each account and rule change alerts."
 msgstr ""
 
 #: src/pages/memory-providers/ConnectionModeFields.tsx
@@ -11093,6 +11633,7 @@ msgid "Sequence not found"
 msgstr ""
 
 #: src/pages/accounts/account-page.tsx
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/sequences/sequence-page.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
@@ -11168,15 +11709,6 @@ msgstr "ההגדרה הושלמה"
 msgid "Setup help"
 msgstr "עזרה בהגדרה"
 
-#: src/pages/shell/avatar-studio-popover.tsx
-msgid "Shape"
-msgstr "צורה"
-
-#. placeholder {0}: bodyIndex + 1
-#: src/pages/shell/avatar-studio-popover.tsx
-msgid "Shape {0}"
-msgstr ""
-
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Share capital"
 msgstr ""
@@ -11226,6 +11758,10 @@ msgstr "הצגת בוטים"
 msgid "Show interactions with"
 msgstr ""
 
+#: src/pages/signals/my-signals.tsx
+msgid "Show less"
+msgstr ""
+
 #: src/pages/Artifacts.tsx
 msgid "Show list"
 msgstr "הצגת רשימה"
@@ -11267,6 +11803,10 @@ msgstr ""
 #. placeholder {0}: rows.length
 #: src/components/SpreadsheetPreview.tsx
 msgid "Showing the first {0} of {totalRows} rows — download to view the full file."
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Shown"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -11345,7 +11885,16 @@ msgid "Sign-in cancelled. Try again."
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/shell/avatar-studio-popover.tsx
 msgid "Signal"
+msgstr ""
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Signal check"
+msgstr ""
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Signal probe"
 msgstr ""
 
 #: src/pages/marketing/engagement-tab.tsx
@@ -11367,10 +11916,18 @@ msgstr ""
 msgid "Simple: informs and does not move the lead toward a sale"
 msgstr ""
 
+#: src/lib/signals/upcoming-signals.ts
+msgid "Simples in the IBS/CBS window"
+msgstr ""
+
 #: src/lib/discovery/tax-regime.ts
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Simples Nacional"
+msgstr ""
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "Simples Nacional companies that sell B2B and must decide whether to move to the regular regime before the deadline."
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -11384,6 +11941,7 @@ msgid "Site"
 msgstr "אתר"
 
 #: src/pages/accounts/candidate-facts.tsx
+#: src/pages/accounts/discovery-profile.tsx
 msgid "Size"
 msgstr ""
 
@@ -11414,6 +11972,7 @@ msgid "Skills join the library all your bots share."
 msgstr "המיומנויות מצטרפות לספרייה שכל הבוטים שלך חולקים."
 
 #: src/components/BusinessQuestions.tsx
+#: src/pages/accounts/committee-search.tsx
 #: src/pages/shell/computer-release-actions.tsx
 msgid "Skip"
 msgstr "דילוג"
@@ -11421,6 +11980,10 @@ msgstr "דילוג"
 #: src/lib/localized-provider-hint.ts
 msgid "Skip or deploy key"
 msgstr "דילוג או מפתח התקנה"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "skipped"
+msgstr ""
 
 #: src/pages/shell/message-view.tsx
 msgid "Skipped"
@@ -11473,6 +12036,7 @@ msgid "Something went wrong."
 msgstr ""
 
 #: src/lib/user-error.ts
+#: src/pages/marketing/post-errors.ts
 msgid "Something went wrong. Try again."
 msgstr "משהו השתבש. אפשר לנסות שוב."
 
@@ -11507,6 +12071,10 @@ msgstr "מוין לפי {column}, בסדר עולה"
 #: src/components/markdown-copy.tsx
 msgid "Sorted by {column}, descending"
 msgstr "מוין לפי {column}, בסדר יורד"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Sources"
+msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Sources:"
@@ -11618,6 +12186,7 @@ msgstr ""
 #: src/components/BusinessQuestions.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/discovery-profile.tsx
 msgid "State"
 msgstr ""
 
@@ -11766,6 +12335,10 @@ msgstr ""
 msgid "Suggested activities"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Suggestions:"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Summarize older notes and review the company profile; never edits the vault."
 msgstr ""
@@ -11823,6 +12396,7 @@ msgid "Tag @bot, @team, or @everyone to choose recipients"
 msgstr ""
 
 #: src/pages/shell/computer-overlay.tsx
+#: src/pages/shell/computer-panel.tsx
 msgid "Take control"
 msgstr "השתלטות"
 
@@ -11838,8 +12412,21 @@ msgstr ""
 msgid "Talking to you"
 msgstr ""
 
+#: src/lib/signals/upcoming-signals.ts
+msgid "Tax obligation with a deadline"
+msgstr ""
+
 #: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
 msgid "Tax offsets"
+msgstr ""
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "Tax profile"
+msgstr ""
+
+#: src/pages/signals/signals-hero.tsx
+msgid "Tax Reform"
 msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
@@ -11866,7 +12453,7 @@ msgstr ""
 msgid "Team Computer"
 msgstr "מחשב הצוות"
 
-#: src/pages/shell/sidebar-header.tsx
+#: src/components/SidebarFooter.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Team map"
 msgstr ""
@@ -11950,6 +12537,10 @@ msgstr ""
 msgid "The account is archived"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the activity filter"
+msgstr ""
+
 #: src/components/approval-ask-text.ts
 msgid "The automatic review could not run."
 msgstr "הבדיקה האוטומטית לא יכלה לפעול."
@@ -11962,8 +12553,16 @@ msgstr "הבוט יוכל להשתמש בקובץ, אבל לא יראה את ה�
 msgid "The bot proposed these updates. Approve to write them into the vault, or dismiss."
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the branch filter"
+msgstr ""
+
 #: src/lib/dictation.ts
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the company size filter"
 msgstr ""
 
 #: src/lib/computer-screen.ts
@@ -11998,6 +12597,10 @@ msgstr ""
 msgid "The contact replied"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the date filter"
+msgstr ""
+
 #: src/pages/SpaceMembersSection.tsx
 msgid "The e-mail could not be sent. Copy the invite link below instead."
 msgstr ""
@@ -12024,6 +12627,10 @@ msgstr ""
 
 #: src/pages/accounts/import-dialog.tsx
 msgid "The file needs a Company or Name column."
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the MEI filter"
 msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
@@ -12053,9 +12660,25 @@ msgstr ""
 msgid "the person"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the place filter"
+msgstr ""
+
 #: src/lib/model-connection-preflight.ts
 msgid "The provider is rate-limiting requests."
 msgstr "הספק מגביל את קצב הבקשות."
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the rating filter"
+msgstr ""
+
+#: src/lib/signals/upcoming-signals.ts
+msgid "The reform milestones that apply to each account in your list."
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the reviews filter"
+msgstr ""
 
 #: src/lib/computer-screen.ts
 msgid "The screen connection closed."
@@ -12069,12 +12692,28 @@ msgstr "המסך לא הגיב."
 msgid "The screen link expired."
 msgstr "קישור המסך פג."
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the sector filter"
+msgstr ""
+
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "The selected memory provider is not available in this build."
 msgstr "ספק הזיכרון שנבחר אינו זמין בגרסה הזו."
 
 #: src/pages/sequences/sequence-labels.ts
 msgid "The sender account needs attention"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the shown limit"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the Simples Nacional filter"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the sources listed no postings"
 msgstr ""
 
 #: src/pages/sequences/step-list.tsx
@@ -12087,6 +12726,10 @@ msgstr ""
 
 #: src/pages/sequences/sequence-page.tsx
 msgid "The time of each step is set when you approve."
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "the title filter"
 msgstr ""
 
 #: src/pages/model-settings/space-bots-model.tsx
@@ -12273,6 +12916,10 @@ msgstr "זה חורג ממה שביקשת."
 msgid "This import was already used. Choose the files again."
 msgstr "הייבוא הזה כבר נוצל. יש לבחור את הקבצים שוב."
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "This job title does not fit the selected CNAE. Choose another title or CNAE before searching."
+msgstr ""
+
 #: src/pages/HostComputerPrompt.tsx
 msgid "this Mac"
 msgstr "ה-Mac הזה"
@@ -12314,6 +12961,18 @@ msgstr "פעולה זו מוחקת לצמיתות את החשבון ואת הנ�
 #: src/pages/shell/dialogs.tsx
 msgid "This permanently removes every message and stops current work. The chat remains available."
 msgstr "פעולה זו מוחקת לצמיתות את כל ההודעות ועוצרת את העבודה הנוכחית. הצ׳אט יישאר זמין."
+
+#: src/pages/marketing/post-errors.ts
+msgid "This post is being published right now."
+msgstr ""
+
+#: src/pages/marketing/post-errors.ts
+msgid "This post no longer exists."
+msgstr ""
+
+#: src/pages/marketing/post-errors.ts
+msgid "This post was already published."
+msgstr ""
 
 #: src/lib/model-connection-preflight.ts
 msgid "This provider cannot be tested without saving."
@@ -12463,6 +13122,7 @@ msgstr ""
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/Artifacts.tsx
+#: src/pages/automations/automations-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 #: src/pages/shell/chat-context.tsx
 #: src/pages/shell/TodaySection.tsx
@@ -12478,7 +13138,7 @@ msgid "Today excluded (partial data)"
 msgstr ""
 
 #. placeholder {0}: routine.name
-#: src/pages/automations/AutomationsPage.tsx
+#: src/pages/automations/automation-row.tsx
 msgid "Toggle {0}"
 msgstr ""
 
@@ -12610,6 +13270,10 @@ msgstr "יום שלישי"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Turn computers on"
+msgstr ""
+
+#: src/pages/accounts/discovery-profile.tsx
+msgid "Turn into filters"
 msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
@@ -12804,6 +13468,7 @@ msgid "Updated {updated}"
 msgstr "עודכן {updated}"
 
 #: src/components/AnnouncementCard.tsx
+#: src/components/SidebarFooter.tsx
 #: src/pages/AnnouncementsPage.tsx
 #: src/pages/settings-nav.ts
 msgid "Updates"
@@ -13014,6 +13679,7 @@ msgid "Vault"
 msgstr "כספת"
 
 #: src/lib/signals/localized-signals.ts
+#: src/pages/signals/signal-collector.tsx
 msgid "Vehicle fleet"
 msgstr ""
 
@@ -13038,7 +13704,6 @@ msgid "Verify and add"
 msgstr "אימות והוספה"
 
 #: src/pages/marketing/post-composer-sheet.tsx
-#: src/pages/marketing/post-status-badge.tsx
 msgid "Verify status"
 msgstr ""
 
@@ -13121,6 +13786,10 @@ msgstr ""
 msgid "Waiting for the answer to the tree question"
 msgstr ""
 
+#: src/pages/automations/automation-row.tsx
+msgid "Waiting for you"
+msgstr ""
+
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Waiting for you to connect…"
 msgstr "ממתין לחיבור שלך…"
@@ -13128,6 +13797,10 @@ msgstr "ממתין לחיבור שלך…"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Waiting for you to send the code…"
 msgstr "ממתין לשליחת הקוד…"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Waiting in chats"
+msgstr ""
 
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
@@ -13190,7 +13863,7 @@ msgstr "יום רביעי"
 msgid "week"
 msgstr "שבוע"
 
-#: src/pages/automations/AutomationsPage.tsx
+#: src/pages/automations/automations-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Week"
 msgstr ""
@@ -13404,6 +14077,10 @@ msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "with {person}"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "With a matching title"
 msgstr ""
 
 #: src/pages/accounts/filters-menu.tsx

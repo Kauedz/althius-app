@@ -1,4 +1,4 @@
-import { Button, Spinner } from "@althius/ui-web";
+import { BrandPulse, Button } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
@@ -39,7 +39,9 @@ function ContinueStep({ search }: { search: string }) {
   }, [search]);
   return (
     <Centered>
-      <Spinner className="mx-auto size-5 text-muted-foreground" />
+      <div className="flex justify-center">
+        <BrandPulse size="md" />
+      </div>
     </Centered>
   );
 }
@@ -96,7 +98,9 @@ function SpaceStep({ search }: { search: string }) {
           </div>
         </>
       ) : error ? null : (
-        <Spinner className="mx-auto size-5 text-muted-foreground" />
+        <div className="flex justify-center">
+          <BrandPulse size="md" />
+        </div>
       )}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
     </Centered>
@@ -135,7 +139,9 @@ function ConsentStep({ search }: { search: string }) {
         {error ? (
           <p className="text-sm text-destructive">{error}</p>
         ) : (
-          <Spinner className="mx-auto size-5 text-muted-foreground" />
+          <div className="flex justify-center">
+            <BrandPulse size="md" />
+          </div>
         )}
       </Centered>
     );

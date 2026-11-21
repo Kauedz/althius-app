@@ -492,6 +492,24 @@ export async function rejectContentPost(
   return refreshed ? { ok: true, value: refreshed } : { ok: false, error: "Post not found." };
 }
 
+/** Deletes a post (and its assets, by cascade). A post being published right now cannot be deleted. */
+export async function deleteContentPost(
+  prisma: Pick<PrismaClient, "contentPost">,
+  spaceId: string,
+  input: { id: string },
+): Promise<MarketingOpResult<{ deleted: boolean }>> {
+  const post = await prisma.contentPost.findFirst({
+    where: { id: input.id, spaceId },
+    select: { id: true, status: true },
+  });
+  if (!post) return { ok: false, error: "Post not found." };
+  if (post.status === "publishing") {
+    return { ok: false, error: "Post is being published and cannot be deleted right now." };
+  }
+  const result = await prisma.contentPost.deleteMany({ where: { id: post.id, spaceId } });
+  return { ok: true, value: { deleted: result.count > 0 } };
+}
+
 export async function markContentPostPublished(
   prisma: Pick<PrismaClient, "contentPost">,
   spaceId: string,

@@ -59,6 +59,7 @@ function NativeSelect({
   id,
   style,
   "aria-label": ariaLabel,
+  "aria-labelledby": labelledBy,
   "aria-describedby": describedBy,
   "data-testid": testId,
 }: NativeSelectProps & { "data-testid"?: string; style?: React.CSSProperties }) {
@@ -92,6 +93,7 @@ function NativeSelect({
         size={size}
         {...(disabled ? { disabled: true } : {})}
         {...(ariaLabel ? { "aria-label": ariaLabel } : {})}
+        {...(labelledBy ? { "aria-labelledby": labelledBy } : {})}
         {...(describedBy ? { "aria-describedby": describedBy } : {})}
         {...(testId ? { "data-testid": testId } : {})}
         onValueChange={(next) => {

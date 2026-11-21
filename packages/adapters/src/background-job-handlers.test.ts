@@ -11,15 +11,25 @@ import { currentDbContext } from "@althius/db";
 import { createLogger, createTestSink, installLogger } from "@althius/logging";
 import { describe, expect, it, vi } from "vitest";
 import { createBackgroundJobHandlers } from "./background-job-handlers.js";
+import { discoverySearch } from "./discovery-search-tool.js";
 import { createRunExecutor } from "./executor.js";
 import { compactHistory } from "./history-compaction.js";
 import { deliverMessagingOutbound, mirrorMessagingOutbound } from "./messaging-delivery.js";
+import { publishMessage } from "./run-messages.js";
 import type { EncryptedSecretStore } from "./secrets.js";
 
 vi.mock("./history-compaction.js", () => ({ compactHistory: vi.fn(async () => undefined) }));
 vi.mock("./messaging-delivery.js", () => ({
   deliverMessagingOutbound: vi.fn(async () => undefined),
   mirrorMessagingOutbound: vi.fn(async () => undefined),
+}));
+vi.mock("./discovery-search-tool.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./discovery-search-tool.js")>()),
+  discoverySearch: vi.fn(),
+}));
+vi.mock("./run-messages.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./run-messages.js")>()),
+  publishMessage: vi.fn(async () => undefined),
 }));
 
 const owner = { spaceId: "space-1", userId: "user-1" };
@@ -257,4 +267,119 @@ it("retries retired messaging credentials without deleting a currently reference
   await expect(
     handlers["messaging.credential-cleanup"]({ installationId: "install-a", ref: "retired-ref" }),
   ).rejects.toThrow("temporarily unavailable");
+});
+
+it("runs a Discovery search in the background and announces a saved round's results", async () => {
+  const run = {
+    id: "run-1",
+    spaceId: "space-1",
+    userId: "user-1",
+    threadId: "thread-1",
+    botId: "bot-1",
+    trigger: "user_message",
+  };
+  const prisma = {
+    run: { findUnique: vi.fn(async () => run) },
+    message: { findFirst: vi.fn(async () => null) },
+  };
+  const provider = { name: "test-provider" };
+  const handlers = createBackgroundJobHandlers({
+    prisma,
+    discovery: { provider },
+  } as unknown as Parameters<typeof createBackgroundJobHandlers>[0]);
+  vi.mocked(discoverySearch).mockResolvedValue({
+    ok: true,
+    found: 2,
+    companies: [],
+  } as never);
+
+  await handlers["discovery.search"]({
+    runId: "run-1",
+    callId: "call-1",
+    since: "2026-11-19T12:00:00.000Z",
+    args: { savedSearchId: "round-1", exactCount: 5 },
+  });
+
+  expect(discoverySearch).toHaveBeenCalledWith(
+    expect.objectContaining({ provider }),
+    expect.objectContaining({ spaceId: "space-1", exactCount: 5, idempotencyKey: "run-1:call-1" }),
+  );
+  expect(publishMessage).toHaveBeenCalledWith(
+    expect.anything(),
+    expect.objectContaining({ id: "run-1" }),
+    "bot",
+    [{ kind: "discovery_results", roundId: "round-1", since: "2026-11-19T12:00:00.000Z" }],
+    undefined,
+    "discovery.search:run-1:call-1",
+  );
+});
+
+it("does not search again, nor hold credits again, when a retry finds the search already answered", async () => {
+  vi.mocked(discoverySearch).mockClear();
+  vi.mocked(publishMessage).mockClear();
+  const run = {
+    id: "run-1",
+    spaceId: "space-1",
+    userId: "user-1",
+    threadId: "thread-1",
+    botId: "bot-1",
+    trigger: "user_message",
+  };
+  const findFirst = vi.fn(async () => ({ id: "message-1" }));
+  const handlers = createBackgroundJobHandlers({
+    prisma: { run: { findUnique: vi.fn(async () => run) }, message: { findFirst } },
+    discovery: { provider: { name: "test-provider" } },
+  } as unknown as Parameters<typeof createBackgroundJobHandlers>[0]);
+
+  await handlers["discovery.search"]({
+    runId: "run-1",
+    callId: "call-1",
+    since: "2026-11-19T12:00:00.000Z",
+    args: { exactCount: 5 },
+  });
+
+  expect(findFirst).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: { threadId: "thread-1", clientNonce: "discovery.search:run-1:call-1" },
+    }),
+  );
+  expect(discoverySearch).not.toHaveBeenCalled();
+  expect(publishMessage).not.toHaveBeenCalled();
+});
+
+it("says a low role and CNAE fit in the message, with a link to Discovery", async () => {
+  vi.mocked(publishMessage).mockClear();
+  const run = {
+    id: "run-2",
+    spaceId: "space-1",
+    userId: "user-1",
+    threadId: "thread-1",
+    botId: "bot-1",
+    trigger: "user_message",
+  };
+  const handlers = createBackgroundJobHandlers({
+    prisma: {
+      run: { findUnique: vi.fn(async () => run) },
+      message: { findFirst: vi.fn(async () => null) },
+    },
+    discovery: { provider: { name: "test-provider" } },
+  } as unknown as Parameters<typeof createBackgroundJobHandlers>[0]);
+  vi.mocked(discoverySearch).mockResolvedValue({
+    ok: true,
+    found: 3,
+    companies: [],
+    warning: "Expected fit is low.",
+  } as never);
+
+  await handlers["discovery.search"]({
+    runId: "run-2",
+    callId: "call-1",
+    since: "2026-11-19T12:00:00.000Z",
+    args: { exactCount: 5 },
+  });
+
+  const blocks = vi.mocked(publishMessage).mock.calls[0]?.[3] as Array<{ text?: string }>;
+  expect(blocks[0]?.text).toContain("3 empresas");
+  expect(blocks[0]?.text).toContain("combina pouco com o CNAE");
+  expect(blocks[0]?.text).toContain("[Descoberta](/app/contas?tab=discovery)");
 });

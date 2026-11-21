@@ -1,30 +1,10 @@
-import type { Bot } from "@althius/contracts";
-import { AlthiusMark, Button, Popover, PopoverContent, PopoverTrigger } from "@althius/ui-web";
+import { AlthiusLogo, Button } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import {
-  Bell,
-  CalendarClock,
-  Monitor,
-  Network,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Plus,
-  Search,
-} from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { Bell, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import { useEffect, useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
-import {
-  getAutomationsPageEnabled,
-  getScreensGridEnabled,
-  getTeamMapEnabled,
-  subscribeAutomationsPageEnabled,
-  subscribeScreensGridEnabled,
-  subscribeTeamMapEnabled,
-} from "../../lib/bootstrap";
 import { desktopBridge } from "../../lib/desktop";
-import type { Panel } from "../../lib/right-panel-state";
 import { WindowChrome } from "../WindowChrome";
-import { BotCreatePicker } from "./bot-picker";
 import { isCreateMenuHotkey } from "./command-palette-hotkey";
 
 /**
@@ -47,143 +27,62 @@ export function useCreateMenu() {
 
 export function SidebarHeader({
   mini = false,
-  createMenuOpen,
-  setCreateMenuOpen,
   activityMode,
   toggleActivityMode,
   searchOpen = false,
   onSearch,
   setBotsSidebarCollapsedPref,
-  bots,
-  setMobileSidebarOpen,
-  setPanel,
-  navigate,
-  setNewSpaceOpen,
-  setCreateBotOpen,
 }: {
   mini?: boolean;
-  createMenuOpen: boolean;
-  setCreateMenuOpen: (open: boolean) => void;
   activityMode: boolean;
   toggleActivityMode: () => void;
   searchOpen?: boolean;
   onSearch?: () => void;
   setBotsSidebarCollapsedPref: (collapsed: boolean) => void;
-  bots: Bot[];
-  setMobileSidebarOpen: (open: boolean) => void;
-  setPanel: (panel: Panel) => void;
-  navigate: (path: string) => void;
-  setNewSpaceOpen: (open: boolean) => void;
-  setCreateBotOpen: (open: boolean) => void;
 }) {
   const { t } = useLingui();
-  const teamMapEnabled = useSyncExternalStore(
-    subscribeTeamMapEnabled,
-    getTeamMapEnabled,
-    () => false,
-  );
-  const automationsPageEnabled = useSyncExternalStore(
-    subscribeAutomationsPageEnabled,
-    getAutomationsPageEnabled,
-    () => false,
-  );
-  const screensGridEnabled = useSyncExternalStore(
-    subscribeScreensGridEnabled,
-    getScreensGridEnabled,
-    () => false,
-  );
   const hasWindowChrome = Boolean(desktopBridge());
   const toggleLabel = mini ? t`Show bots` : t`Minimize bots`;
+
   return (
-    <div
-      className={`app-drag flex items-center ${mini ? `flex-col gap-2 px-0 pb-2 ${hasWindowChrome ? "pt-4" : "pt-2"}` : "justify-between px-5 pb-3 pt-4"}`}
-    >
-      {hasWindowChrome ? <WindowChrome /> : null}
-      <AlthiusMark className="h-5 text-sidebar-foreground" />
-      <div className={`relative flex items-center ${mini ? "flex-col gap-0.5" : "gap-2.5"}`}>
-        {teamMapEnabled && !mini ? (
-          <IconTooltip label={t`Team map`}>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t`Team map`}
-              data-testid="team-map-nav"
-              onClick={() => {
-                setMobileSidebarOpen(false);
-                navigate("/app/equipe");
-              }}
-              className="app-no-drag flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground/70 hover:text-foreground/75"
-            >
-              <Network size={15} strokeWidth={1.8} aria-hidden="true" />
-            </Button>
-          </IconTooltip>
-        ) : null}
-        {automationsPageEnabled && !mini ? (
-          <IconTooltip label={t`Automations`}>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t`Automations`}
-              data-testid="automations-nav"
-              onClick={() => {
-                setMobileSidebarOpen(false);
-                navigate("/app/automations");
-              }}
-              className="app-no-drag flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground/70 hover:text-foreground/75"
-            >
-              <CalendarClock size={15} strokeWidth={1.8} aria-hidden="true" />
-            </Button>
-          </IconTooltip>
-        ) : null}
-        {screensGridEnabled && !mini ? (
-          <IconTooltip label={t`Screens`}>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t`Screens`}
-              data-testid="screens-nav"
-              onClick={() => {
-                setMobileSidebarOpen(false);
-                navigate("/app/screens");
-              }}
-              className="app-no-drag flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground/70 hover:text-foreground/75"
-            >
-              <Monitor size={15} strokeWidth={1.8} aria-hidden="true" />
-            </Button>
-          </IconTooltip>
-        ) : null}
+    <div className="app-drag flex h-12 shrink-0 items-center justify-between px-3">
+      <div className="flex min-w-0 items-center gap-3">
+        {hasWindowChrome ? <WindowChrome /> : null}
+        {mini ? null : <AlthiusLogo className="h-[18px] w-auto ps-1 text-sidebar-foreground" />}
+      </div>
+      <div className="flex items-center gap-1">
         {onSearch ? (
           <IconTooltip label={t`Search`}>
             <Button
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               aria-label={t`Search`}
               aria-pressed={searchOpen}
               data-testid="sidebar-search-trigger"
               onClick={onSearch}
-              className="app-no-drag flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground/70 hover:text-foreground/75"
+              className="app-no-drag size-8 rounded-lg text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
             >
-              <Search size={15} strokeWidth={1.8} aria-hidden="true" />
+              <Search size={16} strokeWidth={1.7} aria-hidden="true" />
             </Button>
           </IconTooltip>
         ) : null}
         <IconTooltip label={t`Activity`}>
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             aria-label={t`Activity`}
             aria-pressed={activityMode}
             data-activity-mode={activityMode ? "on" : "off"}
             onClick={toggleActivityMode}
-            className={`app-no-drag flex h-7 w-7 items-center justify-center rounded-full ${
+            className={`app-no-drag size-8 rounded-lg ${
               activityMode
                 ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground/70 hover:text-foreground/75"
+                : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
             }`}
           >
             <Bell
-              size={15}
-              strokeWidth={1.8}
+              size={16}
+              strokeWidth={1.7}
               fill={activityMode ? "currentColor" : "none"}
               aria-hidden="true"
             />
@@ -192,61 +91,19 @@ export function SidebarHeader({
         <IconTooltip label={toggleLabel}>
           <Button
             variant="ghost"
-            size="icon-sm"
-            className="app-no-drag hidden h-7 w-7 items-center justify-center rounded-full text-muted-foreground/70 hover:text-foreground/75 md:inline-flex"
+            size="icon"
+            className="app-no-drag hidden size-8 rounded-lg text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground md:inline-flex"
             aria-label={toggleLabel}
             data-testid={mini ? "restore-bots-sidebar" : "minimize-bots-sidebar"}
             onClick={() => setBotsSidebarCollapsedPref(!mini)}
           >
             {mini ? (
-              <PanelLeftOpen size={15} strokeWidth={1.8} aria-hidden="true" />
+              <PanelLeftOpen size={16} strokeWidth={1.7} aria-hidden="true" />
             ) : (
-              <PanelLeftClose size={15} strokeWidth={1.8} aria-hidden="true" />
+              <PanelLeftClose size={16} strokeWidth={1.7} aria-hidden="true" />
             )}
           </Button>
         </IconTooltip>
-        <Popover open={createMenuOpen} onOpenChange={setCreateMenuOpen}>
-          <IconTooltip label={t`Create`}>
-            <PopoverTrigger
-              className="app-no-drag flex size-7 items-center justify-center rounded-full text-muted-foreground/70 outline-none hover:text-foreground/75 focus-visible:ring-2 focus-visible:ring-ring"
-              aria-label={t`Create`}
-              data-testid="create-menu-trigger"
-            >
-              <Plus size={15} strokeWidth={1.8} aria-hidden="true" />
-            </PopoverTrigger>
-          </IconTooltip>
-          {/* Unmount with the state change so the panel it opens never coexists with the menu. */}
-          {createMenuOpen ? (
-            <PopoverContent
-              align="end"
-              className="app-no-drag w-auto gap-0 overflow-hidden p-0 data-closed:animate-none"
-            >
-              <BotCreatePicker
-                bots={bots}
-                onCreateBot={() => {
-                  setCreateMenuOpen(false);
-                  setMobileSidebarOpen(false);
-                  setCreateBotOpen(true);
-                }}
-                onOpenBot={(id) => {
-                  setCreateMenuOpen(false);
-                  setMobileSidebarOpen(false);
-                  navigate(`/app/${id}`);
-                }}
-                onCreateGroup={() => {
-                  setCreateMenuOpen(false);
-                  setMobileSidebarOpen(false);
-                  setPanel("create-group");
-                }}
-                onCreateSpace={() => {
-                  setCreateMenuOpen(false);
-                  setMobileSidebarOpen(false);
-                  setNewSpaceOpen(true);
-                }}
-              />
-            </PopoverContent>
-          ) : null}
-        </Popover>
       </div>
     </div>
   );

@@ -21,7 +21,6 @@ let announcementsEnabled = false;
 let teamMapEnabled = false;
 let teamMapBroadcastEnabled = false;
 let automationsPageEnabled = false;
-let grokBotImportEnabled = false;
 let agentImportLocalAppsEnabled = false;
 let screensGridEnabled = false;
 let marketingFlags: MarketingFlags = { ...DEFAULT_MARKETING_FLAGS };
@@ -60,9 +59,6 @@ export function getTeamMapBroadcastEnabled() {
 export function getAutomationsPageEnabled() {
   return automationsPageEnabled;
 }
-export function getGrokBotImportEnabled() {
-  return grokBotImportEnabled;
-}
 export function getAgentImportLocalAppsEnabled() {
   return agentImportLocalAppsEnabled;
 }
@@ -89,7 +85,6 @@ export const subscribePublishedAppsEnabled = subscribeTicketBoardEnabled;
 export const subscribeAnnouncementsEnabled = subscribeTicketBoardEnabled;
 export const subscribeTeamMapEnabled = subscribeTicketBoardEnabled;
 export const subscribeAutomationsPageEnabled = subscribeTicketBoardEnabled;
-export const subscribeGrokBotImportEnabled = subscribeTicketBoardEnabled;
 export const subscribeAgentImportLocalAppsEnabled = subscribeTicketBoardEnabled;
 export const subscribeScreensGridEnabled = subscribeTicketBoardEnabled;
 export const subscribeMarketingFlags = subscribeTicketBoardEnabled;
@@ -192,7 +187,6 @@ function applyCapabilities(bootstrap: AppBootstrap): AppBootstrap {
   teamMapEnabled = Boolean(bootstrap.me.teamMapEnabled);
   teamMapBroadcastEnabled = Boolean(bootstrap.me.teamMapBroadcastEnabled);
   automationsPageEnabled = Boolean(bootstrap.me.automationsPageEnabled);
-  grokBotImportEnabled = Boolean(bootstrap.me.grokBotImportEnabled);
   agentImportLocalAppsEnabled = Boolean(bootstrap.me.agentImportLocalAppsEnabled);
   screensGridEnabled = Boolean(bootstrap.me.screensGridEnabled);
   marketingFlags = bootstrap.me.marketingFlags ?? { ...DEFAULT_MARKETING_FLAGS };

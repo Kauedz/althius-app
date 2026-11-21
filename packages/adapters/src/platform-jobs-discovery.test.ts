@@ -1,5 +1,6 @@
 import type { CnpjBaseResult } from "@althius/db";
 import { describe, expect, it, vi } from "vitest";
+import type { SearchStats } from "./discovery-provider.js";
 import { PlatformJobsDiscovery } from "./platform-jobs-discovery.js";
 
 const baseRow = (patch: Partial<CnpjBaseResult>): CnpjBaseResult => ({
@@ -28,8 +29,20 @@ const baseRow = (patch: Partial<CnpjBaseResult>): CnpjBaseResult => ({
   ...patch,
 });
 
+/** Apify's run endpoints: a run that starts finished, and its dataset with `rows`. */
+function apify(rows: unknown[]) {
+  return vi.fn(async (url: string) =>
+    url.includes("/runs?")
+      ? Response.json({ data: { id: "run", status: "SUCCEEDED", defaultDatasetId: "ds" } })
+      : Response.json(rows),
+  );
+}
+
+const runsStarted = (fetcher: ReturnType<typeof apify>) =>
+  fetcher.mock.calls.filter(([url]) => String(url).includes("/runs?")).length;
+
 function jobs(rows: unknown[], base: CnpjBaseResult[]) {
-  const fetcher = vi.fn(async () => Response.json(rows));
+  const fetcher = apify(rows);
   const prisma = {
     $queryRaw: async () => base,
     $executeRaw: async () => 0,
@@ -100,7 +113,8 @@ describe("companies hiring, through the platform's job search", () => {
       undefined,
       { spaceId: "ws" },
     );
-    expect(fetcher).toHaveBeenCalledOnce();
+    // One LinkedIn run for every role, and one Gupy run per role, at once.
+    expect(runsStarted(fetcher)).toBe(2);
     expect(found).toHaveLength(1);
     expect(found[0]).toMatchObject({
       cnpj: "11222333000181",
@@ -108,6 +122,168 @@ describe("companies hiring, through the platform's job search", () => {
       evidence: { typeId: "abertura-de-vagas", phrase: "Motorista", source: "vagas" },
       profile: { size: "epp" },
     });
+  });
+
+  it("searches similar sales titles and drops postings that still name another field", async () => {
+    const rows = [
+      posting("VendasTech", "Consultor de vendas"),
+      posting("PreVenda", "Pré-vendas"),
+      posting("TechTI", "Gerente de TI"),
+    ];
+    const bodies: Record<string, unknown>[] = [];
+    const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes("/runs?")) {
+        bodies.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>);
+        return Response.json({ data: { id: "run", status: "SUCCEEDED", defaultDatasetId: "ds" } });
+      }
+      return Response.json(rows);
+    });
+    const prisma = registry(
+      [
+        baseRow({
+          cnpj: "11222333000181",
+          root: "11222333",
+          tradeName: "VENDASTECH",
+          legalName: "VENDASTECH TECNOLOGIA LTDA",
+        }),
+        baseRow({
+          cnpj: "22333444000182",
+          root: "22333444",
+          tradeName: "PREVENDA",
+          legalName: "PREVENDA SOLUCOES LTDA",
+        }),
+        baseRow({
+          cnpj: "33444555000183",
+          root: "33444555",
+          tradeName: "TECHTI",
+          legalName: "TECHTI LTDA",
+        }),
+      ],
+      true,
+    ).prisma;
+    const found = await new PlatformJobsDiscovery({
+      prisma: prisma as never,
+      token: async () => "fake-token",
+      fetcher: fetcher as never,
+    }).search({ country: "BR", signal: "abertura-de-vagas", jobRoles: ["vendas em geral"] }, 5);
+
+    expect(found.map((company) => company.cnpj).sort()).toEqual([
+      "11222333000181",
+      "22333444000182",
+    ]);
+    const linkedinInput = bodies.find((body) => Array.isArray(body.urls));
+    const urls = linkedinInput?.urls as string[] | undefined;
+    expect(urls?.some((url) => url.includes("keywords=vendas"))).toBe(true);
+    expect(urls?.some((url) => url.includes("keywords=executivo+de+contas"))).toBe(true);
+    expect(urls?.some((url) => url.includes("keywords=SDR"))).toBe(true);
+  });
+
+  it("searches the plan's terms on every source and leaves out its negatives", async () => {
+    const rows = [posting("VendasTech", "Inside Sales"), posting("Varejao", "Inside Sales Varejo")];
+    const bodies: Record<string, unknown>[] = [];
+    const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes("/runs?")) {
+        bodies.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>);
+        return Response.json({ data: { id: "run", status: "SUCCEEDED", defaultDatasetId: "ds" } });
+      }
+      return Response.json(rows);
+    });
+    const { prisma } = registry(
+      [
+        baseRow({ cnpj: "11222333000181", root: "11222333", tradeName: "VENDASTECH" }),
+        baseRow({ cnpj: "55666777000185", root: "55666777", tradeName: "VAREJAO" }),
+      ],
+      true,
+    );
+    const found = await new PlatformJobsDiscovery({
+      prisma: prisma as never,
+      token: async () => "fake-token",
+      fetcher: fetcher as never,
+    }).search(
+      {
+        country: "BR",
+        signal: "abertura-de-vagas",
+        jobRoles: ["SDR"],
+        rolePlan: {
+          family: "sales",
+          terms: ["inside sales", "pré-vendas", "growth"],
+          negatives: ["varejo"],
+        },
+      },
+      5,
+    );
+
+    expect(found.map((company) => company.cnpj)).toEqual(["11222333000181"]);
+    const urls = bodies.find((body) => Array.isArray(body.urls))?.urls as string[];
+    expect(urls.map((url) => new URL(url).searchParams.get("keywords"))).toEqual([
+      "inside sales",
+      "pré-vendas",
+    ]);
+    expect(bodies.filter((body) => "searchTerm" in body).map((body) => body.searchTerm)).toEqual([
+      "inside sales",
+      "pré-vendas",
+    ]);
+  });
+
+  it("asks each source for the window, leaves older postings out and keeps the undated ones", async () => {
+    const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    const rows = [
+      { ...posting("VendasTech", "Consultor de vendas"), publishedAt: daysAgo(2) },
+      { ...posting("Antiga", "Consultor de vendas"), publishedAt: daysAgo(12) },
+      posting("PreVenda", "Pré-vendas"),
+    ];
+    const bodies: Record<string, unknown>[] = [];
+    const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes("/runs?")) {
+        bodies.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>);
+        return Response.json({ data: { id: "run", status: "SUCCEEDED", defaultDatasetId: "ds" } });
+      }
+      return Response.json(rows);
+    });
+    const hashes: string[] = [];
+    const { prisma } = registry(
+      [
+        baseRow({ cnpj: "11222333000181", root: "11222333", tradeName: "VENDASTECH" }),
+        baseRow({ cnpj: "44555666000184", root: "44555666", tradeName: "ANTIGA" }),
+        baseRow({ cnpj: "22333444000182", root: "22333444", tradeName: "PREVENDA" }),
+      ],
+      true,
+    );
+    const provider = new PlatformJobsDiscovery({
+      prisma: {
+        ...prisma,
+        discoveryScrapeRun: {
+          findFirst: async ({ where }: { where: { queryHash: string } }) => {
+            hashes.push(where.queryHash);
+            return null;
+          },
+          create: async () => ({}),
+        },
+      } as never,
+      token: async () => "fake-token",
+      fetcher: fetcher as never,
+    });
+    const stats: SearchStats[] = [];
+    const criteria = {
+      country: "BR",
+      signal: "abertura-de-vagas",
+      jobRoles: ["vendas em geral"],
+      postedWithin: "7d" as const,
+    };
+    const found = await provider.search(criteria, 5, undefined, (s) => stats.push(s));
+
+    expect(found.map((company) => company.cnpj).sort()).toEqual([
+      "11222333000181",
+      "22333444000182",
+    ]);
+    // Every source answers the same rows here, so the old posting leaves once per source that listed it.
+    expect(stats[0]?.left?.posted).toBeGreaterThan(0);
+    const urls = bodies.find((body) => Array.isArray(body.urls))?.urls as string[];
+    expect(urls.every((url) => new URL(url).searchParams.get("f_TPR") === "r604800")).toBe(true);
+
+    await provider.search({ ...criteria, postedWithin: "30d" }, 5);
+    expect(hashes).toHaveLength(2);
+    expect(hashes[0]).not.toBe(hashes[1]);
   });
 
   it("leaves out a company the registry cannot confirm when registry facts were asked", async () => {
@@ -137,7 +313,7 @@ describe("companies hiring, through the platform's job search", () => {
       new PlatformJobsDiscovery({
         prisma: prisma as never,
         token: async () => "fake-token",
-        fetcher: (async () => Response.json([posting("Translog", "Motorista")])) as never,
+        fetcher: apify([posting("Translog", "Motorista")]) as never,
       }).search(
         { country: "BR", signal: "abertura-de-vagas", jobRoles: ["Motorista"], sizes: ["epp"] },
         5,
@@ -164,18 +340,16 @@ describe("companies hiring, through the platform's job search", () => {
 
     it("drops ATS boards and mismatched job titles, while confirming remote jobs in the requested state", async () => {
       const prisma = registry([baseRow({ state: "SP" })], true).prisma;
-      const fetcher = vi.fn(async () =>
-        Response.json([
-          { companyName: "abler Vagas", title: "Motorista", city: "Campinas", state: "SP" },
-          {
-            companyName: "Translog",
-            title: "Estagiário Administrativo",
-            city: "Campinas",
-            state: "SP",
-          },
-          { companyName: "Translog", title: "Motorista", city: "Remoto" },
-        ]),
-      );
+      const fetcher = apify([
+        { companyName: "abler Vagas", title: "Motorista", city: "Campinas", state: "SP" },
+        {
+          companyName: "Translog",
+          title: "Estagiário Administrativo",
+          city: "Campinas",
+          state: "SP",
+        },
+        { companyName: "Translog", title: "Motorista", city: "Remoto" },
+      ]);
       const found = await new PlatformJobsDiscovery({
         prisma: prisma as never,
         token: async () => "fake-token",

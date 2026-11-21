@@ -9,7 +9,7 @@ import {
   TableRow,
 } from "@althius/ui-web/components/ui/table";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { GitBranch } from "lucide-react";
+import { GitBranch, SearchX } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { ColumnFilterHeader } from "../../components/ColumnFilterHeader";
 import type { ColumnFilters, ColumnValues } from "../../lib/column-filters";
@@ -21,6 +21,7 @@ import { ChannelMark } from "./channel-mark";
 import { SequenceActions } from "./sequence-actions";
 import { useChannelLabels, useSequenceNote, useStatusLabels } from "./sequence-labels";
 import { useWaitReason, useWhen } from "./sequence-times";
+import { EmptyState } from "../../components/list-toolbar";
 
 export type SequenceColumn = "company" | "owner" | "channel" | "status";
 
@@ -70,9 +71,11 @@ function NextStepCell({ sequence }: { sequence: Sequence }) {
 
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <span className="truncate text-xs font-medium text-foreground">
+      <span className="truncate text-xs text-foreground">
         {next.title}
-        {scheduled ? <span className="font-normal text-muted-foreground"> · {scheduled}</span> : null}
+        {scheduled ? (
+          <span className="font-normal text-muted-foreground"> · {scheduled}</span>
+        ) : null}
       </span>
       {reason ? <span className="truncate text-[11px] text-warning">{reason}</span> : null}
     </div>
@@ -84,17 +87,17 @@ function StatusCell({ sequence }: { sequence: Sequence }) {
   const note = useSequenceNote(sequence);
   const badgeTone =
     sequence.status === "active"
-      ? "border-success/40 bg-success/10 text-success"
+      ? "border-success/30 bg-success/12 text-success"
       : sequence.status === "paused"
-        ? "border-warning/40 bg-warning/10 text-warning"
+        ? "border-warning/30 bg-warning/12 text-warning"
         : sequence.status === "proposed"
-          ? "border-border bg-muted/50 text-foreground"
-          : "border-border bg-background text-muted-foreground";
+          ? "border-border/60 bg-muted/50 text-foreground"
+          : "border-border/60 bg-transparent text-muted-foreground";
   return (
     <div className="flex min-w-0 flex-col items-start gap-0.5">
       <span
         className={cn(
-          "inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium",
+          "inline-flex h-[22px] items-center rounded-full border px-2 text-[12px] font-normal",
           badgeTone,
         )}
       >
@@ -173,17 +176,19 @@ export function SequencesTable({
       <TableBody>
         {sequences.length === 0 ? (
           <TableRow className="hover:bg-transparent">
-            <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
-              <div className="flex flex-col items-center gap-2">
-                <span>
-                  <Trans>No sequences match this filter</Trans>
-                </span>
-                {onResetFilters ? (
-                  <Button size="sm" variant="outline" onClick={onResetFilters}>
-                    <Trans>Clear filters</Trans>
-                  </Button>
-                ) : null}
-              </div>
+            <TableCell colSpan={8} className="p-0">
+              <EmptyState
+                className="py-10"
+                icon={<SearchX aria-hidden="true" />}
+                title={<Trans>No sequences match this filter</Trans>}
+                action={
+                  onResetFilters ? (
+                    <Button size="sm" variant="outline" onClick={onResetFilters}>
+                      <Trans>Clear filters</Trans>
+                    </Button>
+                  ) : undefined
+                }
+              />
             </TableCell>
           </TableRow>
         ) : (
@@ -197,7 +202,7 @@ export function SequencesTable({
             return (
               <TableRow
                 key={sequence.id}
-                className="group/row h-12 cursor-pointer"
+                className="group/row h-12 cursor-pointer hover:bg-foreground/[0.03]"
                 onClick={(event) => {
                   const target = event.target as HTMLElement | null;
                   if (target?.closest("button, input, a, [role='menuitem']")) return;
@@ -209,7 +214,7 @@ export function SequencesTable({
                     <CompanyMark
                       name={sequence.accountName}
                       domain={sequence.accountDomain}
-                      className="size-6 shrink-0 text-[10px]"
+                      className="size-6 shrink-0 text-[11px]"
                     />
                     <Link
                       to={`/app/sequencias/${sequence.id}`}
@@ -254,9 +259,9 @@ export function SequencesTable({
                         <span
                           key={channel}
                           title={channels[channel]}
-                          className="inline-flex size-6 items-center justify-center rounded-md border border-border bg-background"
+                          className="inline-flex size-6 items-center justify-center"
                         >
-                          <ChannelMark channel={channel} size={13} />
+                          <ChannelMark channel={channel} size={16} />
                         </span>
                       ))
                     ) : (
@@ -264,8 +269,19 @@ export function SequencesTable({
                     )}
                   </span>
                 </TableCell>
-                <TableCell className="text-xs text-muted-foreground tabular-nums">
-                  {sentCount}/{totalCount}
+                <TableCell>
+                  <span className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
+                    <span
+                      aria-hidden="true"
+                      className="h-1 w-12 overflow-hidden rounded-full bg-muted"
+                    >
+                      <span
+                        className="block h-full rounded-full bg-foreground/60"
+                        style={{ width: `${totalCount ? (sentCount / totalCount) * 100 : 0}%` }}
+                      />
+                    </span>
+                    {sentCount}/{totalCount}
+                  </span>
                 </TableCell>
                 <TableCell>
                   <NextStepCell sequence={sequence} />
@@ -275,7 +291,7 @@ export function SequencesTable({
                 </TableCell>
                 <TableCell className={STICKY_ACTIONS_CELL}>
                   <div className="flex justify-end">
-                    <SequenceActions sequence={sequence} onAction={onAction} />
+                    <SequenceActions quiet sequence={sequence} onAction={onAction} />
                   </div>
                 </TableCell>
               </TableRow>

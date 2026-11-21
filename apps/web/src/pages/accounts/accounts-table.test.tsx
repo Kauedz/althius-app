@@ -235,7 +235,7 @@ describe("AccountsTable", () => {
     const actionsCell = container.querySelector("tbody tr td:last-child");
     expect(actionsCell?.className).toContain("sticky");
     expect(actionsCell?.className).toContain("right-0");
-    expect(actionsCell?.className).toContain("bg-card");
+    expect(actionsCell?.className).toContain("bg-background");
   });
 
   it("shows the last signal phrase or a dash", async () => {

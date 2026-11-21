@@ -23,6 +23,12 @@ const payloadSchemas = {
   "skill.teaching-expire": z.object({ skillId: z.string().min(1) }),
   "call.expire": z.object({ threadId: z.string().min(1), callId: z.string().min(1) }),
   "history.compact": z.object({ threadId: z.string().min(1) }),
+  "discovery.search": z.object({
+    runId: z.string().min(1),
+    callId: z.string().min(1),
+    since: z.string().min(1),
+    args: z.record(z.string(), z.unknown()),
+  }),
   "messaging.deliver": z.object({ runId: z.string().min(1).optional() }),
   "messaging.credential-cleanup": z.object({
     installationId: z.string().min(1),
@@ -159,6 +165,19 @@ export function historyCompactJobKey(threadId: string): string {
  * provider errors without storming.
  */
 export const HISTORY_COMPACT_MAX_ATTEMPTS = 4;
+
+export function discoverySearchJob(
+  runId: string,
+  callId: string,
+  since: string,
+  args: Record<string, unknown>,
+): BackgroundJob {
+  return {
+    name: "discovery.search",
+    payload: { runId, callId, since, args },
+    replaceKey: `discovery.search:${runId}:${callId}`,
+  };
+}
 
 export function messagingDeliverJob(runId?: string, availableAt?: Date): BackgroundJob {
   return {

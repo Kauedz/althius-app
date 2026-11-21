@@ -2,20 +2,38 @@ import type {
   CompanySizeCode,
   DataProvider,
   DiscoveryCriteria,
+  DiscoveryFunnel,
+  DiscoveryFunnelActor,
+  PostedWithin,
   YesNoAny,
 } from "@althius/contracts";
-import { cnpjRootOf, normalizeDomain, resolveSegment } from "@althius/contracts";
-import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
+import {
+  cnpjRootOf,
+  normalizeDomain,
+  POSTED_WITHIN_VALUES,
+  resolveSegment,
+} from "@althius/contracts";
+import {
+  checkRoleCnaePlausibility,
+  SIGNAL_DISCOVERY_RECIPES,
+  validJobRolePlan,
+} from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
-import { addCandidate } from "@althius/db";
+import { addCandidate, type Prisma } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import { isDisconnectedError } from "./composio-apify-discovery.js";
 import type { CascadeDeps } from "./discovery-cascade.js";
 import { enrichAll } from "./discovery-cascade.js";
 import type { DiscoveryCredits, DiscoveryReservation } from "./discovery-credits.js";
 import { reserveDiscoveryCredits, settleDiscoveryCredits } from "./discovery-credits.js";
+import {
+  emptyDiscoveryFunnel,
+  finishDiscoveryFunnel,
+  recordDiscoveryStats,
+} from "./discovery-funnel.js";
 import type { DiscoveryProvider, FoundCompany, LeftReason } from "./discovery-provider.js";
 import { fitsRegistry } from "./discovery-provider.js";
+import { scoreFoundCompanies } from "./discovery-ranking.js";
 import { NOT_SET_UP } from "./not-set-up.js";
 
 type Db = Pick<
@@ -40,7 +58,12 @@ export type DiscoverySearchDeps = {
 export type DiscoverySearchInput = {
   spaceId: string;
   exactCount: number;
+  /** One search asked once, such as a background job's run and call: a retry holds the same credits, not new ones. */
+  idempotencyKey?: string;
   roles?: string[];
+  postedWithin?: PostedWithin | "";
+  /** The model's plan for the roles; checked here, and dropped for the dictionary when it does not hold. */
+  rolePlan?: unknown;
   signal?: string;
   segment?: string;
   cnaes?: string[];
@@ -67,11 +90,15 @@ export type DiscoverySearchInput = {
   savedSearchId?: string;
   savedSearchName?: string;
   alreadyConfirmed?: boolean;
+  proceedDespiteImplausible?: boolean;
 };
 
 export function criteriaFromSearchInput(input: DiscoverySearchInput): DiscoveryCriteria {
   const anyInput = input as Record<string, unknown>;
   const roles = input.roles ?? (anyInput.jobRoles as string[] | undefined);
+  const rawPostedWithin = input.postedWithin ?? (anyInput.postedWithin as string | undefined);
+  const postedWithin = POSTED_WITHIN_VALUES.find((value) => value === rawPostedWithin);
+  const rolePlan = input.rolePlan ? validJobRolePlan(input.rolePlan, roles ?? []) : undefined;
   const signal = input.signal ?? (anyInput.signalId as string | undefined);
   const rawSegment = input.segment ?? (anyInput.segmentId as string | undefined);
   const resolvedSegment = resolveSegment(rawSegment);
@@ -88,6 +115,8 @@ export function criteriaFromSearchInput(input: DiscoverySearchInput): DiscoveryC
     country: "BR",
     ...(signal ? { signal } : {}),
     ...(roles?.length ? { jobRoles: roles } : {}),
+    ...(postedWithin ? { postedWithin } : {}),
+    ...(rolePlan ? { rolePlan } : {}),
     ...(segment ? { segment } : {}),
     ...(industry ? { industry } : {}),
     ...(cnaes?.length ? { cnaes } : {}),
@@ -123,10 +152,15 @@ export type DiscoverySearchResult = {
   companies: FoundCompany[];
   explanation?: string;
   error?: string;
+  stop?: boolean;
+  reason?: string;
+  guidance?: string;
+  suggestions?: string[];
+  warning?: string;
   /** What the companies delivered cost and what was given back for the ones not delivered. */
   credits?: { charged: number; refunded: number };
   /** How many the sources listed and why the rest were left out, so the reply can say what was missing. */
-  funnel?: { listed: number; left: Partial<Record<LeftReason, number>> };
+  funnel?: DiscoveryFunnel;
 };
 
 /** What each reason means, for the model to put in the person's words. */
@@ -139,6 +173,7 @@ const LEFT_REASONS: Record<LeftReason, string> = {
   simples: "did not fit the Simples Nacional filter",
   mei: "did not fit the MEI filter",
   opened: "were opened outside the dates asked",
+  posted: "had job postings older than the window asked",
   branch: "were not the kind of office asked (head office or branch)",
   activity: "were of another activity",
   closed: "were closed at the Federal Revenue since the last import",
@@ -147,16 +182,15 @@ const LEFT_REASONS: Record<LeftReason, string> = {
 };
 
 /** The funnel in one sentence, for an empty or short answer. */
-export function funnelSentence(funnel: {
-  listed: number;
-  left: Partial<Record<LeftReason, number>>;
-}): string | undefined {
+export function funnelSentence(
+  funnel: Pick<DiscoveryFunnel, "scraped" | "left">,
+): string | undefined {
   const parts = (Object.entries(funnel.left) as [LeftReason, number][])
     .filter(([, count]) => count > 0)
     .sort((a, b) => b[1] - a[1])
     .map(([reason, count]) => `${count} ${LEFT_REASONS[reason]}`);
-  return funnel.listed > 0 && parts.length > 0
-    ? `The sources listed ${funnel.listed} companies; ${parts.join("; ")}. Reply in one sentence with how many came, then offer one next step: loosen the filter that left the most out, or widen the place. Give these numbers only if asked.`
+  return funnel.scraped > 0 && parts.length > 0
+    ? `The sources listed ${funnel.scraped} companies; ${parts.join("; ")}. Reply in one sentence with how many came, then offer one next step: loosen the filter that left the most out, or widen the place. Give these numbers only if asked.`
     : undefined;
 }
 
@@ -227,6 +261,51 @@ export async function discoverySearch(
     } as DiscoverySearchResult;
   }
 
+  // A job-openings search reads job boards by role: without roles there is nothing to search for, and the scrape
+  // would come back with every job in the country. The bot is asked for the roles instead of an empty answer.
+  const jobsRecipe = input.signal ? SIGNAL_DISCOVERY_RECIPES[input.signal] : undefined;
+  if (jobsRecipe?.source === "jobs" && !(criteria.jobRoles?.length ?? 0)) {
+    return {
+      ok: false,
+      found: 0,
+      target,
+      companies: [],
+      error: "A job-openings search needs the job titles to look for.",
+      reason: "job_roles_needed",
+      guidance:
+        'Call discovery_search again at once with roles: up to three job titles taken from the person\'s words, as they are written in Brazilian job posts (for sales: "Gerente comercial", "Executivo de vendas", "SDR"). Do not ask the person unless their words name no role or area at all.',
+    } as DiscoverySearchResult;
+  }
+
+  const proceedDespiteImplausible = input.proceedDespiteImplausible === true;
+  const plausibility = checkRoleCnaePlausibility({
+    signal: input.signal,
+    roles: criteria.jobRoles,
+    cnaes: criteria.cnaes,
+    segment: criteria.segment,
+  });
+  if (plausibility?.status === "implausible" && !proceedDespiteImplausible) {
+    return {
+      ok: false,
+      found: 0,
+      target,
+      companies: [],
+      error:
+        plausibility.message ??
+        "This job title does not fit the selected CNAE. Choose another title or CNAE before searching.",
+      stop: true,
+      reason: plausibility.reason,
+      guidance: plausibility.guidance,
+      suggestions: plausibility.suggestions,
+    };
+  }
+  const plausibilityWarning =
+    plausibility?.status === "implausible" && proceedDespiteImplausible
+      ? (plausibility.message ?? "This job title does not fit the selected CNAE.")
+      : plausibility?.status === "low"
+        ? plausibility.message
+        : undefined;
+
   // The credits for the companies asked for are held first; only the companies delivered are charged in the end.
   let held: DiscoveryReservation | undefined;
   if (deps.credits) {
@@ -234,7 +313,7 @@ export async function discoverySearch(
       spaceId: input.spaceId,
       requested: target,
       criteria,
-      source: `discovery_search:${input.spaceId}:${now.toISOString()}`,
+      source: `discovery_search:${input.spaceId}:${input.idempotencyKey ?? now.toISOString()}`,
     });
     if (!reserved.ok) {
       return {
@@ -277,19 +356,33 @@ export async function discoverySearch(
       }
     : undefined;
   const deadline = Date.now() + (deps.deadlineMs ?? SEARCH_DEADLINE_MS);
-  const funnel = { listed: 0, left: {} as Partial<Record<LeftReason, number>> };
-  const collected: FoundCompany[] = [];
-  const alreadyKnown = new Set<FoundCompany>();
+  const funnel = emptyDiscoveryFunnel();
+  const eligible: FoundCompany[] = [];
   const seenKeys = new Set<string>();
+  const poolLimit = target * 2;
+  const alreadyKnown = new Set<FoundCompany>();
+  let finalCompanies: FoundCompany[] = [];
 
   try {
-    for (const provider of providers) {
-      if (collected.length >= target) break;
-      const remaining = target - collected.length;
+    for (const [providerIndex, provider] of providers.entries()) {
+      if (eligible.length >= poolLimit) break;
+      const remaining = Math.max(1, target - eligible.length);
+      const startedAt = Date.now();
+      const costBefore = Object.values(providerMicros).reduce((sum, micros) => sum + micros, 0);
+      const actor: DiscoveryFunnelActor = {
+        name: provider.name ?? `Source ${providerIndex + 1}`,
+        status: "ok",
+        rows: 0,
+      };
 
       let batch: FoundCompany[] = [];
       const left = deadline - Date.now();
-      if (left <= 0) break;
+      if (left <= 0) {
+        actor.status = "skipped";
+        actor.seconds = 0;
+        funnel.actors.push(actor);
+        break;
+      }
       try {
         batch = await withinTime(
           left,
@@ -297,14 +390,7 @@ export async function discoverySearch(
             criteria,
             remaining * 2,
             undefined,
-            (stats) => {
-              funnel.listed += stats.returned;
-              for (const [reason, count] of Object.entries(stats.left ?? {}) as [
-                LeftReason,
-                number,
-              ][])
-                funnel.left[reason] = (funnel.left[reason] ?? 0) + count;
-            },
+            (stats) => recordDiscoveryStats(funnel, actor, stats),
             {
               spaceId: input.spaceId,
               deadlineMs: left,
@@ -317,15 +403,15 @@ export async function discoverySearch(
             },
           ),
         );
+        actor.status = batch.length > 0 ? "ok" : "empty";
       } catch (error) {
-        if (isDisconnectedError(error)) {
-          // Fall back to subsequent primary provider gracefully without aborting
-          continue;
-        }
-        if (providers.length === 1) {
-          throw error;
-        }
-        continue;
+        actor.status = isDisconnectedError(error) ? "skipped" : "error";
+        if (!isDisconnectedError(error) && providers.length === 1) throw error;
+      } finally {
+        const spent = Object.values(providerMicros).reduce((sum, micros) => sum + micros, 0);
+        if (spent > costBefore) actor.costMicros = spent - costBefore;
+        actor.seconds = Number(((Date.now() - startedAt) / 1000).toFixed(2));
+        funnel.actors.push(actor);
       }
 
       if (batch.length === 0) continue;
@@ -335,7 +421,7 @@ export async function discoverySearch(
         deps.cascade && criteria.country === "BR" ? await enrichAll(batch, deps.cascade) : batch;
 
       for (const company of enriched) {
-        if (collected.length >= target) break;
+        if (eligible.length >= poolLimit) break;
 
         const normDomain = company.domain ? normalizeDomain(company.domain) : null;
         const cnpjRoot = cnpjRootOf(company.cnpj);
@@ -397,45 +483,58 @@ export async function discoverySearch(
           continue;
         }
 
-        // Persist as candidate
-        const candidateResult = await addCandidate(
-          deps.prisma as unknown as Parameters<typeof addCandidate>[0],
-          input.spaceId,
-          {
-            name: company.name,
-            ...(company.domain ? { domain: company.domain } : {}),
-            ...(company.cnpj ? { cnpj: company.cnpj } : {}),
-            ...(company.industry ? { segment: company.industry } : {}),
-            ...(company.evidence ? { evidence: company.evidence } : {}),
-            ...(company.description ? { description: company.description.slice(0, 1000) } : {}),
-            ...(company.employees !== undefined ? { employees: company.employees } : {}),
-            ...(company.taxRegime ? { taxRegime: company.taxRegime } : {}),
-            reason: input.savedSearchName ?? "Direct search",
-            ...(input.savedSearchId ? { roundId: input.savedSearchId } : {}),
-            ...(company.profile && Object.keys(company.profile).length > 0
-              ? { profile: company.profile }
-              : {}),
-            ...(company.location || company.city || company.state
-              ? {
-                  location: {
-                    ...(company.city ? { city: company.city } : {}),
-                    ...(company.state ? { state: company.state } : {}),
-                    ...(company.country ? { country: company.country } : {}),
-                    ...(company.location ?? {}),
-                  },
-                }
-              : {}),
-          },
-          { source: "bot", createdByBotId: null, createdByUserId: null },
-        );
+        eligible.push(company);
+      }
+    }
 
-        if ("result" in candidateResult && candidateResult.result === "added") {
-          collected.push(company);
-        } else if ("result" in candidateResult && candidateResult.result === "exists") {
-          // Already exists in candidate pool: shown, but not new, so it is not charged.
-          collected.push(company);
-          alreadyKnown.add(company);
-        }
+    finalCompanies = scoreFoundCompanies(eligible, {
+      now,
+      postedWithin: criteria.postedWithin,
+      plausibilityScore: plausibility?.score ?? 2,
+    })
+      .slice(0, target)
+      .map(({ company, score }) => ({
+        ...company,
+        profile: {
+          ...(company.profile ?? {}),
+          searchScore: Number(score.toFixed(4)),
+        },
+      }));
+
+    for (const company of finalCompanies) {
+      const candidateResult = await addCandidate(
+        deps.prisma as unknown as Parameters<typeof addCandidate>[0],
+        input.spaceId,
+        {
+          name: company.name,
+          ...(company.domain ? { domain: company.domain } : {}),
+          ...(company.cnpj ? { cnpj: company.cnpj } : {}),
+          ...(company.industry ? { segment: company.industry } : {}),
+          ...(company.evidence ? { evidence: company.evidence } : {}),
+          ...(company.description ? { description: company.description.slice(0, 1000) } : {}),
+          ...(company.employees !== undefined ? { employees: company.employees } : {}),
+          ...(company.taxRegime ? { taxRegime: company.taxRegime } : {}),
+          reason: input.savedSearchName ?? "Direct search",
+          ...(input.savedSearchId ? { roundId: input.savedSearchId } : {}),
+          ...(company.profile && Object.keys(company.profile).length > 0
+            ? { profile: company.profile }
+            : {}),
+          ...(company.location || company.city || company.state
+            ? {
+                location: {
+                  ...(company.city ? { city: company.city } : {}),
+                  ...(company.state ? { state: company.state } : {}),
+                  ...(company.country ? { country: company.country } : {}),
+                  ...(company.location ?? {}),
+                },
+              }
+            : {}),
+        },
+        { source: "bot", createdByBotId: null, createdByUserId: null },
+      );
+
+      if ("result" in candidateResult && candidateResult.result === "exists") {
+        alreadyKnown.add(company);
       }
     }
   } catch (error) {
@@ -444,46 +543,80 @@ export async function discoverySearch(
     throw error;
   }
 
+  finishDiscoveryFunnel(funnel, finalCompanies.length);
+  const funnelSummary = `Funnel: ${funnel.scraped} listed, ${funnel.dateCut} outside the dates, ${funnel.placeCut} outside the place, ${funnel.titleOk} with a matching title, ${funnel.sectorOk} in the sector, ${funnel.matched} matched in the registry, ${funnel.shown} shown.`;
+  const saveFunnel = async (credits?: { charged: number; refunded: number }) => {
+    if (!input.savedSearchId || !deps.prisma.discoveryRound.update) return;
+    const previous = await deps.prisma.discoveryRound
+      .findUnique({ where: { id: input.savedSearchId } })
+      .catch(() => null);
+    const stats = {
+      ...((previous?.lastRunStats ?? {}) as Record<string, unknown>),
+      returned: funnel.scraped,
+      named: funnel.titleOk,
+      inPlace: funnel.sectorOk,
+      added: funnel.shown,
+      left: funnel.left,
+      funnel,
+      ...(credits ? { creditsCharged: credits.charged, creditsRefunded: credits.refunded } : {}),
+    } as Prisma.InputJsonValue;
+    await deps.prisma.discoveryRound
+      .update({
+        where: { id: input.savedSearchId },
+        data: {
+          lastRunAt: new Date(),
+          lastRunStatus: funnel.shown > 0 ? "ok" : "empty",
+          lastRunFound: funnel.shown,
+          lastRunStats: stats,
+        },
+      })
+      .catch(() => undefined);
+  };
+
   getLogger().info("discovery search funnel", {
     target,
-    listed: funnel.listed,
-    delivered: collected.length,
+    listed: funnel.scraped,
+    delivered: finalCompanies.length,
     left: JSON.stringify(funnel.left),
   });
-  if (collected.length === 0) {
+  if (finalCompanies.length === 0) {
     const credits = await settle(0);
+    await saveFunnel(credits);
     return {
       ok: true,
       found: 0,
       target,
       companies: [],
-      explanation:
+      explanation: [
         funnelSentence(funnel) ?? "No companies found matching the criteria in available sources.",
-      ...(funnel.listed > 0 ? { funnel } : {}),
+        funnelSummary,
+      ].join(" "),
+      funnel,
+      ...(plausibilityWarning ? { warning: plausibilityWarning } : {}),
       ...(credits ? { credits } : {}),
     };
   }
 
-  const finalCompanies = collected.slice(0, target);
   const credits = await settle(
     finalCompanies.filter((company) => !alreadyKnown.has(company)).length,
   );
-  const explanation =
+  await saveFunnel(credits);
+  const shortfall =
     finalCompanies.length < target
-      ? [
-          `Found ${finalCompanies.length} companies matching the criteria before primary sources were exhausted. Only new companies are charged; the rest of the ${target} asked for is given back.`,
-          funnelSentence(funnel),
-        ]
-          .filter(Boolean)
-          .join(" ")
+      ? `Found ${finalCompanies.length} companies matching the criteria before primary sources were exhausted. Only new companies are charged; the rest of the ${target} asked for is given back.`
       : undefined;
+  const explanation = shortfall
+    ? [shortfall, funnelSummary, funnelSentence(funnel)].filter(Boolean).join(" ")
+    : undefined;
 
   return {
     ok: true,
     found: finalCompanies.length,
     target,
     companies: finalCompanies,
-    ...(explanation ? { explanation } : {}),
+    explanation,
+    funnel,
+    ...(plausibilityWarning ? { warning: plausibilityWarning } : {}),
     ...(credits ? { credits } : {}),
   };
 }

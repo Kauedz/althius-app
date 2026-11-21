@@ -1,9 +1,11 @@
 import type { ToolBatch } from "@althius/adapter-kit";
-import type { MessageBlock } from "@althius/contracts";
+import type { CommitteeProviders, MessageBlock } from "@althius/contracts";
 import {
   BOT_INSTRUCTIONS_MAX_LENGTH,
   COMMITTEE_MEMBER_CREDITS,
+  CommitteeProvidersSchema,
   committeeCreditsCeiling,
+  committeeCreditsForProviders,
   discoveryCredits,
 } from "@althius/contracts";
 import {
@@ -193,15 +195,30 @@ function committeeContactIds(args: Record<string, unknown>): string[] {
 /** The most a committee search can cost, from the price list and not from what the bot typed. */
 function committeeRunOf(args: Record<string, unknown>) {
   const contactIds = committeeContactIds(args);
+  const include = Array.isArray(args.include) ? args.include : ["email", "phone"];
+  const parsed = CommitteeProvidersSchema.safeParse(args.providers);
+  const chosen = parsed.success ? parsed.data : undefined;
+  // A detail the person did not ask for is not looked up, so it is not in the card's ceiling either.
+  const withChosen = (base: CommitteeProviders): CommitteeProviders =>
+    chosen
+      ? {
+          ...base,
+          ...chosen,
+          profiles: base.profiles ?? chosen.profiles,
+          emails: include.includes("email") ? chosen.emails : "none",
+          phones: include.includes("phone") ? chosen.phones : "none",
+        }
+      : base;
   if (contactIds.length > 0) {
     // Completing people already in the account: no profile is bought again, only the e-mail and the phone asked for.
-    const include = Array.isArray(args.include) ? args.include : ["email", "phone"];
     const perPerson =
       (include.includes("email") ? COMMITTEE_MEMBER_CREDITS.email : 0) +
       (include.includes("phone") ? COMMITTEE_MEMBER_CREDITS.phone : 0);
     return {
       name: String(args.company ?? "").slice(0, 200),
-      credits: contactIds.length * perPerson,
+      credits: chosen
+        ? committeeCreditsForProviders(contactIds.length, withChosen({ profiles: "none" }))
+        : contactIds.length * perPerson,
       maxCompanies: 0,
       people: contactIds.length,
     };
@@ -209,7 +226,9 @@ function committeeRunOf(args: Record<string, unknown>) {
   const people = committeePeople(args);
   return {
     name: String(args.company ?? "").slice(0, 200),
-    credits: committeeCreditsCeiling(people),
+    credits: chosen
+      ? committeeCreditsForProviders(people, withChosen({}))
+      : committeeCreditsCeiling(people),
     maxCompanies: 0,
     people,
   };

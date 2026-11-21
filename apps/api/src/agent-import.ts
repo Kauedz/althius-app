@@ -174,7 +174,6 @@ async function buildPlan(
   services: AgentImportServices,
   actor: Actor,
   input: { files: AgentImportFile[]; includeSecrets: boolean; skillFiles: SkillFiles },
-  options?: { grokBotImportEnabled?: boolean },
 ): Promise<Built> {
   const { files, includeSecrets } = input;
   const grokFile =
@@ -183,7 +182,6 @@ async function buildPlan(
       ? files[0]
       : undefined;
   if (grokFile) {
-    if (!options?.grokBotImportEnabled) throw new ORPCError("NOT_FOUND");
     const grokParsed = parseGrokBotImport(grokFile.content);
     if ("error" in grokParsed) {
       throw new ORPCError("BAD_REQUEST", { message: grokParsed.error });
@@ -357,9 +355,8 @@ export async function previewAgentImport(
   services: AgentImportServices,
   actor: Actor,
   input: { files: AgentImportFile[]; includeSecrets: boolean; skillFiles: SkillFiles },
-  options?: { grokBotImportEnabled?: boolean },
 ): Promise<AgentImportPlan> {
-  return (await buildPlan(services, actor, input, options)).plan;
+  return (await buildPlan(services, actor, input)).plan;
 }
 
 /** In plan order; unknown or repeated ids are refused. */
@@ -390,7 +387,6 @@ export async function createImportedBot<PreparedKey>(
   actor: Actor,
   input: AgentImportCreateInput,
   signal?: AbortSignal,
-  options?: { grokBotImportEnabled?: boolean },
 ): Promise<Bot> {
   const owner = { spaceId: actor.spaceId, userId: actor.userId };
   const { importKey, ...request } = input;
@@ -417,7 +413,6 @@ export async function createImportedBot<PreparedKey>(
     services as AgentImportServices,
     actor,
     input,
-    options,
   );
   const instructions = combineImportedInstructions(
     selected(plan.instructions, input.selection.instructions),

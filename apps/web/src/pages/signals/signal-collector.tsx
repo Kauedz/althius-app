@@ -37,6 +37,11 @@ export function useSourceLabels(): Record<SignalSourceId, string> {
     spotify: "Spotify",
     "reclame-aqui": "Reclame Aqui",
     "gupy-jobs": "Gupy",
+    lawsuits: t`Lawsuits`,
+    debts: t`Active debt`,
+    perdcomp: t`Tax offsets`,
+    pat: t`Meal voucher registry`,
+    fleet: t`Vehicle fleet`,
   };
 }
 

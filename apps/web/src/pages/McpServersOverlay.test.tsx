@@ -48,6 +48,7 @@ vi.mock("@althius/ui-web", async () => {
   return Object.fromEntries([
     ...[
       "Badge",
+      "BrandPulse",
       "Card",
       "CardContent",
       "CardHeader",

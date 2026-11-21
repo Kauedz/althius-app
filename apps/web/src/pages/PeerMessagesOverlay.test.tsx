@@ -30,6 +30,7 @@ vi.mock("@althius/ui-web", () => {
   );
   return {
     BotAvatar: () => null,
+    BrandPulse: () => null,
     Button: Container,
     Dialog: Container,
     DialogClose: Container,

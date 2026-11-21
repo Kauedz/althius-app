@@ -38,6 +38,7 @@ import { t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import {
   ChevronLeft,
+  ChevronRight,
   Clock,
   Eye,
   GitBranch,
@@ -255,27 +256,35 @@ export function RoutineList({
   const { t } = useLingui();
   return (
     <div>
-      <div className="mb-2 flex justify-end">
+      <div className="mb-2.5 flex items-center justify-between">
+        <span className="label-brand">
+          <Trans>Routines</Trans>
+        </span>
         <Button
-          variant="secondary"
+          variant="outline"
           size="icon-sm"
           data-testid="routine-create-button"
           aria-label={t`Create Routine`}
           title={t`Create Routine`}
           onClick={onCreate}
+          className="size-8 rounded-full border-border/60"
         >
-          <Plus strokeWidth={1.9} />
+          <Plus size={15} strokeWidth={1.8} />
         </Button>
       </div>
-      {routines.map((routine) => (
-        <RoutineListRow
-          key={routine.id}
-          routine={routine}
-          running={runningRoutineId === routine.id}
-          onOpen={() => onEdit(routine)}
-          onStop={onStop}
-        />
-      ))}
+      {routines.length > 0 ? (
+        <div className="divide-y divide-border/50 overflow-hidden rounded-xl border border-border/60 bg-card">
+          {routines.map((routine) => (
+            <RoutineListRow
+              key={routine.id}
+              routine={routine}
+              running={runningRoutineId === routine.id}
+              onOpen={() => onEdit(routine)}
+              onStop={onStop}
+            />
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -294,40 +303,47 @@ function RoutineListRow({
   const { i18n } = useLingui();
   const scheduleLabels = cronLabels(i18n.locale);
   return (
-    <div className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2.5 hover:bg-accent">
+    <div className="flex min-h-11 w-full items-center gap-2 px-3.5 py-2.5 transition-colors hover:bg-foreground/[0.03]">
       <button
         type="button"
         onClick={onOpen}
-        className="flex min-w-0 flex-1 items-center gap-3 text-start"
+        className="flex min-w-0 flex-1 items-center gap-3 text-start focus-visible:outline-none"
       >
-        <span className="grid h-5 w-5 place-items-center">
+        <span className="grid size-5 shrink-0 place-items-center">
           {routine.active ? (
-            <Clock size={16} strokeWidth={1.6} className="text-success" aria-hidden />
+            <Clock size={16} strokeWidth={1.6} className="text-success" aria-hidden="true" />
           ) : (
-            <Pause size={14} className="text-muted-foreground" />
+            <Pause size={14} className="text-muted-foreground" aria-hidden="true" />
           )}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[14.5px] font-medium text-foreground" dir="auto">
+          <span className="block truncate text-[14px] font-medium text-foreground" dir="auto">
             {routine.name}
           </span>
-          <span className="flex min-w-0 gap-2 text-[12.5px] text-muted-foreground/80">
+          <span className="flex min-w-0 gap-2 text-[12px] text-muted-foreground">
             <span className="truncate">{routineTriggerSummary(routine, scheduleLabels)}</span>
             {routine.modelProvider && routine.modelId ? (
               <span className="truncate">{routine.modelId}</span>
             ) : null}
           </span>
         </span>
+        {!running ? (
+          <ChevronRight
+            size={15}
+            className="shrink-0 text-muted-foreground/70"
+            aria-hidden="true"
+          />
+        ) : null}
       </button>
       {running ? (
         <>
-          <span className="shrink-0 text-[12.5px] text-warning">
+          <span className="inline-flex h-[22px] shrink-0 items-center rounded-full bg-warning/12 px-2 text-[12px] font-normal text-warning">
             <Trans>Running</Trans>
           </span>
           <Button
             size="xs"
             onClick={onStop}
-            className="shrink-0 bg-warning/15 text-warning hover:bg-warning/25"
+            className="shrink-0 rounded-full bg-warning/15 text-warning hover:bg-warning/25"
           >
             <Trans>Stop</Trans>
           </Button>

@@ -104,6 +104,8 @@ export function BotSettings({
   bot,
   tab = "settings",
   onTabChange,
+  headerActions,
+  onOpenComputerSettings,
   computer,
   routines,
   memoryProviderConfigured,
@@ -116,6 +118,9 @@ export function BotSettings({
   bot: Bot;
   tab?: BotPanelTab;
   onTabChange?: (tab: BotPanelTab) => void;
+  headerActions?: ReactNode;
+  /** The gear at the start of the tab row (OpenMausBot computer panel header). */
+  onOpenComputerSettings?: () => void;
   computer?: ReactNode;
   routines?: ReactNode;
   focusModel?: number;
@@ -509,65 +514,92 @@ export function BotSettings({
     return saveQueueRef.current;
   }
 
+  const compactHeader = tab === "computer";
+
   return (
     <div data-testid="bot-settings">
-      <div data-testid="bot-profile-header" className="flex flex-col items-center pb-5 text-center">
-        <div className="flex justify-center pb-4">
-          <AvatarStudioPopover
-            value={color}
-            identity={bot.id}
-            status={bot.status}
-            size={76}
-            avatarSet={avatarSet}
-            onChange={(newColor, nextAvatarSet) => {
-              setColor(newColor);
-              if (nextAvatarSet !== undefined) setAvatarSet(nextAvatarSet);
-              void enqueueSave({
-                color: newColor,
-                ...(nextAvatarSet !== undefined ? { avatarSet: nextAvatarSet } : {}),
-              });
+      <Tabs value={tab} onValueChange={(next) => onTabChange?.(next as BotPanelTab)}>
+        <div className="mb-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <div className="flex items-center">
+            {onOpenComputerSettings ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                data-testid="bot-panel-settings-gear"
+                aria-label={t`Computer settings`}
+                onClick={onOpenComputerSettings}
+                className="size-8 rounded-full text-muted-foreground hover:text-foreground"
+              >
+                <Settings size={16} aria-hidden="true" />
+              </Button>
+            ) : null}
+          </div>
+          <TabsList variant="segmented" className="justify-self-center">
+            <TabsTrigger value="computer">
+              <Trans>Screen</Trans>
+            </TabsTrigger>
+            <TabsTrigger value="routines">
+              <Trans>Routines</Trans>
+            </TabsTrigger>
+            <TabsTrigger value="settings">
+              <Trans>Advanced</Trans>
+            </TabsTrigger>
+          </TabsList>
+          <div className="flex items-center justify-end gap-1">{headerActions}</div>
+        </div>
+        <div
+          data-testid="bot-profile-header"
+          className={
+            compactHeader
+              ? "flex items-center gap-3 pb-3"
+              : "flex flex-col items-center pb-5 text-center"
+          }
+        >
+          <div className={compactHeader ? "shrink-0" : "flex justify-center pb-3"}>
+            <AvatarStudioPopover
+              value={color}
+              identity={bot.id}
+              status={bot.status}
+              size={compactHeader ? 40 : 64}
+              avatarSet={avatarSet}
+              onChange={(newColor, nextAvatarSet) => {
+                setColor(newColor);
+                if (nextAvatarSet !== undefined) setAvatarSet(nextAvatarSet);
+                void enqueueSave({
+                  color: newColor,
+                  ...(nextAvatarSet !== undefined ? { avatarSet: nextAvatarSet } : {}),
+                });
+              }}
+            />
+          </div>
+          <InlineProfileField
+            label={t`Name`}
+            editLabel={t`Edit name`}
+            value={name}
+            maxLength={BOT_NAME_MAX_LENGTH}
+            className={`font-light text-[20px] leading-tight ${compactHeader ? "text-start" : ""}`}
+            onCommit={(value) => {
+              if (!value.trim()) return;
+              setName(value.trim());
+              void enqueueSave({ name: value });
             }}
           />
         </div>
-        <InlineProfileField
-          label={t`Name`}
-          editLabel={t`Edit name`}
-          value={name}
-          maxLength={BOT_NAME_MAX_LENGTH}
-          className="text-xl font-semibold"
-          onCommit={(value) => {
-            if (!value.trim()) return;
-            setName(value.trim());
-            void enqueueSave({ name: value });
-          }}
-        />
-      </div>
-      <TodaySection botId={bot.id} />
-      <Tabs value={tab} onValueChange={(next) => onTabChange?.(next as BotPanelTab)}>
-        <TabsList className="w-full">
-          <TabsTrigger value="computer">
-            <Trans>Computer</Trans>
-          </TabsTrigger>
-          <TabsTrigger value="routines">
-            <Trans>Routines</Trans>
-          </TabsTrigger>
-          <TabsTrigger value="settings">
-            <Trans>Advanced</Trans>
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="computer" className="pt-4">
+        <TodaySection botId={bot.id} />
+        <TabsContent value="computer" className="pt-1">
           {computer}
         </TabsContent>
-        <TabsContent value="routines" className="pt-4">
+        <TabsContent value="routines" className="pt-1">
           {routines}
         </TabsContent>
         {/* Stays mounted so scratchpad and knowledge drafts survive a tab switch. */}
         <TabsContent value="settings" keepMounted data-testid="bot-settings-advanced">
-          <section className="mt-6">
-            <h3 className="mb-2 text-xs font-medium text-muted-foreground">
+          <section className="mt-4">
+            <h3 className="label-brand mb-2">
               <Trans>Notifications</Trans>
             </h3>
-            <div className="flex items-center justify-between gap-3 rounded-xl bg-muted/50 p-4">
+            <div className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border/60 bg-card px-4 py-2.5">
               <div>
                 <label
                   htmlFor={`${ids}-notify-finish`}
@@ -600,8 +632,10 @@ export function BotSettings({
           </ErrorBoundary>
           <div className="space-y-6 pt-6">
             <div ref={modelRef}>
-              <div className="mb-2 flex items-center justify-between text-xs font-medium text-muted-foreground pe-1">
-                <Trans>Model</Trans>
+              <div className="mb-2 flex items-center justify-between pe-1">
+                <span className="label-brand">
+                  <Trans>Model</Trans>
+                </span>
                 {onOpenConnections ? (
                   <Button
                     variant="ghost"
@@ -613,7 +647,7 @@ export function BotSettings({
                   </Button>
                 ) : null}
               </div>
-              <div className="rounded-xl bg-muted/50 p-4 space-y-3">
+              <div className="divide-y divide-border/50 rounded-xl border border-border/60 bg-card px-4">
                 <div className="flex min-h-11 items-center justify-between gap-3">
                   <label htmlFor={`${ids}-model`} className="sr-only">
                     <Trans>Model</Trans>
@@ -786,10 +820,10 @@ export function BotSettings({
                 />
               </section>
             </SettingsGroup>
-            <div className="overflow-hidden rounded-xl bg-muted/50 px-4">
+            <div className="divide-y divide-border/50 overflow-hidden rounded-xl border border-border/60 bg-card px-4">
               <button
                 type="button"
-                className="flex min-h-12 w-full items-center justify-between text-sm"
+                className="flex min-h-11 w-full items-center justify-between text-sm"
                 onClick={() => {
                   setError(null);
                   onExport().catch((err: unknown) => setError(errorText(err)));
@@ -800,7 +834,7 @@ export function BotSettings({
               </button>
               <button
                 type="button"
-                className="min-h-12 w-full border-t border-border text-start text-sm text-destructive"
+                className="min-h-11 w-full text-start text-sm text-destructive"
                 onClick={onClear}
               >
                 <Trans>Clear conversation</Trans>
@@ -908,8 +942,10 @@ function SettingsGroup({
 }) {
   return (
     <section>
-      <h3 className="mb-2 text-xs font-medium text-muted-foreground">{label}</h3>
-      <div className={`space-y-3 [&>*]:mt-0 ${plain ? "" : "rounded-xl bg-muted/50 p-4"}`}>
+      <h3 className="label-brand mb-2">{label}</h3>
+      <div
+        className={`[&>*]:mt-0 ${plain ? "space-y-3" : "divide-y divide-border/50 rounded-xl border border-border/60 bg-card px-4"}`}
+      >
         {children}
       </div>
     </section>

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   isOwnCompanyDomain,
+  linkedinActorPostedWithin,
   linkedinJobsSearchUrls,
   mapGupyJobRows,
   mapLinkedinJobRows,
@@ -59,6 +60,31 @@ describe("discovery-actor-mappers", () => {
     expect(parsed.searchParams.get("geoId")).toBe("106057199");
     expect(parsed.searchParams.get("location")).toBe("Brazil");
     expect(parsed.searchParams.get("keywords")).toContain("Vendedor");
+    expect(parsed.searchParams.get("f_TPR")).toBe("r2592000");
+  });
+
+  it("gives each LinkedIn source the code for the window asked", () => {
+    const tpr = (window: "24h" | "48h" | "3d" | "7d" | "30d") =>
+      new URL(linkedinJobsSearchUrls(["SDR"], undefined, window)[0]!).searchParams.get("f_TPR");
+    expect(tpr("24h")).toBe("r86400");
+    expect(tpr("48h")).toBe("r172800");
+    expect(tpr("3d")).toBe("r259200");
+    expect(tpr("7d")).toBe("r604800");
+    // Actors whose date field takes a day, a week or a month get the narrowest one that holds the window.
+    expect(linkedinActorPostedWithin("24h")).toBe("r86400");
+    expect(linkedinActorPostedWithin("48h")).toBe("r604800");
+    expect(linkedinActorPostedWithin("7d")).toBe("r604800");
+    expect(linkedinActorPostedWithin("30d")).toBe("r2592000");
+    expect(linkedinActorPostedWithin()).toBe("r2592000");
+    expect(
+      expandActorInput(
+        { datePosted: "{{postedWithin}}", limit: "{{limit}}" },
+        { limit: 5, postedWithin: "r604800" },
+      ),
+    ).toEqual({ datePosted: "r604800", limit: 5 });
+    expect(expandActorInput({ publishedAt: "{{postedWithin}}" }, { limit: 5 })).toEqual({
+      publishedAt: "r2592000",
+    });
   });
 
   it("maps LinkedIn and Gupy job postings cleanly", () => {

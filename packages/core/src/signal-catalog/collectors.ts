@@ -57,11 +57,24 @@ export const SIGNAL_SOURCES = {
   // Through Apify: actor-billed, zero platform credits.
   "reclame-aqui": { via: "apify", endpoints: [], credits: 0 },
   "gupy-jobs": { via: "apify", endpoints: [], credits: 0 },
+  lawsuits: { via: "treg", endpoints: [], credits: 0 },
+  debts: { via: "treg", endpoints: [], credits: 0 },
+  perdcomp: { via: "treg", endpoints: [], credits: 0 },
+  pat: { via: "treg", endpoints: [], credits: 0 },
+  fleet: { via: "treg", endpoints: [], credits: 0 },
 } as const satisfies Record<
   string,
   { via: "treg" | "apify"; endpoints: readonly string[]; credits: number }
 >;
 export type SignalSourceId = keyof typeof SIGNAL_SOURCES;
+
+export const COMPANY_DATA_CHECK_PRICE_BRL = {
+  lawsuits: 5,
+  debts: 0.49,
+  perdcomp: 0.73,
+  pat: 0.04,
+  fleet: 3.84,
+} as const;
 
 export interface SignalCollector {
   kind: SignalCollectorKind;

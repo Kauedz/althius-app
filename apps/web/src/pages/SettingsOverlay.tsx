@@ -7,6 +7,7 @@ import { ApprovalRulesSettings } from "../components/ApprovalRulesSettings";
 import { computersAreUnavailable } from "../components/ComputersUnavailableHint";
 import { SETTINGS_CONTENT_WIDTH, SettingsGroup, SettingsRow } from "../components/SettingsRows";
 import { VaultSettings } from "../components/VaultSettings";
+import type { CreditLedgerView } from "../lib/credit-ledger";
 import { desktopBridge } from "../lib/desktop";
 import { SpaceRpcProvider } from "../lib/space-rpc";
 import {
@@ -38,6 +39,7 @@ export function SettingsOverlay({
   usage,
   credits,
   creditsError,
+  creditLedger,
   onUsageOpen,
   section: requestedSection,
   onSectionChange,
@@ -69,6 +71,7 @@ export function SettingsOverlay({
   usage?: UsageSummary | null;
   credits?: PlatformCreditsSummary | null;
   creditsError?: boolean;
+  creditLedger?: CreditLedgerView;
   onUsageOpen: () => void;
   section: SettingsSection;
   onSectionChange: (section: SettingsSection) => void;
@@ -160,10 +163,13 @@ export function SettingsOverlay({
     };
     const revealSection = () => {
       if (nav.scrollWidth > nav.clientWidth) {
-        nav.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView?.({
-          block: "nearest",
-          inline: "nearest",
-        });
+        const active = nav.querySelector<HTMLElement>('[aria-current="page"]');
+        active?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+        // The first and last sections pin the row to its edge, so no sliver is left to scroll.
+        const rtl = getComputedStyle(nav).direction === "rtl";
+        const end = (nav.scrollWidth - nav.clientWidth) * (rtl ? -1 : 1);
+        if (active && active === nav.lastElementChild) nav.scrollLeft = end;
+        if (active && active === nav.firstElementChild) nav.scrollLeft = 0;
       }
       measure();
     };
@@ -254,7 +260,7 @@ export function SettingsOverlay({
               ref={navRef}
               data-testid="settings-nav"
               aria-label={t`Settings`}
-              className="flex min-w-0 flex-1 flex-row gap-1 overflow-x-auto py-3 md:w-[200px] md:shrink-0 md:flex-none md:flex-col md:overflow-y-auto md:border-e md:border-border md:px-3 md:py-4"
+              className="flex min-w-0 flex-1 flex-row gap-1 overflow-x-auto py-3 md:w-[220px] md:shrink-0 md:flex-none md:flex-col md:gap-0.5 md:overflow-y-auto md:px-3 md:py-3 md:shadow-[inset_-0.5px_0_0_var(--border)]"
             >
               {navItems.map((item) => {
                 const Icon = item.icon;
@@ -268,18 +274,20 @@ export function SettingsOverlay({
                     aria-current={active ? "page" : undefined}
                     disabled={panelBusy}
                     onClick={() => onSectionChange(item.id)}
-                    className={`flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-start text-[13.5px] transition-colors disabled:pointer-events-none disabled:opacity-50 ${
+                    className={`relative flex h-8 shrink-0 items-center gap-2 rounded-lg px-2 text-start text-[13px] leading-5 transition-colors duration-[120ms] motion-reduce:transition-none disabled:pointer-events-none disabled:opacity-50 ${
                       active
-                        ? "bg-accent text-accent-foreground"
-                        : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                        ? "bg-foreground/[0.07] font-medium text-foreground"
+                        : "text-foreground/80 hover:bg-foreground/[0.04] hover:text-foreground"
                     }`}
                   >
-                    <Icon
-                      size={20}
-                      weight={active ? "fill" : "regular"}
-                      aria-hidden="true"
-                      className="shrink-0"
-                    />
+                    <span className="flex w-6 shrink-0 justify-center">
+                      <Icon
+                        size={16}
+                        weight="regular"
+                        aria-hidden="true"
+                        className={active ? "text-foreground" : "text-muted-foreground"}
+                      />
+                    </span>
                     <span className="whitespace-nowrap">{item.label}</span>
                   </button>
                 );
@@ -300,7 +308,7 @@ export function SettingsOverlay({
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div
               data-testid="settings-header"
-              className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-6 pb-5 pt-6 sm:px-8 sm:pt-7"
+              className="flex shrink-0 items-start justify-between gap-4 border-b border-border/70 px-6 pb-4 pt-6 sm:px-8 sm:pt-7"
             >
               <div className="flex min-w-0 items-center gap-2">
                 {section === "space" ? (
@@ -315,7 +323,7 @@ export function SettingsOverlay({
                     <ChevronLeft className="rtl:rotate-180" />
                   </Button>
                 ) : null}
-                <DialogTitle className="min-w-0 break-words text-heading2 font-medium text-foreground">
+                <DialogTitle className="min-w-0 break-words text-[20px] leading-7 font-semibold text-foreground">
                   {sectionTitle}
                 </DialogTitle>
               </div>
@@ -335,15 +343,16 @@ export function SettingsOverlay({
                 className={`min-h-0 flex-1 ${
                   section === "memory"
                     ? "flex flex-col overflow-hidden"
-                    : "rk-scroll overflow-y-auto overscroll-contain px-6 pb-6 pt-6 sm:px-8 sm:pb-8"
+                    : "rk-scroll overflow-y-auto overscroll-contain px-6 pb-6 pt-3 sm:px-8 sm:pb-12"
                 }`}
               >
                 {/* Memory scrolls its own body and applies the same width there; Usage's table needs the room. */}
                 <div
+                  key={section}
                   className={
                     section === "memory" || section === "usage"
                       ? "contents"
-                      : SETTINGS_CONTENT_WIDTH
+                      : `t-page-enter ${SETTINGS_CONTENT_WIDTH}`
                   }
                 >
                   {section === "general" ? (
@@ -423,6 +432,7 @@ export function SettingsOverlay({
                       usage={usage}
                       credits={credits}
                       creditsError={creditsError}
+                      creditLedger={creditLedger}
                       panelRef={usageRef}
                     />
                   ) : null}

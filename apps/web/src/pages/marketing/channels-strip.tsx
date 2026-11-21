@@ -6,8 +6,9 @@ import type {
 } from "@althius/contracts";
 import { Badge, Button, cn } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { AlertCircle, CheckCircle2, Link2, Unplug } from "lucide-react";
+import { Link2, Unplug } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { ConnectorMark } from "../../components/scribble/connector-mark";
 import { channelDisplayName } from "./channel-label";
 
 const PLATFORMS: readonly MarketingPostPlatform[] = ["instagram", "linkedin"];
@@ -84,9 +85,9 @@ export function ChannelsStrip({
   return (
     <section
       aria-label={t`Publishing channels`}
-      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-3.5 py-2.5"
+      className="flex flex-wrap items-center justify-between gap-2"
     >
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2">
         {PLATFORMS.map((platform) => {
           const channel = channels.find((item) => item.platform === platform);
           const connState =
@@ -98,37 +99,43 @@ export function ChannelsStrip({
           return (
             <div
               key={platform}
-              className="flex items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-1.5"
+              className="inline-flex h-7 items-center gap-2 rounded-full border border-border/60 bg-card ps-2.5 pe-1.5 text-[12px]"
             >
-              <span className="text-xs font-medium text-foreground">
+              <ConnectorMark name={name} slug={platform} size={14} />
+              <span className="font-medium text-foreground">
                 {channel
                   ? channelDisplayName(channel, (platformLabel) => t`${platformLabel} (no name)`)
                   : name}
               </span>
-              <Badge
-                variant="outline"
+              <span
                 className={cn(
-                  "gap-1 text-[11px] font-normal",
+                  "inline-flex items-center gap-1 text-[11px]",
                   meta.connected
-                    ? "border-success/40 bg-success/10 text-success"
+                    ? "text-success"
                     : meta.warn
-                      ? "border-warning/40 bg-warning/10 text-warning"
-                      : "border-border bg-muted text-muted-foreground",
+                      ? "text-warning"
+                      : "text-muted-foreground",
                 )}
               >
-                {meta.connected ? (
-                  <CheckCircle2 aria-hidden="true" className="size-3" />
-                ) : meta.warn ? (
-                  <AlertCircle aria-hidden="true" className="size-3" />
-                ) : null}
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "size-1.5 rounded-full",
+                    meta.connected
+                      ? "bg-success"
+                      : meta.warn
+                        ? "bg-warning"
+                        : "bg-muted-foreground",
+                  )}
+                />
                 <span>{meta.label}</span>
-              </Badge>
+              </span>
               {meta.connected && channel ? (
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
-                  className="h-6 px-1.5 text-xs text-muted-foreground"
+                  size="icon-xs"
+                  className="size-5 rounded-full text-muted-foreground hover:text-foreground"
                   onClick={() => void onDisconnect(channel.id)}
                   aria-label={t`Disconnect ${name}`}
                 >
@@ -137,10 +144,10 @@ export function ChannelsStrip({
               ) : (
                 <Button
                   type="button"
-                  variant="outline"
-                  size="sm"
+                  variant="ghost"
+                  size="xs"
                   disabled={isBusy}
-                  className="h-6 px-2 text-xs"
+                  className="h-5 rounded-full px-2 text-[11px] font-normal text-muted-foreground hover:text-foreground"
                   onClick={() => void handleConnect(platform)}
                 >
                   <Link2 aria-hidden="true" className="size-3" />
@@ -152,16 +159,19 @@ export function ChannelsStrip({
         })}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-xs">
+      <div className="flex flex-wrap items-center gap-2 text-[12px]">
         {status && !status.flags.marketingPostPublishingEnabled ? (
-          <Badge variant="outline" className="border-warning/40 bg-warning/10 text-warning">
+          <Badge
+            variant="outline"
+            className="h-[22px] rounded-full border-warning/30 bg-warning/12 px-2 text-[12px] font-normal text-warning"
+          >
             {t`Auto-publishing disabled`}
           </Badge>
         ) : null}
         {status && !status.apiUrlPublic ? (
           <Badge
             variant="outline"
-            className="border-destructive/40 bg-destructive/10 text-destructive"
+            className="h-[22px] rounded-full border-destructive/30 bg-destructive/12 px-2 text-[12px] font-normal text-destructive"
           >
             {t`Public HTTPS URL required for media`}
           </Badge>

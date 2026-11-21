@@ -4,7 +4,7 @@ import {
   DataArtifactPayloadSchema,
   type DataChartSpec,
 } from "@althius/contracts";
-import { Badge, Button, Card, Spinner } from "@althius/ui-web";
+import { Badge, BrandPulse, Button, Card } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { BarChart3, ExternalLink, Table } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -255,7 +255,7 @@ export function DataResultBytesPreview({ bytes }: { bytes: Uint8Array }) {
     <div className="h-full overflow-y-auto p-6">
       <div className="mx-auto max-w-5xl space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold">{payload.title}</h2>
+          <h2 className="text-base font-medium">{payload.title}</h2>
           <Badge variant="secondary">
             {payload.rows.length} / {payload.totalRows}
           </Badge>
@@ -312,7 +312,7 @@ export function DataResultCard({
   if (!payload) {
     return (
       <Card className="flex w-full max-w-md items-center gap-2 p-3 text-xs text-muted-foreground">
-        <Spinner />
+        <BrandPulse size="sm" />
         <span className="truncate">{name}</span>
       </Card>
     );

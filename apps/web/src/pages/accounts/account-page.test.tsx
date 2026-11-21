@@ -450,7 +450,12 @@ describe("AccountPage", () => {
     expect(find).toBeTruthy();
     await act(async () => find?.click());
     const sent = api.threads.send.mock.calls[0] as unknown as [
-      { botId: string; text: string; agentContext?: string },
+      {
+        botId: string;
+        text: string;
+        agentContext?: string;
+        enrichmentRequest?: { people: number; providers: Record<string, string> };
+      },
     ];
     expect(sent[0].botId).toBe("b-1");
     expect(sent[0].text).toContain("buying committee");
@@ -458,6 +463,10 @@ describe("AccountPage", () => {
     expect(sent[0].text).not.toContain("committee_find");
     expect(sent[0].text).not.toMatch(/acc-\d|cmw[a-z0-9]+/i);
     expect(sent[0].agentContext).toContain("committee_find");
+    expect(sent[0].enrichmentRequest).toMatchObject({
+      people: 3,
+      providers: { profiles: "althius", emails: "althius", public: "althius", phones: "althius" },
+    });
   });
 
   it("offers no committee search on an archived account", async () => {
@@ -529,7 +538,9 @@ describe("AccountPage", () => {
       detail({ assignedUserId: "u-1", assignedUserName: "Alice" }),
     );
     api.accounts.move.mockResolvedValue(detail({ stage: "meeting" }));
-    api.accounts.transfer.mockResolvedValue(detail({ assignedUserId: "u-2", assignedUserName: "Bruno" }));
+    api.accounts.transfer.mockResolvedValue(
+      detail({ assignedUserId: "u-2", assignedUserName: "Bruno" }),
+    );
     await mount();
     const stageTrigger = container.querySelector<HTMLElement>(
       '[aria-label="Change stage for Acme Cargas"]',

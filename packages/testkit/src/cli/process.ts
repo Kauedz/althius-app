@@ -2,7 +2,11 @@ import { spawn } from "node:child_process";
 
 export function runProcess(command: string, args: string[], env: NodeJS.ProcessEnv) {
   return new Promise<void>((resolve, reject) => {
-    const child = spawn(command, args, { stdio: "inherit", env, shell: false });
+    const child = spawn(command, args, {
+      stdio: "inherit",
+      env,
+      shell: process.platform === "win32",
+    });
     child.on("error", reject);
     child.on("exit", (code) => {
       if (code === 0) resolve();

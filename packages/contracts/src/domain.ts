@@ -1917,7 +1917,6 @@ export const MeSchema = z.object({
   teamMapEnabled: z.boolean().optional(),
   teamMapBroadcastEnabled: z.boolean().optional(),
   automationsPageEnabled: z.boolean().optional(),
-  grokBotImportEnabled: z.boolean().optional(),
   agentImportLocalAppsEnabled: z.boolean().optional(),
   screensGridEnabled: z.boolean().optional(),
   marketingFlags: MarketingFlagsSchema.optional(),

@@ -111,11 +111,38 @@ export function ShellSidePanel({
     await refreshBots().catch(() => undefined);
   }
 
+  const headerActions = (
+    <>
+      {active &&
+      panel === "computer" &&
+      !computerOpen &&
+      computerPanelNeedsMaintenance(computer?.state, booting) ? (
+        <ComputerMaintenanceActions
+          botId={active.id}
+          computer={computer}
+          onChanged={async () => {
+            await refreshThread(active.id);
+          }}
+        />
+      ) : null}
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={t`Close panel`}
+        onClick={() => setPanel(null)}
+        className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
+      >
+        <X size={16} strokeWidth={1.7} />
+      </Button>
+    </>
+  );
+
   return (
     <ResizableSidePanel open={open} panel={panel ?? "closed"}>
       {open ? (
-        <div className="rk-scroll h-full w-full overflow-y-auto px-5 py-[17px]">
-          {panel !== "routine" &&
+        <div className="t-panel-reveal rk-scroll h-full w-full overflow-y-auto px-5 py-4">
+          {!(botTab && active) &&
+          panel !== "routine" &&
           panel !== "create-group" &&
           panel !== "group-settings" &&
           panel !== "import-agent" ? (
@@ -125,28 +152,7 @@ export function ShellSidePanel({
                   <Trans>Group</Trans>
                 </span>
               ) : null}
-              <div className="ml-auto flex gap-1">
-                {active &&
-                panel === "computer" &&
-                !computerOpen &&
-                computerPanelNeedsMaintenance(computer?.state, booting) ? (
-                  <ComputerMaintenanceActions
-                    botId={active.id}
-                    computer={computer}
-                    onChanged={async () => {
-                      await refreshThread(active.id);
-                    }}
-                  />
-                ) : null}
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={t`Close panel`}
-                  onClick={() => setPanel(null)}
-                >
-                  <X size={16} strokeWidth={1.8} />
-                </Button>
-              </div>
+              <div className="ml-auto flex gap-1">{headerActions}</div>
             </div>
           ) : null}
           {panel === "create-group" ? (
@@ -203,6 +209,7 @@ export function ShellSidePanel({
               key={active.id}
               bot={active}
               tab={botTab}
+              headerActions={headerActions}
               onTabChange={(tab: BotPanelTab) => {
                 setPanel(tab);
                 if (tab === "computer") void refreshThread(active.id).catch(() => undefined);
@@ -211,6 +218,7 @@ export function ShellSidePanel({
               routines={routinesPanel}
               focusModel={modelFocusRequest}
               onOpenConnections={() => openSettings("models")}
+              onOpenComputerSettings={() => openSettings("computer")}
               memoryProviderConfigured={memoryProviderConfigured}
               onSkillsChange={setAgentSkills}
               onSave={async ({ computerMode, ...patch }) => {

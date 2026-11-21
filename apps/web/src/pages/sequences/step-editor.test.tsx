@@ -61,9 +61,10 @@ function show(
     editable?: boolean;
     hasInviteBefore?: boolean;
     selectedContactPhone?: string | null;
-    onValidateWhatsapp?: (
-      phone: string,
-    ) => Promise<{ status: "valid" | "invalid" | "unavailable" | "no_account"; identifier: string | null }>;
+    onValidateWhatsapp?: (phone: string) => Promise<{
+      status: "valid" | "invalid" | "unavailable" | "no_account";
+      identifier: string | null;
+    }>;
   } = {},
 ) {
   const handlers = { onChange: vi.fn(), onMove: vi.fn(), onDelete: vi.fn() };

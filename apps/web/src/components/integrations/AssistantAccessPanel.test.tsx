@@ -31,6 +31,7 @@ vi.mock("@lingui/react/macro", () => ({
 vi.mock("@althius/ui-web", async () => {
   const { createElement } = await import("react");
   return {
+    BrandPulse: () => createElement("span", null, "…"),
     Spinner: () => createElement("span", null, "…"),
     Button: ({
       children,
@@ -174,4 +175,20 @@ it("keeps the command line under Advanced, for Claude only", async () => {
   const grokView = await open("grok");
   expect(grokView.host.querySelector("details")).toBeNull();
   await act(async () => grokView.root.unmount());
+});
+
+it("says so when the connection list cannot load, instead of waiting forever", async () => {
+  mocks.list.mockRejectedValue(new Error("offline"));
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <AssistantAccessPanel assistant="grok" />
+      </QueryClientProvider>,
+    ),
+  );
+  await vi.waitFor(() => expect(host.querySelector('[role="alert"]')?.textContent).toBeTruthy());
+  await act(async () => root.unmount());
 });

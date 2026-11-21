@@ -50,7 +50,6 @@ import {
   getBotsSidebarDensity,
   subscribeBotsSidebarDensity,
 } from "../lib/bots-sidebar-density-pref";
-import { readBotsSidebarCollapsed, writeBotsSidebarCollapsed } from "../lib/bots-sidebar-pref";
 import { setCallMinimized, startCall, useCallSession } from "../lib/call-session";
 import {
   getComposerEnterToSend,
@@ -81,6 +80,7 @@ import { HostComputerPrompt } from "./HostComputerPrompt";
 import { RoutineList } from "./RoutineEditor";
 import { useSettingsNavItems } from "./settings-nav";
 import { ArchivedChats } from "./shell/archived-chats";
+import { BotRail } from "./shell/bot-rail";
 import { ChatContextMenu } from "./shell/chat-context-menu";
 import { ChatHeader } from "./shell/chat-header";
 import { FALLBACK_BOT_COLOR } from "./shell/chat-shared";
@@ -90,6 +90,8 @@ import { ComposerBotControls } from "./shell/composer-controls";
 import { ComputerOverlay } from "./shell/computer-overlay";
 import { ComputerPanel } from "./shell/computer-panel";
 import type { CreateBotDialogInput } from "./shell/create-bot-dialog";
+import { MODULE_ICONS } from "./shell/module-icons";
+import { useModuleLabels, useVisibleModules } from "./shell/module-menu";
 import { ShellDialogs, useShellDialogs } from "./shell/shell-dialogs";
 import { AppOverlays, SettingsOverlays } from "./shell/shell-overlays";
 import { ShellSidebar } from "./shell/shell-sidebar";
@@ -204,10 +206,10 @@ function SpaceShell() {
     refreshBots,
   } = roster;
   const { collapsedSidebarSections, toggleSidebarSection } = useSidebarExpansion(userId);
-  const [botsSidebarCollapsed, setBotsSidebarCollapsed] = useState(false);
-  useEffect(() => {
-    setBotsSidebarCollapsed(readBotsSidebarCollapsed(userId));
-  }, [userId]);
+  // Round 5: the 248px nav panel is gone on desktop; the 64px rail is the whole sidebar (Grok Bot style).
+  const botsSidebarCollapsed = true;
+  const moduleLabels = useModuleLabels();
+  const paletteModules = useVisibleModules();
   const search = useSidebarSearch({ rpc, navigate });
   const thread = useThreadState();
   const { snapshot } = thread;
@@ -717,10 +719,8 @@ function SpaceShell() {
     thread.setTaughtSkillsBotId(id);
   }, []);
 
-  function setBotsSidebarCollapsedPref(collapsed: boolean) {
-    setBotsSidebarCollapsed(collapsed);
-    writeBotsSidebarCollapsed(userId, collapsed);
-  }
+  /** The rail can no longer be expanded into the old nav panel, so collapse requests are ignored. */
+  function setBotsSidebarCollapsedPref(_collapsed: boolean) {}
 
   function openSettings(section: SettingsSection = "general", spaceId: string | null = null) {
     setOverlay({ kind: "settings", section, spaceId });
@@ -747,6 +747,12 @@ function SpaceShell() {
     updates: Boolean(desktopBridge()?.update),
   });
   const paletteActions: CommandPaletteAction[] = [
+    ...paletteModules.map((module) => ({
+      id: `module-${module.id}`,
+      label: moduleLabels[module.id],
+      icon: MODULE_ICONS[module.id],
+      onSelect: () => selectModule(module.id),
+    })),
     {
       id: "new-bot",
       label: t`New bot`,
@@ -867,7 +873,8 @@ function SpaceShell() {
       userId={userId}
       collapsed={botsSidebarCollapsed}
       onCollapsedChange={setBotsSidebarCollapsedPref}
-      onPreviewCollapsedChange={setBotsSidebarCollapsed}
+      onPreviewCollapsedChange={setBotsSidebarCollapsedPref}
+      resizable={false}
       computerOpen={computerOpen}
       data-testid="shell-root"
       data-ready={shellReady}
@@ -890,14 +897,54 @@ function SpaceShell() {
         collapsed={botsSidebarCollapsed}
         mini={miniSidebar}
         setCollapsedPref={setBotsSidebarCollapsedPref}
-        createMenuOpen={createMenuOpen}
-        setCreateMenuOpen={setCreateMenuOpen}
         search={search}
         bots={bots}
-        setPanel={setPanel}
         navigate={navigate}
-        setNewSpaceOpen={dialogs.setNewSpaceOpen}
-        setCreateBotOpen={dialogs.setCreateBotOpen}
+        renderRail={({ accountMenu, modules, notices }) => (
+          <BotRail
+            mini={miniSidebar}
+            sidebarGroups={sidebarGroups}
+            collapsedSidebarSections={collapsedSidebarSections}
+            bootstrapMe={bootstrapMe}
+            botSections={botSections}
+            spaces={spaces}
+            bots={bots}
+            rosterDropKey={rosterDrop.rosterDropKey}
+            setRosterDropKey={rosterDrop.setRosterDropKey}
+            rosterDropAction={rosterDrop.rosterDropAction}
+            applyRosterDrop={rosterDrop.applyRosterDrop}
+            openSpaceChat={openSpaceChat}
+            spaceMenuAnchor={dialogs.spaceMenuAnchor}
+            setSpaceMenu={dialogs.setSpaceMenu}
+            setRenameSectionTarget={dialogs.setRenameSectionTarget}
+            setDeleteSectionTarget={dialogs.setDeleteSectionTarget}
+            toggleSidebarSection={toggleSidebarSection}
+            inGroup={inGroup}
+            active={active}
+            activeGroup={activeGroup}
+            dismissedRunErrorIds={composer.dismissedRunErrorIds}
+            displayedRunError={composer.displayedRunError}
+            draggedBotId={rosterDrop.draggedBotId}
+            setDraggedBotId={rosterDrop.setDraggedBotId}
+            botMenu={botMenu}
+            setBotMenu={setBotMenu}
+            reorderRosterBot={roster.reorderRosterBot}
+            activeSnapshot={activeSnapshot}
+            botMenuContent={botMenuContent}
+            createMenuOpen={createMenuOpen}
+            setCreateMenuOpen={setCreateMenuOpen}
+            setMobileSidebarOpen={setMobileSidebarOpen}
+            setPanel={setPanel}
+            navigate={navigate}
+            setNewSpaceOpen={dialogs.setNewSpaceOpen}
+            setCreateBotOpen={dialogs.setCreateBotOpen}
+            onIntegrations={() => setOverlay({ kind: "integrations" })}
+            onSearch={() => dialogs.setCommandPaletteOpen(true)}
+            accountMenu={accountMenu}
+            modules={modules}
+            notices={notices}
+          />
+        )}
         roster={
           <SidebarRoster
             mini={miniSidebar}
@@ -946,6 +993,7 @@ function SpaceShell() {
         user={session.data?.user}
         ticketBoardEnabled={Boolean(bootstrapMe?.ticketBoardEnabled)}
         publishedAppsEnabled={Boolean(bootstrapMe?.publishedAppsEnabled)}
+        computerSettingsEnabled={settingsNavItems.some((item) => item.id === "computer")}
         navLinks={desktopBridge() ? [] : (bootstrapMe?.navLinks ?? [])}
         openSettings={openSettings}
         openIntegrations={() => setOverlay({ kind: "integrations" })}
@@ -1226,6 +1274,8 @@ function SpaceShell() {
               onRecoveryDismissed={computerControls.releaseComputerRecovery}
               onOpenComputerSettings={() => openSettings("computer")}
               onOpen={() => void openComputer()}
+              onTakeControl={() => void openComputer(active.id, true)}
+              runStatus={snapshot?.run?.status}
             />
           ) : null
         }
@@ -1283,6 +1333,7 @@ function SpaceShell() {
           activeBotId={activeBotId.current}
           stdioEnabled={bootstrapMe?.mcpStdioEnabled === true}
           onConnectedAppsChange={setFooterLogos}
+          openAgentImport={() => setPanel("import-agent")}
         />
       </Suspense>
 

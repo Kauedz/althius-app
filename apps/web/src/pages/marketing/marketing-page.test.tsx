@@ -355,7 +355,7 @@ describe("MarketingPage", () => {
     expect(container.textContent).not.toContain("Edit budget");
   });
 
-  it("blocks only the ad network whose OAuth app is missing, and imports accounts after a connect", async () => {
+  it("shows the LinkedIn OAuth notice only after LinkedIn is clicked, and imports accounts after a connect", async () => {
     hoisted.flags = { ...DEFAULT_MARKETING_FLAGS, marketingAdsDashboardEnabled: true };
     hoisted.adsOverview = {
       period: { from: "2027-01-01", to: "2027-01-10", todayExcluded: true },
@@ -377,15 +377,20 @@ describe("MarketingPage", () => {
 
     const button = (label: string) =>
       [...container.querySelectorAll("button")].find((btn) => btn.textContent === label);
-    expect(container.textContent).toContain(
-      "LinkedIn Ads needs an OAuth app configured on this server before it can connect.",
-    );
-    expect(container.textContent).not.toContain("Meta Ads needs");
-    expect(container.textContent).not.toContain("Google Ads needs");
-    expect(button("LinkedIn Ads")?.disabled).toBe(true);
+    // No permanent OAuth warning: Meta and Google connect through the configured provider.
+    expect(container.textContent).not.toContain("needs an OAuth app");
+    expect(button("LinkedIn Ads")?.disabled).toBe(false);
     expect(button("Meta Ads")?.disabled).toBe(false);
     expect(button("Google Ads")?.disabled).toBe(false);
     expect(container.textContent).not.toMatch(/composio/i);
+
+    await act(async () => {
+      button("LinkedIn Ads")?.click();
+    });
+    expect(container.textContent).toContain(
+      "LinkedIn Ads needs an OAuth app configured on this server before it can connect.",
+    );
+    expect(hoisted.connectPlatform).not.toHaveBeenCalledWith("linkedin_ads", expect.anything());
 
     await act(async () => {
       button("Google Ads")?.click();

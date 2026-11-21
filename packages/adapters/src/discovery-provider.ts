@@ -6,9 +6,16 @@ import type {
   Evidence,
   TaxRegime,
 } from "@althius/contracts";
-import { BRAZIL_STATES, normalizeDomain, segmentCnaes, splitCityPlace } from "@althius/contracts";
+import {
+  BRAZIL_STATES,
+  metroPlaceOf,
+  normalizeDomain,
+  segmentCnaes,
+  splitCityPlace,
+} from "@althius/contracts";
 import { CNAE_SUBCLASSES, cnaeByCode } from "@althius/contracts/cnae-catalog";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
+import { expandJobRoles, jobTitleMatchesRoles } from "./discovery-role-families.js";
 import type { CostReport } from "./enrichment.js";
 import type { HoldProviderCost } from "./provider-hold.js";
 
@@ -25,6 +32,7 @@ export type FoundCompany = {
   taxRegime?: TaxRegime;
   /** The signal that brought it, when the search was for a signal. */
   evidence?: Evidence;
+  postings?: number;
   /** The CNPJ, digits only, once the cascade found it. */
   cnpj?: string;
   /** The full address and exact point, when the source gives them (a map listing does). */
@@ -35,6 +43,8 @@ export type FoundCompany = {
 
 /** Finds companies that match what a round looks for. A provider answers with what it found; failures throw. */
 export interface DiscoveryProvider {
+  /** How the source names itself in a run's funnel. */
+  name?: string;
   /** `onCost` hears what the search cost, in millionths of a dollar, when the service says. */
   search(
     criteria: DiscoveryCriteria,
@@ -87,6 +97,8 @@ export type LeftReason =
   | "simples"
   | "mei"
   | "opened"
+  /** The job posting is older than the search's postedWithin. */
+  | "posted"
   | "branch"
   | "activity"
   | "place"
@@ -369,6 +381,9 @@ export function parsePlace(raw: string | undefined): {
   const cleaned = raw.trim();
   if (!cleaned) return {};
 
+  const region = metroPlaceOf(cleaned);
+  if (region) return { city: region.city, state: region.state, country: "BR" };
+
   const directState = resolveBrazilState(cleaned);
   if (directState) {
     if (directState.code === "SP" || directState.code === "RJ") {
@@ -603,8 +618,7 @@ export function placeMatchesCriteria(
  *
  * When state and/or city is requested:
  * - A company with an unknown place is dropped (it does not pass as "in the region").
- * - If the vacancy place and the CNPJ registered headquarters diverge, both are valid:
- *   the company passes if either matches the criteria (the company is hiring in that region).
+ * - The vacancy place decides the state; a CNPJ headquarters only helps when the vacancy does not say one.
  */
 export function inPlace(company: FoundCompany, criteria: DiscoveryCriteria): boolean {
   const wantedState = criteria.state ? stateCodeOf(criteria.state) : undefined;
@@ -628,8 +642,24 @@ export function inPlace(company: FoundCompany, criteria: DiscoveryCriteria): boo
     return false;
   }
 
-  // Se o lugar da vaga e o do CNPJ divergirem, vale o do CNPJ (sede) e o da vaga:
-  // passa se qualquer um bater com o pedido (a empresa contrata na região).
+  const vacancy = places[0]!;
+  if (
+    criteria.country &&
+    vacancy.country?.length === 2 &&
+    vacancy.country.toUpperCase() !== criteria.country.toUpperCase()
+  ) {
+    return false;
+  }
+  if (wantedState) {
+    const fromCity = vacancy.city ? stateCodeOf(vacancy.city) : undefined;
+    const vacancyState = vacancy.state
+      ? stateCodeOf(vacancy.state)
+      : fromCity && fromCity.length === 2
+        ? fromCity
+        : undefined;
+    if (vacancyState && vacancyState !== wantedState) return false;
+  }
+
   return places.some((place) => placeMatchesCriteria(place, criteria));
 }
 
@@ -850,6 +880,7 @@ export function companyOfPlace(row: unknown): FoundCompany | null {
  * answer and the name of the source are dropped here, so nothing about the vendor goes further.
  */
 export class RoutedDiscovery implements DiscoveryProvider {
+  readonly name = "data";
   private readonly fetcher: typeof fetch;
   private readonly credentials: () => Promise<{ baseUrl: string; token: string } | undefined>;
 
@@ -944,11 +975,12 @@ export class RoutedDiscovery implements DiscoveryProvider {
     onCost?: CostReport,
     onStats?: (stats: SearchStats) => void,
   ): Promise<FoundCompany[]> {
-    const roles = criteria.jobRoles ?? [];
-    if (roles.length === 0) {
+    const askedRoles = criteria.jobRoles ?? [];
+    if (askedRoles.length === 0) {
       onStats?.({ returned: 0, named: 0, inPlace: 0 });
       return [];
     }
+    const queryRoles = expandJobRoles(askedRoles);
     const searchCities = [criteria.city, ...(criteria.cities ?? [])]
       .filter((c): c is string => Boolean(c))
       .map((c) => splitCityPlace(c).name)
@@ -960,7 +992,7 @@ export class RoutedDiscovery implements DiscoveryProvider {
 
     const firstBody = {
       job: {
-        title: { include: roles },
+        title: { include: queryRoles },
         ...(criteria.country === "BR"
           ? {
               location: {
@@ -1011,7 +1043,10 @@ export class RoutedDiscovery implements DiscoveryProvider {
 
     const firstNamed = firstRows
       .map((row) => companyOfJob(row, signalId))
-      .filter((company): company is FoundCompany => company !== null);
+      .filter(
+        (company): company is FoundCompany =>
+          company !== null && jobTitleMatchesRoles(company.evidence?.phrase, askedRoles),
+      );
 
     const keyOf = (company: FoundCompany) => company.domain ?? company.name.toLowerCase();
     const recipe = SIGNAL_DISCOVERY_RECIPES[signalId];
@@ -1022,12 +1057,14 @@ export class RoutedDiscovery implements DiscoveryProvider {
       for (const company of companies)
         postings.set(keyOf(company), (postings.get(keyOf(company)) ?? 0) + 1);
       const seen = new Set<string>();
-      return companies.filter((company) => {
-        const key = keyOf(company);
-        if (seen.has(key) || (postings.get(key) ?? 0) < minPostings) return false;
-        seen.add(key);
-        return inPlace(company, criteria);
-      });
+      return companies
+        .filter((company) => {
+          const key = keyOf(company);
+          if (seen.has(key) || (postings.get(key) ?? 0) < minPostings) return false;
+          seen.add(key);
+          return inPlace(company, criteria);
+        })
+        .map((company) => ({ ...company, postings: postings.get(keyOf(company)) }));
     };
 
     const firstPlaced = filterPlaced(firstNamed);
@@ -1036,7 +1073,7 @@ export class RoutedDiscovery implements DiscoveryProvider {
     const secondNamed: FoundCompany[] = [];
 
     if (firstPlaced.length === 0) {
-      const cardRoles = roles.slice(0, MAX_JOB_CARD_ROLES);
+      const cardRoles = queryRoles.slice(0, MAX_JOB_CARD_ROLES);
       const stateName = criteria.state
         ? (BRAZIL_STATES.find((s) => s.code === criteria.state)?.name ?? criteria.state)
         : undefined;
@@ -1084,7 +1121,10 @@ export class RoutedDiscovery implements DiscoveryProvider {
         secondRows.push(...rows);
         const named = rows
           .map((row) => companyOfJobCard(row, signalId))
-          .filter((company): company is FoundCompany => company !== null);
+          .filter(
+            (company): company is FoundCompany =>
+              company !== null && jobTitleMatchesRoles(company.evidence?.phrase, askedRoles),
+          );
         secondNamed.push(...named);
       }
     }

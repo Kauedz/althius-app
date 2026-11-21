@@ -1,5 +1,6 @@
 import type { PlatformAction } from "@althius/contracts";
 import { getLogger } from "@althius/logging";
+import type { EmailVerdict } from "./email-check.js";
 
 export type EnrichedPerson = {
   fullName: string;
@@ -71,6 +72,10 @@ export interface EnrichmentProvider {
   phone(lookup: PhoneLookup, onCost?: CostReport): Promise<string | null>;
   /** The provider bound to one workspace, so the monthly cost ceiling applies and what each call costs is kept. */
   scoped?(scope: { organizationId: string }): EnrichmentProvider;
+  /** True once a scoped search skipped or cut a lookup because it ran out of time: what it returns is partial. */
+  outOfTime?(): boolean;
+  /** Whether an address can take mail, before it is saved or charged; absent means nothing is checked. */
+  checkEmail?(email: string): Promise<EmailVerdict>;
   /** The LinkedIn page of a company, from its domain or else its name; null when none is known. */
   companyLinkedin?(
     lookup: { domain?: string; name?: string },
@@ -310,7 +315,7 @@ export class RoutedEnrichment implements EnrichmentProvider {
       title: text(output.title),
       company: text(output.company),
       companyDomain: text(output.company_domain),
-      linkedinUrl: text(output.linkedin_url),
+      linkedinUrl: linkedinProfileOf(output),
       location: text(output.location),
     });
   }
@@ -494,6 +499,20 @@ function cleanDomain(value: unknown): string | undefined {
   );
 }
 
+/**
+ * A person's LinkedIn profile however the service names it: Treg's people search answers it as `profile_url`, which was
+ * read as nothing, so every person came without a profile and the phone lookup (which goes by profile) found none.
+ */
+function linkedinProfileOf(fields: Record<string, unknown>): string | undefined {
+  const direct = text(fields.linkedin_url) ?? text(fields.linkedinUrl);
+  if (direct) return direct;
+  for (const key of ["profile_url", "linkedin", "linkedin_profile_url", "profileUrl"]) {
+    const value = text(fields[key]);
+    if (value && /linkedin\.com\//i.test(value)) return value;
+  }
+  return undefined;
+}
+
 function employeeOf(row: unknown): EnrichedMember | undefined {
   if (!row || typeof row !== "object") return undefined;
   const fields = row as Record<string, unknown>;
@@ -510,7 +529,7 @@ function employeeOf(row: unknown): EnrichedMember | undefined {
   return defined({
     fullName,
     title,
-    linkedinUrl: text(fields.linkedin_url),
+    linkedinUrl: linkedinProfileOf(fields),
   });
 }
 
@@ -522,7 +541,7 @@ function memberOf(row: unknown): EnrichedMember | undefined {
   return defined({
     fullName,
     title: text(fields.title) ?? text(fields.headline),
-    linkedinUrl: text(fields.linkedin_url),
+    linkedinUrl: linkedinProfileOf(fields),
     email: text(fields.email),
     phone: text(fields.phone),
   });

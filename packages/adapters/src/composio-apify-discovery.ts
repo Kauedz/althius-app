@@ -313,7 +313,9 @@ export function createComposioApifyJobsDiscovery(deps: {
         seen.add(key);
         return true;
       });
-      const placed = unique.filter((company) => inPlace(company, criteria));
+      const placed = unique
+        .filter((company) => inPlace(company, criteria))
+        .map((company) => ({ ...company, postings: postings.get(company.name.toLowerCase()) }));
       onStats?.({ returned: rows.length, named: named.length, inPlace: placed.length });
       return placed.slice(0, limit);
     },

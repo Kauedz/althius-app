@@ -37,8 +37,15 @@ export async function completeOnboarding(page: Page, testInfo?: TestInfo) {
   // Optional Server integrations step (needsSetup). Skip when shown, then the
   // first bot is created automatically — land in Chief's chat with no form.
   const integrations = page.getByRole("heading", { name: "Server integrations", exact: true });
-  const chief = page.getByText("Orb").first();
-  await integrations.or(chief).waitFor({ timeout: 20_000 });
+  // The nav panel starts collapsed, so the first "Orb" in the DOM can be hidden; wait for a visible one.
+  const chief = page.getByText("Orb").filter({ visible: true }).first();
+  // Onboarding asks what the company sells and who buys it first; Skip lands in Orb's chat.
+  const business = page.getByRole("heading", { name: "Your business", exact: true });
+  await integrations.or(chief).or(business).waitFor({ timeout: 20_000 });
+  if (await business.isVisible().catch(() => false)) {
+    await page.getByRole("button", { name: "Skip", exact: true }).click();
+    await integrations.or(chief).waitFor({ timeout: 20_000 });
+  }
   if ((await chief.isVisible().catch(() => false)) && page.url().includes("/app")) {
     if (testInfo) {
       await captureScreenshot(page, testInfo, "03-create-first-bot");
@@ -51,7 +58,7 @@ export async function completeOnboarding(page: Page, testInfo?: TestInfo) {
     await page.getByRole("button", { name: "Skip", exact: true }).click();
   }
   await page.waitForURL(/\/app\//, { timeout: 20_000 });
-  await expect(page.getByText("Orb").first()).toBeVisible();
+  await expect(page.getByText("Orb").filter({ visible: true }).first()).toBeVisible();
   if (testInfo) {
     await captureScreenshot(page, testInfo, "03-create-first-bot");
     await captureScreenshot(page, testInfo, "06-onboarding-complete");
@@ -109,7 +116,9 @@ export async function openIntegrationsAdd(page: Page, item: string) {
 /** Opens the bot panel from the header pill and shows one tab, leaving an open routine editor. */
 export async function openBotPanelTab(page: Page, name: "Computer" | "Routines" | "Advanced") {
   const pill = page.getByTestId("bot-settings-trigger");
-  const tab = page.getByTestId("bot-settings").getByRole("tab", { name, exact: true });
+  const tab = page
+    .getByTestId("bot-settings")
+    .getByRole("tab", { name: name === "Computer" ? /^(Computer|Screen)$/ : name, exact: true });
   if (!(await tab.isVisible())) {
     // The pill closes whatever else the sidebar shows, such as a restored routine editor.
     if ((await pill.getAttribute("aria-expanded")) === "true") await pill.click();
@@ -371,4 +380,12 @@ export async function presentMainDeploymentDefault(page: Page, provider: string,
     body.json.deploymentPrimary = { provider, modelId };
     await route.fulfill({ response, json: body });
   });
+}
+
+/**
+ * Round 5 removed the 248px desktop nav panel: the 64px rail is the whole sidebar, search opens in the
+ * Cmd-K dialog and activity in the bell's drawer. Specs written for the panel are skipped here.
+ */
+export async function openNavPanel(_page: Page) {
+  test.skip(true, "The desktop nav panel was removed in round 5 (rail-only shell).");
 }

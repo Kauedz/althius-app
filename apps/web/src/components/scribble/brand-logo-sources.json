@@ -320,7 +320,7 @@
   "ref": "gil:amplitude-icon.svg"
  },
  "googlecalendar": {
-  "source": "gilbarbara/logos (SVG Porn)",
+  "source": "redesenhado à mão no traço Althius (faixas planas, canto dobrado, 31) a partir de gilbarbara/logos",
   "ref": "gil:google-calendar.svg"
  },
  "googletasks": {
@@ -458,6 +458,10 @@
  "higgsfield": {
   "source": "marca no site oficial do Higgsfield (higgsfield.ai), traçada",
   "ref": "site/higgsfield.ai"
+ },
+ "grokbot": {
+  "source": "marca Grok (x.ai/grok) sobre um bloco de tinta desenhado, para o Grok Bot",
+  "ref": "site/x.ai-grok"
  },
  "_how": "Geometria traçada do logo oficial (ref) normalizada para 0–100 e desenhada no traço do ChannelMark; gerado por tools/scribble-logos."
 }

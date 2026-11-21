@@ -707,7 +707,7 @@ export function MessagingSettingsPanel() {
         ) : null}
         {linkCode ? (
           <div
-            className="mt-3 flex flex-wrap items-center gap-4 rounded-xl border border-border px-4 py-4"
+            className="mt-3 flex flex-wrap items-center gap-4 ui-card px-4 py-4"
             data-testid="messaging-link-code"
           >
             {appDeepLink ? (

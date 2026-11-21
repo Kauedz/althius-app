@@ -39,13 +39,16 @@ test("computer rail resizes its preview and remembers width", async ({ page }, t
     .poll(async () => Math.round((await panel.boundingBox())!.width))
     .toBe(preferredWidth);
   await page.setViewportSize({ width: 1000, height: 1000 });
-  await expect(separator).toHaveAttribute("aria-valuemax", "364");
-  await expect.poll(async () => Math.round((await panel.boundingBox())!.width)).toBe(364);
+  // The shell is the 64px rail by default, so a 1000px window leaves the panel 616px at most.
+  await expect(separator).toHaveAttribute("aria-valuemax", "616");
+  await expect
+    .poll(async () => Math.round((await panel.boundingBox())!.width))
+    .toBe(Math.min(preferredWidth, 616));
   expect(await page.evaluate(() => localStorage.getItem("althius:right-panel-width"))).toBe(
     String(preferredWidth),
   );
   await page.setViewportSize({ width: 1500, height: 1000 });
-  await expect(separator).toHaveAttribute("aria-valuemax", "864");
+  await expect(separator).toHaveAttribute("aria-valuemax", "1000");
   await expect
     .poll(async () => Math.round((await panel.boundingBox())!.width))
     .toBe(preferredWidth);

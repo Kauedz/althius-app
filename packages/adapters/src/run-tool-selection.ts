@@ -169,6 +169,7 @@ export function selectBuiltinToolsForRun(options: {
       (!isBackgroundRunTrigger(options.trigger) ||
         ![
           "message_user",
+          "react_to_message",
           "message_bot",
           "handoff_to_bot",
           "message_agent",

@@ -277,9 +277,21 @@ describe("SignalsPage", () => {
     expect(mine).not.toContain("Daily news");
   });
 
+  it("leads with the coming-soon Tax Reform banner and its catalog row", async () => {
+    await mount();
+    expect(container.querySelector('[data-testid="signals-hero"]')).not.toBeNull();
+    const upcoming = container.querySelector('[data-testid="upcoming-signals"]');
+    const cards = upcoming?.querySelectorAll(".signal-shelf > li") ?? [];
+    expect(cards.length).toBeGreaterThanOrEqual(5);
+    expect(Array.from(cards).some((card) => card.querySelector("button"))).toBe(false);
+  });
+
   it("pauses a monitor", async () => {
     await mount();
-    await act(async () => button(container.querySelector("#my-signals")!, "Pause")?.click());
+    const pause = container
+      .querySelector("#my-signals")
+      ?.querySelector<HTMLButtonElement>('button[aria-label^="Pause"]');
+    await act(async () => pause?.click());
     expect(api.routines.update).toHaveBeenCalledWith({ routineId: "r-1", active: false });
   });
 
@@ -290,7 +302,20 @@ describe("SignalsPage", () => {
       account("c", "Cargo", "2026-10-20T00:00:00.000Z", 1),
     ]);
     api.sequences.list.mockResolvedValue([{ id: "s1" }, { id: "s2" }]);
+    // The tiles count up; reduced motion lands them on their exact values at once.
+    const matchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes("reduce"),
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia;
     await mount();
+    window.matchMedia = matchMedia;
     expect(overview()).toEqual({
       "Active signals": "1",
       "Hot accounts": "2",

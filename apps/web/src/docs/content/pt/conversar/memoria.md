@@ -59,6 +59,25 @@ Uma **habilidade** é uma receita que o bot segue para uma tarefa que se repete.
 | **Previsão de pipeline** | Relatório semanal: funil, contas paradas, risco e próximos passos. |
 | **Estratégia de entrada no mercado** | Plano de como entrar em um segmento. |
 | **Manutenção da memória** | Resume notas antigas e revisa o perfil da empresa. |
+| **Post de Instagram** | Post ou carrossel 4:5 com prévia e aprovação. |
+| **Post de LinkedIn** | Post ou artigo B2B salvo para você aprovar. |
+| **Calendário editorial** | Planeja a semana de posts no Instagram e no LinkedIn. |
+| **Analisar campanhas** | Lê as métricas de anúncios sem mexer em orçamento. |
+| **Planilha rápida** | Gera planilhas CSV ou XLSX formatadas. |
+| **Planilhas** | Lê, limpa e analisa a planilha que você enviou, com totais conferidos. |
+| **Converter planilhas** | Converte entre CSV, XLSX, JSON e Parquet sem perder dados. |
+| **PDF** | Lê, resume e cria PDFs, e mostra páginas como imagem. |
+| **Documentos Word** | Lê e cria documentos .docx que você continua editando. |
+| **Criar imagem** | Gera uma imagem a partir de um briefing, quando a geração de imagens está ligada no espaço. |
+| **Criar site** | Monta uma página ou site estático com componentes prontos e publica quando você pede. |
+| **Dashboards publicados** | Páginas com gráficos e tabelas, publicadas em link quando você pede. |
+| **E-mail frio** | Primeiro e-mail curto e pessoal, com um só pedido. |
+| **Battlecard de concorrente** | Comparativo honesto contra um concorrente, com respostas a objeções. |
+| **Estudo de caso** | Transforma um cliente real em case: problema, solução e resultado. |
+| **Briefing de campanha** | Público, mensagem, canais, metas e prazos de uma campanha. |
+| **Tarefas e lembretes** | Organiza pendências com prazo e lembretes agendados. |
+
+**PDF**, **Documentos Word**, **Planilhas** e **Criar site** usam o [computador do bot](/docs/conexoes/computador). Sem ele, o bot avisa e trabalha com o texto que você colar.
 
 Para usar, digite `/` no campo de mensagem e escolha. Para ver, criar, editar ou apagar as suas, abra **Habilidades** no menu da conta.
 

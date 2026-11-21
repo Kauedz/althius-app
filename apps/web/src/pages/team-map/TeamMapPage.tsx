@@ -1,6 +1,6 @@
 import type { BotSection, TeamMapBot, TeamMapWorkStatus } from "@althius/contracts";
 import { isTeamMapStopCommand, mapDelivery, mapMessageTargets, sentToSummary } from "@althius/core";
-import { Badge, BotAvatar, Button, Card, Spinner, Textarea } from "@althius/ui-web";
+import { Badge, BotAvatar, BrandPulse, Button, Card, Spinner, Textarea } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowLeft, Minus, Monitor, Plus, RotateCcw, Send, Shield, Users } from "lucide-react";
 import type { KeyboardEvent } from "react";
@@ -261,7 +261,7 @@ export function TeamMapPage() {
 
   return (
     <div className="flex h-screen flex-col bg-background text-foreground">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-3 px-6 pt-6 pb-4 md:pt-8">
         <div className="flex items-center gap-2">
           <Button
             variant="ghost"
@@ -271,11 +271,18 @@ export function TeamMapPage() {
           >
             <ArrowLeft size={16} aria-hidden="true" />
           </Button>
-          <Users size={18} className="text-muted-foreground" aria-hidden="true" />
-          <h1 className="text-sm font-semibold">
+          <Users
+            size={22}
+            strokeWidth={1.5}
+            className="shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <h1 className="text-heading2 font-light tracking-wide uppercase text-brand-gradient">
             <Trans>Team map</Trans>
           </h1>
-          <Badge variant="secondary">{bots.length}</Badge>
+          <Badge variant="secondary" className="rounded-full tabular-nums">
+            {bots.length}
+          </Badge>
         </div>
         <div className="flex items-center gap-2">
           {screensGridEnabled ? (
@@ -336,7 +343,7 @@ export function TeamMapPage() {
       </header>
 
       <main
-        className="relative flex-1 overflow-auto p-6 select-none"
+        className="relative flex-1 overflow-auto px-6 pt-2 pb-8 select-none"
         onPointerDown={(event) => {
           if ((event.target as HTMLElement).closest("button, textarea, input")) return;
           dragRef.current = { x: event.clientX - pan.x, y: event.clientY - pan.y };
@@ -357,17 +364,14 @@ export function TeamMapPage() {
       >
         {loading ? (
           <div className="flex h-full items-center justify-center">
-            <Spinner />
+            <BrandPulse size="md" />
           </div>
         ) : loadError ? (
-          <div
-            role="alert"
-            className="mx-auto max-w-md rounded-lg border border-border p-4 text-sm text-destructive"
-          >
+          <div role="alert" className="mx-auto max-w-md ui-card p-4 text-sm text-destructive">
             {loadError}
           </div>
         ) : bots.length === 0 ? (
-          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+          <div className="flex h-full items-center justify-center font-hand text-lg text-muted-foreground">
             <Trans>No assistants in this workspace yet.</Trans>
           </div>
         ) : (
@@ -379,14 +383,14 @@ export function TeamMapPage() {
           >
             {sectionGroups.map((group) => (
               <section key={group.key} aria-label={group.title} className="space-y-3">
-                <h2 className="text-xs font-semibold tracking-wider uppercase text-muted-foreground">
+                <h2 className="px-1 font-sans text-[13px] leading-[18px] font-medium text-muted-foreground">
                   {group.title}
                 </h2>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <div className="t-stagger grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {group.bots.map((bot) => {
                     const label = statusLabel(bot.workStatus);
                     return (
-                      <Card key={bot.id} className="p-0">
+                      <Card key={bot.id} className="ui-card gap-0 border-0 p-0 shadow-none ring-0">
                         <button
                           type="button"
                           onClick={() => navigate(`/app/${bot.id}`)}
@@ -442,7 +446,7 @@ export function TeamMapPage() {
       {broadcastEnabled ? (
         <section
           aria-label={t`Team broadcast`}
-          className="border-t border-border bg-card px-4 py-3"
+          className="mx-auto mb-4 w-[calc(100%-2rem)] max-w-4xl ui-card rounded-[20px] px-4 py-3 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.25)]"
         >
           <div className="mx-auto max-w-4xl space-y-2">
             {mentionCandidates.length > 0 ? (
@@ -465,7 +469,7 @@ export function TeamMapPage() {
                     }`}
                   >
                     <span>{candidate.label}</span>
-                    <span className="uppercase text-[10px]">{candidate.kind}</span>
+                    <span className="uppercase text-[11px]">{candidate.kind}</span>
                   </button>
                 ))}
               </div>

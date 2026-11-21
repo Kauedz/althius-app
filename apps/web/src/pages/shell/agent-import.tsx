@@ -51,9 +51,7 @@ import { readAgentDocument } from "../../lib/agent-document";
 import { agentImportErrorText } from "../../lib/agent-import-errors";
 import {
   getAgentImportLocalAppsEnabled,
-  getGrokBotImportEnabled,
   subscribeAgentImportLocalAppsEnabled,
-  subscribeGrokBotImportEnabled,
 } from "../../lib/bootstrap";
 import { desktopBridge } from "../../lib/desktop";
 import { rpc } from "../../lib/rpc";
@@ -82,7 +80,6 @@ export function AgentImportForm({
 }) {
   const { t } = useLingui();
   const statusText = useImportStatusText();
-  const grokEnabled = useSyncExternalStore(subscribeGrokBotImportEnabled, getGrokBotImportEnabled);
   const localAppsEnabled = useSyncExternalStore(
     subscribeAgentImportLocalAppsEnabled,
     getAgentImportLocalAppsEnabled,
@@ -311,8 +308,7 @@ export function AgentImportForm({
     setHasSecretFiles(false);
     setSkillFiles({});
     importKey.current = crypto.randomUUID();
-    const path =
-      grokEnabled && isGrokBotExportPayload(content) ? "grok-bot-export.json" : "agent.md";
+    const path = isGrokBotExportPayload(content) ? "grok-bot-export.json" : "agent.md";
     await preview(read, [{ path, content }], { siblings: {} });
   }
 
@@ -945,7 +941,7 @@ export function AgentImportForm({
               <Button variant="outline" onClick={() => void copyPrompt()}>
                 {copied ? <Trans>Copied</Trans> : <Trans>Copy prompt</Trans>}
               </Button>
-              {grokEnabled ? <GrokPromptButton disabled={busy} /> : null}
+              <GrokPromptButton disabled={busy} />
             </div>
             <Textarea
               aria-label={t`Paste the reply`}
@@ -966,9 +962,7 @@ export function AgentImportForm({
                 };
               }}
               type="file"
-              accept={
-                grokEnabled ? ".md,.json,text/markdown,application/json" : ".md,text/markdown"
-              }
+              accept=".md,.json,text/markdown,application/json"
               data-testid="agent-import-document"
               className="hidden"
               onChange={(event) => {

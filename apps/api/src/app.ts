@@ -62,6 +62,7 @@ import {
   createWebProvider,
   deploymentMessaging,
   deploymentModelUsageLookup,
+  dnsEmailCheck,
   EmailEmulator,
   EnrichmentProfilePhoto,
   EnrichmentSettings,
@@ -798,8 +799,17 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     web: createWebProvider(),
     enrichment: new ChainedEnrichment({
       primary: new RoutedEnrichment({ credentials: () => enrichment.resolve() }),
-      apify: new ApifyPeopleSource({ token: () => apifySettings.resolve() }),
+      apify: new ApifyPeopleSource({
+        token: () => apifySettings.resolve(),
+        order: () =>
+          prisma.discoveryActor.findMany({
+            where: { signal: "comite-de-compra" },
+            orderBy: [{ priority: "asc" }],
+            select: { actorId: true, enabled: true },
+          }),
+      }),
       budget: platformProviderBudget(prisma),
+      emailCheck: dnsEmailCheck(),
     }),
     signals: routeSignalCollectors({
       treg: new TregSignalCollector({ credentials: () => enrichment.resolve() }),
@@ -829,6 +839,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     messaging,
     cloudAgent,
     paymentWallet,
+    discovery,
   });
   if (inMemoryJobs) {
     await inMemoryJobs.start(jobHandlers);
@@ -972,7 +983,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       teamMapEnabled: env.teamMapEnabled,
       teamMapBroadcastEnabled: env.teamMapBroadcastEnabled,
       automationsPageEnabled: env.automationsPageEnabled,
-      grokBotImportEnabled: env.grokBotImportEnabled,
       agentImportLocalAppsEnabled: env.agentImportLocalAppsEnabled,
       screensGridEnabled: env.screensGridEnabled,
       navLinks: env.navLinks,

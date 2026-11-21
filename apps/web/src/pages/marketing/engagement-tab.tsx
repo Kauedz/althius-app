@@ -1,4 +1,4 @@
-import { Badge, Button, cn } from "@althius/ui-web";
+import { Badge, Button } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { Building2, Play, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -16,26 +16,26 @@ export function MarketingEngagementTab() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 ui-card px-4 py-3">
         <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
           <span>
             <SubtleNumber
               value={summary?.matchedCompaniesCount ?? 0}
-              className="font-semibold text-foreground"
+              className="font-medium text-foreground"
             />{" "}
             {t`matched companies`}
           </span>
           <span>
             <SubtleNumber
               value={summary?.totalEngagements ?? 0}
-              className="font-semibold text-foreground"
+              className="font-medium text-foreground"
             />{" "}
             {t`company interactions`}
           </span>
           <span>
             <SubtleNumber
               value={summary?.unmatchedCount ?? 0}
-              className="font-semibold text-foreground"
+              className="font-medium text-foreground"
             />{" "}
             {t`unmatched`}
           </span>
@@ -93,22 +93,14 @@ export function MarketingEngagementTab() {
               <li key={item.id}>
                 <Link
                   to={`/app/contas/${encodeURIComponent(item.accountId)}`}
-                  className="flex flex-col gap-1.5 rounded-xl border border-border bg-card p-3 transition-colors hover:border-primary/50 hover:bg-muted/40"
+                  className="flex flex-col gap-1.5 ui-card p-3 transition-colors hover:bg-foreground/[0.03] hover:after:shadow-[inset_0_0_0_1px_var(--primary)]"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-foreground">
                       <Building2 aria-hidden="true" className="size-4 text-muted-foreground" />
                       <span className="truncate">{item.accountName}</span>
                     </span>
-                    <Badge
-                      variant="outline"
-                      className={cn(
-                        "text-[10px] font-normal",
-                        item.confidence === "high"
-                          ? "border-success/40 bg-success/10 text-success"
-                          : "border-border bg-muted text-muted-foreground",
-                      )}
-                    >
+                    <Badge variant={item.confidence === "high" ? "success" : "neutral"}>
                       {item.confidence}
                     </Badge>
                   </div>
@@ -134,7 +126,7 @@ export function MarketingEngagementTab() {
           <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             {t`Unmatched handles (not added as leads)`}
           </h2>
-          <div className="overflow-x-auto rounded-xl border border-border bg-card">
+          <div className="overflow-x-auto ui-card">
             <table className="w-full border-collapse text-left text-xs">
               <thead className="border-b border-border bg-muted/40 text-muted-foreground">
                 <tr>

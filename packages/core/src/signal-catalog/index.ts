@@ -10,6 +10,18 @@ import {
   UNKNOWN_COLLECTOR,
 } from "./collectors.js";
 import { SIGNAL_FAMILIES, SIGNAL_NICHES, SIGNAL_TYPE_DEFINITIONS } from "./data.js";
+import {
+  committeeRoleTitles,
+  expandJobRoles,
+  familyOfRole,
+  jobTitleFitsPlan,
+  jobTitleMatchesRoles,
+  MAX_JOB_QUERY_ROLES,
+  ROLE_FAMILY_IDS,
+  ROLE_SENIORITIES,
+  validJobRolePlan,
+} from "./discovery-role-families.js";
+import { checkRoleCnaePlausibility } from "./role-cnae-plausibility.js";
 import type { SignalFamily, SignalKind, SignalNiche, SignalType, SignalUse } from "./types.js";
 import {
   DISCOVERY_SEGMENT_SIGNALS,
@@ -26,6 +38,7 @@ export type {
   SignalSourceId,
 } from "./collectors.js";
 export {
+  COMPANY_DATA_CHECK_PRICE_BRL,
   PAID_CHECK_COOLDOWN_DAYS,
   PAID_CHECKS_PER_RUN,
   PROBE_TEST_CREDITS,
@@ -33,16 +46,28 @@ export {
   SIGNAL_FALLBACK_SOURCES,
   SIGNAL_SOURCES,
 } from "./collectors.js";
+export type { JobRolePlan, RoleFamilyId, RoleSeniority } from "./discovery-role-families.js";
+export type { RoleCnaeCheck, RoleCnaeInput, RoleCnaeStatus } from "./role-cnae-plausibility.js";
 export type { SegmentSuggestions, SignalDiscoveryRecipe } from "./uses.js";
 export type { SignalFamily, SignalKind, SignalNiche, SignalType, SignalUse };
 export {
+  checkRoleCnaePlausibility,
+  committeeRoleTitles,
   DISCOVERY_SEGMENT_SIGNALS,
+  expandJobRoles,
+  familyOfRole,
+  jobTitleFitsPlan,
+  jobTitleMatchesRoles,
+  MAX_JOB_QUERY_ROLES,
+  ROLE_FAMILY_IDS,
+  ROLE_SENIORITIES,
   SEGMENT_SUGGESTIONS,
   SIGNAL_ALIASES,
   SIGNAL_DISCOVERY_RECIPES,
   SIGNAL_FAMILIES,
   SIGNAL_NICHES,
   SIGNAL_USES,
+  validJobRolePlan,
 };
 
 export const SIGNAL_TYPES: SignalType[] = SIGNAL_TYPE_DEFINITIONS.map((type) => ({

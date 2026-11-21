@@ -616,7 +616,7 @@ export const Composer = memo(function Composer({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`relative z-30 m-0 min-w-0 border-0 px-3 pb-4 pt-0 md:px-[max(1.5rem,calc((100%_-_60rem)/2))] md:pb-6 [&>*]:pointer-events-auto ${fileDragActive ? "pointer-events-auto" : "pointer-events-none"} ${
+      className={`relative z-30 m-0 min-w-0 border-0 px-3 pb-4 pt-0 md:px-[max(1.5rem,calc((100%_-_720px)/2))] md:pb-6 [&>*]:pointer-events-auto ${fileDragActive ? "pointer-events-auto" : "pointer-events-none"} ${
         draggingFiles ? "rounded-[14px] ring-2 ring-inset ring-ring" : ""
       }`}
     >
@@ -778,7 +778,7 @@ export const Composer = memo(function Composer({
         ref={composerBarRef}
         data-testid="composer-bar"
         data-expanded={expanded}
-        className={`grid grid-cols-[auto_minmax(0,1fr)_auto] content-end items-center rounded-[26px] border border-border bg-background pe-2.5 ps-3 transition-[border-color,box-shadow] duration-200 ease-out-soft focus-within:border-input focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--foreground)_4%,transparent)] motion-reduce:transition-none ${
+        className={`grid grid-cols-[auto_minmax(0,1fr)_auto] content-end items-center rounded-3xl border border-border/60 bg-card pe-2.5 ps-3 transition-[border-color,box-shadow] duration-200 ease-out-soft focus-within:border-foreground/25 focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--foreground)_4%,transparent)] motion-reduce:transition-none ${
           expanded ? "gap-x-2 gap-y-2 pb-[9px] pt-3" : "gap-x-3.5 py-[9px]"
         }`}
       >

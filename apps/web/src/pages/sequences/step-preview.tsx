@@ -56,13 +56,7 @@ function Filled({ text, data }: { text: string; data: VariableData }) {
   );
 }
 
-function WhatsAppPreview({
-  contact,
-  message,
-}: {
-  contact: string;
-  message: ReactNode;
-}) {
+function WhatsAppPreview({ contact, message }: { contact: string; message: ReactNode }) {
   const { t } = useLingui();
 
   return (
@@ -75,12 +69,12 @@ function WhatsAppPreview({
         <div className="flex min-w-0 items-center gap-2.5">
           <span
             aria-hidden="true"
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/20 text-xs font-semibold text-white shadow-xs"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/20 text-xs font-medium text-white shadow-xs"
           >
             {initials(contact)}
           </span>
           <div className="flex min-w-0 flex-col">
-            <span className="truncate text-sm font-semibold leading-tight text-white">{contact}</span>
+            <span className="truncate text-sm font-medium leading-tight text-white">{contact}</span>
             <span className="text-[11px] font-normal text-emerald-100 dark:text-emerald-400">
               {t`online`}
             </span>
@@ -114,7 +108,9 @@ function WhatsAppPreview({
 
         {/* Outgoing Message Bubble */}
         <div className="relative z-10 max-w-[85%] self-end rounded-2xl rounded-tr-xs bg-[#d9fdd3] px-3.5 py-2 text-[#111b21] shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] dark:bg-[#005c4b] dark:text-[#e9edef] sm:max-w-[78%]">
-          <div className="text-[13.5px] leading-relaxed whitespace-pre-wrap break-words">{message}</div>
+          <div className="text-[13.5px] leading-relaxed whitespace-pre-wrap break-words">
+            {message}
+          </div>
           <div className="mt-1 -mb-0.5 flex items-center justify-end gap-1 text-[11px] text-neutral-500 dark:text-neutral-300/80">
             <span>12:00</span>
             <CheckCheck className="size-3.5 text-[#53bdeb]" aria-hidden="true" />
@@ -123,12 +119,21 @@ function WhatsAppPreview({
 
         {/* WhatsApp Footer Input Bar (decorative) */}
         <div className="relative z-10 mt-3 -mx-3.5 -mb-3.5 flex items-center gap-2 border-t border-black/5 bg-[#f0f2f5] px-3 py-2 dark:border-white/5 dark:bg-[#202c33] sm:-mx-4 sm:-mb-4">
-          <Smile className="size-5 shrink-0 text-neutral-500 dark:text-neutral-400" aria-hidden="true" />
-          <Paperclip className="size-4 shrink-0 text-neutral-500 dark:text-neutral-400" aria-hidden="true" />
+          <Smile
+            className="size-5 shrink-0 text-neutral-500 dark:text-neutral-400"
+            aria-hidden="true"
+          />
+          <Paperclip
+            className="size-4 shrink-0 text-neutral-500 dark:text-neutral-400"
+            aria-hidden="true"
+          />
           <div className="flex-1 rounded-lg bg-white px-3 py-1.5 text-xs text-neutral-400 dark:bg-[#2a3942] dark:text-neutral-500">
             {t`Mensagem`}
           </div>
-          <Mic className="size-4.5 shrink-0 text-neutral-500 dark:text-neutral-400" aria-hidden="true" />
+          <Mic
+            className="size-4.5 shrink-0 text-neutral-500 dark:text-neutral-400"
+            aria-hidden="true"
+          />
         </div>
       </div>
     </div>
@@ -164,9 +169,10 @@ function LinkedInPreview({
         <div className="flex items-center justify-between border-b border-border/60 bg-[#f3f6f8] px-3.5 py-2 dark:bg-[#24292e]">
           <div className="flex items-center gap-2">
             <ChannelMark channel="linkedin" size={18} />
-            <span className="text-xs font-semibold text-[#0a66c2] dark:text-[#70b5f9]">{t`LinkedIn`}</span>
+            <span className="text-xs font-medium text-[#0a66c2] dark:text-[#70b5f9]">{t`LinkedIn`}</span>
             <span className="text-xs text-muted-foreground">
-              · {step.linkedinKind === "connection_note" ? t`Convite com nota` : t`Pedido de conexão`}
+              ·{" "}
+              {step.linkedinKind === "connection_note" ? t`Convite com nota` : t`Pedido de conexão`}
             </span>
           </div>
           <span className="rounded-full border border-border/50 bg-background/80 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
@@ -180,13 +186,13 @@ function LinkedInPreview({
           <div className="flex items-start gap-3">
             <span
               aria-hidden="true"
-              className="flex size-12 shrink-0 items-center justify-center rounded-full border border-[#0a66c2]/20 bg-[#0a66c2]/10 text-sm font-semibold text-[#0a66c2] dark:bg-[#0a66c2]/20 dark:text-[#70b5f9]"
+              className="flex size-12 shrink-0 items-center justify-center rounded-full border border-[#0a66c2]/20 bg-[#0a66c2]/10 text-sm font-medium text-[#0a66c2] dark:bg-[#0a66c2]/20 dark:text-[#70b5f9]"
             >
               {initials(sender)}
             </span>
             <div className="flex min-w-0 flex-col">
               <div className="flex flex-wrap items-center gap-1.5">
-                <strong className="text-sm font-semibold text-foreground">{sender}</strong>
+                <strong className="text-sm font-medium text-foreground">{sender}</strong>
                 <span className="text-xs font-normal text-muted-foreground">· 2º</span>
               </div>
               <span className="text-xs text-muted-foreground leading-snug">{headline}</span>
@@ -199,10 +205,12 @@ function LinkedInPreview({
           {/* Connection note or plain connection */}
           {step.linkedinKind === "connection_note" ? (
             <div className="rounded-xl border border-[#d0d7de] bg-[#f8fafd] p-3.5 text-xs text-foreground dark:border-[#444c56] dark:bg-[#23272d]">
-              <div className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-[#0a66c2] dark:text-[#70b5f9]">
+              <div className="mb-1.5 flex items-center gap-1 text-[11px] font-medium text-[#0a66c2] dark:text-[#70b5f9]">
                 <span>{t`Nota no convite:`}</span>
               </div>
-              <div className="text-[13px] leading-relaxed whitespace-pre-wrap break-words">{message}</div>
+              <div className="text-[13px] leading-relaxed whitespace-pre-wrap break-words">
+                {message}
+              </div>
             </div>
           ) : (
             <div className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground italic">
@@ -212,10 +220,10 @@ function LinkedInPreview({
 
           {/* Action buttons */}
           <div className="flex items-center justify-end gap-2.5 border-t border-border/50 pt-2">
-            <span className="select-none rounded-full border border-border px-4 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted/50">
+            <span className="select-none rounded-full border border-border px-4 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/50">
               {t`Ignorar`}
             </span>
-            <span className="flex select-none items-center gap-1 rounded-full bg-[#0a66c2] px-4 py-1 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#004182]">
+            <span className="flex select-none items-center gap-1 rounded-full bg-[#0a66c2] px-4 py-1 text-xs font-medium text-white shadow-xs transition-colors hover:bg-[#004182]">
               <Check className="size-3.5" aria-hidden="true" />
               {t`Aceitar`}
             </span>
@@ -241,7 +249,7 @@ function LinkedInPreview({
             {initials(contact)}
           </span>
           <div className="flex min-w-0 flex-col">
-            <span className="truncate text-xs font-semibold text-foreground">{contact}</span>
+            <span className="truncate text-xs font-medium text-foreground">{contact}</span>
             <span className="truncate text-[11px] text-muted-foreground">{headline}</span>
           </div>
         </div>
@@ -255,23 +263,21 @@ function LinkedInPreview({
       <div className="flex min-h-[150px] flex-col justify-between bg-muted/30 p-3.5 sm:p-4">
         {/* Date separator */}
         <div className="mb-3 flex justify-center">
-          <span className="rounded bg-muted px-2 py-0.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-            {t`Hoje`}
-          </span>
+          <span className="label-brand rounded bg-muted px-2 py-0.5">{t`Hoje`}</span>
         </div>
 
         {/* Message row */}
         <div className="flex items-start gap-2.5">
           <span
             aria-hidden="true"
-            className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[#0a66c2]/20 bg-[#0a66c2]/10 text-xs font-semibold text-[#0a66c2] dark:bg-[#0a66c2]/20 dark:text-[#70b5f9]"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[#0a66c2]/20 bg-[#0a66c2]/10 text-xs font-medium text-[#0a66c2] dark:bg-[#0a66c2]/20 dark:text-[#70b5f9]"
           >
             {initials(sender)}
           </span>
           <div className="flex max-w-[85%] min-w-0 flex-col">
             <div className="mb-1 flex items-baseline gap-2">
-              <strong className="text-xs font-semibold text-foreground">{sender}</strong>
-              <span className="text-[10px] text-muted-foreground">12:00</span>
+              <strong className="text-xs font-medium text-foreground">{sender}</strong>
+              <span className="text-[11px] text-muted-foreground">12:00</span>
             </div>
             <div className="rounded-lg rounded-tl-none border border-border/70 bg-card p-3 text-[13px] leading-relaxed text-foreground shadow-2xs whitespace-pre-wrap break-words">
               {message}
@@ -326,14 +332,17 @@ function EmailPreview({
         <div className="flex items-center gap-2.5 text-muted-foreground">
           <Star className="size-3.5 transition-colors hover:text-foreground" aria-hidden="true" />
           <Reply className="size-3.5 transition-colors hover:text-foreground" aria-hidden="true" />
-          <Forward className="size-3.5 transition-colors hover:text-foreground" aria-hidden="true" />
+          <Forward
+            className="size-3.5 transition-colors hover:text-foreground"
+            aria-hidden="true"
+          />
           <Trash2 className="size-3.5 transition-colors hover:text-foreground" aria-hidden="true" />
         </div>
       </div>
 
       {/* Email Subject Line */}
       <div className="border-b border-border/50 px-4 py-3">
-        <h3 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
+        <h3 className="text-base font-medium tracking-tight text-foreground sm:text-lg">
           {step.subject.trim() ? (
             <Filled text={step.subject} data={data} />
           ) : (
@@ -349,13 +358,13 @@ function EmailPreview({
         <div className="flex min-w-0 items-start gap-2.5">
           <span
             aria-hidden="true"
-            className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-primary/10 text-xs font-semibold text-primary"
+            className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-primary/10 text-xs font-medium text-primary"
           >
             {initials(sender)}
           </span>
           <div className="flex min-w-0 flex-col gap-0.5">
             <div className="flex flex-wrap items-center gap-1.5">
-              <strong className="text-[13px] font-semibold text-foreground">{sender}</strong>
+              <strong className="text-[13px] font-medium text-foreground">{sender}</strong>
               <span className="text-[11px] text-muted-foreground">&lt;{senderEmail}&gt;</span>
             </div>
             <div className="flex items-center gap-1 text-[11.5px] text-muted-foreground">
@@ -406,9 +415,7 @@ export function StepPreview({ step, data }: { step: StepDraft; data: VariableDat
       {step.channel === "email" ? (
         <EmailPreview step={step} data={data} sender={sender} contact={contact} message={message} />
       ) : null}
-      {step.channel === "whatsapp" ? (
-        <WhatsAppPreview contact={contact} message={message} />
-      ) : null}
+      {step.channel === "whatsapp" ? <WhatsAppPreview contact={contact} message={message} /> : null}
       {step.channel === "linkedin" ? (
         <LinkedInPreview
           step={step}

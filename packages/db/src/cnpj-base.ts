@@ -331,10 +331,18 @@ const CANDIDATE_COLUMNS = Prisma.sql`e."cnpj", e."root", e."headOffice", e."trad
   e."secondaryCnaes", e."state", e."cityCode", e."street", e."number", e."complement", e."district", e."districtKey",
   e."postalCode", e."phone", e."emailDomain", ci."name" AS "cityName", c."legalName", c."size", c."capital", c."simples", c."mei"`;
 
+/** Name patterns asked per query: one ILIKE ANY over a whole batch of names makes Postgres bitmap-scan millions of rows. */
+const NAME_PATTERNS_PER_QUERY = 12;
+/** Chunk queries running at once against the base. */
+const NAME_QUERY_CONCURRENCY = 3;
+/** How long one chunk may run on the server before Postgres cancels it, so a generic name never holds a search. */
+const NAME_QUERY_TIMEOUT_MS = 15_000;
+
 /**
  * Active establishments that may correspond to places/ads/jobs discovered externally: each lookup strategy (phone, CEP,
  * tradeName trigram, legalName trigram) runs as its own UNION branch so Postgres always uses the dedicated index instead
- * of falling back to slow full-table scans when cross-table OR conditions meet broad CNAE prefixes.
+ * of falling back to slow full-table scans when cross-table OR conditions meet broad CNAE prefixes. A long list of names
+ * is asked in small chunks, each cancelled server-side after a timeout, and the answers are merged.
  */
 export async function cnpjCandidatesForPlaces(
   db: Db,
@@ -348,7 +356,75 @@ export async function cnpjCandidatesForPlaces(
       ? [...new Set((lookup.postalCodes ?? []).filter((code) => /^\d{8}$/.test(code)))]
       : [];
   if (phones.length === 0 && patterns.length === 0 && postalCodes.length === 0) return [];
+  if (patterns.length <= NAME_PATTERNS_PER_QUERY) {
+    return candidatesQuery(db, lookup, phones, postalCodes, patterns);
+  }
 
+  const chunks: string[][] = [];
+  for (let i = 0; i < patterns.length; i += NAME_PATTERNS_PER_QUERY) {
+    chunks.push(patterns.slice(i, i + NAME_PATTERNS_PER_QUERY));
+  }
+  const answers: CnpjBaseResult[][] = new Array(chunks.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < chunks.length) {
+      const index = next++;
+      const chunk = chunks[index] ?? [];
+      answers[index] = await withStatementTimeout(db, NAME_QUERY_TIMEOUT_MS, (tx) =>
+        candidatesQuery(
+          tx,
+          lookup,
+          index === 0 ? phones : [],
+          index === 0 ? postalCodes : [],
+          chunk,
+        ),
+      ).catch(() => []);
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(NAME_QUERY_CONCURRENCY, chunks.length) }, () => worker()),
+  );
+  const seen = new Set<string>();
+  const merged: CnpjBaseResult[] = [];
+  for (const rows of answers) {
+    for (const row of rows ?? []) {
+      if (seen.has(row.cnpj)) continue;
+      seen.add(row.cnpj);
+      merged.push(row);
+    }
+  }
+  return merged.slice(0, lookup.limit);
+}
+
+/** Runs a read with a server-side statement timeout when the client can open a transaction; plainly otherwise. */
+async function withStatementTimeout<T>(
+  db: Db,
+  timeoutMs: number,
+  read: (tx: Db) => Promise<T>,
+): Promise<T> {
+  const transactional = db as Db & {
+    $transaction?: (
+      run: (tx: Db) => Promise<T>,
+      options?: { timeout?: number; maxWait?: number },
+    ) => Promise<T>;
+  };
+  if (typeof transactional.$transaction !== "function") return read(db);
+  return transactional.$transaction(
+    async (tx) => {
+      await tx.$queryRaw`SELECT set_config('statement_timeout', ${String(timeoutMs)}, true)`;
+      return read(tx);
+    },
+    { timeout: timeoutMs + 5_000, maxWait: 10_000 },
+  );
+}
+
+async function candidatesQuery(
+  db: Db,
+  lookup: CnpjPlaceLookup,
+  phones: string[],
+  postalCodes: string[],
+  patterns: string[],
+): Promise<CnpjBaseResult[]> {
   const placeTerms: Prisma.Sql[] = [];
   if (lookup.state) placeTerms.push(Prisma.sql`e."state" = ${lookup.state}`);
   if (lookup.cityKey) {

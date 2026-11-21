@@ -1,7 +1,7 @@
 import type { Sequence, SequenceStatus } from "@althius/contracts";
-import { Button, Input, Tabs, TabsList, TabsTrigger } from "@althius/ui-web";
+import { Button, Tabs, TabsList, TabsTrigger } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Plus, Search } from "lucide-react";
+import { Plus, Send } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type { ColumnFilters } from "../../lib/column-filters";
@@ -18,6 +18,7 @@ import { SenderAccounts } from "./sender-accounts";
 import { SequenceAgenda } from "./sequence-agenda";
 import type { SequenceColumn } from "./sequences-table";
 import { SequencesTable, useSequenceColumns } from "./sequences-table";
+import { EmptyState, ToolbarSearch } from "../../components/list-toolbar";
 
 const ORDER: SequenceStatus[] = ["proposed", "active", "paused", "ended"];
 
@@ -111,7 +112,7 @@ export function SequencesPage() {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-6 pb-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-6 pb-6">
       <SenderAccounts
         accounts={senders.accounts}
         onConnect={senders.connect}
@@ -122,7 +123,7 @@ export function SequencesPage() {
       />
       <SequenceAgenda sequences={sequences} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2">
         <Tabs value={division} onValueChange={(next) => setDivision(next as SequenceDivision)}>
           <TabsList variant="line">
             <TabsTrigger value="all">
@@ -142,42 +143,32 @@ export function SequencesPage() {
             </TabsTrigger>
           </TabsList>
         </Tabs>
-        <Button size="sm" onClick={() => setCreating(true)}>
-          <Plus strokeWidth={1.8} className="size-4" aria-hidden="true" />
-          <Trans>New sequence</Trans>
-        </Button>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative w-full max-w-xs">
-          <Search
-            size={16}
-            strokeWidth={1.8}
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
+        <div className="ml-auto flex flex-wrap items-center gap-3">
+          <ToolbarSearch
             aria-label={t`Search sequences`}
             placeholder={t`Search`}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            className="pl-8"
           />
-        </div>
-        {inDivision.length > 0 ? (
-          <span className="text-[13px] whitespace-nowrap text-muted-foreground">
-            {shown.length !== inDivision.length
-              ? t`${shown.length} of ${inDivision.length} sequences`
-              : inDivision.length === 1
-                ? t`${inDivision.length} sequence`
-                : t`${inDivision.length} sequences`}
-          </span>
-        ) : null}
-        {activeFilterCount > 0 || query.trim() ? (
-          <Button size="sm" variant="outline" onClick={resetFilters}>
-            <Trans>Clear filters</Trans>
+          {inDivision.length > 0 ? (
+            <span className="text-[13px] whitespace-nowrap text-muted-foreground tabular-nums">
+              {shown.length !== inDivision.length
+                ? t`${shown.length} of ${inDivision.length} sequences`
+                : inDivision.length === 1
+                  ? t`${inDivision.length} sequence`
+                  : t`${inDivision.length} sequences`}
+            </span>
+          ) : null}
+          {activeFilterCount > 0 || query.trim() ? (
+            <Button variant="ghost" className="h-9 rounded-full" onClick={resetFilters}>
+              <Trans>Clear filters</Trans>
+            </Button>
+          ) : null}
+          <Button className="h-9 rounded-full" onClick={() => setCreating(true)}>
+            <Plus strokeWidth={1.8} className="size-4" aria-hidden="true" />
+            <Trans>New sequence</Trans>
           </Button>
-        ) : null}
+        </div>
       </div>
 
       {error ? (
@@ -185,9 +176,11 @@ export function SequencesPage() {
           <Trans>Couldn't load the sequences</Trans>
         </p>
       ) : !loading && sorted.length === 0 ? (
-        <p className="font-hand text-lg text-muted-foreground">
-          <Trans>No sequences yet</Trans>
-        </p>
+        <EmptyState
+          hand
+          icon={<Send aria-hidden="true" />}
+          title={<Trans>No sequences yet</Trans>}
+        />
       ) : (
         <div className="min-h-0 flex-1 overflow-auto [&_[data-slot=table-container]]:overflow-visible">
           <SequencesTable

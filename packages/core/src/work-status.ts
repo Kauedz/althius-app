@@ -71,6 +71,7 @@ export const BUILTIN_TOOL_WORK_STATUS: Record<BuiltinToolName, WorkStatus> = {
   ask_user: "working",
   connect_app: "working",
   message_user: "writing",
+  react_to_message: "writing",
   request_secret: "working",
   generate_secret: "working",
   list_secrets: "working",

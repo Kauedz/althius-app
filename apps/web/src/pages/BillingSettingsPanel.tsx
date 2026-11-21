@@ -77,7 +77,7 @@ export function BillingSettingsPanel() {
     );
 
   return (
-    <div data-testid="billing-settings" className="rounded-xl border border-border px-4 py-4">
+    <div data-testid="billing-settings" className="ui-card px-4 py-4">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           {status ? (

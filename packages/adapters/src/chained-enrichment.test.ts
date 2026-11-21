@@ -1,7 +1,12 @@
 import { providerCallEstimateMicros } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { ApifyPeopleSource } from "./apify-enrichment.js";
-import { ChainedEnrichment, type ProviderBudget } from "./chained-enrichment.js";
+import {
+  ChainedEnrichment,
+  COMMITTEE_DEADLINE_MS,
+  type ProviderBudget,
+  TREG_WINDOW_MS,
+} from "./chained-enrichment.js";
 import { type EnrichedMember, EnrichmentCallError, type EnrichmentProvider } from "./enrichment.js";
 
 const ana: EnrichedMember = { fullName: "Ana Souza", linkedinUrl: "https://linkedin.com/in/ana" };
@@ -52,36 +57,56 @@ function budget(options: { room?: number; refuse?: string[] } = {}) {
 }
 
 describe("ChainedEnrichment", () => {
-  it("answers from the first service and never asks the second when it finds people", async () => {
-    const apify = apifySource();
-    const chain = new ChainedEnrichment({
-      primary: primary({ people: vi.fn(async () => [ana]) }),
-      apify,
-    });
-    expect(await chain.people(lookup)).toEqual([ana]);
-    expect(apify.people).not.toHaveBeenCalled();
-  });
-
-  it("asks the second service when the first finds nobody", async () => {
-    const apify = apifySource();
-    const chain = new ChainedEnrichment({ primary: primary(), apify });
-    expect(await chain.people(lookup)).toEqual([ana]);
+  it("asks the Apify lead actors first and does not ask Treg when they found enough reachable people", async () => {
+    const team: EnrichedMember[] = [
+      ana,
+      { fullName: "Bia Lima", email: "bia@acme.com.br" },
+      { fullName: "Cid Rocha", linkedinUrl: "https://linkedin.com/in/cid" },
+    ];
+    const first = primary({ people: vi.fn(async () => [ana]) });
+    const apify = apifySource({ people: vi.fn(async () => team) });
+    const chain = new ChainedEnrichment({ primary: first, apify });
+    expect(await chain.people(lookup)).toEqual(team);
     expect(apify.people).toHaveBeenCalledWith(
       { company: "Acme", domain: "acme.com.br", roles: [], limit: 3 },
       expect.any(Function),
+      undefined,
     );
+    expect(first.people).not.toHaveBeenCalled();
   });
 
-  it("keeps people the first service found even with no e-mail or phone, and does not pay an actor for them", async () => {
-    // Their e-mail is looked up next by name and company, which costs a fraction of an actor.
-    const nameOnly: EnrichedMember = { fullName: "Pedro Alves", title: "Analista" };
-    const apify = apifySource();
-    const chain = new ChainedEnrichment({
-      primary: primary({ people: vi.fn(async () => [nameOnly]) }),
-      apify,
+  it("asks Treg to fill what the actors missed, merging the same person", async () => {
+    const first = primary({
+      people: vi.fn(async () => [
+        {
+          fullName: "Ana Souza",
+          linkedinUrl: "https://linkedin.com/in/ana",
+          email: "ana@acme.com.br",
+        },
+        { fullName: "Pedro Alves", title: "Analista" },
+      ]),
     });
-    expect(await chain.people(lookup)).toEqual([nameOnly]);
-    expect(apify.people).not.toHaveBeenCalled();
+    const chain = new ChainedEnrichment({ primary: first, apify: apifySource() });
+    expect(await chain.people(lookup)).toEqual([
+      {
+        fullName: "Ana Souza",
+        linkedinUrl: "https://linkedin.com/in/ana",
+        email: "ana@acme.com.br",
+      },
+      { fullName: "Pedro Alves", title: "Analista" },
+    ]);
+  });
+
+  it("asks Treg when the actors fail", async () => {
+    const chain = new ChainedEnrichment({
+      primary: primary({ people: vi.fn(async () => [ana]) }),
+      apify: apifySource({
+        people: vi.fn(async () => {
+          throw new EnrichmentCallError("unavailable", "down");
+        }),
+      }),
+    });
+    expect(await chain.people(lookup)).toEqual([ana]);
   });
 
   it("asks the second service when the first has no credit, which is why it exists", async () => {
@@ -165,15 +190,15 @@ describe("ChainedEnrichment", () => {
 
   it("keeps room for each call in turn, so the next is refused when the last room went to the one before", async () => {
     const first = primary();
-    const apify = apifySource();
+    const apify = apifySource({ people: vi.fn(async () => []) });
     const chain = new ChainedEnrichment({
       primary: first,
       apify,
-      budget: budget({ room: providerCallEstimateMicros("treg") }),
+      budget: budget({ room: providerCallEstimateMicros("apify") }),
     }).scoped({ organizationId: "org" });
     await expect(chain.people(lookup)).rejects.toMatchObject({ kind: "limit_reached" });
-    expect(first.people).toHaveBeenCalledTimes(1);
-    expect(apify.people).not.toHaveBeenCalled();
+    expect(apify.people).toHaveBeenCalledTimes(1);
+    expect(first.people).not.toHaveBeenCalled();
   });
 
   it("does not meter anything when it is not scoped to a workspace", async () => {
@@ -407,5 +432,81 @@ describe("ChainedEnrichment.workEmail", () => {
     expect(ledger.record).toHaveBeenCalledTimes(1);
     expect(ledger.record).toHaveBeenCalledWith("org-1", "apify", 12_000);
     expect(onCost).toHaveBeenCalledWith(12_000);
+  });
+});
+
+describe("ChainedEnrichment deadline", () => {
+  const never = <T>() => new Promise<T>(() => {});
+
+  it("ends a scoped people search inside the deadline when every service hangs, and says it ran out of time", async () => {
+    vi.useFakeTimers();
+    try {
+      const first = primary({ people: vi.fn(() => never<EnrichedMember[]>()) });
+      const apify = apifySource({ people: vi.fn(() => never<EnrichedMember[]>()) });
+      const chain = new ChainedEnrichment({ primary: first, apify }).scoped({
+        organizationId: "org-1",
+      });
+      const started = Date.now();
+      const search = chain.people(lookup).catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(COMMITTEE_DEADLINE_MS + 5_000);
+      const outcome = await search;
+      expect(outcome).toMatchObject({ kind: "unavailable" });
+      expect(Date.now() - started).toBeLessThanOrEqual(95_000);
+      expect(chain.outOfTime?.()).toBe(true);
+      // The actors were told how long they had, so a run cut at its deadline still hands over its rows.
+      const actorDeadline = vi.mocked(apify.people).mock.calls[0]?.[2];
+      expect(actorDeadline).toBeLessThanOrEqual(COMMITTEE_DEADLINE_MS - TREG_WINDOW_MS);
+      expect(first.people).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the actors' people when Treg runs past its window, and settles within it", async () => {
+    vi.useFakeTimers();
+    try {
+      const first = primary({ people: vi.fn(() => never<EnrichedMember[]>()) });
+      const apify = apifySource({ people: vi.fn(async () => [ana]) });
+      const chain = new ChainedEnrichment({ primary: first, apify }).scoped({
+        organizationId: "org-1",
+      });
+      let settledAt = 0;
+      const started = Date.now();
+      const search = chain.people(lookup).then((found) => {
+        settledAt = Date.now() - started;
+        return found;
+      });
+      await vi.advanceTimersByTimeAsync(TREG_WINDOW_MS + 1_000);
+      expect(await search).toEqual([ana]);
+      expect(settledAt).toBeLessThanOrEqual(TREG_WINDOW_MS);
+      expect(chain.outOfTime?.()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("skips the details lookups once the search's time is spent", async () => {
+    vi.useFakeTimers();
+    try {
+      const first = primary({ workEmail: vi.fn(async () => ({ email: "ana@acme.com.br" })) });
+      const chain = new ChainedEnrichment({ primary: first }).scoped({ organizationId: "org-1" });
+      await vi.advanceTimersByTimeAsync(COMMITTEE_DEADLINE_MS);
+      await expect(
+        chain.workEmail({ fullName: "Ana Souza", domain: "acme.com.br" }),
+      ).rejects.toMatchObject({ kind: "unavailable" });
+      await expect(chain.phone({ fullName: "Ana Souza" } as never)).rejects.toMatchObject({
+        kind: "unavailable",
+      });
+      expect(first.workEmail).not.toHaveBeenCalled();
+      expect(chain.outOfTime?.()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("has no deadline outside a scoped search", async () => {
+    const chain = new ChainedEnrichment({ primary: primary(), apify: apifySource() });
+    await chain.people(lookup);
+    expect(chain.outOfTime()).toBe(false);
   });
 });

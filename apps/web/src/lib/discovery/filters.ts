@@ -3,6 +3,7 @@ import type {
   CompanySize,
   CreateRoundInput,
   DiscoverySegmentId,
+  PostedWithin,
   Round,
 } from "@althius/contracts";
 import { criteriaForSegment, segmentById, splitCityPlace } from "@althius/contracts";
@@ -21,6 +22,7 @@ export type DiscoveryFilters = {
   segment: DiscoverySegmentId | "";
   signal: string;
   roles: string[];
+  postedWithin: PostedWithin | "";
   cnaes: string[];
   /** Whether the CNAE must be the main activity, or may be a secondary one too. */
   cnaeScope: "any" | "primary";
@@ -48,6 +50,7 @@ export const NO_FILTERS: DiscoveryFilters = {
   segment: "",
   signal: "",
   roles: [],
+  postedWithin: "",
   cnaes: [],
   cnaeScope: "any",
   state: "",
@@ -110,9 +113,13 @@ export function criteriaOf(filters: DiscoveryFilters): CreateRoundInput["criteri
   const segment = segmentById(filters.segment);
   const simples = choice(filters.simples);
   const mei = choice(filters.mei);
+  const jobsSignal = Boolean(
+    filters.signal && SIGNAL_DISCOVERY_RECIPES[filters.signal]?.source === "jobs",
+  );
   return {
     ...(segment ? criteriaForSegment(segment.id) : {}),
     ...(filters.signal ? { signal: filters.signal, jobRoles: filters.roles } : {}),
+    ...(jobsSignal && filters.postedWithin ? { postedWithin: filters.postedWithin } : {}),
     ...list("cnaes", filters.cnaes),
     ...(filters.cnaes.length > 0 && filters.cnaeScope === "primary"
       ? { cnaeScope: "primary" }
@@ -157,6 +164,7 @@ export function filtersOf(criteria: Round["criteria"]): DiscoveryFilters {
     segment: (segmentById(criteria.segment)?.id ?? "") as DiscoverySegmentId | "",
     signal: criteria.signal ?? "",
     roles: criteria.jobRoles ?? [],
+    postedWithin: criteria.postedWithin ?? "",
     cnaes: criteria.cnaes ?? [],
     cnaeScope: criteria.cnaeScope === "primary" ? "primary" : "any",
     state: criteria.state ?? "",

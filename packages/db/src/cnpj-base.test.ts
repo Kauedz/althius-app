@@ -96,3 +96,31 @@ describe("candidates for a place with no activity chosen", () => {
     expect(asked[0]).toContain(`e."mainCnae" = ANY`);
   });
 });
+
+describe("candidates for a long list of names", () => {
+  it("asks the names in small chunks, keeps the phones in the first one, and merges the answers without repeats", async () => {
+    const { db, asked } = fakeDb(() => [{ cnpj: "11111111000111" }]);
+    const namePatterns = Array.from({ length: 30 }, (_, i) => `%empresa${i}%`);
+    const found = await cnpjCandidatesForPlaces(db, {
+      ...lookup,
+      nameIndexed: true,
+      phones: ["11999998888"],
+      namePatterns,
+    });
+    expect(asked).toHaveLength(3);
+    expect(asked.filter((text) => text.includes(`e."phone" = ANY`))).toHaveLength(1);
+    expect(found).toHaveLength(1);
+  });
+
+  it("drops a chunk that fails and keeps the others", async () => {
+    let call = 0;
+    const { db } = fakeDb(() => {
+      call += 1;
+      if (call === 1) throw new Error("canceling statement due to statement timeout");
+      return [{ cnpj: `2222222200011${call}` }];
+    });
+    const namePatterns = Array.from({ length: 25 }, (_, i) => `%loja${i}%`);
+    const found = await cnpjCandidatesForPlaces(db, { ...lookup, nameIndexed: true, namePatterns });
+    expect(found).toHaveLength(2);
+  });
+});

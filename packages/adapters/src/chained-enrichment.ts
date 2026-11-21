@@ -3,6 +3,8 @@ import { providerCallEstimateMicros } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import { emailForPerson, type SiteContacts } from "./apify-actors.js";
 import type { ApifyPeopleSource } from "./apify-enrichment.js";
+import { hasEnoughPeople, mergeMembers } from "./committee-members.js";
+import type { EmailCheck, EmailVerdict } from "./email-check.js";
 import type {
   CommitteeLookup,
   CompanyLookup,
@@ -16,7 +18,17 @@ import type {
   PersonLookup,
   PhoneLookup,
 } from "./enrichment.js";
+import { EnrichmentCallError, enrichmentFailureKind } from "./enrichment.js";
 import { type HoldProviderCost, holdProviderCostIn, underCeiling } from "./provider-hold.js";
+
+/** A whole committee search, the people and then their details, ends within this; what was found by then is kept. */
+export const COMMITTEE_DEADLINE_MS = 90_000;
+/** Treg's share of it, when the actors left people to find. */
+export const TREG_WINDOW_MS = 25_000;
+/** Kept back at the end of the search to merge and save what was found. */
+export const COMMITTEE_SAVE_RESERVE_MS = 5_000;
+/** An actor run cut at its deadline still reads its dataset, which takes a moment. */
+const APIFY_READ_GRACE_MS = 3_000;
 
 /** What a workspace's monthly ceiling for the services' cost asks of a call: room to make it, and a way to write down its cost. */
 export interface ProviderBudget {
@@ -43,27 +55,72 @@ export class ChainedEnrichment implements EnrichmentProvider {
       primary: EnrichmentProvider;
       apify?: ApifyPeopleSource;
       budget?: ProviderBudget;
+      deadlineMs?: number;
+      tregWindowMs?: number;
+      /** Checks each address found before it is kept; without it nothing is checked. */
+      emailCheck?: EmailCheck;
     },
     private readonly organizationId?: string,
+    /** When the scoped search started: its lookups share one deadline. */
+    private readonly startedAt?: number,
   ) {}
 
+  /** Set when a lookup was skipped or cut because the search ran out of time. */
+  private cut = false;
+
+  /** One search in a workspace: the monthly ceiling applies and every lookup shares the search's deadline. */
   scoped(scope: { organizationId: string }): EnrichmentProvider {
-    return new ChainedEnrichment(this.options, scope.organizationId);
+    return new ChainedEnrichment(this.options, scope.organizationId, Date.now());
   }
 
+  outOfTime(): boolean {
+    return this.cut;
+  }
+
+  async checkEmail(email: string): Promise<EmailVerdict> {
+    return (await this.options.emailCheck?.check(email)) ?? "unknown";
+  }
+
+  /** What is left of the search's time, less what saving needs; unbounded outside a scoped search. */
+  private left(): number {
+    if (this.startedAt === undefined) return Number.POSITIVE_INFINITY;
+    const deadline = this.options.deadlineMs ?? COMMITTEE_DEADLINE_MS;
+    return this.startedAt + deadline - COMMITTEE_SAVE_RESERVE_MS - Date.now();
+  }
+
+  /**
+   * A paid call, cut at `windowMs` and at what is left of the search. A call with no time left is not made, and one cut
+   * short is let go: both fail as unavailable, so the next source or the rows already found carry on.
+   */
   private paid<T>(
     provider: DataProvider,
     onCost: CostReport | undefined,
     run: (cost: CostReport) => Promise<T>,
+    windowMs = Number.POSITIVE_INFINITY,
   ): Promise<T> {
-    return underCeiling(
-      this.options.budget?.hold,
-      this.organizationId,
-      provider,
-      providerCallEstimateMicros(provider),
-      run,
-      onCost,
-    );
+    const call = () =>
+      underCeiling(
+        this.options.budget?.hold,
+        this.organizationId,
+        provider,
+        providerCallEstimateMicros(provider),
+        run,
+        onCost,
+      );
+    const ms = Math.min(windowMs, this.left());
+    if (ms === Number.POSITIVE_INFINITY) return call();
+    const outOfTime = () => {
+      this.cut = true;
+      return new EnrichmentCallError("unavailable", "The search ran out of time");
+    };
+    if (ms <= 0) return Promise.reject(outOfTime());
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    return Promise.race([
+      call(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(outOfTime()), ms);
+      }),
+    ]).finally(() => clearTimeout(timer));
   }
 
   person(lookup: PersonLookup, onCost?: CostReport): Promise<EnrichedPerson | null> {
@@ -204,38 +261,60 @@ export class ChainedEnrichment implements EnrichmentProvider {
   }
 
   /**
-   * Asks the first service (Treg); when it finds nobody or fails, asks the expanded Apify actor catalog.
+   * Asks the Apify lead actors first; Treg is asked next when they found fewer people than asked for, or fewer than
+   * half with an e-mail or a LinkedIn profile, and only fills what they missed. In a scoped search the actors get what
+   * is left less Treg's window, and Treg at most its window, so both end inside the search's deadline.
    */
   async people(lookup: CommitteeLookup, onCost?: CostReport): Promise<EnrichedMember[]> {
-    let failure: unknown;
-    try {
-      const found = await this.paid("treg", onCost, (cost) =>
-        this.options.primary.people(lookup, cost),
-      );
-      if (found.length > 0) return found;
-    } catch (error) {
-      failure = error;
-    }
+    let apifyFailure: unknown;
+    let tregFailure: unknown;
+    let found: EnrichedMember[] = [];
     const { apify } = this.options;
     const asked = lookup.company ?? lookup.domain;
+    const tregWindowMs = this.options.tregWindowMs ?? TREG_WINDOW_MS;
     if (apify && asked && (await apify.configured())) {
+      const apifyMs = Math.max(0, this.left() - tregWindowMs - APIFY_READ_GRACE_MS);
       try {
-        const found = await this.paid("apify", onCost, (cost) =>
-          apify.people(
-            {
-              company: lookup.company ?? lookup.domain ?? "",
-              ...(lookup.domain ? { domain: lookup.domain } : {}),
-              roles: lookup.roles,
-              limit: lookup.limit,
-            },
-            cost,
-          ),
+        const people = await this.paid(
+          "apify",
+          onCost,
+          (cost) =>
+            apify.people(
+              {
+                company: lookup.company ?? lookup.domain ?? "",
+                ...(lookup.domain ? { domain: lookup.domain } : {}),
+                roles: lookup.roles,
+                limit: lookup.limit,
+              },
+              cost,
+              Number.isFinite(apifyMs) ? apifyMs : undefined,
+            ),
+          apifyMs + APIFY_READ_GRACE_MS,
         );
-        if (found.length > 0) return found.slice(0, lookup.limit);
+        found = mergeMembers([], people);
       } catch (error) {
-        failure ??= error;
+        apifyFailure = error;
       }
     }
+    const reachable = (member: EnrichedMember) => Boolean(member.email || member.linkedinUrl);
+    if (!hasEnoughPeople(found, lookup.limit, reachable)) {
+      try {
+        const people = await this.paid(
+          "treg",
+          onCost,
+          (cost) => this.options.primary.people(lookup, cost),
+          tregWindowMs,
+        );
+        found = mergeMembers(found, people);
+      } catch (error) {
+        tregFailure = error;
+      }
+    }
+    if (found.length > 0) return found.slice(0, lookup.limit);
+    // Nobody found: the most telling reason wins, a refusal (no credit, no room) over a service that was down.
+    const failures = [apifyFailure, tregFailure].filter((error) => error !== undefined);
+    const telling = failures.find((error) => enrichmentFailureKind(error) !== "unavailable");
+    const failure = telling ?? failures[0];
     if (failure) throw failure;
     return [];
   }

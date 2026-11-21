@@ -5,16 +5,23 @@
 @import "@fontsource/oswald/500.css";
 @import "@fontsource/oswald/600.css";
 @import "@fontsource/indie-flower/400.css";
+@import "./fonts/geist-sans.css";
 @import "./shadcn.css";
 @import "@althius/ui-tokens/css";
+@import "./transitions.css";
+@import "./openmaus-ui.css";
 
 @source "./**/*.{ts,tsx}";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* Web type: Oswald (brand manual) and a 14/20 base scale. Indie Flower is for handwritten notes only. */
+/*
+ * Web type. Oswald (brand manual) is the brand voice: page and section titles, brand labels, the logo.
+ * Running UI text (body, tables, menus, chat, buttons) uses Geist Sans at 400/500 so dense screens read
+ * light instead of condensed-bold. Indie Flower is for handwritten notes only.
+ */
 @theme {
-  --font-sans: "Oswald", "Arial Narrow", sans-serif;
+  --font-sans: "Geist Sans", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
   --font-heading: "Oswald", "Arial Narrow", sans-serif;
   --font-hand: "Indie Flower", "Segoe Script", cursive;
   --font-mono:
@@ -48,6 +55,9 @@
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-edge: var(--edge);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-hover: var(--primary-hover);
@@ -118,6 +128,14 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Titles keep the brand voice; everything else reads in the neutral UI sans. */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
@@ -125,8 +143,28 @@
   }
 }
 
+/* Brand label: Oswald Regular 12px uppercase with 0.18em tracking (Manual v2.0). */
+@utility label-brand {
+  font-family: var(--font-heading);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--muted-foreground);
+}
+
+/* Brand focus ring: 2px signal pink outline, 3px offset (Manual v2.0). */
+@utility focus-brand {
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+}
+
 /* A page title in the brand gradient: the primary color, then the warm end of the brand. */
 @utility text-brand-gradient {
+  font-family: var(--font-heading);
   background-image: linear-gradient(
     100deg,
     var(--primary) 0%,

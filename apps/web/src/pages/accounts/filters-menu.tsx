@@ -63,7 +63,7 @@ export function FiltersMenu({
   const count = activeCount(filters);
   return (
     <Popover>
-      <PopoverTrigger render={<Button variant="outline" />}>
+      <PopoverTrigger render={<Button variant="outline" className="rounded-full" />}>
         <ListFilter size={16} strokeWidth={1.8} aria-hidden="true" />
         <Trans>Filters</Trans>
         {count > 0 ? (
@@ -179,7 +179,7 @@ export function FilterChips({
       {chips.map(({ label, remove }) => (
         <span
           key={label}
-          className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-card px-2 text-xs"
+          className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border/60 bg-card px-2.5 text-xs"
         >
           {label}
           <button
@@ -192,7 +192,7 @@ export function FilterChips({
           </button>
         </span>
       ))}
-      <Button variant="ghost" size="sm" onClick={onClear}>
+      <Button variant="ghost" size="sm" className="rounded-full" onClick={onClear}>
         <Trans>Clear filters</Trans>
       </Button>
     </div>

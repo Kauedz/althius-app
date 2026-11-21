@@ -223,7 +223,10 @@ describe("AccountActions", () => {
   it("asks the bot to enrich the account with clean text and shows credit ceiling", async () => {
     const { onAsk } = render();
     expect(container.textContent).toContain(`Reserves ${committeeCreditsCeiling(3)} credits`);
-    await act(async () => button("Enrich account")?.click());
+    const enrich = button("Enrich account");
+    expect(enrich?.querySelector('svg[data-mark="enrich"]')).not.toBeNull();
+    expect(enrich?.querySelector("svg.lucide-sparkles")).toBeNull();
+    await act(async () => enrich?.click());
     expect(onAsk).toHaveBeenCalledTimes(1);
     const [botId, text, agentContext] = onAsk.mock.calls[0] as unknown as [string, string, string];
     expect(botId).toBe("b-1");

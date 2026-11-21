@@ -27,7 +27,7 @@ it("resolves curated catalog slugs to official logo keys", () => {
 
 it("covers every curated connector with a scribble treatment", () => {
   const catalog = peekConnectorLogoCatalog()!;
-  expect(HAND_DRAWN_CONNECTOR_KEYS.length).toBe(115);
+  expect(HAND_DRAWN_CONNECTOR_KEYS.length).toBe(116);
   for (const slug of HAND_DRAWN_CONNECTOR_KEYS) {
     const logo = catalog[slug];
     expect(logo, slug).toBeTruthy();

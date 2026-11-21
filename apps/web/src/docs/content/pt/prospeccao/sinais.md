@@ -27,6 +27,8 @@ Entre os temas estão:
 
 Cada tipo diz de onde vem a informação e se tem custo.
 
+Os sinais que ainda não têm fonte de dados aparecem como cartões com a etiqueta **Em breve**. Dá para abrir e ler o que eles vão vigiar, mas ainda não dá para monitorá-los.
+
 ## Monitorar um sinal
 
 1. Abra um sinal do catálogo.

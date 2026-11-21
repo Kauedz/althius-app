@@ -1,4 +1,4 @@
-import { Button, Spinner } from "@althius/ui-web";
+import { BrandPulse, Button } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { rpc } from "../lib/rpc";
@@ -34,7 +34,7 @@ export function AcceptInvitePage({ invitationId }: { invitationId: string }) {
     <div className="mx-auto flex min-h-[40vh] max-w-md flex-col items-center justify-center gap-3 px-6 text-center">
       {status === "working" || status === "idle" ? (
         <>
-          <Spinner aria-label={t`Accepting invitation…`} />
+          <BrandPulse size="md" label={t`Accepting invitation…`} />
           <p className="text-[14px] text-muted-foreground">
             <Trans>Accepting invitation…</Trans>
           </p>

@@ -1,7 +1,6 @@
 import type { Contact } from "@althius/contracts";
 import {
   Button,
-  Input,
   NativeSelect,
   NativeSelectOption,
   Tabs,
@@ -11,9 +10,10 @@ import {
   ToggleGroupItem,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Archive, Download, Flame, Search, Upload } from "lucide-react";
+import { Archive, Building2, Download, Flame, SearchX, Upload, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { EmptyState, ToolbarSearch } from "../../components/list-toolbar";
 import { type ContactOrder, searchContacts, sortContacts } from "../../lib/accounts/contacts";
 import { accountsToCsv, contactsToCsv, downloadCsv } from "../../lib/accounts/csv";
 import {
@@ -176,31 +176,17 @@ export function AccountsPage() {
       </div>
 
       {tab === "accounts" ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative w-full max-w-xs">
-            <Search
-              size={16}
-              strokeWidth={1.8}
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              aria-label={t`Search accounts`}
-              placeholder={t`Search`}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              className="pl-8"
-            />
-          </div>
+        <div data-slot="list-toolbar" className="flex flex-wrap items-center gap-2">
+          <ToolbarSearch
+            aria-label={t`Search accounts`}
+            placeholder={t`Search`}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
           {total > 0 ? (
-            <span className="text-[13px] whitespace-nowrap text-muted-foreground">
+            <span className="text-[13px] whitespace-nowrap text-muted-foreground tabular-nums">
               {countLabel}
             </span>
-          ) : null}
-          {filteredColumns(accountColumnFilters) > 0 ? (
-            <Button variant="outline" onClick={() => setAccountColumnFilters({})}>
-              <Trans>Clear filters</Trans>
-            </Button>
           ) : null}
           <FiltersMenu
             accounts={data.accounts}
@@ -208,97 +194,118 @@ export function AccountsPage() {
             onChange={(next) => applyFilters(next)}
             onClear={() => applyFilters(NO_FILTERS)}
           />
-          <Button
-            variant="outline"
-            aria-pressed={showArchived}
-            onClick={() => setShowArchived((current) => !current)}
-          >
-            <Archive size={16} strokeWidth={1.8} aria-hidden="true" />
-            <Trans>Archived</Trans>
-          </Button>
-          <Button variant="outline" onClick={() => setImporting(true)}>
-            <Upload size={16} strokeWidth={1.8} aria-hidden="true" />
-            <Trans>Import CSV</Trans>
-          </Button>
-          {crm.destinations.length > 0 ? (
-            <Button variant="outline" onClick={() => setImportingFromCrm(true)}>
-              <Upload size={16} strokeWidth={1.8} aria-hidden="true" />
-              <Trans>Import from CRM</Trans>
+          {filteredColumns(accountColumnFilters) > 0 ? (
+            <Button
+              variant="ghost"
+              className="rounded-full"
+              onClick={() => setAccountColumnFilters({})}
+            >
+              <Trans>Clear filters</Trans>
             </Button>
           ) : null}
-          {shown.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
-              onClick={() =>
-                downloadCsv(
-                  `accounts-${new Date().toISOString().slice(0, 10)}.csv`,
-                  accountsToCsv(shown, data.contacts),
-                )
-              }
+              className="h-9 rounded-full"
+              aria-pressed={showArchived}
+              onClick={() => setShowArchived((current) => !current)}
             >
-              <Download size={16} strokeWidth={1.8} aria-hidden="true" />
-              <Trans>Export CSV</Trans>
+              <Archive size={16} strokeWidth={1.8} aria-hidden="true" />
+              <Trans>Archived</Trans>
             </Button>
-          ) : null}
-          <NativeSelect
-            aria-label={t`Sort by`}
-            value={order}
-            onChange={(event) => applyFilters(filters, event.target.value as AccountOrder)}
-          >
-            <NativeSelectOption value="priority">{t`Priority`}</NativeSelectOption>
-            <NativeSelectOption value="last-signal">{t`Last signal`}</NativeSelectOption>
-            <NativeSelectOption value="contacts">{t`Contacts`}</NativeSelectOption>
-          </NativeSelect>
-          <ToggleGroup
-            aria-label={t`View`}
-            value={[view]}
-            onValueChange={([next]) => setParam("view", next === "kanban" ? "kanban" : null)}
-            className="rounded-lg bg-muted p-1"
-          >
-            <ToggleGroupItem value="table" className="text-[13px] aria-pressed:bg-background">
-              <Trans>Table</Trans>
-            </ToggleGroupItem>
-            <ToggleGroupItem value="kanban" className="text-[13px] aria-pressed:bg-background">
-              <Trans>Kanban</Trans>
-            </ToggleGroupItem>
-          </ToggleGroup>
+            <Button
+              variant="outline"
+              className="h-9 rounded-full"
+              onClick={() => setImporting(true)}
+            >
+              <Upload size={16} strokeWidth={1.8} aria-hidden="true" />
+              <Trans>Import CSV</Trans>
+            </Button>
+            {crm.destinations.length > 0 ? (
+              <Button
+                variant="outline"
+                className="h-9 rounded-full"
+                onClick={() => setImportingFromCrm(true)}
+              >
+                <Upload size={16} strokeWidth={1.8} aria-hidden="true" />
+                <Trans>Import from CRM</Trans>
+              </Button>
+            ) : null}
+            {shown.length > 0 ? (
+              <Button
+                variant="outline"
+                className="h-9 rounded-full"
+                onClick={() =>
+                  downloadCsv(
+                    `accounts-${new Date().toISOString().slice(0, 10)}.csv`,
+                    accountsToCsv(shown, data.contacts),
+                  )
+                }
+              >
+                <Download size={16} strokeWidth={1.8} aria-hidden="true" />
+                <Trans>Export CSV</Trans>
+              </Button>
+            ) : null}
+          </div>
+          <div className="ml-auto flex flex-wrap items-center gap-3">
+            <NativeSelect
+              aria-label={t`Sort by`}
+              value={order}
+              onChange={(event) => applyFilters(filters, event.target.value as AccountOrder)}
+            >
+              <NativeSelectOption value="priority">{t`Priority`}</NativeSelectOption>
+              <NativeSelectOption value="last-signal">{t`Last signal`}</NativeSelectOption>
+              <NativeSelectOption value="contacts">{t`Contacts`}</NativeSelectOption>
+            </NativeSelect>
+            <ToggleGroup
+              aria-label={t`View`}
+              value={[view]}
+              onValueChange={([next]) => setParam("view", next === "kanban" ? "kanban" : null)}
+              className="rounded-full border border-border/60 bg-muted/60 p-1"
+            >
+              <ToggleGroupItem
+                value="table"
+                className="rounded-full text-[13px] aria-pressed:bg-panel aria-pressed:shadow-sm"
+              >
+                <Trans>Table</Trans>
+              </ToggleGroupItem>
+              <ToggleGroupItem
+                value="kanban"
+                className="rounded-full text-[13px] aria-pressed:bg-panel aria-pressed:shadow-sm"
+              >
+                <Trans>Kanban</Trans>
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </div>
         </div>
       ) : null}
 
       {tab === "contacts" ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative w-full max-w-xs">
-            <Search
-              size={16}
-              strokeWidth={1.8}
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              aria-label={t`Search contacts`}
-              placeholder={t`Search`}
-              value={contactQuery}
-              onChange={(event) => setContactQuery(event.target.value)}
-              className="pl-8"
-            />
-          </div>
+        <div data-slot="list-toolbar" className="flex flex-wrap items-center gap-2">
+          <ToolbarSearch
+            aria-label={t`Search contacts`}
+            placeholder={t`Search`}
+            value={contactQuery}
+            onChange={(event) => setContactQuery(event.target.value)}
+          />
           {data.contacts.length > 0 ? (
-            <span className="text-[13px] whitespace-nowrap text-muted-foreground">
+            <span className="text-[13px] whitespace-nowrap text-muted-foreground tabular-nums">
               {contactCountLabel}
             </span>
           ) : null}
           {filteredColumns(contactFilters) > 0 ? (
-            <Button variant="outline" onClick={() => setContactFilters({})}>
+            <Button variant="ghost" className="rounded-full" onClick={() => setContactFilters({})}>
               <Trans>Clear filters</Trans>
             </Button>
           ) : null}
-          <Button variant="outline" onClick={() => setImporting(true)}>
+          <Button variant="outline" className="h-9 rounded-full" onClick={() => setImporting(true)}>
             <Upload size={16} strokeWidth={1.8} aria-hidden="true" />
             <Trans>Import CSV</Trans>
           </Button>
           {shownContacts.length > 0 ? (
             <Button
               variant="outline"
+              className="h-9 rounded-full"
               onClick={() =>
                 downloadCsv(
                   `contacts-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -310,55 +317,56 @@ export function AccountsPage() {
               <Trans>Export CSV</Trans>
             </Button>
           ) : null}
-          <NativeSelect
-            aria-label={t`Sort by`}
-            value={contactOrder}
-            onChange={(event) => setContactOrder(event.target.value as ContactOrder)}
-          >
-            <NativeSelectOption value="name">{t`Name`}</NativeSelectOption>
-            <NativeSelectOption value="company">{t`Company`}</NativeSelectOption>
-            <NativeSelectOption value="role">{t`Role`}</NativeSelectOption>
-          </NativeSelect>
-        </div>
-      ) : null}
-
-      {tab === "accounts" && data.accounts.length > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
-          <ToggleGroup
-            aria-label={t`Account scope`}
-            value={[scope]}
-            onValueChange={([next]) => {
-              if (next === "all" || next === "mine" || next === "hot") setScope(next);
-            }}
-            className="gap-1 bg-transparent p-0"
-          >
-            <ToggleGroupItem value="all" className="h-7 gap-1.5 px-2.5 text-[13px]">
-              <Trans>All</Trans>
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {data.accounts.length}
-              </span>
-            </ToggleGroupItem>
-            {me?.userId ? (
-              <ToggleGroupItem value="mine" className="h-7 gap-1.5 px-2.5 text-[13px]">
-                <Trans>My accounts</Trans>
-                <span className="text-xs text-muted-foreground tabular-nums">{mineCount}</span>
-              </ToggleGroupItem>
-            ) : null}
-            <ToggleGroupItem value="hot" className="h-7 gap-1.5 px-2.5 text-[13px]">
-              <Flame size={13} strokeWidth={1.8} aria-hidden="true" />
-              <Trans>Hot</Trans>
-              <span className="text-xs text-muted-foreground tabular-nums">{hotCount}</span>
-            </ToggleGroupItem>
-          </ToggleGroup>
+          <div className="ml-auto flex flex-wrap items-center gap-3">
+            <NativeSelect
+              aria-label={t`Sort by`}
+              value={contactOrder}
+              onChange={(event) => setContactOrder(event.target.value as ContactOrder)}
+            >
+              <NativeSelectOption value="name">{t`Name`}</NativeSelectOption>
+              <NativeSelectOption value="company">{t`Company`}</NativeSelectOption>
+              <NativeSelectOption value="role">{t`Role`}</NativeSelectOption>
+            </NativeSelect>
+          </div>
         </div>
       ) : null}
 
       {tab === "accounts" ? (
-        <FilterChips
-          filters={filters}
-          onChange={(next) => applyFilters(next)}
-          onClear={() => applyFilters(NO_FILTERS)}
-        />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {data.accounts.length > 0 ? (
+            <ToggleGroup
+              aria-label={t`Account scope`}
+              value={[scope]}
+              onValueChange={([next]) => {
+                if (next === "all" || next === "mine" || next === "hot") setScope(next);
+              }}
+              className="gap-1 bg-transparent p-0"
+            >
+              <ToggleGroupItem value="all" className="h-7 gap-1.5 rounded-full px-3 text-[13px]">
+                <Trans>All</Trans>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {data.accounts.length}
+                </span>
+              </ToggleGroupItem>
+              {me?.userId ? (
+                <ToggleGroupItem value="mine" className="h-7 gap-1.5 rounded-full px-3 text-[13px]">
+                  <Trans>My accounts</Trans>
+                  <span className="text-xs text-muted-foreground tabular-nums">{mineCount}</span>
+                </ToggleGroupItem>
+              ) : null}
+              <ToggleGroupItem value="hot" className="h-7 gap-1.5 rounded-full px-3 text-[13px]">
+                <Flame size={13} strokeWidth={1.8} aria-hidden="true" />
+                <Trans>Hot</Trans>
+                <span className="text-xs text-muted-foreground tabular-nums">{hotCount}</span>
+              </ToggleGroupItem>
+            </ToggleGroup>
+          ) : null}
+          <FilterChips
+            filters={filters}
+            onChange={(next) => applyFilters(next)}
+            onClear={() => applyFilters(NO_FILTERS)}
+          />
+        </div>
       ) : null}
 
       {data.error && data.accounts.length === 0 ? (
@@ -369,31 +377,33 @@ export function AccountsPage() {
 
       {tab === "accounts" && loaded && !data.error ? (
         data.accounts.length === 0 ? (
-          <div className="flex flex-col items-start gap-3">
-            <p className="text-sm text-muted-foreground">
-              <Trans>You have no accounts yet. Start with a search in Discovery.</Trans>
-            </p>
-            <Button onClick={() => setParam("tab", "discovery")}>
-              <Trans>Find companies</Trans>
-            </Button>
-          </div>
+          <EmptyState
+            icon={<Building2 aria-hidden="true" />}
+            title={<Trans>You have no accounts yet. Start with a search in Discovery.</Trans>}
+            action={
+              <Button onClick={() => setParam("tab", "discovery")}>
+                <Trans>Find companies</Trans>
+              </Button>
+            }
+          />
         ) : shown.length === 0 ? (
-          <div className="flex flex-col items-start gap-3">
-            <p className="text-sm text-muted-foreground">
-              <Trans>No accounts match</Trans>
-            </p>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setQuery("");
-                setScope("all");
-                setAccountColumnFilters({});
-                applyFilters(NO_FILTERS);
-              }}
-            >
-              <Trans>Clear search and filters</Trans>
-            </Button>
-          </div>
+          <EmptyState
+            icon={<SearchX aria-hidden="true" />}
+            title={<Trans>No accounts match</Trans>}
+            action={
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setQuery("");
+                  setScope("all");
+                  setAccountColumnFilters({});
+                  applyFilters(NO_FILTERS);
+                }}
+              >
+                <Trans>Clear search and filters</Trans>
+              </Button>
+            }
+          />
         ) : view === "kanban" && !archivedView ? (
           <AccountsBoard
             accounts={shown}
@@ -434,26 +444,30 @@ export function AccountsPage() {
 
       {tab === "contacts" && loaded && !data.error ? (
         data.contacts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            <Trans>
-              You have no contacts yet. They appear when you build a company's committee.
-            </Trans>
-          </p>
+          <EmptyState
+            icon={<UsersRound aria-hidden="true" />}
+            title={
+              <Trans>
+                You have no contacts yet. They appear when you build a company's committee.
+              </Trans>
+            }
+          />
         ) : shownContacts.length === 0 ? (
-          <div className="flex flex-col items-start gap-3">
-            <p className="text-sm text-muted-foreground">
-              <Trans>No contacts match</Trans>
-            </p>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setContactQuery("");
-                setContactFilters({});
-              }}
-            >
-              <Trans>Clear search and filters</Trans>
-            </Button>
-          </div>
+          <EmptyState
+            icon={<SearchX aria-hidden="true" />}
+            title={<Trans>No contacts match</Trans>}
+            action={
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setContactQuery("");
+                  setContactFilters({});
+                }}
+              >
+                <Trans>Clear search and filters</Trans>
+              </Button>
+            }
+          />
         ) : (
           <div className="min-h-0 overflow-auto [&_[data-slot=table-container]]:overflow-visible">
             <ContactsTable

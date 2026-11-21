@@ -231,7 +231,7 @@ export function ModelSettingsOverlay({
   const panelFor = (framed: boolean) => (
     <div
       ref={panelRef}
-      className={framed ? "mt-3 rounded-xl border border-border px-4 py-4" : "pt-1"}
+      className={framed ? "mt-3 ui-card px-4 py-4" : "pt-1"}
       data-testid="model-connection"
     >
       <div className={framed ? "mb-3 flex items-center justify-between gap-3" : "sr-only"}>

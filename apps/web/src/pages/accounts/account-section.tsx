@@ -22,13 +22,19 @@ export function AccountSection({
     <section
       id={id}
       aria-labelledby={`section-${id}`}
-      className={cn("flex scroll-mt-4 flex-col gap-3 border-b border-border py-6", className)}
+      className={cn(
+        "flex scroll-mt-4 flex-col gap-3 border-b-[0.5px] border-border py-6",
+        className,
+      )}
     >
       <div className="flex items-center justify-between gap-3">
-        <h3 id={`section-${id}`} className="flex items-baseline gap-2 text-lg font-medium">
+        <h3
+          id={`section-${id}`}
+          className="flex items-baseline gap-2 font-sans text-[13px] leading-[18px] font-medium text-foreground"
+        >
           {title}
           {count !== undefined ? (
-            <span className="text-sm font-normal text-muted-foreground">{count}</span>
+            <span className="text-xs font-normal text-muted-foreground tabular-nums">{count}</span>
           ) : null}
         </h3>
         {action}
@@ -39,7 +45,7 @@ export function AccountSection({
 }
 
 export function SectionEmpty({ children }: { children: ReactNode }) {
-  return <p className="text-sm text-muted-foreground">{children}</p>;
+  return <p className="font-hand text-base text-muted-foreground">{children}</p>;
 }
 
 export function NotFound() {
