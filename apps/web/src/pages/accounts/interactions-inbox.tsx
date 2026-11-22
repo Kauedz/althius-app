@@ -10,7 +10,6 @@ import type {
   SenderAccount,
   SendInboxReplyInput,
   Sequence,
-  SpaceMemberSummary,
 } from "@althius/contracts";
 import { Button, cn, Input, NativeSelect, NativeSelectOption, Textarea } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -341,17 +340,17 @@ export function InteractionsInbox({
   accounts?: readonly Pick<Account, "id" | "name">[];
   threadStates?: readonly InboxThreadState[];
   senderAccounts?: readonly SenderAccount[];
-  members?: readonly SpaceMemberSummary[];
+  members?: readonly { userId: string; name: string }[];
   currentUserId?: string | null;
   pendingSequences?: readonly Sequence[];
   pendingApprovals?: readonly PendingApproval[];
   includeOutboundThreads?: boolean;
-  onMarkRead?: (input: MarkInboxThreadReadInput) => Promise<void> | void;
-  onAssignThread?: (input: AssignInboxThreadInput) => Promise<void> | void;
+  onMarkRead?: (input: MarkInboxThreadReadInput) => Promise<unknown> | unknown;
+  onAssignThread?: (input: AssignInboxThreadInput) => Promise<unknown> | unknown;
   onSendReply?: (input: SendInboxReplyInput) => Promise<unknown>;
-  onApproveSequence?: (sequenceId: string) => Promise<void> | void;
-  onRejectSequence?: (sequenceId: string) => Promise<void> | void;
-  onAnswerApproval?: (approval: PendingApproval, answer: string) => Promise<void> | void;
+  onApproveSequence?: (sequenceId: string) => Promise<unknown> | unknown;
+  onRejectSequence?: (sequenceId: string) => Promise<unknown> | unknown;
+  onAnswerApproval?: (approval: PendingApproval, answer: string) => Promise<unknown> | unknown;
   onOpenAccount?: (accountId: string) => void;
   onOpenSequences?: () => void;
   onOpenApprovals?: () => void;
@@ -1694,8 +1693,8 @@ export function WorkspaceInteractionsInbox() {
       onMarkRead={(input) => inbox.markThreadRead(input)}
       onAssignThread={(input) => inbox.assignThread(input)}
       onSendReply={(input) => inbox.sendReply(input)}
-      onApproveSequence={(id) => actOnSequence(id, "approve")}
-      onRejectSequence={(id) => actOnSequence(id, "reject")}
+      onApproveSequence={(id) => actOnSequence("approve", id)}
+      onRejectSequence={(id) => actOnSequence("reject", id)}
       onAnswerApproval={(app, answer) => pending.answer(app, answer)}
       onOpenAccount={(accountId) => navigate(`/app/contas/${encodeURIComponent(accountId)}`)}
       onOpenSequences={() => navigate("/app/sequencias")}

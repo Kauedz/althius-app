@@ -841,18 +841,12 @@ describe("AccountInteractions", () => {
         contacts: [person],
         senderAccounts: [
           {
-            id: "sa-wa",
             channel: "whatsapp",
-            handle: "+55 11 99999-0000",
-            displayName: "Vendas",
             status: "connected",
             connectedAt: "2026-10-01T00:00:00.000Z",
           },
           {
-            id: "sa-em",
             channel: "email",
-            handle: "vendas@althius.com",
-            displayName: "Vendas",
             status: "connected",
             connectedAt: "2026-10-01T00:00:00.000Z",
           },
@@ -954,6 +948,7 @@ describe("AccountInteractions", () => {
             id: "seq-prop-1",
             accountId: "acc-1",
             accountName: "Acme Cargas",
+            accountDomain: "acme.test",
             name: "Cadência pós-sinal",
             status: "proposed",
             pauseReason: null,
@@ -961,6 +956,7 @@ describe("AccountInteractions", () => {
             approvedAt: null,
             createdByName: "Prospectora",
             createdAt: "2026-10-20T10:00:00.000Z",
+            nextStep: null,
             schedule: {
               timezone: "America/Sao_Paulo",
               days: [1, 2, 3, 4, 5],
