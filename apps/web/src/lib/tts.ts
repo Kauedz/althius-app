@@ -31,6 +31,13 @@ interface SpeakOptions {
 
 const IDLE: SpeechSnapshot = { status: "idle" };
 
+export interface SpeechStream {
+  push(text: string): void;
+  end(): void;
+  /** Settles once the stream played to its end, was stopped, or failed (with the failure text). */
+  done: Promise<string | undefined>;
+}
+
 export class Speaker {
   private snapshot: SpeechSnapshot = IDLE;
   private watchers = new Set<(s: SpeechSnapshot) => void>();
@@ -95,58 +102,115 @@ export class Speaker {
   }
 
   /** Resolves with this request's failure text; stopping or superseding it resolves with none. */
-  async speak(text: string, opts: SpeakOptions = {}): Promise<string | undefined> {
+  speak(text: string, opts: SpeakOptions = {}): Promise<string | undefined> {
+    let given = false;
+    return this.run(async () => {
+      if (given) return null;
+      given = true;
+      return text;
+    }, opts);
+  }
+
+  /**
+   * A reply read aloud while it is still being written: each piece pushed is spoken after the last, the next one is
+   * prepared while the current one plays, and the speaker only goes idle once the stream ended and all of it played.
+   */
+  stream(opts: SpeakOptions = {}): SpeechStream {
+    const pieces: string[] = [];
+    let ended = false;
+    let wake: (() => void) | null = null;
+    const resume = () => {
+      wake?.();
+      wake = null;
+    };
+    const done = this.run(async (signal) => {
+      while (!pieces.length && !ended && !signal.aborted) {
+        await new Promise<void>((resolve) => {
+          wake = resolve;
+          signal.addEventListener("abort", () => resolve(), { once: true });
+        });
+      }
+      return signal.aborted ? null : (pieces.shift() ?? null);
+    }, opts);
+    return {
+      push(text) {
+        if (ended || !text.trim()) return;
+        pieces.push(text);
+        resume();
+      },
+      end() {
+        ended = true;
+        resume();
+      },
+      done,
+    };
+  }
+
+  /** Speaks every text `next` gives, in order, until it gives null; one utterance is always prepared ahead. */
+  private async run(
+    next: (signal: AbortSignal) => Promise<string | null>,
+    opts: SpeakOptions,
+  ): Promise<string | undefined> {
     this.stop();
     const mine = this.token;
     const controller = new AbortController();
     this.request = controller;
     const live = () => this.token === mine && !controller.signal.aborted;
     const spaceId = opts.spaceId ?? selectedSpaceId();
+    const finish = (failure?: string) => {
+      // A stopped or superseded request reports no failure of its own.
+      const mineStill = live();
+      if (mineStill) this.set(failure ? { ...IDLE, error: failure } : IDLE);
+      if (this.request === controller) this.request = null;
+      return mineStill ? failure : undefined;
+    };
 
     this.set({ status: "preparing", botId: opts.botId, messageId: opts.messageId });
-    let utterances: string[];
-    try {
-      utterances = await withAbort(
-        this.prepare(text, opts, controller.signal, spaceId),
-        controller.signal,
-      );
-    } catch (error) {
-      const failure = live() ? errorText(error) : undefined;
-      if (failure) this.set({ ...IDLE, error: failure });
-      if (this.request === controller) this.request = null;
-      return failure;
-    }
-    if (!live()) return;
-    if (!utterances.length) {
-      this.set(IDLE);
-      if (this.request === controller) this.request = null;
-      return;
-    }
-
-    type Rendered = { blob: Blob; error?: never } | { blob?: never; error: unknown };
-    const render = (utterance: string): Promise<Rendered> =>
-      this.render(utterance, opts, controller.signal, spaceId).then(
-        (blob) => ({ blob }),
-        (error: unknown) => ({ error }),
-      );
-    let next: Promise<Rendered> | null = render(utterances[0] ?? "");
-    for (let i = 0; i < utterances.length; i += 1) {
-      const current = next;
-      next = i + 1 < utterances.length ? render(utterances[i + 1] ?? "") : null;
-      if (!current) break;
-      const rendered = await current;
-      if ("error" in rendered) {
-        const failure = live() ? errorText(rendered.error) : undefined;
-        if (failure) this.set({ ...IDLE, error: failure });
-        if (this.request === controller) this.request = null;
-        return failure;
+    const prepare = (text: string) =>
+      withAbort(this.prepare(text, opts, controller.signal, spaceId), controller.signal);
+    // Utterances one after another, across every text given.
+    async function* utterances() {
+      for (let text = await next(controller.signal); text !== null; ) {
+        yield* await prepare(text);
+        text = await next(controller.signal);
       }
+    }
+    type Rendered = { blob: Blob; error?: never } | { blob?: never; error: unknown };
+    type Item = { utterance: string; rendered: Promise<Rendered> } | { error: unknown } | null;
+    const source = utterances();
+    // The next utterance starts rendering as soon as it is known, while the current one renders or plays.
+    const take = async (): Promise<Item> => {
+      let item: IteratorResult<string>;
+      try {
+        item = await source.next();
+      } catch (error) {
+        return { error };
+      }
+      if (item.done) return null;
+      const utterance = item.value;
+      return {
+        utterance,
+        rendered: this.render(utterance, opts, controller.signal, spaceId).then(
+          (blob) => ({ blob }),
+          (error: unknown) => ({ error }),
+        ),
+      };
+    };
+
+    let current = await take();
+    for (;;) {
       if (!live()) return;
+      if (!current) return finish();
+      if (!("rendered" in current)) return finish(errorText(current.error));
+      const ahead = take();
+      const rendered = await current.rendered;
+      if (!live()) return;
+      if ("error" in rendered) return finish(errorText(rendered.error));
       this.set({
         status: "speaking",
         botId: opts.botId,
         messageId: opts.messageId,
-        caption: utterances[i],
+        caption: current.utterance,
       });
       const finished = await this.play(rendered.blob, live);
       if (!finished || !live()) {
@@ -154,9 +218,8 @@ export class Speaker {
         if (this.request === controller) this.request = null;
         return;
       }
+      current = await ahead;
     }
-    if (live()) this.set(IDLE);
-    if (this.request === controller) this.request = null;
   }
 
   private async prepare(

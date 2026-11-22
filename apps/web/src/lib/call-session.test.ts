@@ -10,6 +10,7 @@ import { ORPCError } from "@orpc/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pickUp } from "./call-pickup.js";
 import {
+  CALL_ENDPOINT_MS,
   ECHO_GUARD_MS,
   endCall,
   getSnapshot,
@@ -52,6 +53,7 @@ vi.mock("./tts.js", () => ({
     isSpeaking: vi.fn(() => false),
     subscribe: vi.fn(() => () => undefined),
     setRate: vi.fn(),
+    stream: vi.fn(() => ({ push: vi.fn(), end: vi.fn(), done: Promise.resolve(undefined) })),
   },
 }));
 
@@ -820,6 +822,117 @@ describe("call session", () => {
     await vi.advanceTimersByTimeAsync(ECHO_GUARD_MS);
 
     expect(getSnapshot()?.phase).toBe("listening");
+  });
+
+  it("starts speaking the first whole sentence while the run is still writing", async () => {
+    await answeredCall({ botId: "call-bot", botName: "Ada", transcribe: false });
+    const feed = vi.mocked(runThreadSubscription).mock.calls[0]?.[0];
+    getThread.mockResolvedValue(
+      snapshot([streamingMessage("Claro, já vejo isso. Estou procur")], runningRun) as never,
+    );
+    await heard("quais reuniões tenho amanhã");
+    const stream = vi.mocked(speaker.stream).mock.results.at(-1)?.value;
+    expect(speaker.stream).toHaveBeenCalledWith(expect.objectContaining({ messageId: "run-1" }));
+    expect(stream.push.mock.calls).toEqual([["Claro, já vejo isso."]]);
+    expect(speak).not.toHaveBeenCalled();
+
+    getThread.mockResolvedValue(
+      snapshot(
+        [streamingMessage("Claro, já vejo isso. Estou procurando na agenda. Você tem du")],
+        runningRun,
+      ) as never,
+    );
+    await feed?.refresh();
+    expect(stream.push.mock.calls.at(-1)).toEqual(["Estou procurando na agenda."]);
+
+    // The run finished: only what was not said yet, then the stream ends.
+    getThread.mockResolvedValue(
+      snapshot([
+        botMessage(
+          "message-1",
+          "Claro, já vejo isso. Estou procurando na agenda. Você tem duas reuniões.",
+        ),
+      ]) as never,
+    );
+    await feed?.refresh();
+    expect(stream.push.mock.calls.at(-1)).toEqual(["Você tem duas reuniões."]);
+    expect(stream.push).toHaveBeenCalledTimes(3);
+    expect(stream.end).toHaveBeenCalledOnce();
+    expect(speak).not.toHaveBeenCalled();
+    expect(getSnapshot()?.exchanges.at(-1)).toEqual({
+      role: "bot",
+      text: "Claro, já vejo isso. Estou procurando na agenda. Você tem duas reuniões.",
+    });
+  });
+
+  it("never repeats a sentence when the run rewrites what it streamed", async () => {
+    await answeredCall({ botId: "call-bot", botName: "Ada", transcribe: false });
+    const feed = vi.mocked(runThreadSubscription).mock.calls[0]?.[0];
+    getThread.mockResolvedValue(
+      snapshot([streamingMessage("Vou olhar isso agora. Um")], runningRun) as never,
+    );
+    await heard("e a proposta?");
+    const stream = vi.mocked(speaker.stream).mock.results.at(-1)?.value;
+
+    getThread.mockResolvedValue(
+      snapshot([botMessage("message-1", "A proposta foi enviada ontem.")]) as never,
+    );
+    await feed?.refresh();
+    expect(stream.push.mock.calls).toEqual([
+      ["Vou olhar isso agora."],
+      ["A proposta foi enviada ontem."],
+    ]);
+  });
+
+  it("does not resume a reply the caller cut while it was being written, and speaks the next one", async () => {
+    await answeredCall({ botId: "call-bot", botName: "Ada", transcribe: true });
+    const feed = vi.mocked(runThreadSubscription).mock.calls[0]?.[0];
+    getThread.mockResolvedValue(
+      snapshot(
+        [streamingMessage("Encontrei três empresas. A primeira é a Tecno")],
+        runningRun,
+      ) as never,
+    );
+    await heard("quais empresas você achou");
+    const speech = vi.mocked(speaker.subscribe).mock.calls.at(-1)?.[0];
+    speech?.({ status: "speaking", caption: "Encontrei três empresas." });
+    const first = vi.mocked(speaker.stream).mock.results.at(-1)?.value;
+    micLevels(0.05, 400);
+    micLevels(0.7, 420);
+    expect(getSnapshot()?.phase).toBe("listening");
+
+    // The bot keeps writing the reply that was cut: none of it is spoken.
+    getThread.mockResolvedValue(
+      snapshot(
+        [streamingMessage("Encontrei três empresas. A primeira é a Tecnoplast. A segunda")],
+        runningRun,
+      ) as never,
+    );
+    await feed?.refresh();
+    expect(first.push).toHaveBeenCalledTimes(1);
+    vi.mocked(speaker.stream).mockClear();
+
+    // The caller's turn goes out, and what the bot writes from then on is spoken.
+    await heard("só a de Campinas");
+    getThread.mockResolvedValue(
+      snapshot(
+        [
+          streamingMessage(
+            "Encontrei três empresas. A primeira é a Tecnoplast. A segunda é. A de Campinas é a Orbe. Ela",
+          ),
+        ],
+        runningRun,
+      ) as never,
+    );
+    await feed?.refresh();
+    const second = vi.mocked(speaker.stream).mock.results.at(-1)?.value;
+    expect(second.push.mock.calls).toEqual([["A de Campinas é a Orbe."]]);
+  });
+
+  it("ends the caller's turn after a shorter quiet gap than dictation", async () => {
+    await answeredCall({ botId: "call-bot", botName: "Ada", transcribe: true });
+    expect(listen).toHaveBeenCalledWith(expect.objectContaining({ endpointMs: CALL_ENDPOINT_MS }));
+    expect(CALL_ENDPOINT_MS).toBeLessThan(1_200);
   });
 
   it("speaks a streaming reply once, with the text its run finished on", async () => {

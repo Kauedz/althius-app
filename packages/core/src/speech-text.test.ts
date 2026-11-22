@@ -6,6 +6,7 @@ import {
   speechFromBlocks,
   spokenDecision,
   toUtterances,
+  wholeSentences,
 } from "./speech-text.js";
 
 describe("speakable", () => {
@@ -303,5 +304,22 @@ describe("spokenDecision", () => {
     expect(spokenDecision("sino revisa el deploy")).toBeNull();
     expect(spokenDecision("¿Sí? ¿Cuáles?")).toBeNull();
     expect(spokenDecision("dale los permisos de admin")).toBeNull();
+  });
+});
+
+describe("wholeSentences", () => {
+  it("keeps the sentence still being written apart", () => {
+    expect(wholeSentences("Claro, já vejo isso. Estou procur")).toEqual({
+      sentences: ["Claro, já vejo isso."],
+      rest: "Estou procur",
+    });
+  });
+
+  it("waits for more text before taking an end mark as the end", () => {
+    expect(wholeSentences("Tudo certo.")).toEqual({ sentences: [], rest: "Tudo certo." });
+    expect(wholeSentences("Custa R$ 1.5 mil. Ok")).toEqual({
+      sentences: ["Custa R$ 1.5 mil."],
+      rest: "Ok",
+    });
   });
 });

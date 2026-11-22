@@ -83,6 +83,8 @@ Choose **Call** at the top of the chat to talk with the bot in real time. During
 **Mute**, open the **Transcript**, minimize the call and keep using the app, or **Hang up**. The
 transcript stays in the chat afterwards.
 
+- The bot starts speaking at the first whole sentence of its reply, while it is still writing the
+  rest, and your turn ends after a short pause (0.8 s) instead of dictation's longer one.
 - **Settings** in the call sets the **Speech speed** (0.75× to 2×). Each user keeps their own speed
   in that browser, and it also applies to **Speak this reply**.
 - Start talking while the bot speaks and it stops at once, drops the rest of that reply and listens to

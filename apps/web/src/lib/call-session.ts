@@ -14,6 +14,7 @@ import {
   speechFromBlocks,
   spokenDecision,
   spokenMemory,
+  wholeSentences,
 } from "@althius/core";
 import { t } from "@lingui/core/macro";
 import { getGlobalBroadcastChannel } from "better-auth/client";
@@ -30,6 +31,7 @@ import { recheckSessionOnUnauthorized, rpc } from "./rpc.js";
 import type { SpeechRate } from "./speech-rate.js";
 import { readSpeechRate, saveSpeechRate } from "./speech-rate.js";
 import { isThreadSnapshotEvent, reduceThreadSnapshot } from "./thread-events.js";
+import type { SpeechStream } from "./tts.js";
 import { speaker } from "./tts.js";
 import { errorText } from "./user-error";
 import { createVoiceOnset } from "./voice-onset.js";
@@ -63,6 +65,11 @@ const RUN_ACTIVE = ["running", "queued", "leased"];
  * if a measured tail actually outruns it.
  */
 export const ECHO_GUARD_MS = 600;
+/**
+ * Quiet gap that ends the caller's turn. Shorter than dictation's, so the reply starts sooner: a call is a back and
+ * forth, and the caller can talk over the reply to go on.
+ */
+export const CALL_ENDPOINT_MS = 800;
 /** Longest sign-out waits for pending hang-ups while the session still exists. */
 export const SIGN_OUT_HANG_UP_MS = 3_000;
 /**
@@ -115,12 +122,30 @@ let bargedIn = false;
 /** A turn is in flight: its reply must be spoken even if the mic reopened meanwhile. */
 let awaitingReply = false;
 /**
+ * The reply a run is still writing, read aloud sentence by sentence as it arrives: the sentences already spoken (or
+ * passed over) are kept, so the finished reply only adds what was not said, and a rewritten one never repeats itself.
+ */
+let liveReply: {
+  runId: string;
+  stream: SpeechStream | null;
+  said: Set<string>;
+  /** The sentence that was half written when the caller cut in: once it is finished, it is not spoken either. */
+  cutShort?: string;
+} | null = null;
+/** The caller cut a reply still being written: nothing more of it is spoken until their next turn is sent. */
+let holdReply = false;
+/**
  * The caller talked over the reply: stop the audio and the rest of the reply, and keep the microphone on so what they
  * say is the next turn. The cut-off message never resumes, and the idle it emits does not reopen the mic.
  */
 function cutIn() {
   if (state?.phase !== "speaking") return;
   bargedIn = true;
+  // A reply still being written is held: what it already said or has yet to say of it is never spoken.
+  if (liveReply) {
+    liveReply.stream = null;
+    holdReply = true;
+  }
   speaker.stop();
   set({ phase: "listening", caption: "" });
   void openMic();
@@ -177,6 +202,8 @@ export function startCall(call: {
   micOpen = false;
   bargedIn = false;
   awaitingReply = false;
+  liveReply = null;
+  holdReply = false;
   const speechRate = readSpeechRate(identity);
   speaker.setRate(speechRate);
   state = {
@@ -295,6 +322,8 @@ function dropCall(): void {
   micOpen = false;
   bargedIn = false;
   awaitingReply = false;
+  liveReply = null;
+  holdReply = false;
   unsubSpeech?.();
   unsubDictation?.();
   unsubLevel?.();
@@ -574,6 +603,7 @@ async function openMic() {
   try {
     await dictation.listen({
       mode: "endpoint",
+      endpointMs: CALL_ENDPOINT_MS,
       transcribe,
       // Only while the caller has the turn: over a reply, a partial would be the bot's own echo.
       ...(livePartials ? { partials: () => state?.phase === "listening" } : {}),
@@ -625,6 +655,11 @@ async function handleTranscript(text: string) {
   const turnCallId = callId;
   const closing = isFarewell(text);
   awaitingReply = true;
+  // The reply that was cut is passed over as it stands; what the bot writes from here on answers this turn.
+  if (holdReply) {
+    passOver(liveText());
+    holdReply = false;
+  }
   set({ heard: text, phase: "thinking", exchanges: [...exchanges, { role: "user", text }] });
   if (closing) {
     hangUpAfterReply = true;
@@ -697,33 +732,117 @@ function reactToThread() {
   // A turn sent back to listening mid-flight must not drop the reply it is waiting for.
   if (state.phase === "listening" && !awaitingReply) return;
   const { botId } = state;
-  const messages = thread?.messages ?? [];
-  const lastBot = [...messages].reverse().find((message) => message.role === "bot");
+  const lastBot = lastBotMessage();
+  if (lastBot && !spokenMessageIds.has(lastBot.id) && !replyFinished(lastBot)) {
+    speakWhileWriting(lastBot, botId);
+    return;
+  }
   if (lastBot && !spokenMessageIds.has(lastBot.id) && replyFinished(lastBot)) {
     const text = speechFromBlocks(lastBot.blocks);
     const ask = lastBot.blocks.find((block) => block.kind === "ask" && block.status !== "answered");
     const secretAsk = ask && isSecretAskBlock(ask);
+    const streamed = liveReply?.runId === lastBot.runId ? liveReply : null;
+    liveReply = null;
     if (text) {
       // Never spoken again, interrupted or not.
       spokenMessageIds.add(lastBot.id);
-      awaitingReply = false;
       set({ exchanges: [...state.exchanges, { role: "bot", text }], heard: "" });
       spokenMemory.remember(text);
-      void speaker.speak(
-        secretAsk
-          ? `${text}. ${t`Hang up first, then enter the code on screen.`}`
-          : ask
-            ? `${text}. ${t`Say yes or no, or answer in a sentence.`}`
-            : text,
-        { botId, messageId: lastBot.id },
+      const prompt = secretAsk
+        ? t`Hang up first, then enter the code on screen.`
+        : ask
+          ? t`Say yes or no, or answer in a sentence.`
+          : "";
+      if (streamed && holdReply) {
+        // The caller cut this reply and has not finished their turn: none of the rest is spoken.
+        streamed.stream?.end();
+        return;
+      }
+      awaitingReply = false;
+      if (!streamed) {
+        void speaker.speak(prompt ? `${text}. ${prompt}` : text, {
+          botId,
+          messageId: lastBot.id,
+        });
+        return;
+      }
+      // Only what the stream has not said yet: the end of the reply and any question it asks.
+      const { sentences, rest } = wholeSentences(text);
+      const left = [...sentences, rest].filter(
+        (sentence) => sentence && !alreadySaid(streamed, sentence),
       );
+      if (prompt) left.push(prompt);
+      if (streamed.stream) {
+        for (const sentence of left) streamed.stream.push(sentence);
+        streamed.stream.end();
+      } else if (left.length) {
+        void speaker.speak(left.join(" "), { botId, messageId: lastBot.id });
+      } else {
+        guardThenListen();
+      }
       return;
     }
+    streamed?.stream?.end();
     if (!runActive(thread)) {
       spokenMessageIds.add(lastBot.id);
       awaitingReply = false;
       void listen();
     }
+  }
+}
+
+function lastBotMessage(): ThreadMessage | undefined {
+  return [...(thread?.messages ?? [])].reverse().find((message) => message.role === "bot");
+}
+
+/** A sentence as it is compared with what was already said: case and spacing do not make it new. */
+function sayKey(sentence: string): string {
+  return sentence.toLocaleLowerCase().replace(/\s+/g, " ").trim();
+}
+
+/** What the run being written says so far, as it would be read aloud. */
+function liveText(): string {
+  const message = lastBotMessage();
+  return message && liveReply && message.runId === liveReply.runId
+    ? speechFromBlocks(message.blocks)
+    : "";
+}
+
+/** Counts every sentence of this text as said, so none of it is spoken later. */
+function passOver(text: string) {
+  if (!liveReply) return;
+  const { sentences, rest } = wholeSentences(text);
+  for (const sentence of sentences) liveReply.said.add(sayKey(sentence));
+  if (rest) liveReply.cutShort = sayKey(rest);
+}
+
+/** Whether this sentence was already said, or passed over when the caller cut in. */
+function alreadySaid(reply: NonNullable<typeof liveReply>, sentence: string): boolean {
+  const key = sayKey(sentence);
+  return reply.said.has(key) || Boolean(reply.cutShort && key.startsWith(reply.cutShort));
+}
+
+/**
+ * Starts reading a reply while its run is still writing it: each sentence is spoken as soon as it is whole, so the
+ * caller hears the first one while the rest is written. Nothing of a message waiting on a typed secret is spoken.
+ */
+function speakWhileWriting(message: ThreadMessage, botId: string) {
+  if (!message.runId || pendingSecretAsk(thread)) return;
+  const reply =
+    liveReply?.runId === message.runId
+      ? liveReply
+      : { runId: message.runId, stream: null, said: new Set<string>() };
+  liveReply = reply;
+  if (holdReply) return;
+  const fresh = wholeSentences(speechFromBlocks(message.blocks)).sentences.filter(
+    (sentence) => !alreadySaid(reply, sentence),
+  );
+  if (!fresh.length) return;
+  if (!reply.stream) reply.stream = speaker.stream({ botId, messageId: message.runId });
+  for (const sentence of fresh) {
+    reply.said.add(sayKey(sentence));
+    spokenMemory.remember(sentence);
+    reply.stream.push(sentence);
   }
 }
 

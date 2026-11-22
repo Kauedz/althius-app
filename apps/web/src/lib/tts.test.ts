@@ -194,3 +194,51 @@ describe("Speaker", () => {
     expect(speaker.state.error).toBe("Voice request timed out.");
   });
 });
+
+describe("Speaker stream", () => {
+  type Internals = {
+    prepare: (text: string) => Promise<string[]>;
+    render: (text: string) => Promise<Blob>;
+    play: (blob: Blob, live: () => boolean) => Promise<boolean>;
+  };
+
+  function streamingSpeaker() {
+    const speaker = new Speaker();
+    const internals = speaker as unknown as Internals;
+    const played: string[] = [];
+    vi.spyOn(internals, "prepare").mockImplementation(async (text) => [text]);
+    vi.spyOn(internals, "render").mockImplementation(async (text) => new Blob([text]));
+    vi.spyOn(internals, "play").mockImplementation(async (blob) => {
+      played.push(await blob.text());
+      return true;
+    });
+    return { speaker, played };
+  }
+
+  it("speaks each piece in order and stays on until the stream ends", async () => {
+    const { speaker, played } = streamingSpeaker();
+    const stream = speaker.stream({ messageId: "run-1" });
+    stream.push("Claro, já vejo isso.");
+    await vi.waitFor(() => expect(played).toEqual(["Claro, já vejo isso."]));
+    // Waiting for the rest of the reply is not the end of it.
+    expect(speaker.state.status).not.toBe("idle");
+
+    stream.push("Você tem duas reuniões.");
+    stream.end();
+    await expect(stream.done).resolves.toBeUndefined();
+    expect(played).toEqual(["Claro, já vejo isso.", "Você tem duas reuniões."]);
+    expect(speaker.state.status).toBe("idle");
+  });
+
+  it("stops while waiting for more of the reply", async () => {
+    const { speaker, played } = streamingSpeaker();
+    const stream = speaker.stream({ messageId: "run-1" });
+    stream.push("Primeira frase.");
+    await vi.waitFor(() => expect(played).toHaveLength(1));
+    speaker.stop();
+    stream.push("Nunca dita.");
+    await expect(stream.done).resolves.toBeUndefined();
+    expect(played).toEqual(["Primeira frase."]);
+    expect(speaker.state.status).toBe("idle");
+  });
+});

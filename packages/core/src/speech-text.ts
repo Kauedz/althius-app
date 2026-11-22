@@ -111,6 +111,22 @@ const BOUNDARY =
   /(?<!\b(?:e\.g|i\.e|etc|vs|Dr|Mr|Mrs|Ms|No|approx))(?<![.\d])([.!?])(["')\]]*)\s+/g;
 
 /**
+ * The sentences of a reply still being written that are already whole, and the start of the one still coming. A
+ * sentence counts as whole once its end mark is followed by more text, so "R$ 1.5" or "Dr." never split one early.
+ */
+export function wholeSentences(text: string): { sentences: string[]; rest: string } {
+  const sentences: string[] = [];
+  let start = 0;
+  for (const match of text.matchAll(BOUNDARY)) {
+    const end = (match.index ?? 0) + match[0].length;
+    const sentence = text.slice(start, end).trim();
+    if (sentence) sentences.push(sentence);
+    start = end;
+  }
+  return { sentences, rest: text.slice(start).trim() };
+}
+
+/**
  * Split speakable text into utterances a synthesizer can start on.
  * Short fragments are glued onto their neighbour so the voice keeps context.
  * maxChars bounds UTF-16 code units, matching the synthesis API's limit.
