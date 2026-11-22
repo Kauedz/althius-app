@@ -4,6 +4,7 @@ import type {
   AccountLocation,
   AddContactHandleInput,
   AssignableAccountStage,
+  AssignInboxThreadInput,
   CommitteeEnrichmentRequest,
   Contact,
   CreateAccountInput,
@@ -12,8 +13,11 @@ import type {
   Fit,
   ImportAccountsOutput,
   ImportRow,
+  InboxThreadState,
   Interaction,
+  MarkInboxThreadReadInput,
   MarkInCrmInput,
+  SendInboxReplyInput,
   SetLocationInput,
   Signal,
   UpdateContactInput,
@@ -162,27 +166,76 @@ export function useAccountSignals(accountId: string): {
   return { signals: query.data ?? [], loading: query.isPending, error: query.isError };
 }
 
-/** The interactions of one account, newest first, and the way to record one. */
-export function useAccountInteractions(accountId: string): {
+/** The interactions of one account (or the workspace when omitted), newest first, with inbox thread state and reply actions. */
+export function useAccountInteractions(accountId?: string): {
   interactions: Interaction[];
+  threadStates: InboxThreadState[];
+  loading: boolean;
   createInteraction(input: CreateInteractionInput): Promise<void>;
+  markThreadRead(input: MarkInboxThreadReadInput): Promise<void>;
+  assignThread(input: AssignInboxThreadInput): Promise<void>;
+  sendReply(input: SendInboxReplyInput): Promise<Interaction>;
 } {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
-  const query = useQuery(queries.interactions.list.queryOptions({ input: { accountId } }));
+  const listInput = accountId ? { accountId } : {};
+  const query = useQuery(queries.interactions.list.queryOptions({ input: listInput }));
+  const threadStatesQuery = useQuery(
+    typeof rpc.interactions?.threadStates === "function" &&
+      queries.interactions?.threadStates?.queryOptions
+      ? queries.interactions.threadStates.queryOptions({ input: listInput })
+      : {
+          queryKey: ["interactions", "threadStates", accountId ?? "all"],
+          queryFn: async (): Promise<InboxThreadState[]> => [],
+        },
+  );
+  const invalidateStates = () =>
+    typeof rpc.interactions?.threadStates === "function" && queries.interactions?.threadStates?.key
+      ? queryClient.invalidateQueries({ queryKey: queries.interactions.threadStates.key() })
+      : Promise.resolve();
   return {
     interactions: query.data ?? [],
+    threadStates: threadStatesQuery.data ?? [],
+    loading: query.isPending,
     async createInteraction(input) {
       await rpc.interactions.create(input);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queries.interactions.list.key() }),
         queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() }),
         queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() }),
+        invalidateStates(),
         // A new address typed in the form is kept on the contact.
         ...(input.rememberAddress
           ? [queryClient.invalidateQueries({ queryKey: queries.contacts.list.key() })]
           : []),
       ]);
+    },
+    async markThreadRead(input) {
+      if (typeof rpc.interactions?.markThreadRead === "function") {
+        await rpc.interactions.markThreadRead(input);
+      }
+      await Promise.all([
+        invalidateStates(),
+        ...(queries.replies?.list?.key
+          ? [queryClient.invalidateQueries({ queryKey: queries.replies.list.key() })]
+          : []),
+      ]);
+    },
+    async assignThread(input) {
+      if (typeof rpc.interactions?.assignThread === "function") {
+        await rpc.interactions.assignThread(input);
+      }
+      await invalidateStates();
+    },
+    async sendReply(input) {
+      const sent = await rpc.interactions.sendReply(input);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queries.interactions.list.key() }),
+        queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() }),
+        queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() }),
+        invalidateStates(),
+      ]);
+      return sent;
     },
   };
 }
@@ -205,6 +258,10 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}): 
       queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() }),
       queryClient.invalidateQueries({ queryKey: queries.signals.list.key() }),
       queryClient.invalidateQueries({ queryKey: queries.interactions.list.key() }),
+      ...(typeof rpc.interactions?.threadStates === "function" &&
+      queries.interactions?.threadStates?.key
+        ? [queryClient.invalidateQueries({ queryKey: queries.interactions.threadStates.key() })]
+        : []),
       fetchFresh(queryClient, accountsOptions),
       fetchFresh(queryClient, contactsOptions),
     ]);
@@ -219,6 +276,10 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}): 
         queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() }),
         queryClient.invalidateQueries({ queryKey: queries.signals.list.key() }),
         queryClient.invalidateQueries({ queryKey: queries.interactions.list.key() }),
+        ...(typeof rpc.interactions?.threadStates === "function" &&
+        queries.interactions?.threadStates?.key
+          ? [queryClient.invalidateQueries({ queryKey: queries.interactions.threadStates.key() })]
+          : []),
         fetchFresh(queryClient, queries.accounts.list.queryOptions({ input: accountsInput })),
         fetchFresh(queryClient, queries.contacts.list.queryOptions({ input: {} })),
       ]);

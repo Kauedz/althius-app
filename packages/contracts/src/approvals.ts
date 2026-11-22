@@ -12,6 +12,8 @@ export const PendingApprovalSchema = z.object({
   botName: z.string(),
   /** Set when the card is in a group chat: the answer goes to the group, not to the bot's own chat. */
   groupId: Id.nullable(),
+  /** Linked account when the waiting approval came from an account-scoped workflow or trigger. */
+  accountId: Id.nullable().optional(),
   createdAt: z.string(),
   block: MessageBlock,
 });

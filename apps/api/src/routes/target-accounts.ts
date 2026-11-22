@@ -3,11 +3,13 @@ import {
   defaultPostalCodes,
   FallbackRegistry,
   ReceitaWsRegistry,
+  SequenceSendRefused,
 } from "@althius/adapters";
 import type { AccountEvent, Interaction } from "@althius/contracts";
 import {
   ACCOUNT_LIST_LIMIT,
   AccountLocationSchema,
+  INTERACTION_NOTE_MAX_LENGTH,
   mergeLocation,
   normalizeCnpj,
   normalizePostalCode,
@@ -15,6 +17,7 @@ import {
 import {
   activeCrmLink,
   addContactHandle,
+  assignInboxThread,
   clearAccountRegistry,
   contactWatching,
   createAccount,
@@ -27,10 +30,13 @@ import {
   importAccounts,
   listAccountRows,
   listContactRows,
+  listInboxThreadStates,
   listInteractionRows,
   listReplyNotices,
   listSignalRows,
   markAccountInCrm,
+  markInboxThreadRead,
+  markMatrixAccountAttention,
   readReplyNotices,
   removeContactHandle,
   setAccountArchived,
@@ -320,6 +326,146 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         if (!result.ok) throw refuse(result.error);
         await deps.accountEvents.notify(context.actor.spaceId);
         return toInteractionDto(result.value);
+      }),
+      threadStates: authed.interactions.threadStates.handler(({ context, input }) =>
+        listInboxThreadStates(deps.prisma, context.actor.spaceId, input?.accountId),
+      ),
+      markThreadRead: authed.interactions.markThreadRead.handler(async ({ context, input }) => {
+        const result = await markInboxThreadRead(
+          deps.prisma,
+          context.actor.spaceId,
+          context.actor.userId,
+          input,
+        );
+        if (!result.ok) throw refuse(result.error);
+        await deps.accountEvents.notify(context.actor.spaceId);
+        return result.value;
+      }),
+      assignThread: authed.interactions.assignThread.handler(async ({ context, input }) => {
+        const result = await assignInboxThread(deps.prisma, context.actor.spaceId, input);
+        if (!result.ok) throw refuse(result.error);
+        await deps.accountEvents.notify(context.actor.spaceId);
+        return result.value;
+      }),
+      sendReply: authed.interactions.sendReply.handler(async ({ context, input }) => {
+        const { spaceId, userId } = context.actor;
+        const account = await deps.prisma.targetAccount.findFirst({
+          where: { id: input.accountId, spaceId },
+          select: { id: true, name: true, archivedAt: true },
+        });
+        if (!account) throw refuse("Account not found.");
+        if (account.archivedAt) throw refuse("Account is archived.");
+
+        const contactId = input.contactId?.trim() || null;
+        const contact = contactId
+          ? await deps.prisma.targetContact.findFirst({
+              where: { id: contactId, accountId: input.accountId, spaceId },
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                phone: true,
+                linkedinUrl: true,
+                handles: {
+                  select: { kind: true, value: true },
+                  orderBy: { position: "asc" },
+                },
+              },
+            })
+          : null;
+        if (contactId && !contact) throw refuse("Contact not found on this account.");
+
+        const handleKind =
+          input.channel === "email" ? "email" : input.channel === "linkedin" ? "linkedin" : "phone";
+        const primaryAddress =
+          input.channel === "email"
+            ? contact?.email
+            : input.channel === "linkedin"
+              ? contact?.linkedinUrl
+              : contact?.phone;
+        const extraHandle = (contact?.handles ?? []).find((h) => h.kind === handleKind)?.value;
+        const targetAddress =
+          input.address?.trim() || primaryAddress?.trim() || extraHandle?.trim() || null;
+
+        if (!targetAddress) {
+          throw refuse(
+            input.channel === "email"
+              ? "Contact does not have an email address."
+              : input.channel === "whatsapp"
+                ? "Contact does not have a phone number."
+                : "Contact does not have a LinkedIn profile.",
+          );
+        }
+
+        if (!deps.outboundSender) {
+          throw refuse("No sender account connected for this channel.");
+        }
+
+        try {
+          await deps.outboundSender.send({
+            channel: input.channel,
+            ...(input.channel === "linkedin" ? { linkedinKind: "message" } : {}),
+            spaceId,
+            senderUserId: userId,
+            accountId: input.accountId,
+            contactId: contact?.id ?? null,
+            to: {
+              name: contact?.name ?? account.name,
+              email: input.channel === "email" ? targetAddress : (contact?.email ?? null),
+              phone: input.channel === "whatsapp" ? targetAddress : (contact?.phone ?? null),
+              linkedinUrl:
+                input.channel === "linkedin" ? targetAddress : (contact?.linkedinUrl ?? null),
+            },
+            subject:
+              input.channel === "email" ? input.subject?.trim() || `Re: ${account.name}` : null,
+            body: input.body.trim(),
+          });
+        } catch (error) {
+          if (error instanceof SequenceSendRefused) {
+            if (error.reason === "no_sender_account") {
+              if (
+                input.channel !== "email" &&
+                typeof deps.prisma.senderAccount?.updateMany === "function"
+              ) {
+                await markMatrixAccountAttention(deps.prisma, spaceId, userId, input.channel);
+              }
+              throw refuse("No sender account connected for this channel.");
+            }
+            throw refuse(error.message);
+          }
+          throw error;
+        }
+
+        const created = await createInteraction(
+          deps.prisma,
+          spaceId,
+          {
+            accountId: input.accountId,
+            ...(contact ? { contactId: contact.id } : {}),
+            kind: input.channel === "email" ? "email_sent" : "message_sent",
+            channel: input.channel,
+            address: targetAddress,
+            note: input.body.trim().slice(0, INTERACTION_NOTE_MAX_LENGTH),
+          },
+          {
+            createdByUserId: userId,
+            origin: "manual",
+            trustAddress: true,
+          },
+        );
+        if (!created.ok) throw refuse(created.error);
+
+        if (typeof deps.prisma.inboxThreadState?.upsert === "function") {
+          await markInboxThreadRead(deps.prisma, spaceId, userId, {
+            accountId: input.accountId,
+            contactId: contact?.id ?? null,
+            channel: input.channel,
+            read: true,
+          }).catch(() => undefined);
+        }
+
+        await deps.accountEvents.notify(spaceId);
+        return toInteractionDto(created.value);
       }),
     },
     replies: {

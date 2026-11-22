@@ -119,10 +119,7 @@ export function toSequenceDto(row: SequenceRowFull): Sequence {
     nextStep: nextStepOf({ status, approvedAt, outcomes: outcomesOf(row.outcomes), steps }),
     createdByName: row.createdByBot?.name ?? row.createdByUser?.name ?? null,
     ownerName:
-      row.approvedByUser?.name ??
-      row.createdByUser?.name ??
-      row.account.assignedUser?.name ??
-      null,
+      row.approvedByUser?.name ?? row.createdByUser?.name ?? row.account.assignedUser?.name ?? null,
     createdAt: row.createdAt.toISOString(),
     schedule: scheduleOf(row),
     steps,
@@ -482,7 +479,8 @@ export async function deleteSequence(
  * step ends the sequence as completed.
  */
 export async function markStepSent(
-  prisma: Pick<PrismaClient, "targetSequence" | "targetSequenceStep">,
+  prisma: Pick<PrismaClient, "targetSequence" | "targetSequenceStep"> &
+    Partial<Pick<PrismaClient, "targetInteraction">>,
   spaceId: string,
   id: string,
   stepId: string,
@@ -509,6 +507,24 @@ export async function markStepSent(
     data: { status: "sent", sentAt: now },
   });
   if (taken.count === 0) return { ok: false, error: "This step was already sent." };
+  if (typeof prisma.targetInteraction?.create === "function") {
+    const noteText = (head.body || head.subject || head.title).trim().slice(0, 1000);
+    await prisma.targetInteraction
+      .create({
+        data: {
+          spaceId,
+          accountId: before.accountId,
+          contactId: head.contactId,
+          kind: head.channel === "email" ? "email_sent" : "message_sent",
+          channel: head.channel,
+          occurredAt: now,
+          note: noteText || null,
+          origin: "sequence",
+          createdByUserId: before.approvedByUserId ?? before.createdByUserId ?? null,
+        },
+      })
+      .catch(() => undefined);
+  }
   if (pending.length === 1) {
     await prisma.targetSequence.updateMany({
       where: { id, spaceId, status: { in: [...LIVE_SEQUENCE_STATUSES] } },

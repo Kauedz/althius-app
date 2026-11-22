@@ -21,10 +21,11 @@ import {
 import { useCommitteeSources } from "../../lib/accounts/use-committee-sources";
 import { useWorkspaceOwnership } from "../../lib/accounts/use-ownership";
 import { useContactWatching } from "../../lib/accounts/use-reply-notices";
+import { usePendingApprovals } from "../../lib/approvals/use-pending-approvals";
 import { authClient } from "../../lib/auth";
 import { useCrm } from "../../lib/crm/use-crm";
 import { rpc } from "../../lib/rpc";
-import { useGmailConnected } from "../../lib/sequences/use-sender-accounts";
+import { useGmailConnected, useSenderAccounts } from "../../lib/sequences/use-sender-accounts";
 import { useSequences } from "../../lib/sequences/use-sequences";
 import { SequenceTimeline } from "../sequences/sequence-timeline";
 import { AccountActions, EnrichAccountAction } from "./account-actions";
@@ -112,9 +113,12 @@ export function AccountPage({ accountId }: { accountId: string }) {
   } = useAccount(accountId);
   const data = useAccounts();
   const { signals } = useAccountSignals(accountId);
-  const { interactions, createInteraction } = useAccountInteractions(accountId);
+  const { interactions, threadStates, createInteraction, markThreadRead, assignThread, sendReply } =
+    useAccountInteractions(accountId);
   const contactWatch = useContactWatching(accountId);
   const gmail = useGmailConnected();
+  const sender = useSenderAccounts();
+  const pending = usePendingApprovals();
   const crm = useCrm();
   const accountNotes = useAccountNotes(accountId);
   const contacts = data.contacts.filter((contact) => contact.accountId === accountId);
@@ -445,6 +449,23 @@ export function AccountPage({ accountId }: { accountId: string }) {
                       void contactWatch.watch(contactId, next).catch(() => undefined)
                     }
                     gmail={gmail}
+                    accounts={[account]}
+                    threadStates={threadStates}
+                    senderAccounts={sender.accounts}
+                    members={members}
+                    currentUserId={me?.userId ?? null}
+                    pendingSequences={sequences.filter(
+                      (sequence) => sequence.status === "proposed",
+                    )}
+                    pendingApprovals={pending.approvals}
+                    onMarkRead={markThreadRead}
+                    onAssignThread={assignThread}
+                    onSendReply={sendReply}
+                    onApproveSequence={(id) => actOnSequence("approve", id)}
+                    onRejectSequence={(id) => actOnSequence("reject", id)}
+                    onAnswerApproval={pending.answer}
+                    onOpenSequences={() => navigate("/app/sequencias")}
+                    onOpenApprovals={() => navigate("/app/aprovacoes")}
                   />
                 </AccountSection>
               </TabsContent>

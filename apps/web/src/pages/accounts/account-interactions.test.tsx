@@ -676,6 +676,347 @@ describe("AccountInteractions", () => {
     });
     expect(container.textContent).not.toContain("Written by me");
   });
+
+  describe("commercial inbox (threads across days, filters, read/owner, in-app reply & approvals)", () => {
+    it("groups inbound and outbound messages across multiple days into one thread and clears needsReply once an outbound message follows", () => {
+      render({
+        contacts: [person],
+        interactions: [
+          interaction({
+            id: "in-1",
+            kind: "message_received",
+            channel: "whatsapp",
+            contactId: "c-1",
+            note: "Bom dia, tudo bem?",
+            origin: "bridge",
+            occurredAt: "2026-10-19T10:00:00.000Z",
+          }),
+          interaction({
+            id: "out-1",
+            kind: "message_sent",
+            channel: "whatsapp",
+            contactId: "c-1",
+            note: "Tudo ótimo! Segue a proposta.",
+            origin: "sequence",
+            occurredAt: "2026-10-20T14:00:00.000Z",
+          }),
+        ],
+      });
+      const threads = [...container.querySelectorAll('[data-testid="inbox-thread"]')];
+      expect(threads).toHaveLength(1);
+      expect(threads[0]?.getAttribute("data-needs-reply")).toBe("false");
+      const messages = [...container.querySelectorAll('[data-testid="inbox-message"]')];
+      expect(messages).toHaveLength(2);
+      expect(messages.map((m) => m.getAttribute("data-direction"))).toEqual([
+        "outbound",
+        "inbound",
+      ]);
+    });
+
+    it("filters by unread, needs reply, mine, owner, and account, and persists read/unread and owner assignment", async () => {
+      const other: Contact = {
+        ...person,
+        id: "c-2",
+        accountId: "acc-2",
+        accountName: "Beta Log",
+        name: "Bruno Lima",
+      };
+      const onMarkRead = vi.fn(async () => {});
+      const onAssignThread = vi.fn(async () => {});
+      render({
+        accounts: [
+          { id: "acc-1", name: "Acme Cargas", assignedUserId: "u-1", assignedUserName: "Alice" },
+          { id: "acc-2", name: "Beta Log", assignedUserId: "u-2", assignedUserName: "Bruno" },
+        ],
+        contacts: [person, other],
+        members: [
+          { userId: "u-1", name: "Alice" },
+          { userId: "u-2", name: "Bruno" },
+        ],
+        currentUserId: "u-1",
+        threadStates: [
+          {
+            id: "its-1",
+            accountId: "acc-1",
+            contactId: "c-1",
+            channel: "whatsapp",
+            lastReadAt: "2026-10-20T16:00:00.000Z",
+            assignedUserId: "u-1",
+            assignedUserName: "Alice",
+            updatedAt: "2026-10-20T16:00:00.000Z",
+          },
+        ],
+        onMarkRead,
+        onAssignThread,
+        interactions: [
+          interaction({
+            id: "in-acme",
+            accountId: "acc-1",
+            kind: "message_received",
+            channel: "whatsapp",
+            contactId: "c-1",
+            note: "Mensagem lida da Rita",
+            occurredAt: "2026-10-20T10:00:00.000Z",
+          }),
+          interaction({
+            id: "out-acme",
+            accountId: "acc-1",
+            kind: "message_sent",
+            channel: "whatsapp",
+            contactId: "c-1",
+            note: "Respondida",
+            occurredAt: "2026-10-20T11:00:00.000Z",
+          }),
+          interaction({
+            id: "in-beta",
+            accountId: "acc-2",
+            kind: "email_received",
+            channel: "email",
+            contactId: "c-2",
+            note: "Email não lido do Bruno",
+            occurredAt: "2026-10-20T12:00:00.000Z",
+          }),
+        ],
+      });
+
+      expect(container.querySelectorAll('[data-testid="inbox-thread"]')).toHaveLength(2);
+
+      // Filter by Unread -> only Beta thread (since Acme is read after its latest message)
+      const unreadBtn = container.querySelector<HTMLButtonElement>(
+        '[data-testid="inbox-filter-unread"]',
+      );
+      await act(async () => unreadBtn?.click());
+      expect(container.querySelectorAll('[data-testid="inbox-thread"]')).toHaveLength(1);
+      expect(container.querySelector('[data-testid="inbox-thread"]')?.textContent).toContain(
+        "Bruno Lima",
+      );
+      await act(async () => unreadBtn?.click());
+
+      // Filter by Needs reply -> only Beta thread (Acme has an outbound message after inbound)
+      const needsReplyBtn = container.querySelector<HTMLButtonElement>(
+        '[data-testid="inbox-filter-needs-reply"]',
+      );
+      await act(async () => needsReplyBtn?.click());
+      expect(container.querySelectorAll('[data-testid="inbox-thread"]')).toHaveLength(1);
+      expect(container.querySelector('[data-testid="inbox-thread"]')?.textContent).toContain(
+        "Bruno Lima",
+      );
+      await act(async () => needsReplyBtn?.click());
+
+      // Filter by Mine -> only Acme thread (assigned to u-1)
+      const mineBtn = container.querySelector<HTMLButtonElement>(
+        '[data-testid="inbox-filter-mine"]',
+      );
+      await act(async () => mineBtn?.click());
+      expect(container.querySelectorAll('[data-testid="inbox-thread"]')).toHaveLength(1);
+      expect(container.querySelector('[data-testid="inbox-thread"]')?.textContent).toContain(
+        "Rita Souza",
+      );
+
+      // Toggle read/unread on the active thread (Acme is currently read -> marks unread)
+      const toggleReadBtn = container.querySelector<HTMLButtonElement>(
+        '[data-testid="inbox-mark-read"]',
+      );
+      await act(async () => toggleReadBtn?.click());
+      expect(onMarkRead).toHaveBeenCalledWith({
+        accountId: "acc-1",
+        contactId: "c-1",
+        channel: "whatsapp",
+        read: false,
+      });
+
+      // Assign active thread to Bruno (u-2)
+      await chooseOption("Assign conversation owner", "u-2", container);
+      expect(onAssignThread).toHaveBeenCalledWith({
+        accountId: "acc-1",
+        contactId: "c-1",
+        channel: "whatsapp",
+        assignedUserId: "u-2",
+      });
+    });
+
+    it("sends a reply in-app when SenderAccount is connected and allows switching outgoing channel on the same contact", async () => {
+      const onSendReply = vi.fn(async () => {});
+      render({
+        contacts: [person],
+        senderAccounts: [
+          {
+            id: "sa-wa",
+            channel: "whatsapp",
+            handle: "+55 11 99999-0000",
+            displayName: "Vendas",
+            status: "connected",
+            connectedAt: "2026-10-01T00:00:00.000Z",
+          },
+          {
+            id: "sa-em",
+            channel: "email",
+            handle: "vendas@althius.com",
+            displayName: "Vendas",
+            status: "connected",
+            connectedAt: "2026-10-01T00:00:00.000Z",
+          },
+        ],
+        onSendReply,
+        interactions: [
+          interaction({
+            id: "in-1",
+            kind: "message_received",
+            channel: "whatsapp",
+            contactId: "c-1",
+            note: "Pode enviar por WhatsApp ou e-mail?",
+            occurredAt: "2026-10-20T10:00:00.000Z",
+          }),
+        ],
+      });
+
+      const bodyInput = container.querySelector<HTMLTextAreaElement>(
+        '[data-testid="inbox-reply-body"]',
+      );
+      expect(bodyInput).not.toBeNull();
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+      act(() => {
+        setter?.call(bodyInput, "Enviando pelo WhatsApp agora!");
+        bodyInput?.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      const sendBtn = container.querySelector<HTMLButtonElement>(
+        '[data-testid="inbox-reply-send"]',
+      );
+      await act(async () => sendBtn?.click());
+      expect(onSendReply).toHaveBeenCalledWith({
+        accountId: "acc-1",
+        contactId: "c-1",
+        channel: "whatsapp",
+        address: "(11) 91234-5678",
+        body: "Enviando pelo WhatsApp agora!",
+      });
+
+      // Switch composer channel to Email on the same contact
+      const emailSwitch = container.querySelector<HTMLButtonElement>(
+        '[data-testid="inbox-composer-channel-email"]',
+      );
+      await act(async () => emailSwitch?.click());
+      const subjectInput = container.querySelector<HTMLInputElement>(
+        '[data-testid="inbox-reply-subject"]',
+      );
+      expect(subjectInput).not.toBeNull();
+      type(subjectInput, "Proposta comercial");
+      act(() => {
+        setter?.call(bodyInput, "Segue também por e-mail.");
+        bodyInput?.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await act(async () => sendBtn?.click());
+      expect(onSendReply).toHaveBeenLastCalledWith({
+        accountId: "acc-1",
+        contactId: "c-1",
+        channel: "email",
+        address: "rita@acme.test",
+        subject: "Proposta comercial",
+        body: "Segue também por e-mail.",
+      });
+    });
+
+    it("falls back to ReplyAction with an explanation when no SenderAccount is connected for the chosen channel", () => {
+      const onSendReply = vi.fn(async () => {});
+      render({
+        contacts: [person],
+        senderAccounts: [],
+        onSendReply,
+        interactions: [
+          interaction({
+            id: "in-1",
+            kind: "message_received",
+            channel: "whatsapp",
+            contactId: "c-1",
+            note: "Oi!",
+            occurredAt: "2026-10-20T10:00:00.000Z",
+          }),
+        ],
+      });
+      expect(container.querySelector('[data-testid="inbox-reply-body"]')).toBeNull();
+      expect(
+        container.querySelector('[data-testid="inbox-no-sender-fallback"]')?.textContent,
+      ).toContain("Connect the sender in Sequences to reply from here.");
+      expect(container.querySelector("a")?.getAttribute("href")).toBe(
+        "https://wa.me/5511912345678",
+      );
+    });
+
+    it("displays pending approvals linked to the account in the thread with Approve/Reject actions and Layer 5 call summary slot", async () => {
+      const onApproveSequence = vi.fn(async () => {});
+      const onRejectSequence = vi.fn(async () => {});
+      render({
+        contacts: [person],
+        onApproveSequence,
+        onRejectSequence,
+        pendingSequences: [
+          {
+            id: "seq-prop-1",
+            accountId: "acc-1",
+            accountName: "Acme Cargas",
+            name: "Cadência pós-sinal",
+            status: "proposed",
+            pauseReason: null,
+            endedBy: null,
+            approvedAt: null,
+            createdByName: "Prospectora",
+            createdAt: "2026-10-20T10:00:00.000Z",
+            schedule: {
+              timezone: "America/Sao_Paulo",
+              days: [1, 2, 3, 4, 5],
+              windowStart: "09:00",
+              windowEnd: "18:00",
+              dailyLimit: 20,
+              intervalMinutes: 15,
+              sendOnHolidays: false,
+            },
+            steps: [],
+          },
+        ],
+        interactions: [
+          interaction({
+            id: "call-1",
+            kind: "call",
+            channel: "whatsapp",
+            contactId: "c-1",
+            origin: "bridge",
+            note: null,
+            occurredAt: "2026-10-20T12:00:00.000Z",
+          }),
+        ],
+      });
+
+      const banner = container.querySelector('[data-testid="inbox-pending-approval"]');
+      expect(banner?.textContent).toContain("Draft awaiting approval");
+      expect(banner?.textContent).toContain("Cadência pós-sinal");
+      await act(async () => button("Approve", banner ?? container)?.click());
+      expect(onApproveSequence).toHaveBeenCalledWith("seq-prop-1");
+
+      const callSlot = container.querySelector('[data-testid="inbox-call-summary-slot"]');
+      expect(callSlot).not.toBeNull();
+      expect(callSlot?.textContent).toContain("Call summary and notes will appear here");
+    });
+
+    it("renders 40 distinct threads smoothly", () => {
+      const contacts = Array.from({ length: 40 }, (_, i) => ({
+        ...person,
+        id: `c-${i}`,
+        name: `Contato ${i}`,
+      }));
+      const interactions = contacts.map((c, i) =>
+        interaction({
+          id: `in-${i}`,
+          kind: "message_received",
+          channel: i % 2 === 0 ? "whatsapp" : "email",
+          contactId: c.id,
+          note: `Mensagem do lead ${i}`,
+          occurredAt: new Date(Date.UTC(2026, 9, 20, 10, i)).toISOString(),
+        }),
+      );
+      render({ contacts, interactions });
+      expect(container.querySelectorAll('[data-testid="inbox-thread"]')).toHaveLength(40);
+    });
+  });
 });
 
 describe("draftToInput", () => {

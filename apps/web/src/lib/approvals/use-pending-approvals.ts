@@ -23,8 +23,14 @@ export function usePendingApprovals(): {
 } {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
-  const query = useQuery({
-    ...queries.approvals.list.queryOptions(),
+  const query = useQuery<PendingApproval[]>({
+    ...(queries.approvals?.list
+      ? queries.approvals.list.queryOptions()
+      : {
+          queryKey: ["approvals", "list"] as const,
+          queryFn: async () => [] as PendingApproval[],
+        }),
+    enabled: typeof rpc.approvals?.list === "function",
     refetchInterval: REFRESH_MS,
   });
   return {
@@ -41,7 +47,9 @@ export function usePendingApprovals(): {
         });
       } finally {
         // Someone else may have answered first, so the list is read again either way.
-        await queryClient.invalidateQueries({ queryKey: queries.approvals.list.key() });
+        if (queries.approvals?.list) {
+          await queryClient.invalidateQueries({ queryKey: queries.approvals.list.key() });
+        }
       }
     },
   };

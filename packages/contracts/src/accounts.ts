@@ -514,8 +514,61 @@ export type Interaction = z.infer<typeof InteractionSchema>;
 export const FlipInteractionInput = z.object({ id: Id });
 export type FlipInteractionInput = z.infer<typeof FlipInteractionInput>;
 
-export const ListInteractionsInput = z.object({ accountId: Id });
+export const ListInteractionsInput = z.object({ accountId: Id.optional() });
 export type ListInteractionsInput = z.infer<typeof ListInteractionsInput>;
+
+export const AccountInteractionsInput = z.object({ accountId: Id });
+export type AccountInteractionsInput = z.infer<typeof AccountInteractionsInput>;
+
+export const INBOX_CHANNELS = ["email", "linkedin", "whatsapp"] as const;
+export const InboxChannelSchema = z.enum(INBOX_CHANNELS);
+export type InboxChannel = z.infer<typeof InboxChannelSchema>;
+
+export const InboxThreadStateSchema = z.object({
+  id: Id,
+  accountId: Id,
+  contactId: Id.nullable(),
+  channel: InboxChannelSchema,
+  assignedUserId: Id.nullable(),
+  assignedUserName: z.string().nullable(),
+  lastReadAt: z.string().nullable(),
+  updatedAt: z.string(),
+});
+export type InboxThreadState = z.infer<typeof InboxThreadStateSchema>;
+
+export const ListInboxThreadStatesInput = z
+  .object({
+    accountId: Id.optional(),
+  })
+  .optional();
+export type ListInboxThreadStatesInput = z.infer<typeof ListInboxThreadStatesInput>;
+
+export const MarkInboxThreadReadInput = z.object({
+  accountId: Id,
+  contactId: Id.nullable().optional(),
+  channel: InboxChannelSchema,
+  read: z.boolean().default(true),
+  readThrough: z.string().datetime().optional(),
+});
+export type MarkInboxThreadReadInput = z.infer<typeof MarkInboxThreadReadInput>;
+
+export const AssignInboxThreadInput = z.object({
+  accountId: Id,
+  contactId: Id.nullable().optional(),
+  channel: InboxChannelSchema,
+  assignedUserId: Id.nullable(),
+});
+export type AssignInboxThreadInput = z.infer<typeof AssignInboxThreadInput>;
+
+export const SendInboxReplyInput = z.object({
+  accountId: Id,
+  contactId: Id.nullable().optional(),
+  channel: InboxChannelSchema,
+  address: z.string().trim().max(300).optional(),
+  subject: z.string().trim().max(200).optional(),
+  body: z.string().trim().min(1).max(5000),
+});
+export type SendInboxReplyInput = z.infer<typeof SendInboxReplyInput>;
 
 /** A reply someone is told about, with what they need to read it at a glance. */
 export const ReplyNoticeSchema = z.object({

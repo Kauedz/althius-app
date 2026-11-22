@@ -140,7 +140,9 @@ async function resolveDueBranchTimeouts(
     const conditions: SequenceCondition[] = ["replied", "connection_accepted", "opened"];
     for (const condition of conditions) {
       if (updatedOutcomes[condition] !== undefined) continue;
-      const firstCondStep = ordered.find((s) => s.condition === condition && s.status === "pending");
+      const firstCondStep = ordered.find(
+        (s) => s.condition === condition && s.status === "pending",
+      );
       if (!firstCondStep) continue;
       const firstNoStep = ordered.find(
         (s) => s.condition === condition && s.status === "pending" && s.branch === "no",
@@ -185,7 +187,8 @@ async function resolveDueBranchTimeouts(
  * setting the blocking wait reason so a permanent refusal does not spin in an infinite reschedule loop.
  */
 export async function dispatchDueSteps(deps: {
-  prisma: Pick<PrismaClient, "targetSequence" | "targetSequenceStep">;
+  prisma: Pick<PrismaClient, "targetSequence" | "targetSequenceStep"> &
+    Partial<Pick<PrismaClient, "targetInteraction">>;
   sender?: SequenceSender | undefined;
   now: Date;
   /** Whether the person has a connected account for a channel, so a step with none is held and says so. */
@@ -310,6 +313,8 @@ export async function dispatchDueSteps(deps: {
       data: { status: "sent", sentAt: now },
     });
     if (taken.count === 0) continue;
+    const renderedSubject = step.subject === null ? null : renderSequenceText(step.subject, data);
+    const renderedBody = isPlainConnection ? "" : renderSequenceText(step.body, data);
     try {
       await sender.send({
         channel,
@@ -319,10 +324,31 @@ export async function dispatchDueSteps(deps: {
         accountId: sequence.accountId,
         contactId: contact.id,
         to,
-        subject: step.subject === null ? null : renderSequenceText(step.subject, data),
-        body: isPlainConnection ? "" : renderSequenceText(step.body, data),
+        subject: renderedSubject,
+        body: renderedBody,
       });
       sent += 1;
+      if (typeof prisma.targetInteraction?.create === "function") {
+        const address =
+          channel === "email" ? to.email : channel === "whatsapp" ? to.phone : to.linkedinUrl;
+        const noteText = (renderedBody || renderedSubject || step.title).trim().slice(0, 1000);
+        await prisma.targetInteraction
+          .create({
+            data: {
+              spaceId: sequence.spaceId,
+              accountId: sequence.accountId,
+              contactId: contact.id,
+              kind: channel === "email" ? "email_sent" : "message_sent",
+              channel,
+              occurredAt: now,
+              note: noteText || null,
+              address: address ?? null,
+              origin: "sequence",
+              createdByUserId: sequence.approvedByUserId,
+            },
+          })
+          .catch(() => undefined);
+      }
     } catch (error) {
       if (error instanceof SequenceSendRefused) {
         const blocker = refusalBlocker(error);

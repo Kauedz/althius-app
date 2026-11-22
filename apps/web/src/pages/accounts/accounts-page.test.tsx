@@ -682,4 +682,38 @@ describe("AccountsPage", () => {
     await click(allToggle);
     expect(document.body.textContent).toContain("Cold Corp");
   });
+
+  it("opens the workspace commercial Inbox tab at /app/contas?tab=inbox", async () => {
+    api.accounts.list.mockResolvedValue([account("a1", "Acme Cargas")]);
+    api.contacts.list.mockResolvedValue([
+      {
+        id: "c1",
+        accountId: "a1",
+        accountName: "Acme Cargas",
+        name: "Rita Souza",
+        role: "Diretora",
+        email: "rita@acme.example",
+        phone: "(11) 98765-4321",
+        linkedinUrl: null,
+        createdAt: "",
+      },
+    ]);
+    api.interactions.list.mockResolvedValue([
+      {
+        id: "in-1",
+        accountId: "a1",
+        contactId: "c1",
+        kind: "message_received",
+        channel: "whatsapp",
+        occurredAt: "2026-10-20T12:00:00.000Z",
+        note: "Olá, podemos agendar uma demo?",
+        origin: "bridge",
+      },
+    ]);
+    await mount("/app/contas?tab=inbox");
+    expect(buttonByText("Inbox")).toBeDefined();
+    expect(document.body.querySelectorAll('[data-testid="inbox-thread"]')).toHaveLength(1);
+    expect(document.body.textContent).toContain("Rita Souza");
+    expect(document.body.textContent).toContain("Olá, podemos agendar uma demo?");
+  });
 });

@@ -1521,6 +1521,10 @@ msgstr "All"
 msgid "All {credit} goes to model usage."
 msgstr "All {credit} goes to model usage."
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "All accounts"
+msgstr "All accounts"
+
 #: src/pages/automations/AutomationsPage.tsx
 msgid "All assistants"
 msgstr "All assistants"
@@ -1538,6 +1542,10 @@ msgstr "All calendars"
 #: src/pages/accounts/discovery-filters.tsx
 msgid "All of Brazil"
 msgstr "All of Brazil"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "All owners"
+msgstr "All owners"
 
 #: src/components/integrations/space-availability.tsx
 msgid "All spaces"
@@ -1851,6 +1859,7 @@ msgstr "Approval required"
 msgid "Approval type"
 msgstr "Approval type"
 
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/settings-nav.ts
 #: src/pages/shell/module-menu.tsx
@@ -1863,6 +1872,7 @@ msgstr "Approvals"
 msgid "Approvals: {modeLabel}"
 msgstr "Approvals: {modeLabel}"
 
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/AdminAccess.tsx
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/marketing/post-composer-sheet.tsx
@@ -1998,6 +2008,10 @@ msgstr "Asleep"
 #: src/pages/KnowledgeSection.tsx
 msgid "Assemble a proposal from the account, committee, and conversation."
 msgstr "Assemble a proposal from the account, committee, and conversation."
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Assign conversation owner"
+msgstr "Assign conversation owner"
 
 #. placeholder {0}: account.assignedUserName || "another user"
 #: src/pages/accounts/account-actions.tsx
@@ -2515,6 +2529,10 @@ msgstr "Call model"
 #: src/pages/KnowledgeSection.tsx
 msgid "Call prep"
 msgstr "Call prep"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Call summary and notes will appear here"
+msgstr "Call summary and notes will appear here"
 
 #. placeholder {0}: call.botName
 #: src/components/call/CallCard.tsx
@@ -3565,6 +3583,10 @@ msgstr "Connect my own"
 msgid "Connect OAuth"
 msgstr "Connect OAuth"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Connect the sender in Sequences to reply from here."
+msgstr "Connect the sender in Sequences to reply from here."
+
 #: src/pages/signals/signal-dialog.tsx
 msgid "Connect the test WhatsApp above to monitor this signal."
 msgstr "Connect the test WhatsApp above to monitor this signal."
@@ -4433,6 +4455,10 @@ msgstr "Could not send invitation"
 msgid "Could not send message"
 msgstr "Could not send message"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Could not send reply. Try again."
+msgstr "Could not send reply. Try again."
+
 #: src/pages/Auth.tsx
 msgid "Could not send reset email"
 msgstr "Could not send reset email"
@@ -5211,6 +5237,10 @@ msgstr "Dictation failed: {code}"
 msgid "Dictation failed."
 msgstr "Dictation failed."
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Direct message via LinkedIn bridge (for existing connections). Connection requests must be sent on LinkedIn."
+msgstr "Direct message via LinkedIn bridge (for existing connections). Connection requests must be sent on LinkedIn."
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Disabled"
 msgstr "Disabled"
@@ -5374,6 +5404,10 @@ msgstr "Draft an editorial {platform} {format} post for our brand voice."
 #: src/pages/accounts/account-actions.tsx
 msgid "Draft an outreach sequence for {label}: a few steps across e-mail, LinkedIn or WhatsApp, each addressed to one of the contacts below when it fits. Keep it proposed until I approve it."
 msgstr "Draft an outreach sequence for {label}: a few steps across e-mail, LinkedIn or WhatsApp, each addressed to one of the contacts below when it fits. Keep it proposed until I approve it."
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Draft awaiting approval"
+msgstr "Draft awaiting approval"
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Draft message for approval"
@@ -5573,6 +5607,10 @@ msgstr "Email received"
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Email sent"
 msgstr "Email sent"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Email subject"
+msgstr "Email subject"
 
 #: src/lib/user-error.ts
 msgid "Email verification required"
@@ -6042,6 +6080,10 @@ msgstr "Filter and prospect by the company's tax profile."
 msgid "Filter bots"
 msgstr "Filter bots"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Filter by account"
+msgstr "Filter by account"
+
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Filter by ad network"
 msgstr "Filter by ad network"
@@ -6057,6 +6099,10 @@ msgstr "Filter by calendar"
 #: src/pages/Artifacts.tsx
 msgid "Filter by date"
 msgstr "Filter by date"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Filter by owner"
+msgstr "Filter by owner"
 
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Filter by platform"
@@ -6999,6 +7045,10 @@ msgstr "In your own words. We turn it into filters you can review, and the bot u
 msgid "Inactive"
 msgstr "Inactive"
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Inbox"
+msgstr "Inbox"
+
 #: src/pages/shell/message-cards.tsx
 msgid "Inbox & email"
 msgstr "Inbox & email"
@@ -7823,6 +7873,10 @@ msgstr "Map of the companies found"
 msgid "Mark as in CRM"
 msgstr "Mark as in CRM"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Mark as read"
+msgstr "Mark as read"
+
 #: src/pages/BotContextMenu.tsx
 msgid "Mark as Read"
 msgstr "Mark as Read"
@@ -7835,6 +7889,7 @@ msgstr "Mark as sent"
 msgid "Mark as sent to the CRM"
 msgstr "Mark as sent to the CRM"
 
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/shell/message-hover-actions.tsx
 msgid "Mark as unread"
 msgstr "Mark as unread"
@@ -8184,6 +8239,10 @@ msgstr "Mid or large size"
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "min between sends"
 msgstr "min between sends"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Mine"
+msgstr "Mine"
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -8554,6 +8613,10 @@ msgstr "Needs input"
 #: src/components/ComputerModeCard.tsx
 msgid "Needs recovery"
 msgstr "Needs recovery"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Needs reply"
+msgstr "Needs reply"
 
 #: src/pages/ActivityList.tsx
 msgid "Needs takeover"
@@ -9593,6 +9656,10 @@ msgstr "Open on LinkedIn"
 msgid "Open on WhatsApp"
 msgstr "Open on WhatsApp"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Open Sequences"
+msgstr "Open Sequences"
+
 #: src/docs/DocsPortal.tsx
 msgid "Open the menu"
 msgstr "Open the menu"
@@ -10584,6 +10651,10 @@ msgstr "Recent executions"
 msgid "Recent sessions"
 msgstr "Recent sessions"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Recipient address"
+msgstr "Recipient address"
+
 #: src/lib/signals/localized-signals.ts
 msgid "Reclame Aqui"
 msgstr "Reclame Aqui"
@@ -10766,6 +10837,7 @@ msgstr "registry matching"
 msgid "Registry status"
 msgstr "Registry status"
 
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/marketing/post-composer-sheet.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
@@ -11050,6 +11122,10 @@ msgstr "Reply by email"
 #: src/pages/shell/composer.tsx
 msgid "Reply cancelled"
 msgstr "Reply cancelled"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Reply channel:"
+msgstr "Reply channel:"
 
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/interactions-inbox.tsx
@@ -12085,6 +12161,10 @@ msgstr "Send on holidays"
 msgid "Send recording"
 msgstr "Send recording"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Send reply"
+msgstr "Send reply"
+
 #: src/pages/Auth.tsx
 msgid "Send reset link"
 msgstr "Send reset link"
@@ -12119,6 +12199,10 @@ msgstr "Send with Enter"
 msgid "Sender accounts"
 msgstr "Sender accounts"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Sending by email"
+msgstr "Sending by email"
+
 #: src/pages/sequences/sequence-times.ts
 msgid "Sending failed ({detail}). Retry or edit the step."
 msgstr "Sending failed ({detail}). Retry or edit the step."
@@ -12126,6 +12210,18 @@ msgstr "Sending failed ({detail}). Retry or edit the step."
 #: src/pages/sequences/sequence-times.ts
 msgid "Sending failed. Retry or edit the step."
 msgstr "Sending failed. Retry or edit the step."
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Sending on LinkedIn"
+msgstr "Sending on LinkedIn"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Sending on WhatsApp"
+msgstr "Sending on WhatsApp"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Sending..."
+msgstr "Sending..."
 
 #: src/components/AskCard.tsx
 msgid "Sending…"
@@ -12186,6 +12282,7 @@ msgstr "Sent, waiting for a reply"
 msgid "Sentry alert"
 msgstr "Sentry alert"
 
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/sequences/sequences-table.tsx
 msgid "Sequence"
 msgstr "Sequence"
@@ -12872,6 +12969,7 @@ msgid "subagent"
 msgstr "subagent"
 
 #: src/components/approval-ask-text.ts
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 #: src/pages/sequences/step-preview.tsx
@@ -13939,6 +14037,7 @@ msgstr "Types"
 
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-table.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/BotContextMenu.tsx
 #: src/pages/sequences/sequences-table.tsx
 #: src/pages/Shell.tsx
@@ -14002,6 +14101,10 @@ msgstr "Unpublish"
 #: src/lib/builtin-tool-text.ts
 msgid "Unpublish a page"
 msgstr "Unpublish a page"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Unread"
+msgstr "Unread"
 
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Unscheduled & drafts"
@@ -14833,6 +14936,14 @@ msgstr "Write drafts now"
 msgid "Write the post copy..."
 msgstr "Write the post copy..."
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Write your reply"
+msgstr "Write your reply"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Write your reply..."
+msgstr "Write your reply..."
+
 #: src/lib/builtin-tool-text.ts
 msgid "Writes a WhatsApp message as if it came from a real customer. It only goes out after you approve it."
 msgstr "Writes a WhatsApp message as if it came from a real customer. It only goes out after you approve it."
@@ -14875,6 +14986,7 @@ msgid "Yesterday"
 msgstr "Yesterday"
 
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/sequences/step-editor.tsx
 #: src/pages/sequences/step-preview.tsx

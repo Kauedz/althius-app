@@ -85,6 +85,7 @@ model User {
   announcementDismissals      AnnouncementDismissal[]
   createdBookingCalendars     BookingCalendar[]               @relation("BookingCalendarCreator")
   hostedMeetingBookings       MeetingBooking[]                @relation("MeetingBookingHost")
+  assignedInboxThreads        InboxThreadState[]              @relation("InboxThreadAssignedUser")
 
   @@unique([email])
   @@map("user")
@@ -643,6 +644,7 @@ model Space {
   funnelTriggerRuns      FunnelTriggerRun[]
   bookingCalendars       BookingCalendar[]
   meetingBookings        MeetingBooking[]
+  inboxThreadStates      InboxThreadState[]
 
   @@unique([id, organizationId])
   @@index([organizationId, createdAt])
@@ -2501,6 +2503,7 @@ model TargetAccount {
   funnelEvents         FunnelEvent[]
   funnelTriggerRuns    FunnelTriggerRun[]
   meetingBookings      MeetingBooking[]
+  inboxThreadStates    InboxThreadState[]
 
   @@unique([spaceId, domain])
   @@index([spaceId, stage])
@@ -2545,6 +2548,7 @@ model TargetContact {
   watches         ContactWatch[]
   replyNotices    ReplyNotice[]
   meetingBookings MeetingBooking[]
+  inboxThreadStates InboxThreadState[]
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
 
@@ -3777,4 +3781,30 @@ model MeetingBooking {
   @@index([status, startsAt])
   @@index([status, endsAt])
   @@map("meeting_bookings")
+}
+
+/// Commercial inbox thread state (account + contact + channel) in a workspace:
+/// optional member assignment and read timestamp.
+model InboxThreadState {
+  id             String         @id @default(cuid())
+  spaceId        String
+  space          Space          @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  accountId      String
+  account        TargetAccount  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  contactId      String?
+  contact        TargetContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  /// contactId when present, or "__none__" for account-level interactions without a contact.
+  contactKey     String         @default("__none__")
+  /// email | linkedin | whatsapp
+  channel        String
+  assignedUserId String?
+  assignedUser   User?          @relation("InboxThreadAssignedUser", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  lastReadAt     DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@unique([spaceId, accountId, contactKey, channel])
+  @@index([spaceId, assignedUserId])
+  @@index([spaceId, accountId])
+  @@map("inbox_thread_states")
 }

@@ -1,9 +1,17 @@
 import type {
+  Account,
+  AssignInboxThreadInput,
   Contact,
   CreateInteractionInput,
+  InboxThreadState,
   Interaction,
   InteractionChannel,
   InteractionKind,
+  MarkInboxThreadReadInput,
+  PendingApproval,
+  SenderAccount,
+  SendInboxReplyInput,
+  Sequence,
 } from "@althius/contracts";
 import { isUsableAddress } from "@althius/contracts";
 import {
@@ -559,6 +567,22 @@ export function AccountInteractions({
   gmail = false,
   initialFilter = null,
   pickerOpenFor,
+  accounts,
+  threadStates,
+  senderAccounts,
+  members,
+  currentUserId,
+  pendingSequences,
+  pendingApprovals,
+  onMarkRead,
+  onAssignThread,
+  onSendReply,
+  onApproveSequence,
+  onRejectSequence,
+  onAnswerApproval,
+  onOpenAccount,
+  onOpenSequences,
+  onOpenApprovals,
 }: {
   accountId: string;
   interactions: Interaction[];
@@ -575,6 +599,22 @@ export function AccountInteractions({
   initialFilter?: string | null;
   /** Preview only. */
   pickerOpenFor?: string;
+  accounts?: readonly Pick<Account, "id" | "name" | "assignedUserId" | "assignedUserName">[];
+  threadStates?: readonly InboxThreadState[];
+  senderAccounts?: readonly SenderAccount[];
+  members?: readonly { userId: string; name: string }[];
+  currentUserId?: string | null;
+  pendingSequences?: readonly Sequence[];
+  pendingApprovals?: readonly PendingApproval[];
+  onMarkRead?: (input: MarkInboxThreadReadInput) => Promise<unknown>;
+  onAssignThread?: (input: AssignInboxThreadInput) => Promise<unknown>;
+  onSendReply?: (input: SendInboxReplyInput) => Promise<unknown>;
+  onApproveSequence?: (id: string) => Promise<unknown>;
+  onRejectSequence?: (id: string) => Promise<unknown>;
+  onAnswerApproval?: (approval: PendingApproval, answer: string) => Promise<unknown>;
+  onOpenAccount?: (accountId: string) => void;
+  onOpenSequences?: () => void;
+  onOpenApprovals?: () => void;
 }) {
   const [recording, setRecording] = useState(false);
   const [recordContactId, setRecordContactId] = useState<string>("");
@@ -591,6 +631,22 @@ export function AccountInteractions({
         {...(pickerOpenFor ? { pickerOpenFor } : {})}
         {...(watching ? { watching } : {})}
         {...(onWatch && !archived ? { onWatch } : {})}
+        {...(accounts ? { accounts } : {})}
+        {...(threadStates ? { threadStates } : {})}
+        {...(senderAccounts ? { senderAccounts } : {})}
+        {...(members ? { members } : {})}
+        {...(currentUserId !== undefined ? { currentUserId } : {})}
+        {...(pendingSequences ? { pendingSequences } : {})}
+        {...(pendingApprovals ? { pendingApprovals } : {})}
+        {...(onMarkRead ? { onMarkRead } : {})}
+        {...(onAssignThread ? { onAssignThread } : {})}
+        {...(onSendReply ? { onSendReply } : {})}
+        {...(onApproveSequence ? { onApproveSequence } : {})}
+        {...(onRejectSequence ? { onRejectSequence } : {})}
+        {...(onAnswerApproval ? { onAnswerApproval } : {})}
+        {...(onOpenAccount ? { onOpenAccount } : {})}
+        {...(onOpenSequences ? { onOpenSequences } : {})}
+        {...(onOpenApprovals ? { onOpenApprovals } : {})}
         onOpenRecord={(activeContactId) => {
           setRecordContactId(activeContactId ?? "");
           setRecording(true);

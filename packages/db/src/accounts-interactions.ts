@@ -1,20 +1,29 @@
 import type {
+  AssignInboxThreadInput,
   CreateInteractionInput,
+  InboxChannel,
+  InboxThreadState,
   Interaction,
   InteractionKind,
   InteractionOrigin,
+  MarkInboxThreadReadInput,
 } from "@althius/contracts";
 import {
   CONTACT_HANDLE_KINDS,
   channelOfKind,
   handleKindForChannel,
+  INBOX_CHANNELS,
   INTERACTION_CHANNELS,
   INTERACTION_NOTE_MAX_LENGTH,
   INTERACTION_ORIGINS,
   isUsableAddress,
 } from "@althius/contracts";
 import type { AccountOpResult } from "./accounts.js";
-import type { TargetInteraction as InteractionRow, PrismaClient } from "./client.js";
+import type {
+  InboxThreadState as InboxThreadStateRow,
+  TargetInteraction as InteractionRow,
+  PrismaClient,
+} from "./client.js";
 import { contactAddressesSelect, findContactAddress, saveHandle } from "./contact-handles.js";
 import { emitFunnelEvent } from "./funnel-events.js";
 
@@ -36,6 +45,34 @@ type Creator = {
 
 /** Most interactions one account page loads, newest first. */
 export const INTERACTION_LIST_LIMIT = 200;
+/** Most interactions the workspace commercial inbox loads across live accounts, newest first. */
+export const WORKSPACE_INTERACTION_LIST_LIMIT = 500;
+
+export const INBOX_NO_CONTACT_KEY = "__none__";
+
+export function inboxContactKey(contactId?: string | null): string {
+  const trimmed = contactId?.trim();
+  return trimmed ? trimmed : INBOX_NO_CONTACT_KEY;
+}
+
+type InboxThreadStateRowWithAssignee = InboxThreadStateRow & {
+  assignedUser?: { name: string } | null;
+};
+
+export function toInboxThreadStateDto(row: InboxThreadStateRowWithAssignee): InboxThreadState {
+  const channel: InboxChannel =
+    INBOX_CHANNELS.find((candidate) => candidate === row.channel) ?? "email";
+  return {
+    id: row.id,
+    accountId: row.accountId,
+    contactId: row.contactId,
+    channel,
+    assignedUserId: row.assignedUserId,
+    assignedUserName: row.assignedUser?.name ?? null,
+    lastReadAt: row.lastReadAt ? row.lastReadAt.toISOString() : null,
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
 
 type InteractionRowWithAuthor = InteractionRow & {
   createdByBot?: { name: string } | null;
@@ -59,28 +96,167 @@ export function toInteractionDto(row: InteractionRowWithAuthor): Interaction {
     address: row.address ?? null,
     origin: INTERACTION_ORIGINS.find((origin) => origin === row.origin) ?? null,
     author,
-    audio:
-      row.mediaUrl && row.mediaType?.startsWith("audio/")
-        ? { durationMs: row.mediaDurationMs ?? null }
-        : null,
+    ...(row.mediaUrl && row.mediaType?.startsWith("audio/")
+      ? { audio: { durationMs: row.mediaDurationMs ?? null } }
+      : {}),
   };
 }
 
-/** The interactions of one account of the space, newest first. */
+/** The interactions of one account (or across all live accounts of the space when omitted), newest first. */
 export async function listInteractionRows(
   prisma: Pick<PrismaClient, "targetInteraction">,
   spaceId: string,
-  accountId: string,
+  accountId?: string,
 ): Promise<InteractionRowWithAuthor[]> {
   return prisma.targetInteraction.findMany({
-    where: { spaceId, accountId },
+    where: accountId ? { spaceId, accountId } : { spaceId, account: { archivedAt: null } },
     orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
-    take: INTERACTION_LIST_LIMIT,
+    take: accountId ? INTERACTION_LIST_LIMIT : WORKSPACE_INTERACTION_LIST_LIMIT,
     include: {
       createdByBot: { select: { name: true } },
       createdByUser: { select: { name: true } },
     },
   });
+}
+
+/** Saved read and assignment state for commercial inbox threads in the space. */
+export async function listInboxThreadStates(
+  prisma: Pick<PrismaClient, "inboxThreadState">,
+  spaceId: string,
+  accountId?: string,
+): Promise<InboxThreadState[]> {
+  if (typeof prisma.inboxThreadState?.findMany !== "function") return [];
+  const rows = await prisma.inboxThreadState.findMany({
+    where: {
+      spaceId,
+      ...(accountId ? { accountId } : {}),
+    },
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    include: {
+      assignedUser: { select: { name: true } },
+    },
+  });
+  return rows.map(toInboxThreadStateDto);
+}
+
+/** Marks a commercial inbox thread (account + contact + channel) as read or unread. */
+export async function markInboxThreadRead(
+  prisma: Pick<PrismaClient, "targetAccount" | "inboxThreadState"> &
+    Partial<Pick<PrismaClient, "targetContact" | "replyNotice">>,
+  spaceId: string,
+  userId: string,
+  input: MarkInboxThreadReadInput,
+  now: Date = new Date(),
+): Promise<AccountOpResult<InboxThreadState>> {
+  const account = await prisma.targetAccount.findFirst({
+    where: { id: input.accountId, spaceId },
+    select: { id: true },
+  });
+  if (!account) return { ok: false, error: "Account not found." };
+  const contactId = input.contactId?.trim() || null;
+  if (contactId && typeof prisma.targetContact?.findFirst === "function") {
+    const contact = await prisma.targetContact.findFirst({
+      where: { id: contactId, accountId: input.accountId, spaceId },
+      select: { id: true },
+    });
+    if (!contact) return { ok: false, error: "Contact not found on this account." };
+  }
+  const contactKey = inboxContactKey(contactId);
+  const lastReadAt = input.read ? (input.readThrough ? new Date(input.readThrough) : now) : null;
+  const row = await prisma.inboxThreadState.upsert({
+    where: {
+      spaceId_accountId_contactKey_channel: {
+        spaceId,
+        accountId: input.accountId,
+        contactKey,
+        channel: input.channel,
+      },
+    },
+    create: {
+      spaceId,
+      accountId: input.accountId,
+      contactId,
+      contactKey,
+      channel: input.channel,
+      lastReadAt,
+    },
+    update: {
+      contactId,
+      lastReadAt,
+    },
+    include: {
+      assignedUser: { select: { name: true } },
+    },
+  });
+  if (input.read && typeof prisma.replyNotice?.updateMany === "function") {
+    await prisma.replyNotice.updateMany({
+      where: {
+        userId,
+        spaceId,
+        accountId: input.accountId,
+        ...(contactId ? { contactId } : {}),
+        readAt: null,
+      },
+      data: { readAt: now },
+    });
+  }
+  return { ok: true, value: toInboxThreadStateDto(row) };
+}
+
+/** Assigns or unassigns a commercial inbox thread to a workspace member. */
+export async function assignInboxThread(
+  prisma: Pick<PrismaClient, "targetAccount" | "inboxThreadState"> &
+    Partial<Pick<PrismaClient, "targetContact" | "spaceMember">>,
+  spaceId: string,
+  input: AssignInboxThreadInput,
+): Promise<AccountOpResult<InboxThreadState>> {
+  const account = await prisma.targetAccount.findFirst({
+    where: { id: input.accountId, spaceId },
+    select: { id: true },
+  });
+  if (!account) return { ok: false, error: "Account not found." };
+  const contactId = input.contactId?.trim() || null;
+  if (contactId && typeof prisma.targetContact?.findFirst === "function") {
+    const contact = await prisma.targetContact.findFirst({
+      where: { id: contactId, accountId: input.accountId, spaceId },
+      select: { id: true },
+    });
+    if (!contact) return { ok: false, error: "Contact not found on this account." };
+  }
+  if (input.assignedUserId !== null && typeof prisma.spaceMember?.findFirst === "function") {
+    const member = await prisma.spaceMember.findFirst({
+      where: { spaceId, userId: input.assignedUserId },
+      select: { userId: true },
+    });
+    if (!member) return { ok: false, error: "Member not found in this workspace." };
+  }
+  const contactKey = inboxContactKey(contactId);
+  const row = await prisma.inboxThreadState.upsert({
+    where: {
+      spaceId_accountId_contactKey_channel: {
+        spaceId,
+        accountId: input.accountId,
+        contactKey,
+        channel: input.channel,
+      },
+    },
+    create: {
+      spaceId,
+      accountId: input.accountId,
+      contactId,
+      contactKey,
+      channel: input.channel,
+      assignedUserId: input.assignedUserId,
+    },
+    update: {
+      contactId,
+      assignedUserId: input.assignedUserId,
+    },
+    include: {
+      assignedUser: { select: { name: true } },
+    },
+  });
+  return { ok: true, value: toInboxThreadStateDto(row) };
 }
 
 /**
@@ -195,7 +371,7 @@ export async function createInteraction(
     input.kind === "email_received" ||
     input.kind === "message_received" ||
     (input.kind === "call" && creator.reply === true);
-  if (isInboundReply) {
+  if (isInboundReply && row.id) {
     await emitFunnelEvent(prisma, {
       spaceId,
       accountId: input.accountId,
@@ -211,7 +387,7 @@ export async function createInteraction(
       },
       occurredAt: row.occurredAt.toISOString(),
     });
-  } else if (input.kind === "meeting" && creator.origin !== "booking") {
+  } else if (input.kind === "meeting" && creator.origin !== "booking" && row.id) {
     await emitFunnelEvent(prisma, {
       spaceId,
       accountId: input.accountId,

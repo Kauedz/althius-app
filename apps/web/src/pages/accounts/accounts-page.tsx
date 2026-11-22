@@ -49,12 +49,13 @@ import { DiscoveryTab } from "./discovery-tab";
 import { EditContactDialog } from "./edit-contact-dialog";
 import { FilterChips, FiltersMenu } from "./filters-menu";
 import { ImportDialog } from "./import-dialog";
+import { WorkspaceInteractionsInbox } from "./interactions-inbox";
 import { NewAccountDialog } from "./new-account-dialog";
 import { NewCandidateDialog } from "./new-candidate-dialog";
 import { NewContactDialog } from "./new-contact-dialog";
 import { SelectionBar } from "./selection-bar";
 
-type Tab = "accounts" | "contacts" | "discovery" | "agenda";
+type Tab = "accounts" | "contacts" | "inbox" | "discovery" | "agenda";
 type View = "table" | "kanban";
 type AccountScope = "all" | "mine" | "hot";
 
@@ -66,11 +67,13 @@ export function AccountsPage() {
   const tab: Tab =
     tabParam === "contacts"
       ? "contacts"
-      : tabParam === "discovery"
-        ? "discovery"
-        : tabParam === "agenda"
-          ? "agenda"
-          : "accounts";
+      : tabParam === "inbox"
+        ? "inbox"
+        : tabParam === "discovery"
+          ? "discovery"
+          : tabParam === "agenda"
+            ? "agenda"
+            : "accounts";
   const navigate = useNavigate();
   const addCandidate = useAddCandidate();
   const [agendaCreateTrigger, setAgendaCreateTrigger] = useState(0);
@@ -163,6 +166,9 @@ export function AccountsPage() {
             <TabsTrigger value="contacts">
               <Trans>Contacts</Trans>
             </TabsTrigger>
+            <TabsTrigger value="inbox">
+              <Trans>Inbox</Trans>
+            </TabsTrigger>
             <TabsTrigger value="discovery">
               <Trans>Discovery</Trans>
             </TabsTrigger>
@@ -183,7 +189,7 @@ export function AccountsPage() {
           <Button onClick={() => setAgendaCreateTrigger((n) => n + 1)}>
             <Trans>New calendar</Trans>
           </Button>
-        ) : (
+        ) : tab === "inbox" ? null : (
           <Button disabled={data.accounts.length === 0} onClick={() => setCreating("contacts")}>
             <Trans>New contact</Trans>
           </Button>
@@ -539,6 +545,8 @@ export function AccountsPage() {
           />
         </div>
       ) : null}
+
+      {tab === "inbox" ? <WorkspaceInteractionsInbox /> : null}
 
       {tab === "agenda" ? <AgendaTab createTrigger={agendaCreateTrigger} /> : null}
 

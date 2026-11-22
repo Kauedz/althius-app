@@ -30,6 +30,18 @@ export async function listPendingApprovals(
     select: { id: true, runId: true, blocks: true, createdAt: true },
     orderBy: { createdAt: "desc" },
   });
+  const triggerRuns =
+    typeof (prisma as Partial<Pick<PrismaClient, "funnelTriggerRun">>).funnelTriggerRun
+      ?.findMany === "function"
+      ? await prisma.funnelTriggerRun.findMany({
+          where: { spaceId, runId: { in: runs.map((run) => run.id) } },
+          select: { runId: true, accountId: true },
+        })
+      : [];
+  const accountIdByRunId = new Map<string, string>();
+  for (const row of triggerRuns) {
+    if (row.runId && row.accountId) accountIdByRunId.set(row.runId, row.accountId);
+  }
   const approvals: PendingApproval[] = [];
   for (const run of runs) {
     for (const message of messages) {
@@ -43,12 +55,14 @@ export async function listPendingApprovals(
           isApprovalAskBlock(candidate),
       );
       if (!block) continue;
+      const accountId = accountIdByRunId.get(run.id);
       approvals.push({
         runId: run.id,
         messageId: message.id,
         botId: run.botId,
         botName: run.bot.name,
         groupId: run.thread.groupId,
+        ...(accountId ? { accountId } : {}),
         createdAt: message.createdAt.toISOString(),
         block,
       });

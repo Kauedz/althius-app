@@ -34,13 +34,26 @@ export function useSenderAccounts(): {
 } {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
-  const accountsKey = queries.senderAccounts.list.key();
-  const { queryKey } = queries.senderAccounts.list.queryOptions();
+  const accountsKey = queries.senderAccounts?.list
+    ? queries.senderAccounts.list.key()
+    : (["senderAccounts", "list"] as const);
+  const queryKey = queries.senderAccounts?.list
+    ? queries.senderAccounts.list.queryOptions().queryKey
+    : accountsKey;
   const accounts = useQuery<SenderAccount[]>({
     queryKey,
     queryFn: () => rpc.senderAccounts.list(),
+    enabled: typeof rpc.senderAccounts?.list === "function",
   });
-  const bridged = useQuery(queries.senderAccounts.bridged.queryOptions());
+  const bridged = useQuery<SequenceChannel[]>({
+    ...(queries.senderAccounts?.bridged
+      ? queries.senderAccounts.bridged.queryOptions()
+      : {
+          queryKey: ["senderAccounts", "bridged"] as const,
+          queryFn: async () => [] as SequenceChannel[],
+        }),
+    enabled: typeof rpc.senderAccounts?.bridged === "function",
+  });
   // One object for the life of the screen, so a login in progress is not restarted by a new render.
   const bridge = useMemo(
     () => ({
@@ -106,10 +119,13 @@ export function useSenderAccounts(): {
 /** Whether the person's Gmail is connected, so "write an e-mail" opens it instead of the computer's mail app. */
 export function useGmailConnected(): boolean {
   const queries = useSpaceQueries();
-  const { queryKey } = queries.senderAccounts.list.queryOptions();
+  const queryKey = queries.senderAccounts?.list
+    ? queries.senderAccounts.list.queryOptions().queryKey
+    : (["senderAccounts", "list"] as const);
   const accounts = useQuery<SenderAccount[]>({
     queryKey,
     queryFn: () => rpc.senderAccounts.list(),
+    enabled: typeof rpc.senderAccounts?.list === "function",
   });
   return (accounts.data ?? []).some(
     (account) => account.channel === "email" && account.status === "connected",
