@@ -119,6 +119,9 @@ const DocsPortalPage = lazyComponent(() =>
 const AcceptInvitePage = lazyComponent(() =>
   import("./pages/AcceptInvitePage").then((module) => module.AcceptInvitePage),
 );
+const PublicBookingPage = lazyComponent(() =>
+  import("./pages/PublicBookingPage").then((module) => module.PublicBookingPage),
+);
 
 function AcceptInviteRoute() {
   const { invitationId = "" } = useParams();
@@ -155,6 +158,10 @@ export function App() {
             <SsoCallbackPage />
           ) : window.location.pathname === "/integrations/callback" ? (
             <IntegrationCallbackPage />
+          ) : window.location.pathname.startsWith("/agendar/") ? (
+            <Suspense fallback={<PageLoading />}>
+              <PublicBookingPage />
+            </Suspense>
           ) : (
             <SessionApp />
           )}
@@ -416,6 +423,10 @@ function SessionApp() {
               >
                 <Route path="/onboarding/:step?" element={<OnboardingPage />} />
                 <Route path="/app" element={<ShellPage />} />
+                <Route
+                  path="/app/agenda"
+                  element={<Navigate to="/app/contas?tab=agenda" replace />}
+                />
                 <Route path="/app/g/:groupId" element={<ShellPage />} />
                 {SHELL_MODULES.flatMap((module) =>
                   module.kind === "page"

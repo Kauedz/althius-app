@@ -329,6 +329,7 @@ function Entry({
     entry.kind === "note" ? null : where,
     entry.count > 1 ? t`${entry.count} messages` : null,
     entry.origin === "manual" ? t`Recorded by hand` : null,
+    entry.origin === "booking" ? t`Booked via link` : null,
   ]
     .filter(Boolean)
     .join(" · ");

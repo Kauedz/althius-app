@@ -83,6 +83,14 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
     name: t`Mark as sent to the CRM`,
     about: t`Moves the account to In CRM once it and its contacts are already in your CRM.`,
   }),
+  booking_calendar_list: () => ({
+    name: t`See booking calendars`,
+    about: t`Lists the workspace's meeting booking links and upcoming open slots to share with you in chat.`,
+  }),
+  booking_calendar_create: () => ({
+    name: t`Create a booking calendar`,
+    about: t`Creates a shareable meeting booking link for the workspace.`,
+  }),
   enrich: () => ({
     name: t`Complete details`,
     about: t`Looks up a person, a company or a work email: role, company, size, sector and location.`,

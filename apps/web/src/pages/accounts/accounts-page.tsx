@@ -40,6 +40,7 @@ import { useAddCandidate } from "../../lib/discovery/use-discovery";
 import { canTransferAccount } from "./account-parts";
 import { AccountsBoard } from "./accounts-board";
 import { AccountsTable, useAccountColumns } from "./accounts-table";
+import { AgendaTab } from "./agenda-tab";
 import { ContactsTable, useContactColumns } from "./contacts-table";
 import { CrmImportDialog } from "./crm-import-dialog";
 import { CrmSendMenu } from "./crm-send-menu";
@@ -53,7 +54,7 @@ import { NewCandidateDialog } from "./new-candidate-dialog";
 import { NewContactDialog } from "./new-contact-dialog";
 import { SelectionBar } from "./selection-bar";
 
-type Tab = "accounts" | "contacts" | "discovery";
+type Tab = "accounts" | "contacts" | "discovery" | "agenda";
 type View = "table" | "kanban";
 type AccountScope = "all" | "mine" | "hot";
 
@@ -63,9 +64,16 @@ export function AccountsPage() {
   const [params, setParams] = useSearchParams();
   const tabParam = params.get("tab");
   const tab: Tab =
-    tabParam === "contacts" ? "contacts" : tabParam === "discovery" ? "discovery" : "accounts";
+    tabParam === "contacts"
+      ? "contacts"
+      : tabParam === "discovery"
+        ? "discovery"
+        : tabParam === "agenda"
+          ? "agenda"
+          : "accounts";
   const navigate = useNavigate();
   const addCandidate = useAddCandidate();
+  const [agendaCreateTrigger, setAgendaCreateTrigger] = useState(0);
   const [showArchived, setShowArchived] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const archivedView = tab === "accounts" && showArchived;
@@ -158,6 +166,9 @@ export function AccountsPage() {
             <TabsTrigger value="discovery">
               <Trans>Discovery</Trans>
             </TabsTrigger>
+            <TabsTrigger value="agenda">
+              <Trans>Agenda</Trans>
+            </TabsTrigger>
           </TabsList>
         </Tabs>
         {tab === "accounts" ? (
@@ -167,6 +178,10 @@ export function AccountsPage() {
         ) : tab === "discovery" ? (
           <Button onClick={() => setProposing(true)}>
             <Trans>Add a company</Trans>
+          </Button>
+        ) : tab === "agenda" ? (
+          <Button onClick={() => setAgendaCreateTrigger((n) => n + 1)}>
+            <Trans>New calendar</Trans>
           </Button>
         ) : (
           <Button disabled={data.accounts.length === 0} onClick={() => setCreating("contacts")}>
@@ -524,6 +539,8 @@ export function AccountsPage() {
           />
         </div>
       ) : null}
+
+      {tab === "agenda" ? <AgendaTab createTrigger={agendaCreateTrigger} /> : null}
 
       <NewCandidateDialog open={proposing} onOpenChange={setProposing} onAdd={addCandidate} />
       <NewAccountDialog

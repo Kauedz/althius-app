@@ -191,6 +191,11 @@ msgstr ""
 msgid "{0} GB"
 msgstr "{0} GB"
 
+#. placeholder {0}: m / 60
+#: src/pages/accounts/agenda-tab.tsx
+msgid "{0} h"
+msgstr "{0} שעות"
+
 #. placeholder {0}: sender.name
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} handling"
@@ -545,6 +550,10 @@ msgstr ""
 msgid "{credits} credits per test"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "{d} days ahead"
+msgstr "{d} ימים קדימה"
+
 #: src/pages/sequences/sequence-times.ts
 msgid "{date} at {time}"
 msgstr ""
@@ -612,6 +621,10 @@ msgstr ""
 #: src/components/markdown-copy.tsx
 msgid "{label}, empty"
 msgstr "{label}, ריק"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "{m} min"
+msgstr "{m} דק'"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "{minutes} min"
@@ -1152,6 +1165,7 @@ msgid "Actions for space"
 msgstr "פעולות למרחב"
 
 #: src/components/ComputerModeCard.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/automations/AutomationsPage.tsx
 #: src/pages/BillingSettingsPanel.tsx
@@ -1470,6 +1484,10 @@ msgstr ""
 msgid "After silent days with no inbound reply, drafts a brief nudge or suggests pausing."
 msgstr ""
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Agenda"
+msgstr "יומן"
+
 #. placeholder {0}: entries.length
 #: src/pages/sequences/sequence-agenda.tsx
 msgid "Agenda · {0} send"
@@ -1512,6 +1530,10 @@ msgstr ""
 msgid "All bots"
 msgstr "כל הבוטים"
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "All calendars"
+msgstr "כל היומנים"
+
 #: src/components/BusinessQuestions.tsx
 #: src/pages/accounts/discovery-filters.tsx
 msgid "All of Brazil"
@@ -1525,6 +1547,7 @@ msgstr ""
 msgid "All states"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/ActivityList.tsx
 msgid "All statuses"
 msgstr "כל הסטטוסים"
@@ -2086,6 +2109,10 @@ msgstr "זמין אחרי שמירת הרוטינה"
 msgid "Available credits"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Available days"
+msgstr "ימים זמינים"
+
 #: src/components/integrations/space-availability.tsx
 msgid "Available in"
 msgstr ""
@@ -2218,6 +2245,26 @@ msgstr "לוח"
 #: src/pages/AdminAnnouncements.tsx
 msgid "Body"
 msgstr ""
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Booked via link"
+msgstr "נקבעה דרך קישור"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Booking calendars"
+msgstr "יומני קביעת פגישות"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Booking link copied"
+msgstr "קישור קביעת הפגישה הועתק"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Booking links"
+msgstr "קישורי קביעת פגישה"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Booking window"
+msgstr "טווח קביעת פגישה"
 
 #: src/components/ComputerModeCard.tsx
 msgid "Booting"
@@ -2359,6 +2406,10 @@ msgstr ""
 msgid "Browser and screen"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Buffer between meetings"
+msgstr "מרווח בין פגישות"
+
 #: src/lib/work-status-label.ts
 msgid "Building the buying committee…"
 msgstr ""
@@ -2420,6 +2471,22 @@ msgstr ""
 #: src/pages/marketing/marketing-page.tsx
 msgid "Calendar"
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Calendar active"
+msgstr "יומן פעיל"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Calendar created"
+msgstr "היומן נוצר"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Calendar deleted"
+msgstr "היומן נמחק"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Calendar updated"
+msgstr "היומן עודכן"
 
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Calendar view"
@@ -2506,6 +2573,7 @@ msgstr "לא ניתן לקרוא תמונות"
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-notes.tsx
 #: src/pages/accounts/account-site.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/delete-contacts-dialog.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/lgpd-dialog.tsx
@@ -2547,6 +2615,10 @@ msgstr "ביטול"
 msgid "Cancel a routine"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Cancel meeting"
+msgstr "בטל פגישה"
+
 #: src/pages/shell/agent-import.tsx
 msgid "Cancel new bot"
 msgstr "ביטול בוט חדש"
@@ -2576,6 +2648,8 @@ msgid "cancelled"
 msgstr "בוטל"
 
 #: src/components/AskCard.tsx
+#: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
 msgid "Cancelled"
@@ -3294,6 +3368,8 @@ msgid "Complete from CNPJ"
 msgstr ""
 
 #: src/components/SubagentCard.tsx
+#: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/sequences-page.tsx
@@ -3686,6 +3762,7 @@ msgstr ""
 #: src/components/PublishedPageCard.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/AdminCompanies.tsx
 #: src/pages/model-settings/connection-controls.tsx
@@ -3747,6 +3824,7 @@ msgid "Copy Grok Bot prompt"
 msgstr ""
 
 #: src/components/PublishedPageCard.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/PublishedApps.tsx
 msgid "Copy link"
 msgstr ""
@@ -3931,6 +4009,10 @@ msgstr ""
 msgid "Could not delete bot"
 msgstr "לא ניתן למחוק את הבוט"
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Could not delete calendar"
+msgstr "לא ניתן למחוק את היומן"
+
 #: src/pages/shell/dialogs.tsx
 msgid "Could not delete group"
 msgstr "לא ניתן למחוק את הקבוצה"
@@ -4023,6 +4105,10 @@ msgstr "לא ניתן לטעון את הפעילות"
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Could not load ad campaigns."
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Could not load agenda"
+msgstr "לא ניתן לטעון את היומן"
 
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Could not load approval rules"
@@ -4281,6 +4367,10 @@ msgstr ""
 msgid "Could not save Auto Review"
 msgstr "לא ניתן לשמור את Auto Review"
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Could not save calendar"
+msgstr "לא ניתן לשמור את היומן"
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Could not save funnel trigger"
 msgstr ""
@@ -4427,6 +4517,11 @@ msgstr "לא ניתן לעדכן את המחשב"
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Could not update funnel triggers setting"
 msgstr ""
+
+#: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Could not update meeting"
+msgstr "לא ניתן לעדכן את הפגישה"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Could not update name"
@@ -4575,12 +4670,20 @@ msgid "Create"
 msgstr "יצירה"
 
 #: src/lib/builtin-tool-text.ts
+msgid "Create a booking calendar"
+msgstr "צור יומן קביעת פגישות"
+
+#: src/lib/builtin-tool-text.ts
 msgid "Create a bot"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Create a bot group"
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Create a link so prospects can pick an open slot and land straight on your accounts."
+msgstr "צור קישור כך שמתעניינים יבחרו מועד פנוי וייכנסו ישירות לחשבונות שלך."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Create a routine for another bot"
@@ -4676,6 +4779,10 @@ msgstr ""
 #: src/lib/builtin-tool-text.ts
 msgid "Creates a new bot in the space."
 msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Creates a shareable meeting booking link for the workspace."
+msgstr "יוצר קישור שיתוף לקביעת פגישות עבור סביבת העבודה."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Creates an image from a description."
@@ -4983,6 +5090,10 @@ msgstr ""
 msgid "Delete account"
 msgstr "מחיקת החשבון"
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Delete calendar"
+msgstr "מחק יומן"
+
 #: src/pages/sequences/sequence-actions.tsx
 msgid "Delete for good"
 msgstr ""
@@ -5039,6 +5150,10 @@ msgstr "מוחק…"
 #: src/components/AccountAccess.tsx
 msgid "Deletion code"
 msgstr "קוד מחיקה"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Demo 30 min"
+msgstr "הדגמה 30 דק'"
 
 #: src/components/AskCard.tsx
 msgid "Denied"
@@ -5305,6 +5420,10 @@ msgstr ""
 msgid "Duplicate"
 msgstr "שכפול"
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Duration"
+msgstr "משך"
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "E-mail"
 msgstr ""
@@ -5360,6 +5479,14 @@ msgstr ""
 #: src/lib/builtin-tool-text.ts
 msgid "Edit another bot's instructions"
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Edit booking calendar"
+msgstr "ערוך יומן קביעת פגישות"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Edit calendar"
+msgstr "ערוך יומן"
 
 #: src/pages/accounts/edit-contact-dialog.tsx
 msgid "Edit contact"
@@ -5478,6 +5605,10 @@ msgstr ""
 #: src/lib/builtin-tool-text.ts
 msgid "End the call"
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "End time"
+msgstr "שעת סיום"
 
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/sequences-page.tsx
@@ -5919,6 +6050,10 @@ msgstr ""
 msgid "Filter by assistant"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Filter by calendar"
+msgstr "סנן לפי יומן"
+
 #: src/pages/Artifacts.tsx
 msgid "Filter by date"
 msgstr "סינון לפי תאריך"
@@ -5931,6 +6066,7 @@ msgstr ""
 msgid "Filter by state"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Filter by status"
 msgstr ""
@@ -6181,6 +6317,10 @@ msgstr "התוכנית החינמית מסתיימת ב-{day}"
 msgid "French"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Fri"
+msgstr "ו'"
+
 #: src/lib/cron.ts
 msgid "Friday"
 msgstr "יום שישי"
@@ -6282,6 +6422,10 @@ msgstr ""
 #: src/lib/builtin-tool-text.ts
 msgid "Generate an image"
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Generated automatically"
+msgstr "נוצר אוטומטית"
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Generating link code…"
@@ -6589,6 +6733,14 @@ msgstr ""
 msgid "Hold to talk, release to send"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Host"
+msgstr "מארח"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Hosts"
+msgstr "מארחים"
+
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -6741,6 +6893,10 @@ msgstr "קלט תמונה לא מוגדר עבור המודל הזה."
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Image upload area"
 msgstr "אזור העלאת תמונה"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Immediate"
+msgstr "מיידי"
 
 #: src/pages/accounts/crm-import-dialog.tsx
 #: src/pages/accounts/import-dialog.tsx
@@ -7107,6 +7263,10 @@ msgstr ""
 msgid "Jobs"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Join"
+msgstr "הצטרף"
+
 #: src/pages/marketing/post-media-field.tsx
 msgid "JPEG or PNG up to {imageMb} MB · MP4 or MOV up to {videoMb} MB"
 msgstr ""
@@ -7276,6 +7436,10 @@ msgstr ""
 msgid "Link DMs"
 msgstr "קישור הודעות פרטיות"
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Link slug (optional)"
+msgstr "מזהה קישור (אופציונלי)"
+
 #: src/components/AccountAccess.tsx
 msgid "Link SSO"
 msgstr "קישור SSO"
@@ -7392,6 +7556,10 @@ msgstr ""
 #: src/lib/builtin-tool-text.ts
 msgid "Lists the tests sent more than a day ago that have no grade yet, with the company's replies."
 msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Lists the workspace's meeting booking links and upcoming open slots to share with you in chat."
+msgstr "מציג את קישורי קביעת הפגישות והמועדים הפנויים הקרובים לשיתוף בצ'אט."
 
 #: src/lib/signals/localized-signals.ts
 msgid "Litigation or bankruptcy recovery"
@@ -7679,6 +7847,11 @@ msgstr "סימון כלא נקראה"
 msgid "Markdown table"
 msgstr "טבלת Markdown"
 
+#: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Marked as no-show — reschedule draft placed in Approvals"
+msgstr "סומן כאי-הגעה — טיוטת קביעה מחדש נוספה לאישורים"
+
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
@@ -7771,13 +7944,23 @@ msgstr ""
 msgid "Meeting booked"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Meeting cancelled"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Meeting link (optional — Google Meet, Zoom…)"
+msgstr "קישור לפגישה (אופציונלי — Google Meet, Zoom…)"
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Meeting logged"
 msgstr ""
+
+#: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Meeting marked as completed"
+msgstr "הפגישה סומנה כהושלמה"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Meeting minutes"
@@ -8026,6 +8209,10 @@ msgstr "מזעור הבוטים"
 msgid "Minimize call"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Minimum notice"
+msgstr "התראה מוקדמת מינימלית"
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Minimum share capital"
 msgstr ""
@@ -8125,6 +8312,10 @@ msgstr "רשימת המודלים תקינה. {modelCount, plural, one {מודל
 #: src/pages/shell/module-menu.tsx
 msgid "Modules"
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Mon"
+msgstr "ב'"
 
 #: src/lib/cron.ts
 msgid "Monday"
@@ -8298,6 +8489,7 @@ msgstr ""
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
@@ -8405,6 +8597,10 @@ msgstr ""
 msgid "New account"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "New booking calendar"
+msgstr "יומן קביעת פגישות חדש"
+
 #: src/pages/Shell.tsx
 #: src/pages/shell/bot-picker.tsx
 #: src/pages/shell/create-bot-dialog.tsx
@@ -8414,6 +8610,11 @@ msgstr "בוט חדש"
 #: src/lib/signals/localized-signals.ts
 msgid "New branch opened (Receita Federal)"
 msgstr ""
+
+#: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
+msgid "New calendar"
+msgstr "יומן חדש"
 
 #: src/lib/signals/localized-signals.ts
 msgid "New company opened (90 days)"
@@ -8568,6 +8769,7 @@ msgstr ""
 msgid "Next wave of Tax Reform signals"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automations-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 #: src/pages/sequences/sequence-agenda.tsx
@@ -8654,10 +8856,18 @@ msgstr "ללא אימות"
 msgid "No automations match the current filters."
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "No booking calendar yet"
+msgstr "עדיין אין יומן קביעת פגישות"
+
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr "אין בוטים תואמים"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "No buffer"
+msgstr "ללא מרווח"
 
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "No campaign metrics recorded in this period."
@@ -8774,6 +8984,10 @@ msgstr "אין כלל תואם"
 #: src/pages/McpServersOverlay.tsx
 msgid "No MCP servers yet."
 msgstr "עדיין אין שרתי MCP."
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "No meetings scheduled for this week."
+msgstr "אין פגישות מתוכננות לשבוע זה."
 
 #: src/pages/GroupPanel.tsx
 msgid "No members yet"
@@ -8938,6 +9152,11 @@ msgstr ""
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "No-reply follow-up nudge"
 msgstr ""
+
+#: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
+msgid "No-show"
+msgstr "לא הגיע"
 
 #: src/lib/ticket-priority.ts
 msgid "Normal"
@@ -9261,6 +9480,7 @@ msgstr ""
 #: src/components/DataResultCard.tsx
 #: src/components/markdown-link-prompt.tsx
 #: src/components/PublishedPageCard.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
 #: src/pages/PublishedApps.tsx
 #: src/pages/SettingsOverlay.tsx
@@ -9700,6 +9920,7 @@ msgstr ""
 msgid "Pause {0}"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/automations/AutomationsPage.tsx
 #: src/pages/RoutineEditor.tsx
@@ -9979,6 +10200,7 @@ msgstr "העמוד הקודם"
 msgid "Previous settings sections"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automations-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 #: src/pages/sequences/sequence-agenda.tsx
@@ -10226,6 +10448,10 @@ msgstr ""
 #: src/pages/automations/automation-row.tsx
 msgid "Queued"
 msgstr "בתור"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Quick conversation to align next steps"
+msgstr "שיחה קצרה לתיאום הצעדים הבאים"
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "R$ 360 thousand to R$ 4.8 million a year"
@@ -11112,6 +11338,14 @@ msgstr "הנחיות לחדר"
 msgid "Rotate key"
 msgstr "החלפת מפתח"
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Round-robin"
+msgstr "חלוקה מחזורית"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Round-robin active"
+msgstr "חלוקה מחזורית פעילה"
+
 #: src/lib/identity-display.ts
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/use-routine-editor.ts
@@ -11234,6 +11468,10 @@ msgstr ""
 msgid "Sales, marketing, and RevOps"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Sat"
+msgstr "ש'"
+
 #: src/lib/cron.ts
 msgid "Saturday"
 msgstr "שבת"
@@ -11244,6 +11482,7 @@ msgstr "שבת"
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-notes.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/discovery-profile.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/save-search-dialog.tsx
@@ -11382,6 +11621,7 @@ msgstr "שומר..."
 #: src/components/AskCard.tsx
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/GroupPanel.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/model-settings/connection-controls.tsx
@@ -11412,6 +11652,15 @@ msgstr ""
 #: src/pages/marketing/calendar-tab.tsx
 msgid "scheduled"
 msgstr ""
+
+#: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Scheduled"
+msgstr "מתוכננת"
+
+#: src/pages/accounts/account-page.tsx
+msgid "Scheduled meetings"
+msgstr "פגישות מתוכננות"
 
 #: src/components/ModelCredits.tsx
 msgid "Scheduled routines"
@@ -11668,6 +11917,10 @@ msgid "See all activity"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
+msgid "See booking calendars"
+msgstr "צפה ביומני הפגישות"
+
+#: src/lib/builtin-tool-text.ts
 msgid "See contact history"
 msgstr ""
 
@@ -11812,6 +12065,10 @@ msgstr "שליחה כקובץ"
 msgid "Send deletion code"
 msgstr "שליחת קוד מחיקה"
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Send e-mail confirmation and reminders (24h and 1h)"
+msgstr "שלח אישור ותזכורות באימייל (24 שעות ושעה לפני)"
+
 #: src/pages/SpaceMembersSection.tsx
 msgid "Send invite"
 msgstr ""
@@ -11849,6 +12106,10 @@ msgstr ""
 #: src/pages/accounts/crm-send-menu.tsx
 msgid "Send to CRM"
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Send WhatsApp reminder when connected and number given"
+msgstr "שלח תזכורת בוואטסאפ אם מחובר ונמסר מספר"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Send with Enter"
@@ -12034,6 +12295,10 @@ msgstr "משותף"
 #: src/components/SpreadsheetPreview.tsx
 msgid "Sheets"
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Short description (optional)"
+msgstr "תיאור קצר (אופציונלי)"
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Short questions and chat get an answer from this model; everything else keeps your main model."
@@ -12285,6 +12550,10 @@ msgstr "המיומנויות מצטרפות לספרייה שכל הבוטים �
 msgid "Skip"
 msgstr "דילוג"
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Skip Brazilian national holidays"
+msgstr "דלג על חגים לאומיים בברזיל"
+
 #: src/lib/localized-provider-hint.ts
 msgid "Skip or deploy key"
 msgstr "דילוג או מפתח התקנה"
@@ -12482,6 +12751,10 @@ msgstr "התחלת הקלטה"
 #: src/pages/accounts/search-launcher.tsx
 msgid "Start search"
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Start time"
+msgstr "שעת התחלה"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Start with Orb"
@@ -12682,6 +12955,10 @@ msgstr ""
 #: src/lib/builtin-tool-text.ts
 msgid "Summarizes loaded table columns, null rates, and sample values."
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Sun"
+msgstr "א'"
 
 #: src/lib/cron.ts
 msgid "Sunday"
@@ -13388,6 +13665,10 @@ msgstr "השבוע"
 msgid "This WhatsApp number is not registered on WhatsApp"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Thu"
+msgstr "ה'"
+
 #: src/lib/cron.ts
 msgid "Thursday"
 msgstr "יום חמישי"
@@ -13400,6 +13681,7 @@ msgstr ""
 msgid "Time of day"
 msgstr "שעה ביום"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Time zone"
 msgstr ""
@@ -13455,6 +13737,7 @@ msgstr "אל:"
 msgid "today"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/Artifacts.tsx
@@ -13604,6 +13887,10 @@ msgstr ""
 #: src/lib/model-connection-preflight.ts
 msgid "Try the test again."
 msgstr "אפשר לנסות את הבדיקה שוב."
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Tue"
+msgstr "ג'"
 
 #: src/lib/cron.ts
 msgid "Tuesday"
@@ -14213,6 +14500,10 @@ msgstr "התחברות לאתר"
 msgid "Website: {0}"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Wed"
+msgstr "ד'"
+
 #: src/lib/cron.ts
 msgid "Wednesday"
 msgstr "יום רביעי"
@@ -14226,6 +14517,10 @@ msgstr "שבוע"
 msgid "Week"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Week schedule"
+msgstr "לו״ז שבועי"
+
 #: src/lib/cron.ts
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
@@ -14235,6 +14530,10 @@ msgstr "שני עד שישי"
 #: src/lib/cron.ts
 msgid "Weekends"
 msgstr "סופי שבוע"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Weekly agenda"
+msgstr "יומן שבועי"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Weekly report: funnel, stalled accounts, risk, and next steps."

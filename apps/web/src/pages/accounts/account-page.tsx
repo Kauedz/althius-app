@@ -2,10 +2,11 @@ import type {
   AccountDetail,
   AccountPendingSuggestion,
   CommitteeEnrichmentRequest,
+  MeetingBooking,
 } from "@althius/contracts";
-import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@althius/ui-web";
-import { Trans } from "@lingui/react/macro";
-import { ArrowUpRight, ChevronLeft, Zap } from "lucide-react";
+import { Badge, Button, Tabs, TabsContent, TabsList, TabsTrigger, toast } from "@althius/ui-web";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { ArrowUpRight, Calendar, Check, ChevronLeft, UserX, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -94,6 +95,7 @@ function Header({
 
 /** One account of the workspace: tabbed main workspace alongside a sticky details/location/registry sidebar. */
 export function AccountPage({ accountId }: { accountId: string }) {
+  const { t, i18n } = useLingui();
   const { me, members } = useWorkspaceOwnership();
   const {
     account,
@@ -129,6 +131,42 @@ export function AccountPage({ accountId }: { accountId: string }) {
   const focusContact = params.get("contact");
   const activeTab = parseTab(params.get("tab"), Boolean(focusContact));
   const [pendingSuggestions, setPendingSuggestions] = useState<AccountPendingSuggestion[]>([]);
+  const [accountBookings, setAccountBookings] = useState<MeetingBooking[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    const loader = rpc?.bookings?.list;
+    if (!accountId || typeof loader !== "function") {
+      setAccountBookings([]);
+      return;
+    }
+    void loader({ accountId, limit: 10 })
+      .then((items) => {
+        if (active) setAccountBookings(items);
+      })
+      .catch(() => {
+        if (active) setAccountBookings([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [accountId, interactions.length]);
+
+  async function updateBookingStatus(id: string, status: "done" | "no_show" | "cancelled") {
+    const updater = rpc?.bookings?.updateStatus;
+    if (typeof updater !== "function") return;
+    try {
+      const updated = await updater({ id, status });
+      setAccountBookings((prev) => prev.map((b) => (b.id === id ? updated : b)));
+      if (status === "no_show") {
+        toast.success(t`Marked as no-show — reschedule draft placed in Approvals`);
+      } else if (status === "done") {
+        toast.success(t`Meeting marked as completed`);
+      }
+    } catch {
+      toast.error(t`Could not update meeting`);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -302,6 +340,78 @@ export function AccountPage({ accountId }: { accountId: string }) {
               </TabsContent>
 
               <TabsContent value="activity" className="flex flex-col">
+                {accountBookings.length > 0 ? (
+                  <AccountSection
+                    id="meetings"
+                    title={<Trans>Scheduled meetings</Trans>}
+                    count={accountBookings.length}
+                    className="border-b-0 pt-1"
+                  >
+                    <ul className="flex flex-col gap-2" data-testid="account-bookings">
+                      {accountBookings.map((booking) => (
+                        <li
+                          key={booking.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm"
+                        >
+                          <div className="flex min-w-0 flex-wrap items-center gap-2">
+                            <Calendar
+                              size={14}
+                              className="shrink-0 text-muted-foreground"
+                              aria-hidden="true"
+                            />
+                            <span className="font-medium">{booking.calendarName}</span>
+                            <span className="text-xs text-muted-foreground tabular-nums">
+                              {new Date(booking.startsAt).toLocaleString(i18n?.locale, {
+                                timeZone: booking.timezone,
+                                day: "2-digit",
+                                month: "short",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </span>
+                            <Badge
+                              variant={
+                                booking.status === "done"
+                                  ? "secondary"
+                                  : booking.status === "no_show" || booking.status === "cancelled"
+                                    ? "destructive"
+                                    : "outline"
+                              }
+                            >
+                              {booking.status === "done"
+                                ? t`Completed`
+                                : booking.status === "no_show"
+                                  ? t`No-show`
+                                  : booking.status === "cancelled"
+                                    ? t`Cancelled`
+                                    : t`Scheduled`}
+                            </Badge>
+                          </div>
+                          {booking.status === "scheduled" && !archived ? (
+                            <div className="flex items-center gap-1.5">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => void updateBookingStatus(booking.id, "done")}
+                              >
+                                <Check size={13} aria-hidden="true" />
+                                <Trans>Completed</Trans>
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => void updateBookingStatus(booking.id, "no_show")}
+                              >
+                                <UserX size={13} aria-hidden="true" />
+                                <Trans>No-show</Trans>
+                              </Button>
+                            </div>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  </AccountSection>
+                ) : null}
                 <AccountSection
                   id="notes"
                   title={<Trans>Notes</Trans>}

@@ -191,6 +191,11 @@ msgstr ""
 msgid "{0} GB"
 msgstr "{0} GB"
 
+#. placeholder {0}: m / 60
+#: src/pages/accounts/agenda-tab.tsx
+msgid "{0} h"
+msgstr "{0}시간"
+
 #. placeholder {0}: sender.name
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} handling"
@@ -545,6 +550,10 @@ msgstr ""
 msgid "{credits} credits per test"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "{d} days ahead"
+msgstr "{d}일 후까지"
+
 #: src/pages/sequences/sequence-times.ts
 msgid "{date} at {time}"
 msgstr ""
@@ -612,6 +621,10 @@ msgstr ""
 #: src/components/markdown-copy.tsx
 msgid "{label}, empty"
 msgstr "{label}, 비어 있음"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "{m} min"
+msgstr "{m}분"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "{minutes} min"
@@ -1152,6 +1165,7 @@ msgid "Actions for space"
 msgstr ""
 
 #: src/components/ComputerModeCard.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/automations/AutomationsPage.tsx
 #: src/pages/BillingSettingsPanel.tsx
@@ -1470,6 +1484,10 @@ msgstr ""
 msgid "After silent days with no inbound reply, drafts a brief nudge or suggests pausing."
 msgstr ""
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Agenda"
+msgstr "일정"
+
 #. placeholder {0}: entries.length
 #: src/pages/sequences/sequence-agenda.tsx
 msgid "Agenda · {0} send"
@@ -1512,6 +1530,10 @@ msgstr ""
 msgid "All bots"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "All calendars"
+msgstr "모든 캘린더"
+
 #: src/components/BusinessQuestions.tsx
 #: src/pages/accounts/discovery-filters.tsx
 msgid "All of Brazil"
@@ -1525,6 +1547,7 @@ msgstr ""
 msgid "All states"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/ActivityList.tsx
 msgid "All statuses"
 msgstr ""
@@ -2086,6 +2109,10 @@ msgstr "루틴을 저장한 후 사용할 수 있습니다"
 msgid "Available credits"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Available days"
+msgstr "예약 가능 요일"
+
 #: src/components/integrations/space-availability.tsx
 msgid "Available in"
 msgstr ""
@@ -2218,6 +2245,26 @@ msgstr ""
 #: src/pages/AdminAnnouncements.tsx
 msgid "Body"
 msgstr ""
+
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Booked via link"
+msgstr "링크로 예약됨"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Booking calendars"
+msgstr "예약 캘린더"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Booking link copied"
+msgstr "예약 링크를 복사했습니다"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Booking links"
+msgstr "예약 링크"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Booking window"
+msgstr "예약 가능 기간"
 
 #: src/components/ComputerModeCard.tsx
 msgid "Booting"
@@ -2359,6 +2406,10 @@ msgstr ""
 msgid "Browser and screen"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Buffer between meetings"
+msgstr "회의 간 여유 시간"
+
 #: src/lib/work-status-label.ts
 msgid "Building the buying committee…"
 msgstr ""
@@ -2420,6 +2471,22 @@ msgstr ""
 #: src/pages/marketing/marketing-page.tsx
 msgid "Calendar"
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Calendar active"
+msgstr "캘린더 활성화"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Calendar created"
+msgstr "캘린더가 생성되었습니다"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Calendar deleted"
+msgstr "캘린더가 삭제되었습니다"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Calendar updated"
+msgstr "캘린더가 업데이트되었습니다"
 
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Calendar view"
@@ -2506,6 +2573,7 @@ msgstr "이미지를 읽을 수 없음"
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-notes.tsx
 #: src/pages/accounts/account-site.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/delete-contacts-dialog.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/lgpd-dialog.tsx
@@ -2547,6 +2615,10 @@ msgstr "취소"
 msgid "Cancel a routine"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Cancel meeting"
+msgstr "회의 취소"
+
 #: src/pages/shell/agent-import.tsx
 msgid "Cancel new bot"
 msgstr "새 Bot 만들기 취소"
@@ -2576,6 +2648,8 @@ msgid "cancelled"
 msgstr "취소됨"
 
 #: src/components/AskCard.tsx
+#: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
 msgid "Cancelled"
@@ -3294,6 +3368,8 @@ msgid "Complete from CNPJ"
 msgstr ""
 
 #: src/components/SubagentCard.tsx
+#: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/sequences-page.tsx
@@ -3686,6 +3762,7 @@ msgstr ""
 #: src/components/PublishedPageCard.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/AdminCompanies.tsx
 #: src/pages/model-settings/connection-controls.tsx
@@ -3747,6 +3824,7 @@ msgid "Copy Grok Bot prompt"
 msgstr ""
 
 #: src/components/PublishedPageCard.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/PublishedApps.tsx
 msgid "Copy link"
 msgstr ""
@@ -3931,6 +4009,10 @@ msgstr ""
 msgid "Could not delete bot"
 msgstr "Bot을 삭제하지 못했습니다."
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Could not delete calendar"
+msgstr "캘린더를 삭제할 수 없습니다"
+
 #: src/pages/shell/dialogs.tsx
 msgid "Could not delete group"
 msgstr "그룹을 삭제할 수 없습니다"
@@ -4023,6 +4105,10 @@ msgstr ""
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Could not load ad campaigns."
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Could not load agenda"
+msgstr "일정을 불러올 수 없습니다"
 
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Could not load approval rules"
@@ -4281,6 +4367,10 @@ msgstr ""
 msgid "Could not save Auto Review"
 msgstr "자동 검토를 저장할 수 없습니다"
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Could not save calendar"
+msgstr "캘린더를 저장할 수 없습니다"
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Could not save funnel trigger"
 msgstr ""
@@ -4427,6 +4517,11 @@ msgstr "컴퓨터를 업데이트할 수 없습니다"
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Could not update funnel triggers setting"
 msgstr ""
+
+#: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Could not update meeting"
+msgstr "회의를 업데이트할 수 없습니다"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Could not update name"
@@ -4575,12 +4670,20 @@ msgid "Create"
 msgstr "만들기"
 
 #: src/lib/builtin-tool-text.ts
+msgid "Create a booking calendar"
+msgstr "예약 캘린더 만들기"
+
+#: src/lib/builtin-tool-text.ts
 msgid "Create a bot"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Create a bot group"
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Create a link so prospects can pick an open slot and land straight on your accounts."
+msgstr "잠재 고객이 빈 시간을 선택해 계정에 바로 등록되도록 예약 링크를 만드세요."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Create a routine for another bot"
@@ -4676,6 +4779,10 @@ msgstr ""
 #: src/lib/builtin-tool-text.ts
 msgid "Creates a new bot in the space."
 msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Creates a shareable meeting booking link for the workspace."
+msgstr "워크스페이스용 공유 가능한 회의 예약 링크를 생성합니다."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Creates an image from a description."
@@ -4983,6 +5090,10 @@ msgstr ""
 msgid "Delete account"
 msgstr "계정 삭제"
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Delete calendar"
+msgstr "캘린더 삭제"
+
 #: src/pages/sequences/sequence-actions.tsx
 msgid "Delete for good"
 msgstr ""
@@ -5039,6 +5150,10 @@ msgstr "삭제 중…"
 #: src/components/AccountAccess.tsx
 msgid "Deletion code"
 msgstr "삭제 코드"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Demo 30 min"
+msgstr "데모 30분"
 
 #: src/components/AskCard.tsx
 msgid "Denied"
@@ -5305,6 +5420,10 @@ msgstr ""
 msgid "Duplicate"
 msgstr "복제"
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Duration"
+msgstr "소요 시간"
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "E-mail"
 msgstr ""
@@ -5360,6 +5479,14 @@ msgstr ""
 #: src/lib/builtin-tool-text.ts
 msgid "Edit another bot's instructions"
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Edit booking calendar"
+msgstr "예약 캘린더 편집"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Edit calendar"
+msgstr "캘린더 편집"
 
 #: src/pages/accounts/edit-contact-dialog.tsx
 msgid "Edit contact"
@@ -5478,6 +5605,10 @@ msgstr ""
 #: src/lib/builtin-tool-text.ts
 msgid "End the call"
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "End time"
+msgstr "종료 시간"
 
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/sequences-page.tsx
@@ -5919,6 +6050,10 @@ msgstr ""
 msgid "Filter by assistant"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Filter by calendar"
+msgstr "캘린더별 필터"
+
 #: src/pages/Artifacts.tsx
 msgid "Filter by date"
 msgstr ""
@@ -5931,6 +6066,7 @@ msgstr ""
 msgid "Filter by state"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Filter by status"
 msgstr ""
@@ -6181,6 +6317,10 @@ msgstr "무료 플랜이 {day}에 종료됩니다"
 msgid "French"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Fri"
+msgstr "금"
+
 #: src/lib/cron.ts
 msgid "Friday"
 msgstr "금요일"
@@ -6282,6 +6422,10 @@ msgstr ""
 #: src/lib/builtin-tool-text.ts
 msgid "Generate an image"
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Generated automatically"
+msgstr "자동 생성됨"
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Generating link code…"
@@ -6589,6 +6733,14 @@ msgstr ""
 msgid "Hold to talk, release to send"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Host"
+msgstr "호스트"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Hosts"
+msgstr "호스트"
+
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -6741,6 +6893,10 @@ msgstr "이 모델에는 이미지 입력이 설정되어 있지 않습니다."
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Image upload area"
 msgstr "이미지 업로드 영역"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Immediate"
+msgstr "즉시"
 
 #: src/pages/accounts/crm-import-dialog.tsx
 #: src/pages/accounts/import-dialog.tsx
@@ -7107,6 +7263,10 @@ msgstr ""
 msgid "Jobs"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Join"
+msgstr "참여"
+
 #: src/pages/marketing/post-media-field.tsx
 msgid "JPEG or PNG up to {imageMb} MB · MP4 or MOV up to {videoMb} MB"
 msgstr ""
@@ -7276,6 +7436,10 @@ msgstr ""
 msgid "Link DMs"
 msgstr "DM 연결"
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Link slug (optional)"
+msgstr "링크 슬러그(선택)"
+
 #: src/components/AccountAccess.tsx
 msgid "Link SSO"
 msgstr "SSO 연결"
@@ -7392,6 +7556,10 @@ msgstr ""
 #: src/lib/builtin-tool-text.ts
 msgid "Lists the tests sent more than a day ago that have no grade yet, with the company's replies."
 msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Lists the workspace's meeting booking links and upcoming open slots to share with you in chat."
+msgstr "워크스페이스의 회의 예약 링크와 다가오는 빈 시간대를 채팅에서 공유할 수 있도록 나열합니다."
 
 #: src/lib/signals/localized-signals.ts
 msgid "Litigation or bankruptcy recovery"
@@ -7679,6 +7847,11 @@ msgstr "읽지 않음으로 표시"
 msgid "Markdown table"
 msgstr "Markdown 표"
 
+#: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Marked as no-show — reschedule draft placed in Approvals"
+msgstr "불참으로 표시됨 — 일정 재조정 초안이 승인 대기열에 추가되었습니다"
+
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
@@ -7771,13 +7944,23 @@ msgstr ""
 msgid "Meeting booked"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Meeting cancelled"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Meeting link (optional — Google Meet, Zoom…)"
+msgstr "회의 링크(선택 — Google Meet, Zoom 등)"
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Meeting logged"
 msgstr ""
+
+#: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Meeting marked as completed"
+msgstr "회의가 완료로 표시되었습니다"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Meeting minutes"
@@ -8026,6 +8209,10 @@ msgstr ""
 msgid "Minimize call"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Minimum notice"
+msgstr "최소 사전 예약 시간"
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Minimum share capital"
 msgstr ""
@@ -8125,6 +8312,10 @@ msgstr "모델 목록이 정상입니다. {modelCount, plural, one {모델 #개}
 #: src/pages/shell/module-menu.tsx
 msgid "Modules"
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Mon"
+msgstr "월"
 
 #: src/lib/cron.ts
 msgid "Monday"
@@ -8298,6 +8489,7 @@ msgstr ""
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
@@ -8405,6 +8597,10 @@ msgstr ""
 msgid "New account"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "New booking calendar"
+msgstr "새 예약 캘린더"
+
 #: src/pages/Shell.tsx
 #: src/pages/shell/bot-picker.tsx
 #: src/pages/shell/create-bot-dialog.tsx
@@ -8414,6 +8610,11 @@ msgstr "새 Bot 만들기"
 #: src/lib/signals/localized-signals.ts
 msgid "New branch opened (Receita Federal)"
 msgstr ""
+
+#: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
+msgid "New calendar"
+msgstr "새 캘린더"
 
 #: src/lib/signals/localized-signals.ts
 msgid "New company opened (90 days)"
@@ -8568,6 +8769,7 @@ msgstr ""
 msgid "Next wave of Tax Reform signals"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automations-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 #: src/pages/sequences/sequence-agenda.tsx
@@ -8654,10 +8856,18 @@ msgstr "인증 없음"
 msgid "No automations match the current filters."
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "No booking calendar yet"
+msgstr "아직 예약 캘린더가 없습니다"
+
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "No buffer"
+msgstr "여유 시간 없음"
 
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "No campaign metrics recorded in this period."
@@ -8774,6 +8984,10 @@ msgstr "일치하는 규칙 없음"
 #: src/pages/McpServersOverlay.tsx
 msgid "No MCP servers yet."
 msgstr "아직 연결된 MCP 서버가 없습니다."
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "No meetings scheduled for this week."
+msgstr "이번 주에 예정된 회의가 없습니다."
 
 #: src/pages/GroupPanel.tsx
 msgid "No members yet"
@@ -8938,6 +9152,11 @@ msgstr ""
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "No-reply follow-up nudge"
 msgstr ""
+
+#: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
+msgid "No-show"
+msgstr "불참"
 
 #: src/lib/ticket-priority.ts
 msgid "Normal"
@@ -9261,6 +9480,7 @@ msgstr ""
 #: src/components/DataResultCard.tsx
 #: src/components/markdown-link-prompt.tsx
 #: src/components/PublishedPageCard.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
 #: src/pages/PublishedApps.tsx
 #: src/pages/SettingsOverlay.tsx
@@ -9700,6 +9920,7 @@ msgstr ""
 msgid "Pause {0}"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/automations/AutomationsPage.tsx
 #: src/pages/RoutineEditor.tsx
@@ -9979,6 +10200,7 @@ msgstr "이전 페이지"
 msgid "Previous settings sections"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automations-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 #: src/pages/sequences/sequence-agenda.tsx
@@ -10226,6 +10448,10 @@ msgstr ""
 #: src/pages/automations/automation-row.tsx
 msgid "Queued"
 msgstr "대기 중"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Quick conversation to align next steps"
+msgstr "다음 단계를 조율하는 간단한 미팅"
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "R$ 360 thousand to R$ 4.8 million a year"
@@ -11112,6 +11338,14 @@ msgstr ""
 msgid "Rotate key"
 msgstr "key 교체"
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Round-robin"
+msgstr "순환 배정"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Round-robin active"
+msgstr "순환 배정 활성화됨"
+
 #: src/lib/identity-display.ts
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/use-routine-editor.ts
@@ -11234,6 +11468,10 @@ msgstr ""
 msgid "Sales, marketing, and RevOps"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Sat"
+msgstr "토"
+
 #: src/lib/cron.ts
 msgid "Saturday"
 msgstr "토요일"
@@ -11244,6 +11482,7 @@ msgstr "토요일"
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-notes.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/discovery-profile.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/save-search-dialog.tsx
@@ -11382,6 +11621,7 @@ msgstr ""
 #: src/components/AskCard.tsx
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/GroupPanel.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/model-settings/connection-controls.tsx
@@ -11412,6 +11652,15 @@ msgstr ""
 #: src/pages/marketing/calendar-tab.tsx
 msgid "scheduled"
 msgstr ""
+
+#: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Scheduled"
+msgstr "예약됨"
+
+#: src/pages/accounts/account-page.tsx
+msgid "Scheduled meetings"
+msgstr "예정된 회의"
 
 #: src/components/ModelCredits.tsx
 msgid "Scheduled routines"
@@ -11668,6 +11917,10 @@ msgid "See all activity"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
+msgid "See booking calendars"
+msgstr "예약 캘린더 보기"
+
+#: src/lib/builtin-tool-text.ts
 msgid "See contact history"
 msgstr ""
 
@@ -11812,6 +12065,10 @@ msgstr "파일로 보내기"
 msgid "Send deletion code"
 msgstr "삭제 코드 보내기"
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Send e-mail confirmation and reminders (24h and 1h)"
+msgstr "이메일 확인 및 알림 전송(24시간 전 및 1시간 전)"
+
 #: src/pages/SpaceMembersSection.tsx
 msgid "Send invite"
 msgstr ""
@@ -11849,6 +12106,10 @@ msgstr ""
 #: src/pages/accounts/crm-send-menu.tsx
 msgid "Send to CRM"
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Send WhatsApp reminder when connected and number given"
+msgstr "WhatsApp이 연결되고 번호가 입력된 경우 알림 전송"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Send with Enter"
@@ -12034,6 +12295,10 @@ msgstr "함께 사용"
 #: src/components/SpreadsheetPreview.tsx
 msgid "Sheets"
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Short description (optional)"
+msgstr "간단한 설명(선택)"
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Short questions and chat get an answer from this model; everything else keeps your main model."
@@ -12285,6 +12550,10 @@ msgstr "스킬은 모든 봇이 공유하는 라이브러리에 추가됩니다.
 msgid "Skip"
 msgstr "건너뛰기"
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Skip Brazilian national holidays"
+msgstr "브라질 국경일 제외"
+
 #: src/lib/localized-provider-hint.ts
 msgid "Skip or deploy key"
 msgstr "건너뛰거나 배포 키"
@@ -12482,6 +12751,10 @@ msgstr "작업 녹화 시작"
 #: src/pages/accounts/search-launcher.tsx
 msgid "Start search"
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Start time"
+msgstr "시작 시간"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Start with Orb"
@@ -12682,6 +12955,10 @@ msgstr ""
 #: src/lib/builtin-tool-text.ts
 msgid "Summarizes loaded table columns, null rates, and sample values."
 msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Sun"
+msgstr "일"
 
 #: src/lib/cron.ts
 msgid "Sunday"
@@ -13388,6 +13665,10 @@ msgstr ""
 msgid "This WhatsApp number is not registered on WhatsApp"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Thu"
+msgstr "목"
+
 #: src/lib/cron.ts
 msgid "Thursday"
 msgstr "목요일"
@@ -13400,6 +13681,7 @@ msgstr ""
 msgid "Time of day"
 msgstr "실행 시각"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Time zone"
 msgstr ""
@@ -13455,6 +13737,7 @@ msgstr "받는 사람:"
 msgid "today"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/Artifacts.tsx
@@ -13604,6 +13887,10 @@ msgstr ""
 #: src/lib/model-connection-preflight.ts
 msgid "Try the test again."
 msgstr "테스트를 다시 시도하세요."
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Tue"
+msgstr "화"
 
 #: src/lib/cron.ts
 msgid "Tuesday"
@@ -14213,6 +14500,10 @@ msgstr ""
 msgid "Website: {0}"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Wed"
+msgstr "수"
+
 #: src/lib/cron.ts
 msgid "Wednesday"
 msgstr "수요일"
@@ -14226,6 +14517,10 @@ msgstr ""
 msgid "Week"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Week schedule"
+msgstr "주간 일정"
+
 #: src/lib/cron.ts
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
@@ -14235,6 +14530,10 @@ msgstr "주중"
 #: src/lib/cron.ts
 msgid "Weekends"
 msgstr "주말"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Weekly agenda"
+msgstr "주간 일정표"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Weekly report: funnel, stalled accounts, risk, and next steps."
