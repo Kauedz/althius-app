@@ -26,6 +26,7 @@ import { isRetryableError, retryDelayMs } from "@althius/core";
 import { fetchFresh } from "@althius/core/query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { INBOX_ENABLED } from "../features";
 import { useSpaceQueries } from "../query";
 import { rpc } from "../rpc";
 
@@ -181,16 +182,20 @@ export function useAccountInteractions(accountId?: string): {
   const listInput = accountId ? { accountId } : {};
   const query = useQuery(queries.interactions.list.queryOptions({ input: listInput }));
   const threadStatesQuery = useQuery(
-    typeof rpc.interactions?.threadStates === "function" &&
+    INBOX_ENABLED &&
+      typeof rpc.interactions?.threadStates === "function" &&
       queries.interactions?.threadStates?.queryOptions
       ? queries.interactions.threadStates.queryOptions({ input: listInput })
       : {
           queryKey: ["interactions", "threadStates", accountId ?? "all"],
           queryFn: async (): Promise<InboxThreadState[]> => [],
+          enabled: false,
         },
   );
   const invalidateStates = () =>
-    typeof rpc.interactions?.threadStates === "function" && queries.interactions?.threadStates?.key
+    INBOX_ENABLED &&
+    typeof rpc.interactions?.threadStates === "function" &&
+    queries.interactions?.threadStates?.key
       ? queryClient.invalidateQueries({ queryKey: queries.interactions.threadStates.key() })
       : Promise.resolve();
   return {
@@ -258,7 +263,8 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}): 
       queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() }),
       queryClient.invalidateQueries({ queryKey: queries.signals.list.key() }),
       queryClient.invalidateQueries({ queryKey: queries.interactions.list.key() }),
-      ...(typeof rpc.interactions?.threadStates === "function" &&
+      ...(INBOX_ENABLED &&
+      typeof rpc.interactions?.threadStates === "function" &&
       queries.interactions?.threadStates?.key
         ? [queryClient.invalidateQueries({ queryKey: queries.interactions.threadStates.key() })]
         : []),
@@ -276,7 +282,8 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}): 
         queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() }),
         queryClient.invalidateQueries({ queryKey: queries.signals.list.key() }),
         queryClient.invalidateQueries({ queryKey: queries.interactions.list.key() }),
-        ...(typeof rpc.interactions?.threadStates === "function" &&
+        ...(INBOX_ENABLED &&
+        typeof rpc.interactions?.threadStates === "function" &&
         queries.interactions?.threadStates?.key
           ? [queryClient.invalidateQueries({ queryKey: queries.interactions.threadStates.key() })]
           : []),

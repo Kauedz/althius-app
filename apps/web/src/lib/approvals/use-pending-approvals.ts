@@ -15,7 +15,7 @@ export function approvalChatPath(approval: Pick<PendingApproval, "botId" | "grou
 }
 
 /** What the bots wait on the person to allow, from every chat, and the answer that sets one going. */
-export function usePendingApprovals(): {
+export function usePendingApprovals({ enabled = true }: { enabled?: boolean } = {}): {
   approvals: PendingApproval[];
   loading: boolean;
   error: boolean;
@@ -30,8 +30,8 @@ export function usePendingApprovals(): {
           queryKey: ["approvals", "list"] as const,
           queryFn: async () => [] as PendingApproval[],
         }),
-    enabled: typeof rpc.approvals?.list === "function",
-    refetchInterval: REFRESH_MS,
+    enabled: enabled && typeof rpc.approvals?.list === "function",
+    refetchInterval: enabled ? REFRESH_MS : false,
   });
   return {
     approvals: query.data ?? [],

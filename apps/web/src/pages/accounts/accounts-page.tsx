@@ -37,6 +37,7 @@ import {
 import { useCopyText } from "../../lib/copy-text";
 import { useCrm } from "../../lib/crm/use-crm";
 import { useAddCandidate } from "../../lib/discovery/use-discovery";
+import { AGENDA_ENABLED, INBOX_ENABLED } from "../../lib/features";
 import { canTransferAccount } from "./account-parts";
 import { AccountsBoard } from "./accounts-board";
 import { AccountsTable, useAccountColumns } from "./accounts-table";
@@ -67,11 +68,11 @@ export function AccountsPage() {
   const tab: Tab =
     tabParam === "contacts"
       ? "contacts"
-      : tabParam === "inbox"
+      : INBOX_ENABLED && tabParam === "inbox"
         ? "inbox"
         : tabParam === "discovery"
           ? "discovery"
-          : tabParam === "agenda"
+          : AGENDA_ENABLED && tabParam === "agenda"
             ? "agenda"
             : "accounts";
   const navigate = useNavigate();
@@ -166,15 +167,19 @@ export function AccountsPage() {
             <TabsTrigger value="contacts">
               <Trans>Contacts</Trans>
             </TabsTrigger>
-            <TabsTrigger value="inbox">
-              <Trans>Inbox</Trans>
-            </TabsTrigger>
+            {INBOX_ENABLED ? (
+              <TabsTrigger value="inbox">
+                <Trans>Inbox</Trans>
+              </TabsTrigger>
+            ) : null}
             <TabsTrigger value="discovery">
               <Trans>Discovery</Trans>
             </TabsTrigger>
-            <TabsTrigger value="agenda">
-              <Trans>Agenda</Trans>
-            </TabsTrigger>
+            {AGENDA_ENABLED ? (
+              <TabsTrigger value="agenda">
+                <Trans>Agenda</Trans>
+              </TabsTrigger>
+            ) : null}
           </TabsList>
         </Tabs>
         {tab === "accounts" ? (
@@ -185,11 +190,11 @@ export function AccountsPage() {
           <Button onClick={() => setProposing(true)}>
             <Trans>Add a company</Trans>
           </Button>
-        ) : tab === "agenda" ? (
+        ) : AGENDA_ENABLED && tab === "agenda" ? (
           <Button onClick={() => setAgendaCreateTrigger((n) => n + 1)}>
             <Trans>New calendar</Trans>
           </Button>
-        ) : tab === "inbox" ? null : (
+        ) : INBOX_ENABLED && tab === "inbox" ? null : (
           <Button disabled={data.accounts.length === 0} onClick={() => setCreating("contacts")}>
             <Trans>New contact</Trans>
           </Button>
@@ -546,9 +551,11 @@ export function AccountsPage() {
         </div>
       ) : null}
 
-      {tab === "inbox" ? <WorkspaceInteractionsInbox /> : null}
+      {INBOX_ENABLED && tab === "inbox" ? <WorkspaceInteractionsInbox /> : null}
 
-      {tab === "agenda" ? <AgendaTab createTrigger={agendaCreateTrigger} /> : null}
+      {AGENDA_ENABLED && tab === "agenda" ? (
+        <AgendaTab createTrigger={agendaCreateTrigger} />
+      ) : null}
 
       <NewCandidateDialog open={proposing} onOpenChange={setProposing} onAdd={addCandidate} />
       <NewAccountDialog

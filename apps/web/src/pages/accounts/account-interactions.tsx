@@ -35,6 +35,7 @@ import {
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { addressesOn, addressText } from "../../lib/accounts/contact-links";
+import { INBOX_ENABLED } from "../../lib/features";
 import { ChannelMark } from "../sequences/channel-mark";
 import { InteractionsInbox } from "./interactions-inbox";
 
@@ -631,22 +632,26 @@ export function AccountInteractions({
         {...(pickerOpenFor ? { pickerOpenFor } : {})}
         {...(watching ? { watching } : {})}
         {...(onWatch && !archived ? { onWatch } : {})}
-        {...(accounts ? { accounts } : {})}
-        {...(threadStates ? { threadStates } : {})}
-        {...(senderAccounts ? { senderAccounts } : {})}
-        {...(members ? { members } : {})}
-        {...(currentUserId !== undefined ? { currentUserId } : {})}
-        {...(pendingSequences ? { pendingSequences } : {})}
-        {...(pendingApprovals ? { pendingApprovals } : {})}
-        {...(onMarkRead ? { onMarkRead } : {})}
-        {...(onAssignThread ? { onAssignThread } : {})}
-        {...(onSendReply ? { onSendReply } : {})}
-        {...(onApproveSequence ? { onApproveSequence } : {})}
-        {...(onRejectSequence ? { onRejectSequence } : {})}
-        {...(onAnswerApproval ? { onAnswerApproval } : {})}
-        {...(onOpenAccount ? { onOpenAccount } : {})}
-        {...(onOpenSequences ? { onOpenSequences } : {})}
-        {...(onOpenApprovals ? { onOpenApprovals } : {})}
+        {...(INBOX_ENABLED
+          ? {
+              ...(accounts ? { accounts } : {}),
+              ...(threadStates ? { threadStates } : {}),
+              ...(senderAccounts ? { senderAccounts } : {}),
+              ...(members ? { members } : {}),
+              ...(currentUserId !== undefined ? { currentUserId } : {}),
+              ...(pendingSequences ? { pendingSequences } : {}),
+              ...(pendingApprovals ? { pendingApprovals } : {}),
+              ...(onMarkRead ? { onMarkRead } : {}),
+              ...(onAssignThread ? { onAssignThread } : {}),
+              ...(onSendReply ? { onSendReply } : {}),
+              ...(onApproveSequence ? { onApproveSequence } : {}),
+              ...(onRejectSequence ? { onRejectSequence } : {}),
+              ...(onAnswerApproval ? { onAnswerApproval } : {}),
+              ...(onOpenAccount ? { onOpenAccount } : {}),
+              ...(onOpenSequences ? { onOpenSequences } : {}),
+              ...(onOpenApprovals ? { onOpenApprovals } : {}),
+            }
+          : {})}
         onOpenRecord={(activeContactId) => {
           setRecordContactId(activeContactId ?? "");
           setRecording(true);

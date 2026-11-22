@@ -9,7 +9,7 @@ import { connectMailbox, disconnectMailbox } from "./mailbox";
  * The person's sender accounts. E-mail connects through Gmail (Composio); WhatsApp and LinkedIn through the Matrix
  * bridges after accepting the risk.
  */
-export function useSenderAccounts(): {
+export function useSenderAccounts({ enabled = true }: { enabled?: boolean } = {}): {
   accounts: SenderAccount[];
   /** The channels connected through a bridge: scanning a code, after accepting the risk. */
   bridged: SequenceChannel[];
@@ -43,7 +43,7 @@ export function useSenderAccounts(): {
   const accounts = useQuery<SenderAccount[]>({
     queryKey,
     queryFn: () => rpc.senderAccounts.list(),
-    enabled: typeof rpc.senderAccounts?.list === "function",
+    enabled: enabled && typeof rpc.senderAccounts?.list === "function",
   });
   const bridged = useQuery<SequenceChannel[]>({
     ...(queries.senderAccounts?.bridged
@@ -52,7 +52,7 @@ export function useSenderAccounts(): {
           queryKey: ["senderAccounts", "bridged"] as const,
           queryFn: async () => [] as SequenceChannel[],
         }),
-    enabled: typeof rpc.senderAccounts?.bridged === "function",
+    enabled: enabled && typeof rpc.senderAccounts?.bridged === "function",
   });
   // One object for the life of the screen, so a login in progress is not restarted by a new render.
   const bridge = useMemo(

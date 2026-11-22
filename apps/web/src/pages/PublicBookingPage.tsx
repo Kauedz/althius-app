@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AGENDA_ENABLED } from "../lib/features";
 
 function extractSlugFromPath(pathname: string): string {
   const match = pathname.match(/^\/agendar\/([^/?#]+)/);
@@ -71,7 +72,12 @@ export interface PublicBookingPageProps {
  * Shows only available slots, collects name/email/company (+ optional phone/notes),
  * and supports token-based cancellation and rescheduling without login.
  */
-export function PublicBookingPage({ slug: slugProp, initialToken }: PublicBookingPageProps = {}) {
+export function PublicBookingPage(props: PublicBookingPageProps = {}) {
+  if (!AGENDA_ENABLED) return null;
+  return <PublicBookingPageContent {...props} />;
+}
+
+function PublicBookingPageContent({ slug: slugProp, initialToken }: PublicBookingPageProps = {}) {
   const slug = slugProp ?? extractSlugFromPath(window.location.pathname);
   const urlToken =
     initialToken !== undefined

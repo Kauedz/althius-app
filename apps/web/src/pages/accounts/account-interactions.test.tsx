@@ -7,6 +7,16 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const features = vi.hoisted(() => ({ INBOX_ENABLED: false, AGENDA_ENABLED: false }));
+vi.mock("../../lib/features", () => ({
+  get INBOX_ENABLED() {
+    return features.INBOX_ENABLED;
+  },
+  get AGENDA_ENABLED() {
+    return features.AGENDA_ENABLED;
+  },
+}));
+
 vi.mock("@lingui/react/macro", () => {
   const t = (parts: TemplateStringsArray | { message: string }, ...values: unknown[]) =>
     "message" in parts
@@ -677,7 +687,100 @@ describe("AccountInteractions", () => {
     expect(container.textContent).not.toContain("Written by me");
   });
 
+  it("hides layer-3 commercial inbox controls, composer, approval banner, and call summary slot when INBOX_ENABLED is false", () => {
+    render({
+      accounts: [
+        { id: "acc-1", name: "Acme Cargas", assignedUserId: "u-1", assignedUserName: "Alice" },
+      ],
+      contacts: [person],
+      members: [{ userId: "u-1", name: "Alice" }],
+      currentUserId: "u-1",
+      threadStates: [],
+      senderAccounts: [
+        {
+          channel: "whatsapp",
+          status: "connected",
+          connectedAt: "2026-10-01T00:00:00.000Z",
+        },
+      ],
+      pendingSequences: [
+        {
+          id: "seq-prop-1",
+          accountId: "acc-1",
+          accountName: "Acme Cargas",
+          accountDomain: "acme.test",
+          name: "Cadência pós-sinal",
+          status: "proposed",
+          pauseReason: null,
+          endedBy: null,
+          approvedAt: null,
+          createdByName: "Prospectora",
+          createdAt: "2026-10-20T10:00:00.000Z",
+          nextStep: null,
+          schedule: {
+            timezone: "America/Sao_Paulo",
+            days: [1, 2, 3, 4, 5],
+            windowStart: "09:00",
+            windowEnd: "18:00",
+            dailyLimit: 20,
+            intervalMinutes: 15,
+            sendOnHolidays: false,
+          },
+          steps: [],
+        },
+      ],
+      onMarkRead: vi.fn(async () => {}),
+      onAssignThread: vi.fn(async () => {}),
+      onSendReply: vi.fn(async () => {}),
+      interactions: [
+        interaction({
+          id: "in-1",
+          kind: "message_received",
+          channel: "whatsapp",
+          contactId: "c-1",
+          note: "Oi da Rita",
+          origin: "bridge",
+          occurredAt: "2026-10-20T10:00:00.000Z",
+        }),
+        interaction({
+          id: "out-1",
+          kind: "message_sent",
+          channel: "whatsapp",
+          contactId: "c-1",
+          note: "Resposta enviada",
+          origin: "sequence",
+          occurredAt: "2026-10-20T11:00:00.000Z",
+        }),
+        interaction({
+          id: "call-1",
+          kind: "call",
+          channel: "whatsapp",
+          contactId: "c-1",
+          origin: "bridge",
+          note: null,
+          occurredAt: "2026-10-20T12:00:00.000Z",
+        }),
+      ],
+    });
+    expect(container.querySelector('[data-testid="inbox-workflow-filters"]')).toBeNull();
+    expect(container.querySelector('[data-testid="inbox-mark-read"]')).toBeNull();
+    expect(container.querySelector('[data-testid="inbox-assign-member"]')).toBeNull();
+    expect(container.querySelector('[data-testid="inbox-pending-approval"]')).toBeNull();
+    expect(container.querySelector('[data-testid="inbox-reply-composer"]')).toBeNull();
+    expect(container.querySelector('[data-testid="inbox-no-sender-fallback"]')).toBeNull();
+    expect(container.querySelector('[data-testid="inbox-call-summary-slot"]')).toBeNull();
+    expect(container.textContent).not.toContain("Resposta enviada");
+    expect(container.textContent).toContain("Oi da Rita");
+  });
+
   describe("commercial inbox (threads across days, filters, read/owner, in-app reply & approvals)", () => {
+    beforeEach(() => {
+      features.INBOX_ENABLED = true;
+    });
+
+    afterEach(() => {
+      features.INBOX_ENABLED = false;
+    });
     it("groups inbound and outbound messages across multiple days into one thread and clears needsReply once an outbound message follows", () => {
       render({
         contacts: [person],

@@ -45,6 +45,7 @@ import {
 import { useAccountInteractions, useAccounts } from "../../lib/accounts/use-accounts";
 import { useWorkspaceOwnership } from "../../lib/accounts/use-ownership";
 import { usePendingApprovals } from "../../lib/approvals/use-pending-approvals";
+import { INBOX_ENABLED } from "../../lib/features";
 import { useSenderAccounts } from "../../lib/sequences/use-sender-accounts";
 import { useSequences } from "../../lib/sequences/use-sequences";
 import { ChannelMark } from "../sequences/channel-mark";
@@ -129,6 +130,75 @@ export function buildInboxThreads(
   options: BuildInboxThreadsOptions = {},
 ): InboxThread[] {
   const byContactId = new Map(contacts.map((c) => [c.id, c]));
+
+  if (!INBOX_ENABLED) {
+    // Pre-layer-3 behavior (61b180652): inbound lead replies only, grouped by (day, contact, channel).
+    const buckets = new Map<string, InboxThread>();
+    for (const item of interactions) {
+      if (!isInbound(item)) continue;
+      const contact = item.contactId ? byContactId.get(item.contactId) : undefined;
+      const channel = toInboxChannel(item, contact);
+      if (!channel) continue;
+
+      const dayKey = localDayKey(item.occurredAt);
+      const contactKey = item.contactId ?? "__none__";
+      const id = `${dayKey}:${contactKey}:${channel}`;
+
+      let bucket = buckets.get(id);
+      if (!bucket) {
+        const occurred = new Date(item.occurredAt);
+        const dayDate = new Date(
+          occurred.getFullYear(),
+          occurred.getMonth(),
+          occurred.getDate(),
+          12,
+        );
+        bucket = {
+          id,
+          accountId: item.accountId || contact?.accountId || "",
+          accountName: contact?.accountName ?? null,
+          dayKey,
+          dayDate,
+          contactId: item.contactId ?? null,
+          contact,
+          channel,
+          latestAt: item.occurredAt,
+          latestInboundAt: item.occurredAt,
+          messages: [],
+          dayGroups: [],
+          preview: "",
+          unread: false,
+          needsReply: false,
+          assignedUserId: null,
+          assignedUserName: null,
+        };
+        buckets.set(id, bucket);
+      }
+      bucket.messages.push(item);
+    }
+
+    const out: InboxThread[] = [];
+    for (const thread of buckets.values()) {
+      thread.messages.sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
+      const last = thread.messages[0];
+      thread.latestAt = last?.occurredAt ?? thread.latestAt;
+      thread.latestInboundAt = thread.latestAt;
+      thread.preview = (last?.note ?? "").replace(/\s+/g, " ").trim();
+      thread.dayGroups = [
+        {
+          id: thread.id,
+          dayKey: thread.dayKey,
+          dayDate: thread.dayDate,
+          messages: thread.messages,
+        },
+      ];
+      out.push(thread);
+    }
+
+    out.sort((a, b) => Date.parse(b.latestAt) - Date.parse(a.latestAt));
+    return out;
+  }
+
   const byAccountId = new Map((options.accounts ?? []).map((a) => [a.id, a.name]));
   const stateByKey = new Map<string, InboxThreadState>();
   for (const state of options.threadStates ?? []) {
@@ -492,6 +562,19 @@ export function InteractionsInbox({
   );
   const selectedThread = selectedIndex >= 0 ? visibleThreads[selectedIndex] : undefined;
 
+  // In pre-layer-3 mode (INBOX_ENABLED === false), stack earlier days of the same contact & channel.
+  const legacyHistory = useMemo(() => {
+    if (INBOX_ENABLED || !selectedThread) return [];
+    return allThreads
+      .filter(
+        (th) =>
+          th.contactId === selectedThread.contactId &&
+          th.channel === selectedThread.channel &&
+          th.dayKey <= selectedThread.dayKey,
+      )
+      .sort((a, b) => b.dayKey.localeCompare(a.dayKey));
+  }, [allThreads, selectedThread]);
+
   const scrollRef = useRef<HTMLDivElement>(null);
   const selectedThreadId = selectedThread?.id;
   useLayoutEffect(() => {
@@ -605,13 +688,15 @@ export function InteractionsInbox({
   }, [selectedThread, pendingApprovals]);
 
   const showCommercialFilters =
-    Boolean(threadStates) ||
-    Boolean(onMarkRead) ||
-    Boolean(onAssignThread) ||
-    Boolean(members && members.length > 0) ||
-    accountOptions.length > 1;
+    INBOX_ENABLED &&
+    (Boolean(threadStates) ||
+      Boolean(onMarkRead) ||
+      Boolean(onAssignThread) ||
+      Boolean(members && members.length > 0) ||
+      accountOptions.length > 1);
 
-  const showComposerSection = !archived && (Boolean(onSendReply) || senderAccounts !== undefined);
+  const showComposerSection =
+    INBOX_ENABLED && !archived && (Boolean(onSendReply) || senderAccounts !== undefined);
 
   const showContactBar = contactOptions.list.length + (contactOptions.unnamed > 0 ? 1 : 0) > 1;
 
@@ -980,7 +1065,10 @@ export function InteractionsInbox({
             <div
               role="listbox"
               aria-label={t`Lead reply threads`}
-              className="max-h-[540px] divide-y divide-border overflow-y-auto"
+              className={cn(
+                INBOX_ENABLED ? "max-h-[540px]" : "max-h-[480px]",
+                "divide-y divide-border overflow-y-auto",
+              )}
             >
               {visibleThreads.map((thread, idx) => {
                 const selected = thread.id === selectedThread?.id;
@@ -995,8 +1083,12 @@ export function InteractionsInbox({
                     data-testid="inbox-thread"
                     data-channel={thread.channel}
                     data-contact={thread.contactId ?? ""}
-                    data-unread={thread.unread ? "true" : "false"}
-                    data-needs-reply={thread.needsReply ? "true" : "false"}
+                    {...(INBOX_ENABLED
+                      ? {
+                          "data-unread": thread.unread ? "true" : "false",
+                          "data-needs-reply": thread.needsReply ? "true" : "false",
+                        }
+                      : {})}
                     style={{ "--stagger-index": Math.min(idx, 12) } as CSSProperties}
                     onClick={() => setSelectedId(thread.id)}
                     className={cn(
@@ -1038,7 +1130,7 @@ export function InteractionsInbox({
                         </time>
                       </div>
 
-                      {thread.accountName && accountOptions.length > 1 ? (
+                      {INBOX_ENABLED && thread.accountName && accountOptions.length > 1 ? (
                         <div className="truncate text-[11px] text-muted-foreground">
                           {thread.accountName}
                         </div>
@@ -1106,7 +1198,7 @@ export function InteractionsInbox({
                           <ChannelMark channel={selectedThread.channel} size={12} />
                           <span>{labels.channel(selectedThread.channel)}</span>
                         </span>
-                        {selectedThread.accountName && onOpenAccount ? (
+                        {INBOX_ENABLED && selectedThread.accountName && onOpenAccount ? (
                           <button
                             type="button"
                             data-testid="inbox-account-link"
@@ -1138,7 +1230,7 @@ export function InteractionsInbox({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    {onMarkRead ? (
+                    {INBOX_ENABLED && onMarkRead ? (
                       <Button
                         type="button"
                         variant="ghost"
@@ -1168,7 +1260,7 @@ export function InteractionsInbox({
                       </Button>
                     ) : null}
 
-                    {onAssignThread && members && members.length > 0 ? (
+                    {INBOX_ENABLED && onAssignThread && members && members.length > 0 ? (
                       <NativeSelect
                         aria-label={t`Assign conversation owner`}
                         data-testid="inbox-assign-member"
@@ -1250,7 +1342,8 @@ export function InteractionsInbox({
                 </div>
 
                 {/* Pending approvals banner in the thread (Layer 4 & Sequences integration) */}
-                {threadPendingSequences.length > 0 || threadPendingApprovals.length > 0 ? (
+                {INBOX_ENABLED &&
+                (threadPendingSequences.length > 0 || threadPendingApprovals.length > 0) ? (
                   <div
                     data-testid="inbox-pending-approval"
                     className="space-y-2 border-b border-border bg-muted/30 px-4 py-2.5"
@@ -1385,104 +1478,125 @@ export function InteractionsInbox({
                   data-testid="inbox-conversation"
                   className="max-h-[420px] flex-1 space-y-3 overflow-y-auto p-4"
                 >
-                  {selectedThread.dayGroups.map((day, dayIndex) => (
-                    <Fragment key={day.id}>
-                      <div
-                        data-testid="inbox-day-separator"
-                        className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground"
-                      >
-                        <span className="h-px flex-1 bg-border" />
-                        <span>{formatDay(day.dayDate)}</span>
-                        <span className="h-px flex-1 bg-border" />
-                      </div>
+                  {(INBOX_ENABLED ? selectedThread.dayGroups : legacyHistory).map(
+                    (day, dayIndex) => (
+                      <Fragment key={day.id}>
+                        <div
+                          data-testid="inbox-day-separator"
+                          className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground"
+                        >
+                          <span className="h-px flex-1 bg-border" />
+                          <span>{formatDay(day.dayDate)}</span>
+                          <span className="h-px flex-1 bg-border" />
+                        </div>
 
-                      <ul
-                        className="space-y-2.5"
-                        data-testid={dayIndex === 0 ? "inbox-messages" : "inbox-messages-older"}
-                      >
-                        {day.messages.map((msg) => {
-                          const inbound = isInbound(msg);
-                          const sender = inbound
-                            ? (selectedThread.contact?.name ?? t`Lead`)
-                            : (msg.author?.name ?? t`You`);
-                          const addr = msg.address
-                            ? addressText(selectedThread.channel, msg.address)
-                            : null;
-                          return (
-                            <li
-                              key={msg.id}
-                              data-testid="inbox-message"
-                              data-direction={inbound ? "inbound" : "outbound"}
-                              className={cn(
-                                "rounded-lg border px-3.5 py-2.5",
-                                inbound ? "border-border bg-card" : "border-border/80 bg-muted/35",
-                              )}
-                            >
-                              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  <span className="font-medium text-foreground">{sender}</span>
-                                  {addr ? (
-                                    <span className="text-[11px] text-muted-foreground">
-                                      · {addr}
-                                    </span>
-                                  ) : null}
-                                  {msg.origin === "manual" ? (
-                                    <span className="text-[11px] text-muted-foreground">
-                                      · <Trans>Recorded by hand</Trans>
-                                    </span>
-                                  ) : msg.origin === "sequence" ? (
-                                    <span className="text-[11px] text-muted-foreground">
-                                      · <Trans>Sequence</Trans>
-                                    </span>
-                                  ) : null}
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <time
-                                    dateTime={msg.occurredAt}
-                                    className="text-muted-foreground tabular-nums"
-                                  >
-                                    {clockLabel(msg.occurredAt, locale)}
-                                  </time>
-                                </div>
-                              </div>
-                              {msg.kind === "call" ? (
-                                <>
-                                  <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-foreground/95">
-                                    <PhoneIncoming size={14} strokeWidth={1.8} aria-hidden="true" />
-                                    <Trans>Incoming call</Trans>
-                                  </p>
-                                  <div
-                                    data-testid="inbox-call-summary-slot"
-                                    className="mt-1.5 rounded-md border border-dashed border-border/70 bg-muted/20 px-2.5 py-1.5 text-xs text-muted-foreground"
-                                  >
-                                    <span>
-                                      {msg.note || t`Call summary and notes will appear here`}
-                                    </span>
+                        <ul
+                          className="space-y-2.5"
+                          data-testid={
+                            INBOX_ENABLED
+                              ? dayIndex === 0
+                                ? "inbox-messages"
+                                : "inbox-messages-older"
+                              : day.id === selectedThread.id
+                                ? "inbox-messages"
+                                : "inbox-messages-older"
+                          }
+                        >
+                          {day.messages.map((msg) => {
+                            const inbound = isInbound(msg);
+                            const sender =
+                              !INBOX_ENABLED || inbound
+                                ? (selectedThread.contact?.name ?? t`Lead`)
+                                : (msg.author?.name ?? t`You`);
+                            const addr = msg.address
+                              ? addressText(selectedThread.channel, msg.address)
+                              : null;
+                            return (
+                              <li
+                                key={msg.id}
+                                data-testid="inbox-message"
+                                {...(INBOX_ENABLED
+                                  ? { "data-direction": inbound ? "inbound" : "outbound" }
+                                  : {})}
+                                className={cn(
+                                  "rounded-lg border px-3.5 py-2.5",
+                                  !INBOX_ENABLED || inbound
+                                    ? "border-border bg-card"
+                                    : "border-border/80 bg-muted/35",
+                                )}
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="font-medium text-foreground">{sender}</span>
+                                    {addr ? (
+                                      <span className="text-[11px] text-muted-foreground">
+                                        · {addr}
+                                      </span>
+                                    ) : null}
+                                    {msg.origin === "manual" ? (
+                                      <span className="text-[11px] text-muted-foreground">
+                                        · <Trans>Recorded by hand</Trans>
+                                      </span>
+                                    ) : INBOX_ENABLED && msg.origin === "sequence" ? (
+                                      <span className="text-[11px] text-muted-foreground">
+                                        · <Trans>Sequence</Trans>
+                                      </span>
+                                    ) : null}
                                   </div>
-                                </>
-                              ) : msg.audio ? (
-                                <>
-                                  <VoiceNote
-                                    interactionId={msg.id}
-                                    durationMs={msg.audio.durationMs}
-                                  />
-                                  {msg.note ? (
-                                    <p className="mt-1.5 text-[13px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
-                                      {msg.note}
+                                  <div className="flex items-center gap-2">
+                                    <time
+                                      dateTime={msg.occurredAt}
+                                      className="text-muted-foreground tabular-nums"
+                                    >
+                                      {clockLabel(msg.occurredAt, locale)}
+                                    </time>
+                                  </div>
+                                </div>
+                                {msg.kind === "call" ? (
+                                  <>
+                                    <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-foreground/95">
+                                      <PhoneIncoming
+                                        size={14}
+                                        strokeWidth={1.8}
+                                        aria-hidden="true"
+                                      />
+                                      <Trans>Incoming call</Trans>
                                     </p>
-                                  ) : null}
-                                </>
-                              ) : (
-                                <p className="mt-1.5 text-[13px] leading-relaxed whitespace-pre-wrap text-foreground/95">
-                                  {msg.note}
-                                </p>
-                              )}
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </Fragment>
-                  ))}
+                                    {INBOX_ENABLED ? (
+                                      <div
+                                        data-testid="inbox-call-summary-slot"
+                                        className="mt-1.5 rounded-md border border-dashed border-border/70 bg-muted/20 px-2.5 py-1.5 text-xs text-muted-foreground"
+                                      >
+                                        <span>
+                                          {msg.note || t`Call summary and notes will appear here`}
+                                        </span>
+                                      </div>
+                                    ) : null}
+                                  </>
+                                ) : msg.audio ? (
+                                  <>
+                                    <VoiceNote
+                                      interactionId={msg.id}
+                                      durationMs={msg.audio.durationMs}
+                                    />
+                                    {msg.note ? (
+                                      <p className="mt-1.5 text-[13px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
+                                        {msg.note}
+                                      </p>
+                                    ) : null}
+                                  </>
+                                ) : (
+                                  <p className="mt-1.5 text-[13px] leading-relaxed whitespace-pre-wrap text-foreground/95">
+                                    {msg.note}
+                                  </p>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </Fragment>
+                    ),
+                  )}
                 </div>
 
                 {/* In-app Reply Composer or No-Sender Fallback */}
@@ -1665,6 +1779,11 @@ export function InteractionsInbox({
  * brings together all leads' conversations across Email, LinkedIn, and WhatsApp.
  */
 export function WorkspaceInteractionsInbox() {
+  if (!INBOX_ENABLED) return null;
+  return <WorkspaceInteractionsInboxContent />;
+}
+
+function WorkspaceInteractionsInboxContent() {
   const navigate = useNavigate();
   const data = useAccounts();
   const { me, members } = useWorkspaceOwnership();

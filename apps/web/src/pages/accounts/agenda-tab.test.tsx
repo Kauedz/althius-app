@@ -20,6 +20,11 @@ const api = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("../../lib/features", () => ({
+  AGENDA_ENABLED: true,
+  INBOX_ENABLED: false,
+}));
+
 vi.mock("../../lib/rpc", () => ({
   rpc: api,
 }));

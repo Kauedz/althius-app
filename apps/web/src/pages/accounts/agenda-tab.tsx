@@ -43,6 +43,7 @@ import { Link } from "react-router-dom";
 import { EmptyState } from "../../components/list-toolbar";
 import { useWorkspaceOwnership } from "../../lib/accounts/use-ownership";
 import { useCopyText } from "../../lib/copy-text";
+import { AGENDA_ENABLED } from "../../lib/features";
 import { rpc } from "../../lib/rpc";
 import { errorText } from "../../lib/user-error";
 
@@ -579,7 +580,15 @@ function CalendarEditorDialog({
  * Workspace meeting agenda section inside Accounts:
  * manages shareable booking calendars, displays the weekly schedule, and marks attendance.
  */
-export function AgendaTab({
+export function AgendaTab(props: {
+  /** Incremented by parent header button to open the new-calendar dialog. */
+  createTrigger?: number;
+}) {
+  if (!AGENDA_ENABLED) return null;
+  return <AgendaTabContent {...props} />;
+}
+
+function AgendaTabContent({
   createTrigger = 0,
 }: {
   /** Incremented by parent header button to open the new-calendar dialog. */

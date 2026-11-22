@@ -12,6 +12,7 @@ import type {
   TimelineNote,
 } from "../../lib/accounts/interaction-timeline";
 import { buildTimeline } from "../../lib/accounts/interaction-timeline";
+import { AGENDA_ENABLED } from "../../lib/features";
 import { ChannelMark } from "../sequences/channel-mark";
 import { ReplyAction } from "./reply-action";
 import { MeetingScribble, NoteScribble, PhoneScribble } from "./timeline-marks";
@@ -329,7 +330,7 @@ function Entry({
     entry.kind === "note" ? null : where,
     entry.count > 1 ? t`${entry.count} messages` : null,
     entry.origin === "manual" ? t`Recorded by hand` : null,
-    entry.origin === "booking" ? t`Booked via link` : null,
+    AGENDA_ENABLED && entry.origin === "booking" ? t`Booked via link` : null,
   ]
     .filter(Boolean)
     .join(" · ");

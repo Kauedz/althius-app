@@ -229,3 +229,28 @@ it("tells the call session who is signed in, without counting an unreachable loo
     vi.unstubAllGlobals();
   }
 });
+
+it("does not render PublicBookingPage on /agendar/:slug when AGENDA_ENABLED is false", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const fetchSpy = vi.fn();
+  vi.stubGlobal("fetch", fetchSpy);
+  window.history.pushState({}, "", "/agendar/demo-1234567890");
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={["/agendar/demo-1234567890"]}>
+          <App />
+        </MemoryRouter>,
+      ),
+    );
+    const urls = fetchSpy.mock.calls.map(([input]) => String(input));
+    expect(urls.some((url) => url.includes("/api/b/"))).toBe(false);
+    expect(container.querySelector('[data-testid="booking-confirmed"]')).toBeNull();
+  } finally {
+    window.history.pushState({}, "", "/");
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});

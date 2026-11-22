@@ -683,7 +683,7 @@ describe("AccountsPage", () => {
     expect(document.body.textContent).toContain("Cold Corp");
   });
 
-  it("opens the workspace commercial Inbox tab at /app/contas?tab=inbox", async () => {
+  it("hides Inbox and Agenda tabs by default and falls back to Accounts for ?tab=inbox and ?tab=agenda", async () => {
     api.accounts.list.mockResolvedValue([account("a1", "Acme Cargas")]);
     api.contacts.list.mockResolvedValue([
       {
@@ -710,10 +710,26 @@ describe("AccountsPage", () => {
         origin: "bridge",
       },
     ]);
+
+    await mount("/app/contas");
+    const tabLabels = [...document.body.querySelectorAll('[role="tab"]')].map((el) =>
+      el.textContent?.trim(),
+    );
+    expect(tabLabels).toEqual(["Accounts", "Contacts", "Discovery"]);
+    expect(buttonByText("Inbox")).toBeUndefined();
+    expect(buttonByText("Agenda")).toBeUndefined();
+    expect(buttonByText("New calendar")).toBeUndefined();
+
     await mount("/app/contas?tab=inbox");
-    expect(buttonByText("Inbox")).toBeDefined();
-    expect(document.body.querySelectorAll('[data-testid="inbox-thread"]')).toHaveLength(1);
-    expect(document.body.textContent).toContain("Rita Souza");
-    expect(document.body.textContent).toContain("Olá, podemos agendar uma demo?");
+    expect(buttonByText("Inbox")).toBeUndefined();
+    expect(document.body.querySelectorAll('[data-testid="inbox-thread"]')).toHaveLength(0);
+    expect(document.body.textContent).toContain("Acme Cargas");
+    expect(buttonByText("New account")).toBeDefined();
+
+    await mount("/app/contas?tab=agenda");
+    expect(buttonByText("Agenda")).toBeUndefined();
+    expect(buttonByText("New calendar")).toBeUndefined();
+    expect(document.body.textContent).toContain("Acme Cargas");
+    expect(buttonByText("New account")).toBeDefined();
   });
 });

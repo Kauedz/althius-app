@@ -45,6 +45,7 @@ import {
 } from "./lib/bootstrap";
 import { syncCallIdentity } from "./lib/call-session";
 import { desktopBridge } from "./lib/desktop";
+import { AGENDA_ENABLED } from "./lib/features";
 import { syncWebLogoAvatarIdentity } from "./lib/logo-avatar-activity";
 import { identifyMonitoringUser } from "./lib/monitoring";
 import { markAfterPaint, markOnce } from "./lib/performance";
@@ -119,9 +120,11 @@ const DocsPortalPage = lazyComponent(() =>
 const AcceptInvitePage = lazyComponent(() =>
   import("./pages/AcceptInvitePage").then((module) => module.AcceptInvitePage),
 );
-const PublicBookingPage = lazyComponent(() =>
-  import("./pages/PublicBookingPage").then((module) => module.PublicBookingPage),
-);
+const PublicBookingPage = AGENDA_ENABLED
+  ? lazyComponent(() =>
+      import("./pages/PublicBookingPage").then((module) => module.PublicBookingPage),
+    )
+  : null;
 
 function AcceptInviteRoute() {
   const { invitationId = "" } = useParams();
@@ -158,7 +161,9 @@ export function App() {
             <SsoCallbackPage />
           ) : window.location.pathname === "/integrations/callback" ? (
             <IntegrationCallbackPage />
-          ) : window.location.pathname.startsWith("/agendar/") ? (
+          ) : AGENDA_ENABLED &&
+            PublicBookingPage &&
+            window.location.pathname.startsWith("/agendar/") ? (
             <Suspense fallback={<PageLoading />}>
               <PublicBookingPage />
             </Suspense>
@@ -423,10 +428,12 @@ function SessionApp() {
               >
                 <Route path="/onboarding/:step?" element={<OnboardingPage />} />
                 <Route path="/app" element={<ShellPage />} />
-                <Route
-                  path="/app/agenda"
-                  element={<Navigate to="/app/contas?tab=agenda" replace />}
-                />
+                {AGENDA_ENABLED ? (
+                  <Route
+                    path="/app/agenda"
+                    element={<Navigate to="/app/contas?tab=agenda" replace />}
+                  />
+                ) : null}
                 <Route path="/app/g/:groupId" element={<ShellPage />} />
                 {SHELL_MODULES.flatMap((module) =>
                   module.kind === "page"

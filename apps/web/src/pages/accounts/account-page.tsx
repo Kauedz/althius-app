@@ -24,6 +24,7 @@ import { useContactWatching } from "../../lib/accounts/use-reply-notices";
 import { usePendingApprovals } from "../../lib/approvals/use-pending-approvals";
 import { authClient } from "../../lib/auth";
 import { useCrm } from "../../lib/crm/use-crm";
+import { AGENDA_ENABLED, INBOX_ENABLED } from "../../lib/features";
 import { rpc } from "../../lib/rpc";
 import { useGmailConnected, useSenderAccounts } from "../../lib/sequences/use-sender-accounts";
 import { useSequences } from "../../lib/sequences/use-sequences";
@@ -117,8 +118,8 @@ export function AccountPage({ accountId }: { accountId: string }) {
     useAccountInteractions(accountId);
   const contactWatch = useContactWatching(accountId);
   const gmail = useGmailConnected();
-  const sender = useSenderAccounts();
-  const pending = usePendingApprovals();
+  const sender = useSenderAccounts({ enabled: INBOX_ENABLED });
+  const pending = usePendingApprovals({ enabled: INBOX_ENABLED });
   const crm = useCrm();
   const accountNotes = useAccountNotes(accountId);
   const contacts = data.contacts.filter((contact) => contact.accountId === accountId);
@@ -138,6 +139,10 @@ export function AccountPage({ accountId }: { accountId: string }) {
   const [accountBookings, setAccountBookings] = useState<MeetingBooking[]>([]);
 
   useEffect(() => {
+    if (!AGENDA_ENABLED) {
+      setAccountBookings([]);
+      return;
+    }
     let active = true;
     const loader = rpc?.bookings?.list;
     if (!accountId || typeof loader !== "function") {
@@ -344,7 +349,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
               </TabsContent>
 
               <TabsContent value="activity" className="flex flex-col">
-                {accountBookings.length > 0 ? (
+                {AGENDA_ENABLED && accountBookings.length > 0 ? (
                   <AccountSection
                     id="meetings"
                     title={<Trans>Scheduled meetings</Trans>}
@@ -449,23 +454,27 @@ export function AccountPage({ accountId }: { accountId: string }) {
                       void contactWatch.watch(contactId, next).catch(() => undefined)
                     }
                     gmail={gmail}
-                    accounts={[account]}
-                    threadStates={threadStates}
-                    senderAccounts={sender.accounts}
-                    members={members}
-                    currentUserId={me?.userId ?? null}
-                    pendingSequences={sequences.filter(
-                      (sequence) => sequence.status === "proposed",
-                    )}
-                    pendingApprovals={pending.approvals}
-                    onMarkRead={markThreadRead}
-                    onAssignThread={assignThread}
-                    onSendReply={sendReply}
-                    onApproveSequence={(id) => actOnSequence("approve", id)}
-                    onRejectSequence={(id) => actOnSequence("reject", id)}
-                    onAnswerApproval={pending.answer}
-                    onOpenSequences={() => navigate("/app/sequencias")}
-                    onOpenApprovals={() => navigate("/app/aprovacoes")}
+                    {...(INBOX_ENABLED
+                      ? {
+                          accounts: [account],
+                          threadStates,
+                          senderAccounts: sender.accounts,
+                          members,
+                          currentUserId: me?.userId ?? null,
+                          pendingSequences: sequences.filter(
+                            (sequence) => sequence.status === "proposed",
+                          ),
+                          pendingApprovals: pending.approvals,
+                          onMarkRead: markThreadRead,
+                          onAssignThread: assignThread,
+                          onSendReply: sendReply,
+                          onApproveSequence: (id: string) => actOnSequence("approve", id),
+                          onRejectSequence: (id: string) => actOnSequence("reject", id),
+                          onAnswerApproval: pending.answer,
+                          onOpenSequences: () => navigate("/app/sequencias"),
+                          onOpenApprovals: () => navigate("/app/aprovacoes"),
+                        }
+                      : {})}
                   />
                 </AccountSection>
               </TabsContent>
