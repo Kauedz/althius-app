@@ -279,7 +279,7 @@ function createFakeBookingPrisma(options?: {
         if (duplicate) {
           throw Object.assign(new Error("Unique constraint failed"), { code: "P2002" });
         }
-        const row = {
+        const defaults = {
           id: uid("bk"),
           cancelReason: null,
           confirmationSentAt: null,
@@ -290,8 +290,11 @@ function createFakeBookingPrisma(options?: {
           completedAt: null,
           createdAt: new Date(),
           updatedAt: new Date(),
-          ...(data as Omit<(typeof bookings)[number], "id" | "createdAt" | "updatedAt">),
         };
+        const row = {
+          ...defaults,
+          ...(data as Partial<(typeof bookings)[number]>),
+        } as (typeof bookings)[number];
         bookings.push(row);
         return decorateBooking(row);
       },
