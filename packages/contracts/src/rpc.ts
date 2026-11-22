@@ -83,6 +83,15 @@ import {
   UpdateTicketInput,
 } from "./board.js";
 import {
+  BookingCalendarSchema,
+  CreateBookingCalendarInput,
+  DeleteBookingCalendarInput,
+  ListBookingsInput,
+  MeetingBookingSchema,
+  UpdateBookingCalendarInput,
+  UpdateBookingStatusInput,
+} from "./bookings.js";
+import {
   BotSecretMetadata,
   BotSecretPutInput,
   LOGIN_FIELD_LIMIT,
@@ -2072,6 +2081,16 @@ export const appContract = {
       .input(z.object({ accountId: Id }))
       .output(z.array(AccountPendingSuggestionSchema)),
     rewritePrompt: oc.input(RewriteFunnelPromptInput).output(RewriteFunnelPromptOutput),
+  },
+  bookings: {
+    calendars: {
+      list: oc.output(z.array(BookingCalendarSchema)),
+      create: oc.input(CreateBookingCalendarInput).output(BookingCalendarSchema),
+      update: oc.input(UpdateBookingCalendarInput).output(BookingCalendarSchema),
+      delete: oc.input(DeleteBookingCalendarInput).output(z.object({ deleted: z.boolean() })),
+    },
+    list: oc.input(ListBookingsInput.optional()).output(z.array(MeetingBookingSchema)),
+    updateStatus: oc.input(UpdateBookingStatusInput).output(MeetingBookingSchema),
   },
 };
 

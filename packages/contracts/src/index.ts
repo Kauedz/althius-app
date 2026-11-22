@@ -12,6 +12,7 @@ export * from "./assistant-access.js";
 export * from "./attachments.js";
 export * from "./auth.js";
 export * from "./board.js";
+export * from "./bookings.js";
 export * from "./bot-avatar.js";
 export * from "./bot-memory.js";
 export * from "./bot-secrets.js";

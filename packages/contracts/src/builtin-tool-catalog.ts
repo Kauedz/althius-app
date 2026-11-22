@@ -52,6 +52,8 @@ export const BUILTIN_TOOL_CATALOG = {
   interaction_list: { category: "accounts", placement: "on" },
   interaction_add: { category: "accounts", placement: "on" },
   account_mark_in_crm: { category: "accounts", placement: "on" },
+  booking_calendar_list: { category: "accounts", placement: "on" },
+  booking_calendar_create: { category: "accounts", placement: "on" },
   // enrichment
   enrich: { category: "enrichment", placement: "on" },
   committee_find: { category: "enrichment", placement: "on" },

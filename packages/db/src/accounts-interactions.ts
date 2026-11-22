@@ -211,7 +211,7 @@ export async function createInteraction(
       },
       occurredAt: row.occurredAt.toISOString(),
     });
-  } else if (input.kind === "meeting") {
+  } else if (input.kind === "meeting" && creator.origin !== "booking") {
     await emitFunnelEvent(prisma, {
       spaceId,
       accountId: input.accountId,

@@ -478,8 +478,8 @@ export const InteractionChannelSchema = z.enum(INTERACTION_CHANNELS);
 export type InteractionChannel = z.infer<typeof InteractionChannelSchema>;
 export const INTERACTION_NOTE_MAX_LENGTH = 1000;
 
-/** Who wrote a touch down: a person by hand, a bot, a sequence step, or a reply that came in through a bridge. */
-export const INTERACTION_ORIGINS = ["manual", "bot", "sequence", "bridge"] as const;
+/** Who wrote a touch down: a person by hand, a bot, a sequence step, a reply through a bridge, or a public booking link. */
+export const INTERACTION_ORIGINS = ["manual", "bot", "sequence", "bridge", "booking"] as const;
 export const InteractionOriginSchema = z.enum(INTERACTION_ORIGINS);
 export type InteractionOrigin = z.infer<typeof InteractionOriginSchema>;
 

@@ -14,7 +14,6 @@ import { SequenceChannelSchema } from "./sequences.js";
  * maintaining a parallel account queue.
  *
  * Reserved for upcoming layers:
- * - `meeting_booked`, `meeting_cancelled`, `meeting_no_show` (calendar layer)
  * - `form_submitted` (forms layer)
  */
 export const FUNNEL_EVENT_TYPES = [
@@ -32,9 +31,6 @@ export const FunnelEventTypeSchema = z.enum(FUNNEL_EVENT_TYPES);
 export type FunnelEventType = z.infer<typeof FunnelEventTypeSchema>;
 
 export const FUNNEL_RESERVED_EVENT_TYPES: ReadonlySet<FunnelEventType> = new Set([
-  "meeting_booked",
-  "meeting_cancelled",
-  "meeting_no_show",
   "form_submitted",
 ]);
 
