@@ -33,6 +33,7 @@ import {
   reconcileAdsAcrossSpaces,
   reconcileCrm,
   reconcileFunnelTriggers,
+  reconcileMeetingBookings,
   routeSignalCollectors,
   type SenderRoutes,
   TregSignalCollector,
@@ -614,6 +615,25 @@ async function main() {
     },
     reconcileFunnelTriggers: async () => {
       await runFunnelTriggersSafely();
+    },
+    reconcileBookings: async () => {
+      try {
+        const result = await runAsSystem("meeting bookings", () =>
+          reconcileMeetingBookings({
+            prisma,
+            outboundSender: createOutboundSender(senderRoutes),
+            events,
+            notifications,
+            webOrigin: process.env.WEB_ORIGIN ?? process.env.API_URL ?? "",
+            onAccountChange: (spaceId) => accountEvents.notify(spaceId),
+          }),
+        );
+        if (result.reminders24hSent > 0 || result.reminders1hSent > 0 || result.noShowsMarked > 0) {
+          logger.info("meeting bookings reconciled", { ...result });
+        }
+      } catch (error) {
+        logger.error("meeting bookings reconciliation failed", error);
+      }
     },
     reconcileDiscovery: async () => {
       await runDiscoverySafely();

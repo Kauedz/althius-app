@@ -1604,6 +1604,61 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "booking_calendar_list",
+    description:
+      "List this workspace's meeting booking calendars and their public booking links (/agendar/:slug), optionally including the next free slots so you can share the link with the user in chat.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        slug: { type: "string", description: "Optional calendar slug to filter by." },
+        includeSlots: {
+          type: "boolean",
+          description: "When true, include up to 20 upcoming free slots for each active calendar.",
+        },
+        days: {
+          type: "integer",
+          minimum: 1,
+          maximum: 14,
+          description: "Number of days ahead to compute free slots when includeSlots is true.",
+        },
+      },
+    },
+    readOnly: true,
+  },
+  {
+    name: "booking_calendar_create",
+    description:
+      "Create a shareable meeting booking calendar for the workspace and return its public link (/agendar/:slug) to share with the user.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: {
+          type: "string",
+          maxLength: 120,
+          description: "Calendar title, e.g. 'Demo 30 min'.",
+        },
+        description: { type: "string", maxLength: 500, description: "Optional short description." },
+        durationMinutes: {
+          type: "integer",
+          minimum: 10,
+          maximum: 240,
+          description: "Meeting length in minutes (default 30).",
+        },
+        bufferMinutes: {
+          type: "integer",
+          minimum: 0,
+          maximum: 120,
+          description: "Buffer minutes between meetings (default 10).",
+        },
+        timezone: { type: "string", description: "IANA timezone (default America/Sao_Paulo)." },
+        windowStart: { type: "string", description: "Daily start time HH:MM (default 09:00)." },
+        windowEnd: { type: "string", description: "Daily end time HH:MM (default 18:00)." },
+        meetingUrl: { type: "string", description: "Optional pasted video call URL (Meet/Zoom)." },
+      },
+      required: ["name"],
+    },
+  },
+  {
     name: "contact_list",
     description:
       "List an account's contacts with role, e-mail, phone and LinkedIn. Continue with nextCursor when returned.",

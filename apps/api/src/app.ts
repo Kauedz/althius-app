@@ -181,6 +181,7 @@ import { mountArtifactDownloadRoute, storeInboundAttachment } from "./artifacts.
 import { mountAssistantAccess } from "./assistant-access.js";
 import { createBillingService } from "./billing.js";
 import { mountBillingRoutes } from "./billing-webhook.js";
+import { mountPublicBookingRoutes } from "./booking-public.js";
 import { mountInteractionAudioRoute, transcribeBridgedAudio } from "./bridged-audio.js";
 import { clientBuildMiddleware, readDeployedWebBuild } from "./client-build.js";
 import {
@@ -884,6 +885,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       : undefined;
 
   const backupKeys = new AccountBackupKeyStore();
+  const outboundSender = createOutboundSender(senderRoutes);
   const router = createRouter({
     speechSummary:
       env.voiceSummaryMinChars === undefined
@@ -943,6 +945,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     artifacts,
     email,
     onEmailError,
+    outboundSender,
+    notifications,
     dataDir: env.dataDir,
     billing,
     messagingInstallations,
@@ -1200,6 +1204,14 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     prisma,
     artifacts,
     enabled: env.publishedAppsEnabled,
+  });
+  mountPublicBookingRoutes(app, {
+    prisma,
+    events,
+    accountEvents,
+    notifications,
+    outboundSender,
+    webOrigin: env.webOrigin,
   });
   if (matrixClient) {
     mountInteractionAudioRoute(app, { prisma, matrix: matrixClient }, (c) =>

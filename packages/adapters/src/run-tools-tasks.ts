@@ -22,6 +22,7 @@ import {
   signalAdd,
 } from "./account-tools.js";
 import { ApifySettings } from "./apify-settings.js";
+import { bookingCalendarCreateTool, bookingCalendarListTool } from "./booking-tools.js";
 import {
   committeeAppsToReconnect,
   connectedCommitteeSources,
@@ -445,6 +446,28 @@ export const taskTools: ToolHandlers = {
         segment: args.segment !== undefined ? String(args.segment) : undefined,
         fit: args.fit !== undefined ? String(args.fit) : undefined,
         stage: args.stage !== undefined ? String(args.stage) : undefined,
+      }),
+    );
+  },
+  async booking_calendar_list(ctx, call) {
+    const { deps, run } = ctx;
+    const { args } = call;
+    return call.finish(
+      await bookingCalendarListTool(deps, {
+        spaceId: run.spaceId,
+        slug: args.slug !== undefined ? String(args.slug) : undefined,
+        includeSlots: Boolean(args.includeSlots),
+        days: args.days !== undefined ? Number(args.days) : undefined,
+      }),
+    );
+  },
+  async booking_calendar_create(ctx, call) {
+    const { deps, run } = ctx;
+    return call.finish(
+      await bookingCalendarCreateTool(deps, {
+        spaceId: run.spaceId,
+        userId: run.userId,
+        args: call.args,
       }),
     );
   },

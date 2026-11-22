@@ -4,6 +4,7 @@ import type {
   ArtifactStore,
   JobPublisher,
   MemoryStore,
+  NotificationProvider,
   PaymentWalletProvider,
   ProductAnalytics,
   SandboxProvider,
@@ -33,6 +34,7 @@ import type {
   ProviderCatalogCache,
   PushTokenStore,
   RemoteConnectorDependencies,
+  SequenceSender,
   TicketChangeNotifier,
   verifyModelServesAgents,
 } from "@althius/adapters";
@@ -48,6 +50,7 @@ import { approvalsRoutes } from "./routes/approvals.js";
 import { assistantsRoutes } from "./routes/assistants.js";
 import { availabilityRoutes } from "./routes/availability.js";
 import { boardsRoutes } from "./routes/boards.js";
+import { bookingsRoutes } from "./routes/bookings.js";
 import { botsRoutes } from "./routes/bots.js";
 import { computerRoutes } from "./routes/computer.js";
 import { connectionsRoutes } from "./routes/connections.js";
@@ -165,6 +168,8 @@ export interface RouterDeps {
   billing?: BillingService;
   email?: TransactionalEmailProvider;
   onEmailError?: (error: unknown) => void;
+  outboundSender?: SequenceSender;
+  notifications?: NotificationProvider;
   speechSummary?: VoiceDeps["speechSummary"];
   /** Optional runtime override for natural-language funnel trigger prompt rewrites (tests). */
   funnelPromptRuntime?: AgentRuntime;
@@ -239,6 +244,7 @@ export function createRouter(deps: RouterDeps) {
     ...memoryRoutes(ctx),
     ...routinesRoutes(ctx),
     ...funnelTriggersRoutes(ctx),
+    ...bookingsRoutes(ctx),
     ...boardsRoutes(ctx),
     ...targetAccountsRoutes(ctx),
     ...discoveryRoutes(ctx),

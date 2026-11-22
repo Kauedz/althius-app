@@ -756,6 +756,29 @@ function defaultMessageDraft(
     };
   }
 
+  if (event.eventType === "meeting_no_show") {
+    const body = `${greeting} não conseguimos nos conectar no horário combinado para a ${context.account.name}. Sem problema — imprevistos acontecem. Posso te enviar novamente o link da agenda para escolhermos um novo horário?`;
+    return {
+      subject:
+        channel === "email" ? `Vamos remarcar nossa conversa? — ${context.account.name}` : null,
+      body,
+      contextNote: `Não comparecimento registrado para **${context.account.name}**. Revise e aprove o rascunho de remarcação antes de enviar.`,
+      summary: `Rascunho de remarcação após no-show (${context.account.name})`,
+    };
+  }
+
+  if (event.eventType === "meeting_cancelled") {
+    const reason =
+      typeof payload.reason === "string" && payload.reason.trim() ? payload.reason.trim() : null;
+    const body = `${greeting} vi que precisamos cancelar a reunião com a ${context.account.name}. Quando fizer sentido retomarmos, posso te mandar um novo link de horários disponíveis.`;
+    return {
+      subject: channel === "email" ? `Sobre nossa reunião — ${context.account.name}` : null,
+      body,
+      contextNote: `Reunião cancelada para **${context.account.name}**${reason ? ` (${reason})` : ""}. Revise e aprove o rascunho antes de enviar.`,
+      summary: `Rascunho pós-cancelamento (${context.account.name})`,
+    };
+  }
+
   if (config.playbookId === "form_submitted_first_touch" || event.eventType === "form_submitted") {
     const formName =
       typeof payload.formName === "string" && payload.formName.trim()
@@ -793,9 +816,20 @@ function defaultInternalMeetingNote(
     ? "Sugestão de funil: mover a conta para a etapa **Reunião** (`meeting`)."
     : "A conta já está na etapa **Reunião**.";
   const isBooked = event.eventType === "meeting_booked";
+  const isCancelled = event.eventType === "meeting_cancelled";
+  const isNoShow = event.eventType === "meeting_no_show";
+  const headingKind = isNoShow
+    ? "Não comparecimento em reunião"
+    : isCancelled
+      ? "Reunião cancelada"
+      : isBooked
+        ? "Reunião agendada"
+        : "Reunião registrada";
   const title =
     typeof payload.title === "string" && payload.title.trim() ? payload.title.trim() : null;
   const note = typeof payload.note === "string" && payload.note.trim() ? payload.note.trim() : null;
+  const reason =
+    typeof payload.reason === "string" && payload.reason.trim() ? payload.reason.trim() : null;
   const startsAt =
     typeof payload.startsAt === "string"
       ? payload.startsAt
@@ -809,10 +843,11 @@ function defaultInternalMeetingNote(
   const topSignal = context.recentSignals[0]?.phrase;
 
   const lines = [
-    `Lembrete interno · ${isBooked ? "Reunião agendada" : "Reunião registrada"} com **${context.account.name}**`,
-    stageLine,
+    `Lembrete interno · ${headingKind} com **${context.account.name}**`,
+    !isCancelled && !isNoShow ? stageLine : null,
     title ? `Pauta: ${title}` : null,
     startsAt ? `Data: ${startsAt}` : null,
+    reason ? `Motivo: ${reason}` : null,
     note ? `Resumo: ${note}` : null,
     contacts ? `Contatos principais: ${contacts}` : null,
     topSignal ? `Sinal recente: ${topSignal}` : null,

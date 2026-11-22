@@ -130,6 +130,7 @@ export function createJobReconciler(
     reconcileCrm?: () => Promise<void>;
     reconcileMarketing?: () => Promise<void>;
     reconcileFunnelTriggers?: () => Promise<void>;
+    reconcileBookings?: () => Promise<void>;
     prewarmRoutineComputer?: (botId: string) => Promise<void>;
   },
   options: { intervalMs?: number; batchSize?: number; maxPagesPerPass?: number } = {},
@@ -177,6 +178,7 @@ export function createJobReconciler(
           deps.reconcileCrm,
           deps.reconcileMarketing,
           deps.reconcileFunnelTriggers,
+          deps.reconcileBookings,
           async () => {
             if (!deps.prewarmRoutineComputer || process.env.ASSISTANT_PREWARM_COMPUTER !== "true") {
               return;
