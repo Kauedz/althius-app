@@ -619,7 +619,7 @@ export function FunnelTriggersPanel({
                   data-testid="funnel-trigger-row"
                 >
                   <div className="flex min-w-0 flex-1 items-start gap-3">
-                    <BotAvatar name={routine.botName} color={routine.botColor} size="sm" />
+                    <BotAvatar color={routine.botColor} identity={routine.botId} size={32} />
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="truncate text-sm font-medium text-foreground">

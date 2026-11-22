@@ -1142,9 +1142,10 @@ async function executeOneRoutineForEvent(
           if (typeof parsed.name === "string" && parsed.name.trim()) {
             draft.name = parsed.name.trim().slice(0, 120);
           }
-          if (Array.isArray(parsed.steps)) {
+          const modelSteps = Array.isArray(parsed.steps) ? parsed.steps : null;
+          if (modelSteps) {
             draft.steps = draft.steps.map((step, idx) => {
-              const item = parsed.steps?.[idx] as { subject?: unknown; body?: unknown } | undefined;
+              const item = modelSteps[idx] as { subject?: unknown; body?: unknown } | undefined;
               const nextBody =
                 typeof item?.body === "string" && item.body.trim() ? item.body.trim() : step.body;
               const maxLen =
