@@ -38,6 +38,7 @@ export * from "./discovery-rounds.js";
 export * from "./events.js";
 export * from "./expire-stuck-run.js";
 export * from "./external-conversations.js";
+export * from "./funnel-events.js";
 export * from "./groups.js";
 export * from "./history-retrieval.js";
 export * from "./instagram-engagement.js";

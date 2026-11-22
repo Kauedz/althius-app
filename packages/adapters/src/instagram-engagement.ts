@@ -3,6 +3,7 @@ import type { AdapterContext, ConnectorProvider } from "@althius/adapter-kit";
 import type { RunInstagramEngagementInput, RunInstagramEngagementOutput } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import {
+  emitFunnelEvent,
   getMonthlyInstagramEngagementSpendUsd,
   normalizeInstagramHandle,
   pruneExpiredInstagramData,
@@ -567,11 +568,12 @@ export async function collectInstagramEngagement(
         select: { id: true },
       });
       if (!existingSignal) {
-        await deps.prisma.targetAccountSignal.create({
+        const phrase = `@${interaction.handle} comentou em post no Instagram`;
+        const createdSignal = await deps.prisma.targetAccountSignal.create({
           data: {
             spaceId,
             accountId: match.matchedAccountId,
-            phrase: `@${interaction.handle} comentou em post no Instagram`,
+            phrase,
             source: interaction.postUrl ?? "instagram",
             typeId: "engajou-instagram",
             evidenceUrl: interaction.postUrl,
@@ -582,6 +584,22 @@ export async function collectInstagramEngagement(
             occurredAt: interaction.occurredAt,
           },
         });
+        if (createdSignal?.id) {
+          await emitFunnelEvent(deps.prisma as Partial<Pick<PrismaClient, "funnelEvent">>, {
+            spaceId,
+            accountId: match.matchedAccountId,
+            eventType: "signal_added",
+            factId: createdSignal.id,
+            payload: {
+              signalId: createdSignal.id,
+              typeId: "engajou-instagram",
+              phrase,
+              source: interaction.postUrl ?? "instagram",
+              detector: "instagram",
+            },
+            occurredAt: interaction.occurredAt.toISOString(),
+          });
+        }
         signalsRecorded += 1;
       }
 

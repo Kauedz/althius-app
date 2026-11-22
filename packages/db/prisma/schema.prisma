@@ -636,6 +636,9 @@ model Space {
   announcementDismissals AnnouncementDismissal[]
   contactWatches         ContactWatch[]
   replyNotices           ReplyNotice[]
+  funnelConfig           FunnelSpaceConfig?
+  funnelEvents           FunnelEvent[]
+  funnelTriggerRuns      FunnelTriggerRun[]
 
   @@unique([id, organizationId])
   @@index([organizationId, createdAt])
@@ -1336,16 +1339,19 @@ model Routine {
   modelId         String?
   thinkingLevel   String?
   /// Change trigger (RoutineWatchSchema); null when the routine does not watch anything.
-  watch           Json?
+  watch             Json?
   /// Last check's result (RoutineWatchStateSchema), written by the checker.
-  watchState      Json?
-  lastRunAt       DateTime?
-  nextRunAt       DateTime?
+  watchState        Json?
+  /// Funnel event trigger (FunnelTriggerConfigSchema); null unless reactive to funnel events.
+  funnelTrigger     Json?
+  lastRunAt         DateTime?
+  nextRunAt         DateTime?
   /// Runs in a row the model provider refused for the account; each one spaces out the schedule.
-  accountFailures Int       @default(0)
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-  runs            Run[]
+  accountFailures   Int                @default(0)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  runs              Run[]
+  funnelTriggerRuns FunnelTriggerRun[]
 
   @@index([active, nextRunAt])
   @@index([spaceId, botId])
@@ -2487,7 +2493,9 @@ model TargetAccount {
   crmLinks        AccountCrmLink[]
   notes           AccountNote[]
   instagramEngagements InstagramEngagement[]
-  replyNotices    ReplyNotice[]
+  replyNotices         ReplyNotice[]
+  funnelEvents         FunnelEvent[]
+  funnelTriggerRuns    FunnelTriggerRun[]
 
   @@unique([spaceId, domain])
   @@index([spaceId, stage])
@@ -3616,4 +3624,72 @@ model AnnouncementDismissal {
   @@unique([spaceId, userId, announcementId])
   @@index([spaceId, userId])
   @@map("announcement_dismissals")
+}
+
+/// Per-space flags for funnel follow-up triggers. Outbound autopilot is explicitly opt-in and off by default.
+model FunnelSpaceConfig {
+  spaceId              String   @id
+  space                Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  enabled              Boolean  @default(true)
+  autopilotSendEnabled Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@map("funnel_space_configs")
+}
+
+/// Canonical funnel event emitted when an account's state changes. Deduplicated by (spaceId, idempotencyKey).
+model FunnelEvent {
+  id             String             @id @default(cuid())
+  spaceId        String
+  space          Space              @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  accountId      String
+  account        TargetAccount      @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  eventType      String
+  idempotencyKey String
+  payload        Json               @default("{}")
+  occurredAt     DateTime           @default(now())
+  processedAt    DateTime?
+  createdAt      DateTime           @default(now())
+  triggerRuns    FunnelTriggerRun[]
+
+  @@unique([spaceId, idempotencyKey])
+  @@index([processedAt, occurredAt])
+  @@index([spaceId, accountId, occurredAt])
+  @@index([spaceId, eventType, occurredAt])
+  @@map("funnel_events")
+}
+
+/// Execution history of funnel trigger routines reacting to canonical funnel events.
+model FunnelTriggerRun {
+  id                String        @id @default(cuid())
+  spaceId           String
+  space             Space         @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  routineId         String
+  routine           Routine       @relation(fields: [routineId], references: [id], onDelete: Cascade)
+  eventId           String
+  event             FunnelEvent   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  accountId         String
+  account           TargetAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  eventType         String
+  playbookId        String
+  /// succeeded | awaiting_approval | ignored_filter | ignored_duplicate | failed
+  status            String
+  generatedApproval Boolean       @default(false)
+  usedModel         Boolean       @default(false)
+  /// sequence | chat | null
+  approvalKind      String?
+  sequenceId        String?
+  runId             String?
+  messageId         String?
+  summary           String?
+  reason            String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@unique([routineId, eventId])
+  @@index([spaceId, createdAt])
+  @@index([spaceId, routineId, createdAt])
+  @@index([spaceId, accountId, playbookId, status])
+  @@map("funnel_trigger_runs")
 }

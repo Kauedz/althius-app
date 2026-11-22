@@ -16,6 +16,7 @@ import {
 import type { AccountOpResult } from "./accounts.js";
 import type { TargetInteraction as InteractionRow, PrismaClient } from "./client.js";
 import { contactAddressesSelect, findContactAddress, saveHandle } from "./contact-handles.js";
+import { emitFunnelEvent } from "./funnel-events.js";
 
 type Creator = {
   createdByBotId?: string | null;
@@ -113,7 +114,7 @@ export async function createInteraction(
     PrismaClient,
     "targetAccount" | "targetContact" | "targetInteraction" | "targetSequence"
   > &
-    Partial<Pick<PrismaClient, "targetContactHandle" | "targetSequenceStep">>,
+    Partial<Pick<PrismaClient, "targetContactHandle" | "targetSequenceStep" | "funnelEvent">>,
   spaceId: string,
   input: CreateInteractionInput,
   creator: Creator,
@@ -190,6 +191,42 @@ export async function createInteraction(
     input.accountId,
     creator.reply ? "message_received" : input.kind,
   );
+  const isInboundReply =
+    input.kind === "email_received" ||
+    input.kind === "message_received" ||
+    (input.kind === "call" && creator.reply === true);
+  if (isInboundReply) {
+    await emitFunnelEvent(prisma, {
+      spaceId,
+      accountId: input.accountId,
+      eventType: "inbound_reply",
+      factId: row.id,
+      payload: {
+        interactionId: row.id,
+        interactionKind: input.kind as "email_received" | "message_received" | "call",
+        channel: INTERACTION_CHANNELS.find((ch) => ch === row.channel) ?? null,
+        contactId: row.contactId,
+        origin: INTERACTION_ORIGINS.find((orig) => orig === row.origin) ?? null,
+        preview: row.note ? row.note.slice(0, 200) : null,
+      },
+      occurredAt: row.occurredAt.toISOString(),
+    });
+  } else if (input.kind === "meeting") {
+    await emitFunnelEvent(prisma, {
+      spaceId,
+      accountId: input.accountId,
+      eventType: "meeting_logged",
+      factId: row.id,
+      payload: {
+        interactionId: row.id,
+        contactId: row.contactId,
+        channel: INTERACTION_CHANNELS.find((ch) => ch === row.channel) ?? null,
+        occurredAt: row.occurredAt.toISOString(),
+        note: row.note ? row.note.slice(0, 200) : null,
+      },
+      occurredAt: row.occurredAt.toISOString(),
+    });
+  }
   return { ok: true, value: row };
 }
 

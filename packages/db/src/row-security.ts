@@ -170,6 +170,9 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "InstagramProfileCache",
   "PublishedPage",
   "AnnouncementDismissal",
+  "FunnelSpaceConfig",
+  "FunnelEvent",
+  "FunnelTriggerRun",
 ]);
 
 /**

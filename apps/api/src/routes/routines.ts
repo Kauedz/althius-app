@@ -1,5 +1,10 @@
 import { routineJobKey, routineWakeupJob, runContinueJob } from "@althius/adapter-kit";
-import { parseRoutineWatch, stableStringify, validateRoutineWatch } from "@althius/adapters";
+import {
+  parseFunnelTriggerConfig,
+  parseRoutineWatch,
+  stableStringify,
+  validateRoutineWatch,
+} from "@althius/adapters";
 import { canonicalPiProviderId, packRoutinePrompt, unpackRoutinePrompt } from "@althius/contracts";
 import {
   expandSkillReferencesInPrompt,
@@ -165,6 +170,10 @@ export function routinesRoutes(ctx: RouterContext) {
           await assertRoutineModel(deps, context.actor, { modelProvider, modelId }, codexCatalog);
         }
         const watch = input.watch === undefined ? parseRoutineWatch(existing.watch) : input.watch;
+        const funnelTrigger =
+          input.funnelTrigger === undefined
+            ? parseFunnelTriggerConfig(existing.funnelTrigger)
+            : input.funnelTrigger;
         if (input.watch) {
           try {
             await validateRoutineWatch(
@@ -182,14 +191,27 @@ export function routinesRoutes(ctx: RouterContext) {
         const watchChanged =
           input.watch !== undefined &&
           stableStringify(input.watch) !== stableStringify(parseRoutineWatch(existing.watch));
-        if (crons.length === 0 && !webhookEnabled && !githubEnabled && !messageProvider && !watch) {
+        if (
+          crons.length === 0 &&
+          !webhookEnabled &&
+          !githubEnabled &&
+          !messageProvider &&
+          !watch &&
+          !funnelTrigger
+        ) {
           throw new ORPCError("BAD_REQUEST", {
-            message: "Add a schedule, webhook, GitHub, message, or change trigger",
+            message: "Add a schedule, webhook, GitHub, message, change, or funnel trigger",
           });
         }
         if (watch && crons.length > 0) {
           throw new ORPCError("BAD_REQUEST", {
             message: "A change trigger checks on its own interval; remove the schedule",
+          });
+        }
+        if (funnelTrigger && (crons.length > 0 || watch)) {
+          throw new ORPCError("BAD_REQUEST", {
+            message:
+              "A funnel trigger reacts to funnel events; remove the schedule or change trigger",
           });
         }
         if (hasMixedOneShotSchedule(crons)) {
@@ -295,6 +317,12 @@ export function routinesRoutes(ctx: RouterContext) {
                 : {
                     watch: (input.watch as Prisma.InputJsonValue | null) ?? Prisma.DbNull,
                     ...(watchChanged ? { watchState: Prisma.DbNull } : {}),
+                  }),
+              ...(input.funnelTrigger === undefined
+                ? {}
+                : {
+                    funnelTrigger:
+                      (input.funnelTrigger as Prisma.InputJsonValue | null) ?? Prisma.DbNull,
                   }),
               ...(writesSchedule ? { nextRunAt } : {}),
             },

@@ -42,6 +42,7 @@ import type {
   PrismaClient,
   TargetAccountSignal as SignalRow,
 } from "./client.js";
+import { emitFunnelEvent } from "./funnel-events.js";
 import { Prisma } from "./generated/prisma/client.js";
 
 const COMMITTEE_PREVIEW = 3;
@@ -162,7 +163,7 @@ export function toAccountDetailDto(
 
 /** Puts the account In CRM. The date of the first send is kept; a later call only corrects the name or the link. */
 export async function markAccountInCrm(
-  prisma: Pick<PrismaClient, "targetAccount">,
+  prisma: Pick<PrismaClient, "targetAccount"> & Partial<Pick<PrismaClient, "funnelEvent">>,
   spaceId: string,
   input: MarkInCrmInput,
   now: Date = new Date(),
@@ -178,7 +179,18 @@ export async function markAccountInCrm(
       sentToCrmAt: before.sentToCrmAt ?? now,
     },
   });
-  return getAccountDetailRow(prisma, spaceId, input.id);
+  const after = await getAccountDetailRow(prisma, spaceId, input.id);
+  if (after && before.stage !== CRM_STAGE) {
+    await emitFunnelEvent(prisma, {
+      spaceId,
+      accountId: input.id,
+      eventType: "account_stage_changed",
+      factId: `${input.id}:${before.stage}->${CRM_STAGE}:${after.updatedAt.toISOString()}`,
+      payload: { fromStage: coerceStage(before.stage), toStage: CRM_STAGE },
+      occurredAt: after.updatedAt.toISOString(),
+    });
+  }
+  return after;
 }
 
 /**
@@ -1018,7 +1030,7 @@ export async function transferAccount(
 }
 
 export async function updateAccount(
-  prisma: Pick<PrismaClient, "targetAccount">,
+  prisma: Pick<PrismaClient, "targetAccount"> & Partial<Pick<PrismaClient, "funnelEvent">>,
   spaceId: string,
   input: UpdateAccountInput & {
     stage?: AccountStage | undefined;
@@ -1027,6 +1039,16 @@ export async function updateAccount(
     state?: string | null | undefined;
   },
 ): Promise<AccountOpResult<AccountRowWithRelations>> {
+  const trackStageEvent =
+    input.stage !== undefined && typeof prisma.funnelEvent?.create === "function";
+  let beforeStage: AccountStage | null = null;
+  if (trackStageEvent) {
+    const prev = await prisma.targetAccount.findFirst({
+      where: { id: input.id, spaceId },
+      select: { stage: true },
+    });
+    if (prev) beforeStage = coerceStage(prev.stage);
+  }
   const data: Prisma.TargetAccountUpdateInput = {};
   if (input.name !== undefined) data.name = input.name;
   if (input.segment !== undefined) data.segment = input.segment || null;
@@ -1089,6 +1111,16 @@ export async function updateAccount(
   }
   if (count === 0) return { ok: false, error: NOT_FOUND };
   const full = await getAccountRow(prisma, spaceId, input.id);
+  if (full && input.stage !== undefined && beforeStage !== null && beforeStage !== input.stage) {
+    await emitFunnelEvent(prisma, {
+      spaceId,
+      accountId: input.id,
+      eventType: "account_stage_changed",
+      factId: `${input.id}:${beforeStage}->${input.stage}:${full.updatedAt.toISOString()}`,
+      payload: { fromStage: beforeStage, toStage: input.stage },
+      occurredAt: full.updatedAt.toISOString(),
+    });
+  }
   return full ? { ok: true, value: full } : { ok: false, error: NOT_FOUND };
 }
 
@@ -1293,7 +1325,8 @@ export async function decideContact(
  * as `duplicate` instead of recorded twice, so a collector that finds the same article again changes nothing.
  */
 export async function createSignal(
-  prisma: Pick<PrismaClient, "targetAccount" | "targetAccountSignal">,
+  prisma: Pick<PrismaClient, "targetAccount" | "targetAccountSignal"> &
+    Partial<Pick<PrismaClient, "funnelEvent">>,
   spaceId: string,
   input: AddSignalInput,
   creator: Creator,
@@ -1365,7 +1398,22 @@ export async function createSignal(
     ...(extra.payload !== undefined ? { payload: extra.payload as object } : {}),
   };
   try {
-    return { ok: true, value: await prisma.targetAccountSignal.create({ data }) };
+    const created = await prisma.targetAccountSignal.create({ data });
+    await emitFunnelEvent(prisma, {
+      spaceId,
+      accountId: input.accountId,
+      eventType: "signal_added",
+      factId: created.id,
+      payload: {
+        signalId: created.id,
+        typeId: created.typeId ?? null,
+        phrase: created.phrase,
+        source: created.source ?? null,
+        detector: created.detector ?? null,
+      },
+      occurredAt: created.firedAt.toISOString(),
+    });
+    return { ok: true, value: created };
   } catch (error) {
     // Two runs found the same item at once: the other one recorded it.
     if ((error as { code?: string } | null)?.code === "P2002" && input.dedupeKey) {

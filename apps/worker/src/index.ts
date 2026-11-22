@@ -32,6 +32,7 @@ import {
   reconcileActorHealth,
   reconcileAdsAcrossSpaces,
   reconcileCrm,
+  reconcileFunnelTriggers,
   routeSignalCollectors,
   type SenderRoutes,
   TregSignalCollector,
@@ -123,6 +124,7 @@ import {
   createSecurityEventPruner,
   createThreadEvents,
   describeRowSecurity,
+  FUNNEL_EVENT_REALTIME_TOPIC,
   getMonthlyInstagramEngagementSpendUsd,
   installSecurityEventStore,
   isPoolCheckoutTimeout,
@@ -533,6 +535,50 @@ async function main() {
     credits: discovery.credits,
     onChange: (spaceId) => accountEvents.notify(spaceId),
   });
+  let funnelPassInFlight: Promise<void> | null = null;
+  let funnelPassQueued = false;
+  const runFunnelTriggersSafely = async (): Promise<void> => {
+    if (funnelPassInFlight) {
+      funnelPassQueued = true;
+      return funnelPassInFlight;
+    }
+    funnelPassInFlight = (async () => {
+      try {
+        do {
+          funnelPassQueued = false;
+          const result = await runAsSystem("funnel triggers", () =>
+            reconcileFunnelTriggers({
+              prisma,
+              events,
+              runtime,
+              secretStore: secrets,
+              mcpAllowPrivateEndpoint: allowPrivateEndpoint,
+              onAccountChange: (spaceId) => accountEvents.notify(spaceId),
+            }),
+          );
+          if (
+            result.silence.emitted > 0 ||
+            result.events.processed > 0 ||
+            result.events.failed > 0
+          ) {
+            logger.info("funnel triggers reconciled", {
+              silenceEmitted: result.silence.emitted,
+              eventsProcessed: result.events.processed,
+              approvals: result.events.approvals,
+              succeeded: result.events.succeeded,
+              ignored: result.events.ignored,
+              failed: result.events.failed,
+            });
+          }
+        } while (funnelPassQueued && !shutdown.signal.aborted);
+      } catch (error) {
+        logger.error("funnel trigger reconciliation failed", error);
+      } finally {
+        funnelPassInFlight = null;
+      }
+    })();
+    return funnelPassInFlight;
+  };
   const reconciler = createJobReconciler({
     prisma,
     jobs,
@@ -565,6 +611,9 @@ async function main() {
       }
       // When an account's limit held sends back, the Orb says so, once a day for each limit.
       await announceLimitHits({ prisma, events }, result.limitHits);
+    },
+    reconcileFunnelTriggers: async () => {
+      await runFunnelTriggersSafely();
     },
     reconcileDiscovery: async () => {
       await runDiscoverySafely();
@@ -707,6 +756,11 @@ async function main() {
       void runDiscoverySafely();
     })
     .catch(() => undefined);
+  const unsubscribeFunnel = await realtime
+    .subscribe(FUNNEL_EVENT_REALTIME_TOPIC, () => {
+      void runFunnelTriggersSafely();
+    })
+    .catch(() => undefined);
   let stopHealth: (() => Promise<void>) | undefined;
   let stopping = false;
   const stop = async () => {
@@ -717,6 +771,7 @@ async function main() {
     try {
       await stopHealth?.();
       await unsubscribeDiscovery?.();
+      await unsubscribeFunnel?.();
       await reconciler.stop();
       await jobHost.stop();
       await jobs.close();

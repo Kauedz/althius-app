@@ -1,9 +1,13 @@
-import type { AccountDetail, CommitteeEnrichmentRequest } from "@althius/contracts";
+import type {
+  AccountDetail,
+  AccountPendingSuggestion,
+  CommitteeEnrichmentRequest,
+} from "@althius/contracts";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@althius/ui-web";
 import { Trans } from "@lingui/react/macro";
-import { ChevronLeft } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, Zap } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAccountNotes } from "../../lib/accounts/use-account-notes";
 import {
@@ -18,6 +22,7 @@ import { useWorkspaceOwnership } from "../../lib/accounts/use-ownership";
 import { useContactWatching } from "../../lib/accounts/use-reply-notices";
 import { authClient } from "../../lib/auth";
 import { useCrm } from "../../lib/crm/use-crm";
+import { rpc } from "../../lib/rpc";
 import { useGmailConnected } from "../../lib/sequences/use-sender-accounts";
 import { useSequences } from "../../lib/sequences/use-sequences";
 import { SequenceTimeline } from "../sequences/sequence-timeline";
@@ -123,6 +128,26 @@ export function AccountPage({ accountId }: { accountId: string }) {
   const [params, setParams] = useSearchParams();
   const focusContact = params.get("contact");
   const activeTab = parseTab(params.get("tab"), Boolean(focusContact));
+  const [pendingSuggestions, setPendingSuggestions] = useState<AccountPendingSuggestion[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    const loader = rpc?.funnelTriggers?.accountSuggestions;
+    if (!accountId || archived || typeof loader !== "function") {
+      setPendingSuggestions([]);
+      return;
+    }
+    void loader({ accountId })
+      .then((items) => {
+        if (active) setPendingSuggestions(items);
+      })
+      .catch(() => {
+        if (active) setPendingSuggestions([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [accountId, archived, sequences.length]);
 
   function openTab(next: AccountTab, contactId?: string) {
     const updated = new URLSearchParams(params);
@@ -204,6 +229,33 @@ export function AccountPage({ accountId }: { accountId: string }) {
               onAsk={askBot}
               onMarkInCrm={actions.markInCrm}
             />
+            {!archived && pendingSuggestions.length > 0 ? (
+              <div
+                className="ui-card flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm"
+                data-testid="account-suggested-next-step"
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <Zap size={15} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="font-medium text-foreground">
+                    <Trans>Suggested next step</Trans>
+                  </span>
+                  <span className="truncate text-muted-foreground">
+                    {pendingSuggestions[0]?.summary ?? pendingSuggestions[0]?.title}
+                  </span>
+                </div>
+                <Link
+                  to={
+                    pendingSuggestions[0]?.kind === "sequence" && pendingSuggestions[0]?.sequenceId
+                      ? `/app/sequencias/${pendingSuggestions[0].sequenceId}`
+                      : "/app/aprovacoes"
+                  }
+                  className="inline-flex items-center gap-1 text-xs font-medium text-foreground hover:underline"
+                >
+                  <Trans>Review in Approvals</Trans>
+                  <ArrowUpRight size={13} aria-hidden="true" />
+                </Link>
+              </div>
+            ) : null}
             {archived ? (
               <div className="ui-card flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                 <span>

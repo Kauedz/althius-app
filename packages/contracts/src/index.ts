@@ -39,6 +39,7 @@ export * from "./discovery-search-request.js";
 export * from "./discovery-segments.js";
 export * from "./domain.js";
 export * from "./events.js";
+export * from "./funnel-triggers.js";
 export * from "./history.js";
 export * from "./ideal-companies.js";
 export * from "./ids.js";

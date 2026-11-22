@@ -10,6 +10,7 @@ import {
 } from "./cloudflare-ai-gateway.js";
 import { MCP_OAUTH_CLIENT_REQUIRED } from "./connector-errors.js";
 import { ThreadMessageSchema } from "./events.js";
+import { FunnelTriggerConfigSchema } from "./funnel-triggers.js";
 import { Id, MemoryScope, RunStatus, SandboxKind } from "./ids.js";
 import { MarketingFlagsSchema } from "./marketing.js";
 import {
@@ -548,6 +549,8 @@ export const RoutineSchema = z.object({
   /** Null unless the routine starts when something changes. */
   watch: RoutineWatchSchema.nullable(),
   watchState: RoutineWatchStateSchema.nullable(),
+  /** Null unless the routine reacts to a canonical funnel event. */
+  funnelTrigger: FunnelTriggerConfigSchema.nullable().optional(),
   lastRunAt: z.string().nullable(),
   nextRunAt: z.string().nullable(),
   createdAt: z.string(),
@@ -587,6 +590,7 @@ export const CreateRoutineInput = z
     modelId: z.string().trim().min(1).max(200).nullable().default(null),
     thinkingLevel: ThinkingLevelSchema.nullable().default(null),
     watch: RoutineWatchSchema.nullable().default(null),
+    funnelTrigger: FunnelTriggerConfigSchema.nullable().default(null),
   })
   .superRefine((value, ctx) => {
     routineModelIssues(value, ctx);
@@ -595,11 +599,12 @@ export const CreateRoutineInput = z
       !value.webhookEnabled &&
       !value.githubEnabled &&
       !value.messageProvider &&
-      !value.watch
+      !value.watch &&
+      !value.funnelTrigger
     ) {
       ctx.addIssue({
         code: "custom",
-        message: "Add a schedule, webhook, GitHub, message, or change trigger",
+        message: "Add a schedule, webhook, GitHub, message, change, or funnel trigger",
         path: ["crons"],
       });
     }
@@ -608,6 +613,13 @@ export const CreateRoutineInput = z
         code: "custom",
         message: "A change trigger checks on its own interval; remove the schedule",
         path: ["watch"],
+      });
+    }
+    if (value.funnelTrigger && (value.crons.length > 0 || value.watch)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "A funnel trigger reacts to events; remove schedules and change watches",
+        path: ["funnelTrigger"],
       });
     }
   });

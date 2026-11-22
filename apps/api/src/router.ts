@@ -1,5 +1,6 @@
 import type {
   AgentHomeStore,
+  AgentRuntime,
   ArtifactStore,
   JobPublisher,
   MemoryStore,
@@ -54,6 +55,7 @@ import { contentRoutes } from "./routes/content.js";
 import { createRouterContext } from "./routes/context.js";
 import { crmRoutes } from "./routes/crm.js";
 import { discoveryRoutes } from "./routes/discovery.js";
+import { funnelTriggersRoutes } from "./routes/funnel-triggers.js";
 import { marketingRoutes } from "./routes/marketing.js";
 import { mcpRoutes } from "./routes/mcp.js";
 import { memoryRoutes } from "./routes/memory.js";
@@ -164,6 +166,8 @@ export interface RouterDeps {
   email?: TransactionalEmailProvider;
   onEmailError?: (error: unknown) => void;
   speechSummary?: VoiceDeps["speechSummary"];
+  /** Optional runtime override for natural-language funnel trigger prompt rewrites (tests). */
+  funnelPromptRuntime?: AgentRuntime;
   env: {
     /** The address other assistants connect to; absent when the deployment keeps that off. */
     assistantServerUrl?: string;
@@ -234,6 +238,7 @@ export function createRouter(deps: RouterDeps) {
     ...computerRoutes(ctx),
     ...memoryRoutes(ctx),
     ...routinesRoutes(ctx),
+    ...funnelTriggersRoutes(ctx),
     ...boardsRoutes(ctx),
     ...targetAccountsRoutes(ctx),
     ...discoveryRoutes(ctx),

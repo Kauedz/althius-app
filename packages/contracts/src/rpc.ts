@@ -235,6 +235,16 @@ import {
   VoiceStatusSchema,
 } from "./domain.js";
 import { ComputerCommandSchema, ProductEventSchema } from "./events.js";
+import {
+  AccountPendingSuggestionSchema,
+  FunnelSpaceConfigSchema,
+  FunnelTriggerConfigSchema,
+  FunnelTriggerRunSchema,
+  ListFunnelTriggerRunsInput,
+  RewriteFunnelPromptInput,
+  RewriteFunnelPromptOutput,
+  UpdateFunnelSpaceConfigInput,
+} from "./funnel-triggers.js";
 import { Id, IsoDate } from "./ids.js";
 import {
   IntegrationProviderConfigSchema,
@@ -988,6 +998,8 @@ export const appContract = {
             runAt: IsoDate.optional(),
             /** Null removes the change trigger. */
             watch: RoutineWatchSchema.nullable().optional(),
+            /** Null removes the funnel event trigger. */
+            funnelTrigger: FunnelTriggerConfigSchema.nullable().optional(),
           })
           .superRefine((value, ctx) => {
             if (
@@ -996,11 +1008,12 @@ export const appContract = {
               value.webhookEnabled === false &&
               value.githubEnabled === false &&
               value.messageProvider === null &&
-              value.watch === null
+              value.watch === null &&
+              value.funnelTrigger === null
             ) {
               ctx.addIssue({
                 code: "custom",
-                message: "Add a schedule, webhook, GitHub, message, or change trigger",
+                message: "Add a schedule, webhook, GitHub, message, change, or funnel trigger",
                 path: ["crons"],
               });
             }
@@ -2050,6 +2063,15 @@ export const appContract = {
   },
   screens: {
     frames: oc.input(ScreensFramesInput.optional()).output(ScreensFramesOutputSchema),
+  },
+  funnelTriggers: {
+    config: oc.output(FunnelSpaceConfigSchema),
+    updateConfig: oc.input(UpdateFunnelSpaceConfigInput).output(FunnelSpaceConfigSchema),
+    runs: oc.input(ListFunnelTriggerRunsInput.optional()).output(z.array(FunnelTriggerRunSchema)),
+    accountSuggestions: oc
+      .input(z.object({ accountId: Id }))
+      .output(z.array(AccountPendingSuggestionSchema)),
+    rewritePrompt: oc.input(RewriteFunnelPromptInput).output(RewriteFunnelPromptOutput),
   },
 };
 

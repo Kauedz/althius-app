@@ -1123,6 +1123,10 @@ msgstr ""
 msgid "Aceitar"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Action"
+msgstr ""
+
 #: src/pages/shell/chat-context.tsx
 #: src/pages/shell/message-view.tsx
 msgid "Action requested from the app"
@@ -1167,6 +1171,10 @@ msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Active test"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Active triggers"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -1274,6 +1282,7 @@ msgstr ""
 msgid "Add an HTTPS server URL."
 msgstr "HTTPS 서버 URL을 입력하세요."
 
+#: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Add another"
 msgstr ""
@@ -1457,6 +1466,10 @@ msgstr ""
 msgid "Advertisements"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "After silent days with no inbound reply, drafts a brief nudge or suggests pausing."
+msgstr ""
+
 #. placeholder {0}: entries.length
 #: src/pages/sequences/sequence-agenda.tsx
 msgid "Agenda · {0} send"
@@ -1565,6 +1578,10 @@ msgstr "한 번 허용됨"
 #: src/pages/shell/agent-import.tsx
 msgid "Already connected"
 msgstr "이미 연결됨"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Already drafted"
+msgstr ""
 
 #: src/pages/Auth.tsx
 msgid "Already have an account?"
@@ -1803,10 +1820,15 @@ msgstr "승인이 필요한 범위"
 msgid "Approval model"
 msgstr "승인 모델"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Approval required"
+msgstr ""
+
 #: src/pages/approvals/approvals-page.tsx
 msgid "Approval type"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/settings-nav.ts
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
@@ -1959,6 +1981,10 @@ msgstr ""
 msgid "Assigned to {0}. Only the assigned owner can start sequences."
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Assistant"
+msgstr ""
+
 #: src/components/integrations/AssistantCards.tsx
 msgid "Assistants"
 msgstr "어시스턴트"
@@ -2074,6 +2100,10 @@ msgstr "아바타 스튜디오"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Average service"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Awaiting approval"
 msgstr ""
 
 #: src/components/integrations/plugin-marketplace.tsx
@@ -2488,6 +2518,7 @@ msgstr "이미지를 읽을 수 없음"
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/AssistantConnectPage.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/marketing/delete-post-dialog.tsx
@@ -3928,6 +3959,10 @@ msgstr ""
 msgid "Could not delete this artifact."
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Could not delete trigger"
+msgstr ""
+
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Could not disconnect memory provider"
 msgstr "기억 서비스 연결을 해제하지 못했습니다."
@@ -4023,6 +4058,10 @@ msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Could not load credits"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Could not load funnel triggers"
 msgstr ""
 
 #: src/pages/marketing/engagement-tab.tsx
@@ -4211,6 +4250,10 @@ msgstr "액세스를 해제하지 못했습니다"
 msgid "Could not revoke connection"
 msgstr "연결을 해제하지 못했습니다."
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Could not rewrite instruction"
+msgstr ""
+
 #: src/pages/shell/use-routine-editor.ts
 msgid "Could not run routine"
 msgstr "루틴을 실행할 수 없습니다"
@@ -4237,6 +4280,10 @@ msgstr ""
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Could not save Auto Review"
 msgstr "자동 검토를 저장할 수 없습니다"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Could not save funnel trigger"
+msgstr ""
 
 #: src/pages/GroupPanel.tsx
 msgid "Could not save group"
@@ -4377,6 +4424,10 @@ msgstr ""
 msgid "Could not update computer"
 msgstr "컴퓨터를 업데이트할 수 없습니다"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Could not update funnel triggers setting"
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Could not update name"
 msgstr "이름을 업데이트하지 못했습니다"
@@ -4392,6 +4443,10 @@ msgstr "반응을 업데이트할 수 없습니다"
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Could not update the default memory scope"
 msgstr "기본 기억 범위를 변경하지 못했습니다."
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Could not update trigger"
+msgstr ""
 
 #: src/components/ComputersUnavailableHint.tsx
 msgid "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
@@ -4717,6 +4772,10 @@ msgstr "현재"
 msgid "Current password"
 msgstr "현재 비밀번호"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Custom funnel trigger"
+msgstr ""
+
 #: src/components/VaultSettings.tsx
 msgid "Custom header"
 msgstr ""
@@ -4816,6 +4875,10 @@ msgstr ""
 msgid "days"
 msgstr "일"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Days without reply"
+msgstr ""
+
 #: src/lib/signals/localized-signals.ts
 msgid "Debts registered against the company and what they add up to, in the official registry."
 msgstr ""
@@ -4890,6 +4953,7 @@ msgstr "\"{0}\"을(를) 삭제할까요?"
 #: src/pages/accounts/discovery-profile.tsx
 #: src/pages/accounts/saved-searches.tsx
 #: src/pages/Artifacts.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/shell/archived-chats.tsx
 msgid "Delete {0}"
 msgstr "{0} 삭제"
@@ -5047,6 +5111,7 @@ msgid "Discard recording"
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Discarded"
 msgstr ""
@@ -5089,6 +5154,7 @@ msgid "Disconnecting…"
 msgstr "연결 해제 중…"
 
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Discovery"
 msgstr ""
 
@@ -5194,9 +5260,25 @@ msgstr ""
 msgid "Draft an outreach sequence for {label}: a few steps across e-mail, LinkedIn or WhatsApp, each addressed to one of the contacts below when it fits. Keep it proposed until I approve it."
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Draft message for approval"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Draft response on inbound reply"
+msgstr ""
+
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Draft skill"
 msgstr "작업 기술 초안"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Drafts a cadence when an account enters Reaching out without an active sequence."
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Drafts a first touch for approval and suggests advancing the account stage."
+msgstr ""
 
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Drag, drop, or paste an image"
@@ -5259,6 +5341,7 @@ msgstr "편집"
 #. placeholder {0}: routine.name
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/automations/automation-row.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Edit {0}"
 msgstr ""
 
@@ -5285,6 +5368,10 @@ msgstr ""
 #: src/components/AskCard.tsx
 msgid "Edit first"
 msgstr "수정 후 보내기"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Edit funnel trigger"
+msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Edit its own profile"
@@ -5372,6 +5459,10 @@ msgstr ""
 msgid "Empty message"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Enable funnel triggers for this space"
+msgstr ""
+
 #: src/components/AccountDataSettings.tsx
 msgid "Encrypt export"
 msgstr ""
@@ -5429,6 +5520,10 @@ msgstr ""
 msgid "Enrichment"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Enter a name for this trigger."
+msgstr ""
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Enter a number with area code, such as 11 91234-5678."
 msgstr ""
@@ -5459,6 +5554,10 @@ msgstr "이미지 한도는 1에서 1000 사이의 정수로 입력하세요."
 #: src/lib/model-connection-preflight.ts
 msgid "Enter an API key before testing."
 msgstr "테스트하기 전에 API 키를 입력하세요."
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Enter an instruction for this trigger."
+msgstr ""
 
 #: src/pages/Auth.tsx
 msgid "Enter your email"
@@ -5518,6 +5617,10 @@ msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Estimated yearly revenue"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Event"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -5718,6 +5821,7 @@ msgstr "실패"
 #: src/components/SubagentCard.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Failed"
 msgstr "실패"
 
@@ -5837,6 +5941,10 @@ msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Filter replies by contact"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Filtered out"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -5980,10 +6088,15 @@ msgstr ""
 msgid "First time here?"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "First touch on form submission"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Fit"
 msgstr ""
 
@@ -6030,6 +6143,10 @@ msgstr ""
 #: src/pages/Auth.tsx
 msgid "Forgot password?"
 msgstr "비밀번호를 잊으셨나요?"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Form submitted"
+msgstr ""
 
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Format"
@@ -6093,6 +6210,50 @@ msgstr ""
 #: src/pages/WindowChrome.tsx
 msgid "Fullscreen"
 msgstr "전체 화면"
+
+#: src/pages/automations/AutomationsPage.tsx
+msgid "Funnel"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Funnel triggers"
+msgstr ""
+
+#: src/pages/RoutineEditor.tsx
+msgid "Funnel: form submitted"
+msgstr ""
+
+#: src/pages/RoutineEditor.tsx
+msgid "Funnel: meeting booked"
+msgstr ""
+
+#: src/pages/RoutineEditor.tsx
+msgid "Funnel: meeting cancelled"
+msgstr ""
+
+#: src/pages/RoutineEditor.tsx
+msgid "Funnel: meeting logged"
+msgstr ""
+
+#: src/pages/RoutineEditor.tsx
+msgid "Funnel: meeting no-show"
+msgstr ""
+
+#: src/pages/RoutineEditor.tsx
+msgid "Funnel: reply received"
+msgstr ""
+
+#: src/pages/RoutineEditor.tsx
+msgid "Funnel: sequence without reply"
+msgstr ""
+
+#: src/pages/RoutineEditor.tsx
+msgid "Funnel: signal added"
+msgstr ""
+
+#: src/pages/RoutineEditor.tsx
+msgid "Funnel: stage changed"
+msgstr ""
 
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -6225,6 +6386,10 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Hand over to another bot"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Handed off"
 msgstr ""
 
 #: src/pages/marketing/engagement-tab.tsx
@@ -6426,6 +6591,7 @@ msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Hot"
 msgstr ""
 
@@ -6697,6 +6863,10 @@ msgstr ""
 msgid "Include every size"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Include handed-off accounts"
+msgstr ""
+
 #: src/components/call/VoiceChatCard.tsx
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/shell/reply-notices.tsx
@@ -6747,6 +6917,7 @@ msgstr "설치 중…"
 msgid "Instance API key"
 msgstr "인스턴스 API 키"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/RoutineEditor.tsx
 msgid "Instruction"
 msgstr "실행할 내용"
@@ -6790,6 +6961,14 @@ msgstr ""
 
 #: src/pages/accounts/account-page.tsx
 msgid "Interactions & notes"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Internal meeting reminder"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Internal reminder"
 msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
@@ -7583,15 +7762,29 @@ msgstr "보통"
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Meeting"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "Meeting booked"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Meeting cancelled"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Meeting logged"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Meeting minutes"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Meeting no-show"
 msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
@@ -8113,6 +8306,7 @@ msgstr ""
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Auth.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/GroupPanel.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/model-settings/providers-section.tsx
@@ -8235,6 +8429,10 @@ msgstr ""
 msgid "New e-mail"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "New funnel trigger"
+msgstr ""
+
 #: src/pages/GroupPanel.tsx
 msgid "New group"
 msgstr "새 그룹 만들기"
@@ -8316,6 +8514,10 @@ msgstr ""
 
 #: src/pages/Board.tsx
 msgid "New ticket"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "New trigger"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -8527,12 +8729,24 @@ msgstr ""
 msgid "No free time in the sending window yet"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "No funnel trigger executions yet."
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "No funnel triggers configured yet. Pick a template below to start."
+msgstr ""
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "no human in 24 h"
 msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "No human in 24 h"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "No live sequence"
 msgstr ""
 
 #: src/components/AskCard.tsx
@@ -8719,6 +8933,10 @@ msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "No WhatsApp on this number. No credit was used; try another number."
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "No-reply follow-up nudge"
 msgstr ""
 
 #: src/lib/ticket-priority.ts
@@ -9030,6 +9248,10 @@ msgstr ""
 
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Only the workspace owner can configure external memory."
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Only without active sequence"
 msgstr ""
 
 #: src/pages/AdminComputerCostCard.tsx
@@ -9700,6 +9922,14 @@ msgstr ""
 msgid "Preferences"
 msgstr "환경설정"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Prepare the recommended next step in draft form for human approval before sending."
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Prepares a short message citing the new signal on Fit, Hot, or Outreach accounts."
+msgstr ""
+
 #: src/lib/work-status-label.ts
 msgid "Preparing the message…"
 msgstr ""
@@ -9822,6 +10052,14 @@ msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Propose a sequence"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Propose sequence"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Propose sequence on Outreach"
 msgstr ""
 
 #: src/pages/marketing/calendar-tab.tsx
@@ -10002,6 +10240,7 @@ msgid "Re-engagement"
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Reaching out"
 msgstr ""
 
@@ -10078,6 +10317,10 @@ msgstr "계정, 메모, 검색, 크레딧을 읽습니다. 아무것도 변경�
 msgid "Ready"
 msgstr "준비됨"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Ready-to-use templates"
+msgstr ""
+
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Reason"
 msgstr ""
@@ -10106,6 +10349,10 @@ msgstr ""
 #: src/pages/ActivityList.tsx
 msgid "Recent"
 msgstr "최근"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Recent executions"
+msgstr ""
 
 #: src/pages/AdminComputerCostCard.tsx
 msgid "Recent sessions"
@@ -10546,6 +10793,7 @@ msgid "replied"
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Replied"
 msgstr ""
@@ -10587,6 +10835,10 @@ msgstr ""
 msgid "Reply on WhatsApp"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Reply received"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Reply to the coding agent"
 msgstr ""
@@ -10626,6 +10878,10 @@ msgstr ""
 
 #: src/pages/AdminCompanies.tsx
 msgid "Resend"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Reserved"
 msgstr ""
 
 #. placeholder {0}: committeeCreditsCeiling(DEFAULT_PEOPLE)
@@ -10786,6 +11042,10 @@ msgstr ""
 msgid "Revenue work: outreach, qualification, buying committees, and channel copy."
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Review"
+msgstr ""
+
 #: src/components/approval-ask-text.ts
 msgid "Review before {names}"
 msgstr "{names} 전에 검토"
@@ -10801,6 +11061,10 @@ msgstr "{target}에게 {channel} 메시지를 보내기 전에 검토"
 #: src/components/approval-ask-text.ts
 msgid "Review before sending a LinkedIn connection request to {target}"
 msgstr "{target}에게 LinkedIn 연결 요청을 보내기 전에 검토"
+
+#: src/pages/accounts/account-page.tsx
+msgid "Review in Approvals"
+msgstr ""
 
 #: src/lib/model-connection-preflight.ts
 msgid "Review provider settings and test again."
@@ -10820,6 +11084,10 @@ msgstr "연결 해제"
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Revoke {0}"
 msgstr "{0} 연결 해제"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Rewrite with AI"
+msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Rings your devices for a voice call."
@@ -11055,6 +11323,10 @@ msgstr ""
 #: src/components/AskCard.tsx
 msgid "Save to Vault"
 msgstr "보관함에 저장"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Save trigger"
+msgstr ""
 
 #: src/components/AskCard.tsx
 #: src/components/teach/SkillDraftCard.tsx
@@ -11457,6 +11729,10 @@ msgstr ""
 msgid "Segment: {0}"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Segments (optional, comma-separated)"
+msgstr ""
+
 #. placeholder {0}: account.name
 #. placeholder {0}: candidate.name
 #. placeholder {0}: contact.name
@@ -11475,6 +11751,10 @@ msgstr "대화할 Bot을 선택하세요"
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/accounts/contacts-table.tsx
 msgid "Select all"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Select an assistant for this trigger."
 msgstr ""
 
 #: src/pages/accounts/selection-bar.tsx
@@ -11651,6 +11931,10 @@ msgstr ""
 
 #: src/pages/sequences/sequence-page.tsx
 msgid "Sequence not found"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Sequence without reply"
 msgstr ""
 
 #: src/pages/accounts/account-page.tsx
@@ -11910,6 +12194,10 @@ msgstr ""
 msgid "Signal"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Signal added"
+msgstr ""
+
 #: src/components/CreditLedgerCard.tsx
 msgid "Signal check"
 msgstr ""
@@ -12158,6 +12446,14 @@ msgstr "SSO를 일시적으로 사용할 수 없습니다. 다시 시도하세�
 msgid "Stage"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Stage changed"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Stages filter"
+msgstr ""
+
 #: src/pages/screens/ScreensPage.tsx
 msgid "Stale"
 msgstr ""
@@ -12335,6 +12631,10 @@ msgstr "내 AI로 구독"
 msgid "Subscription required"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Succeeded"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Suggest a change to its instructions"
 msgstr ""
@@ -12359,8 +12659,20 @@ msgstr ""
 msgid "Suggested activities"
 msgstr ""
 
+#: src/pages/accounts/account-page.tsx
+msgid "Suggested next step"
+msgstr ""
+
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Suggestions:"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Suggests Meeting stage and posts an internal note in chat, with no cold email."
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Suggests moving to Replied and prepares a reply draft for review."
 msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
@@ -13163,6 +13475,7 @@ msgstr ""
 
 #. placeholder {0}: routine.name
 #: src/pages/automations/automation-row.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Toggle {0}"
 msgstr ""
 
@@ -13215,6 +13528,10 @@ msgstr ""
 #. placeholder {0}: bucket.currency
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Totals in {0}"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Touch draft on new signal"
 msgstr ""
 
 #: src/pages/accounts/account-registry.tsx
@@ -13627,6 +13944,10 @@ msgstr ""
 msgid "Use space default"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Use template"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Use the screen"
 msgstr ""
@@ -14014,9 +14335,33 @@ msgstr ""
 msgid "WhatsApp is not available on this server."
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "When a form submission is recorded for an account, prepare a first-touch draft for human approval and suggest moving the account to Hot or Reaching out."
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "When a meeting is logged or booked, suggest moving the account to Meeting and post a short internal reminder in chat. Never send cold outbound messages."
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "When a new signal lands on a Fit, Hot, or Reaching out account, draft a short message citing the signal and save it for human approval."
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "When a sent sequence step goes unanswered for the configured days with no inbound reply, draft a short follow-up nudge for human approval or suggest pausing."
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "When a webhook fires"
 msgstr "웹훅이 실행될 때"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "When an account enters Reaching out without an active sequence, propose a short personalized cadence using its contacts and signals. Always submit for human approval before sending."
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "When an inbound reply arrives from an account, suggest updating its stage to Replied and prepare a concise response draft for human approval."
+msgstr ""
 
 #: src/pages/shell/bot-panel.tsx
 msgid "When it finishes or needs input"
