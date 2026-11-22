@@ -3,6 +3,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import type { JobPublisher, JobWorkerHost } from "@althius/adapter-kit";
 import { createAdapterContext } from "@althius/adapter-kit";
 import {
+  AGENDA_FEATURE_ENABLED,
   type ApifyConnections,
   type ApifyDiscoveryConnections,
   ApifyPeopleSource,
@@ -617,6 +618,7 @@ async function main() {
       await runFunnelTriggersSafely();
     },
     reconcileBookings: async () => {
+      if (!AGENDA_FEATURE_ENABLED) return;
       try {
         const result = await runAsSystem("meeting bookings", () =>
           reconcileMeetingBookings({

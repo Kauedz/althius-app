@@ -1,5 +1,6 @@
 import type { NotificationProvider } from "@althius/adapter-kit";
 import {
+  AGENDA_FEATURE_ENABLED,
   BOOKING_REMINDER_1H_HOURS,
   BOOKING_REMINDER_24H_HOURS,
   NO_SHOW_GRACE_MINUTES,
@@ -24,7 +25,11 @@ export interface BookingReconcilerDeps {
   notifications?: NotificationProvider | undefined;
   onAccountChange?: ((spaceId: string) => Promise<void>) | undefined;
   webOrigin?: string | undefined;
+  /** Override for tests; defaults to `AGENDA_FEATURE_ENABLED` (`false` in production). */
+  enabled?: boolean | undefined;
 }
+
+export { AGENDA_FEATURE_ENABLED };
 
 export interface BookingReconcileResult {
   reminders24hSent: number;
@@ -44,6 +49,15 @@ export async function reconcileMeetingBookings(
   deps: BookingReconcilerDeps,
   now: Date = new Date(),
 ): Promise<BookingReconcileResult> {
+  if (!(deps.enabled ?? AGENDA_FEATURE_ENABLED)) {
+    return {
+      reminders24hSent: 0,
+      reminders1hSent: 0,
+      noShowsMarked: 0,
+      noShowDraftsCreated: 0,
+    };
+  }
+
   let reminders24hSent = 0;
   let reminders1hSent = 0;
   let noShowsMarked = 0;

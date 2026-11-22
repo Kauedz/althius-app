@@ -1,7 +1,7 @@
 import { BUILTIN_TOOL_NAMES } from "@althius/contracts";
 import { describe, expect, it } from "vitest";
 import { builtinAgentTools } from "./builtin-tools.js";
-import { READ_ONLY_AGENT_TOOLS } from "./run-tool-selection.js";
+import { READ_ONLY_AGENT_TOOLS, selectBuiltinToolsForRun } from "./run-tool-selection.js";
 import { taskTools } from "./run-tools-tasks.js";
 
 const READ = [
@@ -57,5 +57,17 @@ describe("account tools", () => {
     expect(stageEnum("account_update")).not.toContain("in_crm");
     // Listing may ask for the accounts already In CRM.
     expect(stageEnum("account_list")).toContain("in_crm");
+  });
+
+  it("does not expose booking calendar tools to bots while Agenda feature flag is disabled", () => {
+    const offered = selectBuiltinToolsForRun({
+      graphicalToolsAllowed: false,
+      groupId: null,
+      trigger: "user",
+      semanticMemoryEnabled: false,
+      messagingChannelRun: false,
+    }).map((tool) => tool.name);
+    expect(offered).not.toContain("booking_calendar_list");
+    expect(offered).not.toContain("booking_calendar_create");
   });
 });

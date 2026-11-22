@@ -124,6 +124,7 @@ import {
 import { createAuth, isBlockedAuthPath, loopbackTwinOrigins } from "@althius/auth";
 import type { Actor, AuthCapabilities } from "@althius/contracts";
 import {
+  AGENDA_FEATURE_ENABLED,
   ASSISTANT_MCP_PATH,
   isLocalhostOrLoopbackIp,
   PLUGIN_SUBMISSIONS_PATH,
@@ -1212,6 +1213,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     notifications,
     outboundSender,
     webOrigin: env.webOrigin,
+    enabled: AGENDA_FEATURE_ENABLED,
   });
   if (matrixClient) {
     mountInteractionAudioRoute(app, { prisma, matrix: matrixClient }, (c) =>

@@ -211,6 +211,20 @@ function createReconcilerFixture(options?: {
 }
 
 describe("booking notifications & reconciler", () => {
+  it("exits early without touching Prisma or sending reminders when Agenda server flag is disabled (default)", async () => {
+    const findMany = vi.fn();
+    const result = await reconcileMeetingBookings({
+      prisma: { meetingBooking: { findMany } } as unknown as PrismaClient,
+    });
+    expect(result).toEqual({
+      reminders24hSent: 0,
+      reminders1hSent: 0,
+      noShowsMarked: 0,
+      noShowDraftsCreated: 0,
+    });
+    expect(findMany).not.toHaveBeenCalled();
+  });
+
   it("skips confirmation email gracefully when workspace has no connected email sender", async () => {
     const fx = createReconcilerFixture({ hasEmailSender: false });
     const res = await sendBookingTransactionalNotification(
@@ -306,7 +320,12 @@ describe("booking notifications & reconciler", () => {
     );
 
     const firstPass = await reconcileMeetingBookings(
-      { prisma: fx.prisma, outboundSender: fx.outboundSender, webOrigin: "https://app.example" },
+      {
+        prisma: fx.prisma,
+        outboundSender: fx.outboundSender,
+        webOrigin: "https://app.example",
+        enabled: true,
+      },
       now,
     );
     expect(firstPass.reminders24hSent).toBe(1);
@@ -317,7 +336,12 @@ describe("booking notifications & reconciler", () => {
 
     // Second pass is idempotent -> 0 new reminders
     const secondPass = await reconcileMeetingBookings(
-      { prisma: fx.prisma, outboundSender: fx.outboundSender, webOrigin: "https://app.example" },
+      {
+        prisma: fx.prisma,
+        outboundSender: fx.outboundSender,
+        webOrigin: "https://app.example",
+        enabled: true,
+      },
       now,
     );
     expect(secondPass.reminders24hSent).toBe(0);
@@ -363,6 +387,7 @@ describe("booking notifications & reconciler", () => {
         outboundSender: fx.outboundSender,
         webOrigin: "https://app.example",
         onAccountChange,
+        enabled: true,
       },
       now,
     );
@@ -416,7 +441,7 @@ describe("booking notifications & reconciler", () => {
       hostUser: { name: "Ana" },
     });
 
-    const result = await reconcileMeetingBookings({ prisma: fx.prisma }, now);
+    const result = await reconcileMeetingBookings({ prisma: fx.prisma, enabled: true }, now);
     expect(result.noShowsMarked).toBe(1);
     expect(result.noShowDraftsCreated).toBe(0);
     expect(fx.funnelEvents).toHaveLength(1);

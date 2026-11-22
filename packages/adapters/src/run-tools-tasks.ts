@@ -1,6 +1,10 @@
 import { discoverySearchJob } from "@althius/adapter-kit";
 import type { CompanySizeCode } from "@althius/contracts";
-import { CommitteeProvidersSchema, POSTED_WITHIN_VALUES } from "@althius/contracts";
+import {
+  AGENDA_FEATURE_ENABLED,
+  CommitteeProvidersSchema,
+  POSTED_WITHIN_VALUES,
+} from "@althius/contracts";
 import type { RoundFilters } from "./account-tools.js";
 import {
   accountCreate,
@@ -450,6 +454,9 @@ export const taskTools: ToolHandlers = {
     );
   },
   async booking_calendar_list(ctx, call) {
+    if (!AGENDA_FEATURE_ENABLED) {
+      return call.finish({ ok: false, error: "Agenda feature is disabled." });
+    }
     const { deps, run } = ctx;
     const { args } = call;
     return call.finish(
@@ -462,6 +469,9 @@ export const taskTools: ToolHandlers = {
     );
   },
   async booking_calendar_create(ctx, call) {
+    if (!AGENDA_FEATURE_ENABLED) {
+      return call.finish({ ok: false, error: "Agenda feature is disabled." });
+    }
     const { deps, run } = ctx;
     return call.finish(
       await bookingCalendarCreateTool(deps, {

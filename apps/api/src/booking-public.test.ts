@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { mountPublicBookingRoutes } from "./booking-public.js";
 
-function createPublicBookingTestApp(options?: { hasEmailSender?: boolean }) {
+function createPublicBookingTestApp(options?: { hasEmailSender?: boolean; enabled?: boolean }) {
   let nextId = 1;
   const uid = (p: string) => `${p}_${nextId++}`;
 
@@ -229,6 +229,7 @@ function createPublicBookingTestApp(options?: { hasEmailSender?: boolean }) {
     outboundSender,
     webOrigin: "https://app.example",
     now: () => now,
+    ...(options?.enabled !== undefined ? { enabled: options.enabled } : { enabled: true }),
   });
 
   return { app, bookings, sentMessages, funnelEvents };
@@ -237,6 +238,19 @@ function createPublicBookingTestApp(options?: { hasEmailSender?: boolean }) {
 describe("public booking HTTP routes (/api/b/:slug)", () => {
   const SLOT_10H_SP = "2026-11-23T13:00:00.000Z";
   const SLOT_1030_SP = "2026-11-23T13:30:00.000Z";
+
+  it("responds 404 when the Agenda server flag is disabled (default)", async () => {
+    const app = new Hono();
+    mountPublicBookingRoutes(app, {
+      prisma: {} as unknown as PrismaClient,
+      webOrigin: "https://app.example",
+    });
+
+    const getRes = await app.request("/api/b/demo-publico-1234");
+    expect(getRes.status).toBe(404);
+    const postRes = await app.request("/api/b/demo-publico-1234/book", { method: "POST" });
+    expect(postRes.status).toBe(404);
+  });
 
   it("lists only public calendar metadata and available slots without leaking internal IDs", async () => {
     const { app } = createPublicBookingTestApp();

@@ -2,6 +2,7 @@ import type { NotificationProvider } from "@althius/adapter-kit";
 import type { SequenceSender } from "@althius/adapters";
 import { notifyHostOfBookingEvent, sendBookingTransactionalNotification } from "@althius/adapters";
 import {
+  AGENDA_FEATURE_ENABLED,
   BOOKING_API_PATH_PREFIX,
   BOOKING_SLUG_PATTERN,
   BOOKING_TOKEN_PATTERN,
@@ -62,6 +63,8 @@ export interface PublicBookingRouteDeps {
   outboundSender?: SequenceSender | undefined;
   webOrigin?: string | undefined;
   now?: (() => Date) | undefined;
+  /** Override for tests; defaults to `AGENDA_FEATURE_ENABLED` (`false` in production). */
+  enabled?: boolean | undefined;
 }
 
 /**
@@ -70,6 +73,11 @@ export interface PublicBookingRouteDeps {
  * Never returns internal space IDs, account lists, or other visitors' data.
  */
 export function mountPublicBookingRoutes(app: Hono, deps: PublicBookingRouteDeps): void {
+  if (!(deps.enabled ?? AGENDA_FEATURE_ENABLED)) {
+    app.all(`${BOOKING_API_PATH_PREFIX}/*`, (c) => publicJson(c, { error: "not_found" }, 404));
+    return;
+  }
+
   const rateBuckets = new Map<string, RateEntry>();
   const nowDate = () => (deps.now ? deps.now() : new Date());
 
