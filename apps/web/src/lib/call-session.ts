@@ -83,6 +83,11 @@ const RUN_ACTIVE = ["running", "queued", "leased"];
  * if a measured tail actually outruns it.
  */
 export const ECHO_GUARD_MS = 600;
+/**
+ * Quiet gap that ends the caller's turn. Shorter than dictation's, so the reply starts sooner: a call is a back and
+ * forth, and the caller can talk over the reply to go on.
+ */
+export const CALL_ENDPOINT_MS = 800;
 /** Longest sign-out waits for pending hang-ups while the session still exists. */
 export const SIGN_OUT_HANG_UP_MS = 3_000;
 /**
@@ -732,6 +737,7 @@ async function openMic() {
   try {
     await dictation.listen({
       mode: "endpoint",
+      endpointMs: CALL_ENDPOINT_MS,
       transcribe,
       // Only while the caller has the turn: over a reply, a partial would be the bot's own echo.
       ...(livePartials ? { partials: () => state?.phase === "listening" } : {}),

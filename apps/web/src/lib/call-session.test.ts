@@ -10,6 +10,7 @@ import { ORPCError } from "@orpc/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pickUp } from "./call-pickup.js";
 import {
+  CALL_ENDPOINT_MS,
   ECHO_GUARD_MS,
   endCall,
   getSnapshot,
@@ -99,6 +100,12 @@ describe("call session", () => {
   afterEach(() => {
     endCall();
     vi.useRealTimers();
+  });
+
+  it("ends the caller's turn after a shorter quiet gap than dictation", async () => {
+    await answeredCall({ botId: "call-bot", botName: "Ada", transcribe: true });
+    expect(listen).toHaveBeenCalledWith(expect.objectContaining({ endpointMs: CALL_ENDPOINT_MS }));
+    expect(CALL_ENDPOINT_MS).toBeLessThan(1_200);
   });
 
   it("starts listening for the bot on the call", async () => {
