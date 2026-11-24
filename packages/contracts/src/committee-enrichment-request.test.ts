@@ -6,7 +6,14 @@ import {
 } from "./committee-enrichment-request.js";
 
 describe("committee enrichment requests", () => {
-  it("accepts one provider for each capability and rejects unknown ones", () => {
+  it("accepts connected user providers including lusha, tomba, and treg and rejects unknown ones", () => {
+    expect(
+      CommitteeEnrichmentRequestSchema.safeParse({
+        version: 1,
+        people: 3,
+        providers: { profiles: "lusha", emails: "tomba", phones: "treg" },
+      }).success,
+    ).toBe(true);
     expect(
       CommitteeEnrichmentRequestSchema.safeParse({
         version: 1,
@@ -18,22 +25,22 @@ describe("committee enrichment requests", () => {
       CommitteeEnrichmentRequestSchema.safeParse({
         version: 1,
         people: 3,
-        providers: { emails: "lusha" },
+        providers: { emails: "unknown_vendor" },
       }).success,
     ).toBe(false);
   });
 
-  it("counts credits only for the Althius capabilities", () => {
-    expect(committeeCreditsForProviders(3, {})).toBe(27);
-    expect(committeeCreditsForProviders(3, { profiles: "apollo", phones: "clay" })).toBe(6);
+  it("charges 0 credits by default when using connected user providers", () => {
+    expect(committeeCreditsForProviders(3, {})).toBe(0);
+    expect(committeeCreditsForProviders(3, { profiles: "apollo", phones: "clay" })).toBe(0);
     expect(
       committeeCreditsForProviders(3, {
         profiles: "all",
-        emails: "hunter",
+        emails: "lusha",
         public: "none",
-        phones: "none",
+        phones: "tomba",
       }),
-    ).toBe(15);
+    ).toBe(0);
     expect(
       committeeCreditsForProviders(3, {
         profiles: "none",
@@ -44,7 +51,7 @@ describe("committee enrichment requests", () => {
     ).toBe(0);
   });
 
-  it("puts the provider choices in private instructions for the model", () => {
+  it("puts the provider choices and cost-approval guidance in private instructions for the model", () => {
     const context = committeeEnrichmentAgentContext({
       version: 1,
       people: 3,
@@ -54,7 +61,8 @@ describe("committee enrichment requests", () => {
     expect(context).toContain('"emails": "hunter"');
     expect(context).toContain("emails: hunter");
     expect(context).toContain("phones: none");
-    expect(context).toContain("spend no product credits");
+    expect(context).toContain("spends no product credits");
+    expect(context).toContain("estimated cost");
     expect(context).toContain("a personal e-mail or mobile phone goes in first");
   });
 });

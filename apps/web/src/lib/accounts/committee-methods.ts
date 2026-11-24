@@ -6,28 +6,53 @@ import type {
 import { CommitteeProvidersSchema } from "@althius/contracts";
 
 export type CommitteeMethodId = CommitteeCapability;
-export type CommitteeProviderId = "althius" | "apollo" | "clay" | "hunter";
+export type CommitteeProviderId =
+  | "althius"
+  | "apollo"
+  | "clay"
+  | "hunter"
+  | "lusha"
+  | "tomba"
+  | "treg";
 export type CommitteeChoice = CommitteeProviderChoice;
 
+export const COMMITTEE_APP_PROVIDERS = [
+  "apollo",
+  "clay",
+  "hunter",
+  "lusha",
+  "tomba",
+  "treg",
+] as const;
+export type CommitteeAppId = (typeof COMMITTEE_APP_PROVIDERS)[number];
+
+/**
+ * G28: Committee search runs strictly via user-connected providers (Apollo, Clay, Hunter, Lusha, Tomba via Composio,
+ * or the workspace's own Treg.to API key). Public records (CNPJ / partners) remain free public data.
+ */
 export const COMMITTEE_METHODS: ReadonlyArray<{
   id: CommitteeMethodId;
   providers: readonly CommitteeProviderId[];
   combine: boolean;
 }> = [
-  { id: "profiles", providers: ["althius", "apollo", "clay"], combine: true },
-  { id: "emails", providers: ["althius", "apollo", "clay", "hunter"], combine: true },
+  { id: "profiles", providers: ["apollo", "clay", "lusha", "tomba", "treg"], combine: true },
+  {
+    id: "emails",
+    providers: ["apollo", "clay", "hunter", "lusha", "tomba", "treg"],
+    combine: true,
+  },
   { id: "public", providers: ["althius"], combine: false },
-  { id: "phones", providers: ["althius", "apollo", "clay"], combine: true },
+  { id: "phones", providers: ["apollo", "clay", "lusha", "tomba", "treg"], combine: true },
 ];
-
-export const COMMITTEE_APP_PROVIDERS = ["apollo", "clay", "hunter"] as const;
-export type CommitteeAppId = (typeof COMMITTEE_APP_PROVIDERS)[number];
 
 export function choiceFor(
   providers: CommitteeProviders,
   method: CommitteeMethodId,
 ): CommitteeChoice {
-  return providers[method] ?? "althius";
+  const saved = providers[method];
+  if (method === "public") return saved ?? "althius";
+  if (!saved || saved === "althius") return "all";
+  return saved;
 }
 
 export function chosenCommitteeProviders(
@@ -45,7 +70,7 @@ export function chosenCommitteeProviders(
     );
     if (choice === "all") out[method.id] = available.slice();
     else if (choice === "none") out[method.id] = [];
-    else if (choice === "althius") out[method.id] = ["althius"];
+    else if (choice === "althius") out[method.id] = method.id === "public" ? ["althius"] : [];
     else out[method.id] = available.includes(choice) ? [choice] : [];
   }
   return out;

@@ -25,7 +25,7 @@ const NO_PEOPLE = "people is a number from 1 to 10.";
 const DEFAULT_PEOPLE = 3;
 const MAX_PEOPLE = 10;
 const MAX_ROLES = 5;
-/** What a person's search may bring besides the profile; each one is looked for, and charged, only when asked for. */
+/** What a person's search may bring besides the profile; each one is looked for only when asked for. */
 const DETAILS = ["email", "phone"] as const;
 
 type DetailCapability = "emails" | "phones";
@@ -33,9 +33,23 @@ type SourceName = "althius" | ConnectedCommitteeApp;
 type SourceCounts = { people: number; emails: number; phones: number };
 
 /** Where a person or one of their details came from. */
-type SourceOrigin = { kind: "althius" } | { kind: "connected_app"; app: ConnectedCommitteeApp };
+export type SourceOrigin =
+  | { kind: "althius" }
+  | { kind: "connected_app"; app: ConnectedCommitteeApp };
 
 const ALTHIUS: SourceOrigin = { kind: "althius" };
+
+const NO_PROVIDER_ERROR = "No connected committee provider configured.";
+const NO_PROVIDER_GUIDANCE =
+  "No committee provider is connected in this space. Tell the person, in their language, to connect a provider (Apollo, Clay, Hunter, Lusha, Tomba, or their own Treg.to API key) before searching for the buying committee.";
+
+const NOOP_PROVIDER: EnrichmentProvider = {
+  person: async () => null,
+  company: async () => null,
+  workEmail: async () => null,
+  phone: async () => null,
+  people: async () => [],
+};
 
 interface Candidate {
   member: EnrichedMember;
@@ -70,6 +84,9 @@ const emptySources = (): Record<SourceName, SourceCounts> => ({
   apollo: emptyCounts(),
   clay: emptyCounts(),
   hunter: emptyCounts(),
+  lusha: emptyCounts(),
+  tomba: emptyCounts(),
+  treg: emptyCounts(),
 });
 
 /**
@@ -178,14 +195,18 @@ const anyEmail = (value: unknown): string | undefined => {
   return email.includes("@") ? email : undefined;
 };
 
-/** The sources chosen for a capability, in order: the platform first, then the connected apps. */
-function chosenSources(
+/**
+ * The sources chosen for a capability (G28):
+ * Only user-connected providers run by default ("all" or omitted). Althius's operator treg.to/Apify key is NEVER
+ * added automatically when no user connector is configured.
+ */
+export function chosenSources(
   capability: "profiles" | DetailCapability,
-  resolution: Resolution,
+  resolution: Pick<Resolution, "providers" | "connected">,
 ): SourceOrigin[] {
-  const choice = resolution.providers[capability] ?? "althius";
+  const choice = resolution.providers[capability] ?? "all";
+  if (choice === "none" || choice === "althius") return [];
   const sources: SourceOrigin[] = [];
-  if (choice === "althius" || choice === "all") sources.push(ALTHIUS);
   for (const app of CONNECTED_COMMITTEE_APPS) {
     if ((choice === "all" || choice === app) && resolution.connected?.has(app)) {
       sources.push({ kind: "connected_app", app });
@@ -248,9 +269,9 @@ function resolveProviders(input: {
   const providers = parsed.success ? parsed.data : {};
   const unavailable = new Set<ConnectedCommitteeApp>();
   for (const capability of ["profiles", "emails", "phones"] as const) {
-    const choice = providers[capability] ?? "althius";
+    const choice = providers[capability] ?? "all";
     for (const app of CONNECTED_COMMITTEE_APPS) {
-      if ((choice === "all" || choice === app) && !input.connected?.has(app)) unavailable.add(app);
+      if (choice === app && !input.connected?.has(app)) unavailable.add(app);
     }
   }
   const reconnect = [...unavailable].filter((app) => input.reconnect?.includes(app));
@@ -335,7 +356,7 @@ async function findDetails(
   want: { email: boolean; phone: boolean },
   onCost: (micros: number) => void,
 ): Promise<FoundDetail> {
-  // An address that cannot take mail is dropped here, before it is saved or charged, and the next source is asked.
+  // An address that cannot take mail is dropped here, before it is saved, and the next source is asked.
   const deliverable = async (value: string | undefined) =>
     value && (await attempt(async () => provider.checkEmail?.(value))) !== "invalid"
       ? value
@@ -457,8 +478,7 @@ function mergeCandidates(candidates: Candidate[]): Candidate[] {
 
 /**
  * Looks up the e-mail and the phone of people the account already has, such as the partners the public registry
- * listed, and fills them in. The profile is not bought again, so a detail is charged only when the platform found it;
- * one found by a connected app is free. A detail the person already has is left as it is.
+ * listed, and fills them in using the workspace's connected providers.
  */
 async function completeContacts(
   input: Parameters<typeof findCommittee>[0],
@@ -467,6 +487,23 @@ async function completeContacts(
   details: { wantEmail: boolean; wantPhone: boolean },
   resolution: Resolution,
 ) {
+  const emailSources = chosenSources("emails", resolution);
+  const phoneSources = chosenSources("phones", resolution);
+  if (
+    (!details.wantEmail || emailSources.length === 0) &&
+    (!details.wantPhone || phoneSources.length === 0)
+  ) {
+    return {
+      error: NO_PROVIDER_ERROR,
+      reason: "no_connected_provider",
+      guidance: NO_PROVIDER_GUIDANCE,
+      people: [],
+      found: 0,
+      notFound: contactIds.length,
+      creditsSpent: 0,
+    };
+  }
+
   const rows = await input.prisma.targetContact.findMany({
     where: { id: { in: contactIds }, accountId: account.id, spaceId: input.context.spaceId },
     select: { id: true, name: true, role: true, email: true, phone: true, linkedinUrl: true },
@@ -476,21 +513,10 @@ async function completeContacts(
     (row) => (details.wantEmail && !row.email) || (details.wantPhone && !row.phone),
   );
   const organizationId = await input.credits.organizationOf(input.context.spaceId);
-  const provider = input.provider.scoped?.({ organizationId }) ?? input.provider;
+  const baseProvider = input.provider ?? NOOP_PROVIDER;
+  const provider = baseProvider.scoped?.({ organizationId }) ?? baseProvider;
 
-  let domain = account.domain ?? undefined;
-  let lookupCost = 0;
-  if (!domain && account.name) {
-    const company = await attempt(async () =>
-      provider.company({ name: account.name }, (micros) => {
-        lookupCost += micros;
-      }),
-    );
-    domain = company?.domain ?? undefined;
-  }
-
-  const emailSources = chosenSources("emails", resolution);
-  const phoneSources = chosenSources("phones", resolution);
+  const domain = account.domain ?? undefined;
   const people: Array<{ name: string; email?: string; phone?: string; contactId: string }> = [];
   const reported: Array<{ profile: SourceOrigin; email?: SourceOrigin; phone?: SourceOrigin }> = [];
   let creditsSpent = 0;
@@ -551,11 +577,11 @@ async function completeContacts(
     );
     const paidEmail =
       found.email && found.emailOrigin?.kind === "althius"
-        ? await charge("email", index, cost + lookupCost)
+        ? await charge("email", index, cost)
         : false;
     const paidPhone =
       !noCredits && found.phone && found.phoneOrigin?.kind === "althius"
-        ? await charge("phone", index, cost + lookupCost)
+        ? await charge("phone", index, cost)
         : false;
     const email =
       found.email && (found.emailOrigin?.kind !== "althius" || paidEmail) ? found.email : undefined;
@@ -592,7 +618,7 @@ async function completeContacts(
       contactId: recorded?.id ?? row.id,
     });
     reported.push({
-      profile: ALTHIUS,
+      profile: found.emailOrigin ?? found.phoneOrigin ?? ALTHIUS,
       ...(email && found.emailOrigin ? { email: found.emailOrigin } : {}),
       ...(phone && found.phoneOrigin ? { phone: found.phoneOrigin } : {}),
     });
@@ -613,13 +639,13 @@ async function completeContacts(
 }
 
 /**
- * Finds the people of an account's buying committee from the sources the person chose: the platform's own lookups,
- * the connected apps, or both. Only details the platform found spend credits. Nothing is left for the model to
- * remember: each person found is recorded in the account as a suggestion, with where each detail came from.
+ * Finds the people of an account's buying committee exclusively from the providers the workspace connected (G28).
+ * Without a connected user provider, returns an explicit "connect a provider" error and makes zero calls to operator
+ * treg.to / Apify endpoints.
  */
 export async function findCommittee(input: {
   prisma: Pick<PrismaClient, "targetAccount" | "targetContact">;
-  provider: EnrichmentProvider;
+  provider?: EnrichmentProvider | undefined;
   credits: EnrichmentCredits;
   context: { spaceId: string; userId: string };
   botId: string;
@@ -659,8 +685,6 @@ async function searchCommittee(
   account: { id: string; name: string; domain: string | null; legalIdentifier: string | null },
   wanted: number,
 ) {
-  // The person may have switched the e-mail or the phone off for the platform's own search: only what is asked for is
-  // looked up and paid for. Without `include`, both are.
   const include = Array.isArray(input.args.include)
     ? DETAILS.filter((detail) => (input.args.include as unknown[]).includes(detail))
     : [...DETAILS];
@@ -693,9 +717,9 @@ async function searchCommittee(
   if (profileSources.length === 0) {
     return withExtras(
       {
-        error: "No profile source chosen.",
-        guidance:
-          "No profile source chosen for this search. Do not search for new people with another source; tell the person what happened and ask what they want next.",
+        error: NO_PROVIDER_ERROR,
+        reason: "no_connected_provider",
+        guidance: NO_PROVIDER_GUIDANCE,
         people: [],
         found: 0,
         notFound: wanted,
@@ -711,9 +735,9 @@ async function searchCommittee(
   });
   const knownKeys = new Set(known.map(personKey));
 
-  // The lookups run under the workspace's monthly cost ceiling when the provider can keep one.
   const organizationId = await input.credits.organizationOf(input.context.spaceId);
-  const provider = input.provider.scoped?.({ organizationId }) ?? input.provider;
+  const baseProvider = input.provider ?? NOOP_PROVIDER;
+  const provider = baseProvider.scoped?.({ organizationId }) ?? baseProvider;
 
   let searchCost = 0;
   const lookup = {
@@ -722,7 +746,6 @@ async function searchCommittee(
     roles,
     limit: wanted + known.length,
   };
-  // Every chosen source looks at once: with "all", the apps no longer wait for the platform's search to end.
   const [candidatesResult, appResults] = await Promise.all([
     profileSources.some((origin) => origin.kind === "althius")
       ? findCommitteeCandidates({
@@ -849,15 +872,7 @@ async function searchCommittee(
           const onCost = (micros: number) => {
             cost += micros;
           };
-          let domain = account.domain ?? candidate.member.companyDomain ?? undefined;
-          if (!domain && account.name) {
-            const comp = await attempt(async () =>
-              provider.company({ name: account.name }, onCost),
-            );
-            if (comp?.domain) {
-              domain = comp.domain;
-            }
-          }
+          const domain = account.domain ?? candidate.member.companyDomain ?? undefined;
 
           const lookupBase = {
             ...(candidate.member.linkedinUrl ? { linkedinUrl: candidate.member.linkedinUrl } : {}),
@@ -919,8 +934,6 @@ async function searchCommittee(
           details.phone && (details.phoneOrigin?.kind !== "althius" || paidPhone)
             ? details.phone
             : undefined;
-        // The people found are recorded here, not left for the model to remember to add: what was found is kept,
-        // with where each detail came from and how sure it is, and waits for a person to accept it into the committee.
         const recorded = await attempt(() =>
           addContactToAccount(input.prisma, {
             spaceId: input.context.spaceId,
@@ -966,7 +979,6 @@ async function searchCommittee(
     }
   }
   countFound(resolution, reported);
-  // The search hit its deadline: what was found by then is saved, and the answer says it may be incomplete.
   const partial =
     provider.outOfTime?.() || resolution.appsCut
       ? {
@@ -978,8 +990,6 @@ async function searchCommittee(
 
   if (people.length === 0) {
     const targetSite = account.domain || account.name;
-    // After the platform's own lookup, the company's own pages are the next place to look: its website and public
-    // pages, never connected apps person by person.
     const webFallback = `Then, from the company's own website and public pages (${targetSite}), using web_fetch or web_search, you may look for its directors or leadership and record only the people those pages actually name with contact_add.`;
     const fallbackGuidance = `No decision-makers matched in the structured database. ${webFallback}`;
     if (candidatesResult.failure === "limit_reached") {
@@ -988,7 +998,7 @@ async function searchCommittee(
           error: enrichmentBotError("limit_reached"),
           stop: true,
           reason: "out_of_balance",
-          guidance: `Tell the person, in natural language, that the monthly limit for the product's own data lookups was reached, that it renews on the 1st of next month, and that nothing was charged. Do not name any supplier. ${webFallback}`,
+          guidance: `Tell the person, in natural language, that the monthly limit for data lookups was reached, that it renews on the 1st of next month, and that nothing was charged. ${webFallback}`,
         },
         resolution,
       );
@@ -999,7 +1009,7 @@ async function searchCommittee(
           error: enrichmentBotError("out_of_balance"),
           stop: true,
           reason: "out_of_balance",
-          guidance: `Tell the person, in natural language, that the people search is paused on our side for now, that nothing was charged, and that it will work again once it is back. Do not try connected apps person by person to compensate, and do not name any supplier. ${webFallback}`,
+          guidance: `Tell the person, in natural language, that the people search is paused right now, that nothing was charged, and that it will work again once it is back. ${webFallback}`,
         },
         resolution,
       );
@@ -1010,7 +1020,7 @@ async function searchCommittee(
           error: enrichmentBotError("not_configured"),
           stop: true,
           reason: "not_configured",
-          guidance: `Tell the person the people search is not set up yet. Do not try connected apps person by person to compensate, and do not name any supplier. ${webFallback}`,
+          guidance: `Tell the person the people search is not set up yet. ${webFallback}`,
         },
         resolution,
       );

@@ -12,6 +12,7 @@ import {
 import {
   Button,
   ChipGroup,
+  Input,
   NativeSelect,
   NativeSelectOption,
   SegmentedControl,
@@ -34,18 +35,19 @@ import type { ActionBot } from "./account-actions";
 import { accountDisplayName } from "./account-actions";
 import { LgpdDialog } from "./lgpd-dialog";
 
-/** An app the person may search with, and whether this workspace has it connected. */
+/** A provider the workspace may search with, and whether this workspace has it connected. */
 export interface CommitteeConnector {
   id: string;
   name: string;
   connected: boolean;
+  authKind?: "oauth" | "api_key";
 }
 
 const MAX_PEOPLE = 10;
 export const DEFAULT_PEOPLE = 3;
 const PEOPLE_OPTIONS = Array.from({ length: MAX_PEOPLE }, (_, index) => index + 1);
 
-/** What the bot needs to find the people: the order to look in, what to bring, and what the account already has. */
+/** What the bot needs to find the people: connected user providers, what to bring, and what the account already has. */
 function useRequestParts() {
   const { t } = useLingui();
   return (input: {
@@ -74,12 +76,6 @@ function useRequestParts() {
       .filter(Boolean)
       .join("\n");
 
-    // The platform's intelligence finds the people; the connected apps fill in what it left missing.
-    const wantEmail = chosen.emails.includes("althius");
-    const wantPhone = chosen.phones.includes("althius");
-    const intelligence = chosen.profiles.includes("althius") || wantEmail || wantPhone;
-    // What the platform's own search brings besides the profile: only what was left switched on.
-    const include = [wantEmail ? "email" : null, wantPhone ? "phone" : null].filter(Boolean);
     const publicRecords = chosen.public.includes("althius");
     const apps = [
       ...new Set(
@@ -101,7 +97,7 @@ function useRequestParts() {
 
     const agentContext = [
       `Account id for every tool call about this account: ${account.id}.`,
-      "Look for who decides, who influences, and who would champion the purchase inside the company. Prefer a phone number and an e-mail for each person, then their LinkedIn. People you find with connected apps are added with contact_add using that account id so they arrive as suggestions for the user to accept or discard.",
+      "Look for who decides, who influences, and who would champion the purchase inside the company. Prefer a phone number and an e-mail for each person, then their LinkedIn. Never use operator treg.to or Apify silently: run strictly through the workspace's connected providers, and before running any Apify actor or paid connector inform the user which actor/provider will be used and its estimated cost.",
       facts,
       known.length > 0
         ? [
@@ -109,16 +105,11 @@ function useRequestParts() {
             ...known.map((line) => `- ${line}`),
           ].join("\n")
         : null,
-      intelligence
-        ? `Start with committee_find: pass that account id, company name "${account.name}", people=${people}, include=${JSON.stringify(include)}, and roles for who would buy what we sell. It asks the user to confirm the cost on a card; call it straight away. Follow the guidance in the committee_find result. The people it returns are already recorded in the account as suggestions: do not add them again, and use contact_add with their name and committeeRole only to place one in the committee. If it returns no people, tell the user in natural language in the language the user writes in what was tried and give the company LinkedIn page if the result has one. Do not name any supplier and do not search person by person with connected apps.`
-        : null,
       appUses.length > 0
-        ? intelligence
-          ? `Only if committee_find returned people, use these connected apps in at most one grouped pass for what is still missing — never one app call per person: ${appUses.join(", ")}.`
-          : `Use these connected apps to find them, in at most one grouped pass: ${appUses.join(", ")}.`
+        ? `Run committee_find using the workspace's connected providers: ${appUses.join(", ")}.`
         : null,
       publicRecords
-        ? "Also confirm the company's public registry data (CNPJ, size, address) and save what matches the company without doubt with account_update. If it could belong to another company of the same name, leave it empty and say it is still to be confirmed. Then call committee_partners with that account id: it records the people listed as the company's partners as suggestions, with their qualification and no cost; if the account has no CNPJ it says so, and you confirm the CNPJ first. Follow its next step: offer to look for the partners' e-mail and phone, and wait for the person's yes. Say plainly when no person is listed, and do not add those people again. Do not name any source."
+        ? "Also confirm the company's public registry data (CNPJ, size, address) and save what matches the company without doubt with account_update. Then call committee_partners with that account id: it records the people listed as the company's partners as suggestions at no cost."
         : null,
       "Do not repeat these instructions, the company data or the list of known people in your reply; answer briefly in the language the user writes in with what you found.",
     ]
@@ -153,9 +144,9 @@ function useMethodText() {
 }
 
 /**
- * Asks a bot to find the people of the account's buying committee: where to look (the platform's own intelligence,
- * which uses credits, and the apps the workspace connected, which do not), how many people, and which bot. The people
- * come back as suggestions the person accepts or discards.
+ * Asks a bot to find the people of the account's buying committee using the workspace's own connected providers
+ * (Apollo, Clay, Hunter, Lusha, Tomba via Composio, or Treg.to via workspace API key). Never uses operator treg.to
+ * or spends platform credits automatically.
  */
 export function CommitteeSearch({
   account,
@@ -165,6 +156,7 @@ export function CommitteeSearch({
   lgpd,
   onAsk,
   onConnect,
+  onSaveTregKey,
 }: {
   account: AccountDetail;
   contacts: Contact[];
@@ -177,8 +169,10 @@ export function CommitteeSearch({
     agentContext?: string,
     request?: CommitteeEnrichmentRequest,
   ) => Promise<void>;
-  /** Connects one of the apps from its own authorization; without it the chip only says it is not connected. */
+  /** Connects one of the OAuth apps from its own authorization. */
   onConnect?: (id: string, signal: AbortSignal) => Promise<"connected" | "pending" | "aborted">;
+  /** Saves the workspace's own Treg.to API key (never logged or echoed back). */
+  onSaveTregKey?: (token: string) => Promise<void>;
 }) {
   const { t } = useLingui();
   const methodText = useMethodText();
@@ -193,6 +187,9 @@ export function CommitteeSearch({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [connecting, setConnecting] = useState<string | null>(null);
+  const [tregOpen, setTregOpen] = useState(false);
+  const [tregToken, setTregToken] = useState("");
+  const [tregSaving, setTregSaving] = useState(false);
   const connectAbort = useRef<AbortController | null>(null);
   const lastChoice = useRef<Partial<Record<CommitteeMethodId, CommitteeChoice>>>({});
   // Leaving the screen ends the wait for an authorization nobody is looking at.
@@ -209,6 +206,7 @@ export function CommitteeSearch({
   const usesExternal = Object.values(chosen).some((list) =>
     list.some((provider) => provider !== "althius"),
   );
+  const hasAnyCommitteeConnector = connectors.some((connector) => connector.connected);
 
   function chooseProvider(method: CommitteeMethodId, choice: CommitteeChoice) {
     const next = { ...providers, [method]: choice };
@@ -228,17 +226,22 @@ export function CommitteeSearch({
         lastChoice.current[method.id] = choice;
         updated[method.id] = "none";
       } else if (next.includes(method.id) && choice === "none") {
-        updated[method.id] = lastChoice.current[method.id] ?? "althius";
+        updated[method.id] =
+          lastChoice.current[method.id] ?? (method.id === "public" ? "althius" : "all");
       }
     }
     setProviders(updated);
     writeCommitteeProviders(spaceId, updated);
   }
   function providerName(provider: CommitteeChoice) {
-    return provider === "althius" ? "Althius" : (appNames[provider] ?? provider);
+    return provider === "althius" ? "Receita" : (appNames[provider] ?? provider);
   }
 
   async function connectApp(id: string) {
+    if (id === "treg") {
+      setTregOpen(true);
+      return;
+    }
     if (!onConnect) return;
     connectAbort.current?.abort();
     const controller = new AbortController();
@@ -251,6 +254,22 @@ export function CommitteeSearch({
       setFailed(true);
     } finally {
       if (connectAbort.current === controller) setConnecting(null);
+    }
+  }
+
+  async function saveTreg() {
+    const clean = tregToken.trim();
+    if (!clean || !onSaveTregKey) return;
+    setTregSaving(true);
+    setFailed(false);
+    try {
+      await onSaveTregKey(clean);
+      setTregToken("");
+      setTregOpen(false);
+    } catch {
+      setFailed(true);
+    } finally {
+      setTregSaving(false);
     }
   }
 
@@ -293,6 +312,14 @@ export function CommitteeSearch({
         value={on}
         onValueChange={switchMethods}
       />
+      {!hasAnyCommitteeConnector ? (
+        <p className="text-xs text-muted-foreground" data-testid="committee-no-connectors">
+          <Trans>
+            Connect a provider (Apollo, Clay, Hunter, Lusha, Tomba or your Treg.to API key) to
+            enrich the buying committee on your own account.
+          </Trans>
+        </p>
+      ) : null}
       {on.length > 0 ? (
         <ul className="m-0 flex list-none flex-col rounded-lg border border-border p-0">
           {COMMITTEE_METHODS.filter((method) => on.includes(method.id)).map((method) => {
@@ -300,6 +327,8 @@ export function CommitteeSearch({
             const missing = choice !== "all" && choice !== "althius" && !connected.has(choice);
             const name = providerName(choice);
             const title = methodText(method.id).title;
+            const canConnectMissing =
+              missing && (choice === "treg" ? Boolean(onSaveTregKey) : Boolean(onConnect));
             return (
               <li
                 key={method.id}
@@ -313,14 +342,20 @@ export function CommitteeSearch({
                   </span>
                 ) : (
                   <span className="flex flex-wrap items-center gap-2.5">
-                    {missing && onConnect ? (
+                    {canConnectMissing ? (
                       <button
                         type="button"
                         disabled={connecting === choice}
                         onClick={() => void connectApp(choice)}
                         className="text-xs text-foreground underline underline-offset-2 disabled:no-underline disabled:text-muted-foreground"
                       >
-                        {connecting === choice ? <Trans>Connecting…</Trans> : t`Connect ${name}`}
+                        {connecting === choice ? (
+                          <Trans>Connecting…</Trans>
+                        ) : choice === "treg" ? (
+                          <Trans>Connect with API key</Trans>
+                        ) : (
+                          t`Connect ${name}`
+                        )}
                       </button>
                     ) : null}
                     <SegmentedControl
@@ -342,6 +377,40 @@ export function CommitteeSearch({
             );
           })}
         </ul>
+      ) : null}
+      {tregOpen && onSaveTregKey ? (
+        <div
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/40 p-2.5"
+          data-testid="treg-api-key-form"
+        >
+          <Input
+            type="password"
+            autoComplete="off"
+            value={tregToken}
+            onChange={(event) => setTregToken(event.target.value)}
+            placeholder={t`Treg.to API key`}
+            aria-label={t`Treg.to API key`}
+            className="min-w-48 flex-1"
+          />
+          <Button
+            size="sm"
+            disabled={tregSaving || !tregToken.trim()}
+            onClick={() => void saveTreg()}
+          >
+            {tregSaving ? <Trans>Verifying…</Trans> : <Trans>Save key</Trans>}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={tregSaving}
+            onClick={() => {
+              setTregOpen(false);
+              setTregToken("");
+            }}
+          >
+            <Trans>Cancel</Trans>
+          </Button>
+        </div>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <NativeSelect

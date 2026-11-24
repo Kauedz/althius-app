@@ -1,18 +1,34 @@
-// The committee can also be enriched from the apps the workspace connected itself. Each app has its own Composio tools
-// and its own answer shape; this is the only place that knows either. Nothing here spends product credits: a connected
-// app runs on the person's own plan.
+// The committee is enriched exclusively from the providers the workspace connected itself (G28). Each Composio app
+// has its own tools and answer shape, and Treg.to connects via the workspace's own API key. Nothing here spends
+// platform product credits: every connected provider runs on the user's own account and plan.
 import { randomUUID } from "node:crypto";
 import type { AdapterContext, ConnectorCall, ConnectorProvider } from "@althius/adapter-kit";
 import type { PrismaClient } from "@althius/db";
 import type { MailConnection } from "./composio-email-sender.js";
 import type { EnrichedMember } from "./enrichment.js";
+import {
+  createWorkspaceTregCommitteeSource,
+  type WorkspaceTregSettings,
+} from "./workspace-treg-connector.js";
 
-export type ConnectedCommitteeApp = "apollo" | "clay" | "hunter";
+export type ComposioCommitteeApp = "apollo" | "clay" | "hunter" | "lusha" | "tomba";
+export type ConnectedCommitteeApp = ComposioCommitteeApp | "treg";
+
+export const COMPOSIO_COMMITTEE_APPS: readonly ComposioCommitteeApp[] = [
+  "apollo",
+  "clay",
+  "hunter",
+  "lusha",
+  "tomba",
+];
 
 export const CONNECTED_COMMITTEE_APPS: readonly ConnectedCommitteeApp[] = [
   "apollo",
   "clay",
   "hunter",
+  "lusha",
+  "tomba",
+  "treg",
 ];
 
 /** A connected app that can answer one part of a committee request. */
@@ -169,9 +185,15 @@ function personOf(data: unknown): Json {
 }
 
 const nameOf = (row: Json): string | undefined => {
-  const direct = text(row.name) ?? text(row.full_name);
+  const direct = text(row.name) ?? text(row.full_name) ?? text(row.fullName);
   if (direct) return direct;
-  const joined = [text(row.first_name), text(row.last_name)].filter(Boolean).join(" ").trim();
+  const joined = [
+    text(row.first_name) ?? text(row.firstName),
+    text(row.last_name) ?? text(row.lastName),
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
   return joined || undefined;
 };
 
@@ -199,6 +221,13 @@ const personalEmailsOf = (row: Json): string[] =>
     (value) => text(value) ?? [],
   );
 
+const emailAddressesOf = (row: Json): string[] =>
+  (Array.isArray(row.emailAddresses) ? row.emailAddresses : []).flatMap((entry) => {
+    if (typeof entry === "string") return text(entry) ?? [];
+    if (isObject(entry)) return text(entry.email) ?? text(entry.address) ?? [];
+    return [];
+  });
+
 const emailOf = (row: Json) =>
   preferPersonalEmail([
     text(row.email),
@@ -206,6 +235,7 @@ const emailOf = (row: Json) =>
     text(row.value),
     text(row.personal_email),
     ...personalEmailsOf(row),
+    ...emailAddressesOf(row),
   ]);
 
 const rowPhoneOf = (row: Json) =>
@@ -214,30 +244,48 @@ const rowPhoneOf = (row: Json) =>
     text(row.phone_number),
     text(row.phone),
     text(row.sanitized_phone),
+    ...(Array.isArray(row.phoneNumbers)
+      ? row.phoneNumbers.flatMap((entry) => {
+          if (typeof entry === "string") return text(entry) ?? [];
+          if (isObject(entry)) {
+            return text(entry.internationalNumber) ?? text(entry.number) ?? text(entry.phone) ?? [];
+          }
+          return [];
+        })
+      : []),
   ]);
 
-const linkedinOf = (row: Json) => text(row.linkedin_url) ?? text(row.linkedin);
+const linkedinOf = (row: Json) =>
+  text(row.linkedin_url) ?? text(row.linkedin) ?? text(row.linkedinUrl);
 
 /** A personal phone (mobile) first, as the app marks it or as the number reads; a work number is the fallback. */
 function workPhoneOf(person: Json): string | null {
-  const personal = rowsOf(person, ["phone_numbers", "phones"]).find((entry) => {
-    const kind = text(entry.type)?.toLowerCase();
+  const phoneRows = rowsOf(person, ["phone_numbers", "phoneNumbers", "phones"]);
+  const personal = phoneRows.find((entry) => {
+    const kind = text(entry.type ?? entry.phoneType)?.toLowerCase();
     return kind === "mobile" || kind === "personal" || kind === "home";
   });
   const personalNumber = personal
-    ? (text(personal.sanitized_number) ?? text(personal.number) ?? text(personal.phone))
+    ? (text(personal.sanitized_number) ??
+      text(personal.internationalNumber) ??
+      text(personal.number) ??
+      text(personal.phone))
     : undefined;
   if (personalNumber) return personalNumber;
-  const listed = rowsOf(person, ["phone_numbers", "phones"]).map(
-    (entry) => text(entry.sanitized_number) ?? text(entry.number) ?? text(entry.phone),
+  const listed = phoneRows.map(
+    (entry) =>
+      text(entry.sanitized_number) ??
+      text(entry.internationalNumber) ??
+      text(entry.number) ??
+      text(entry.phone),
   );
   const mobile = [...listed, rowPhoneOf(person)].find((phone) => phone && isMobilePhone(phone));
   if (mobile) return mobile;
   const organization = record(person.organization ?? person.company);
   const direct = text(organization.phone);
   if (direct) return direct;
-  for (const entry of rowsOf(person, ["phone_numbers", "phones"])) {
-    const kind = text(entry.type)
+  for (const entry of phoneRows) {
+    const kind = text(entry.type ?? entry.phoneType)
       ?.toLowerCase()
       .replace(/[\s-]+/g, "_");
     if (
@@ -251,17 +299,26 @@ function workPhoneOf(person: Json): string | null {
         "corporate",
         "company",
         "hq",
+        "direct",
         "other",
       ].includes(kind)
     )
       continue;
-    const number = text(entry.number) ?? text(entry.phone) ?? text(entry.value);
+    const number =
+      text(entry.internationalNumber) ??
+      text(entry.number) ??
+      text(entry.phone) ??
+      text(entry.value);
     if (number) return number;
   }
   // No work number: a mobile or untyped one is kept as the fallback.
-  for (const entry of rowsOf(person, ["phone_numbers", "phones"])) {
+  for (const entry of phoneRows) {
     const number =
-      text(entry.sanitized_number) ?? text(entry.number) ?? text(entry.phone) ?? text(entry.value);
+      text(entry.sanitized_number) ??
+      text(entry.internationalNumber) ??
+      text(entry.number) ??
+      text(entry.phone) ??
+      text(entry.value);
     if (number) return number;
   }
   return rowPhoneOf(person) ?? null;
@@ -287,24 +344,28 @@ function memberFrom(row: Json): EnrichedMember | undefined {
   const fullName = nameOf(row);
   if (!fullName) return undefined;
   const organization = record(row.organization ?? row.company);
+  const title = text(row.title) ?? text(row.job_title) ?? text(row.jobTitle) ?? text(row.position);
+  const company = text(organization.name) ?? text(row.companyName) ?? text(row.company);
+  const companyDomain =
+    text(organization.domain) ?? text(row.company_domain) ?? text(row.companyDomain);
   return {
     fullName,
-    ...((text(row.title) ?? text(row.job_title) ?? text(row.position))
-      ? { title: text(row.title) ?? text(row.job_title) ?? text(row.position) }
-      : {}),
-    ...((text(organization.name) ?? text(row.company))
-      ? { company: text(organization.name) ?? text(row.company) }
-      : {}),
-    ...((text(organization.domain) ?? text(row.company_domain))
-      ? { companyDomain: text(organization.domain) ?? text(row.company_domain) }
-      : {}),
+    ...(title ? { title } : {}),
+    ...(company ? { company } : {}),
+    ...(companyDomain ? { companyDomain } : {}),
     ...(linkedinOf(row) ? { linkedinUrl: linkedinOf(row) } : {}),
     ...(emailOf(row) ? { email: emailOf(row) } : {}),
     ...(rowPhoneOf(row) ? { phone: rowPhoneOf(row) } : {}),
   };
 }
 
-/** Hunter's `personal` search means a named person's work address, not a personal mail provider. */
+function splitFullName(fullName: string): { firstName: string; lastName?: string } {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length <= 1) return { firstName: parts[0] ?? fullName.trim() };
+  return { firstName: parts[0] ?? "", lastName: parts.slice(1).join(" ") };
+}
+
+/** Hunter/Tomba's `personal` search means a named person's work address, not a personal mail provider. */
 function matchesRole(position: string, roles: string[]): boolean {
   const folded = fold(position);
   if (!folded) return false;
@@ -314,15 +375,15 @@ function matchesRole(position: string, roles: string[]): boolean {
   });
 }
 
-/** Builds the source of one app from the workspace's connection and a Composio executor. */
+/** Builds the source of one Composio app from the workspace's connection and a Composio executor. */
 export function createComposioCommitteeSource(deps: {
   composio: Pick<ConnectorProvider, "execute">;
   spaceId: string;
   userId: string;
   connection: MailConnection;
 }): ConnectedCommitteeSource | null {
-  const app = deps.connection.provider as ConnectedCommitteeApp;
-  if (!CONNECTED_COMMITTEE_APPS.includes(app)) return null;
+  const app = deps.connection.provider as ComposioCommitteeApp;
+  if (!COMPOSIO_COMMITTEE_APPS.includes(app)) return null;
 
   const run = async (tool: string, args: Json): Promise<unknown> => {
     const context: AdapterContext = {
@@ -392,6 +453,50 @@ export function createComposioCommitteeSource(deps: {
     return rows;
   };
 
+  const lushaEnrichments = new Map<string, Promise<Json>>();
+  const lushaEnrich = (lookup: {
+    fullName: string;
+    domain?: string;
+    company?: string;
+    linkedinUrl?: string;
+  }): Promise<Json> => {
+    const key = [lookup.fullName, lookup.linkedinUrl, lookup.domain].join("|").toLowerCase();
+    let pending = lushaEnrichments.get(key);
+    if (!pending) {
+      const { firstName, lastName } = splitFullName(lookup.fullName);
+      pending = run(
+        "LUSHA_ENRICH_CONTACTS",
+        clean({
+          first_name: firstName,
+          last_name: lastName,
+          company_domain: lookup.domain,
+          company_name: lookup.company,
+          linkedin_url: lookup.linkedinUrl,
+        }),
+      ).then((data) => {
+        const rows = rowsOf(data, ["contacts", "results", "people"]);
+        return rows[0] ?? personOf(data);
+      });
+      lushaEnrichments.set(key, pending);
+    }
+    return pending;
+  };
+
+  const tombaRows = new Map<string, Json>();
+  const tombaSearch = async (domain: string, limit = 10): Promise<Json[]> => {
+    const data = await run("TOMBA_DOMAIN_SEARCH", {
+      domain,
+      limit: Math.min(limit, 10),
+      type: "personal",
+    });
+    const rows = rowsOf(data, ["emails", "people", "contacts"]);
+    for (const row of rows) {
+      const name = nameOf(row);
+      if (name) tombaRows.set(fold(name), row);
+    }
+    return rows;
+  };
+
   if (app === "apollo") {
     return {
       app,
@@ -448,6 +553,70 @@ export function createComposioCommitteeSource(deps: {
     };
   }
 
+  if (app === "lusha") {
+    return {
+      app,
+      async people(lookup) {
+        const data = await run(
+          "LUSHA_SEARCH_CONTACTS",
+          clean({
+            ...(lookup.domain ? { company_domains: [lookup.domain] } : {}),
+            ...(lookup.company ? { company_names: [lookup.company] } : {}),
+            ...(lookup.roles.length > 0 ? { job_titles: lookup.roles } : {}),
+            limit: Math.min(lookup.limit, 10),
+          }),
+        );
+        return rowsOf(data, ["contacts", "people", "results"])
+          .flatMap((row) => memberFrom(row) ?? [])
+          .slice(0, lookup.limit);
+      },
+      async workEmail(lookup) {
+        return emailOf(await lushaEnrich(lookup)) ?? null;
+      },
+      async phone(lookup) {
+        return workPhoneOf(await lushaEnrich(lookup));
+      },
+    };
+  }
+
+  if (app === "tomba") {
+    return {
+      app,
+      async people(lookup) {
+        if (!lookup.domain) return [];
+        const rows = await tombaSearch(lookup.domain, lookup.limit);
+        const members = rows.flatMap((row) => memberFrom(row) ?? []);
+        const preferred = members.filter((member) => matchesRole(member.title ?? "", lookup.roles));
+        const rest = members.filter((member) => !preferred.includes(member));
+        return [...preferred, ...rest].slice(0, lookup.limit);
+      },
+      async workEmail(lookup) {
+        const data = await run(
+          "TOMBA_EMAIL_FINDER",
+          clean({ domain: lookup.domain, full_name: lookup.fullName }),
+        );
+        return emailOf(record(data)) ?? null;
+      },
+      async phone(lookup) {
+        const key = fold(lookup.fullName);
+        if (!tombaRows.has(key) && lookup.domain) await tombaSearch(lookup.domain).catch(() => []);
+        const cached = tombaRows.get(key);
+        const cachedPhone = cached ? rowPhoneOf(cached) : undefined;
+        if (cachedPhone) return cachedPhone;
+        if (!lookup.email && !lookup.domain && !lookup.linkedinUrl) return null;
+        const data = await run(
+          "TOMBA_FIND_PHONE_NUMBERS",
+          clean({
+            email: lookup.email,
+            domain: lookup.domain,
+            linkedin: lookup.linkedinUrl,
+          }),
+        );
+        return workPhoneOf(personOf(data));
+      },
+    };
+  }
+
   return {
     app,
     async people(lookup) {
@@ -480,7 +649,7 @@ export async function committeeAppsToReconnect(deps: {
     where: {
       spaceId: deps.spaceId,
       connectorId: "composio",
-      provider: { in: [...CONNECTED_COMMITTEE_APPS] },
+      provider: { in: [...COMPOSIO_COMMITTEE_APPS] },
       status: { in: ["connected", "revoked", "error"] },
     },
     select: { provider: true, status: true },
@@ -488,58 +657,71 @@ export async function committeeAppsToReconnect(deps: {
   const working = new Set(
     rows.filter((row) => row.status === "connected").map((row) => row.provider),
   );
-  return CONNECTED_COMMITTEE_APPS.filter(
+  return COMPOSIO_COMMITTEE_APPS.filter(
     (app) => !working.has(app) && rows.some((row) => row.provider === app),
   );
 }
 
-/** The apps the workspace connected, one source per app; the run user's own connection wins. */
+/** The providers the workspace connected (Composio apps + workspace Treg.to API key), one source per app. */
 export async function connectedCommitteeSources(deps: {
   prisma: Pick<PrismaClient, "connection">;
   composio: Pick<ConnectorProvider, "execute"> | undefined;
   spaceId: string;
   preferUserId?: string;
+  workspaceTreg?: Pick<WorkspaceTregSettings, "configured" | "resolve"> | undefined;
+  fetcher?: typeof fetch;
 }): Promise<Map<ConnectedCommitteeApp, ConnectedCommitteeSource>> {
   const sources = new Map<ConnectedCommitteeApp, ConnectedCommitteeSource>();
   const composio = deps.composio;
-  if (!composio) return sources;
-  const rows = await deps.prisma.connection.findMany({
-    where: {
-      spaceId: deps.spaceId,
-      connectorId: "composio",
-      provider: { in: [...CONNECTED_COMMITTEE_APPS] },
-      status: "connected",
-    },
-    orderBy: { updatedAt: "desc" },
-    select: { id: true, userId: true, provider: true, displayName: true, providerRef: true },
-  });
-  const byApp = new Map<ConnectedCommitteeApp, (typeof rows)[number]>();
-  for (const row of rows) {
-    const app = row.provider as ConnectedCommitteeApp;
-    if (!CONNECTED_COMMITTEE_APPS.includes(app)) continue;
-    const current = byApp.get(app);
-    if (
-      !current ||
-      (deps.preferUserId &&
-        row.userId === deps.preferUserId &&
-        current.userId !== deps.preferUserId)
-    ) {
-      byApp.set(app, row);
+  if (composio) {
+    const rows = await deps.prisma.connection.findMany({
+      where: {
+        spaceId: deps.spaceId,
+        connectorId: "composio",
+        provider: { in: [...COMPOSIO_COMMITTEE_APPS] },
+        status: "connected",
+      },
+      orderBy: { updatedAt: "desc" },
+      select: { id: true, userId: true, provider: true, displayName: true, providerRef: true },
+    });
+    const byApp = new Map<ComposioCommitteeApp, (typeof rows)[number]>();
+    for (const row of rows) {
+      const app = row.provider as ComposioCommitteeApp;
+      if (!COMPOSIO_COMMITTEE_APPS.includes(app)) continue;
+      const current = byApp.get(app);
+      if (
+        !current ||
+        (deps.preferUserId &&
+          row.userId === deps.preferUserId &&
+          current.userId !== deps.preferUserId)
+      ) {
+        byApp.set(app, row);
+      }
+    }
+    for (const [app, row] of byApp) {
+      const source = createComposioCommitteeSource({
+        composio,
+        spaceId: deps.spaceId,
+        userId: row.userId,
+        connection: {
+          id: row.id,
+          provider: row.provider,
+          displayName: row.displayName,
+          providerRef: row.providerRef,
+        },
+      });
+      if (source) sources.set(app, source);
     }
   }
-  for (const [app, row] of byApp) {
-    const source = createComposioCommitteeSource({
-      composio,
-      spaceId: deps.spaceId,
-      userId: row.userId,
-      connection: {
-        id: row.id,
-        provider: row.provider,
-        displayName: row.displayName,
-        providerRef: row.providerRef,
-      },
-    });
-    if (source) sources.set(app, source);
+  if (deps.workspaceTreg && (await deps.workspaceTreg.configured(deps.spaceId))) {
+    sources.set(
+      "treg",
+      createWorkspaceTregCommitteeSource({
+        spaceId: deps.spaceId,
+        settings: deps.workspaceTreg,
+        ...(deps.fetcher ? { fetcher: deps.fetcher } : {}),
+      }),
+    );
   }
   return sources;
 }
