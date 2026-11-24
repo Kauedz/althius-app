@@ -136,6 +136,7 @@ export async function runSpaceSignalMonitor(
             data: {
               spaceId: input.spaceId,
               accountId: account.id,
+              phrase: (item.title || item.snippet || topic || typeId).slice(0, 240),
               typeId,
               source: sourceId,
               evidenceUrl: item.url,

@@ -232,16 +232,16 @@ export type MemberOnboardingLocale = "pt-BR" | "en";
 const MEMBER_COPY = {
   "pt-BR": {
     greeting: (name: string) =>
-      `Olá, ${name}! Eu sou o Orb, seu assistente aqui no Althius. Vamos conectar o básico?`,
-    nameless: "Olá! Eu sou o Orb, seu assistente aqui no Althius. Vamos conectar o básico?",
+      `Olá, ${name}! Eu sou o Orbe, seu assistente aqui no Althius. Vamos conectar o básico?`,
+    nameless: "Olá! Eu sou o Orbe, seu assistente aqui no Althius. Vamos conectar o básico?",
     apps: "Conecte o seu e-mail (Gmail ou Outlook), o calendário e o que mais você usa:",
     more: "WhatsApp e LinkedIn você conecta quando quiser, em Integrações, no menu.",
     none: "Para conectar seu e-mail, calendário, WhatsApp e LinkedIn, abra Integrações no menu.",
   },
   en: {
     greeting: (name: string) =>
-      `Hi ${name}! I'm Orb, your assistant here on Althius. Shall we connect the basics?`,
-    nameless: "Hi! I'm Orb, your assistant here on Althius. Shall we connect the basics?",
+      `Hi ${name}! I'm Orbe, your assistant here on Althius. Shall we connect the basics?`,
+    nameless: "Hi! I'm Orbe, your assistant here on Althius. Shall we connect the basics?",
     apps: "Connect your email (Gmail or Outlook), your calendar and whatever else you use:",
     more: "You can connect WhatsApp and LinkedIn whenever you like, under Integrations in the menu.",
     none: "To connect your email, calendar, WhatsApp and LinkedIn, open Integrations in the menu.",

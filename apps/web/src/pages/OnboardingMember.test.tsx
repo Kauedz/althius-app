@@ -67,7 +67,7 @@ async function arrive(me: Record<string, unknown>) {
 it("greets a person invited into the workspace instead of asking about the business", async () => {
   await arrive({ isSpaceOwner: false, needsSignupSurvey: true });
 
-  expect(api.botsCreate).toHaveBeenCalledWith(expect.objectContaining({ name: "Orb" }));
+  expect(api.botsCreate).toHaveBeenCalledWith(expect.objectContaining({ name: "Orbe" }));
   expect(api.startMember).toHaveBeenCalledWith({ botId: "bot-1", locale: "en" });
   expect(api.start).not.toHaveBeenCalled();
   expect(api.promptFocus).not.toHaveBeenCalled();

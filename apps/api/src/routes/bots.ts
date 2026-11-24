@@ -23,7 +23,13 @@ import type {
   SettingsScope,
   VaultPutInput,
 } from "@althius/contracts";
-import { BotSecretAuth, isPrimaryBot, resolveBotAvatarSet } from "@althius/contracts";
+import {
+  BotSecretAuth,
+  isPrimaryBot,
+  isReservedPrimaryBotName,
+  PRIMARY_BOT_SPAWN_KEY,
+  resolveBotAvatarSet,
+} from "@althius/contracts";
 import { ACTIVE_RUN_STATUSES, displayName } from "@althius/core";
 import type { Prisma } from "@althius/db";
 import {
@@ -247,6 +253,26 @@ export function refuseMainBot(bot: { spawnKey?: string | null }): void {
   }
 }
 
+/** A workspace has a single primary orchestrator (Orbe); it cannot be duplicated. */
+export function refuseMainBotDuplicate(bot: { spawnKey?: string | null }): void {
+  if (isPrimaryBot(bot)) {
+    throw new ORPCError("BAD_REQUEST", { message: "The main bot cannot be duplicated." });
+  }
+}
+
+/** Specialist bots cannot claim the reserved name of the workspace's primary orchestrator (Orbe). */
+export function refuseReservedPrimaryBotName(input: {
+  name: string;
+  spawnKey?: string | null;
+}): void {
+  if (input.spawnKey === PRIMARY_BOT_SPAWN_KEY) return;
+  if (isReservedPrimaryBotName(input.name)) {
+    throw new ORPCError("BAD_REQUEST", {
+      message: 'The name "Orbe" is reserved for the main orchestrator bot.',
+    });
+  }
+}
+
 export function botsRoutes(ctx: RouterContext) {
   const { deps, repos, botModelValidation, removeBot, agentImportServices, groupRepos, authed } =
     ctx;
@@ -262,6 +288,7 @@ export function botsRoutes(ctx: RouterContext) {
         return found;
       }),
       create: authed.bots.create.handler(async ({ context, input }) => {
+        refuseReservedPrimaryBotName(input);
         let bot: Bot;
         try {
           bot = await repos.createBot(context.actor, input);
@@ -295,6 +322,7 @@ export function botsRoutes(ctx: RouterContext) {
       ),
       duplicate: authed.bots.duplicate.handler(async ({ context, input }) => {
         const source = await repos.getBot(context.actor, input.botId);
+        refuseMainBotDuplicate(source);
         const duplicate = await repos
           .createBot(context.actor, {
             name: duplicateBotName(source.name),

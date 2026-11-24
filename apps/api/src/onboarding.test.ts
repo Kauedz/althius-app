@@ -275,7 +275,7 @@ describe("startMemberOnboarding", () => {
     ]);
     await startMemberOnboarding(deps, actor, "bot");
     expect(texts()[0]).toBe(
-      "Olá, Ana! Eu sou o Orb, seu assistente aqui no Althius. Vamos conectar o básico?",
+      "Olá, Ana! Eu sou o Orbe, seu assistente aqui no Althius. Vamos conectar o básico?",
     );
     const cards = posted
       .flatMap((message) => message.blocks)
@@ -302,7 +302,7 @@ describe("startMemberOnboarding", () => {
   it("speaks English when asked to and never starts over an existing conversation", async () => {
     const english = memberFixture([]);
     await startMemberOnboarding(english.deps, english.actor, "bot", "en");
-    expect(texts()[0]).toContain("Hi Ana!");
+    expect(texts()[0]).toContain("Hi Ana! I'm Orbe");
 
     const started = memberFixture([], { messages: 3 });
     posted.length = 0;
