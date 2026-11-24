@@ -22,6 +22,7 @@ export function AccountContacts({
   onDelete,
   onAddHandle,
   onRemoveHandle,
+  watch,
 }: {
   account: Account;
   contacts: Contact[];
@@ -31,6 +32,11 @@ export function AccountContacts({
   /** One more number, e-mail or profile, saved at once from the contact's card. */
   onAddHandle?: (input: AddContactHandleInput) => Promise<void>;
   onRemoveHandle?: (id: string) => Promise<void>;
+  /** Whether the person hears when each contact replies, and the way to change it. */
+  watch?: {
+    watching: ReadonlyMap<string, boolean>;
+    onChange: (contactId: string, next: boolean) => void;
+  };
 }) {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Contact | null>(null);
@@ -47,12 +53,13 @@ export function AccountContacts({
           <Trans>No contacts yet</Trans>
         </SectionEmpty>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-xl border border-border">
           <ContactsTable
             contacts={contacts}
             showCompany={false}
             onEdit={setEditing}
             onDelete={(contact) => setDeleting([contact])}
+            {...(watch ? { watch } : {})}
           />
         </div>
       )}

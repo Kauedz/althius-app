@@ -745,6 +745,8 @@ export interface BackgroundJobPayloads {
   "skill.teaching-expire": { skillId: string };
   /** The bot's call rang out: mark it missed if nobody answered. */
   "call.expire": { threadId: string; callId: string };
+  /** Transcribe (local Whisper) and summarize (client model) a commercial call or voice note. */
+  "call.analyze": { interactionId: string };
   "history.compact": { threadId: string };
   /** Finish a Discovery search outside the bot turn; the tool already answered "running". */
   "discovery.search": {
@@ -819,10 +821,13 @@ export interface ArtifactPut {
 }
 
 export interface NotificationMessage {
-  kind: "completion" | "failure" | "help" | "takeover";
+  /** `reply`: a contact the person follows replied; it opens no chat. */
+  kind: "completion" | "failure" | "help" | "takeover" | "reply";
   title: string;
   body: string;
-  botId: string;
+  /** The bot whose chat a tap opens; none for a contact's reply. */
+  botId?: string;
+  /** The chat a tap opens, and what collapses a newer push of the same chat over the older one. */
   threadId: string;
   /** Group chat that owns threadId, so a tap does not open the bot's direct thread. */
   groupId?: string;
@@ -996,6 +1001,8 @@ export interface WebSearchHit {
   title: string;
   url: string;
   snippet: string;
+  /** Originating search engine reported by a metasearch provider such as SearXNG. */
+  engine?: string;
 }
 
 export interface WebFetchRequest {

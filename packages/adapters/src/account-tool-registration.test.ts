@@ -1,11 +1,12 @@
 import { BUILTIN_TOOL_NAMES } from "@althius/contracts";
 import { describe, expect, it } from "vitest";
 import { builtinAgentTools } from "./builtin-tools.js";
-import { READ_ONLY_AGENT_TOOLS } from "./run-tool-selection.js";
+import { READ_ONLY_AGENT_TOOLS, selectBuiltinToolsForRun } from "./run-tool-selection.js";
 import { taskTools } from "./run-tools-tasks.js";
 
 const READ = [
   "account_list",
+  "booking_calendar_list",
   "discovery_round_list",
   "contact_list",
   "interaction_list",
@@ -13,6 +14,7 @@ const READ = [
 ];
 const WRITE = [
   "account_create",
+  "booking_calendar_create",
   "discovery_propose",
   "discovery_round_create",
   "discovery_round_run",
@@ -55,5 +57,28 @@ describe("account tools", () => {
     expect(stageEnum("account_update")).not.toContain("in_crm");
     // Listing may ask for the accounts already In CRM.
     expect(stageEnum("account_list")).toContain("in_crm");
+  });
+
+  it("exposes booking calendar tools by default (Hub enabled) and hides them when agendaEnabled is false", () => {
+    const offeredDefault = selectBuiltinToolsForRun({
+      graphicalToolsAllowed: false,
+      groupId: null,
+      trigger: "user",
+      semanticMemoryEnabled: false,
+      messagingChannelRun: false,
+    }).map((tool) => tool.name);
+    expect(offeredDefault).toContain("booking_calendar_list");
+    expect(offeredDefault).toContain("booking_calendar_create");
+
+    const offeredDisabled = selectBuiltinToolsForRun({
+      agendaEnabled: false,
+      graphicalToolsAllowed: false,
+      groupId: null,
+      trigger: "user",
+      semanticMemoryEnabled: false,
+      messagingChannelRun: false,
+    }).map((tool) => tool.name);
+    expect(offeredDisabled).not.toContain("booking_calendar_list");
+    expect(offeredDisabled).not.toContain("booking_calendar_create");
   });
 });

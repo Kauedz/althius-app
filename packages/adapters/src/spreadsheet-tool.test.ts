@@ -1,4 +1,5 @@
 import type { ArtifactStore } from "@althius/adapter-kit";
+import { SpreadsheetPreviewSchema } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import ExcelJS from "exceljs";
 import { describe, expect, it, vi } from "vitest";
@@ -308,5 +309,24 @@ describe("parseSpreadsheetPreview", () => {
     );
     expect(second.activeSheet).toBe("Resumo");
     expect(second.rows).toEqual([["BR", "42"]]);
+  });
+
+  it("reads blank cells in an .xlsx as empty text, so the preview always fits its contract", async () => {
+    const wb = new ExcelJS.Workbook();
+    const sheet = wb.addWorksheet("Playbook");
+    sheet.getCell("A1").value = "Etapa";
+    sheet.getCell("C1").value = "Canal";
+    sheet.getCell("A2").value = "T1";
+    sheet.getCell("D2").value = { text: "site", hyperlink: "https://example.test" };
+    const bytes = new Uint8Array((await wb.xlsx.writeBuffer()) as ArrayBuffer);
+
+    const preview = await parseSpreadsheetPreview(
+      bytes,
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "playbook.xlsx",
+    );
+    expect(SpreadsheetPreviewSchema.parse(preview)).toEqual(preview);
+    expect(preview.headers).toEqual(["Etapa", "", "Canal", ""]);
+    expect(preview.rows).toEqual([["T1", "", "", "site"]]);
   });
 });

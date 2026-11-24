@@ -1,8 +1,17 @@
 import type { SenderAccount, SequenceChannel } from "@althius/contracts";
 import { SEQUENCE_CHANNELS } from "@althius/contracts";
-import { Button, cn } from "@althius/ui-web";
+import {
+  Button,
+  cn,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@althius/ui-web";
 import { Trans } from "@lingui/react/macro";
 import { useState } from "react";
+import type { MailboxProvider } from "../../lib/sequences/mailbox";
+import { MAILBOXES } from "../../lib/sequences/mailbox";
 import type { BridgeApi } from "./bridge-connect-dialog";
 import { BridgeConnectDialog } from "./bridge-connect-dialog";
 import { ChannelMark } from "./channel-mark";
@@ -19,7 +28,7 @@ function ChannelRow({
   account: SenderAccount | undefined;
   /** Set when the channel connects through a bridge (WhatsApp / LinkedIn). */
   bridge: { api: BridgeApi; onConnected: () => void } | undefined;
-  onConnect: (channel: SequenceChannel) => Promise<void>;
+  onConnect: (channel: SequenceChannel, provider?: MailboxProvider) => Promise<void>;
   onDisconnect: (channel: SequenceChannel) => Promise<void>;
 }) {
   const labels = useChannelLabels();
@@ -69,7 +78,26 @@ function ChannelRow({
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
-        {status === "connected" ? null : (
+        {status === "connected" ? null : channel === "email" ? (
+          // E-mail goes out from the person's own mailbox: they pick which one.
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={<Button variant="ghost" size="sm" className="rounded-full" disabled={busy} />}
+            >
+              {status === "attention" ? <Trans>Reconnect</Trans> : <Trans>Connect</Trans>}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-auto min-w-36">
+              {(Object.keys(MAILBOXES) as MailboxProvider[]).map((provider) => (
+                <DropdownMenuItem
+                  key={provider}
+                  onClick={() => void run(() => onConnect(channel, provider))}
+                >
+                  {MAILBOXES[provider].displayName}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
           <Button
             variant="ghost"
             size="sm"
@@ -111,7 +139,7 @@ function ChannelRow({
 }
 
 /**
- * Sender accounts as one segmented strip (square-ui segmented summary pattern). E-mail connects via Gmail;
+ * Sender accounts as one segmented strip (square-ui segmented summary pattern). E-mail connects via Gmail or Outlook;
  * WhatsApp and LinkedIn through Matrix bridges.
  */
 export function SenderAccounts({
@@ -127,7 +155,7 @@ export function SenderAccounts({
   bridged?: SequenceChannel[];
   bridge?: BridgeApi;
   onBridgeConnected?: () => void;
-  onConnect: (channel: SequenceChannel) => Promise<void>;
+  onConnect: (channel: SequenceChannel, provider?: MailboxProvider) => Promise<void>;
   onDisconnect: (channel: SequenceChannel) => Promise<void>;
 }) {
   return (

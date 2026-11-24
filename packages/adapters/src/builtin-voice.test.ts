@@ -56,12 +56,22 @@ describe("the Althius voice provider", () => {
     const fetchMock = vi.fn(async (url: string, _init?: RequestInit) =>
       String(url).endsWith("/models")
         ? new Response("{}", { status: 200 })
-        : Response.json({ voices: [{ id: "pf_dora", name: "Dora" }] }),
+        : Response.json({
+            voices: [
+              { id: "pf_dora", name: "Dora" },
+              {
+                id: "pt_BR-faber-medium",
+                name: "Faber",
+                description: "Brazilian Portuguese, male",
+              },
+            ],
+          }),
     );
     await expect(provider(fetchMock).verify("", ctx)).resolves.toEqual({ ok: true });
     const voices = await provider(fetchMock).listVoices("", ctx);
     expect(voices).toEqual([
       { id: "pf_dora", label: "Dora", description: "Brazilian Portuguese, female" },
+      { id: "pt_BR-faber-medium", label: "Faber", description: "Brazilian Portuguese, male" },
     ]);
   });
 

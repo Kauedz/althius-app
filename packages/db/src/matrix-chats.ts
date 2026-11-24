@@ -1,6 +1,7 @@
 import { INTERACTION_CHANNELS, type InteractionChannel } from "@althius/contracts";
 import { createInteraction } from "./accounts-interactions.js";
 import type { PrismaClient } from "./client.js";
+import { createReplyNotices } from "./reply-notices.js";
 import { recordProbeReply } from "./signal-probes.js";
 
 type ChatDb = Pick<PrismaClient, "matrixChat">;
@@ -14,7 +15,8 @@ type ReplyDb = ChatDb &
     | "targetInteraction"
     | "targetSequence"
     | "signalProbe"
-  >;
+  > &
+  Partial<Pick<PrismaClient, "replyNotice" | "contactWatch" | "spaceMember">>;
 
 /** The longest part of a reply kept on the account's history. */
 export const REPLY_NOTE_LENGTH = 300;
@@ -69,7 +71,7 @@ const bridgeUserIdOf = (sender: string, channel: string) => {
 };
 
 /** Strips Brazil DDI (55) and compares exact match or optional 9th-digit variation on the same DDD. */
-function samePhoneDigits(aRaw: string, bRaw: string): boolean {
+export function samePhoneDigits(aRaw: string, bRaw: string): boolean {
   const a = digitsOf(aRaw);
   const b = digitsOf(bRaw);
   if (!a || !b) return false;
@@ -148,8 +150,25 @@ export async function whoWrote(
  */
 export async function recordMatrixReply(
   prisma: ReplyDb,
-  reply: { roomId: string; eventId: string; text: string; sender?: string },
+  reply: {
+    roomId: string;
+    eventId: string;
+    text: string;
+    sender?: string;
+    call?: true;
+    audio?: { url: string; mimeType: string; durationMs: number | null };
+  },
   now: Date = new Date(),
+  hooks: {
+    /** A voice message was recorded: the caller fetches and transcribes it, off the homeserver's request. */
+    onAudio?: (audio: {
+      interactionId: string;
+      spaceId: string;
+      userId: string;
+      url: string;
+      mimeType: string;
+    }) => void;
+  } = {},
 ): Promise<"recorded" | "probe" | "unknown_room" | "duplicate" | "ignored"> {
   const chat = await prisma.matrixChat.findUnique({ where: { roomId: reply.roomId } });
   if (!chat) return "unknown_room";
@@ -160,6 +179,8 @@ export async function recordMatrixReply(
     throw error;
   }
   if (chat.probeId) {
+    // A test hears back in writing; a call or a voice message in its room is no answer to grade.
+    if (reply.call || reply.audio) return "ignored";
     return (await recordProbeReply(prisma, chat.probeId, reply.text, now)) === "recorded"
       ? "probe"
       : "ignored";
@@ -172,17 +193,53 @@ export async function recordMatrixReply(
     {
       accountId: chat.accountId,
       ...(chat.contactId ? { contactId: chat.contactId } : {}),
-      kind: who === "person" ? "message_received" : "message_sent",
+      // A call is shown as a call in the reader's language, so the bridge's English notice is not kept as its text.
+      kind: reply.call ? "call" : who === "person" ? "message_received" : "message_sent",
       ...(channel ? { channel } : {}),
       ...(chat.contactId && chat.address ? { address: chat.address } : {}),
-      note: reply.text.trim().slice(0, REPLY_NOTE_LENGTH),
+      // A voice message gets its text once transcribed; the file name the bridge gives is no text.
+      ...(reply.call || reply.audio ? {} : { note: reply.text.trim().slice(0, REPLY_NOTE_LENGTH) }),
     },
     {
       origin: "bridge",
       trustAddress: true,
+      // The chat is on the person's own WhatsApp or LinkedIn: only they and the account's assignee read it.
+      viaUserId: chat.userId,
+      ...(reply.call && who === "person" ? { reply: true } : {}),
+      ...(reply.audio
+        ? {
+            media: {
+              url: reply.audio.url,
+              type: reply.audio.mimeType,
+              durationMs: reply.audio.durationMs,
+            },
+          }
+        : {}),
       // What the owner wrote on their phone is theirs, so it is kept as theirs.
       ...(who === "owner" ? { createdByUserId: chat.userId } : {}),
     },
   );
-  return result.ok ? "recorded" : "ignored";
+  if (!result.ok) return "ignored";
+  if (reply.audio) {
+    hooks.onAudio?.({
+      interactionId: result.value.id,
+      spaceId: chat.spaceId,
+      userId: chat.userId,
+      url: reply.audio.url,
+      mimeType: reply.audio.mimeType,
+    });
+  }
+  // The people who follow this contact hear of what the person sent; what the owner wrote is no news to them.
+  if (who === "person" && prisma.replyNotice && prisma.contactWatch && prisma.spaceMember) {
+    await createReplyNotices(
+      {
+        replyNotice: prisma.replyNotice,
+        contactWatch: prisma.contactWatch,
+        targetAccount: prisma.targetAccount,
+        spaceMember: prisma.spaceMember,
+      },
+      result.value,
+    );
+  }
+  return "recorded";
 }

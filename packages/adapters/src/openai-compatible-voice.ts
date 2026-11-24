@@ -202,14 +202,22 @@ export function kokoroLangCode(voiceId: string): string | undefined {
   return KOKORO_ID.exec(voiceId)?.[1];
 }
 
-function voiceInfo(id: string, name?: string): VoiceInfo {
+function voiceInfo(id: string, name?: string, description?: string): VoiceInfo {
+  const cleanDescription = description
+    ?.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, " ")
+    .trim()
+    .slice(0, MAX_VOICE_LABEL_LENGTH);
   const kokoro = KOKORO_ID.exec(id);
   if (!kokoro) {
     const label = name
       ?.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, " ")
       .trim()
       .slice(0, MAX_VOICE_LABEL_LENGTH);
-    return { id, label: label || id };
+    return {
+      id,
+      label: label || id,
+      ...(cleanDescription ? { description: cleanDescription } : {}),
+    };
   }
   const [, lang, gender, base] = kokoro as unknown as [string, string, string, string];
   return {
@@ -259,7 +267,17 @@ export function parseCompatibleVoiceList(body: unknown): VoiceInfo[] {
     seen.add(id);
     const name =
       entry && typeof entry === "object" ? (entry as { name?: unknown }).name : undefined;
-    voices.push(voiceInfo(id, typeof name === "string" ? name : undefined));
+    const description =
+      entry && typeof entry === "object"
+        ? (entry as { description?: unknown }).description
+        : undefined;
+    voices.push(
+      voiceInfo(
+        id,
+        typeof name === "string" ? name : undefined,
+        typeof description === "string" ? description : undefined,
+      ),
+    );
   }
   const preferred = voices.findIndex((voice) => voice.id === "af_heart");
   if (preferred > 0) voices.unshift(...voices.splice(preferred, 1));
@@ -284,11 +302,20 @@ function endpoint(secret: OpenAiCompatibleVoiceSecret, path: string): string {
  */
 export class OpenAiCompatibleVoiceProvider implements VoiceProvider {
   private readonly fetch: typeof globalThis.fetch;
+  private readonly transcribeDeadlineMs: number;
 
-  constructor(options: { fetch?: typeof globalThis.fetch; allowPrivateEndpoint?: boolean } = {}) {
+  constructor(
+    options: {
+      fetch?: typeof globalThis.fetch;
+      allowPrivateEndpoint?: boolean;
+      /** Override the default 60s transcription deadline (e.g. for async worker jobs on long calls). */
+      transcribeDeadlineMs?: number;
+    } = {},
+  ) {
     this.fetch = createOpenAiCompatibleFetch(options.fetch, undefined, {
       allowPrivate: options.allowPrivateEndpoint,
     });
+    this.transcribeDeadlineMs = options.transcribeDeadlineMs ?? TRANSCRIBE_DEADLINE_MS;
   }
 
   describe(): AdapterDescriptor<VoiceCapabilities> {
@@ -408,7 +435,7 @@ export class OpenAiCompatibleVoiceProvider implements VoiceProvider {
       method: "POST",
       headers: headers(secret),
       body: form,
-      signal: voiceDeadline(request.signal ?? context.signal, TRANSCRIBE_DEADLINE_MS),
+      signal: voiceDeadline(request.signal ?? context.signal, this.transcribeDeadlineMs),
     });
     const raw = await readVoiceText(res);
     const type = mediaType(res);

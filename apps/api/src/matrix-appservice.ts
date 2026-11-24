@@ -1,4 +1,4 @@
-import type { MatrixLineInbound, MatrixReplyDb } from "@althius/adapters";
+import type { MatrixLineInbound, MatrixPortalInbound, MatrixReplyDb } from "@althius/adapters";
 import { handleMatrixTransaction } from "@althius/adapters";
 import type { Hono } from "hono";
 import { readBoundedBody } from "./http-body.js";
@@ -18,7 +18,13 @@ export const MATRIX_TRANSACTION_MAX_BODY_BYTES = 4 * 1024 * 1024;
  */
 export function mountMatrixAppservice(
   app: Hono,
-  deps: { hsToken: string; ownPrefix: string; db: MatrixReplyDb; line?: MatrixLineInbound },
+  deps: {
+    hsToken: string;
+    ownPrefix: string;
+    db: MatrixReplyDb;
+    line?: MatrixLineInbound;
+    portals?: MatrixPortalInbound;
+  },
 ): void {
   for (const path of MATRIX_TRANSACTION_PATHS) {
     app.put(path, async (c) => {
@@ -37,6 +43,7 @@ export function mountMatrixAppservice(
         body,
         db: deps.db,
         line: deps.line,
+        portals: deps.portals,
       });
       return c.json(result.body, result.status);
     });

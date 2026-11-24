@@ -7,31 +7,47 @@ import { eventIterator, oc } from "@orpc/contract";
 import * as z from "zod";
 import { AccountLocationSchema } from "./account-location.js";
 import {
+  AcceptCallNoteInput,
   AccountDetailSchema,
   AccountEventSchema,
+  AccountInteractionsInput,
   AccountSchema,
   AddContactHandleInput,
   ArchiveAccountInput,
+  AssignInboxThreadInput,
+  CallAnalysisSchema,
   ContactSchema,
+  ContactWatchSchema,
   CreateAccountInput,
   CreateContactInput,
   CreateInteractionInput,
   DecideContactInput,
   DeleteContactsInput,
+  DiscardCallNoteInput,
   FlipInteractionInput,
   ImportAccountsInput,
   ImportAccountsOutput,
+  InboxThreadStateSchema,
   InteractionSchema,
   ListAccountsInput,
   ListContactsInput,
+  ListInboxThreadStatesInput,
   ListInteractionsInput,
+  ListReplyNoticesInput,
   ListSignalsInput,
   LookupLocationInput,
+  MarkInboxThreadReadInput,
   MarkInCrmInput,
   MoveAccountInput,
+  QueueCallFollowUpInput,
+  ReadReplyNoticesInput,
   RefreshRegistryInput,
   RemoveContactHandleInput,
+  ReplyNoticesSchema,
+  ReprocessCallAnalysisInput,
+  SendInboxReplyInput,
   SetAccountNextStepInput,
+  SetContactWatchInput,
   SetLocationInput,
   SignalSchema,
   TransferAccountInput,
@@ -77,6 +93,18 @@ import {
   TicketSchema,
   UpdateTicketInput,
 } from "./board.js";
+import {
+  BookingCalendarSchema,
+  CreateBookingCalendarInput,
+  CreateInternalBookingInput,
+  DeleteBookingCalendarInput,
+  ListBookingsInput,
+  ListExternalCalendarEventsInput,
+  ListExternalCalendarEventsOutput,
+  MeetingBookingSchema,
+  UpdateBookingCalendarInput,
+  UpdateBookingStatusInput,
+} from "./bookings.js";
 import {
   BotSecretMetadata,
   BotSecretPutInput,
@@ -230,6 +258,21 @@ import {
   VoiceStatusSchema,
 } from "./domain.js";
 import { ComputerCommandSchema, ProductEventSchema } from "./events.js";
+import {
+  AccountPendingSuggestionSchema,
+  ApproveProspectDraftInput,
+  FunnelSpaceConfigSchema,
+  FunnelTriggerConfigSchema,
+  FunnelTriggerRunSchema,
+  ListFunnelTriggerRunsInput,
+  ListProspectDraftsInput,
+  ProspectReplyDraftSchema,
+  RejectProspectDraftInput,
+  RewriteFunnelPromptInput,
+  RewriteFunnelPromptOutput,
+  UpdateFunnelSpaceConfigInput,
+  UpdateProspectDraftInput,
+} from "./funnel-triggers.js";
 import { Id, IsoDate } from "./ids.js";
 import {
   IntegrationProviderConfigSchema,
@@ -260,6 +303,12 @@ import {
 import { ModelHeadersSchema } from "./model-headers.js";
 import { ModelRoleSchema, ModelRoleUpdateSchema, ModelRoleViewSchema } from "./model-roles.js";
 import { PaymentWalletStatusSchema } from "./payments.js";
+import {
+  CreatePublishedFormInput,
+  PublishedFormSchema,
+  PublishedFormSubmissionSchema,
+  UpdatePublishedFormInput,
+} from "./published-forms.js";
 import { PublishedPageSummarySchema } from "./published-pages.js";
 import { MessageReactionSchema } from "./reactions.js";
 import { RoutineWatchSchema } from "./routine-watch.js";
@@ -366,6 +415,8 @@ const threadSendFields = threadTarget.safeExtend({
   replyToMessageId: Id.optional(),
   replyQuote: z.string().trim().min(1).max(REPLY_QUOTE_MAX_LENGTH).optional(),
   clientNonce: z.string().min(1).max(200).optional(),
+  /** Where the message was sent from: ordinary chat or a live voice call. */
+  source: z.enum(["chat", "call"]).optional(),
 });
 
 const threadSendInput = threadSendFields.superRefine((input, ctx) => {
@@ -733,6 +784,8 @@ export const appContract = {
           text: z.string().min(1),
           /** Carries the call id, so a turn taken mid-run stays in the call's card. */
           clientNonce: z.string().min(1).max(200).optional(),
+          /** Where the follow-up was sent from: ordinary chat or a live voice call. */
+          source: z.enum(["chat", "call"]).optional(),
         }),
       )
       .output(z.object({ ok: z.literal(true) })),
@@ -979,6 +1032,8 @@ export const appContract = {
             runAt: IsoDate.optional(),
             /** Null removes the change trigger. */
             watch: RoutineWatchSchema.nullable().optional(),
+            /** Null removes the funnel event trigger. */
+            funnelTrigger: FunnelTriggerConfigSchema.nullable().optional(),
           })
           .superRefine((value, ctx) => {
             if (
@@ -987,11 +1042,12 @@ export const appContract = {
               value.webhookEnabled === false &&
               value.githubEnabled === false &&
               value.messageProvider === null &&
-              value.watch === null
+              value.watch === null &&
+              value.funnelTrigger === null
             ) {
               ctx.addIssue({
                 code: "custom",
-                message: "Add a schedule, webhook, GitHub, message, or change trigger",
+                message: "Add a schedule, webhook, GitHub, message, change, or funnel trigger",
                 path: ["crons"],
               });
             }
@@ -1338,6 +1394,12 @@ export const appContract = {
   /** What the bots wait on a person to allow, from every chat. Answering goes through `threads.answer`. */
   approvals: {
     list: oc.output(z.array(PendingApprovalSchema)),
+    prospectDrafts: {
+      list: oc.input(ListProspectDraftsInput.optional()).output(z.array(ProspectReplyDraftSchema)),
+      update: oc.input(UpdateProspectDraftInput).output(ProspectReplyDraftSchema),
+      approve: oc.input(ApproveProspectDraftInput).output(ProspectReplyDraftSchema),
+      reject: oc.input(RejectProspectDraftInput).output(ProspectReplyDraftSchema),
+    },
   },
   sequences: {
     list: oc.input(ListSequencesInput).output(z.array(SequenceSchema)),
@@ -1358,6 +1420,25 @@ export const appContract = {
     list: oc.input(ListInteractionsInput).output(z.array(InteractionSchema)),
     create: oc.input(CreateInteractionInput).output(InteractionSchema),
     flip: oc.input(FlipInteractionInput).output(InteractionSchema),
+    threadStates: oc.input(ListInboxThreadStatesInput).output(z.array(InboxThreadStateSchema)),
+    markThreadRead: oc.input(MarkInboxThreadReadInput).output(InboxThreadStateSchema),
+    assignThread: oc.input(AssignInboxThreadInput).output(InboxThreadStateSchema),
+    sendReply: oc.input(SendInboxReplyInput).output(InteractionSchema),
+    acceptCallNote: oc
+      .input(AcceptCallNoteInput)
+      .output(z.object({ analysis: CallAnalysisSchema, note: AccountNoteSchema })),
+    discardCallNote: oc.input(DiscardCallNoteInput).output(CallAnalysisSchema),
+    reprocessCallAnalysis: oc.input(ReprocessCallAnalysisInput).output(CallAnalysisSchema),
+    queueCallFollowUp: oc
+      .input(QueueCallFollowUpInput)
+      .output(z.object({ analysis: CallAnalysisSchema, sequenceId: Id })),
+  },
+  /** What a person is told when a contact they follow replies, and which contacts they follow. */
+  replies: {
+    list: oc.input(ListReplyNoticesInput).output(ReplyNoticesSchema),
+    read: oc.input(ReadReplyNoticesInput).output(z.object({ ok: z.literal(true) })),
+    watching: oc.input(AccountInteractionsInput).output(z.array(ContactWatchSchema)),
+    watch: oc.input(SetContactWatchInput).output(ContactWatchSchema),
   },
   contacts: {
     list: oc.input(ListContactsInput).output(z.array(ContactSchema)),
@@ -2010,6 +2091,12 @@ export const appContract = {
       .output(z.array(PublishedPageSummarySchema)),
     unpublish: oc.input(z.object({ id: Id })).output(PublishedPageSummarySchema),
   },
+  publishedForms: {
+    list: oc.input(z.object({}).optional()).output(z.array(PublishedFormSchema)),
+    create: oc.input(CreatePublishedFormInput).output(PublishedFormSchema),
+    update: oc.input(UpdatePublishedFormInput).output(PublishedFormSchema),
+    submissions: oc.input(z.object({ formId: Id })).output(z.array(PublishedFormSubmissionSchema)),
+  },
   announcements: {
     list: oc
       .input(z.object({ includeDismissed: z.boolean().optional() }).optional())
@@ -2034,6 +2121,30 @@ export const appContract = {
   },
   screens: {
     frames: oc.input(ScreensFramesInput.optional()).output(ScreensFramesOutputSchema),
+  },
+  funnelTriggers: {
+    config: oc.output(FunnelSpaceConfigSchema),
+    updateConfig: oc.input(UpdateFunnelSpaceConfigInput).output(FunnelSpaceConfigSchema),
+    killAutopilot: oc.output(FunnelSpaceConfigSchema),
+    runs: oc.input(ListFunnelTriggerRunsInput.optional()).output(z.array(FunnelTriggerRunSchema)),
+    accountSuggestions: oc
+      .input(z.object({ accountId: Id }))
+      .output(z.array(AccountPendingSuggestionSchema)),
+    rewritePrompt: oc.input(RewriteFunnelPromptInput).output(RewriteFunnelPromptOutput),
+  },
+  bookings: {
+    calendars: {
+      list: oc.output(z.array(BookingCalendarSchema)),
+      create: oc.input(CreateBookingCalendarInput).output(BookingCalendarSchema),
+      update: oc.input(UpdateBookingCalendarInput).output(BookingCalendarSchema),
+      delete: oc.input(DeleteBookingCalendarInput).output(z.object({ deleted: z.boolean() })),
+    },
+    list: oc.input(ListBookingsInput.optional()).output(z.array(MeetingBookingSchema)),
+    create: oc.input(CreateInternalBookingInput).output(MeetingBookingSchema),
+    updateStatus: oc.input(UpdateBookingStatusInput).output(MeetingBookingSchema),
+    calendarEvents: oc
+      .input(ListExternalCalendarEventsInput)
+      .output(ListExternalCalendarEventsOutput),
   },
 };
 

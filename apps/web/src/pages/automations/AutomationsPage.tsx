@@ -14,7 +14,7 @@ import {
   NativeSelectOption,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ArrowLeft, Calendar, Clock, List } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, List, Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { cronLabels } from "../../lib/cron";
@@ -31,6 +31,7 @@ import {
 } from "../RoutineEditor";
 import { AutomationRow } from "./automation-row";
 import { AutomationsCalendar, type CalendarSpan, calendarRange } from "./automations-calendar";
+import { FunnelTriggersPanel } from "./funnel-triggers-panel";
 
 function formatInTimezone(iso: string | null, timezone: string): string {
   if (!iso) return "—";
@@ -59,7 +60,8 @@ export function AutomationsPage() {
   const [routines, setRoutines] = useState<SpaceRoutineSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
+  const [viewMode, setViewMode] = useState<"list" | "calendar" | "funnel">("list");
+  const [pendingFunnelEditId, setPendingFunnelEditId] = useState<string | null>(null);
   const [calendarSpan, setCalendarSpan] = useState<CalendarSpan>("month");
   const [calendarCursor, setCalendarCursor] = useState(() => new Date());
   const [botFilter, setBotFilter] = useState("all");
@@ -141,6 +143,11 @@ export function AutomationsPage() {
   }
 
   function openEditor(routine: SpaceRoutineSummary) {
+    if (routine.funnelTrigger) {
+      setPendingFunnelEditId(routine.id);
+      setViewMode("funnel");
+      return;
+    }
     setEditing(routine);
     setDraft(draftFromRoutine(routine));
     setWebhookSecret(null);
@@ -279,6 +286,16 @@ export function AutomationsPage() {
               <Calendar size={14} className="mr-1" aria-hidden="true" />
               <Trans>Calendar</Trans>
             </Button>
+            <Button
+              size="sm"
+              className={viewMode === "funnel" ? "bg-panel shadow-sm hover:bg-panel" : undefined}
+              variant="ghost"
+              aria-pressed={viewMode === "funnel"}
+              onClick={() => setViewMode("funnel")}
+            >
+              <Zap size={14} className="mr-1" aria-hidden="true" />
+              <Trans>Funnel</Trans>
+            </Button>
           </div>
         </div>
       </header>
@@ -292,6 +309,13 @@ export function AutomationsPage() {
           <div role="alert" className="mx-auto max-w-md ui-card p-4 text-sm text-destructive">
             {error}
           </div>
+        ) : viewMode === "funnel" ? (
+          <FunnelTriggersPanel
+            routines={routines}
+            initialEditRoutineId={pendingFunnelEditId}
+            onClearInitialEdit={() => setPendingFunnelEditId(null)}
+            onRoutinesChanged={loadRoutines}
+          />
         ) : filteredRoutines.length === 0 ? (
           <div className="flex h-full items-center justify-center font-hand text-lg text-muted-foreground">
             <Trans>No automations match the current filters.</Trans>

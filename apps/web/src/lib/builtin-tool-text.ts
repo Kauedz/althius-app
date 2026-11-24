@@ -2,6 +2,7 @@ import type { BuiltinToolCategory, BuiltinToolName } from "@althius/contracts";
 import { isBuiltinToolName } from "@althius/contracts";
 import { humanizeToolName } from "@althius/core";
 import { t } from "@lingui/core/macro";
+import { AGENDA_ENABLED } from "./features";
 
 /**
  * What a person reads about each of the bot's built-in tools: a name and, for the ones they can switch, one line on what
@@ -83,6 +84,20 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
     name: t`Mark as sent to the CRM`,
     about: t`Moves the account to In CRM once it and its contacts are already in your CRM.`,
   }),
+  booking_calendar_list: () =>
+    AGENDA_ENABLED
+      ? {
+          name: t`See booking calendars`,
+          about: t`Lists the workspace's meeting booking links and upcoming open slots to share with you in chat.`,
+        }
+      : { name: humanizeToolName("booking_calendar_list") },
+  booking_calendar_create: () =>
+    AGENDA_ENABLED
+      ? {
+          name: t`Create a booking calendar`,
+          about: t`Creates a shareable meeting booking link for the workspace.`,
+        }
+      : { name: humanizeToolName("booking_calendar_create") },
   enrich: () => ({
     name: t`Complete details`,
     about: t`Looks up a person, a company or a work email: role, company, size, sector and location.`,

@@ -962,3 +962,44 @@ describe("createPostgresReconciliationLeadership", () => {
     expect(clients[0]?.release).toHaveBeenCalledWith(false);
   });
 });
+
+describe("bounded auxiliary reconciler concurrency", () => {
+  it("caps concurrent auxiliary reconcilers so a reconciliation tick does not exhaust a small DB pool", async () => {
+    const prisma = fakePrisma();
+    const { jobs } = publisher();
+    let inFlight = 0;
+    let peakInFlight = 0;
+    let completed = 0;
+    const makeAux =
+      (shouldFail = false) =>
+      async () => {
+        inFlight += 1;
+        peakInFlight = Math.max(peakInFlight, inFlight);
+        await new Promise((resolve) => setTimeout(resolve, 15));
+        inFlight -= 1;
+        completed += 1;
+        if (shouldFail) throw new Error("isolated aux error");
+      };
+
+    const reconciler = createJobReconciler(
+      {
+        prisma,
+        jobs,
+        reconcileCloudAgents: makeAux(),
+        reconcilePurchases: makeAux(true),
+        reconcileModelCredits: makeAux(),
+        reconcileComputerUpdates: makeAux(),
+        reconcileRoutineRetryNotices: makeAux(),
+        reconcileSecurityEventRetention: makeAux(),
+        reconcileHomeStorage: makeAux(),
+        reconcileIdleComputers: makeAux(),
+      },
+      { auxiliaryConcurrency: 2 },
+    );
+
+    await reconciler.reconcileOnce();
+
+    expect(completed).toBe(8);
+    expect(peakInFlight).toBeLessThanOrEqual(2);
+  });
+});

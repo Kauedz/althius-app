@@ -1,9 +1,13 @@
-import type { AccountDetail, CommitteeEnrichmentRequest } from "@althius/contracts";
+import type {
+  AccountDetail,
+  AccountPendingSuggestion,
+  CommitteeEnrichmentRequest,
+} from "@althius/contracts";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@althius/ui-web";
 import { Trans } from "@lingui/react/macro";
-import { ChevronLeft } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, Zap } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAccountNotes } from "../../lib/accounts/use-account-notes";
 import {
@@ -15,8 +19,11 @@ import {
 } from "../../lib/accounts/use-accounts";
 import { useCommitteeSources } from "../../lib/accounts/use-committee-sources";
 import { useWorkspaceOwnership } from "../../lib/accounts/use-ownership";
+import { useContactWatching } from "../../lib/accounts/use-reply-notices";
 import { authClient } from "../../lib/auth";
 import { useCrm } from "../../lib/crm/use-crm";
+import { INBOX_ENABLED } from "../../lib/features";
+import { rpc } from "../../lib/rpc";
 import { useGmailConnected } from "../../lib/sequences/use-sender-accounts";
 import { useSequences } from "../../lib/sequences/use-sequences";
 import { SequenceTimeline } from "../sequences/sequence-timeline";
@@ -31,7 +38,9 @@ import { AccountSection, NotFound, SectionEmpty } from "./account-section";
 import { AccountSidebar } from "./account-sidebar";
 import { AccountSignals } from "./account-signals";
 import { AccountSite } from "./account-site";
+import type { CallIntelligenceActions } from "./call-intelligence";
 import { CommitteeSearch } from "./committee-search";
+import { InteractionTimeline } from "./interaction-timeline";
 
 const LIST_PATH = "/app/contas";
 
@@ -59,7 +68,7 @@ function Header({
   crmSlot?: ReactNode;
 }) {
   return (
-    <header className="flex items-start gap-4 border-b-[0.5px] border-border pb-5">
+    <header className="flex items-start gap-4">
       <CompanyMark
         name={account.name}
         domain={account.domain}
@@ -101,10 +110,22 @@ export function AccountPage({ accountId }: { accountId: string }) {
     transfer,
     move,
     win,
+    setNextStep,
   } = useAccount(accountId);
   const data = useAccounts();
   const { signals } = useAccountSignals(accountId);
-  const { interactions, createInteraction, flipInteraction } = useAccountInteractions(accountId);
+  const {
+    interactions,
+    createInteraction,
+    uploadInteractionAudio,
+    acceptCallNote,
+    discardCallNote,
+    reprocessCallAnalysis,
+    queueCallFollowUp,
+  } = useAccountInteractions(accountId, {
+    includeThreadStates: false,
+  });
+  const contactWatch = useContactWatching(accountId);
   const gmail = useGmailConnected();
   const crm = useCrm();
   const accountNotes = useAccountNotes(accountId);
@@ -121,6 +142,26 @@ export function AccountPage({ accountId }: { accountId: string }) {
   const [params, setParams] = useSearchParams();
   const focusContact = params.get("contact");
   const activeTab = parseTab(params.get("tab"), Boolean(focusContact));
+  const [pendingSuggestions, setPendingSuggestions] = useState<AccountPendingSuggestion[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    const loader = rpc?.funnelTriggers?.accountSuggestions;
+    if (!accountId || archived || typeof loader !== "function") {
+      setPendingSuggestions([]);
+      return;
+    }
+    void loader({ accountId })
+      .then((items) => {
+        if (active) setPendingSuggestions(items);
+      })
+      .catch(() => {
+        if (active) setPendingSuggestions([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [accountId, archived, sequences.length]);
 
   function openTab(next: AccountTab, contactId?: string) {
     const updated = new URLSearchParams(params);
@@ -152,6 +193,17 @@ export function AccountPage({ accountId }: { accountId: string }) {
     !account?.assignedUserId || account.assignedUserId === me?.userId || me?.isSpaceOwner,
   );
   const activityCount = interactions.length + accountNotes.notes.length;
+  const callInteractions = interactions.filter(
+    (entry) => entry.kind === "call" || Boolean(entry.callAnalysis),
+  );
+  const callActions: CallIntelligenceActions = {
+    onAcceptNote: (input) => acceptCallNote(input),
+    onDiscardNote: (interactionId) => discardCallNote(interactionId),
+    onReprocess: (interactionId) => reprocessCallAnalysis(interactionId),
+    onQueueFollowUp: (input) => queueCallFollowUp(input),
+    onApplyNextStep: (note) => setNextStep({ nextStepNote: note }),
+    onUploadAudio: (interactionId, file) => uploadInteractionAudio(interactionId, file),
+  };
 
   const askBot = async (
     botId: string,
@@ -202,6 +254,33 @@ export function AccountPage({ accountId }: { accountId: string }) {
               onAsk={askBot}
               onMarkInCrm={actions.markInCrm}
             />
+            {!archived && pendingSuggestions.length > 0 ? (
+              <div
+                className="ui-card flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm"
+                data-testid="account-suggested-next-step"
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <Zap size={15} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="font-medium text-foreground">
+                    <Trans>Suggested next step</Trans>
+                  </span>
+                  <span className="truncate text-muted-foreground">
+                    {pendingSuggestions[0]?.summary ?? pendingSuggestions[0]?.title}
+                  </span>
+                </div>
+                <Link
+                  to={
+                    pendingSuggestions[0]?.kind === "sequence" && pendingSuggestions[0]?.sequenceId
+                      ? `/app/sequencias/${pendingSuggestions[0].sequenceId}`
+                      : "/app/aprovacoes"
+                  }
+                  className="inline-flex items-center gap-1 text-xs font-medium text-foreground hover:underline"
+                >
+                  <Trans>Review in Approvals</Trans>
+                  <ArrowUpRight size={13} aria-hidden="true" />
+                </Link>
+              </div>
+            ) : null}
             {archived ? (
               <div className="ui-card flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                 <span>
@@ -222,10 +301,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
               onValueChange={(next) => openTab(next as AccountTab)}
               className="gap-4"
             >
-              <TabsList
-                variant="line"
-                className="w-full justify-start overflow-x-auto border-b-[0.5px] border-border pb-0"
-              >
+              <TabsList variant="segmented" className="max-w-full justify-start overflow-x-auto">
                 <TabsTrigger value="signals" className="gap-1.5">
                   <Trans>Signals</Trans>
                   <TabCount value={signals.length} />
@@ -245,12 +321,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
               </TabsList>
 
               <TabsContent value="signals" className="flex flex-col">
-                <AccountSection
-                  id="signals"
-                  title={<Trans>Signals</Trans>}
-                  count={signals.length || undefined}
-                  className="border-b-0 pt-1"
-                >
+                <AccountSection id="signals" className="border-b-0 pt-1">
                   <AccountSignals signals={signals} />
                 </AccountSection>
               </TabsContent>
@@ -260,7 +331,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
                   id="notes"
                   title={<Trans>Notes</Trans>}
                   count={accountNotes.notes.length || undefined}
-                  className="pt-1"
+                  className="border-b-0 pt-1"
                 >
                   <AccountNotes
                     notes={accountNotes.notes}
@@ -276,27 +347,49 @@ export function AccountPage({ accountId }: { accountId: string }) {
                   id="interactions"
                   title={<Trans>Interactions</Trans>}
                   count={interactions.length || undefined}
+                  action={
+                    INBOX_ENABLED ? (
+                      <Link
+                        to="/app/hub?tab=inbox"
+                        className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                      >
+                        <Trans>Open in Hub</Trans>
+                        <ArrowUpRight size={13} aria-hidden="true" />
+                      </Link>
+                    ) : undefined
+                  }
                   className="border-b-0"
                 >
+                  {callInteractions.length > 0 ? (
+                    <div className="mb-4" data-testid="account-call-timeline">
+                      <InteractionTimeline
+                        interactions={callInteractions}
+                        contacts={contacts}
+                        gmail={gmail}
+                        archived={archived}
+                        defaultExpandCalls
+                        callActions={callActions}
+                      />
+                    </div>
+                  ) : null}
                   <AccountInteractions
                     accountId={account.id}
                     interactions={interactions}
                     contacts={contacts}
                     archived={archived}
                     onCreate={createInteraction}
-                    onFlip={flipInteraction}
+                    callActions={callActions}
+                    watching={contactWatch.watching}
+                    onWatch={(contactId, next) =>
+                      void contactWatch.watch(contactId, next).catch(() => undefined)
+                    }
                     gmail={gmail}
                   />
                 </AccountSection>
               </TabsContent>
 
               <TabsContent value="contacts" className="flex flex-col">
-                <AccountSection
-                  id="contacts"
-                  title={<Trans>Contacts</Trans>}
-                  count={activeContacts.length || undefined}
-                  className="pt-1"
-                >
+                <AccountSection id="contacts" className="border-b-0 pt-1">
                   <AccountContacts
                     account={account}
                     contacts={activeContacts}
@@ -305,6 +398,15 @@ export function AccountPage({ accountId }: { accountId: string }) {
                     onDelete={data.deleteContacts}
                     onAddHandle={data.addContactHandle}
                     onRemoveHandle={data.removeContactHandle}
+                    {...(archived
+                      ? {}
+                      : {
+                          watch: {
+                            watching: contactWatch.watching,
+                            onChange: (contactId: string, next: boolean) =>
+                              void contactWatch.watch(contactId, next).catch(() => undefined),
+                          },
+                        })}
                   />
                 </AccountSection>
                 <AccountSection
@@ -329,11 +431,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
               </TabsContent>
 
               <TabsContent value="sequences" className="flex flex-col">
-                <AccountSection
-                  id="sequence"
-                  title={<Trans>Sequence</Trans>}
-                  className="border-b-0 pt-1"
-                >
+                <AccountSection id="sequence" className="border-b-0 pt-1">
                   {sequences.length === 0 ? (
                     <SectionEmpty>
                       <Trans>No sequence</Trans>

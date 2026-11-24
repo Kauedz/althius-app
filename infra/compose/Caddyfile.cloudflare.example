@@ -41,6 +41,26 @@
 	lb_try_interval 250ms
 }
 
+# Pages a bot publishes live on their own origin, so they never share the app's cookies.
+{$PUBLISHED_APPS_ORIGIN:https://pages.localhost} {
+	import cloudflare_only
+	import access_log
+	header {
+		X-Content-Type-Options nosniff
+	}
+
+	handle /api/p/* {
+		reverse_proxy api:3100 {
+			import deploy_retry
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+
+	handle {
+		respond 404
+	}
+}
+
 http://{$ALTHIUS_HOST:app.example.com} {
 	import cloudflare_only
 	redir https://{$ALTHIUS_HOST:app.example.com}{uri} 308

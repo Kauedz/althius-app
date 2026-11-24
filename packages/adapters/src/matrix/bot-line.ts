@@ -99,6 +99,8 @@ export class MatrixLineSurface implements MessagingSurface, MatrixLineInbound {
   }
 
   async receive(reply: MatrixReply): Promise<void> {
+    // A bot answers written messages; a call or a voice message to the line has nothing for it to read.
+    if (reply.call || reply.audio) return;
     if (!this.sink) {
       getLogger().info("whatsapp line message dropped", { reason: "no handler yet" });
       return;

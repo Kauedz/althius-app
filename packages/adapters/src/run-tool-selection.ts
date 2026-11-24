@@ -1,4 +1,5 @@
 import {
+  AGENDA_FEATURE_ENABLED,
   disabledBuiltinToolSet,
   effectiveDisabledBuiltinTools,
   FLEET_TOOL_NAMES,
@@ -30,6 +31,7 @@ export const READ_ONLY_AGENT_TOOLS = new Set([
   "board_tickets",
   "ticket_get",
   "account_list",
+  "booking_calendar_list",
   "discovery_round_list",
   "contact_list",
   "interaction_list",
@@ -67,6 +69,12 @@ export const EXTENDED_ASSISTANT_TOOL_NAMES: ReadonlySet<string> = new Set([
   "render_slides",
 ]);
 
+/** Booking calendar tools gated behind the Agenda feature flag (off by default). */
+export const BOOKING_TOOL_NAMES: ReadonlySet<string> = new Set([
+  "booking_calendar_list",
+  "booking_calendar_create",
+]);
+
 /**
  * What someone else's bot offers a person who is not its owner: thinking with the group, the
  * open web, and handing a task to another bot in the group. Everything else (the owner's computer,
@@ -88,6 +96,7 @@ export const GUEST_TOOL_NAMES: ReadonlySet<string> = new Set([
 const CREATED_RUN_TOOL_NAMES = new Set(["ask_user", "update_bot"]);
 
 export function selectBuiltinToolsForRun(options: {
+  agendaEnabled?: boolean;
   ticketBoardEnabled?: boolean;
   assistantExtendedToolsEnabled?: boolean;
   dataToolsEnabled?: boolean;
@@ -166,6 +175,7 @@ export function selectBuiltinToolsForRun(options: {
       (options.marketingPostsEnabled || !tool.name.startsWith("content_")) &&
       (options.marketingAdsDashboardEnabled || !tool.name.startsWith("ads_")) &&
       (options.instagramEngagementEnabled || tool.name !== "instagram_engagement_run") &&
+      ((options.agendaEnabled ?? AGENDA_FEATURE_ENABLED) || !BOOKING_TOOL_NAMES.has(tool.name)) &&
       (!isBackgroundRunTrigger(options.trigger) ||
         ![
           "message_user",

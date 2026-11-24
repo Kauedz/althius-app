@@ -34,6 +34,7 @@ import {
   databaseCapacityBackoffMs,
   GraphileJobPublisher,
   GraphileJobWorkerHost,
+  recommendedMaintenanceConcurrency,
 } from "./wakeup.js";
 
 function handlers(): BackgroundJobHandlers {
@@ -46,6 +47,7 @@ function handlers(): BackgroundJobHandlers {
     "computer.control-expire": vi.fn(async () => undefined),
     "skill.teaching-expire": vi.fn(async () => undefined),
     "call.expire": vi.fn(async () => undefined),
+    "call.analyze": vi.fn(async () => undefined),
     "history.compact": vi.fn(async () => undefined),
     "discovery.search": vi.fn(async () => undefined),
     "messaging.deliver": vi.fn(async () => undefined),
@@ -336,6 +338,25 @@ describe("reserved Graphile workloads", () => {
     expect(Object.keys(configurations[2].taskList)).toContain("computer.sleep");
     await host.stop();
     for (const { runner } of runners) expect(runner.stop).toHaveBeenCalled();
+  });
+
+  it("scales maintenance concurrency safely to the database pool size to prevent pool starvation", async () => {
+    expect(recommendedMaintenanceConcurrency(6)).toBe(8);
+    expect(recommendedMaintenanceConcurrency(8)).toBe(16);
+    expect(recommendedMaintenanceConcurrency(16)).toBe(48);
+    expect(recommendedMaintenanceConcurrency(40)).toBe(100);
+
+    const runners = [mockRunner(), mockRunner(), mockRunner()];
+    for (const { runner } of runners) run.mockResolvedValueOnce(runner);
+    const host = createReservedGraphileJobWorkerHost({} as Pool, {
+      concurrency: 4,
+      maintenanceConcurrency: recommendedMaintenanceConcurrency(8),
+    });
+    await host.start(handlers());
+    const configurations = run.mock.calls.map(([options]) => options);
+    expect(configurations.map(({ concurrency }) => concurrency)).toEqual([4, 1, 16]);
+    expect(configurations[2].preset).toEqual({ worker: { localQueue: { size: 10 } } });
+    await host.stop();
   });
 
   it("stops runners already started if another workload cannot start", async () => {

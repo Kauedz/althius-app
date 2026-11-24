@@ -1,6 +1,6 @@
 import { emailAllowed, signupPolicyFromEnv } from "@althius/core";
-import { MANUAL_CUSTOMER_PREFIX } from "@althius/db";
 import type { PrismaClient } from "@althius/db";
+import { MANUAL_CUSTOMER_PREFIX } from "@althius/db";
 import type { AuthEnv } from "./index.js";
 
 export type AdmissionResult =

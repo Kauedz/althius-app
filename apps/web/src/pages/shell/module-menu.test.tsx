@@ -15,7 +15,7 @@ vi.mock("@lingui/react/macro", () => {
 
 import { ModuleMenu } from "./module-menu";
 
-const NAMES = ["Accounts and Contacts", "Sequences", "Signals", "Approvals"];
+const NAMES = ["Accounts and Contacts", "Hub", "Sequences", "Signals", "Approvals"];
 
 let container: HTMLDivElement;
 let root: Root;
@@ -47,7 +47,7 @@ async function show(
 const buttons = () => [...container.querySelectorAll<HTMLButtonElement>("nav button")];
 
 describe("ModuleMenu", () => {
-  it("renders the four work modules in order", async () => {
+  it("renders the five work modules in order", async () => {
     await show(null);
     expect(buttons().map((button) => button.textContent)).toEqual(NAMES);
   });
@@ -72,8 +72,9 @@ describe("ModuleMenu", () => {
   it("reports the chosen module", async () => {
     const onSelect = await show(null);
     await act(async () => buttons()[0]?.click());
-    await act(async () => buttons()[3]?.click());
-    expect(onSelect.mock.calls.map(([id]) => id)).toEqual(["accounts", "approvals"]);
+    await act(async () => buttons()[1]?.click());
+    await act(async () => buttons()[4]?.click());
+    expect(onSelect.mock.calls.map(([id]) => id)).toEqual(["accounts", "hub", "approvals"]);
   });
 
   it("has a navigation landmark", async () => {

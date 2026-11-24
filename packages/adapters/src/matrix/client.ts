@@ -41,6 +41,10 @@ export type LoginStep =
   | { kind: "unsupported"; loginId: string; type: string };
 
 /** The request was refused for good (HTTP 4xx); `status` is the HTTP code and `code` Matrix's errcode when it sent one. */
+/** A file address on the homeserver: mxc://<server>/<media id>. */
+const MXC_URL = /^mxc:\/\/([^/]+)\/([A-Za-z0-9_-]+)$/;
+const MEDIA_TIMEOUT_MS = 30_000;
+
 export class MatrixRequestError extends Error {
   constructor(
     readonly status: number,
@@ -98,14 +102,36 @@ export interface MatrixClient {
   joinRoom(userId: string, roomId: string): Promise<void>;
   /** The rooms the user has joined. */
   joinedRooms(userId: string): Promise<string[]>;
+  /** Who is in a room the user joined. */
+  joinedMembers(userId: string, roomId: string): Promise<string[]>;
+  /** The one-to-one chats a bridge invited the user to and the user has not joined yet. */
+  pendingDirectInvites(userId: string): Promise<Array<{ roomId: string; inviter: string }>>;
+  /**
+   * Who someone is on the network, asked of the bridge without opening a chat: their Matrix user and the phones the
+   * bridge knows for them. Null when the bridge does not know them.
+   */
+  identify(
+    userId: string,
+    network: MatrixNetwork,
+    loginId: string,
+    identifier: string,
+  ): Promise<{ mxid: string | null; phones: string[] } | null>;
   sendText(userId: string, roomId: string, text: string, txnId: string): Promise<void>;
-  /** Sends a LinkedIn connection invitation, optionally with a note of up to 300 characters. */
+  /** The bytes of a file the homeserver keeps (an mxc:// address), read as the appservice; refused past `maxBytes`. */
+  downloadMedia(
+    mxcUrl: string,
+    maxBytes: number,
+  ): Promise<{ bytes: Uint8Array; contentType: string }>;
+  /**
+   * Sends a LinkedIn connection invitation, optionally with a note of up to 300 characters. Returns the person's Matrix
+   * user when the bridge names it, so the chat that opens once they accept is found for them.
+   */
   sendConnectionRequest(
     userId: string,
     loginId: string,
     identifier: string,
     note?: string,
-  ): Promise<void>;
+  ): Promise<{ personMxid?: string } | undefined>;
 }
 
 type Fetch = typeof fetch;
@@ -229,9 +255,8 @@ export function parseLinkedinCookiesInput(
       const parsed = JSON.parse(raw) as unknown;
       if (Array.isArray(parsed)) {
         const pairs = parsed
-          .filter(
-            (item): item is { name: string; value: string } =>
-              Boolean(item && typeof item === "object" && "name" in item && "value" in item),
+          .filter((item): item is { name: string; value: string } =>
+            Boolean(item && typeof item === "object" && "name" in item && "value" in item),
           )
           .map((item) => `${item.name}=${item.value}`);
         const header = normalizeCookieHeader(pairs.join("; "));
@@ -274,9 +299,7 @@ export function parseLinkedinCookiesInput(
 
   // 2) cURL command copied from DevTools (bash single/double quotes or cmd ^ escapes)
   if (/^\s*curl\b/i.test(raw)) {
-    const normalized = raw
-      .replace(/\\\r?\n/g, " ")
-      .replace(/\^\r?\n/g, " ");
+    const normalized = raw.replace(/\\\r?\n/g, " ").replace(/\^\r?\n/g, " ");
     const headerRegex = /(?:^|\s)(?:-H|--header)\s+(?:\$'([^']*)'|'([^']*)'|"((?:\\.|[^"])*)")/gi;
     const headers = new Map<string, string>();
     for (const match of normalized.matchAll(headerRegex)) {
@@ -286,9 +309,8 @@ export function parseLinkedinCookiesInput(
         headers.set(content.slice(0, colon).trim().toLowerCase(), content.slice(colon + 1).trim());
       }
     }
-    const cookieFlag = /(?:^|\s)(?:-b|--cookie)\s+(?:\$'([^']*)'|'([^']*)'|"((?:\\.|[^"])*)")/i.exec(
-      normalized,
-    );
+    const cookieFlag =
+      /(?:^|\s)(?:-b|--cookie)\s+(?:\$'([^']*)'|'([^']*)'|"((?:\\.|[^"])*)")/i.exec(normalized);
     const flagCookie = cookieFlag
       ? cleanShellArg(cookieFlag[1] ?? cookieFlag[2] ?? cookieFlag[3]?.replace(/\\"/g, '"') ?? "")
       : undefined;
@@ -557,6 +579,103 @@ export function createMatrixClient(
         : [];
     },
 
+    async joinedMembers(userId, roomId) {
+      const body = await call(
+        `${home}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/joined_members?${asUser(userId)}`,
+        { token: config.asToken },
+      );
+      const joined = body.joined;
+      return joined && typeof joined === "object" ? Object.keys(joined) : [];
+    },
+
+    async pendingDirectInvites(userId) {
+      // Only the invitations matter: no timeline, no state of joined rooms, nothing to wait for.
+      const filter = JSON.stringify({
+        presence: { not_types: ["*"] },
+        account_data: { not_types: ["*"] },
+        room: {
+          timeline: { limit: 0 },
+          state: { not_types: ["*"] },
+          ephemeral: { not_types: ["*"] },
+          account_data: { not_types: ["*"] },
+        },
+      });
+      const body = await call(
+        `${home}/_matrix/client/v3/sync?timeout=0&filter=${encodeURIComponent(filter)}&${asUser(userId)}`,
+        { token: config.asToken, timeoutMs: 30_000 },
+      );
+      const invites =
+        (body.rooms as { invite?: Record<string, unknown> } | undefined)?.invite ?? {};
+      const self = userMxid(userId);
+      const out: Array<{ roomId: string; inviter: string }> = [];
+      for (const [roomId, room] of Object.entries(invites)) {
+        const events =
+          (room as { invite_state?: { events?: unknown[] } }).invite_state?.events ?? [];
+        for (const raw of events) {
+          const event = raw as {
+            type?: unknown;
+            state_key?: unknown;
+            sender?: unknown;
+            content?: { membership?: unknown; is_direct?: unknown };
+          };
+          if (
+            event.type === "m.room.member" &&
+            event.state_key === self &&
+            event.content?.membership === "invite" &&
+            event.content.is_direct === true &&
+            typeof event.sender === "string"
+          ) {
+            out.push({ roomId, inviter: event.sender });
+          }
+        }
+      }
+      return out;
+    },
+
+    async identify(userId, network, loginId, identifier) {
+      try {
+        const body = await provision(
+          userId,
+          network,
+          `/resolve_identifier/${encodeURIComponent(identifier)}`,
+          { query: { login_id: loginId } },
+        );
+        const phones = (Array.isArray(body.identifiers) ? body.identifiers : [])
+          .filter((value): value is string => typeof value === "string" && value.startsWith("tel:"))
+          .map((value) => value.slice("tel:".length));
+        return { mxid: typeof body.mxid === "string" && body.mxid ? body.mxid : null, phones };
+      } catch (error) {
+        if (error instanceof MatrixRequestError && error.status === 404) return null;
+        throw error;
+      }
+    },
+
+    async downloadMedia(mxcUrl, maxBytes) {
+      const match = MXC_URL.exec(mxcUrl);
+      if (!match) throw new MatrixRequestError(400, "M_INVALID_PARAM", "Not a media address.");
+      const [, server = "", mediaId = ""] = match;
+      const response = await fetcher(
+        `${home}/_matrix/client/v1/media/download/${encodeURIComponent(server)}/${encodeURIComponent(mediaId)}`,
+        {
+          headers: { authorization: `Bearer ${config.asToken}` },
+          signal: AbortSignal.timeout(MEDIA_TIMEOUT_MS),
+        },
+      );
+      if (!response.ok) {
+        throw new MatrixRequestError(response.status, undefined, "Media not available.");
+      }
+      const declared = Number(response.headers.get("content-length") ?? "0");
+      if (declared > maxBytes) throw new MatrixRequestError(413, "M_TOO_LARGE", "Media too large.");
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (bytes.byteLength > maxBytes) {
+        throw new MatrixRequestError(413, "M_TOO_LARGE", "Media too large.");
+      }
+      return {
+        bytes,
+        contentType: response.headers.get("content-type") ?? "application/octet-stream",
+      };
+    },
+
     async sendText(userId, roomId, text, txnId) {
       await call(
         `${home}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.room.message/${encodeURIComponent(txnId)}?${asUser(userId)}`,
@@ -569,12 +688,13 @@ export function createMatrixClient(
       const encodedNote = trimmedNote
         ? `:${Buffer.from(trimmedNote, "utf8").toString("base64url")}`
         : "";
-      await provision(
+      const body = await provision(
         userId,
         "linkedin",
         `/resolve_identifier/${encodeURIComponent(`connect:${identifier}${encodedNote}`)}`,
         { query: { login_id: loginId } },
       );
+      return typeof body.mxid === "string" && body.mxid ? { personMxid: body.mxid } : {};
     },
   };
 }

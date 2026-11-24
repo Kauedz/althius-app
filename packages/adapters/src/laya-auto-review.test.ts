@@ -74,6 +74,8 @@ describe("Laya as the approval model", () => {
       fetch: fetchMock,
     });
     await provider.review(request, context);
-    expect((seen[0]?.headers as Record<string, string>).Authorization).toBe("Bearer gateway-key");
+    expect((seen[0]?.headers as Record<string, string> | undefined)?.Authorization).toBe(
+      "Bearer gateway-key",
+    );
   });
 });

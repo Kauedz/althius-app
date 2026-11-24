@@ -289,9 +289,12 @@ export function VoiceSettingsOverlay({
       await refresh(selected?.id, { keepForm: true });
     } catch (err) {
       setError(errorText(err, t`Could not save that voice`));
+      return;
     } finally {
       markPending(null);
     }
+    // A short preview of the voice just picked, so trying each one takes a single choice.
+    void speaker.speak(t`Hi, this is my voice.`, { spaceId, scope, voiceId: nextVoiceId });
   }
 
   async function saveSpeechModel() {

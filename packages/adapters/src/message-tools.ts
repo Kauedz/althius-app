@@ -125,7 +125,7 @@ export async function messageSend(
       {
         accountId: contact.accountId,
         contactId: contact.id,
-        kind: "message_sent",
+        kind: channel === "email" ? "email_sent" : "message_sent",
         channel,
         address: to,
         note: (isPlainConnection ? "LinkedIn connection request" : body).slice(
@@ -137,6 +137,8 @@ export async function messageSend(
         createdByBotId: input.botId ?? null,
         createdByUserId: input.userId,
         origin: "bot",
+        // It went out from the person's own account, so it is theirs to read like the rest of that conversation.
+        viaUserId: input.userId,
         // Where it really went, even when the contact does not list that address yet.
         trustAddress: true,
       },

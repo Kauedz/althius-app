@@ -690,11 +690,19 @@ describe("interactionList", () => {
       targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1" })) },
       targetInteraction: { findMany },
     });
-    const result = (await interactionList(d, { spaceId: "ws", accountId: "acc-1" })) as {
+    const result = (await interactionList(d, {
+      spaceId: "ws",
+      userId: "u-1",
+      accountId: "acc-1",
+    })) as {
       interactions: { id: string }[];
     };
     expect(result.interactions.map((item) => item.id)).toEqual(["i-2"]);
-    expect(await interactionList(d, { spaceId: "ws", accountId: " " })).toEqual({
+    // The bot reads only what the person it works for may read.
+    expect((findMany.mock.calls[0] as unknown as [{ where: unknown }])[0].where).toMatchObject({
+      OR: [{ viaUserId: null }, { viaUserId: "u-1" }, { account: { assignedUserId: "u-1" } }],
+    });
+    expect(await interactionList(d, { spaceId: "ws", userId: "u-1", accountId: " " })).toEqual({
       error: "accountId is required.",
     });
   });

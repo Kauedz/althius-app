@@ -9,6 +9,7 @@ import { t } from "@lingui/core/macro";
 import { desktopBridge } from "./desktop.js";
 import { DesktopSpeechRecognition } from "./desktop-speech.js";
 import { getActiveUiLocale } from "./i18n.js";
+import { createPartialTranscripts } from "./partial-transcripts.js";
 import { selectedSpaceId, withSpaceHeaders } from "./rpc.js";
 import { errorText, voiceAccountErrorText } from "./user-error.js";
 
@@ -17,6 +18,8 @@ export type DictationMode = "hold" | "endpoint";
 export type DictationSnapshot = {
   status: "idle" | "listening" | "transcribing";
   transcript: string;
+  /** What the voice server heard so far of a recording still going; the final transcript replaces it. */
+  partial?: string;
   error?: string;
 };
 
@@ -183,6 +186,14 @@ export class Dictation {
   private levelWatchers = new Set<(level: number) => void>();
   private meterContext: AudioContext | null = null;
   private meterTimer: ReturnType<typeof setInterval> | undefined;
+  private partialsWanted: (() => boolean) | null = null;
+  private partials: ReturnType<typeof createPartialTranscripts> | null = null;
+  private lastTranscriptionDurationMs: number | null = null;
+
+  /** Duration in ms of the last completed transcription (0 for on-device browser speech). */
+  get lastTranscriptionMs(): number | null {
+    return this.lastTranscriptionDurationMs;
+  }
 
   /** How loud the microphone is now, 0 to 1, while a recording is going; silent when the browser listens by itself. */
   subscribeLevel(fn: (level: number) => void): () => void {
@@ -248,6 +259,9 @@ export class Dictation {
     this.token += 1;
     this.transcribeAbort?.abort();
     this.transcribeAbort = null;
+    this.partials?.stop();
+    this.partials = null;
+    this.partialsWanted = null;
     this.stopVad();
     this.stopMeter();
     clearTimeout(this.silenceTimer);
@@ -287,12 +301,19 @@ export class Dictation {
     /** Record and send to the voice provider even where the browser can recognize speech itself. */
     preferServer?: boolean;
     endpointMs?: number;
+    /**
+     * While a recording sent to the voice server is going, ask it for the text so far whenever this says so. Only for
+     * a server with no per-use cost: each partial is a transcription of its own.
+     */
+    partials?: () => boolean;
     onFinal: (text: string) => void;
   }): Promise<void> {
     this.stop("replace");
     const mine = this.token;
     const spaceId = selectedSpaceId();
     this.onFinal = opts.onFinal;
+    this.partialsWanted = opts.partials ?? null;
+    this.lastTranscriptionDurationMs = null;
     this.set({ status: "listening", transcript: "" });
     const transcribe = Boolean(opts.transcribe);
     // Desktop system speech is a fallback for an unconfigured transcription provider.
@@ -524,10 +545,29 @@ export class Dictation {
         this.stopMeter();
         if (this.token !== mine) return;
         this.stopVad();
+        // The final transcript takes over: a partial still on its way is dropped.
+        this.partials?.stop();
+        this.partials = null;
         void this.transcribeChunks(mine, spaceId);
       };
       media.start(mode === "endpoint" ? 250 : undefined);
       this.startMeter(stream);
+      const wanted = this.partialsWanted;
+      if (mode === "endpoint" && wanted) {
+        this.partials = createPartialTranscripts({
+          recording: () =>
+            this.chunks.length
+              ? new Blob(this.chunks, { type: this.chunks[0]?.type || "audio/webm" })
+              : null,
+          wanted: () => this.token === mine && this.snapshot.status === "listening" && wanted(),
+          transcribe: (audio, signal) => this.partialText(audio, spaceId, signal),
+          onPartial: (partial) => {
+            if (this.token !== mine || this.snapshot.status !== "listening") return;
+            this.set({ ...this.snapshot, partial });
+          },
+        });
+        this.partials.start();
+      }
     } catch (error) {
       if (media) {
         media.ondataavailable = null;
@@ -613,6 +653,7 @@ export class Dictation {
       this.finish(prefix, mine);
       return;
     }
+    const startedAt = typeof performance === "undefined" ? Date.now() : performance.now();
     this.set({ status: "transcribing", transcript: this.snapshot.transcript });
     const abort = new AbortController();
     this.transcribeAbort = abort;
@@ -652,9 +693,12 @@ export class Dictation {
       // The recorder captures fresh audio, so matching words are intentional repetitions.
       const prefix = normalizedTranscript(this.snapshot.transcript);
       const text = body.text ?? "";
+      const finishedAt = typeof performance === "undefined" ? Date.now() : performance.now();
       this.finish(
         prefix ? [prefix, normalizedTranscript(text)].filter(Boolean).join(" ") : text,
         mine,
+        undefined,
+        Math.max(0, Math.round(finishedAt - startedAt)),
       );
     } catch (error) {
       // User cancel bumps token in stop() before aborting, so a matching token
@@ -670,6 +714,28 @@ export class Dictation {
       clearTimeout(timer);
       if (this.transcribeAbort === abort) this.transcribeAbort = null;
     }
+  }
+
+  /** The text of the recording so far; failures throw and the caller skips that partial. */
+  private async partialText(
+    audio: Blob,
+    spaceId: string | null,
+    signal: AbortSignal,
+  ): Promise<string> {
+    const res = await fetch("/api/voice/transcribe", {
+      method: "POST",
+      headers: withSpaceHeaders({ "content-type": "application/json" }, spaceId),
+      credentials: "include",
+      body: JSON.stringify({
+        audioBase64: await blobToBase64(audio),
+        mimeType: audio.type,
+        language: transcriptionLanguage(),
+      }),
+      signal,
+    });
+    const body = await readTranscriptionBody(res, signal);
+    if (!res.ok) throw new Error(body.error ?? "");
+    return body.text ?? "";
   }
 
   submitHold() {
@@ -690,10 +756,11 @@ export class Dictation {
     this.set({ ...IDLE, error: message });
   }
 
-  private finish(text: string, mine: number, error?: string) {
+  private finish(text: string, mine: number, error?: string, transcriptionMs = 0) {
     if (this.token !== mine) return;
     const trimmed = text.trim();
     const onFinal = this.onFinal;
+    this.lastTranscriptionDurationMs = transcriptionMs;
     this.stop("submit");
     if (error) this.set({ ...IDLE, error });
     if (trimmed) onFinal?.(trimmed);

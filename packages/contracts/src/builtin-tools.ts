@@ -107,6 +107,8 @@ export const BUILTIN_TOOL_NAMES = [
   "probe_score",
   "interaction_add",
   "account_mark_in_crm",
+  "booking_calendar_list",
+  "booking_calendar_create",
   "sequence_propose",
   "message_send",
   "sequence_list",

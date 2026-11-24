@@ -4,7 +4,8 @@ import { cn } from "@althius/ui-web";
  * Quiet column header (OpenMausBot / square-ui list pattern): 12px sentence case in the faint ink, no caps,
  * so the rows carry the weight. Stays put on vertical scroll; the first column also on horizontal scroll.
  */
-export const HEAD = "sticky top-0 z-2 h-9 bg-background text-[12px] font-normal text-muted-foreground";
+export const HEAD =
+  "sticky top-0 z-2 h-9 bg-background text-[12px] font-normal text-muted-foreground";
 export const FIRST_HEAD = cn(HEAD, "left-0 z-3");
 
 /**

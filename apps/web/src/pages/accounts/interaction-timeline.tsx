@@ -1,7 +1,8 @@
 import type { Contact, Interaction, InteractionChannel, InteractionKind } from "@althius/contracts";
+import { isValidMeetingUrl } from "@althius/contracts";
 import { cn } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ArrowLeftRight, ChevronDown } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, ExternalLink } from "lucide-react";
 import type { KeyboardEvent } from "react";
 import { useId, useMemo, useRef, useState } from "react";
 import { ConnectorMark } from "../../components/scribble/connector-mark";
@@ -12,7 +13,9 @@ import type {
   TimelineNote,
 } from "../../lib/accounts/interaction-timeline";
 import { buildTimeline } from "../../lib/accounts/interaction-timeline";
+import { AGENDA_ENABLED } from "../../lib/features";
 import { ChannelMark } from "../sequences/channel-mark";
+import { type CallIntelligenceActions, CallIntelligenceCard } from "./call-intelligence";
 import { ReplyAction } from "./reply-action";
 import { MeetingScribble, NoteScribble, PhoneScribble } from "./timeline-marks";
 
@@ -67,6 +70,16 @@ function useOpenLabel() {
 }
 
 const HOUR_MS = 3_600_000;
+
+function extractMeetingUrl(notes: readonly TimelineNote[]): string | null {
+  for (const item of notes) {
+    const match = item.note.match(/https?:\/\/[^\s)>"']+/i);
+    if (match?.[0] && isValidMeetingUrl(match[0])) {
+      return match[0];
+    }
+  }
+  return null;
+}
 
 const clock = (iso: string, locale?: string) =>
   new Date(iso).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
@@ -289,10 +302,12 @@ function Entry({
   isToday,
   nowMs,
   gmail,
+  archived,
   pickerOpen,
   expanded,
   onToggle,
   onFlip,
+  callActions,
 }: {
   entry: TimelineEntry;
   contact: Contact | undefined;
@@ -300,10 +315,12 @@ function Entry({
   isToday: boolean;
   nowMs: number;
   gmail: boolean;
+  archived?: boolean;
   pickerOpen?: boolean;
   expanded: boolean;
   onToggle: () => void;
   onFlip?: (id: string) => Promise<void>;
+  callActions?: CallIntelligenceActions;
 }) {
   const { t, i18n } = useLingui();
   const kindLabel = useKindLabel();
@@ -329,14 +346,21 @@ function Entry({
     entry.kind === "note" ? null : where,
     entry.count > 1 ? t`${entry.count} messages` : null,
     entry.origin === "manual" ? t`Recorded by hand` : null,
+    AGENDA_ENABLED && entry.origin === "booking" ? t`Booked via link` : null,
   ]
     .filter(Boolean)
     .join(" · ");
   const markerLabel = entry.channel ? channelLabel(entry.channel) : kindLabel(entry.kind);
+  const meetingUrl = entry.kind === "meeting" ? extractMeetingUrl(entry.notes) : null;
   // Oldest first inside an expanded group so messages read chronologically top-to-bottom.
   const thread = [...entry.notes].reverse();
-  const hasDetail = thread.length > 0;
+  const hasCallCard =
+    Boolean(entry.audio) ||
+    Boolean(entry.callAnalysis && entry.callAnalysis.transcriptStatus !== "no_audio") ||
+    (entry.kind === "call" && !archived && Boolean(callActions?.onUploadAudio));
+  const hasDetail = thread.length > 0 || hasCallCard;
   const preview = entry.notes[0];
+  const summaryPreview = entry.callAnalysis?.summary ?? null;
   const time = formatEntryTime(entry.at, nowMs, isToday, locale);
   const tone = entry.voice === "person" ? "success" : "neutral";
   const speakerOf = (note: TimelineNote) =>
@@ -420,6 +444,21 @@ function Entry({
             </div>
           )}
 
+          {meetingUrl ? (
+            <div className="shrink-0 pt-0.5">
+              <a
+                href={meetingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="timeline-meeting-link"
+                className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+              >
+                <ExternalLink size={12} aria-hidden="true" />
+                <Trans>Join meeting</Trans>
+              </a>
+            </div>
+          ) : null}
+
           {reply ? (
             <div className="shrink-0 pt-0.5">
               <ReplyAction
@@ -435,10 +474,14 @@ function Entry({
           ) : null}
         </div>
 
-        {!expanded && preview ? (
+        {!expanded && (summaryPreview || preview) ? (
           <div className="mt-1.5 flex items-center justify-between gap-2 border-l-2 border-border pl-3">
-            <p className="line-clamp-2 text-[13px] text-muted-foreground">{preview.note}</p>
-            {entry.notes.length === 1 ? <FlipButton note={preview} onFlip={onFlip} /> : null}
+            <p className="line-clamp-2 text-[13px] text-muted-foreground">
+              {summaryPreview ?? preview?.note}
+            </p>
+            {entry.notes.length === 1 && preview ? (
+              <FlipButton note={preview} onFlip={onFlip} />
+            ) : null}
           </div>
         ) : null}
 
@@ -447,17 +490,29 @@ function Entry({
             id={detailId}
             className="mt-2 rounded-lg border border-border bg-muted/25 px-3 py-2.5"
           >
-            <ul data-testid="interaction-messages" className="flex flex-col gap-2">
-              {thread.map((note) => (
-                <TimelineMessageRow
-                  key={note.id}
-                  note={note}
-                  speaker={speakerOf(note)}
-                  locale={locale}
-                  {...(onFlip ? { onFlip } : {})}
-                />
-              ))}
-            </ul>
+            {thread.length > 0 ? (
+              <ul data-testid="interaction-messages" className="flex flex-col gap-2">
+                {thread.map((note) => (
+                  <TimelineMessageRow
+                    key={note.id}
+                    note={note}
+                    speaker={speakerOf(note)}
+                    locale={locale}
+                    {...(onFlip ? { onFlip } : {})}
+                  />
+                ))}
+              </ul>
+            ) : null}
+            {hasCallCard ? (
+              <CallIntelligenceCard
+                interactionId={entry.id}
+                kind={entry.kind}
+                audio={entry.audio}
+                analysis={entry.callAnalysis}
+                archived={archived ?? false}
+                {...(callActions ? { actions: callActions } : {})}
+              />
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -474,8 +529,11 @@ export function InteractionTimeline({
   contacts,
   sources = [],
   gmail = false,
+  archived = false,
+  defaultExpandCalls = false,
   pickerOpenFor,
   onFlip,
+  callActions,
 }: {
   interactions: Interaction[];
   contacts: Contact[];
@@ -483,24 +541,39 @@ export function InteractionTimeline({
   onFlip?: (id: string) => Promise<void>;
   /** The person has Gmail connected, so writing an e-mail opens it. */
   gmail?: boolean;
+  /** The account is archived: hides write actions like accepting notes or uploading audio. */
+  archived?: boolean;
+  /** Expand call/analysis entries by default so summaries and transcripts are visible immediately. */
+  defaultExpandCalls?: boolean;
   /** Preview only: the entry whose address picker starts open. */
   pickerOpenFor?: string;
   /** A connector that a record came from. Drawn with ConnectorMark, same size as a channel, no plate. */
   sources?: readonly { name: string; slug: string }[];
+  /** Actions for accepting/editing/discarding call notes, retrying, queuing follow-up drafts, and uploading audio. */
+  callActions?: CallIntelligenceActions;
 }) {
   const { t } = useLingui();
   const dayLabel = useDayLabel();
   const scrollerRef = useRef<HTMLElement>(null);
   const days = useMemo(() => buildTimeline(interactions, contacts), [interactions, contacts]);
   const byId = useMemo(() => new Map(contacts.map((contact) => [contact.id, contact])), [contacts]);
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const [toggled, setToggled] = useState<Map<string, boolean>>(() => new Map());
   const nowMs = Date.now();
 
-  function toggle(id: string) {
-    setExpanded((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+  function isExpanded(entry: TimelineEntry): boolean {
+    const explicit = toggled.get(entry.id);
+    if (explicit !== undefined) return explicit;
+    return (
+      defaultExpandCalls &&
+      (entry.kind === "call" ||
+        Boolean(entry.callAnalysis && entry.callAnalysis.transcriptStatus !== "no_audio"))
+    );
+  }
+
+  function toggle(entry: TimelineEntry) {
+    setToggled((current) => {
+      const next = new Map(current);
+      next.set(entry.id, !isExpanded(entry));
       return next;
     });
   }
@@ -569,9 +642,11 @@ export function InteractionTimeline({
                   isToday={isToday}
                   nowMs={nowMs}
                   gmail={gmail}
-                  expanded={expanded.has(entry.id)}
-                  onToggle={() => toggle(entry.id)}
+                  archived={archived}
+                  expanded={isExpanded(entry)}
+                  onToggle={() => toggle(entry)}
                   {...(onFlip ? { onFlip } : {})}
+                  {...(callActions ? { callActions } : {})}
                   {...(pickerOpenFor === entry.id ? { pickerOpen: true } : {})}
                 />
               ))}

@@ -189,6 +189,19 @@ describe("which login sends", () => {
     await expect(sender.send(message())).rejects.toMatchObject({ reason: "no_sender_account" });
     expect(client.startChat).not.toHaveBeenCalled();
   });
+
+  it("asks to connect again when the bridge lists a login the network signed out", async () => {
+    const client = fakeClient({
+      startChat: vi.fn(async () => {
+        throw new MatrixRequestError(403, "M_FORBIDDEN", "Not logged in to LinkedIn");
+      }),
+    });
+    const sender = createMatrixSequenceSender({
+      client,
+      logins: { loginFor: vi.fn(async () => "login-1") },
+    });
+    await expect(sender.send(message())).rejects.toMatchObject({ reason: "no_sender_account" });
+  });
 });
 
 describe("remembering the chat", () => {

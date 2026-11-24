@@ -26,9 +26,10 @@ Regras:
 A busca de empresas (`discovery.ts`, `discovery-rounds.ts`) filtra por atividade (CNAE), local, porte, Simples, abertura, matriz ou filial, telefone, site, nota e sinais. Ela:
 
 1. consulta a **base de CNPJ** importada (Receita Federal);
-2. completa e confere com outras fontes;
-3. entrega **candidatos** (`DiscoveryCandidate`) para revisão: enviar para Contas, dispensar ou excluir (a exclusão bloqueia o CNPJ e as filiais);
-4. cobra **só o que foi entregue**, com reserva antes e estorno do resto.
+2. para buscas descritas em palavras ou que pedem site, pode consultar primeiro a **busca web** (`WEB_SEARCH_PROVIDER=searxng`, com reserva em **Tavily** via `WEB_SEARCH_FALLBACK=tavily` + `WEB_SEARCH_API_KEY` e cache de 24 h) antes de acionar o mapa pago (Apify), confirmando cada site na base da Receita;
+3. completa e confere com outras fontes;
+4. entrega **candidatos** (`DiscoveryCandidate`) para revisão: enviar para Contas, dispensar ou excluir (a exclusão bloqueia o CNPJ e as filiais);
+5. cobra **só o que foi entregue**, com reserva antes e estorno do resto.
 
 Buscas podem ser **salvas** e rodadas depois (por um bot, pelo `reconcileDiscovery`).
 

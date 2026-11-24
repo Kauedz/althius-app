@@ -244,7 +244,7 @@ async function click(element: Element | null | undefined) {
   });
 }
 
-function section(role: "main" | "approval") {
+function section(role: "main" | "approval" | "fast" | "call") {
   const found = document.querySelector(`[data-testid="model-role-${role}"]`);
   if (!found) throw new Error(`Missing ${role} model list`);
   return found;
@@ -255,7 +255,7 @@ function pickerOptions() {
   return [...document.querySelectorAll<HTMLElement>('[role="option"]')].map(optionName);
 }
 
-async function openPicker(label: string, role: "main" | "approval" = "main") {
+async function openPicker(label: string, role: "main" | "approval" | "fast" | "call" = "main") {
   await click(section(role).querySelector(`button[aria-label="${label}"]`));
 }
 
@@ -266,7 +266,11 @@ async function choose(option: string) {
 }
 
 /** Picks a model or a not-connected provider from one of the list's pickers. */
-async function pick(label: string, option: string, role: "main" | "approval" = "main") {
+async function pick(
+  label: string,
+  option: string,
+  role: "main" | "approval" | "fast" | "call" = "main",
+) {
   await openPicker(label, role);
   await choose(option);
 }
@@ -603,6 +607,7 @@ it("shows a Space only its own role lists and makes a new connection its main mo
     expect(view.container.querySelector('[data-testid="model-role-main"]')).not.toBeNull();
     expect(view.container.querySelector('[data-testid="model-role-approval"]')).not.toBeNull();
     expect(view.container.querySelector('[data-testid="model-role-fast"]')).not.toBeNull();
+    expect(view.container.querySelector('[data-testid="model-role-call"]')).not.toBeNull();
     // Connections are the account's, so a Space does not list or add them.
     expect(view.container.querySelector('[data-testid="model-providers"]')).toBeNull();
     expect(models.role).toHaveBeenCalledWith(
@@ -854,6 +859,32 @@ it("offers a saved compatible model in the main picker and uses it", async () =>
     expect(models.setRole).toHaveBeenCalledWith(
       expect.objectContaining({
         role: "main",
+        primary: {
+          provider: "openai-compatible",
+          modelId: "model-b",
+          credentialId: "cred-compatible",
+        },
+        backups: [],
+      }),
+      expect.anything(),
+    );
+  } finally {
+    await view.unmount();
+  }
+});
+
+it("lets a customer assign a custom OpenAI-compatible model to the call role", async () => {
+  vi.mocked(rpc.me).mockResolvedValue(account("openai-compatible", "model-a"));
+  models.list.mockResolvedValue([compatibleEntry]);
+  models.credentials.mockResolvedValue([
+    { ...compatibleCredential, enabledModelIds: ["model-a", "model-b"] },
+  ]);
+  const view = await renderSettings();
+  try {
+    await pick("Change Call model", "model-b", "call");
+    expect(models.setRole).toHaveBeenCalledWith(
+      expect.objectContaining({
+        role: "call",
         primary: {
           provider: "openai-compatible",
           modelId: "model-b",

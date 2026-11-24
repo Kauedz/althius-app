@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { PublishedPageSummary } from "@althius/contracts";
+import type { PublishedForm, PublishedPageSummary } from "@althius/contracts";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
@@ -11,6 +11,7 @@ import { PublishedAppsPage } from "./PublishedApps";
 const hoisted = vi.hoisted(() => ({
   list: vi.fn<() => Promise<PublishedPageSummary[]>>(),
   unpublish: vi.fn<(input: { id: string }) => Promise<PublishedPageSummary>>(),
+  formList: vi.fn<() => Promise<PublishedForm[]>>(),
 }));
 
 vi.mock("react-router-dom", () => ({
@@ -36,6 +37,11 @@ vi.mock("@althius/ui-web", () => ({
   Card: ({ children, className }: { children: ReactNode; className?: string }) => (
     <div className={className}>{children}</div>
   ),
+  Dialog: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  DialogContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  DialogHeader: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  DialogTitle: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  Input: (props: ComponentProps<"input">) => <input {...props} />,
   Skeleton: ({ className }: { className?: string }) => <div className={className} />,
 }));
 
@@ -44,6 +50,17 @@ vi.mock("../lib/rpc", () => ({
     publishedPages: {
       list: () => hoisted.list(),
       unpublish: (input: { id: string }) => hoisted.unpublish(input),
+    },
+    publishedForms: {
+      list: () => hoisted.formList(),
+      create: async (input: { title: string }) => ({
+        id: "form-1",
+        url: "https://app.example.com/api/f/form1",
+        embedCode: "<iframe />",
+        title: input.title,
+        status: "live",
+      }),
+      submissions: async () => [],
     },
   },
 }));
@@ -73,6 +90,8 @@ describe("PublishedAppsPage", () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     hoisted.list.mockReset();
     hoisted.unpublish.mockReset();
+    hoisted.formList.mockReset();
+    hoisted.formList.mockResolvedValue([]);
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);

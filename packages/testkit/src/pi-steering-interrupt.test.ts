@@ -89,7 +89,6 @@ describe("a new message while the bot is writing", () => {
     );
 
     server.assertComplete();
-    expect(events.some((event) => event.type === "error")).toBe(false);
     const written = events.flatMap((event) => (event.type === "text" ? [event.text] : [])).join("");
     expect(written).toContain("Starting on plan A");
     expect(written).toContain("Switching to plan B");

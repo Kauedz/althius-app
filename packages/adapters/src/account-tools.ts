@@ -1,6 +1,12 @@
 import type { AdapterContext, ArtifactStore, SandboxProvider } from "@althius/adapter-kit";
 import { createAdapterContext } from "@althius/adapter-kit";
-import type { AccountStage, DiscoveryCriteria, ImportRow, MessageBlock } from "@althius/contracts";
+import type {
+  AccountImportCounts,
+  AccountStage,
+  DiscoveryCriteria,
+  ImportRow,
+  MessageBlock,
+} from "@althius/contracts";
 import {
   ACCOUNT_NAME_MAX_LENGTH,
   AccountLocationSchema,
@@ -23,8 +29,10 @@ import {
   ACCOUNTS_CSV_HEADER,
   accountCsvRow,
   accountsToCsv,
+  type JsonBatchSource,
   neutralizeFormulaCell,
   parseAccountsCsv,
+  parseAccountsJsonBatch,
   parseAccountTableRows,
 } from "@althius/core";
 import { SIGNAL_DISCOVERY_RECIPES, validJobRolePlan } from "@althius/core/signal-catalog";
@@ -55,6 +63,15 @@ import {
   toRoundDto,
   updateAccount,
 } from "@althius/db";
+import type { AccountImportJobRecord, AccountImportJobStore } from "./accounts-import-job.js";
+import {
+  computeAccountImportJobId,
+  createAccountImportJobStore,
+  createInitialAccountImportJob,
+  formatImportJobProgress,
+  serializeImportJobSummary,
+  transitionAccountImportJob,
+} from "./accounts-import-job.js";
 import { isGenericContactName } from "./committee-tools.js";
 import { resolveBotWorkspacePath } from "./computer-support.js";
 import type { DiscoverySearchInput } from "./discovery-search-tool.js";
@@ -72,6 +89,7 @@ export type AccountToolDeps = {
   artifacts?: ArtifactStore | undefined;
   maxUploadSizeBytes?: number | undefined;
   sandbox?: SandboxProvider | undefined;
+  importJobStore?: AccountImportJobStore | undefined;
 };
 
 const PAGE_SIZE = 50;
@@ -732,7 +750,8 @@ export async function signalAdd(
 
 export async function interactionList(
   deps: AccountToolDeps,
-  input: { spaceId: string; accountId: string },
+  /** `userId` is the person the bot works for: it reads only what they may read. */
+  input: { spaceId: string; userId: string; accountId: string },
 ) {
   if (!input.accountId.trim()) return { error: "accountId is required." };
   const account = await deps.prisma.targetAccount.findFirst({
@@ -740,7 +759,7 @@ export async function interactionList(
     select: { id: true },
   });
   if (!account) return { error: "Account not found." };
-  const rows = await listInteractionRows(deps.prisma, input.spaceId, input.accountId);
+  const rows = await listInteractionRows(deps.prisma, input.spaceId, input.accountId, input.userId);
   return { interactions: rows.map(toInteractionDto) };
 }
 
@@ -950,107 +969,567 @@ export async function accountsExport(
   };
 }
 
+type ResolvedImportBatch = {
+  rows: ImportRow[];
+  cnpjs: string[];
+  counts: AccountImportCounts;
+  extractionRejected: Array<{ row: number; reason: string; source?: string; cnpj?: string }>;
+  problems: string[];
+  sourceFormat: "json" | "csv" | "xlsx" | "mixed";
+  sourcesProcessed: number;
+};
+
+const ATTACHMENT_PATH_ID = /(?:^|[\\/])attachments[\\/]([^\\/.]+)\.[a-z0-9]+$/i;
+
+function isJsonSourceMeta(name: string, mimeType?: string | null, previewText?: string): boolean {
+  const lowerName = name.toLowerCase();
+  const lowerMime = (mimeType ?? "").toLowerCase();
+  if (
+    lowerMime.includes("json") ||
+    lowerName.endsWith(".json") ||
+    lowerName.endsWith(".jsonl") ||
+    lowerName.endsWith(".ndjson")
+  ) {
+    return true;
+  }
+  if (previewText) {
+    const trimmed = previewText.replace(/^\ufeff/, "").trimStart();
+    return trimmed.startsWith("{") || trimmed.startsWith("[");
+  }
+  return false;
+}
+
+function isXlsxSourceMeta(name: string, mimeType?: string | null): boolean {
+  const lowerName = name.toLowerCase();
+  return (
+    mimeType === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
+    lowerName.endsWith(".xlsx")
+  );
+}
+
+function collectNormalizedSources(input: {
+  csvText?: string | undefined;
+  jsonText?: string | undefined;
+  jsonTexts?: readonly string[] | undefined;
+  artifactId?: string | undefined;
+  artifactIds?: readonly string[] | undefined;
+  filePath?: string | undefined;
+  filePaths?: readonly string[] | undefined;
+}) {
+  const artifactIds = [
+    ...(input.artifactId?.trim() ? [input.artifactId.trim()] : []),
+    ...(input.artifactIds ?? []).map((id) => id.trim()).filter(Boolean),
+  ];
+  const filePaths = [
+    ...(input.filePath?.trim() ? [input.filePath.trim()] : []),
+    ...(input.filePaths ?? []).map((p) => p.trim()).filter(Boolean),
+  ];
+  const jsonTexts = [
+    ...(input.jsonText?.trim() ? [input.jsonText] : []),
+    ...(input.jsonTexts ?? []).filter((text) => text.trim().length > 0),
+  ];
+  const csvText = input.csvText?.trim() ? input.csvText : undefined;
+  return {
+    artifactIds: [...new Set(artifactIds)],
+    filePaths: [...new Set(filePaths)],
+    jsonTexts,
+    csvText,
+  };
+}
+
+function countsForTabularRows(rows: readonly ImportRow[]): {
+  rows: ImportRow[];
+  cnpjs: string[];
+  counts: AccountImportCounts;
+  extractionRejected: Array<{ row: number; reason: string; cnpj?: string }>;
+} {
+  const seenCnpjs = new Set<string>();
+  const cnpjs: string[] = [];
+  const dedupedRows: ImportRow[] = [];
+  const extractionRejected: Array<{ row: number; reason: string; cnpj?: string }> = [];
+  let valid = 0;
+  let invalid = 0;
+  let duplicates = 0;
+
+  for (const [index, row] of rows.entries()) {
+    const rawCnpj = row.cnpj?.trim();
+    if (rawCnpj) {
+      const normalized = normalizeCnpj(rawCnpj);
+      if (!normalized) {
+        invalid += 1;
+        extractionRejected.push({ row: index + 1, reason: "Invalid CNPJ", cnpj: rawCnpj });
+        continue;
+      }
+      if (seenCnpjs.has(normalized)) {
+        duplicates += 1;
+        continue;
+      }
+      seenCnpjs.add(normalized);
+      cnpjs.push(normalized);
+      dedupedRows.push({ ...row, cnpj: normalized });
+      valid += 1;
+      continue;
+    }
+    dedupedRows.push(row);
+    valid += 1;
+  }
+
+  return {
+    rows: dedupedRows,
+    cnpjs,
+    counts: { total: rows.length, valid, invalid, duplicates },
+    extractionRejected,
+  };
+}
+
+async function loadRawArtifact(
+  deps: AccountToolDeps,
+  spaceId: string,
+  artifactId: string,
+  adapterContext: AdapterContext,
+): Promise<{ name: string; mimeType: string; bytes: Uint8Array } | { error: string }> {
+  if (!deps.artifacts) return { error: "Artifact storage is unavailable." };
+  const row = await deps.prisma.artifact.findFirst({
+    where: { id: artifactId, spaceId },
+    select: { storageKey: true, mimeType: true, name: true },
+  });
+  if (!row) return { error: `Artifact not found: ${artifactId}` };
+  const bytes = await deps.artifacts.get(row.storageKey, adapterContext);
+  return { name: row.name, mimeType: row.mimeType, bytes };
+}
+
 async function resolveImportSource(
   deps: AccountToolDeps,
   input: {
     spaceId: string;
     botId?: string | undefined;
     csvText?: string | undefined;
+    jsonText?: string | undefined;
+    jsonTexts?: readonly string[] | undefined;
     artifactId?: string | undefined;
+    artifactIds?: readonly string[] | undefined;
     filePath?: string | undefined;
+    filePaths?: readonly string[] | undefined;
     computerMode?: Parameters<typeof resolveBotWorkspacePath>[0] | undefined;
     getComputer?: (() => Promise<unknown>) | undefined;
     adapterContext?: AdapterContext | undefined;
   },
-): Promise<{ rows: ImportRow[]; problems: string[] } | { error: string }> {
-  if (input.csvText?.trim()) {
-    return parseAccountsCsv(input.csvText);
+): Promise<ResolvedImportBatch | { error: string }> {
+  const normalized = collectNormalizedSources(input);
+  const adapterContext =
+    input.adapterContext ??
+    createAdapterContext(
+      { userId: input.spaceId, spaceId: input.spaceId },
+      input.botId ?? "bot",
+      "accounts-import",
+    );
+
+  const jsonSources: JsonBatchSource[] = [];
+  const tabularRows: ImportRow[] = [];
+  const problems = new Set<string>();
+  const formats = new Set<"json" | "csv" | "xlsx">();
+  let sourcesProcessed = 0;
+
+  if (normalized.csvText) {
+    formats.add("csv");
+    sourcesProcessed += 1;
+    const parsed = parseAccountsCsv(normalized.csvText);
+    for (const problem of parsed.problems) problems.add(problem);
+    tabularRows.push(...parsed.rows);
   }
-  if (input.artifactId?.trim()) {
-    if (!deps.artifacts) return { error: "Artifact storage is unavailable." };
-    const row = await deps.prisma.artifact.findFirst({
-      where: { id: input.artifactId.trim(), spaceId: input.spaceId },
-      select: { storageKey: true, mimeType: true, name: true },
-    });
-    if (!row) return { error: "Artifact not found." };
-    const adapterContext =
-      input.adapterContext ??
-      createAdapterContext(
-        { userId: input.spaceId, spaceId: input.spaceId },
-        input.botId ?? "bot",
-        "accounts-import",
-      );
-    const bytes = await deps.artifacts.get(row.storageKey, adapterContext);
-    const isXlsx =
-      row.mimeType === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
-      row.name.toLowerCase().endsWith(".xlsx");
-    if (isXlsx) {
-      const xlsx = await readXlsxTableRows(bytes);
-      return parseAccountTableRows(xlsx.tableRows);
+
+  for (const [index, text] of normalized.jsonTexts.entries()) {
+    formats.add("json");
+    jsonSources.push({ name: `inline-${index + 1}.json`, text });
+  }
+
+  const loadedArtifactIds = new Set<string>();
+  for (const artifactId of normalized.artifactIds) {
+    if (loadedArtifactIds.has(artifactId)) continue;
+    loadedArtifactIds.add(artifactId);
+    const loaded = await loadRawArtifact(deps, input.spaceId, artifactId, adapterContext);
+    if ("error" in loaded) return loaded;
+    if (isXlsxSourceMeta(loaded.name, loaded.mimeType)) {
+      formats.add("xlsx");
+      sourcesProcessed += 1;
+      const xlsx = await readXlsxTableRows(loaded.bytes);
+      const parsed = parseAccountTableRows(xlsx.tableRows);
+      for (const problem of parsed.problems) problems.add(problem);
+      tabularRows.push(...parsed.rows);
+    } else {
+      const text = new TextDecoder("utf-8").decode(loaded.bytes);
+      if (isJsonSourceMeta(loaded.name, loaded.mimeType, text)) {
+        formats.add("json");
+        jsonSources.push({ name: loaded.name, text });
+      } else {
+        formats.add("csv");
+        sourcesProcessed += 1;
+        const parsed = parseAccountsCsv(text);
+        for (const problem of parsed.problems) problems.add(problem);
+        tabularRows.push(...parsed.rows);
+      }
     }
-    return parseAccountsCsv(new TextDecoder("utf-8").decode(bytes));
   }
-  if (input.filePath?.trim()) {
+
+  for (const filePath of normalized.filePaths) {
+    // Fast-path: attachments/<artifactId>.<ext> paths can be read directly from ArtifactStore
+    // without waking or cold-starting a sandbox computer.
+    const attachmentMatch = filePath.match(ATTACHMENT_PATH_ID);
+    if (
+      attachmentMatch?.[1] &&
+      deps.artifacts &&
+      typeof deps.prisma.artifact?.findFirst === "function"
+    ) {
+      const artifactId = attachmentMatch[1];
+      if (!loadedArtifactIds.has(artifactId)) {
+        const direct = await loadRawArtifact(deps, input.spaceId, artifactId, adapterContext);
+        if (!("error" in direct)) {
+          loadedArtifactIds.add(artifactId);
+          if (isXlsxSourceMeta(direct.name, direct.mimeType)) {
+            formats.add("xlsx");
+            sourcesProcessed += 1;
+            const xlsx = await readXlsxTableRows(direct.bytes);
+            const parsed = parseAccountTableRows(xlsx.tableRows);
+            for (const problem of parsed.problems) problems.add(problem);
+            tabularRows.push(...parsed.rows);
+          } else {
+            const text = new TextDecoder("utf-8").decode(direct.bytes);
+            if (isJsonSourceMeta(direct.name, direct.mimeType, text)) {
+              formats.add("json");
+              jsonSources.push({ name: direct.name, text });
+            } else {
+              formats.add("csv");
+              sourcesProcessed += 1;
+              const parsed = parseAccountsCsv(text);
+              for (const problem of parsed.problems) problems.add(problem);
+              tabularRows.push(...parsed.rows);
+            }
+          }
+          continue;
+        }
+      } else {
+        continue;
+      }
+    }
+
     if (!deps.sandbox || !input.getComputer || !input.botId) {
       return { error: "Workspace files are unavailable without a computer." };
     }
     const resolved = resolveBotWorkspacePath(
       input.computerMode ?? "dedicated",
       input.botId,
-      input.filePath.trim(),
+      filePath,
     );
-    const adapterContext =
-      input.adapterContext ??
-      createAdapterContext(
-        { userId: input.spaceId, spaceId: input.spaceId },
-        input.botId,
-        "accounts-import",
-      );
     const bytes = await deps.sandbox.readFile(
       (await input.getComputer()) as never,
       resolved,
       adapterContext,
     );
-    if (input.filePath.toLowerCase().endsWith(".xlsx")) {
+    if (isXlsxSourceMeta(filePath)) {
+      formats.add("xlsx");
+      sourcesProcessed += 1;
       const xlsx = await readXlsxTableRows(bytes);
-      return parseAccountTableRows(xlsx.tableRows);
+      const parsed = parseAccountTableRows(xlsx.tableRows);
+      for (const problem of parsed.problems) problems.add(problem);
+      tabularRows.push(...parsed.rows);
+    } else {
+      const text = new TextDecoder("utf-8").decode(bytes);
+      if (isJsonSourceMeta(filePath, undefined, text)) {
+        formats.add("json");
+        jsonSources.push({ name: filePath, text });
+      } else {
+        formats.add("csv");
+        sourcesProcessed += 1;
+        const parsed = parseAccountsCsv(text);
+        for (const problem of parsed.problems) problems.add(problem);
+        tabularRows.push(...parsed.rows);
+      }
     }
-    return parseAccountsCsv(new TextDecoder("utf-8").decode(bytes));
   }
-  return { error: "Provide csvText, artifactId, or filePath." };
+
+  if (formats.size === 0) {
+    return {
+      error: "Provide csvText, jsonText/jsonTexts, artifactId/artifactIds, or filePath/filePaths.",
+    };
+  }
+
+  const sourceFormat: ResolvedImportBatch["sourceFormat"] =
+    formats.size > 1 ? "mixed" : ([...formats][0] ?? "csv");
+
+  if (jsonSources.length > 0 && tabularRows.length === 0) {
+    const batch = parseAccountsJsonBatch(jsonSources);
+    for (const problem of batch.problems) problems.add(problem);
+    return {
+      rows: batch.rows,
+      cnpjs: batch.cnpjs,
+      counts: batch.counts,
+      extractionRejected: batch.rejected,
+      problems: [...problems],
+      sourceFormat,
+      sourcesProcessed: sourcesProcessed + batch.sourcesProcessed,
+    };
+  }
+
+  const tabular = countsForTabularRows(tabularRows);
+  if (jsonSources.length === 0) {
+    return {
+      rows: tabular.rows,
+      cnpjs: tabular.cnpjs,
+      counts: tabular.counts,
+      extractionRejected: tabular.extractionRejected,
+      problems: [...problems],
+      sourceFormat,
+      sourcesProcessed,
+    };
+  }
+
+  // Mixed batch: combine JSON batch + tabular rows and deduplicate shared CNPJs cleanly.
+  const jsonBatch = parseAccountsJsonBatch(jsonSources);
+  for (const problem of jsonBatch.problems) problems.add(problem);
+  const seenCnpjs = new Set(jsonBatch.cnpjs);
+  const mergedRows = [...jsonBatch.rows];
+  const mergedCnpjs = [...jsonBatch.cnpjs];
+  let duplicates = jsonBatch.counts.duplicates + tabular.counts.duplicates;
+  let valid = jsonBatch.counts.valid;
+  const invalid = jsonBatch.counts.invalid + tabular.counts.invalid;
+  for (const row of tabular.rows) {
+    if (row.cnpj && seenCnpjs.has(row.cnpj)) {
+      duplicates += 1;
+      continue;
+    }
+    if (row.cnpj) {
+      seenCnpjs.add(row.cnpj);
+      mergedCnpjs.push(row.cnpj);
+    }
+    mergedRows.push(row);
+    valid += 1;
+  }
+  return {
+    rows: mergedRows,
+    cnpjs: mergedCnpjs,
+    counts: {
+      total: jsonBatch.counts.total + tabular.counts.total,
+      valid,
+      invalid,
+      duplicates,
+    },
+    extractionRejected: [...jsonBatch.rejected, ...tabular.extractionRejected],
+    problems: [...problems],
+    sourceFormat,
+    sourcesProcessed: sourcesProcessed + jsonBatch.sourcesProcessed,
+  };
 }
 
-/** Preview (dryRun=true by default) or commit a bulk CSV/XLSX account import into the space. */
+/** Query the real persisted state and progress of an account import job. */
+export async function getAccountImportJobStatus(
+  deps: AccountToolDeps,
+  input: { spaceId: string; jobId: string },
+) {
+  const store = deps.importJobStore ?? createAccountImportJobStore(deps.prisma);
+  const job = await store.get(input.spaceId, input.jobId.trim());
+  if (!job) {
+    return { error: `Import job not found: ${input.jobId}` };
+  }
+  return serializeImportJobSummary(job);
+}
+
+/**
+ * Preview (dryRun=true by default) or commit a bulk JSON/CSV/XLSX account import into the space
+ * with a persistent, idempotent job state machine (queued/extracting/ready/importing/completed/failed).
+ */
 export async function accountsImport(
   deps: AccountToolDeps,
   input: {
     spaceId: string;
+    jobId?: string | undefined;
+    statusOnly?: boolean | undefined;
+    runId?: string | undefined;
     csvText?: string | undefined;
+    jsonText?: string | undefined;
+    jsonTexts?: readonly string[] | undefined;
     artifactId?: string | undefined;
+    artifactIds?: readonly string[] | undefined;
     filePath?: string | undefined;
+    filePaths?: readonly string[] | undefined;
     botId?: string | undefined;
     dryRun?: boolean | undefined;
     computerMode?: Parameters<typeof resolveBotWorkspacePath>[0] | undefined;
     getComputer?: (() => Promise<unknown>) | undefined;
     adapterContext?: AdapterContext | undefined;
+    onProgress?:
+      | ((message: string, job: AccountImportJobRecord) => Promise<void> | void)
+      | undefined;
   } & Creator,
 ) {
+  const store = deps.importJobStore ?? createAccountImportJobStore(deps.prisma);
+  const normalized = collectNormalizedSources(input);
+  const hasExplicitSources =
+    Boolean(normalized.csvText) ||
+    normalized.jsonTexts.length > 0 ||
+    normalized.artifactIds.length > 0 ||
+    normalized.filePaths.length > 0;
+
+  const jobId =
+    input.jobId?.trim() ||
+    (hasExplicitSources
+      ? computeAccountImportJobId({
+          spaceId: input.spaceId,
+          artifactIds: normalized.artifactIds,
+          filePaths: normalized.filePaths,
+          csvText: normalized.csvText,
+          jsonTexts: normalized.jsonTexts,
+        })
+      : "");
+
+  if (input.statusOnly) {
+    if (!jobId) return { error: "Provide jobId or import sources to inspect job status." };
+    return getAccountImportJobStatus(deps, { spaceId: input.spaceId, jobId });
+  }
+
   const dryRun = input.dryRun ?? true;
-  const loaded = await resolveImportSource(deps, input);
-  if ("error" in loaded) return loaded;
-  if (loaded.problems.length > 0) {
+  const existingJob = jobId ? await store.get(input.spaceId, jobId) : null;
+
+  const emitProgress = async (job: AccountImportJobRecord) => {
+    await input.onProgress?.(formatImportJobProgress(job), job);
+  };
+
+  // Idempotency: a completed job returns its persisted result without reprocessing or duplicating.
+  if (existingJob?.state === "completed" && existingJob.finalResult) {
+    const progressMessage = formatImportJobProgress(existingJob);
+    await emitProgress(existingJob);
+    if (dryRun) {
+      return {
+        dryRun: true,
+        jobId: existingJob.jobId,
+        state: existingJob.state,
+        status: existingJob.state,
+        transitions: [...existingJob.transitions],
+        alreadyCompleted: true,
+        sourceFormat: existingJob.sourceFormat,
+        sourcesProcessed: existingJob.sourcesProcessed,
+        totalRows: existingJob.rows.length,
+        counts: { ...existingJob.counts },
+        preview: existingJob.preview ?? {
+          created: 0,
+          ignored: existingJob.rows.length,
+          rejected: existingJob.counts.invalid,
+        },
+        wouldCreate: 0,
+        wouldSkipExisting: existingJob.rows.length,
+        rejected: existingJob.previewRejected ?? [],
+        cnpjs: [...existingJob.cnpjs],
+        result: existingJob.finalResult,
+        progressMessage,
+      };
+    }
     return {
-      dryRun,
-      error: `Import file problem: ${loaded.problems.join(", ")}`,
-      problems: loaded.problems,
-      totalRows: 0,
+      dryRun: false,
+      jobId: existingJob.jobId,
+      state: existingJob.state,
+      status: existingJob.state,
+      transitions: [...existingJob.transitions],
+      idempotentReplay: true,
+      resumed: false,
+      counts: { ...existingJob.counts },
+      extractionRejected: [...existingJob.extractionRejected],
+      progressMessage,
+      ...existingJob.finalResult,
     };
   }
+
   if (dryRun) {
-    const rejected: Array<{ row: number; reason: string }> = [];
+    if (!hasExplicitSources && !existingJob) {
+      return {
+        error:
+          "Provide csvText, jsonText/jsonTexts, artifactId/artifactIds, or filePath/filePaths.",
+      };
+    }
+
+    const sourceKeys = [
+      ...normalized.artifactIds.map((id) => `artifact:${id}`),
+      ...normalized.filePaths.map((p) => `file:${p}`),
+      ...(normalized.csvText ? ["inline:csv"] : []),
+      ...normalized.jsonTexts.map((_, i) => `inline:json:${i + 1}`),
+    ];
+
+    const job =
+      existingJob && !hasExplicitSources
+        ? existingJob
+        : createInitialAccountImportJob({
+            jobId,
+            spaceId: input.spaceId,
+            sourceFormat: normalized.jsonTexts.length > 0 ? "json" : "csv",
+            sourceKeys,
+          });
+
+    if (hasExplicitSources) {
+      await store.save(job, input.runId);
+      await emitProgress(job);
+
+      transitionAccountImportJob(job, "extracting");
+      await store.save(job, input.runId);
+      await emitProgress(job);
+
+      const loaded = await resolveImportSource(deps, input);
+      if ("error" in loaded) {
+        job.lastError = loaded.error;
+        transitionAccountImportJob(job, "failed");
+        await store.save(job, input.runId);
+        await emitProgress(job);
+        return {
+          dryRun: true,
+          jobId: job.jobId,
+          state: job.state,
+          status: job.state,
+          transitions: [...job.transitions],
+          error: loaded.error,
+          progressMessage: formatImportJobProgress(job),
+        };
+      }
+      if (loaded.problems.length > 0) {
+        const message = `Import file problem: ${loaded.problems.join(", ")}`;
+        job.sourceFormat = loaded.sourceFormat;
+        job.sourcesProcessed = loaded.sourcesProcessed;
+        job.counts = loaded.counts;
+        job.extractionRejected = loaded.extractionRejected;
+        job.lastError = message;
+        transitionAccountImportJob(job, "failed");
+        await store.save(job, input.runId);
+        await emitProgress(job);
+        return {
+          dryRun: true,
+          jobId: job.jobId,
+          state: job.state,
+          status: job.state,
+          transitions: [...job.transitions],
+          error: message,
+          problems: loaded.problems,
+          counts: loaded.counts,
+          totalRows: 0,
+          progressMessage: formatImportJobProgress(job),
+        };
+      }
+
+      job.sourceFormat = loaded.sourceFormat;
+      job.sourcesProcessed = loaded.sourcesProcessed;
+      job.rows = loaded.rows;
+      job.cnpjs = loaded.cnpjs;
+      job.counts = loaded.counts;
+      job.extractionRejected = loaded.extractionRejected;
+      job.lastError = undefined;
+    }
+
+    const rejected: Array<{ row: number; reason: string }> = job.extractionRejected.map((item) => ({
+      row: item.row,
+      reason: item.reason,
+    }));
     let wouldCreate = 0;
     let wouldSkipExisting = 0;
-    for (const [index, row] of loaded.rows.entries()) {
+    const seenCnpjs = new Set<string>();
+    const seenDomains = new Set<string>();
+    const seenNames = new Set<string>();
+
+    for (const [index, row] of job.rows.entries()) {
       const name = row.name.trim();
       if (!name) {
         rejected.push({ row: index + 1, reason: "Missing name" });
@@ -1058,6 +1537,12 @@ export async function accountsImport(
       }
       if (name.length > ACCOUNT_NAME_MAX_LENGTH) {
         rejected.push({ row: index + 1, reason: "Name too long" });
+        continue;
+      }
+      const rawCnpj = row.cnpj?.trim();
+      const cnpj = rawCnpj ? normalizeCnpj(rawCnpj) : null;
+      if (rawCnpj && !cnpj) {
+        rejected.push({ row: index + 1, reason: "Invalid CNPJ" });
         continue;
       }
       const domain = row.domain?.trim() ? normalizeDomain(row.domain) : null;
@@ -1079,36 +1564,164 @@ export async function accountsImport(
         rejected.push({ row: index + 1, reason: "Invalid e-mail" });
         continue;
       }
-      const existing = domain
-        ? await deps.prisma.targetAccount.findFirst({
-            where: { spaceId: input.spaceId, domain },
-            select: { id: true },
-          })
-        : await deps.prisma.targetAccount.findFirst({
-            where: {
-              spaceId: input.spaceId,
-              name: { equals: name, mode: "insensitive" },
-              domain: null,
-            },
-            select: { id: true },
-          });
+
+      const nameKey = name.toLowerCase();
+      if (
+        (cnpj && seenCnpjs.has(cnpj)) ||
+        (domain && seenDomains.has(domain)) ||
+        (!domain && !cnpj && seenNames.has(nameKey))
+      ) {
+        wouldSkipExisting += 1;
+        continue;
+      }
+
+      let existing: { id: string } | null = null;
+      if (cnpj) {
+        existing = await deps.prisma.targetAccount.findFirst({
+          where: { spaceId: input.spaceId, legalIdentifier: cnpj },
+          select: { id: true },
+        });
+      }
+      if (!existing && domain) {
+        existing = await deps.prisma.targetAccount.findFirst({
+          where: { spaceId: input.spaceId, domain },
+          select: { id: true },
+        });
+      }
+      if (!existing && !domain) {
+        existing = await deps.prisma.targetAccount.findFirst({
+          where: {
+            spaceId: input.spaceId,
+            name: { equals: name, mode: "insensitive" },
+            domain: null,
+          },
+          select: { id: true },
+        });
+      }
+
+      if (cnpj) seenCnpjs.add(cnpj);
+      if (domain) seenDomains.add(domain);
+      if (!domain && !cnpj) seenNames.add(nameKey);
+
       if (existing) wouldSkipExisting += 1;
       else wouldCreate += 1;
     }
+
+    job.dryRunCompleted = true;
+    job.preview = {
+      created: wouldCreate,
+      ignored: wouldSkipExisting,
+      rejected: rejected.length,
+    };
+    job.previewRejected = rejected;
+    transitionAccountImportJob(job, "ready");
+    await store.save(job, input.runId);
+    await emitProgress(job);
+
     return {
       dryRun: true,
-      totalRows: loaded.rows.length,
+      jobId: job.jobId,
+      state: job.state,
+      status: job.state,
+      transitions: [...job.transitions],
+      sourceFormat: job.sourceFormat,
+      sourcesProcessed: job.sourcesProcessed,
+      totalRows: job.rows.length,
+      counts: { ...job.counts },
+      preview: { ...job.preview },
       wouldCreate,
       wouldSkipExisting,
       rejected,
+      cnpjs: [...job.cnpjs],
+      progressMessage: formatImportJobProgress(job),
     };
   }
-  const result = await importAccounts(deps.prisma, input.spaceId, loaded.rows, {
-    createdByBotId: input.createdByBotId ?? null,
-    createdByUserId: input.createdByUserId,
-  });
-  if (result.created > 0 || result.contactsCreated > 0) {
-    await changed(deps, input.spaceId);
+
+  // Mandatory dry-run before mutation: refuse commit when dry-run was not completed for this job.
+  if (!existingJob?.dryRunCompleted) {
+    return {
+      dryRun: false,
+      jobId: jobId || undefined,
+      state: existingJob?.state ?? "queued",
+      status: existingJob?.state ?? "queued",
+      dryRunRequired: true,
+      error:
+        "Dry-run preview is required before committing an import. Call accounts_import with dryRun=true first to inspect created/ignored/rejected counts, then call again with dryRun=false.",
+    };
   }
-  return { dryRun: false, ...result };
+
+  const job = existingJob;
+  const resumed = job.processedUpToIndex > 0 || job.state === "importing" || job.state === "failed";
+  job.lastError = undefined;
+  transitionAccountImportJob(job, "importing");
+  await store.save(job, input.runId);
+  await emitProgress(job);
+
+  try {
+    const result = await importAccounts(
+      deps.prisma,
+      input.spaceId,
+      job.rows,
+      {
+        createdByBotId: input.createdByBotId ?? null,
+        createdByUserId: input.createdByUserId,
+      },
+      {
+        startIndex: job.processedUpToIndex,
+        initialResult: job.progressResult,
+        onRowProcessed: async (nextIndex, snapshot) => {
+          job.processedUpToIndex = nextIndex;
+          job.progressResult = snapshot;
+          job.updatedAt = new Date().toISOString();
+          await store.save(job, input.runId);
+          if (nextIndex === job.rows.length || nextIndex % 10 === 0) {
+            await emitProgress(job);
+          }
+        },
+      },
+    );
+    job.processedUpToIndex = job.rows.length;
+    job.progressResult = result;
+    job.finalResult = result;
+    transitionAccountImportJob(job, "completed");
+    await store.save(job, input.runId);
+    await emitProgress(job);
+
+    if (result.created > 0 || result.contactsCreated > 0) {
+      await changed(deps, input.spaceId);
+    }
+    return {
+      dryRun: false,
+      jobId: job.jobId,
+      state: job.state,
+      status: job.state,
+      transitions: [...job.transitions],
+      idempotentReplay: false,
+      resumed,
+      counts: { ...job.counts },
+      extractionRejected: [...job.extractionRejected],
+      progressMessage: formatImportJobProgress(job),
+      ...result,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    job.lastError = message;
+    transitionAccountImportJob(job, "failed");
+    await store.save(job, input.runId);
+    await emitProgress(job);
+    return {
+      dryRun: false,
+      jobId: job.jobId,
+      state: job.state,
+      status: job.state,
+      transitions: [...job.transitions],
+      resumable: true,
+      processedRows: job.processedUpToIndex,
+      totalValidRows: job.rows.length,
+      counts: { ...job.counts },
+      partialResult: { ...job.progressResult },
+      error: message,
+      progressMessage: formatImportJobProgress(job),
+    };
+  }
 }

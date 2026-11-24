@@ -1,4 +1,5 @@
 import { BUILTIN_TOOL_NAMES, type BuiltinToolName } from "./builtin-tools.js";
+import { AGENDA_FEATURE_ENABLED } from "./features.js";
 
 /**
  * What the product does with each built-in tool, apart from what the tool does. The screen that lists a bot's tools
@@ -52,6 +53,14 @@ export const BUILTIN_TOOL_CATALOG = {
   interaction_list: { category: "accounts", placement: "on" },
   interaction_add: { category: "accounts", placement: "on" },
   account_mark_in_crm: { category: "accounts", placement: "on" },
+  booking_calendar_list: {
+    category: "accounts",
+    placement: AGENDA_FEATURE_ENABLED ? "on" : "removed",
+  },
+  booking_calendar_create: {
+    category: "accounts",
+    placement: AGENDA_FEATURE_ENABLED ? "on" : "removed",
+  },
   // enrichment
   enrich: { category: "enrichment", placement: "on" },
   committee_find: { category: "enrichment", placement: "on" },

@@ -12,7 +12,7 @@ import {
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Archive, Building2, Download, Flame, SearchX, Upload, UsersRound } from "lucide-react";
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { EmptyState, ToolbarSearch } from "../../components/list-toolbar";
 import { type ContactOrder, searchContacts, sortContacts } from "../../lib/accounts/contacts";
 import { accountsToCsv, contactsToCsv, downloadCsv } from "../../lib/accounts/csv";
@@ -37,6 +37,7 @@ import {
 import { useCopyText } from "../../lib/copy-text";
 import { useCrm } from "../../lib/crm/use-crm";
 import { useAddCandidate } from "../../lib/discovery/use-discovery";
+import { AGENDA_ENABLED, INBOX_ENABLED } from "../../lib/features";
 import { canTransferAccount } from "./account-parts";
 import { AccountsBoard } from "./accounts-board";
 import { AccountsTable, useAccountColumns } from "./accounts-table";
@@ -59,6 +60,18 @@ type AccountScope = "all" | "mine" | "hot";
 
 /** Contas e Contatos: the workspace's accounts as a table or a Kanban, and its contacts. */
 export function AccountsPage() {
+  const [params] = useSearchParams();
+  const tabParam = params.get("tab");
+  if (AGENDA_ENABLED && tabParam === "agenda") {
+    return <Navigate to="/app/hub?tab=agenda" replace />;
+  }
+  if (INBOX_ENABLED && tabParam === "inbox") {
+    return <Navigate to="/app/hub?tab=inbox" replace />;
+  }
+  return <AccountsPageContent />;
+}
+
+function AccountsPageContent() {
   const { t } = useLingui();
   const [params, setParams] = useSearchParams();
   const tabParam = params.get("tab");

@@ -1,6 +1,10 @@
 import { discoverySearchJob } from "@althius/adapter-kit";
 import type { CompanySizeCode } from "@althius/contracts";
-import { CommitteeProvidersSchema, POSTED_WITHIN_VALUES } from "@althius/contracts";
+import {
+  AGENDA_FEATURE_ENABLED,
+  CommitteeProvidersSchema,
+  POSTED_WITHIN_VALUES,
+} from "@althius/contracts";
 import type { RoundFilters } from "./account-tools.js";
 import {
   accountCreate,
@@ -22,6 +26,7 @@ import {
   signalAdd,
 } from "./account-tools.js";
 import { ApifySettings } from "./apify-settings.js";
+import { bookingCalendarCreateTool, bookingCalendarListTool } from "./booking-tools.js";
 import {
   committeeAppsToReconnect,
   connectedCommitteeSources,
@@ -288,21 +293,123 @@ export const taskTools: ToolHandlers = {
     );
   },
   async accounts_import(ctx, call) {
-    const { deps, run, bot, context } = ctx;
+    const { deps, run, bot, thread, context } = ctx;
     const { args } = call;
+    const toStringList = (value: unknown): string[] | undefined =>
+      Array.isArray(value)
+        ? value.map((item) => String(item ?? "").trim()).filter(Boolean)
+        : undefined;
+
+    const jobId = args.jobId !== undefined ? String(args.jobId) : undefined;
+    const statusOnly = args.statusOnly === true;
+    const csvText = args.csvText !== undefined ? String(args.csvText) : undefined;
+    const jsonText = args.jsonText !== undefined ? String(args.jsonText) : undefined;
+    const jsonTexts = toStringList(args.jsonTexts);
+    const artifactId = args.artifactId !== undefined ? String(args.artifactId) : undefined;
+    let artifactIds = toStringList(args.artifactIds);
+    const filePath = args.filePath !== undefined ? String(args.filePath) : undefined;
+    const filePaths = toStringList(args.filePaths);
+
+    const hasExplicitSource = Boolean(
+      csvText?.trim() ||
+        jsonText?.trim() ||
+        jsonTexts?.length ||
+        artifactId?.trim() ||
+        artifactIds?.length ||
+        filePath?.trim() ||
+        filePaths?.length,
+    );
+
+    // When the model invokes accounts_import without copying file IDs/contents manually,
+    // collect all JSON/CSV/XLSX attachments from the current turn (or latest user attachment turn).
+    if (
+      !hasExplicitSource &&
+      !jobId?.trim() &&
+      typeof deps.prisma.message?.findMany === "function"
+    ) {
+      const importableMimeOrName = (name: string, mimeType: string) => {
+        const lowerName = name.toLowerCase();
+        const lowerMime = mimeType.toLowerCase();
+        return (
+          lowerName.endsWith(".json") ||
+          lowerName.endsWith(".jsonl") ||
+          lowerName.endsWith(".ndjson") ||
+          lowerName.endsWith(".csv") ||
+          lowerName.endsWith(".xlsx") ||
+          lowerMime.includes("json") ||
+          lowerMime.includes("csv") ||
+          lowerMime === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        );
+      };
+      const recentMessages = await deps.prisma.message
+        .findMany({
+          where: { threadId: thread.id, role: "user" },
+          orderBy: { seq: "desc" },
+          take: 10,
+          select: { id: true, blocks: true },
+        })
+        .catch(() => []);
+      const discovered: string[] = [];
+      for (const message of recentMessages) {
+        const blocks = Array.isArray(message.blocks)
+          ? (message.blocks as Array<{
+              kind?: unknown;
+              artifactId?: unknown;
+              name?: unknown;
+              mimeType?: unknown;
+            }>)
+          : [];
+        const matches = blocks.filter(
+          (block) =>
+            block.kind === "file" &&
+            typeof block.artifactId === "string" &&
+            importableMimeOrName(String(block.name ?? ""), String(block.mimeType ?? "")),
+        );
+        if (matches.length > 0) {
+          for (const block of matches) {
+            discovered.push(block.artifactId as string);
+          }
+          break;
+        }
+      }
+      if (discovered.length > 0) {
+        artifactIds = discovered;
+      }
+    }
+
     return call.finish(
       await accountsImport(deps, {
         spaceId: run.spaceId,
+        runId: run.id,
         createdByBotId: bot.id,
         createdByUserId: run.userId,
         botId: bot.id,
-        csvText: args.csvText !== undefined ? String(args.csvText) : undefined,
-        artifactId: args.artifactId !== undefined ? String(args.artifactId) : undefined,
-        filePath: args.filePath !== undefined ? String(args.filePath) : undefined,
+        jobId,
+        statusOnly,
+        csvText,
+        jsonText,
+        jsonTexts,
+        artifactId,
+        artifactIds,
+        filePath,
+        filePaths,
         dryRun: args.dryRun === undefined ? true : Boolean(args.dryRun),
         computerMode: ctx.computer.mode,
         getComputer: () => ctx.computer.get("tool", call.name),
         adapterContext: context,
+        onProgress: async (message) => {
+          if (ctx.scripted) return;
+          await deps.events
+            .append({
+              spaceId: run.spaceId,
+              threadId: thread.id,
+              botId: bot.id,
+              runId: run.id,
+              type: "thread.progress",
+              payload: { text: message, activity: true },
+            })
+            .catch(() => undefined);
+        },
       }),
     );
   },
@@ -445,6 +552,34 @@ export const taskTools: ToolHandlers = {
         segment: args.segment !== undefined ? String(args.segment) : undefined,
         fit: args.fit !== undefined ? String(args.fit) : undefined,
         stage: args.stage !== undefined ? String(args.stage) : undefined,
+      }),
+    );
+  },
+  async booking_calendar_list(ctx, call) {
+    if (!AGENDA_FEATURE_ENABLED) {
+      return call.finish({ ok: false, error: "Agenda feature is disabled." });
+    }
+    const { deps, run } = ctx;
+    const { args } = call;
+    return call.finish(
+      await bookingCalendarListTool(deps, {
+        spaceId: run.spaceId,
+        slug: args.slug !== undefined ? String(args.slug) : undefined,
+        includeSlots: Boolean(args.includeSlots),
+        days: args.days !== undefined ? Number(args.days) : undefined,
+      }),
+    );
+  },
+  async booking_calendar_create(ctx, call) {
+    if (!AGENDA_FEATURE_ENABLED) {
+      return call.finish({ ok: false, error: "Agenda feature is disabled." });
+    }
+    const { deps, run } = ctx;
+    return call.finish(
+      await bookingCalendarCreateTool(deps, {
+        spaceId: run.spaceId,
+        userId: run.userId,
+        args: call.args,
       }),
     );
   },
@@ -756,6 +891,7 @@ export const taskTools: ToolHandlers = {
     return call.finish(
       await interactionList(deps, {
         spaceId: run.spaceId,
+        userId: run.userId,
         accountId: String(call.args.accountId ?? ""),
       }),
     );

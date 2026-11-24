@@ -10,6 +10,7 @@ import { CallCard } from "./CallCard";
 vi.mock("@lingui/react/macro", () => ({
   useLingui: () => ({
     t: (parts: TemplateStringsArray, ...values: unknown[]) => String.raw(parts, ...values),
+    i18n: { locale: "en" },
   }),
 }));
 vi.mock("@althius/ui-web", () => ({
@@ -19,12 +20,26 @@ vi.mock("@althius/ui-web", () => ({
   Button: ({ children, ...props }: { children: ReactNode }) => (
     <button {...props}>{children}</button>
   ),
+  ...Object.fromEntries(
+    [
+      "DropdownMenu",
+      "DropdownMenuContent",
+      "DropdownMenuGroup",
+      "DropdownMenuItem",
+      "DropdownMenuLabel",
+      "DropdownMenuRadioGroup",
+      "DropdownMenuRadioItem",
+      "DropdownMenuSeparator",
+      "DropdownMenuTrigger",
+    ].map((name) => [name, ({ children }: { children?: ReactNode }) => <>{children}</>]),
+  ),
 }));
 vi.mock("react-router-dom", () => ({ useNavigate: () => vi.fn(), useParams: () => ({}) }));
 let session: CallState | null = null;
 vi.mock("../../lib/call-session", () => ({
   endCall: vi.fn(),
   setCallMinimized: vi.fn(),
+  setSpeechRate: vi.fn(),
   toggleMute: vi.fn(),
   toggleTranscript: vi.fn(),
   useCallSession: () => session,

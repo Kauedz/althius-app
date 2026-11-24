@@ -692,6 +692,11 @@ it("picks a Space's own voice from the account's connections without managing th
       voiceId: "voice-2",
       provider: "fish-audio",
     });
+    // The voice just picked plays a short preview of itself.
+    expect(speak).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({ voiceId: "voice-2", scope: "space" }),
+    );
   } finally {
     await act(async () => root.unmount());
     container.remove();

@@ -12,7 +12,8 @@ export function AccountSection({
   children,
 }: {
   id: string;
-  title: ReactNode;
+  /** Left out when the tab above already names the block. */
+  title?: ReactNode;
   count?: ReactNode;
   action?: ReactNode;
   className?: string;
@@ -21,24 +22,28 @@ export function AccountSection({
   return (
     <section
       id={id}
-      aria-labelledby={`section-${id}`}
+      aria-labelledby={title ? `section-${id}` : undefined}
       className={cn(
         "flex scroll-mt-4 flex-col gap-3 border-b-[0.5px] border-border py-6",
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-3">
-        <h3
-          id={`section-${id}`}
-          className="flex items-baseline gap-2 font-sans text-[13px] leading-[18px] font-medium text-foreground"
-        >
-          {title}
-          {count !== undefined ? (
-            <span className="text-xs font-normal text-muted-foreground tabular-nums">{count}</span>
-          ) : null}
-        </h3>
-        {action}
-      </div>
+      {title ? (
+        <div className="flex items-center justify-between gap-3">
+          <h3
+            id={`section-${id}`}
+            className="flex items-baseline gap-2 font-sans text-[13px] leading-[18px] font-medium text-foreground"
+          >
+            {title}
+            {count !== undefined ? (
+              <span className="text-xs font-normal text-muted-foreground tabular-nums">
+                {count}
+              </span>
+            ) : null}
+          </h3>
+          {action}
+        </div>
+      ) : null}
       {children}
     </section>
   );

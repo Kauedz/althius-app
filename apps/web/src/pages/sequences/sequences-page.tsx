@@ -4,6 +4,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Plus, Send } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { EmptyState, ToolbarSearch } from "../../components/list-toolbar";
 import type { ColumnFilters } from "../../lib/column-filters";
 import { filterByColumns, filteredColumns, withColumnFilter } from "../../lib/column-filters";
 import { rpc } from "../../lib/rpc";
@@ -18,7 +19,6 @@ import { SenderAccounts } from "./sender-accounts";
 import { SequenceAgenda } from "./sequence-agenda";
 import type { SequenceColumn } from "./sequences-table";
 import { SequencesTable, useSequenceColumns } from "./sequences-table";
-import { EmptyState, ToolbarSearch } from "../../components/list-toolbar";
 
 const ORDER: SequenceStatus[] = ["proposed", "active", "paused", "ended"];
 

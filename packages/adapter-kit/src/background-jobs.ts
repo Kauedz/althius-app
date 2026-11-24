@@ -22,6 +22,7 @@ const payloadSchemas = {
   }),
   "skill.teaching-expire": z.object({ skillId: z.string().min(1) }),
   "call.expire": z.object({ threadId: z.string().min(1), callId: z.string().min(1) }),
+  "call.analyze": z.object({ interactionId: z.string().min(1) }),
   "history.compact": z.object({ threadId: z.string().min(1) }),
   "discovery.search": z.object({
     runId: z.string().min(1),
@@ -151,6 +152,18 @@ export function callExpireJob(threadId: string, callId: string, availableAt: Dat
     payload: { threadId, callId },
     availableAt,
     replaceKey: `call.expire:${callId}`,
+  };
+}
+
+/** Keyed by interactionId with keepExisting so repeated enqueues coalesce without resetting attempts or racing. */
+export function callAnalyzeJob(interactionId: string, availableAt?: Date): BackgroundJob {
+  return {
+    name: "call.analyze",
+    payload: { interactionId },
+    replaceKey: `call.analyze:${interactionId}`,
+    keepExisting: true,
+    maxAttempts: 4,
+    ...(availableAt ? { availableAt } : {}),
   };
 }
 

@@ -36,6 +36,7 @@ function setup(
   companyRegistry?: { lookup: () => Promise<unknown> },
   postalCodes?: { lookup: (postalCode: string) => Promise<unknown> },
   memory?: unknown,
+  outboundSender?: { send: (input: unknown) => Promise<unknown> },
 ) {
   const notify = vi.fn(async () => {});
   const client = createRouterClient(
@@ -43,6 +44,7 @@ function setup(
       prisma,
       env: {},
       ...(memory ? { memory } : {}),
+      ...(outboundSender ? { outboundSender } : {}),
       accountEvents: { notify, follow: vi.fn() },
       ...(companyRegistry ? { companyRegistry } : {}),
       ...(postalCodes ? { postalCodes } : {}),
@@ -266,7 +268,12 @@ describe("accounts API", () => {
       },
     ]);
     const args = findMany.mock.calls[0] as unknown as [{ where: unknown; orderBy: unknown }];
-    expect(args[0].where).toEqual({ spaceId: "space-1", accountId: "acc-1" });
+    // Another member reads only what was written down for everyone, not a conversation through someone's own account.
+    expect(args[0].where).toEqual({
+      spaceId: "space-1",
+      accountId: "acc-1",
+      OR: [{ viaUserId: null }, { viaUserId: "user-1" }, { account: { assignedUserId: "user-1" } }],
+    });
     expect(args[0].orderBy).toEqual([{ occurredAt: "desc" }, { id: "desc" }]);
   });
 
@@ -925,5 +932,267 @@ describe("winning an account", () => {
       code: "BAD_REQUEST",
     });
     expect(updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("commercial inbox API (threadStates, markThreadRead, assignThread, sendReply)", () => {
+  it("lists interactions across the workspace when accountId is omitted, excluding archived accounts", async () => {
+    const findMany = vi.fn(async () => [
+      {
+        id: "i-1",
+        spaceId: "space-1",
+        accountId: "acc-1",
+        contactId: "c-1",
+        kind: "message_received",
+        channel: "whatsapp",
+        occurredAt: now,
+        note: "Oi!",
+        address: "(11) 98765-4321",
+        origin: "bridge",
+        createdAt: now,
+      },
+    ]);
+    const { client } = setup({ targetInteraction: { findMany } });
+    const items = await client.interactions.list({});
+    expect(items).toHaveLength(1);
+    const args = findMany.mock.calls[0] as unknown as [{ where: unknown; take: number }];
+    // The workspace inbox reads only what the person may read, like an account page.
+    expect(args[0].where).toEqual({
+      spaceId: "space-1",
+      account: { archivedAt: null },
+      OR: [{ viaUserId: null }, { viaUserId: "user-1" }, { account: { assignedUserId: "user-1" } }],
+    });
+    expect(args[0].take).toBe(500);
+  });
+
+  it("marks a thread read/unread and assigns a conversation owner", async () => {
+    const upsert = vi.fn(
+      async ({
+        create,
+        update,
+      }: {
+        create: Record<string, unknown>;
+        update: Record<string, unknown>;
+      }) => ({
+        id: "its-1",
+        spaceId: "space-1",
+        accountId: "acc-1",
+        contactId: "c-1",
+        contactKey: "c-1",
+        channel: "whatsapp",
+        lastReadAt:
+          "lastReadAt" in update
+            ? (update.lastReadAt as Date | null)
+            : ((create.lastReadAt as Date | null) ?? null),
+        assignedUserId:
+          "assignedUserId" in update
+            ? (update.assignedUserId as string | null)
+            : ((create.assignedUserId as string | null) ?? null),
+        assignedUser:
+          ("assignedUserId" in update ? update.assignedUserId : create.assignedUserId) === "user-2"
+            ? { name: "Bruno" }
+            : null,
+        createdAt: now,
+        updatedAt: now,
+      }),
+    );
+    const { client, notify } = setup({
+      targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1" })) },
+      targetContact: { findFirst: vi.fn(async () => ({ id: "c-1" })) },
+      spaceMember: { findFirst: vi.fn(async () => ({ userId: "user-2" })) },
+      inboxThreadState: {
+        upsert,
+        findMany: vi.fn(async () => []),
+      },
+    });
+
+    const readState = await client.interactions.markThreadRead({
+      accountId: "acc-1",
+      contactId: "c-1",
+      channel: "whatsapp",
+      read: true,
+    });
+    expect(readState.lastReadAt).toBeTruthy();
+
+    const unreadState = await client.interactions.markThreadRead({
+      accountId: "acc-1",
+      contactId: "c-1",
+      channel: "whatsapp",
+      read: false,
+    });
+    expect(unreadState.lastReadAt).toBeNull();
+
+    const assignedState = await client.interactions.assignThread({
+      accountId: "acc-1",
+      contactId: "c-1",
+      channel: "whatsapp",
+      assignedUserId: "user-2",
+    });
+    expect(assignedState).toMatchObject({
+      accountId: "acc-1",
+      contactId: "c-1",
+      channel: "whatsapp",
+      assignedUserId: "user-2",
+      assignedUserName: "Bruno",
+    });
+    expect(notify).toHaveBeenCalledWith("space-1");
+  });
+
+  it("sends a reply in-app via outboundSender, records a manual outbound interaction, and marks the thread read", async () => {
+    const send = vi.fn(async () => ({ externalMessageId: "$ev-1" }));
+    const createInteraction = vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "i-sent-1",
+      createdAt: now,
+      ...data,
+    }));
+    const upsertState = vi.fn(async () => ({
+      id: "its-1",
+      spaceId: "space-1",
+      accountId: "acc-1",
+      contactId: "c-1",
+      contactKey: "c-1",
+      channel: "whatsapp",
+      lastReadAt: now,
+      assignedUserId: null,
+      assignedUser: null,
+      createdAt: now,
+      updatedAt: now,
+    }));
+    const { client, notify } = setup(
+      {
+        targetAccount: {
+          findFirst: vi.fn(async () => ({ id: "acc-1", name: "Acme", archivedAt: null })),
+        },
+        targetContact: {
+          findFirst: vi.fn(async () => ({
+            id: "c-1",
+            name: "Rita Souza",
+            role: "Diretora",
+            email: "rita@acme.example",
+            phone: "(11) 98765-4321",
+            linkedinUrl: "https://linkedin.com/in/rita",
+            handles: [],
+          })),
+        },
+        targetInteraction: { create: createInteraction },
+        targetSequence: { updateMany: vi.fn(async () => ({ count: 0 })) },
+        inboxThreadState: { upsert: upsertState },
+      },
+      undefined,
+      undefined,
+      undefined,
+      { send },
+    );
+
+    const recorded = await client.interactions.sendReply({
+      accountId: "acc-1",
+      contactId: "c-1",
+      channel: "whatsapp",
+      body: "Olá Rita, segue a proposta!",
+    });
+
+    expect(send).toHaveBeenCalledWith({
+      spaceId: "space-1",
+      senderUserId: "user-1",
+      accountId: "acc-1",
+      contactId: "c-1",
+      channel: "whatsapp",
+      to: {
+        name: "Rita Souza",
+        email: "rita@acme.example",
+        phone: "(11) 98765-4321",
+        linkedinUrl: "https://linkedin.com/in/rita",
+      },
+      subject: null,
+      body: "Olá Rita, segue a proposta!",
+    });
+    expect(recorded).toMatchObject({
+      id: "i-sent-1",
+      accountId: "acc-1",
+      contactId: "c-1",
+      kind: "message_sent",
+      channel: "whatsapp",
+      address: "(11) 98765-4321",
+      note: "Olá Rita, segue a proposta!",
+      origin: "manual",
+    });
+    expect(upsertState).toHaveBeenCalled();
+    expect(notify).toHaveBeenCalledWith("space-1");
+  });
+
+  it("refuses to send a reply when no outboundSender is connected or when sending fails, without recording a false sent row", async () => {
+    const createInteraction = vi.fn();
+    const { client: noSenderClient } = setup({
+      targetAccount: {
+        findFirst: vi.fn(async () => ({ id: "acc-1", name: "Acme", archivedAt: null })),
+      },
+      targetContact: {
+        findFirst: vi.fn(async () => ({
+          id: "c-1",
+          name: "Rita Souza",
+          role: null,
+          email: "rita@acme.example",
+          phone: null,
+          linkedinUrl: null,
+          handles: [],
+        })),
+      },
+      targetInteraction: { create: createInteraction },
+    });
+
+    await expect(
+      noSenderClient.interactions.sendReply({
+        accountId: "acc-1",
+        contactId: "c-1",
+        channel: "email",
+        body: "Oi",
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(createInteraction).not.toHaveBeenCalled();
+  });
+});
+
+describe("call analysis privacy", () => {
+  async function expectInvisibleRefused(
+    request: (client: ReturnType<typeof setup>["client"]) => Promise<unknown>,
+  ) {
+    const findFirst = vi.fn(async (_args: unknown) => null);
+    const { client } = setup({
+      targetInteraction: { findFirst },
+      user: { findUnique: vi.fn() },
+      interactionCallAnalysis: { findFirst: vi.fn() },
+    });
+
+    await expect(request(client)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    const args = findFirst.mock.calls[0]?.[0] as { where: { OR: unknown[] } } | undefined;
+    expect(args?.where.OR).toEqual([
+      { viaUserId: null },
+      { viaUserId: "user-1" },
+      { account: { assignedUserId: "user-1" } },
+    ]);
+  }
+
+  it("hides call notes from an interaction outside the actor's visibility", async () => {
+    await expectInvisibleRefused((client) =>
+      client.interactions.acceptCallNote({ interactionId: "i-1", body: "Nota" }),
+    );
+  });
+
+  it("refuses to discard a note from an interaction outside the actor's visibility", async () => {
+    await expectInvisibleRefused((client) =>
+      client.interactions.discardCallNote({ interactionId: "i-1" }),
+    );
+  });
+
+  it("refuses to reprocess a call outside the actor's visibility", async () => {
+    await expectInvisibleRefused((client) =>
+      client.interactions.reprocessCallAnalysis({ interactionId: "i-1" }),
+    );
+  });
+
+  it("refuses to queue a follow-up outside the actor's visibility", async () => {
+    await expectInvisibleRefused((client) =>
+      client.interactions.queueCallFollowUp({ interactionId: "i-1", body: "Oi" }),
+    );
   });
 });

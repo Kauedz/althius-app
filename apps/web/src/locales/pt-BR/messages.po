@@ -191,6 +191,11 @@ msgstr "{0} falharam"
 msgid "{0} GB"
 msgstr "{0} GB"
 
+#. placeholder {0}: m / 60
+#: src/pages/hub/agenda-tab.tsx
+msgid "{0} h"
+msgstr "{0} h"
+
 #. placeholder {0}: sender.name
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} handling"
@@ -545,6 +550,10 @@ msgstr "{credits} créditos por conta"
 msgid "{credits} credits per test"
 msgstr "{credits} créditos por teste"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "{d} days ahead"
+msgstr "{d} dias à frente"
+
 #: src/pages/sequences/sequence-times.ts
 msgid "{date} at {time}"
 msgstr "{date} às {time}"
@@ -612,6 +621,10 @@ msgstr "O {label} precisa de um aplicativo OAuth configurado neste servidor ante
 #: src/components/markdown-copy.tsx
 msgid "{label}, empty"
 msgstr "{label}, vazio"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "{m} min"
+msgstr "{m} min"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "{minutes} min"
@@ -1016,6 +1029,10 @@ msgstr "sobre {person}"
 msgid "Accept"
 msgstr "Aceitar"
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Accept note"
+msgstr "Aceitar nota"
+
 #: src/pages/sequences/sequence-labels.ts
 msgid "Accepted the invitation?"
 msgstr "Aceitou o convite?"
@@ -1047,6 +1064,10 @@ msgstr "Token de acesso (opcional)"
 #: src/pages/sequences/step-editor.tsx
 msgid "Account"
 msgstr "Conta"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Account (optional)"
+msgstr "Conta (opcional)"
 
 #: src/pages/shell/bot-panel.tsx
 msgid "Account default"
@@ -1123,6 +1144,14 @@ msgstr "Contas que esfriaram: negociação parada, sem resposta ou proposta recu
 msgid "Aceitar"
 msgstr "Aceitar"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Action"
+msgstr "Ação"
+
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Action items"
+msgstr "Itens de ação"
+
 #: src/pages/shell/chat-context.tsx
 #: src/pages/shell/message-view.tsx
 msgid "Action requested from the app"
@@ -1151,6 +1180,7 @@ msgstr "Ações do espaço"
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/automations/AutomationsPage.tsx
 #: src/pages/BillingSettingsPanel.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "Active"
@@ -1168,6 +1198,10 @@ msgstr "Sinais ativos"
 #: src/pages/signals/signal-collector.tsx
 msgid "Active test"
 msgstr "Teste ativo"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Active triggers"
+msgstr "Gatilhos ativos"
 
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/discovery-profile.tsx
@@ -1274,6 +1308,7 @@ msgstr "Adicione um e-mail ou um @domínio inteiro antes de a pessoa criar a con
 msgid "Add an HTTPS server URL."
 msgstr "Adicione um URL do servidor HTTPS."
 
+#: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Add another"
 msgstr "Adicionar outro"
@@ -1422,7 +1457,7 @@ msgstr "E-mail do administrador"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Ads"
-msgstr ""
+msgstr "Anúncios"
 
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Ads dashboard disabled."
@@ -1457,6 +1492,14 @@ msgstr "Revisão adversarial de diff/PR/plano. Só revisa; nunca aplica correç�
 msgid "Advertisements"
 msgstr "Anúncios"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "After silent days with no inbound reply, drafts a brief nudge or suggests pausing."
+msgstr "Após dias sem retorno inbound, cria um rascunho de nudge curto ou sugere pausar."
+
+#: src/pages/hub/hub-page.tsx
+msgid "Agenda"
+msgstr "Agenda"
+
 #. placeholder {0}: entries.length
 #: src/pages/sequences/sequence-agenda.tsx
 msgid "Agenda · {0} send"
@@ -1467,6 +1510,10 @@ msgstr "Agenda · {0} envio"
 msgid "Agenda · {0} sends"
 msgstr "Agenda · {0} envios"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Agenda or talking points"
+msgstr "Pauta ou pontos da conversa"
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Agents:"
 msgstr "Agentes:"
@@ -1476,6 +1523,7 @@ msgid "Agree"
 msgstr "Concordar"
 
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/committee-search.tsx
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/marketing/calendar-tab.tsx
@@ -1489,6 +1537,10 @@ msgstr "Todos"
 msgid "All {credit} goes to model usage."
 msgstr "Todos os {credit} vão para o uso de modelos."
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "All accounts"
+msgstr "Todas as contas"
+
 #: src/pages/automations/AutomationsPage.tsx
 msgid "All assistants"
 msgstr "Todos os assistentes"
@@ -1498,10 +1550,22 @@ msgstr "Todos os assistentes"
 msgid "All bots"
 msgstr "Todos os bots"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "All calendars"
+msgstr "Todos os calendários"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "All day"
+msgstr "Dia inteiro"
+
 #: src/components/BusinessQuestions.tsx
 #: src/pages/accounts/discovery-filters.tsx
 msgid "All of Brazil"
 msgstr "Brasil todo"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "All owners"
+msgstr "Todos os responsáveis"
 
 #: src/components/integrations/space-availability.tsx
 msgid "All spaces"
@@ -1512,6 +1576,7 @@ msgid "All states"
 msgstr "Todos os estados"
 
 #: src/pages/ActivityList.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "All statuses"
 msgstr "Todos os status"
 
@@ -1565,6 +1630,10 @@ msgstr "Permitido uma vez"
 msgid "Already connected"
 msgstr "Já conectado"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Already drafted"
+msgstr "Já existe rascunho"
+
 #: src/pages/Auth.tsx
 msgid "Already have an account?"
 msgstr "Você já tem cadastro?"
@@ -1583,7 +1652,6 @@ msgid "Althius intelligence"
 msgstr "Inteligência Althius"
 
 #: src/lib/accounts/contact-origin.ts
-#: src/pages/accounts/committee-search.tsx
 msgid "Althius Intelligence"
 msgstr "Inteligência Althius"
 
@@ -1618,6 +1686,10 @@ msgstr "Sempre permitido"
 #: src/components/markdown-link-prompt.tsx
 msgid "Always open {site}"
 msgstr "Sempre abrir {site}"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Always suggest"
+msgstr "Sempre sugerir"
 
 #: src/lib/voice-description.ts
 msgid "American English"
@@ -1803,10 +1875,16 @@ msgstr "Limites de aprovação"
 msgid "Approval model"
 msgstr "Modelo de aprovação"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Approval required"
+msgstr "Aprovação obrigatória"
+
 #: src/pages/approvals/approvals-page.tsx
 msgid "Approval type"
 msgstr "Tipo de aprovação"
 
+#: src/pages/accounts/interactions-inbox.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/settings-nav.ts
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
@@ -1818,6 +1896,7 @@ msgstr "Aprovações"
 msgid "Approvals: {modeLabel}"
 msgstr "Aprovações: {modeLabel}"
 
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/AdminAccess.tsx
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/marketing/post-composer-sheet.tsx
@@ -1834,6 +1913,7 @@ msgstr "Aprovar"
 msgid "Approve {0}"
 msgstr "Aprovar {0}"
 
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Approve and send"
 msgstr "Aprovar e enviar"
@@ -1954,10 +2034,18 @@ msgstr "Em repouso"
 msgid "Assemble a proposal from the account, committee, and conversation."
 msgstr "Monta a proposta a partir da conta, do comitê e da conversa."
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Assign conversation owner"
+msgstr "Atribuir responsável da conversa"
+
 #. placeholder {0}: account.assignedUserName || "another user"
 #: src/pages/accounts/account-actions.tsx
 msgid "Assigned to {0}. Only the assigned owner can start sequences."
 msgstr "Atribuída a {0}. Somente o responsável pode iniciar sequências."
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Assistant"
+msgstr "Assistente"
 
 #: src/components/integrations/AssistantCards.tsx
 msgid "Assistants"
@@ -1979,6 +2067,10 @@ msgstr "Pelo menos uma conexão de anúncios precisa ser reconectada."
 #: src/lib/builtin-tool-text.ts
 msgid "Attach a file"
 msgstr "Anexar arquivo"
+
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Attach call audio"
+msgstr "Anexar áudio da ligação"
 
 #: src/pages/shell/composer.tsx
 msgid "Attach file"
@@ -2052,6 +2144,22 @@ msgstr "Atendimento automatizado"
 msgid "Automations"
 msgstr "Automações"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Autopilot"
+msgstr "Autopilot"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Autopilot (opt-in)"
+msgstr "Autopilot (opcional)"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Autopilot active"
+msgstr "Autopilot ativo"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Autopilot send log"
+msgstr "Registro de envios no autopilot"
+
 #: src/pages/RoutineEditor.tsx
 msgid "Available after the routine is saved"
 msgstr "Disponível depois que a rotina for salva"
@@ -2059,6 +2167,10 @@ msgstr "Disponível depois que a rotina for salva"
 #: src/components/ModelCredits.tsx
 msgid "Available credits"
 msgstr "Créditos disponíveis"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Available days"
+msgstr "Dias disponíveis"
 
 #: src/components/integrations/space-availability.tsx
 msgid "Available in"
@@ -2075,6 +2187,10 @@ msgstr "Estúdio de avatar"
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Average service"
 msgstr "Atendimento regular"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Awaiting approval"
+msgstr "Aguardando aprovação"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/pages/accounts/company-panel.tsx
@@ -2189,6 +2305,26 @@ msgstr "Quadro"
 msgid "Body"
 msgstr "Texto"
 
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "Booked via link"
+msgstr "Agendada pelo link"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Booking calendars"
+msgstr "Calendários de agendamento"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Booking link copied"
+msgstr "Link de agendamento copiado"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Booking links"
+msgstr "Links de agendamento"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Booking window"
+msgstr "Janela de agendamento"
+
 #: src/components/ComputerModeCard.tsx
 msgid "Booting"
 msgstr "Iniciando"
@@ -2224,6 +2360,10 @@ msgstr "Bot"
 #: src/lib/browser-notifications.ts
 msgid "Bot"
 msgstr "Bot"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Bot in prospect conversations"
+msgstr "Bot na conversa do prospect"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Bot inventory"
@@ -2329,6 +2469,10 @@ msgstr "Inglês britânico"
 msgid "Browser and screen"
 msgstr "Navegador e tela"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Buffer between meetings"
+msgstr "Intervalo entre reuniões"
+
 #: src/lib/work-status-label.ts
 msgid "Building the buying committee…"
 msgstr "Montando o comitê de compras…"
@@ -2387,9 +2531,30 @@ msgid "Caixa de entrada"
 msgstr "Caixa de entrada"
 
 #: src/pages/automations/AutomationsPage.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/marketing-page.tsx
 msgid "Calendar"
 msgstr "Calendário"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Calendar active"
+msgstr "Calendário ativo"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Calendar created"
+msgstr "Calendário criado"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Calendar deleted"
+msgstr "Calendário excluído"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Calendar provider"
+msgstr "Calendário conectado"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Calendar updated"
+msgstr "Calendário atualizado"
 
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Calendar view"
@@ -2406,14 +2571,30 @@ msgctxt "interaction kind"
 msgid "Call"
 msgstr "Ligação"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Call audio (optional)"
+msgstr "Áudio da ligação (opcional)"
+
 #: src/components/call/VoiceChatCard.tsx
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Call back"
 msgstr "Retornar a ligação"
 
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Call model"
+msgstr "Modelo da chamada"
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Call prep"
 msgstr "Preparação de ligação"
+
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Call summary"
+msgstr "Resumo da ligação"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Call summary and notes will appear here"
+msgstr "O resumo e as notas da ligação aparecerão aqui"
 
 #. placeholder {0}: call.botName
 #: src/components/call/CallCard.tsx
@@ -2461,7 +2642,6 @@ msgstr "Não pode ler imagens"
 
 #: src/components/AccountDataSettings.tsx
 #: src/components/AskCard.tsx
-#: src/components/composer/DictationPill.tsx
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/markdown-link-prompt.tsx
@@ -2473,6 +2653,8 @@ msgstr "Não pode ler imagens"
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-notes.tsx
 #: src/pages/accounts/account-site.tsx
+#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/accounts/call-intelligence.tsx
 #: src/pages/accounts/delete-contacts-dialog.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/lgpd-dialog.tsx
@@ -2485,7 +2667,9 @@ msgstr "Não pode ler imagens"
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/AssistantConnectPage.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/marketing/delete-post-dialog.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -2512,6 +2696,10 @@ msgstr "Cancelar"
 #: src/lib/builtin-tool-text.ts
 msgid "Cancel a routine"
 msgstr "Cancelar rotina"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Cancel meeting"
+msgstr "Cancelar reunião"
 
 #: src/pages/shell/agent-import.tsx
 msgid "Cancel new bot"
@@ -2544,6 +2732,7 @@ msgstr "cancelado"
 #: src/components/AskCard.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Cancelled"
 msgstr "Cancelado"
 
@@ -2880,6 +3069,7 @@ msgid "Clear {0}’s conversation?"
 msgstr "Limpar a conversa do {0}?"
 
 #: src/pages/accounts/filters-menu.tsx
+#: src/pages/shell/reply-notices.tsx
 msgid "Clear all"
 msgstr "Limpar tudo"
 
@@ -3093,10 +3283,6 @@ msgstr "coluna {index}"
 msgid "Com base no seu perfil e conexões"
 msgstr "Com base no seu perfil e conexões"
 
-#: src/pages/accounts/committee-search.tsx
-msgid "Combine all"
-msgstr "Combinar todos"
-
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Comfortable"
 msgstr "Confortável"
@@ -3200,6 +3386,7 @@ msgstr "Empresas que você ganhou e o que elas têm em comum."
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/discovery-profile.tsx
 #: src/pages/company-graph/company-graph.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/sequences-table.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Company"
@@ -3226,6 +3413,7 @@ msgid "company match"
 msgstr "vínculo com empresa"
 
 #: src/pages/AdminCompanies.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Company name"
 msgstr "Nome da empresa"
 
@@ -3264,6 +3452,7 @@ msgstr "Completar pelo CNPJ"
 
 #: src/components/SubagentCard.tsx
 #: src/pages/automations/automation-row.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/sequences-page.tsx
 msgid "Completed"
@@ -3377,7 +3566,7 @@ msgstr "Confirma o CNPJ, o porte e o endereço da empresa e lista os sócios."
 #: src/components/integrations/AssistantCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
-#: src/pages/accounts/committee-search.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/channels-strip.tsx
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
@@ -3404,6 +3593,10 @@ msgstr "Conectar {selectedProviderName}"
 msgid "Connect a model"
 msgstr "Conectar um modelo"
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Connect a model in Settings → Models to summarize this call."
+msgstr "Conecte um modelo em Configurações → Modelos para resumir esta ligação."
+
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "Connect a model in Settings before running bots."
@@ -3416,6 +3609,10 @@ msgstr "Conecte um modelo para iniciar uma execução."
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Connect a personal WhatsApp number, not a business one, so the company does not suspect the test. This number is only used for these tests, never for sequences."
 msgstr "Conecte um número de WhatsApp pessoal, não empresarial, para a empresa não desconfiar do teste. Este número só é usado nesses testes, nunca nas sequências."
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Connect a sender account to send directly from Approvals."
+msgstr "Conecte um remetente para enviar diretamente por Aprovações."
 
 #: src/pages/sequences/sequence-times.ts
 msgid "Connect an account for this channel"
@@ -3439,6 +3636,18 @@ msgstr "Conectar aplicativos"
 msgid "Connect data source"
 msgstr "Conectar fonte de dados"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Connect Google Calendar / Outlook"
+msgstr "Conectar Google Agenda / Outlook"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Connect Google Calendar or Outlook to generate links automatically."
+msgstr "Conecte o Google Agenda ou Outlook para gerar links automaticamente."
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Connect Google Calendar or Outlook to view your events here and generate meeting links automatically."
+msgstr "Conecte o Google Agenda ou Outlook para ver seus compromissos aqui e gerar links de reunião automaticamente."
+
 #: src/pages/shell/message-cards.tsx
 msgid "Connect MCP server “{name}”"
 msgstr "Conecte o servidor MCP “{name}”"
@@ -3458,6 +3667,14 @@ msgstr "Conectar o meu"
 #: src/pages/McpServersOverlay.tsx
 msgid "Connect OAuth"
 msgstr "Conectar OAuth"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Connect sender"
+msgstr "Conectar remetente"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Connect the sender in Sequences to reply from here."
+msgstr "Conecte o remetente em Sequências para responder daqui."
 
 #: src/pages/signals/signal-dialog.tsx
 msgid "Connect the test WhatsApp above to monitor this signal."
@@ -3506,7 +3723,6 @@ msgstr "Conecte sua própria chave de API em Modelos ou escolha créditos Althiu
 #: src/components/integrations/AssistantCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
-#: src/pages/accounts/committee-search.tsx
 #: src/pages/McpOAuthCallback.tsx
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -3524,6 +3740,10 @@ msgstr "Conectado — clique em Atualizar para importar as contas de anúncios."
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Connected {0}."
 msgstr "Conectado {0}."
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Connected calendars"
+msgstr "Calendários conectados"
 
 #: src/pages/sequences/sender-accounts.tsx
 msgid "Connecting"
@@ -3574,6 +3794,10 @@ msgstr "Conector"
 #: src/pages/sequences/step-preview.tsx
 msgid "Contact"
 msgstr "Contato"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Contact (optional)"
+msgstr "Contato (opcional)"
 
 #: src/pages/accounts/import-dialog.tsx
 msgid "Contact name too long"
@@ -3659,6 +3883,7 @@ msgstr "Convite com nota"
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/AdminCompanies.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 #: src/pages/PublishedApps.tsx
@@ -3674,6 +3899,7 @@ msgstr "Prompt do Grok copiado"
 #: src/components/InviteDialog.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/AdminCompanies.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 #: src/pages/shell/message-hover-actions.tsx
@@ -3718,6 +3944,7 @@ msgid "Copy Grok Bot prompt"
 msgstr "Copiar prompt do Grok Bot"
 
 #: src/components/PublishedPageCard.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/PublishedApps.tsx
 msgid "Copy link"
 msgstr "Copiar link"
@@ -3902,6 +4129,10 @@ msgstr "Não foi possível excluir"
 msgid "Could not delete bot"
 msgstr "Não foi possível apagar"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Could not delete calendar"
+msgstr "Não foi possível excluir o calendário"
+
 #: src/pages/shell/dialogs.tsx
 msgid "Could not delete group"
 msgstr "Não foi possível excluir o grupo"
@@ -3929,6 +4160,10 @@ msgstr "Não foi possível excluir o espaço"
 #: src/pages/Artifacts.tsx
 msgid "Could not delete this artifact."
 msgstr "Não foi possível excluir este arquivo."
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Could not delete trigger"
+msgstr "Não foi possível remover o gatilho"
 
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Could not disconnect memory provider"
@@ -3967,6 +4202,10 @@ msgstr "Não foi possível baixar o {name}. Tente novamente."
 msgid "Could not enable tools"
 msgstr "Não foi possível ativar as ferramentas"
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Could not generate summary."
+msgstr "Não foi possível gerar o resumo."
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Could not install connector"
 msgstr "Não foi possível instalar o conector"
@@ -3990,6 +4229,10 @@ msgstr "Não foi possível carregar a atividade"
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Could not load ad campaigns."
 msgstr "Não foi possível carregar as campanhas."
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Could not load agenda"
+msgstr "Não foi possível carregar a agenda"
 
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Could not load approval rules"
@@ -4026,6 +4269,10 @@ msgstr "Não foi possível carregar o histórico de créditos"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Could not load credits"
 msgstr "Não foi possível carregar os créditos"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Could not load funnel triggers"
+msgstr "Não foi possível carregar os gatilhos de funil"
 
 #: src/pages/marketing/engagement-tab.tsx
 msgid "Could not load Instagram engagement."
@@ -4079,6 +4326,8 @@ msgid "Could not load this chat."
 msgstr "Não foi possível carregar este chat."
 
 #: src/components/ArtifactFileCard.tsx
+#: src/components/DocumentPreview.tsx
+#: src/pages/accounts/voice-note.tsx
 msgid "Could not load this file."
 msgstr "Não foi possível carregar este arquivo."
 
@@ -4142,6 +4391,10 @@ msgstr "Não foi possível acessar o servidor"
 #: src/pages/shell/agent-import.tsx
 msgid "Could not read these files"
 msgstr "Não foi possível ler estes arquivos"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Could not reject draft"
+msgstr "Não foi possível rejeitar o rascunho"
 
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Could not reject plugin"
@@ -4211,6 +4464,10 @@ msgstr "Não foi possível revogar o acesso"
 msgid "Could not revoke connection"
 msgstr "Não foi possível revogar a conexão"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Could not rewrite instruction"
+msgstr "Não foi possível reescrever a instrução"
+
 #: src/pages/shell/use-routine-editor.ts
 msgid "Could not run routine"
 msgstr "Não foi possível executar a rotina"
@@ -4237,6 +4494,14 @@ msgstr "Não foi possível salvar o anúncio."
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Could not save Auto Review"
 msgstr "Não foi possível salvar a Revisão automática"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Could not save calendar"
+msgstr "Não foi possível salvar o calendário"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Could not save funnel trigger"
+msgstr "Não foi possível salvar o gatilho de funil"
 
 #: src/pages/GroupPanel.tsx
 msgid "Could not save group"
@@ -4284,6 +4549,10 @@ msgstr "Não foi possível salvar a credencial"
 msgid "Could not save this choice"
 msgstr "Não foi possível salvar esta opção"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Could not schedule meeting"
+msgstr "Não foi possível agendar a reunião"
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Could not search catalog"
 msgstr "Não foi possível pesquisar no catálogo"
@@ -4292,9 +4561,14 @@ msgstr "Não foi possível pesquisar no catálogo"
 msgid "Could not send invitation"
 msgstr "Não foi possível enviar o convite"
 
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Could not send message"
 msgstr "Não foi possível enviar a mensagem"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Could not send reply. Try again."
+msgstr "Não foi possível enviar a resposta. Tente novamente."
 
 #: src/pages/Auth.tsx
 msgid "Could not send reset email"
@@ -4329,6 +4603,10 @@ msgstr "Não foi possível iniciar o OAuth"
 msgid "Could not start teaching"
 msgstr "Não foi possível iniciar o ensino"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Could not stop autopilot"
+msgstr "Não foi possível parar o autopilot"
+
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Could not stop computer"
 msgstr "Não foi possível parar o computador"
@@ -4357,6 +4635,10 @@ msgstr "Não foi possível testar o servidor MCP"
 msgid "Could not transcribe that recording."
 msgstr "Não foi possível transcrever essa gravação."
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Could not transcribe this audio."
+msgstr "Não foi possível transcrever este áudio."
+
 #: src/pages/ScratchpadSection.tsx
 msgid "Could not update"
 msgstr "Não foi possível atualizar"
@@ -4377,6 +4659,14 @@ msgstr "Não foi possível atualizar a cobrança"
 msgid "Could not update computer"
 msgstr "Não foi possível atualizar o computador"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Could not update funnel triggers setting"
+msgstr "Não foi possível atualizar a configuração de gatilhos de funil"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Could not update meeting"
+msgstr "Não foi possível atualizar a reunião"
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Could not update name"
 msgstr "Não foi possível atualizar o nome"
@@ -4393,6 +4683,10 @@ msgstr "Não foi possível atualizar a reação"
 msgid "Could not update the default memory scope"
 msgstr "Não foi possível atualizar o escopo de memória padrão"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Could not update trigger"
+msgstr "Não foi possível atualizar o gatilho"
+
 #: src/components/ComputersUnavailableHint.tsx
 msgid "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
 msgstr "Não foi possível verificar a configuração do computador ({failureMessage}). Corrija a conexão e verifique de novo."
@@ -4400,6 +4694,10 @@ msgstr "Não foi possível verificar a configuração do computador ({failureMes
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Could not verify this key"
 msgstr "Não foi possível verificar esta chave"
+
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Couldn't complete this action."
+msgstr "Não foi possível concluir esta ação."
 
 #: src/pages/accounts/delete-contacts-dialog.tsx
 msgid "Couldn't delete. Try again."
@@ -4520,12 +4818,20 @@ msgid "Create"
 msgstr "Criar"
 
 #: src/lib/builtin-tool-text.ts
+msgid "Create a booking calendar"
+msgstr "Criar calendário de agendamento"
+
+#: src/lib/builtin-tool-text.ts
 msgid "Create a bot"
 msgstr "Criar bot"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Create a bot group"
 msgstr "Criar grupo de bots"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Create a link so prospects can pick an open slot and land straight on your accounts."
+msgstr "Crie um link para que prospects escolham um horário livre e caiam direto em suas contas."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Create a routine for another bot"
@@ -4623,8 +4929,16 @@ msgid "Creates a new bot in the space."
 msgstr "Cria um novo bot no espaço."
 
 #: src/lib/builtin-tool-text.ts
+msgid "Creates a shareable meeting booking link for the workspace."
+msgstr "Cria um link compartilhável de agendamento de reuniões para o espaço."
+
+#: src/lib/builtin-tool-text.ts
 msgid "Creates an image from a description."
 msgstr "Cria uma imagem a partir de uma descrição."
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Creates the event and generates a link via {activeVideoLabel}."
+msgstr "Cria o evento e gera o link via {activeVideoLabel}."
 
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/agent-import.tsx
@@ -4717,6 +5031,10 @@ msgstr "Atual"
 msgid "Current password"
 msgstr "Senha atual"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Custom funnel trigger"
+msgstr "Gatilho de funil personalizado"
+
 #: src/components/VaultSettings.tsx
 msgid "Custom header"
 msgstr "Cabeçalho personalizado"
@@ -4785,13 +5103,14 @@ msgstr "Limite de dados de {name}, em reais"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Data service"
-msgstr ""
+msgstr "Serviço de dados"
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Data source connected"
 msgstr "Fonte de dados conectada"
 
 #: src/components/CreditLedgerCard.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Date"
 msgstr "Data"
 
@@ -4805,8 +5124,13 @@ msgid "day"
 msgstr "dia"
 
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Day"
 msgstr "Dia"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Day schedule"
+msgstr "Agenda do dia"
 
 #: src/pages/shell/message-cards.tsx
 msgid "Day-to-day work"
@@ -4815,6 +5139,10 @@ msgstr "Trabalho do dia a dia"
 #: src/lib/cron.ts
 msgid "days"
 msgstr "dias"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Days without reply"
+msgstr "Dias sem resposta"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Debts registered against the company and what they add up to, in the official registry."
@@ -4890,6 +5218,7 @@ msgstr "Excluir \"{0}\"?"
 #: src/pages/accounts/discovery-profile.tsx
 #: src/pages/accounts/saved-searches.tsx
 #: src/pages/Artifacts.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/shell/archived-chats.tsx
 msgid "Delete {0}"
 msgstr "Excluir {0}"
@@ -4918,6 +5247,10 @@ msgstr "Apagar habilidade"
 #: src/components/AccountAccess.tsx
 msgid "Delete account"
 msgstr "Excluir conta"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Delete calendar"
+msgstr "Excluir calendário"
 
 #: src/pages/sequences/sequence-actions.tsx
 msgid "Delete for good"
@@ -4976,6 +5309,10 @@ msgstr "Excluindo…"
 msgid "Deletion code"
 msgstr "Código de exclusão"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Demo 30 min"
+msgstr "Demonstração 30 min"
+
 #: src/components/AskCard.tsx
 msgid "Denied"
 msgstr "Negado"
@@ -5020,10 +5357,6 @@ msgstr "Detalhes"
 msgid "Developer"
 msgstr "Desenvolvedor"
 
-#: src/components/composer/DictationPill.tsx
-msgid "Dictate"
-msgstr "Ditar"
-
 #: src/lib/dictation.ts
 msgid "Dictation ended unexpectedly."
 msgstr "O ditado terminou inesperadamente."
@@ -5036,11 +5369,16 @@ msgstr "Falha no ditado: {code}"
 msgid "Dictation failed."
 msgstr "Falha no ditado."
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Direct message via LinkedIn bridge (for existing connections). Connection requests must be sent on LinkedIn."
+msgstr "Mensagem direta pela ponte do LinkedIn (para conexões existentes). Convites de conexão devem ser enviados no LinkedIn."
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Disabled"
 msgstr "Desativado"
 
 #: src/pages/accounts/account-committee.tsx
+#: src/pages/accounts/call-intelligence.tsx
 #: src/pages/sequences/sequence-page.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Discard"
@@ -5051,6 +5389,7 @@ msgid "Discard recording"
 msgstr "Descartar gravação"
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Discarded"
 msgstr "Descartada"
@@ -5093,8 +5432,13 @@ msgid "Disconnecting…"
 msgstr "Desconectando…"
 
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Discovery"
 msgstr "Descoberta"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Discovery call"
+msgstr "Conversa inicial"
 
 #: src/components/AnnouncementCard.tsx
 #: src/components/AskCard.tsx
@@ -5106,6 +5450,7 @@ msgstr "Descoberta"
 #: src/pages/AnnouncementsPage.tsx
 #: src/pages/shell/discovery-results-card.tsx
 #: src/pages/shell/message-cards.tsx
+#: src/pages/shell/reply-notices.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Dismiss"
 msgstr "Dispensar"
@@ -5197,9 +5542,51 @@ msgstr "Crie um rascunho de {format} no {platform} com a nossa voz da marca."
 msgid "Draft an outreach sequence for {label}: a few steps across e-mail, LinkedIn or WhatsApp, each addressed to one of the contacts below when it fits. Keep it proposed until I approve it."
 msgstr "Monte uma sequência de abordagem para {label}: poucos passos entre e-mail, LinkedIn ou WhatsApp, cada um para um dos contatos abaixo quando fizer sentido. Deixe proposta até eu aprovar."
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Draft awaiting approval"
+msgstr "Rascunho aguardando aprovação"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Draft discarded"
+msgstr "Rascunho descartado"
+
+#. placeholder {0}: draft.accountName
+#: src/pages/approvals/approvals-page.tsx
+msgid "Draft for {recipientDisplay} at {0}"
+msgstr "Rascunho para {recipientDisplay} da {0}"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Draft message for approval"
+msgstr "Rascunho de mensagem para aprovação"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Draft response on inbound reply"
+msgstr "Rascunho de resposta ao receber retorno"
+
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Draft skill"
 msgstr "Habilidade de rascunho"
+
+#. placeholder {0}: draft.botName
+#: src/pages/approvals/approvals-page.tsx
+msgid "Drafted by {0}"
+msgstr "Redigido por {0}"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Drafting off"
+msgstr "Redação desligada"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Drafts a cadence when an account enters Reaching out without an active sequence."
+msgstr "Propõe uma cadência quando a conta entra em Abordagem sem sequência ativa."
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Drafts a first touch for approval and suggests advancing the account stage."
+msgstr "Prepara o primeiro toque para aprovação e sugere avançar a etapa da conta."
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Drafts replies in Approvals so you can edit and approve before sending."
+msgstr "Redige respostas em Aprovações para você editar e aprovar antes de enviar."
 
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Drag, drop, or paste an image"
@@ -5226,6 +5613,10 @@ msgstr "Prazo"
 msgid "Duplicate"
 msgstr "Duplicar"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Duration"
+msgstr "Duração"
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "E-mail"
 msgstr "E-mail"
@@ -5248,6 +5639,7 @@ msgstr "O e-mail de trabalho de cada pessoa."
 
 #: src/components/AskCard.tsx
 #: src/pages/accounts/account-location.tsx
+#: src/pages/accounts/call-intelligence.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminAnnouncements.tsx
 #: src/pages/AdminCompanies.tsx
@@ -5262,6 +5654,7 @@ msgstr "Editar"
 #. placeholder {0}: routine.name
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/automations/automation-row.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Edit {0}"
 msgstr "Editar {0}"
 
@@ -5281,6 +5674,14 @@ msgstr "Editar habilidade"
 msgid "Edit another bot's instructions"
 msgstr "Editar instruções de outro bot"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Edit booking calendar"
+msgstr "Editar calendário de agendamento"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Edit calendar"
+msgstr "Editar calendário"
+
 #: src/pages/accounts/edit-contact-dialog.tsx
 msgid "Edit contact"
 msgstr "Editar contato"
@@ -5288,6 +5689,10 @@ msgstr "Editar contato"
 #: src/components/AskCard.tsx
 msgid "Edit first"
 msgstr "Editar primeiro"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Edit funnel trigger"
+msgstr "Editar gatilho de funil"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Edit its own profile"
@@ -5312,6 +5717,10 @@ msgstr "Editar site"
 #: src/pages/sequences/sequence-page.tsx
 msgid "Edit steps"
 msgstr "Editar passos"
+
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Edit suggested account note"
+msgstr "Editar nota sugerida para a conta"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Edits a post in the Marketing calendar. Editing an approved post resets it to pending approval."
@@ -5363,17 +5772,34 @@ msgstr "E-mail recebido"
 msgid "Email sent"
 msgstr "E-mail enviado"
 
+#: src/pages/accounts/interactions-inbox.tsx
+#: src/pages/approvals/approvals-page.tsx
+msgid "Email subject"
+msgstr "Assunto do e-mail"
+
 #: src/lib/user-error.ts
 msgid "Email verification required"
 msgstr "É necessário verificar o e-mail"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "empty"
-msgstr ""
+msgstr "vazio"
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Empty message"
 msgstr "Mensagem vazia"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Enable Autopilot"
+msgstr "Ativar Autopilot"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Enable Autopilot for this space?"
+msgstr "Ativar Autopilot neste espaço?"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Enable funnel triggers for this space"
+msgstr "Ativar gatilhos de funil neste espaço"
 
 #: src/components/AccountDataSettings.tsx
 msgid "Encrypt export"
@@ -5390,6 +5816,10 @@ msgstr "Encerrar"
 #: src/lib/builtin-tool-text.ts
 msgid "End the call"
 msgstr "Encerrar ligação"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "End time"
+msgstr "Horário de término"
 
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/sequences-page.tsx
@@ -5432,6 +5862,10 @@ msgstr "Enriquecendo contatos…"
 msgid "Enrichment"
 msgstr "Enriquecimento"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Enter a name for this trigger."
+msgstr "Informe um nome para este gatilho."
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Enter a number with area code, such as 11 91234-5678."
 msgstr "Informe um número com DDD, como 11 91234-5678."
@@ -5443,6 +5877,10 @@ msgstr "Digite uma senha"
 #: src/lib/user-error.ts
 msgid "Enter a valid email"
 msgstr "Digite um e-mail válido"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Enter a valid https:// meeting link."
+msgstr "Informe um link https:// válido para a reunião."
 
 #: src/pages/model-settings/use-model-settings.ts
 #: src/pages/Onboarding.tsx
@@ -5463,6 +5901,10 @@ msgstr "Digite um número inteiro de 1 a 1000 para o limite de imagens."
 msgid "Enter an API key before testing."
 msgstr "Informe uma chave de API antes de testar."
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Enter an instruction for this trigger."
+msgstr "Informe uma instrução para este gatilho."
+
 #: src/pages/Auth.tsx
 msgid "Enter your email"
 msgstr "Digite seu e-mail"
@@ -5481,7 +5923,7 @@ msgstr "Variáveis de ambiente: {names}"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "error"
-msgstr ""
+msgstr "erro"
 
 #: src/lib/roster-status.ts
 #: src/pages/shell/bot-rail.tsx
@@ -5523,9 +5965,17 @@ msgstr "Estimado {0} de {1} do orçamento de crédito"
 msgid "Estimated yearly revenue"
 msgstr "Faturamento anual estimado"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Event"
+msgstr "Evento"
+
 #: src/lib/signals/localized-signals.ts
 msgid "Events and conferences"
 msgstr "Eventos e conferências"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Events that generate prospect drafts"
+msgstr "Eventos que geram rascunhos ao prospect"
 
 #: src/lib/cron.ts
 #: src/pages/ExternalConversationSettings.tsx
@@ -5550,6 +6000,10 @@ msgstr "cada {intervalAmountSelect} {intervalUnitSelect}"
 #: src/lib/cron.ts
 msgid "Every {n} hours at :{minute}"
 msgstr "A cada {n} horas, aos {minute} minutos"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Every automatic send is recorded in the send log and uses your own connected model in Settings → Models."
+msgstr "Cada envio automático fica registrado no histórico e usa o modelo conectado por você em Configurações → Modelos."
 
 #: src/pages/signals/signal-dialog.tsx
 msgid "Every business day"
@@ -5721,6 +6175,7 @@ msgstr "falhou"
 #: src/components/SubagentCard.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Failed"
 msgstr "Falha"
 
@@ -5731,6 +6186,10 @@ msgstr "Ocorreu um erro ao enviar a mensagem"
 #: src/pages/shell/use-composer-actions.ts
 msgid "Failed to stop"
 msgstr "Não foi possível parar"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Failed: connect a model in Settings → Models."
+msgstr "Falhou: conecte um modelo em Configurações → Modelos."
 
 #. js-lingui-explicit-id
 #: src/lib/browser-notifications.ts
@@ -5810,6 +6269,10 @@ msgstr "Filtre e prospecte pelo perfil tributário da empresa."
 msgid "Filter bots"
 msgstr "Filtrar bots"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Filter by account"
+msgstr "Filtrar por conta"
+
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Filter by ad network"
 msgstr "Filtrar por rede de anúncios"
@@ -5818,9 +6281,17 @@ msgstr "Filtrar por rede de anúncios"
 msgid "Filter by assistant"
 msgstr "Filtrar por assistente"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Filter by calendar"
+msgstr "Filtrar por calendário"
+
 #: src/pages/Artifacts.tsx
 msgid "Filter by date"
 msgstr "Filtrar por data"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Filter by owner"
+msgstr "Filtrar por responsável"
 
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Filter by platform"
@@ -5830,6 +6301,7 @@ msgstr "Filtrar por plataforma"
 msgid "Filter by state"
 msgstr "Filtrar por estado"
 
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Filter by status"
 msgstr "Filtrar por status"
@@ -5841,6 +6313,10 @@ msgstr "Filtrar respostas por canal"
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Filter replies by contact"
 msgstr "Filtrar respostas por contato"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Filtered out"
+msgstr "Ignorado por filtro"
 
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/filters-menu.tsx
@@ -5983,10 +6459,15 @@ msgstr "Primeira vaga da função"
 msgid "First time here?"
 msgstr "Primeira vez aqui?"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "First touch on form submission"
+msgstr "Primeiro toque após formulário"
+
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Fit"
 msgstr "Fit"
 
@@ -6002,9 +6483,17 @@ msgstr "Fit não confirmado"
 msgid "Fit not evaluated"
 msgstr "Fit ainda não avaliado"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Follow space setting"
+msgstr "Seguir configuração do espaço"
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Follow-up"
 msgstr "Follow-up"
+
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Follow-ups always wait in Approvals and are never sent automatically."
+msgstr "Os follow-ups sempre ficam em Aprovações e nunca são enviados automaticamente."
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "followed up"
@@ -6033,6 +6522,11 @@ msgstr "Esquecer da memória"
 #: src/pages/Auth.tsx
 msgid "Forgot password?"
 msgstr "Esqueceu a senha?"
+
+#: src/pages/approvals/approvals-page.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Form submitted"
+msgstr "Formulário enviado"
 
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Format"
@@ -6067,6 +6561,10 @@ msgstr "O plano gratuito termina em {day}"
 msgid "French"
 msgstr "Francês"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Fri"
+msgstr "Sex"
+
 #: src/lib/cron.ts
 msgid "Friday"
 msgstr "sexta-feira"
@@ -6089,6 +6587,10 @@ msgstr "De {0}"
 msgid "From a note"
 msgstr "De uma nota"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Full name"
+msgstr "Nome completo"
+
 #: src/pages/shell/computer-panel.tsx
 msgid "Full screen"
 msgstr "Tela cheia"
@@ -6096,6 +6598,50 @@ msgstr "Tela cheia"
 #: src/pages/WindowChrome.tsx
 msgid "Fullscreen"
 msgstr "Tela Cheia"
+
+#: src/pages/automations/AutomationsPage.tsx
+msgid "Funnel"
+msgstr "Funil"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Funnel triggers"
+msgstr "Gatilhos de funil"
+
+#: src/pages/RoutineEditor.tsx
+msgid "Funnel: form submitted"
+msgstr "Funil: formulário enviado"
+
+#: src/pages/RoutineEditor.tsx
+msgid "Funnel: meeting booked"
+msgstr "Funil: reunião agendada"
+
+#: src/pages/RoutineEditor.tsx
+msgid "Funnel: meeting cancelled"
+msgstr "Funil: reunião cancelada"
+
+#: src/pages/RoutineEditor.tsx
+msgid "Funnel: meeting logged"
+msgstr "Funil: reunião registrada"
+
+#: src/pages/RoutineEditor.tsx
+msgid "Funnel: meeting no-show"
+msgstr "Funil: falta em reunião"
+
+#: src/pages/RoutineEditor.tsx
+msgid "Funnel: reply received"
+msgstr "Funil: resposta recebida"
+
+#: src/pages/RoutineEditor.tsx
+msgid "Funnel: sequence without reply"
+msgstr "Funil: sequência sem resposta"
+
+#: src/pages/RoutineEditor.tsx
+msgid "Funnel: signal added"
+msgstr "Funil: sinal adicionado"
+
+#: src/pages/RoutineEditor.tsx
+msgid "Funnel: stage changed"
+msgstr "Funil: etapa alterada"
 
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -6125,9 +6671,26 @@ msgstr "Gerar vídeo"
 msgid "Generate an image"
 msgstr "Gerar imagem"
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Generate summary"
+msgstr "Gerar resumo"
+
+#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
+msgid "Generate link"
+msgstr "Gerar link"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Generated automatically"
+msgstr "Gerado automaticamente"
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Generating link code…"
 msgstr "Gerando código de vínculo…"
+
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Generating summary…"
+msgstr "Gerando resumo…"
 
 #: src/pages/accounts/account-committee.tsx
 msgid "Generic contact"
@@ -6156,6 +6719,10 @@ msgstr "Percorra as contas da minha lista, confira se o sinal aconteceu desde a 
 #: src/pages/signals/signals-page.tsx
 msgid "Go through the accounts in my list. For each one, collect evidence for this signal (add its LinkedIn, Instagram or Facebook when you know them). Record only what really shows this signal since the last run, and tell me how many you recorded."
 msgstr "Percorra as contas da minha lista. Para cada uma, reúna evidências deste sinal (inclua LinkedIn, Instagram ou Facebook quando souber). Registre só o que realmente mostra este sinal desde a última rodada e me diga quantos registrou."
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Go to date"
+msgstr "Ir para a data"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Go-to-market"
@@ -6226,9 +6793,25 @@ msgstr "Configuração do grupo"
 msgid "Group updates"
 msgstr "Atualizações do grupo"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Guest"
+msgstr "Convidado"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Guest e-mail"
+msgstr "E-mail do convidado"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Guest name"
+msgstr "Nome do convidado"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Hand over to another bot"
 msgstr "Passar a vez para outro bot"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Handed off"
+msgstr "Transferida"
 
 #: src/pages/marketing/engagement-tab.tsx
 msgid "Handle"
@@ -6341,6 +6924,10 @@ msgstr "Central de ajuda"
 msgid "Hi, this is how I'll sound when I read replies out loud."
 msgstr "Olá, é assim que vou soar quando ler as respostas em voz alta."
 
+#: src/pages/VoiceSettingsOverlay.tsx
+msgid "Hi, this is my voice."
+msgstr "Olá, esta é a minha voz."
+
 #: src/components/LoginFields.tsx
 msgid "Hidden"
 msgstr "Oculto"
@@ -6423,8 +7010,17 @@ msgstr "Segure para falar"
 msgid "Hold to talk, release to send"
 msgstr "Segure para falar, solte para enviar"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Host"
+msgstr "Anfitrião"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Hosts"
+msgstr "Anfitriões"
+
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Hot"
 msgstr "Quente"
 
@@ -6484,6 +7080,11 @@ msgstr "Como você vai usar o Althius?"
 #: src/pages/AdminAnnouncements.tsx
 msgid "HTTPS link"
 msgstr "Link HTTPS"
+
+#: src/pages/shell/module-menu.tsx
+#: src/pages/shell/module-page.tsx
+msgid "Hub"
+msgstr "Hub"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "human in {human}"
@@ -6575,6 +7176,10 @@ msgstr "A entrada de imagens não está configurada para este modelo."
 msgid "Image upload area"
 msgstr "Área de envio de imagem"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Immediate"
+msgstr "Imediato"
+
 #: src/pages/accounts/crm-import-dialog.tsx
 #: src/pages/accounts/import-dialog.tsx
 msgid "Import"
@@ -6654,7 +7259,7 @@ msgstr "Em revisão"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "In the sector"
-msgstr ""
+msgstr "No setor"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "In this bot"
@@ -6676,6 +7281,10 @@ msgstr "Com as suas palavras. Transformamos em filtros que você pode revisar, e
 msgid "Inactive"
 msgstr "Inativo"
 
+#: src/pages/hub/hub-page.tsx
+msgid "Inbox"
+msgstr "Caixa de entrada"
+
 #: src/pages/shell/message-cards.tsx
 msgid "Inbox & email"
 msgstr "Caixa de entrada e e-mail"
@@ -6696,7 +7305,13 @@ msgstr "Incluir empresas sem site"
 msgid "Include every size"
 msgstr "Incluir todos os portes"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Include handed-off accounts"
+msgstr "Incluir contas já transferidas"
+
 #: src/components/call/VoiceChatCard.tsx
+#: src/pages/accounts/interactions-inbox.tsx
+#: src/pages/shell/reply-notices.tsx
 msgid "Incoming call"
 msgstr "Chamada recebida"
 
@@ -6744,6 +7359,7 @@ msgstr "Instalando…"
 msgid "Instance API key"
 msgstr "Chave de API da instância"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/RoutineEditor.tsx
 msgid "Instruction"
 msgstr "Instrução"
@@ -6788,6 +7404,14 @@ msgstr "Interações"
 #: src/pages/accounts/account-page.tsx
 msgid "Interactions & notes"
 msgstr "Interações e observações"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Internal meeting reminder"
+msgstr "Lembrete interno de reunião"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Internal reminder"
+msgstr "Lembrete interno"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Interrogate"
@@ -6923,7 +7547,16 @@ msgstr "Vagas de emprego"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Jobs"
-msgstr ""
+msgstr "Vagas"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Join"
+msgstr "Entrar"
+
+#: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/hub/agenda-tab.tsx
+msgid "Join meeting"
+msgstr "Entrar na reunião"
 
 #: src/pages/marketing/post-media-field.tsx
 msgid "JPEG or PNG up to {imageMb} MB · MP4 or MOV up to {videoMb} MB"
@@ -6949,6 +7582,10 @@ msgstr "agora mesmo"
 msgid "Kanban"
 msgstr "Kanban"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Keep internal steps and sequence proposals, without drafting prospect messages."
+msgstr "Mantém lembretes internos e propostas de sequência, sem redigir mensagens ao prospect."
+
 #: src/pages/shell/dialogs.tsx
 msgid "Keep memories"
 msgstr "Manter memórias"
@@ -6964,6 +7601,10 @@ msgstr "Chave"
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Key for {name}"
 msgstr "Chave de {name}"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Kill switch active — automatic sends are paused and new messages go to Approvals."
+msgstr "Kill switch ativo — envios automáticos interrompidos e novas mensagens vão para Aprovações."
 
 #: src/pages/accounts/edit-contact-dialog.tsx
 msgid "Kind of address"
@@ -7003,7 +7644,7 @@ msgstr "A última execução falhou"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Last run funnel"
-msgstr ""
+msgstr "Funil da última execução"
 
 #: src/pages/accounts/saved-searches.tsx
 msgid "Last run: {found} new companies"
@@ -7094,6 +7735,10 @@ msgstr "Link"
 msgid "Link DMs"
 msgstr "Vincular mensagens diretas"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Link slug (optional)"
+msgstr "Identificador do link (opcional)"
+
 #: src/components/AccountAccess.tsx
 msgid "Link SSO"
 msgstr "Vincular SSO"
@@ -7131,6 +7776,10 @@ msgstr "O LinkedIn pediu verificação no navegador porque este servidor roda em
 #: src/pages/sequences/bridge-connect-dialog.tsx
 msgid "LinkedIn blocked the sign-in attempt. Open LinkedIn in an incognito tab, complete any check, close the tab, and paste fresh cookies."
 msgstr "O LinkedIn bloqueou a tentativa de login. Abra o LinkedIn em uma guia anônima, conclua qualquer verificação, feche a guia e cole os cookies novos."
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "LinkedIn connection requests, cold first touches, and discarded accounts are never sent automatically."
+msgstr "Pedidos de conexão no LinkedIn, primeiros toques frios e contas descartadas nunca saem no automático."
 
 #: src/pages/signals/signal-collector.tsx
 msgid "LinkedIn jobs"
@@ -7211,6 +7860,10 @@ msgstr "Lista as buscas salvas, o que cada uma procura e quantas empresas traz."
 msgid "Lists the tests sent more than a day ago that have no grade yet, with the company's replies."
 msgstr "Lista os testes enviados há mais de um dia que ainda não têm nota, com as respostas da empresa."
 
+#: src/lib/builtin-tool-text.ts
+msgid "Lists the workspace's meeting booking links and upcoming open slots to share with you in chat."
+msgstr "Lista os links de agendamento de reuniões do espaço e os próximos horários livres para compartilhar no chat."
+
 #: src/lib/signals/localized-signals.ts
 msgid "Litigation or bankruptcy recovery"
 msgstr "Processo ou recuperação judicial"
@@ -7230,6 +7883,7 @@ msgstr "Carregar mensagens anteriores..."
 
 #: src/components/CreditLedgerCard.tsx
 #: src/pages/Artifacts.tsx
+#: src/pages/shell/reply-notices.tsx
 msgid "Load more"
 msgstr "Carregar mais"
 
@@ -7279,6 +7933,7 @@ msgid "Loading model catalog…"
 msgstr "Carregando catálogo de modelos..."
 
 #: src/components/ArtifactFileCard.tsx
+#: src/components/DocumentPreview.tsx
 #: src/components/SpreadsheetPreview.tsx
 msgid "Loading preview…"
 msgstr "Carregando Visualização…"
@@ -7310,6 +7965,10 @@ msgstr "O acesso local permite que os bots executem comandos sem perguntar. Evit
 #: src/pages/HostComputerPrompt.tsx
 msgid "Local computer access requires the latest desktop app."
 msgstr "O acesso ao computador local exige o app de desktop mais recente."
+
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Local Whisper transcription + summary with your connected model"
+msgstr "Transcrição local com Whisper + resumo com seu modelo conectado"
 
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-registry.tsx
@@ -7457,7 +8116,7 @@ msgstr "Configuração manual necessária"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Map"
-msgstr ""
+msgstr "Mapa"
 
 #: src/pages/accounts/account-location.tsx
 msgid "Map of Brazil"
@@ -7471,6 +8130,10 @@ msgstr "Mapa das empresas encontradas"
 msgid "Mark as in CRM"
 msgstr "Marcar como no CRM"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Mark as read"
+msgstr "Marcar como lida"
+
 #: src/pages/BotContextMenu.tsx
 msgid "Mark as Read"
 msgstr "Marcar como Lido"
@@ -7483,6 +8146,7 @@ msgstr "Marcar como enviado"
 msgid "Mark as sent to the CRM"
 msgstr "Marcar como enviada ao CRM"
 
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/shell/message-hover-actions.tsx
 msgid "Mark as unread"
 msgstr "Marcar como não lida"
@@ -7494,6 +8158,10 @@ msgstr "Marcar como Não Lida"
 #: src/components/markdown-copy.tsx
 msgid "Markdown table"
 msgstr "Tabela Markdown"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Marked as no-show — reschedule draft placed in Approvals"
+msgstr "Marcada como não compareceu — rascunho de remarcação enviado para Aprovações"
 
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/shell/module-menu.tsx
@@ -7511,7 +8179,7 @@ msgstr "Empresas identificadas"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Matched in the registry"
-msgstr ""
+msgstr "Encontradas na Receita"
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -7578,16 +8246,72 @@ msgstr "Médio"
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Meeting"
 msgstr "Reunião"
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Meeting agreed — consider updating stage"
+msgstr "Reunião combinada — considere atualizar a etapa"
+
+#: src/pages/approvals/approvals-page.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "Meeting booked"
 msgstr "Reunião marcada"
 
+#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/approvals/approvals-page.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
+#: src/pages/hub/agenda-tab.tsx
+msgid "Meeting cancelled"
+msgstr "Reunião cancelada"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Meeting link"
+msgstr "Link da reunião"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Meeting link (optional — Google Meet, Zoom…)"
+msgstr "Link da sala (opcional — Google Meet, Zoom…)"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Meeting link copied"
+msgstr "Link da reunião copiado"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Meeting link mode"
+msgstr "Modo do link da reunião"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Meeting link URL"
+msgstr "URL do link da reunião"
+
+#: src/pages/approvals/approvals-page.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Meeting logged"
+msgstr "Reunião registrada"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Meeting marked as completed"
+msgstr "Reunião marcada como realizada"
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Meeting minutes"
 msgstr "Ata de reunião"
+
+#: src/pages/approvals/approvals-page.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Meeting no-show"
+msgstr "Falta em reunião"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Meeting scheduled"
+msgstr "Reunião agendada"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Meeting scheduled with video link"
+msgstr "Reunião agendada com link de vídeo"
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "MEI"
@@ -7685,6 +8409,7 @@ msgstr "Fusão ou aquisição"
 
 #: src/components/approval-ask-text.ts
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/step-editor.tsx
@@ -7740,6 +8465,10 @@ msgstr "Mensagem recebida"
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Message sent"
 msgstr "Mensagem enviada"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Message sent to prospect"
+msgstr "Mensagem enviada ao prospect"
 
 #. placeholder {0}: probe.accountName
 #: src/pages/signals/hidden-customer-panel.tsx
@@ -7804,6 +8533,10 @@ msgstr "Porte médio ou grande"
 msgid "min between sends"
 msgstr "min entre envios"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Mine"
+msgstr "Minhas"
+
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
 msgid "Minimal"
@@ -7827,6 +8560,10 @@ msgstr "Minimizar bots"
 #: src/components/call/CallCard.tsx
 msgid "Minimize call"
 msgstr "Minimizar chamada"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Minimum notice"
+msgstr "Antecedência mínima"
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Minimum share capital"
@@ -7927,6 +8664,10 @@ msgstr "Lista de modelos ok. {modelCount, plural, one {# modelo disponível} oth
 #: src/pages/shell/module-menu.tsx
 msgid "Modules"
 msgstr "Módulos"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Mon"
+msgstr "Seg"
 
 #: src/lib/cron.ts
 msgid "Monday"
@@ -8108,7 +8849,9 @@ msgstr "Teste de atendimento (lead oculto)"
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Auth.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/GroupPanel.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -8164,6 +8907,10 @@ msgstr "Precisa de entrada"
 msgid "Needs recovery"
 msgstr "Precisa de recuperação"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Needs reply"
+msgstr "Preciso responder"
+
 #: src/pages/ActivityList.tsx
 msgid "Needs takeover"
 msgstr "Requer assumir o controle"
@@ -8206,6 +8953,10 @@ msgstr "Novo"
 msgid "New account"
 msgstr "Nova conta"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "New booking calendar"
+msgstr "Novo calendário de agendamento"
+
 #: src/pages/Shell.tsx
 #: src/pages/shell/bot-picker.tsx
 #: src/pages/shell/create-bot-dialog.tsx
@@ -8215,6 +8966,11 @@ msgstr "Novo bot"
 #: src/lib/signals/localized-signals.ts
 msgid "New branch opened (Receita Federal)"
 msgstr "Nova filial aberta (Receita Federal)"
+
+#: src/pages/hub/agenda-tab.tsx
+#: src/pages/hub/hub-page.tsx
+msgid "New calendar"
+msgstr "Novo calendário"
 
 #: src/lib/signals/localized-signals.ts
 msgid "New company opened (90 days)"
@@ -8229,6 +8985,10 @@ msgstr "Novo contato"
 #: src/pages/accounts/edit-contact-dialog.tsx
 msgid "New e-mail"
 msgstr "Novo e-mail"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "New funnel trigger"
+msgstr "Novo gatilho de funil"
 
 #: src/pages/GroupPanel.tsx
 msgid "New group"
@@ -8246,6 +9006,11 @@ msgstr "Nova liderança"
 #: src/pages/accounts/edit-contact-dialog.tsx
 msgid "New LinkedIn profile"
 msgstr "Novo perfil do LinkedIn"
+
+#: src/pages/hub/agenda-tab.tsx
+#: src/pages/hub/hub-page.tsx
+msgid "New meeting"
+msgstr "Nova reunião"
 
 #: src/pages/shell/chat-context.tsx
 msgid "New messages"
@@ -8313,6 +9078,10 @@ msgstr "Novo passo"
 msgid "New ticket"
 msgstr "Novo ticket"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "New trigger"
+msgstr "Novo gatilho"
+
 #: src/lib/signals/localized-signals.ts
 #: src/pages/signals/signal-collector.tsx
 msgid "News"
@@ -8336,6 +9105,10 @@ msgstr "Próximo lote"
 msgid "Next conversation"
 msgstr "Próxima conversa"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Next day"
+msgstr "Próximo dia"
+
 #: src/pages/automations/automations-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Next month"
@@ -8349,6 +9122,10 @@ msgstr "Próxima página"
 msgid "Next run"
 msgstr "Próxima execução"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Next scheduled meeting: {upcomingTitle} ({upcomingTime})"
+msgstr "Próxima reunião agendada: {upcomingTitle} ({upcomingTime})"
+
 #: src/pages/SettingsOverlay.tsx
 msgid "Next settings sections"
 msgstr "Próximas seções de configurações"
@@ -8357,11 +9134,16 @@ msgstr "Próximas seções de configurações"
 msgid "Next step"
 msgstr "Próximo passo"
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Next step saved"
+msgstr "Próximo passo salvo"
+
 #: src/pages/signals/signals-hero.tsx
 msgid "Next wave of Tax Reform signals"
 msgstr "Próxima leva de sinais da Reforma Tributária"
 
 #: src/pages/automations/automations-calendar.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/calendar-tab.tsx
 #: src/pages/sequences/sequence-agenda.tsx
 msgid "Next week"
@@ -8447,10 +9229,18 @@ msgstr "Sem autenticação"
 msgid "No automations match the current filters."
 msgstr "Nenhuma automação corresponde aos filtros atuais."
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "No booking calendar yet"
+msgstr "Nenhum calendário de agendamento ainda"
+
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr "Nenhum bot corresponde"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "No buffer"
+msgstr "Sem intervalo"
 
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "No campaign metrics recorded in this period."
@@ -8506,10 +9296,6 @@ msgstr "Nenhum contato ainda"
 msgid "No credit movements yet."
 msgstr "Nenhuma movimentação de créditos ainda."
 
-#: src/pages/accounts/committee-search.tsx
-msgid "no credits"
-msgstr "sem créditos"
-
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "No credits. Renews {date}"
 msgstr "Sem créditos. Renova em {date}"
@@ -8526,6 +9312,14 @@ msgstr "Nenhum filtro foi identificado no texto. Escolha uma atividade abaixo; o
 msgid "No free time in the sending window yet"
 msgstr "Ainda não há horário livre na janela de envio"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "No funnel trigger executions yet."
+msgstr "Nenhuma execução de gatilho de funil ainda."
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "No funnel triggers configured yet. Pick a template below to start."
+msgstr "Nenhum gatilho de funil configurado ainda. Escolha um modelo abaixo para começar."
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "no human in 24 h"
 msgstr "nenhum humano em 24 h"
@@ -8533,6 +9327,10 @@ msgstr "nenhum humano em 24 h"
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "No human in 24 h"
 msgstr "Nenhum humano em 24 h"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "No live sequence"
+msgstr "Sem sequência ativa"
 
 #: src/components/AskCard.tsx
 msgid "No longer active"
@@ -8559,6 +9357,18 @@ msgstr "Nenhuma regra correspondente"
 #: src/pages/McpServersOverlay.tsx
 msgid "No MCP servers yet."
 msgstr "Ainda não há servidores MCP."
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "No meeting link added."
+msgstr "Nenhum link de reunião adicionado."
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "No meetings or events for this day."
+msgstr "Nenhuma reunião ou compromisso para este dia."
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "No meetings or events for this week."
+msgstr "Nenhuma reunião ou compromisso para esta semana."
 
 #: src/pages/GroupPanel.tsx
 msgid "No members yet"
@@ -8608,6 +9418,10 @@ msgstr "Nenhuma resposta encontrada para esses filtros"
 msgid "No replies received yet"
 msgstr "Nenhuma resposta recebida ainda"
 
+#: src/pages/shell/reply-notices.tsx
+msgid "No replies yet"
+msgstr "Nenhuma resposta ainda"
+
 #: src/lib/signals/localized-signals.ts
 msgid "No reply"
 msgstr "Ausência de resposta"
@@ -8651,6 +9465,10 @@ msgstr "Sem nota ainda"
 #: src/pages/AdminCompanies.tsx
 msgid "No seat limit"
 msgstr "Sem limite de assentos"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "No sender channel"
+msgstr "Sem canal remetente"
 
 #: src/pages/accounts/account-page.tsx
 msgid "No sequence"
@@ -8716,6 +9534,14 @@ msgstr "Sem WhatsApp neste número"
 msgid "No WhatsApp on this number. No credit was used; try another number."
 msgstr "Sem WhatsApp neste número. Nenhum crédito foi usado; tente outro número."
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "No-reply follow-up nudge"
+msgstr "Follow-up após dias sem resposta"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "No-show"
+msgstr "Não compareceu"
+
 #: src/lib/ticket-priority.ts
 msgid "Normal"
 msgstr "Normal"
@@ -8743,7 +9569,6 @@ msgstr "Ainda não verificado"
 msgid "Not configured"
 msgstr "Não configurado"
 
-#: src/pages/accounts/committee-search.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Not connected"
 msgstr "Não conectado"
@@ -8827,9 +9652,18 @@ msgctxt "interaction kind"
 msgid "Note"
 msgstr "Observação"
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Note saved to account"
+msgstr "Nota salva na conta"
+
 #: src/pages/accounts/account-page.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Notes"
 msgstr "Observações"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Notes (optional)"
+msgstr "Observações (opcional)"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Notes a buying signal on an account, with its source. A signal under 30 days old makes the account hot."
@@ -8883,6 +9717,10 @@ msgstr "Som de notificação"
 msgid "Notifications"
 msgstr "Notificações"
 
+#: src/pages/accounts/watch-button.tsx
+msgid "Notify me when they reply"
+msgstr "Avisar quando responder"
+
 #: src/pages/ActivityList.tsx
 msgid "Now"
 msgstr "Agora"
@@ -8922,6 +9760,7 @@ msgid "Objection handling"
 msgstr "Objeções"
 
 #: src/components/ComputerModeCard.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Off"
 msgstr "Desligado"
 
@@ -8937,7 +9776,7 @@ msgstr "Offline"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "ok"
-msgstr ""
+msgstr "ok"
 
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -8983,6 +9822,10 @@ msgstr "Onboarding {0}%"
 msgid "Onboarding {percent}%"
 msgstr "Onboarding {percent}%"
 
+#: src/lib/call-session.ts
+msgid "One moment, let me check."
+msgstr "Um instante, vou verificar."
+
 #: src/pages/KnowledgeSection.tsx
 msgid "One-page call plan: goal, discovery questions, and next step."
 msgstr "Roteiro de uma página para a ligação: meta, perguntas e próximo passo."
@@ -9020,6 +9863,10 @@ msgstr "Só as primeiras organizações são mostradas."
 msgid "Only the workspace owner can configure external memory."
 msgstr "Somente o dono do espaço pode configurar a memória externa."
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Only without active sequence"
+msgstr "Somente sem sequência ativa"
+
 #: src/pages/AdminComputerCostCard.tsx
 msgid "open"
 msgstr "aberta"
@@ -9027,6 +9874,7 @@ msgstr "aberta"
 #: src/components/DataResultCard.tsx
 #: src/components/markdown-link-prompt.tsx
 #: src/components/PublishedPageCard.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
 #: src/pages/PublishedApps.tsx
 #: src/pages/SettingsOverlay.tsx
@@ -9106,6 +9954,10 @@ msgstr "Abrir em janela cheia"
 msgid "Open in Google Maps"
 msgstr "Abrir no Google Maps"
 
+#: src/pages/accounts/account-page.tsx
+msgid "Open in Hub"
+msgstr "Abrir no Hub"
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Open in Telegram"
 msgstr "Abrir no Telegram"
@@ -9138,6 +9990,10 @@ msgstr "Abrir no LinkedIn"
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Open on WhatsApp"
 msgstr "Abrir no WhatsApp"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Open Sequences"
+msgstr "Abrir Sequências"
 
 #: src/docs/DocsPortal.tsx
 msgid "Open the menu"
@@ -9313,11 +10169,11 @@ msgstr "Saída"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Outside the dates"
-msgstr ""
+msgstr "Fora do período"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Outside the place"
-msgstr ""
+msgstr "Fora da região"
 
 #. placeholder {0}: money(low)
 #: src/pages/accounts/discovery-filters.tsx
@@ -9435,6 +10291,10 @@ msgstr "Cole aqui Copiar como cURL, JSON de cookies ou o cabeçalho Cookie"
 msgid "Paste cURL / JSON"
 msgstr "Colar cURL / JSON"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Paste link"
+msgstr "Colar link"
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "Paste the address of the LinkedIn profile."
 msgstr "Cole o endereço do perfil no LinkedIn."
@@ -9468,6 +10328,7 @@ msgstr "Pausar {0}"
 
 #: src/pages/automations/automation-row.tsx
 #: src/pages/automations/AutomationsPage.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/shell/import-status.ts
@@ -9561,6 +10422,10 @@ msgstr "Conta pessoal"
 msgid "Phone"
 msgstr "Telefone"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Phone / WhatsApp (optional)"
+msgstr "Telefone / WhatsApp (opcional)"
+
 #: src/components/call/VoiceChatCard.tsx
 msgid "Phone call"
 msgstr "Ligação telefônica"
@@ -9614,6 +10479,10 @@ msgstr "Plataforma"
 #: src/components/ArtifactFileCard.tsx
 msgid "Play {name}"
 msgstr "Reproduzir {name}"
+
+#: src/pages/accounts/voice-note.tsx
+msgid "Play voice message"
+msgstr "Tocar mensagem de voz"
 
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Playing…"
@@ -9684,6 +10553,14 @@ msgstr "Posts com imagens precisam do endereço público do app configurado no s
 msgid "Preferences"
 msgstr "Preferências"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Prepare the recommended next step in draft form for human approval before sending."
+msgstr "Prepare o próximo passo recomendado em rascunho para aprovação humana antes de enviar."
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Prepares a short message citing the new signal on Fit, Hot, or Outreach accounts."
+msgstr "Prepara uma mensagem curta citando o novo sinal em contas Fit, Quente ou Abordagem."
+
 #: src/lib/work-status-label.ts
 msgid "Preparing the message…"
 msgstr "Preparando a mensagem…"
@@ -9720,6 +10597,10 @@ msgstr "Anterior"
 msgid "Previous conversation"
 msgstr "Conversa anterior"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Previous day"
+msgstr "Dia anterior"
+
 #: src/pages/automations/automations-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Previous month"
@@ -9734,6 +10615,7 @@ msgid "Previous settings sections"
 msgstr "Seções anteriores de configurações"
 
 #: src/pages/automations/automations-calendar.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/calendar-tab.tsx
 #: src/pages/sequences/sequence-agenda.tsx
 msgid "Previous week"
@@ -9808,6 +10690,14 @@ msgstr "Propor post de marketing"
 msgid "Propose a sequence"
 msgstr "Propor uma sequência"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Propose sequence"
+msgstr "Propor sequência"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Propose sequence on Outreach"
+msgstr "Propor sequência ao entrar em Abordagem"
+
 #: src/pages/marketing/calendar-tab.tsx
 msgid "proposed"
 msgstr "propostos"
@@ -9837,6 +10727,18 @@ msgstr "Propõe mudanças em ICP, personas, oferta, cases, objeções ou tom, qu
 msgid "Proposes new instructions for the bot itself, which you approve."
 msgstr "Propõe novas instruções para o próprio bot, que você aprova."
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Prospect bot mode"
+msgstr "Modo do bot na conversa do prospect"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Prospect drafts"
+msgstr "Rascunhos de prospects"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Prospect message drafts"
+msgstr "Rascunhos de mensagem ao prospect"
+
 #: src/lib/builtin-tool-text.ts
 #: src/pages/signals/signals-hero.tsx
 #: src/pages/signals/signals-page.tsx
@@ -9861,6 +10763,10 @@ msgstr "Entrada protegida"
 msgid "Provider"
 msgstr "Provedor"
 
+#: src/pages/accounts/committee-search.tsx
+msgid "Provider for {title}"
+msgstr "Provedor de {title}"
+
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Provider rate limit reached; manual sync waits 1 hour per account."
 msgstr "Limite do provedor atingido; atualização manual aguarda 1 hora por conta."
@@ -9883,7 +10789,7 @@ msgstr "Dados públicos"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Public financing"
-msgstr ""
+msgstr "Financiamento público"
 
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Public HTTPS API URL needed."
@@ -9900,7 +10806,7 @@ msgstr "Registros públicos"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Public tenders"
-msgstr ""
+msgstr "Licitações públicas"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Publications and content"
@@ -9922,6 +10828,48 @@ msgstr "Publicado"
 #: src/pages/PublishedApps.tsx
 msgid "Published apps"
 msgstr "Apps publicados"
+
+msgid "Formulários de captura"
+msgstr "Formulários de captura"
+
+msgid "Publique um formulário e crie contas/contatos automaticamente."
+msgstr "Publique um formulário e crie contas/contatos automaticamente."
+
+msgid "Novo formulário"
+msgstr "Novo formulário"
+
+msgid "Nenhum formulário criado."
+msgstr "Nenhum formulário criado."
+
+msgid "Copiar link"
+msgstr "Copiar link"
+
+msgid "Copiar embed"
+msgstr "Copiar embed"
+
+msgid "Copiado"
+msgstr "Copiado"
+
+msgid "Submissões"
+msgstr "Submissões"
+
+msgid "Abrir"
+msgstr "Abrir"
+
+msgid "Nome do formulário"
+msgstr "Nome do formulário"
+
+msgid "Campos padrão: nome, e-mail, empresa, telefone, cargo e mensagem. O consentimento LGPD é obrigatório."
+msgstr "Campos padrão: nome, e-mail, empresa, telefone, cargo e mensagem. O consentimento LGPD é obrigatório."
+
+msgid "Cancelar"
+msgstr "Cancelar"
+
+msgid "Criar"
+msgstr "Criar"
+
+msgid "Nenhuma submissão ainda."
+msgstr "Nenhuma submissão ainda."
 
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Published or finalized posts stay read-only; duplicate to reuse."
@@ -9969,6 +10917,10 @@ msgstr "Consultar tabela com SQL"
 msgid "Queued"
 msgstr "Na fila"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Quick conversation to align next steps"
+msgstr "Conversa rápida para alinhar os próximos passos"
+
 #: src/pages/accounts/candidate-facts.tsx
 msgid "R$ 360 thousand to R$ 4.8 million a year"
 msgstr "De R$ 360 mil a R$ 4,8 milhões por ano"
@@ -9982,6 +10934,7 @@ msgid "Re-engagement"
 msgstr "Reengajamento"
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Reaching out"
 msgstr "Em abordagem"
 
@@ -10058,6 +11011,10 @@ msgstr "Lê suas contas, anotações, buscas e créditos. Não altera nada."
 msgid "Ready"
 msgstr "Pronto"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Ready-to-use templates"
+msgstr "Modelos prontos"
+
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Reason"
 msgstr "Motivo"
@@ -10087,9 +11044,17 @@ msgstr "Relembrando a conversa…"
 msgid "Recent"
 msgstr "Recente"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Recent executions"
+msgstr "Últimas execuções"
+
 #: src/pages/AdminComputerCostCard.tsx
 msgid "Recent sessions"
 msgstr "Sessões recentes"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Recipient address"
+msgstr "Endereço do destinatário"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Reclame Aqui"
@@ -10221,6 +11186,7 @@ msgstr "Vagas ligadas à reforma"
 #: src/components/ErrorBoundary.tsx
 #: src/components/ModelCredits.tsx
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Refresh"
 msgstr "Atualizar"
@@ -10259,7 +11225,7 @@ msgstr "Registros e contratos"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Registry"
-msgstr ""
+msgstr "Receita Federal"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "registry confirmation"
@@ -10273,6 +11239,7 @@ msgstr "correspondência na Receita"
 msgid "Registry status"
 msgstr "Situação cadastral"
 
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/marketing/post-composer-sheet.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
@@ -10526,6 +11493,7 @@ msgid "replied"
 msgstr "respondeu"
 
 #: src/pages/accounts/account-parts.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Replied"
 msgstr "Respondeu"
@@ -10534,6 +11502,7 @@ msgstr "Respondeu"
 msgid "Replied?"
 msgstr "Respondeu?"
 
+#: src/pages/shell/activity-drawer.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Replies"
 msgstr "Respostas"
@@ -10556,6 +11525,14 @@ msgstr "Responder por e-mail"
 msgid "Reply cancelled"
 msgstr "Resposta cancelada"
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Reply channel:"
+msgstr "Canal de resposta:"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Reply mode"
+msgstr "Modo de resposta"
+
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Reply on LinkedIn"
@@ -10565,6 +11542,11 @@ msgstr "Responder no LinkedIn"
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Reply on WhatsApp"
 msgstr "Responder no WhatsApp"
+
+#: src/pages/approvals/approvals-page.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Reply received"
+msgstr "Resposta recebida"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Reply to the coding agent"
@@ -10606,6 +11588,10 @@ msgstr "Buscando informações…"
 #: src/pages/AdminCompanies.tsx
 msgid "Resend"
 msgstr "Reenviar"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Reserved"
+msgstr "Reservado"
 
 #. placeholder {0}: committeeCreditsCeiling(DEFAULT_PEOPLE)
 #: src/pages/accounts/account-actions.tsx
@@ -10761,9 +11747,17 @@ msgstr "Retorno a Althius"
 msgid "Return to call with {0}"
 msgstr "Voltar à chamada com {0}"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Return to Suggest"
+msgstr "Voltar para Sugerir"
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Revenue work: outreach, qualification, buying committees, and channel copy."
 msgstr "Trabalho de receita: abordagem, qualificação, comitês e textos de canal."
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Review"
+msgstr "Revisar"
 
 #: src/components/approval-ask-text.ts
 msgid "Review before {names}"
@@ -10780,6 +11774,11 @@ msgstr "Revisar antes de enviar uma mensagem de {channel} para {target}"
 #: src/components/approval-ask-text.ts
 msgid "Review before sending a LinkedIn connection request to {target}"
 msgstr "Revisar antes de enviar um convite de conexão do LinkedIn para {target}"
+
+#: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Review in Approvals"
+msgstr "Revisar em Aprovações"
 
 #: src/lib/model-connection-preflight.ts
 msgid "Review provider settings and test again."
@@ -10799,6 +11798,10 @@ msgstr "Revogar"
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Revoke {0}"
 msgstr "Revogar {0}"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Rewrite with AI"
+msgstr "Reescrever com IA"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Rings your devices for a voice call."
@@ -10822,6 +11825,14 @@ msgstr "Orientação da sala"
 #: src/pages/RoutineEditor.tsx
 msgid "Rotate key"
 msgstr "Rotacionar chave"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Round-robin"
+msgstr "Rodízio"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Round-robin active"
+msgstr "Rodízio ativo"
 
 #: src/lib/identity-display.ts
 #: src/pages/RoutineEditor.tsx
@@ -10917,6 +11928,7 @@ msgid "Running…"
 msgstr "Executando..."
 
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/shell/activity-drawer.tsx
 msgid "Runs"
 msgstr "Execuções"
 
@@ -10944,6 +11956,10 @@ msgstr "Vendas e CRM"
 msgid "Sales, marketing, and RevOps"
 msgstr "Vendas, marketing e RevOps"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Sat"
+msgstr "Sáb"
+
 #: src/lib/cron.ts
 msgid "Saturday"
 msgstr "sábado"
@@ -10966,6 +11982,7 @@ msgstr "sábado"
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/GroupPanel.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/marketing/post-composer-sheet.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -10996,6 +12013,10 @@ msgstr "Salvar credencial"
 #: src/components/VaultSettings.tsx
 msgid "Save new value"
 msgstr "Salvar novo valor"
+
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Save note"
+msgstr "Salvar nota"
 
 #: src/pages/accounts/discovery-profile.tsx
 msgid "Save profile"
@@ -11033,6 +12054,10 @@ msgstr "Salvar memória do espaço"
 #: src/components/AskCard.tsx
 msgid "Save to Vault"
 msgstr "Salvar no cofre"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Save trigger"
+msgstr "Salvar gatilho"
 
 #: src/components/AskCard.tsx
 #: src/components/teach/SkillDraftCard.tsx
@@ -11089,6 +12114,7 @@ msgstr "Salvando..."
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/GroupPanel.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/model-settings/providers-section.tsx
@@ -11110,14 +12136,31 @@ msgstr "Leia com o WhatsApp do número para o qual as pessoas vão escrever. A c
 msgid "Scan with your phone"
 msgstr "Escaneie com o celular"
 
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
 #: src/pages/signals/signal-dialog.tsx
 msgid "Schedule"
 msgstr "Agenda"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Schedule a meeting on your Agenda with a pasted or automatically generated link."
+msgstr "Agende uma reunião na sua Agenda com link colado ou gerado automaticamente."
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Schedule meeting"
+msgstr "Agendar reunião"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Schedule view"
+msgstr "Visualização da agenda"
+
 #: src/pages/marketing/calendar-tab.tsx
 msgid "scheduled"
 msgstr "agendados"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Scheduled"
+msgstr "Agendada"
 
 #: src/components/ModelCredits.tsx
 msgid "Scheduled routines"
@@ -11139,6 +12182,10 @@ msgstr "Agenda uma rotina que acorda outro bot."
 msgid "Schedules or clears the next follow-up date and note for an account."
 msgstr "Agenda ou limpa a data e a nota de próximo passo de uma conta."
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Scheduling…"
+msgstr "Agendando…"
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Scopes (optional)"
 msgstr "Escopos (opcional)"
@@ -11153,7 +12200,7 @@ msgstr "Avaliado"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Scraped"
-msgstr ""
+msgstr "Coletadas"
 
 #: src/pages/shell/bot-panel.tsx
 msgid "Screen"
@@ -11374,6 +12421,10 @@ msgid "See all activity"
 msgstr "Ver toda a atividade"
 
 #: src/lib/builtin-tool-text.ts
+msgid "See booking calendars"
+msgstr "Ver calendários de agendamento"
+
+#: src/lib/builtin-tool-text.ts
 msgid "See contact history"
 msgstr "Ver histórico de contato"
 
@@ -11435,6 +12486,10 @@ msgstr "Segmento"
 msgid "Segment: {0}"
 msgstr "Segmento: {0}"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Segments (optional, comma-separated)"
+msgstr "Segmentos (opcional, separados por vírgula)"
+
 #. placeholder {0}: account.name
 #. placeholder {0}: candidate.name
 #. placeholder {0}: contact.name
@@ -11448,12 +12503,24 @@ msgstr "Selecionar {0}"
 msgid "Select a bot"
 msgstr "Selecione um bot"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Select a contact"
+msgstr "Selecionar contato"
+
 #: src/components/ColumnFilterHeader.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/accounts/contacts-table.tsx
 msgid "Select all"
 msgstr "Selecionar todas"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Select an account"
+msgstr "Selecionar conta"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Select an assistant for this trigger."
+msgstr "Selecione um assistente para este gatilho."
 
 #: src/pages/accounts/selection-bar.tsx
 msgid "Selection"
@@ -11510,6 +12577,15 @@ msgstr "Enviar como arquivo"
 msgid "Send deletion code"
 msgstr "Enviar código de exclusão"
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Send draft to Approvals"
+msgstr "Enviar rascunho para Aprovações"
+
+#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
+msgid "Send e-mail confirmation and reminders (24h and 1h)"
+msgstr "Enviar confirmação e lembretes por e-mail (24h e 1h)"
+
 #: src/pages/SpaceMembersSection.tsx
 msgid "Send invite"
 msgstr "Enviar convite"
@@ -11525,6 +12601,10 @@ msgstr "Enviar em feriados"
 #: src/components/composer/HoldToTalk.tsx
 msgid "Send recording"
 msgstr "Enviar gravação"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Send reply"
+msgstr "Enviar resposta"
 
 #: src/pages/Auth.tsx
 msgid "Send reset link"
@@ -11548,6 +12628,10 @@ msgstr "Enviar para todos os {confirmPendingCount} assistentes?"
 msgid "Send to CRM"
 msgstr "Enviar ao CRM"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Send WhatsApp reminder when connected and number given"
+msgstr "Enviar lembrete por WhatsApp se conectado e número informado"
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Send with Enter"
 msgstr "Enviar com Enter"
@@ -11555,6 +12639,10 @@ msgstr "Enviar com Enter"
 #: src/pages/sequences/sender-accounts.tsx
 msgid "Sender accounts"
 msgstr "Contas remetentes"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Sending by email"
+msgstr "Enviando por e-mail"
 
 #: src/pages/sequences/sequence-times.ts
 msgid "Sending failed ({detail}). Retry or edit the step."
@@ -11564,7 +12652,20 @@ msgstr "Falha no envio ({detail}). Tente novamente ou edite o passo."
 msgid "Sending failed. Retry or edit the step."
 msgstr "Falha no envio. Tente novamente ou edite o passo."
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Sending on LinkedIn"
+msgstr "Enviando pelo LinkedIn"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Sending on WhatsApp"
+msgstr "Enviando pelo WhatsApp"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Sending..."
+msgstr "Enviando..."
+
 #: src/components/AskCard.tsx
+#: src/pages/approvals/approvals-page.tsx
 msgid "Sending…"
 msgstr "Enviando…"
 
@@ -11579,6 +12680,10 @@ msgstr "Envia uma mensagem avulsa de WhatsApp, LinkedIn ou e-mail, ou um convite
 #: src/lib/builtin-tool-text.ts
 msgid "Sends an update or a question to another bot of yours."
 msgstr "Envia uma atualização ou pergunta para outro bot seu."
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Sends automatically on allowed inbound replies and silence follow-ups."
+msgstr "Envia automaticamente em respostas inbound e follow-ups de silêncio permitidos."
 
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/sequences/sequence-card.tsx
@@ -11623,7 +12728,7 @@ msgstr "Enviado, aguardando resposta"
 msgid "Sentry alert"
 msgstr "Alerta do Sentry"
 
-#: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/sequences/sequences-table.tsx
 msgid "Sequence"
 msgstr "Sequência"
@@ -11631,6 +12736,11 @@ msgstr "Sequência"
 #: src/pages/sequences/sequence-page.tsx
 msgid "Sequence not found"
 msgstr "Sequência não encontrada"
+
+#: src/pages/approvals/approvals-page.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Sequence without reply"
+msgstr "Sequência sem resposta"
 
 #: src/pages/accounts/account-page.tsx
 #: src/pages/approvals/approvals-page.tsx
@@ -11670,6 +12780,7 @@ msgid "Set monthly"
 msgstr "Definir mensal"
 
 #: src/lib/builtin-tool-text.ts
+#: src/pages/accounts/call-intelligence.tsx
 msgid "Set next step"
 msgstr "Definir próximo passo"
 
@@ -11729,6 +12840,10 @@ msgstr "Compartilhado"
 #: src/components/SpreadsheetPreview.tsx
 msgid "Sheets"
 msgstr "Abas"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Short description (optional)"
+msgstr "Descrição curta (opcional)"
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Short questions and chat get an answer from this model; everything else keeps your main model."
@@ -11807,7 +12922,7 @@ msgstr "Mostrando as primeiras {0} de {totalRows} linhas — baixe o arquivo par
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Shown"
-msgstr ""
+msgstr "Exibidas"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Shows a card in the chat to connect an app, such as a CRM, email or calendar."
@@ -11888,6 +13003,11 @@ msgstr "Login cancelado. Tente de novo."
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Signal"
 msgstr "Sinal"
+
+#: src/pages/approvals/approvals-page.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Signal added"
+msgstr "Sinal adicionado"
 
 #: src/components/CreditLedgerCard.tsx
 msgid "Signal check"
@@ -11972,10 +13092,13 @@ msgid "Skills join the library all your bots share."
 msgstr "As habilidades entram na biblioteca que todos os seus bots compartilham."
 
 #: src/components/BusinessQuestions.tsx
-#: src/pages/accounts/committee-search.tsx
 #: src/pages/shell/computer-release-actions.tsx
 msgid "Skip"
 msgstr "Pular"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Skip Brazilian national holidays"
+msgstr "Pular feriados nacionais do Brasil"
 
 #: src/lib/localized-provider-hint.ts
 msgid "Skip or deploy key"
@@ -11983,7 +13106,7 @@ msgstr "Ignorar ou implantar chave"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "skipped"
-msgstr ""
+msgstr "ignoradas"
 
 #: src/pages/shell/message-view.tsx
 msgid "Skipped"
@@ -12074,7 +13197,7 @@ msgstr "Ordenado por {column}, decrescente"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Sources"
-msgstr ""
+msgstr "Fontes"
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Sources:"
@@ -12121,6 +13244,10 @@ msgstr "Falando"
 msgid "Speech model"
 msgstr "Modelo de fala"
 
+#: src/components/call/CallCard.tsx
+msgid "Speech speed"
+msgstr "Velocidade da fala"
+
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Spend"
 msgstr "Investimento"
@@ -12133,6 +13260,15 @@ msgstr "SSO está temporariamente indisponível. Tente novamente."
 #: src/pages/accounts/accounts-table.tsx
 msgid "Stage"
 msgstr "Etapa"
+
+#: src/pages/approvals/approvals-page.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Stage changed"
+msgstr "Etapa alterada"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Stages filter"
+msgstr "Filtro de etapas"
 
 #: src/pages/screens/ScreensPage.tsx
 msgid "Stale"
@@ -12162,6 +13298,10 @@ msgstr "Começar a gravar"
 #: src/pages/accounts/search-launcher.tsx
 msgid "Start search"
 msgstr "Iniciar busca"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Start time"
+msgstr "Horário de início"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Start with Orb"
@@ -12224,13 +13364,17 @@ msgstr "parar"
 msgid "Stop"
 msgstr "Parar"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Stop autopilot now"
+msgstr "Parar autopilot agora"
+
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Stop computer"
 msgstr "Parar computador"
 
-#: src/components/composer/DictationPill.tsx
-msgid "Stop dictation"
-msgstr "Parar o ditado"
+#: src/pages/accounts/watch-button.tsx
+msgid "Stop notifying me when they reply"
+msgstr "Parar de avisar quando responder"
 
 #: src/pages/shell/message-view.tsx
 msgid "Stop speaking"
@@ -12279,6 +13423,8 @@ msgid "subagent"
 msgstr "subagente"
 
 #: src/components/approval-ask-text.ts
+#: src/pages/accounts/interactions-inbox.tsx
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 #: src/pages/sequences/step-preview.tsx
@@ -12311,6 +13457,18 @@ msgstr "Assinar com sua própria IA"
 msgid "Subscription required"
 msgstr "Assinatura necessária"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Succeeded"
+msgstr "Concluído"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Suggest"
+msgstr "Sugerir"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Suggest (default)"
+msgstr "Sugerir (padrão)"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Suggest a change to its instructions"
 msgstr "Sugerir ajuste nas instruções"
@@ -12331,13 +13489,41 @@ msgstr "Sugerir cadência"
 msgid "Suggested"
 msgstr "Sugerido"
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Suggested account note"
+msgstr "Nota sugerida para a conta"
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Suggested activities"
 msgstr "Atividades sugeridas"
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Suggested follow-up draft"
+msgstr "Rascunho de follow-up sugerido"
+
+#: src/pages/accounts/account-page.tsx
+msgid "Suggested next step"
+msgstr "Próximo passo sugerido"
+
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Suggested next step:"
+msgstr "Próximo passo sugerido:"
+
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Suggested note discarded"
+msgstr "Nota sugerida descartada"
+
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Suggestions:"
 msgstr "Sugestões:"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Suggests Meeting stage and posts an internal note in chat, with no cold email."
+msgstr "Sugere a etapa Reunião e posta um lembrete interno no chat, sem e-mail frio."
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Suggests moving to Replied and prepares a reply draft for review."
+msgstr "Sugere mover para Respondido e prepara um rascunho de resposta para revisão."
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Summarize older notes and review the company profile; never edits the vault."
@@ -12346,6 +13532,10 @@ msgstr "Resume notas antigas e revisa o perfil da empresa; nunca edita o cofre."
 #: src/lib/builtin-tool-text.ts
 msgid "Summarizes loaded table columns, null rates, and sample values."
 msgstr "Resume colunas, taxa de nulos e valores de amostra da tabela carregada."
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Sun"
+msgstr "Dom"
 
 #: src/lib/cron.ts
 msgid "Sunday"
@@ -12372,6 +13562,10 @@ msgstr "Alternando…"
 #: src/lib/builtin-tool-text.ts
 msgid "Sync ad campaigns"
 msgstr "Sincronizar campanhas de anúncios"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Synced calendars"
+msgstr "Calendários sincronizados"
 
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Synced read-only metrics."
@@ -13052,11 +14246,16 @@ msgstr "Esta semana"
 msgid "This WhatsApp number is not registered on WhatsApp"
 msgstr "Este número não está cadastrado no WhatsApp"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Thu"
+msgstr "Qui"
+
 #: src/lib/cron.ts
 msgid "Thursday"
 msgstr "quinta-feira"
 
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Time"
 msgstr "Horário"
 
@@ -13064,6 +14263,7 @@ msgstr "Horário"
 msgid "Time of day"
 msgstr "Hora do dia"
 
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Time zone"
 msgstr "Fuso horário"
@@ -13079,6 +14279,7 @@ msgstr "O horário pode variar"
 #: src/components/approval-ask-text.ts
 #: src/pages/AdminAnnouncements.tsx
 #: src/pages/Board.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Title"
@@ -13123,6 +14324,7 @@ msgstr "hoje"
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/automations/automations-calendar.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/calendar-tab.tsx
 #: src/pages/shell/chat-context.tsx
 #: src/pages/shell/TodaySection.tsx
@@ -13139,6 +14341,7 @@ msgstr "Hoje excluído (dados parciais)"
 
 #. placeholder {0}: routine.name
 #: src/pages/automations/automation-row.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Toggle {0}"
 msgstr "Alternar {0}"
 
@@ -13193,15 +14396,28 @@ msgstr "Total"
 msgid "Totals in {0}"
 msgstr "Totais em {0}"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Touch draft on new signal"
+msgstr "Rascunho de toque por novo sinal"
+
 #: src/pages/accounts/account-registry.tsx
 msgid "Trade name"
 msgstr "Nome fantasia"
+
+#: src/pages/accounts/account-interactions.tsx
+msgid "Transcribed locally with Whisper and summarized using your connected model."
+msgstr "Transcrito localmente com Whisper e resumido usando seu modelo conectado."
+
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Transcribing call audio…"
+msgstr "Transcrevendo áudio da ligação…"
 
 #: src/components/composer/HoldToTalk.tsx
 msgid "Transcribing…"
 msgstr "Transcrevendo…"
 
 #: src/components/call/CallCard.tsx
+#: src/pages/accounts/call-intelligence.tsx
 msgid "Transcript"
 msgstr "Transcrição"
 
@@ -13250,6 +14466,7 @@ msgstr "Truncado"
 msgid "Trusted sites"
 msgstr "Sites confiáveis"
 
+#: src/pages/accounts/call-intelligence.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/Onboarding.tsx
@@ -13263,6 +14480,10 @@ msgstr "Tente outro canal, contato ou termo de busca."
 #: src/lib/model-connection-preflight.ts
 msgid "Try the test again."
 msgstr "Tente o teste novamente."
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Tue"
+msgstr "Ter"
 
 #: src/lib/cron.ts
 msgid "Tuesday"
@@ -13311,6 +14532,7 @@ msgstr "Tipos"
 
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-table.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/BotContextMenu.tsx
 #: src/pages/sequences/sequences-table.tsx
 #: src/pages/Shell.tsx
@@ -13374,6 +14596,10 @@ msgstr "Tirar do ar"
 #: src/lib/builtin-tool-text.ts
 msgid "Unpublish a page"
 msgstr "Tirar página do ar"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Unread"
+msgstr "Não lidas"
 
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Unscheduled & drafts"
@@ -13462,6 +14688,10 @@ msgstr "Atualizar instruções?"
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Update progress"
 msgstr "Progresso da atualização"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Updated {calendarUpdatedTime}"
+msgstr "Atualizado às {calendarUpdatedTime}"
 
 #: src/components/VaultSettings.tsx
 msgid "Updated {updated}"
@@ -13603,6 +14833,10 @@ msgstr "Use a Entrada protegida para senhas."
 msgid "Use space default"
 msgstr "Usar o padrão do espaço"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Use template"
+msgstr "Usar modelo"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Use the screen"
 msgstr "Usar a tela"
@@ -13610,6 +14844,10 @@ msgstr "Usar a tela"
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "Use up to 512 letters, digits, _ or -."
 msgstr "Use até 512 letras, dígitos, _ ou -."
+
+#: src/pages/ModelSettingsOverlay.tsx
+msgid "Used for quick replies during voice calls on your own connected provider. Leave empty to pick a fast model from your connected provider automatically."
+msgstr "Usado para respostas rápidas em chamadas de voz no provedor que você conectou. Deixe vazio para escolher automaticamente um modelo rápido do seu provedor conectado."
 
 #: src/pages/accounts/reply-action.tsx
 msgid "used in this conversation"
@@ -13640,6 +14878,10 @@ msgstr "Usa caminhos do seu computador"
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Uses this server's own {hostCredentialSource} credentials to access {selectedProviderName}."
 msgstr "Usa as credenciais de {hostCredentialSource} próprias deste servidor para acessar {selectedProviderName}."
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Uses your connected model in Settings → Models (billed to your provider). By default, messages wait for your review and edits in Approvals before sending."
+msgstr "Usa o modelo conectado em Configurações → Modelos (cobrado no seu provedor). Por padrão, as mensagens aguardam sua revisão e edição em Aprovações antes de enviar."
 
 #: src/components/ModelCredits.tsx
 msgid "Using your API key"
@@ -13756,9 +14998,18 @@ msgstr "Ver origem"
 msgid "Voice"
 msgstr "Voz"
 
+#: src/pages/accounts/interactions-inbox.tsx
+#: src/pages/shell/reply-notices.tsx
+msgid "Voice message"
+msgstr "Mensagem de voz"
+
 #: src/lib/tts.ts
 msgid "Voice request timed out."
 msgstr "O pedido de voz expirou."
+
+#: src/components/call/CallCard.tsx
+msgid "Voice settings"
+msgstr "Configurações de voz"
 
 #. placeholder {0}: step.delayDays
 #: src/pages/sequences/step-list.tsx
@@ -13855,6 +15106,10 @@ msgstr "Login de site"
 msgid "Website: {0}"
 msgstr "Site: {0}"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Wed"
+msgstr "Qua"
+
 #: src/lib/cron.ts
 msgid "Wednesday"
 msgstr "quarta-feira"
@@ -13864,9 +15119,14 @@ msgid "week"
 msgstr "semana"
 
 #: src/pages/automations/automations-calendar.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Week"
 msgstr "Semana"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Week schedule"
+msgstr "Agenda da semana"
 
 #: src/lib/cron.ts
 #: src/pages/RoutineEditor.tsx
@@ -13977,9 +15237,33 @@ msgstr "WhatsApp para conversar com os bots"
 msgid "WhatsApp is not available on this server."
 msgstr "O WhatsApp não está disponível neste servidor."
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "When a form submission is recorded for an account, prepare a first-touch draft for human approval and suggest moving the account to Hot or Reaching out."
+msgstr "Quando um formulário for registrado para uma conta, prepare um rascunho de primeiro toque para aprovação humana e sugira mover a conta para Quente ou Abordagem."
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "When a meeting is logged or booked, suggest moving the account to Meeting and post a short internal reminder in chat. Never send cold outbound messages."
+msgstr "Quando uma reunião for registrada ou agendada, sugira mover a conta para Reunião e poste um lembrete interno curto no chat. Nunca envie mensagens frias."
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "When a new signal lands on a Fit, Hot, or Reaching out account, draft a short message citing the signal and save it for human approval."
+msgstr "Quando um novo sinal entrar em uma conta Fit, Quente ou Abordagem, redija uma mensagem curta citando o sinal e salve para aprovação humana."
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "When a sent sequence step goes unanswered for the configured days with no inbound reply, draft a short follow-up nudge for human approval or suggest pausing."
+msgstr "Quando um passo enviado da sequência ficar sem retorno inbound pelo número de dias configurado, redija um nudge curto para aprovação humana ou sugira pausar."
+
 #: src/pages/RoutineEditor.tsx
 msgid "When a webhook fires"
 msgstr "Quando um webhook disparar"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "When an account enters Reaching out without an active sequence, propose a short personalized cadence using its contacts and signals. Always submit for human approval before sending."
+msgstr "Quando uma conta entrar em Abordagem sem sequência ativa, proponha uma cadência curta e personalizada usando seus contatos e sinais. Sempre envie para aprovação humana antes de disparar."
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "When an inbound reply arrives from an account, suggest updating its stage to Replied and prepare a concise response draft for human approval."
+msgstr "Quando chegar uma resposta inbound de uma conta, sugira atualizar a etapa para Respondido e prepare um rascunho conciso de resposta para aprovação humana."
 
 #: src/pages/shell/bot-panel.tsx
 msgid "When it finishes or needs input"
@@ -14081,7 +15365,11 @@ msgstr "com {person}"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "With a matching title"
-msgstr ""
+msgstr "Com cargo compatível"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "With Autopilot enabled, the bot sends replies automatically on allowed events (inbound replies and silence follow-ups) using your connected model and sender account."
+msgstr "Com o Autopilot ativado, o bot envia respostas automaticamente nos eventos permitidos (respostas inbound e follow-ups de silêncio) usando seu modelo conectado e seu remetente."
 
 #: src/pages/accounts/filters-menu.tsx
 msgid "With contacts"
@@ -14152,6 +15440,14 @@ msgstr "Escrever rascunhos agora"
 msgid "Write the post copy..."
 msgstr "Escreva o texto do post..."
 
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Write your reply"
+msgstr "Escreva sua resposta"
+
+#: src/pages/accounts/interactions-inbox.tsx
+msgid "Write your reply..."
+msgstr "Escreva sua resposta..."
+
 #: src/lib/builtin-tool-text.ts
 msgid "Writes a WhatsApp message as if it came from a real customer. It only goes out after you approve it."
 msgstr "Escreve uma mensagem de WhatsApp como se fosse um cliente real, que só sai depois da sua aprovação."
@@ -14165,7 +15461,6 @@ msgid "Writing the reply…"
 msgstr "Escrevendo a resposta…"
 
 #: src/pages/accounts/interaction-timeline.tsx
-#: src/pages/accounts/interactions-inbox.tsx
 msgid "Written by me"
 msgstr "Escrito por mim"
 
@@ -14195,6 +15490,7 @@ msgid "Yesterday"
 msgstr "Ontem"
 
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/sequences/step-editor.tsx
 #: src/pages/sequences/step-preview.tsx
@@ -14217,6 +15513,10 @@ msgstr "Você pode fechar esta guia se ela não for redirecionada automaticament
 #: src/pages/McpOAuthCallback.tsx
 msgid "You can close this window."
 msgstr "Você pode fechar esta janela."
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "You can stop new automatic sends at any moment with the Kill switch button."
+msgstr "Você pode interromper novos envios automáticos na hora usando o botão de kill switch."
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "You declined"

@@ -1,8 +1,9 @@
 import { hostname } from "node:os";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { JobPublisher, JobWorkerHost } from "@althius/adapter-kit";
-import { createAdapterContext } from "@althius/adapter-kit";
+import { callAnalyzeJob, createAdapterContext } from "@althius/adapter-kit";
 import {
+  AGENDA_FEATURE_ENABLED,
   type ApifyConnections,
   type ApifyDiscoveryConnections,
   ApifyPeopleSource,
@@ -18,22 +19,31 @@ import {
   createDiscoveryRunner,
   createLiveComposioSync,
   createMatrixClient,
+  createMatrixPortals,
   createOutboundSender,
   createSequenceDispatcher,
   dnsEmailCheck,
   EnrichmentSettings,
   IntegrationProviderSettings,
+  joinPendingPortals,
   lastRunUsedGraphicalTools,
+  MAILBOX_PROVIDERS,
   matrixConfigFromEnv,
   platformProviderBudget,
+  prismaMatrixPortalDb,
   probeOnWhatsApp,
   publishDuePosts,
   RoutedEnrichment,
+  readMailboxReplies,
   reconcileActorHealth,
   reconcileAdsAcrossSpaces,
   reconcileCrm,
+  reconcileFunnelTriggers,
+  reconcileMeetingBookings,
+  reconcilePendingCallAnalyses,
   routeSignalCollectors,
   type SenderRoutes,
+  senderAvailability,
   TregSignalCollector,
   triggerBackgroundComputerPrewarm,
 } from "@althius/adapters";
@@ -95,6 +105,7 @@ import {
   RunJobPublisher,
   RunStarter,
   RunWorkerHost,
+  recommendedMaintenanceConcurrency,
   reconcileCloudAgents,
   reconcileComputerUpdates,
   reconcilePurchases,
@@ -117,12 +128,14 @@ import {
 import { resolveEncryptionKey, resolveSupervisorToken, uploadSizeFromEnv } from "@althius/core";
 import { signArtifactDownloadUrl } from "@althius/core/node/artifact-url";
 import {
+  CALL_INTELLIGENCE_REALTIME_TOPIC,
   createAccountEvents,
   createBoardEvents,
   createDb,
   createSecurityEventPruner,
   createThreadEvents,
   describeRowSecurity,
+  FUNNEL_EVENT_REALTIME_TOPIC,
   getMonthlyInstagramEngagementSpendUsd,
   installSecurityEventStore,
   isPoolCheckoutTimeout,
@@ -133,6 +146,7 @@ import {
   probeAccountUser,
   pushSessionExpiresAt,
   rememberMatrixChat,
+  rememberMatrixPerson,
   rowSecurityWarning,
   runAsSystem,
   securityEventRetentionDays,
@@ -329,7 +343,10 @@ async function main() {
             loginFor: (spaceId, userId, channel) =>
               matrixLoginFor(prisma, spaceId, userId, channel),
           },
-          chats: { remember: (chat) => rememberMatrixChat(prisma, chat) },
+          chats: {
+            remember: (chat) => rememberMatrixChat(prisma, chat),
+            rememberPerson: (person) => rememberMatrixPerson(prisma, person),
+          },
         }
       : undefined,
     mail: {
@@ -341,9 +358,11 @@ async function main() {
               spaceId,
               userId,
               connectorId: "composio",
-              provider: "gmail",
+              provider: { in: [...MAILBOX_PROVIDERS] },
               status: "connected",
             },
+            // The mailbox connected last is the one the person means to send from.
+            orderBy: { updatedAt: "desc" },
             select: { id: true, provider: true, displayName: true, providerRef: true },
           }),
       },
@@ -476,12 +495,14 @@ async function main() {
     shutdownSignal: shutdown.signal,
   });
 
+  const maintenanceConcurrency = recommendedMaintenanceConcurrency(poolMax);
   const jobHost: JobWorkerHost =
     inMemoryJobs ??
     withRunWorker(
       new RunWorkerHost(prisma, realtime, runs, { pool }),
       createReservedGraphileJobWorkerHost(pool, {
         concurrency: parsePositiveInteger(process.env.GRAPHILE_WORKER_CONCURRENCY, 4),
+        maintenanceConcurrency,
       }),
     );
 
@@ -505,9 +526,17 @@ async function main() {
     paymentWallet,
     notifications,
     discovery,
+    matrix: senderRoutes.matrix?.client ?? lineClient,
+    voiceServerUrl: process.env.VOICE_SERVER_URL?.trim() || undefined,
+    mcpAllowPrivateEndpoint: allowPrivateEndpoint,
+    onAccountChange: (spaceId) => accountEvents.notify(spaceId),
   });
   let lastCrmPassAt = 0;
   const CRM_PASS_INTERVAL_MS = 10 * 60 * 1000;
+  let lastPortalPassAt = 0;
+  const PORTAL_PASS_INTERVAL_MS = 10 * 60 * 1000;
+  let lastMailboxPassAt = 0;
+  const MAILBOX_PASS_INTERVAL_MS = 5 * 60 * 1000;
   // The steps of approved sequences that fell due go out from the approver's connected account.
   const dispatchSequences = createSequenceDispatcher({
     prisma,
@@ -533,6 +562,61 @@ async function main() {
     credits: discovery.credits,
     onChange: (spaceId) => accountEvents.notify(spaceId),
   });
+  let funnelPassInFlight: Promise<void> | null = null;
+  let funnelPassQueued = false;
+  const runFunnelTriggersSafely = async (): Promise<void> => {
+    if (funnelPassInFlight) {
+      funnelPassQueued = true;
+      return funnelPassInFlight;
+    }
+    funnelPassInFlight = (async () => {
+      try {
+        do {
+          funnelPassQueued = false;
+          const result = await runAsSystem("funnel triggers", () =>
+            reconcileFunnelTriggers({
+              prisma,
+              events,
+              runtime,
+              secretStore: secrets,
+              mcpAllowPrivateEndpoint: allowPrivateEndpoint,
+              outboundSender: createOutboundSender(senderRoutes),
+              hasSenderAccount: senderAvailability(senderRoutes, {
+                onAccountLost: async (spaceId, userId, channel) => {
+                  await markMatrixAccountAttention(prisma, spaceId, userId, channel);
+                  accountEvents.notify(spaceId);
+                },
+              }),
+              onAccountLost: async (spaceId, userId, channel) => {
+                await markMatrixAccountAttention(prisma, spaceId, userId, channel);
+                accountEvents.notify(spaceId);
+              },
+              onAccountChange: (spaceId) => accountEvents.notify(spaceId),
+            }),
+          );
+          if (
+            result.silence.emitted > 0 ||
+            result.events.processed > 0 ||
+            result.events.failed > 0
+          ) {
+            logger.info("funnel triggers reconciled", {
+              silenceEmitted: result.silence.emitted,
+              eventsProcessed: result.events.processed,
+              approvals: result.events.approvals,
+              succeeded: result.events.succeeded,
+              ignored: result.events.ignored,
+              failed: result.events.failed,
+            });
+          }
+        } while (funnelPassQueued && !shutdown.signal.aborted);
+      } catch (error) {
+        logger.error("funnel trigger reconciliation failed", error);
+      } finally {
+        funnelPassInFlight = null;
+      }
+    })();
+    return funnelPassInFlight;
+  };
   const reconciler = createJobReconciler({
     prisma,
     jobs,
@@ -566,6 +650,39 @@ async function main() {
       // When an account's limit held sends back, the Orb says so, once a day for each limit.
       await announceLimitHits({ prisma, events }, result.limitHits);
     },
+    reconcileFunnelTriggers: async () => {
+      await runFunnelTriggersSafely();
+    },
+    reconcileCallAnalyses: async () => {
+      try {
+        const result = await reconcilePendingCallAnalyses({ prisma, jobs });
+        if (result.enqueued > 0) {
+          logger.info("call intelligence jobs enqueued", result);
+        }
+      } catch (error) {
+        logger.error("call intelligence reconciliation failed", error);
+      }
+    },
+    reconcileBookings: async () => {
+      if (!AGENDA_FEATURE_ENABLED) return;
+      try {
+        const result = await runAsSystem("meeting bookings", () =>
+          reconcileMeetingBookings({
+            prisma,
+            outboundSender: createOutboundSender(senderRoutes),
+            events,
+            notifications,
+            webOrigin: process.env.WEB_ORIGIN ?? process.env.API_URL ?? "",
+            onAccountChange: (spaceId) => accountEvents.notify(spaceId),
+          }),
+        );
+        if (result.reminders24hSent > 0 || result.reminders1hSent > 0 || result.noShowsMarked > 0) {
+          logger.info("meeting bookings reconciled", { ...result });
+        }
+      } catch (error) {
+        logger.error("meeting bookings reconciliation failed", error);
+      }
+    },
     reconcileDiscovery: async () => {
       await runDiscoverySafely();
     },
@@ -582,6 +699,44 @@ async function main() {
           (await integrationSettings.resolve("composio").catch(() => undefined)) ?? undefined,
       });
       if (done.verified + done.checked + done.notes > 0) logger.info("crm reconciled", { ...done });
+    },
+    reconcileInbound: async () => {
+      const matrix = senderRoutes.matrix;
+      if (matrix && Date.now() - lastPortalPassAt >= PORTAL_PASS_INTERVAL_MS) {
+        lastPortalPassAt = Date.now();
+        // The one-to-one chats the bridges opened while nobody listened are joined, so their replies arrive.
+        const seen = await joinPendingPortals({
+          client: matrix.client,
+          portals: createMatrixPortals({
+            client: matrix.client,
+            db: prismaMatrixPortalDb(prisma, matrix.client),
+          }),
+          users: async () =>
+            (
+              await prisma.senderAccount.findMany({
+                where: {
+                  channel: { in: ["whatsapp", "linkedin"] },
+                  matrixLoginId: { not: null },
+                  status: { in: ["connected", "attention"] },
+                },
+                distinct: ["userId"],
+                select: { userId: true },
+              })
+            ).map(({ userId }) => ({ userId, userMxid: matrix.client.userMxid(userId) })),
+        });
+        if (seen > 0) logger.info("bridged chats joined", { seen });
+      }
+      if (Date.now() - lastMailboxPassAt >= MAILBOX_PASS_INTERVAL_MS) {
+        lastMailboxPassAt = Date.now();
+        // What contacts answered to the Gmail or Outlook people connected goes on their accounts.
+        const read = await readMailboxReplies({
+          prisma,
+          composio: async () =>
+            (await integrationSettings.resolve("composio").catch(() => undefined)) ?? undefined,
+          onRecorded: (spaceId) => accountEvents.notify(spaceId),
+        });
+        if (read.recorded > 0 || read.failed > 0) logger.info("mailbox replies read", read);
+      }
     },
     // The CNPJ base follows the Federal Revenue's monthly publication, once it has been imported by hand.
     reconcileCnpjBase: createCnpjBaseUpdater({ prisma }),
@@ -707,6 +862,20 @@ async function main() {
       void runDiscoverySafely();
     })
     .catch(() => undefined);
+  const unsubscribeFunnel = await realtime
+    .subscribe(FUNNEL_EVENT_REALTIME_TOPIC, () => {
+      void runFunnelTriggersSafely();
+    })
+    .catch(() => undefined);
+  const unsubscribeCallIntelligence = await realtime
+    .subscribe(CALL_INTELLIGENCE_REALTIME_TOPIC, (interactionId) => {
+      if (typeof interactionId === "string" && interactionId.trim()) {
+        void jobs
+          .enqueue({ ...callAnalyzeJob(interactionId.trim()), keepExisting: true })
+          .catch((error) => logger.error("call intelligence enqueue failed", error));
+      }
+    })
+    .catch(() => undefined);
   let stopHealth: (() => Promise<void>) | undefined;
   let stopping = false;
   const stop = async () => {
@@ -717,6 +886,8 @@ async function main() {
     try {
       await stopHealth?.();
       await unsubscribeDiscovery?.();
+      await unsubscribeFunnel?.();
+      await unsubscribeCallIntelligence?.();
       await reconciler.stop();
       await jobHost.stop();
       await jobs.close();
@@ -772,7 +943,11 @@ async function main() {
   reconciler.start();
   stopHealth = startWorkerHealth(reconciler.lastCompletedAt);
 
-  logger.info("worker ready", { degraded: secrets.describe().capabilities.degraded ?? false });
+  logger.info("worker ready", {
+    degraded: secrets.describe().capabilities.degraded ?? false,
+    poolMax,
+    maintenanceConcurrency,
+  });
 }
 
 // The worker only does cross-tenant work: job dispatch, reconcilers, leadership and

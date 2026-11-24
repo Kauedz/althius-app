@@ -33,11 +33,11 @@ function fake(current: ReturnType<typeof row> | null) {
 describe("flipBridgedInteraction", () => {
   it("moves a bridged message to the other side, both ways", async () => {
     const received = fake(row());
-    const first = await flipBridgedInteraction(received.prisma, "ws", "i-1");
+    const first = await flipBridgedInteraction(received.prisma, "ws", "i-1", "u-1");
     expect(first.ok && first.value.kind).toBe("message_sent");
 
     const sent = fake(row({ kind: "message_sent" }));
-    const second = await flipBridgedInteraction(sent.prisma, "ws", "i-1");
+    const second = await flipBridgedInteraction(sent.prisma, "ws", "i-1", "u-1");
     expect(second.ok && second.value.kind).toBe("message_received");
   });
 
@@ -49,15 +49,30 @@ describe("flipBridgedInteraction", () => {
       row({ kind: "email_received" }),
     ]) {
       const { prisma, update } = fake(other);
-      const result = await flipBridgedInteraction(prisma, "ws", "i-1");
+      const result = await flipBridgedInteraction(prisma, "ws", "i-1", "u-1");
       expect(result.ok).toBe(false);
       expect(update).not.toHaveBeenCalled();
     }
   });
 
+  it("looks only among what the person may read", async () => {
+    const { prisma } = fake(row());
+    await flipBridgedInteraction(prisma, "ws", "i-1", "u-2");
+    const findFirst = (
+      prisma as unknown as { targetInteraction: { findFirst: ReturnType<typeof vi.fn> } }
+    ).targetInteraction.findFirst;
+    expect(findFirst).toHaveBeenCalledWith({
+      where: {
+        id: "i-1",
+        spaceId: "ws",
+        OR: [{ viaUserId: null }, { viaUserId: "u-2" }, { account: { assignedUserId: "u-2" } }],
+      },
+    });
+  });
+
   it("does not find an interaction of another workspace", async () => {
     const { prisma } = fake(null);
-    expect(await flipBridgedInteraction(prisma, "ws", "nope")).toEqual({
+    expect(await flipBridgedInteraction(prisma, "ws", "nope", "u-1")).toEqual({
       ok: false,
       error: "Interaction not found.",
     });

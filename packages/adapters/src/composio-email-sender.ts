@@ -1,4 +1,5 @@
-// Sends the e-mail step of a sequence from the sender's own Gmail, connected through Composio like any other app.
+// Sends the e-mail step of a sequence from the sender's own Gmail or Outlook, connected through Composio like any other
+// app.
 // Whose mailbox sends is the sender's connection; nothing here knows how Composio authorizes it. A failure is one of
 // two things for the dispatcher: a refusal for good (nothing went out) or an error it leaves alone (the outcome is
 // unknown, because a failed call may still have delivered).
@@ -7,7 +8,28 @@ import type { AdapterContext, ConnectorProvider } from "@althius/adapter-kit";
 import type { SequenceSender } from "./sequence-dispatch.js";
 import { SequenceSendRefused } from "./sequence-dispatch.js";
 
-/** The person's connected Gmail, as the connections table keeps it. */
+/** The mailboxes a sequence can send from, as Composio names their apps. */
+export const MAILBOX_PROVIDERS = ["gmail", "outlook"] as const;
+
+/** How each mailbox sends one plain-text message. */
+function sendCall(provider: string, message: { to: string; subject: string; body: string }) {
+  return provider === "outlook"
+    ? {
+        tool: "OUTLOOK_SEND_EMAIL",
+        args: { to: message.to, subject: message.subject, body: message.body, is_html: false },
+      }
+    : {
+        tool: "GMAIL_SEND_EMAIL",
+        args: {
+          recipient_email: message.to,
+          subject: message.subject,
+          body: message.body,
+          is_html: false,
+        },
+      };
+}
+
+/** The person's connected Gmail or Outlook, as the connections table keeps it. */
 export interface MailConnection {
   id: string;
   provider: string;
@@ -58,19 +80,12 @@ export function createComposioEmailSender(deps: {
         connectedProviders: [connection.provider],
       };
       let done = false;
-      for await (const event of composio.execute(
-        {
-          tool: "GMAIL_SEND_EMAIL",
-          args: {
-            recipient_email: message.to.email,
-            subject: message.subject ?? "",
-            body: message.body,
-            is_html: false,
-          },
-          executionId: randomUUID(),
-        },
-        context,
-      )) {
+      const call = sendCall(connection.provider, {
+        to: message.to.email,
+        subject: message.subject ?? "",
+        body: message.body,
+      });
+      for await (const event of composio.execute({ ...call, executionId: randomUUID() }, context)) {
         if (event.type === "error") {
           if (RECONNECT.test(event.message)) throw new SequenceSendRefused("connection_expired");
           throw new Error(`Composio could not confirm the send: ${event.message}`);

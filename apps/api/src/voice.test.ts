@@ -30,9 +30,15 @@ describe("toVoiceStatus", () => {
       configured: true,
       ready: false,
       transcribe: true,
+      livePartials: false,
       provider: "elevenlabs",
       voiceId: "",
     });
+  });
+
+  it("offers live partials only on the deployment's own voice server", () => {
+    expect(toVoiceStatus({ provider: "althius", voiceId: "pf_dora" }).livePartials).toBe(true);
+    expect(toVoiceStatus({ provider: "openai", voiceId: "alloy" }).livePartials).toBe(false);
   });
 
   it("is ready once a voice is chosen", () => {
@@ -45,6 +51,7 @@ describe("toVoiceStatus", () => {
       configured: false,
       ready: false,
       transcribe: false,
+      livePartials: false,
       provider: null,
       voiceId: "",
     });

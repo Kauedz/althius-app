@@ -11,6 +11,7 @@ import {
 import {
   containsSecret,
   displayName,
+  endsSentence,
   humanizeToolName,
   isBackgroundRunTrigger,
   redactSecrets,
@@ -38,7 +39,7 @@ import {
   clearRoutineBackoff,
   modelAccountRefusal,
 } from "./routine-backoff.js";
-import type { RunContext } from "./run-context.js";
+import type { ReplyState, RunContext, RunLatencyMetrics } from "./run-context.js";
 import { persistTurnCheckpoint } from "./run-context.js";
 import { renewRunLease, requeueComputerRun } from "./run-lifecycle.js";
 import { publishMessage, redactBlocks } from "./run-messages.js";
@@ -91,6 +92,92 @@ import {
 type RuntimeEvent<T extends AgentRuntimeEvent["type"]> = Extract<AgentRuntimeEvent, { type: T }>;
 
 /**
+ * Interval between streaming text flushes to thread.progress.
+ * Reduced from 250 ms to 100 ms to make incremental replies visibly snappier
+ * while keeping event writes bounded (~10/s max).
+ */
+export const STREAM_TEXT_FLUSH_INTERVAL_MS = 100;
+export const VOICE_CALL_STREAM_TEXT_FLUSH_INTERVAL_MS = 100;
+
+export type RunTurnMetricsOutcome = "completed" | "failed" | "paused" | "loop_stopped";
+
+export type RunTurnMetricsSnapshot = {
+  "run.outcome": RunTurnMetricsOutcome;
+  "run.queue_ms"?: number;
+  "run.preparation_ms"?: number;
+  "run.ttft_ms"?: number;
+  "run.first_model_output_ms"?: number;
+  "run.tools_ms": number;
+  "run.tool_calls": number;
+  "run.retries": number;
+  "run.completion_ms"?: number;
+  "run.total_ms": number;
+};
+
+export function ensureReplyMetrics(reply: ReplyState): RunLatencyMetrics {
+  if (!reply.metrics) {
+    reply.metrics = {
+      queueWaitMs: undefined,
+      executionStartedAtMs: reply.turnStartedAtMs,
+      preparationMs: undefined,
+      turnStreamStartedAtMs: undefined,
+      firstTokenAtMs: undefined,
+      firstTokenMs: undefined,
+      firstModelOutputAtMs: undefined,
+      firstModelOutputMs: undefined,
+      toolsDurationMs: 0,
+      toolCallsCount: 0,
+      retriesCount: 0,
+      completionStartedAtMs: undefined,
+      completionMs: undefined,
+    };
+  }
+  return reply.metrics;
+}
+
+export function recordRunToolDuration(reply: ReplyState, durationMs: number | undefined): void {
+  if (typeof durationMs !== "number" || !Number.isFinite(durationMs) || durationMs < 0) return;
+  const metrics = ensureReplyMetrics(reply);
+  metrics.toolsDurationMs += Math.round(durationMs);
+}
+
+export function computeRunTurnMetrics(
+  ctx: RunContext,
+  outcome: RunTurnMetricsOutcome,
+  now = Date.now(),
+): RunTurnMetricsSnapshot {
+  const metrics = ensureReplyMetrics(ctx.state.reply);
+  const completionMs =
+    metrics.completionStartedAtMs !== undefined
+      ? Math.max(0, now - metrics.completionStartedAtMs)
+      : metrics.completionMs;
+  if (completionMs !== undefined) metrics.completionMs = completionMs;
+  const retries = Math.max(metrics.retriesCount, Math.max(0, (ctx.fence ?? 1) - 1));
+  return {
+    "run.outcome": outcome,
+    ...(metrics.queueWaitMs !== undefined
+      ? { "run.queue_ms": Math.max(0, Math.round(metrics.queueWaitMs)) }
+      : {}),
+    ...(metrics.preparationMs !== undefined
+      ? { "run.preparation_ms": Math.max(0, Math.round(metrics.preparationMs)) }
+      : {}),
+    ...(metrics.firstTokenMs !== undefined
+      ? { "run.ttft_ms": Math.max(0, Math.round(metrics.firstTokenMs)) }
+      : {}),
+    ...(metrics.firstModelOutputMs !== undefined
+      ? { "run.first_model_output_ms": Math.max(0, Math.round(metrics.firstModelOutputMs)) }
+      : {}),
+    "run.tools_ms": Math.max(0, Math.round(metrics.toolsDurationMs)),
+    "run.tool_calls": metrics.toolCallsCount,
+    "run.retries": retries,
+    ...(completionMs !== undefined
+      ? { "run.completion_ms": Math.max(0, Math.round(completionMs)) }
+      : {}),
+    "run.total_ms": Math.max(0, Math.round(now - metrics.executionStartedAtMs)),
+  };
+}
+
+/**
  * Stream the runtime's events into the thread. Returns true when the attempt stopped before
  * the turn ended: it paused for an answer, approval or takeover, lost its lease, or was
  * stopped by the tool loop guard.
@@ -135,12 +222,20 @@ export async function consumeRunEvents(
         (event.type === "thinking" || event.type === "text" || event.type === "tool")
       ) {
         firstOutputSeen = true;
+        const now = Date.now();
+        const metrics = ensureReplyMetrics(reply);
+        const firstOutputOriginMs = metrics.turnStreamStartedAtMs ?? reply.turnStartedAtMs;
+        metrics.firstModelOutputAtMs = now;
+        metrics.firstModelOutputMs = Math.max(0, now - firstOutputOriginMs);
         getLogger().info("run.first_model_output", {
-          "run.first_model_output_ms": Date.now() - reply.turnStartedAtMs,
+          "run.first_model_output_ms": metrics.firstModelOutputMs,
           "run.first_model_output_kind": event.type,
         });
       }
-      if (event.type === "tool") toolCalls += 1;
+      if (event.type === "tool") {
+        toolCalls += 1;
+        ensureReplyMetrics(reply).toolCallsCount += 1;
+      }
       if (event.type === "thinking") {
         await publishThinking(event.active);
         continue;
@@ -243,8 +338,27 @@ async function runLeaseLost(ctx: RunContext) {
 
 async function streamText(ctx: RunContext, event: RuntimeEvent<"text">) {
   const { reply } = ctx.state;
+  const now = Date.now();
+  const metrics = ensureReplyMetrics(reply);
+  if (metrics.firstTokenAtMs === undefined && event.text.length > 0) {
+    metrics.firstTokenAtMs = now;
+    const tokenOriginMs = metrics.turnStreamStartedAtMs ?? reply.turnStartedAtMs;
+    metrics.firstTokenMs = Math.max(0, now - tokenOriginMs);
+  }
   reply.assistantTurnText += event.text;
   if (event.text) reply.narrationStatusShowing = false;
+  if (
+    ctx.source.voiceCall &&
+    !ctx.source.callEndRun &&
+    !reply.firstWordLogged &&
+    event.text.trim().length > 0
+  ) {
+    reply.firstWordLogged = true;
+    getLogger().info("call.first_word", {
+      runId: ctx.runId,
+      firstWordMs: Math.max(0, now - reply.turnStartedAtMs),
+    });
+  }
   reply.textSinceLastStep += event.text;
   if (reply.assistantTurnBreakPending && event.text) {
     reply.assistantTurnBreakPending = false;
@@ -260,8 +374,16 @@ async function streamText(ctx: RunContext, event: RuntimeEvent<"text">) {
   ctx.state.toolCallStreak = { key: undefined, count: 0 };
   tryFlushPendingTools(reply);
   reply.pendingProgress += reply.redactor.push(event.text);
-  const now = Date.now();
-  if (!ctx.scripted && reply.pendingProgress && now - reply.lastProgressAt >= 250) {
+  const voiceCallStreaming = ctx.source.voiceCall && !ctx.source.callEndRun;
+  const flushIntervalMs = voiceCallStreaming
+    ? VOICE_CALL_STREAM_TEXT_FLUSH_INTERVAL_MS
+    : STREAM_TEXT_FLUSH_INTERVAL_MS;
+  const flushOnSentence = voiceCallStreaming && endsSentence(reply.currentTextSegment);
+  if (
+    !ctx.scripted &&
+    reply.pendingProgress &&
+    (flushOnSentence || now - reply.lastProgressAt >= flushIntervalMs)
+  ) {
     await flushProgress(ctx);
   }
 }
@@ -505,6 +627,8 @@ async function onToolCalled(ctx: RunContext, event: RuntimeEvent<"tool">): Promi
   const audit = { spaceId: run.spaceId, threadId: thread.id, botId: bot.id, runId };
   try {
     const result = await applyTool(ctx, event.name, event.args, event.executionId);
+    const durationMs = Date.now() - startedAt;
+    recordRunToolDuration(reply, durationMs);
     await appendToolCompletionAudit(
       deps,
       audit,
@@ -512,7 +636,7 @@ async function onToolCalled(ctx: RunContext, event: RuntimeEvent<"tool">): Promi
         {
           name: event.name,
           executionId: event.executionId,
-          durationMs: Date.now() - startedAt,
+          durationMs,
         },
         result,
       ),
@@ -520,13 +644,15 @@ async function onToolCalled(ctx: RunContext, event: RuntimeEvent<"tool">): Promi
     );
     return isToolPauseResult(result);
   } catch (error) {
+    const durationMs = Date.now() - startedAt;
+    recordRunToolDuration(reply, durationMs);
     await appendToolCompletionAudit(
       deps,
       audit,
       {
         name: event.name,
         executionId: event.executionId,
-        durationMs: Date.now() - startedAt,
+        durationMs,
         error,
       },
       ctx.secrets,
@@ -647,6 +773,7 @@ async function publishSubagent(ctx: RunContext, event: RuntimeEvent<"subagent">)
 export async function completeRun(ctx: RunContext) {
   const { deps, run, runId, bot, thread, context } = ctx;
   const { reply } = ctx.state;
+  ensureReplyMetrics(reply).completionStartedAtMs = Date.now();
   recordExplicitNoResponse(reply, reply.assistantTurnText);
   ctx.computer.lazy.throwIfFailed();
   if (ctx.state.approval.pausePending || !ctx.state.lease.valid) return;
@@ -796,6 +923,7 @@ export async function completeRun(ctx: RunContext) {
     ),
   });
   if (!completed) return;
+  getLogger().info("run.turn_metrics", computeRunTurnMetrics(ctx, "completed"));
   ctx.stopHeartbeatAfterCompletion();
   if (run.trigger === "routine" && run.routineId) {
     await clearRoutineBackoff(deps, run.routineId);
@@ -869,6 +997,7 @@ export async function failRun(
 ) {
   const { deps, run, runId, bot, thread } = ctx;
   const { reply } = ctx.state;
+  ensureReplyMetrics(reply).completionStartedAtMs = Date.now();
   let error = caughtError;
   // A refused account limit needs user/operator action, not setup-job retries.
   // Keep the provisioning error even if aborting the model masked it.
@@ -914,6 +1043,7 @@ export async function failRun(
     ...(partialReply.length > 0 ? { partialReply } : {}),
   });
   if (!failed) return;
+  getLogger().info("run.turn_metrics", computeRunTurnMetrics(ctx, "failed"));
   if (
     error instanceof TransientModelError ||
     error instanceof ModelAccountError ||

@@ -1,5 +1,10 @@
 import { routineWakeupJob } from "@althius/adapter-kit";
-import { parseRoutineWatch, parseRoutineWatchState, routineRunModelPin } from "@althius/adapters";
+import {
+  parseFunnelTriggerConfig,
+  parseRoutineWatch,
+  parseRoutineWatchState,
+  routineRunModelPin,
+} from "@althius/adapters";
 import type { Actor, CreateRoutineInput, Routine } from "@althius/contracts";
 import { canonicalPiProviderId, packRoutinePrompt, unpackRoutinePrompt } from "@althius/contracts";
 import {
@@ -27,6 +32,8 @@ export function assertRoutineSchedule(input: CreateRoutineInput): void {
 }
 
 export function routineNextRunAt(input: CreateRoutineInput): Date | null {
+  // Funnel triggers react to canonical funnel events; they never run on a cron/watch schedule.
+  if (input.funnelTrigger) return null;
   // Validate every recurring cron even when inactive; @once and webhook-only have no next date.
   let nextRunAt: Date | null = null;
   if (input.crons.length > 0 && !isOneShotRoutineCrons(input.crons)) {
@@ -56,6 +63,7 @@ export function routineRowData(actor: Actor, input: CreateRoutineInput, nextRunA
     modelId: input.modelId,
     thinkingLevel: input.thinkingLevel,
     ...(input.watch ? { watch: input.watch as Prisma.InputJsonValue } : {}),
+    ...(input.funnelTrigger ? { funnelTrigger: input.funnelTrigger as Prisma.InputJsonValue } : {}),
     nextRunAt,
   };
 }
@@ -93,6 +101,7 @@ export function mapRoutine(row: {
   thinkingLevel: string | null;
   watch: unknown;
   watchState: unknown;
+  funnelTrigger?: unknown;
   lastRunAt: Date | null;
   nextRunAt: Date | null;
   createdAt: Date;
@@ -116,6 +125,7 @@ export function mapRoutine(row: {
     thinkingLevel: (row.thinkingLevel as Routine["thinkingLevel"]) ?? null,
     watch: parseRoutineWatch(row.watch),
     watchState: parseRoutineWatchState(row.watchState),
+    funnelTrigger: parseFunnelTriggerConfig(row.funnelTrigger),
     lastRunAt: row.lastRunAt?.toISOString() ?? null,
     nextRunAt: row.nextRunAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),

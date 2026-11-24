@@ -1,8 +1,10 @@
 import type {
   AgentHomeStore,
+  AgentRuntime,
   ArtifactStore,
   JobPublisher,
   MemoryStore,
+  NotificationProvider,
   PaymentWalletProvider,
   ProductAnalytics,
   SandboxProvider,
@@ -32,6 +34,7 @@ import type {
   ProviderCatalogCache,
   PushTokenStore,
   RemoteConnectorDependencies,
+  SequenceSender,
   TicketChangeNotifier,
   verifyModelServesAgents,
 } from "@althius/adapters";
@@ -47,6 +50,7 @@ import { approvalsRoutes } from "./routes/approvals.js";
 import { assistantsRoutes } from "./routes/assistants.js";
 import { availabilityRoutes } from "./routes/availability.js";
 import { boardsRoutes } from "./routes/boards.js";
+import { bookingsRoutes } from "./routes/bookings.js";
 import { botsRoutes } from "./routes/bots.js";
 import { computerRoutes } from "./routes/computer.js";
 import { connectionsRoutes } from "./routes/connections.js";
@@ -54,12 +58,14 @@ import { contentRoutes } from "./routes/content.js";
 import { createRouterContext } from "./routes/context.js";
 import { crmRoutes } from "./routes/crm.js";
 import { discoveryRoutes } from "./routes/discovery.js";
+import { funnelTriggersRoutes } from "./routes/funnel-triggers.js";
 import { marketingRoutes } from "./routes/marketing.js";
 import { mcpRoutes } from "./routes/mcp.js";
 import { memoryRoutes } from "./routes/memory.js";
 import { messagingRoutes } from "./routes/messaging.js";
 import { modelsRoutes } from "./routes/models.js";
 import { paymentWalletRoutes } from "./routes/payment-wallet.js";
+import { publishedFormsRoutes } from "./routes/published-forms.js";
 import { publishedPagesRoutes } from "./routes/published-pages.js";
 import { routinesRoutes } from "./routes/routines.js";
 import { senderAccountsRoutes } from "./routes/sender-accounts.js";
@@ -163,7 +169,11 @@ export interface RouterDeps {
   billing?: BillingService;
   email?: TransactionalEmailProvider;
   onEmailError?: (error: unknown) => void;
+  outboundSender?: SequenceSender;
+  notifications?: NotificationProvider;
   speechSummary?: VoiceDeps["speechSummary"];
+  /** Optional runtime override for natural-language funnel trigger prompt rewrites (tests). */
+  funnelPromptRuntime?: AgentRuntime;
   env: {
     /** The address other assistants connect to; absent when the deployment keeps that off. */
     assistantServerUrl?: string;
@@ -234,6 +244,8 @@ export function createRouter(deps: RouterDeps) {
     ...computerRoutes(ctx),
     ...memoryRoutes(ctx),
     ...routinesRoutes(ctx),
+    ...funnelTriggersRoutes(ctx),
+    ...bookingsRoutes(ctx),
     ...boardsRoutes(ctx),
     ...targetAccountsRoutes(ctx),
     ...discoveryRoutes(ctx),
@@ -253,6 +265,7 @@ export function createRouter(deps: RouterDeps) {
     ...todayRoutes(ctx),
     ...marketingRoutes(ctx),
     ...publishedPagesRoutes(ctx),
+    ...publishedFormsRoutes(ctx),
     ...announcementsRoutes(ctx),
     ...teamMapRoutes(ctx),
   });

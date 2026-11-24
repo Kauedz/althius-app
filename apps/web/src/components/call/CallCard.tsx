@@ -1,4 +1,18 @@
-import { BotAvatar, Button, cn, defaultBotAvatarValue } from "@althius/ui-web";
+import {
+  BotAvatar,
+  Button,
+  cn,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  defaultBotAvatarValue,
+} from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { Captions, ChevronDown, Mic, MicOff, PhoneOff, Settings } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -7,10 +21,12 @@ import type { CallState } from "../../lib/call-session";
 import {
   endCall,
   setCallMinimized,
+  setSpeechRate,
   toggleMute,
   toggleTranscript,
   useCallSession,
 } from "../../lib/call-session";
+import { SPEECH_RATES, type SpeechRate, speechRateLabel } from "../../lib/speech-rate";
 import { CallWindow } from "./CallWindow";
 
 const BARS = [9, 15, 21, 15, 9];
@@ -36,7 +52,7 @@ function useCallElapsed(call: CallState | null): number {
 }
 
 export function CallCard({ onSettings }: { onSettings: () => void }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const call = useCallSession();
   const elapsed = useCallElapsed(call);
   const navigate = useNavigate();
@@ -92,15 +108,37 @@ export function CallCard({ onSettings }: { onSettings: () => void }) {
         >
           <Captions />
         </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="rounded-full text-muted-foreground"
-          aria-label={t`Settings`}
-          onClick={onSettings}
-        >
-          <Settings />
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon"
+                className="rounded-full text-muted-foreground"
+                aria-label={t`Settings`}
+              />
+            }
+          >
+            <Settings />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-[180px]">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>{t`Speech speed`}</DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                value={String(call.speechRate)}
+                onValueChange={(value) => setSpeechRate(Number(value) as SpeechRate)}
+              >
+                {SPEECH_RATES.map((rate) => (
+                  <DropdownMenuRadioItem key={rate} value={String(rate)}>
+                    {speechRateLabel(rate, i18n.locale)}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={onSettings}>{t`Voice settings`}</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       <div className="relative flex flex-1 flex-col items-center justify-center gap-4 py-6 md:flex-none">
@@ -186,9 +224,9 @@ export function CallCard({ onSettings }: { onSettings: () => void }) {
             </p>
           ) : null}
         </div>
-      ) : call.caption ? (
+      ) : call.caption || call.heard ? (
         <p className="mb-4 text-center text-sm text-muted-foreground" dir="auto">
-          {call.caption}
+          {call.caption || call.heard}
         </p>
       ) : null}
 

@@ -136,6 +136,8 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "TargetContact",
   "TargetAccountSignal",
   "TargetInteraction",
+  "ContactWatch",
+  "ReplyNotice",
   "TargetSequence",
   "TargetSequenceStep",
   "SenderAccount",
@@ -168,6 +170,16 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "InstagramProfileCache",
   "PublishedPage",
   "AnnouncementDismissal",
+  "FunnelSpaceConfig",
+  "FunnelEvent",
+  "FunnelTriggerRun",
+  "ProspectReplyDraft",
+  "BookingCalendar",
+  "MeetingBooking",
+  "InboxThreadState",
+  "InteractionCallAnalysis",
+  "PublishedForm",
+  "PublishedFormSubmission",
 ]);
 
 /**

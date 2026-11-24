@@ -114,7 +114,19 @@ const api = vi.hoisted(() => ({
   },
   contacts: { list: vi.fn(), create: vi.fn() },
   signals: { list: vi.fn() },
-  interactions: { list: vi.fn(), create: vi.fn(), flip: vi.fn() },
+  interactions: {
+    list: vi.fn(),
+    create: vi.fn(),
+    flip: vi.fn(),
+    threadStates: vi.fn(async () => []),
+  },
+  approvals: { list: vi.fn(async () => []) },
+  replies: {
+    list: vi.fn(async () => ({ items: [], unread: 0 })),
+    read: vi.fn(async () => ({ ok: true })),
+    watching: vi.fn(async () => []),
+    watch: vi.fn(async (input: unknown) => input),
+  },
   notes: { list: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn(), sync: vi.fn() },
   crm: { destinations: vi.fn(), check: vi.fn(), confirm: vi.fn(), import: vi.fn() },
   bots: { list: vi.fn() },
@@ -122,6 +134,7 @@ const api = vi.hoisted(() => ({
   threads: { send: vi.fn() },
   connections: { list: vi.fn(async () => []) },
   senderAccounts: { list: vi.fn(async () => []) },
+  bookings: { list: vi.fn(async () => []) },
   lgpd: { status: vi.fn(async () => ({ accepted: false })), accept: vi.fn() },
 }));
 vi.mock("../../lib/rpc", () => ({
@@ -622,5 +635,48 @@ describe("AccountPage", () => {
     const section = container.querySelector("#location");
     expect(section?.textContent).toContain("No address yet.");
     expect(section?.querySelector('input[aria-label="CEP"]')).not.toBeNull();
+  });
+
+  it("keeps Scheduled meetings and commercial inbox controls out of AccountPage even when Hub flags are on", async () => {
+    api.accounts.get.mockResolvedValue(detail());
+    api.contacts.list.mockResolvedValue([
+      {
+        id: "c-1",
+        accountId: "acc-1",
+        accountName: "Acme Cargas",
+        name: "Rita Souza",
+        role: "CFO",
+        email: "rita@acme.example",
+        phone: "(11) 91234-5678",
+        linkedinUrl: null,
+        createdAt: "",
+      },
+    ]);
+    api.interactions.list.mockResolvedValue([
+      {
+        id: "in-1",
+        accountId: "acc-1",
+        contactId: "c-1",
+        kind: "message_received",
+        channel: "whatsapp",
+        occurredAt: "2026-10-20T12:00:00.000Z",
+        note: "Oi!",
+        origin: "bridge",
+      },
+    ]);
+    await mount();
+    await openTab("Interactions & notes");
+    expect(api.bookings.list).not.toHaveBeenCalled();
+    expect(api.interactions.threadStates).not.toHaveBeenCalled();
+    expect(api.approvals.list).not.toHaveBeenCalled();
+    expect(container.querySelector('[data-testid="account-bookings"]')).toBeNull();
+    expect(container.querySelector('[data-testid="inbox-workflow-filters"]')).toBeNull();
+    expect(container.querySelector('[data-testid="inbox-pending-approval"]')).toBeNull();
+    expect(container.querySelector('[data-testid="inbox-reply-composer"]')).toBeNull();
+    expect(container.querySelector('[data-testid="inbox-no-sender-fallback"]')).toBeNull();
+    expect(container.querySelector('[data-testid="inbox-mark-read"]')).toBeNull();
+    expect(container.querySelector('[data-testid="inbox-assign-member"]')).toBeNull();
+    const hubLink = container.querySelector<HTMLAnchorElement>('a[href="/app/hub?tab=inbox"]');
+    expect(hubLink?.textContent).toContain("Open in Hub");
   });
 });

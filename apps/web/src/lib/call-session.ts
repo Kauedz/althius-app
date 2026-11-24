@@ -4,6 +4,7 @@ import {
   CALL_FAREWELL_TIMEOUT_MS,
   callClientNonce,
   createCallSendTracker,
+  createCallSpeechStream,
   createInterimBargeIn,
   errorStatus,
   isCallBargeIn,
@@ -27,9 +28,12 @@ import {
 } from "./logo-avatar-activity.js";
 import { reportClientError } from "./monitoring";
 import { recheckSessionOnUnauthorized, rpc } from "./rpc.js";
+import type { SpeechRate } from "./speech-rate.js";
+import { readSpeechRate, saveSpeechRate } from "./speech-rate.js";
 import { isThreadSnapshotEvent, reduceThreadSnapshot } from "./thread-events.js";
 import { speaker } from "./tts.js";
 import { errorText } from "./user-error";
+import { createVoiceOnset } from "./voice-onset.js";
 
 /** `ringing` until the call picks up; the rest describe the conversation. */
 type CallPhase = "ringing" | "listening" | "thinking" | "speaking";
@@ -49,6 +53,27 @@ export interface CallState {
   caption: string;
   heard: string;
   exchanges: CallExchange[];
+  /** How fast the bot's replies play. */
+  speechRate: SpeechRate;
+}
+
+interface QueuedSpeech {
+  text: string;
+  botId: string;
+  messageId?: string;
+  runId?: string;
+}
+
+interface CallTurnTiming {
+  runId?: string;
+  sentAt: number;
+  transcriptionMs: number | null;
+  routerMs?: number;
+  routerDecision?: string;
+  routerSource?: string;
+  firstWordMs?: number;
+  firstAudioMs?: number;
+  logged: boolean;
 }
 
 const RUN_ACTIVE = ["running", "queued", "leased"];
@@ -58,6 +83,11 @@ const RUN_ACTIVE = ["running", "queued", "leased"];
  * if a measured tail actually outruns it.
  */
 export const ECHO_GUARD_MS = 600;
+/**
+ * Quiet gap that ends the caller's turn. Shorter than dictation's, so the reply starts sooner: a call is a back and
+ * forth, and the caller can talk over the reply to go on.
+ */
+export const CALL_ENDPOINT_MS = 800;
 /** Longest sign-out waits for pending hang-ups while the session still exists. */
 export const SIGN_OUT_HANG_UP_MS = 3_000;
 /**
@@ -85,6 +115,8 @@ const hangUps = new Set<Promise<void>>();
 /** Bumped when the session ends: a hang-up still queued then would run signed out or as someone else. */
 let sessionEpoch = 0;
 let transcribe: boolean | undefined;
+/** The voice server transcribes at no per-use cost, so the caller's words show while they talk. */
+let livePartials = false;
 let thread: ThreadSnapshot | null = null;
 let feed: {
   controller: AbortController;
@@ -92,8 +124,25 @@ let feed: {
 } | null = null;
 /** Every bot message already spoken this call: a streaming message updates many times. */
 const spokenMessageIds = new Set<string>();
+/** Runs interrupted by caller barge-in: never speak more chunks or final messages from them. */
+const interruptedRunIds = new Set<string>();
+/** Action runs that already played their short spoken filler. */
+const fillerRunIds = new Set<string>();
+/** Extracts complete sentences from streaming progress deltas without repeating spoken text. */
+const speechStream = createCallSpeechStream();
+/** FIFO queue of sentences waiting to be spoken while a reply streams in. */
+const speechQueue: QueuedSpeech[] = [];
+let speechQueueEpoch = 0;
+let drainingSpeech = false;
+/** Run id currently streaming into the trailing bot exchange bubble. */
+let liveBotExchangeRunId: string | null = null;
+/** Run id currently being spoken or streamed so barge-in can suppress its remainder. */
+let activeRunId: string | null = null;
+/** Per-utterance timing markers for call latency logs. */
+let turnTiming: CallTurnTiming | null = null;
 let unsubSpeech: (() => void) | null = null;
 let unsubDictation: (() => void) | null = null;
+let unsubLevel: (() => void) | null = null;
 let hangUpAfterReply = false;
 /** The bot hung up itself: its farewell is the last thing this call speaks. */
 let botEndedCall = false;
@@ -106,14 +155,93 @@ let micOpen = false;
 let bargedIn = false;
 /** A turn is in flight: its reply must be spoken even if the mic reopened meanwhile. */
 let awaitingReply = false;
-/** Counting down an interim phrase heard over the reply, before it counts as cutting in. */
-const interim = createInterimBargeIn(() => {
-  if (state?.phase !== "speaking") return;
-  // Never resume the cut-off message, and keep the idle it emits from reopening the mic.
-  bargedIn = true;
+
+function nowMs(): number {
+  return typeof performance === "undefined" ? Date.now() : performance.now();
+}
+
+function logTurnTimingIfReady() {
+  if (!turnTiming || turnTiming.logged || turnTiming.firstAudioMs === undefined) return;
+  turnTiming.logged = true;
+  console.info("[call.timing]", {
+    runId: turnTiming.runId ?? null,
+    transcriptionMs: turnTiming.transcriptionMs,
+    routerMs: turnTiming.routerMs ?? null,
+    routerDecision: turnTiming.routerDecision ?? null,
+    routerSource: turnTiming.routerSource ?? null,
+    firstWordMs: turnTiming.firstWordMs ?? null,
+    firstAudioMs: turnTiming.firstAudioMs,
+  });
+}
+
+function clearSpeechQueue() {
+  speechQueue.length = 0;
+  speechQueueEpoch += 1;
+  drainingSpeech = false;
+}
+
+function speakOptionsFor(item: QueuedSpeech) {
+  return item.messageId ? { botId: item.botId, messageId: item.messageId } : { botId: item.botId };
+}
+
+function enqueueSpeech(item: QueuedSpeech) {
+  if (!item.text.trim()) return;
+  speechQueue.push(item);
+  if (drainingSpeech) {
+    if (speechQueue.length === 1) {
+      speaker.prefetch?.(item.text, speakOptionsFor(item));
+    }
+    return;
+  }
+  void drainSpeechQueue();
+}
+
+async function drainSpeechQueue() {
+  if (drainingSpeech) return;
+  drainingSpeech = true;
+  const epoch = speechQueueEpoch;
+  try {
+    while (speechQueue.length > 0 && speechQueueEpoch === epoch && state && !bargedIn) {
+      const current = speechQueue.shift()!;
+      const next = speechQueue[0];
+      if (next) speaker.prefetch?.(next.text, speakOptionsFor(next));
+      await speaker.speak(current.text, speakOptionsFor(current));
+    }
+  } finally {
+    if (speechQueueEpoch === epoch) drainingSpeech = false;
+  }
+}
+
+/** Stops playback, clears queued sentences, suppresses the interrupted run, and stops active server work. */
+function interruptActiveReply() {
+  clearSpeechQueue();
+  const runToCancel = activeRunId ?? thread?.run?.id ?? null;
+  if (runToCancel) {
+    interruptedRunIds.add(runToCancel);
+    speechStream.reset(runToCancel);
+  }
+  liveBotExchangeRunId = null;
   speaker.stop();
+  if (state && runActive(thread)) {
+    void rpc.threads.stop?.({ botId: state.botId })?.catch(() => undefined);
+  }
+}
+
+/**
+ * The caller talked over the reply: stop the audio and the rest of the reply, and keep the microphone on so what they
+ * say is the next turn. The cut-off message never resumes, and the idle it emits does not reopen the mic.
+ */
+function cutIn() {
+  if (state?.phase !== "speaking") return;
+  bargedIn = true;
+  interruptActiveReply();
   set({ phase: "listening", caption: "" });
-});
+  void openMic();
+}
+/** Counting down an interim phrase heard over the reply, before it counts as cutting in. */
+const interim = createInterimBargeIn(cutIn);
+/** The caller's voice rising over the reply, from the microphone's loudness: no transcript needed. */
+const onset = createVoiceOnset({ onOnset: cutIn });
 const watchers = new Set<() => void>();
 
 export function subscribe(watcher: () => void): () => void {
@@ -147,6 +275,8 @@ export function startCall(call: {
   botColor?: string;
   botAvatarSet?: BotAvatarSet;
   transcribe?: boolean;
+  /** Show what the caller says while they talk, from partial transcriptions. */
+  livePartials?: boolean;
   /** The bot called and the user picked up: no ringing, and the bot speaks first. */
   answered?: { callId: string; opening: string };
 }): void {
@@ -154,11 +284,14 @@ export function startCall(call: {
   endCall();
   callId = call.answered?.callId ?? newClientId();
   transcribe = call.transcribe;
+  livePartials = Boolean(call.livePartials);
   spokenMemory.clear();
   interim.clear();
   micOpen = false;
   bargedIn = false;
   awaitingReply = false;
+  const speechRate = readSpeechRate(identity);
+  speaker.setRate(speechRate);
   state = {
     botId: call.botId,
     botName: call.botName,
@@ -172,16 +305,28 @@ export function startCall(call: {
     caption: "",
     heard: "",
     exchanges: [],
+    speechRate,
   };
   unsubSpeech = speaker.subscribe((speech) => {
     if (!state || state.phase === "ringing") return;
     if (openingPending && speech.status === "idle") openingPending = false;
     if (speech.status === "speaking") {
+      // A new reply: its own echo is learned again before the caller's voice can cut it.
+      if (state.phase !== "speaking") onset.reset();
       bargedIn = false;
+      if (turnTiming && turnTiming.firstAudioMs === undefined) {
+        turnTiming.firstAudioMs = Math.max(0, Math.round(nowMs() - turnTiming.sentAt));
+        logTurnTimingIfReady();
+      }
       set({ phase: "speaking", caption: speech.caption ?? "" });
       // The mic stays open through playback so the caller can talk over the reply.
       void openMic();
     } else if (speech.status === "idle" && state.phase !== "listening" && !bargedIn) {
+      if (drainingSpeech || speechQueue.length > 0) return;
+      if (awaitingReply && runActive(thread) && !botEndedCall) {
+        set({ phase: "thinking", caption: "" });
+        return;
+      }
       set({ caption: "" });
       guardThenListen();
     }
@@ -190,13 +335,16 @@ export function startCall(call: {
   unsubDictation = dictation.subscribe((heard) => {
     if (!state) return;
     if (heard.status === "listening") {
-      set({ heard: pendingSecretAsk(thread) ? "" : heard.transcript });
+      set({ heard: pendingSecretAsk(thread) ? "" : (heard.partial ?? heard.transcript) });
       watchInterim(heard.transcript);
     } else interim.clear();
     if (heard.error) {
       if (heard.status === "idle") micOpen = false;
       set({ caption: heard.error });
     }
+  });
+  unsubLevel = dictation.subscribeLevel((level) => {
+    if (state?.phase === "speaking" && !state.muted) onset.hear(level);
   });
   watchThread(call.botId);
   emit();
@@ -269,10 +417,19 @@ function dropCall(): void {
   micOpen = false;
   bargedIn = false;
   awaitingReply = false;
+  clearSpeechQueue();
+  speechStream.reset();
+  interruptedRunIds.clear();
+  fillerRunIds.clear();
+  liveBotExchangeRunId = null;
+  activeRunId = null;
+  turnTiming = null;
   unsubSpeech?.();
   unsubDictation?.();
+  unsubLevel?.();
   unsubSpeech = null;
   unsubDictation = null;
+  unsubLevel = null;
   dictation.stop("cancel");
   speaker.stop();
   thread = null;
@@ -339,6 +496,7 @@ export function syncCallIdentity(userId: string | null): void {
   const previous = identity;
   if (previous === userId) return;
   identity = userId;
+  speaker.setRate(readSpeechRate(userId));
   publishSignedInUser(userId);
   if (typeof previous === "string") reloadForNewSession();
   else if (userId !== null) watchOtherTabs();
@@ -389,6 +547,13 @@ export function toggleMute(): void {
   else if (state.phase === "speaking") void openMic();
 }
 
+/** Plays replies at this speed from now on, and keeps it for the signed-in user. */
+export function setSpeechRate(rate: SpeechRate): void {
+  saveSpeechRate(identity, rate);
+  speaker.setRate(rate);
+  set({ speechRate: rate });
+}
+
 export function toggleTranscript(): void {
   if (!state) return;
   set({ transcriptOpen: !state.transcriptOpen });
@@ -397,6 +562,33 @@ export function toggleTranscript(): void {
 export function setCallMinimized(minimized: boolean): void {
   if (!state) return;
   set({ minimized });
+}
+
+/** Handles call routing metadata emitted by the server without touching the chat transcript. */
+function handleCallMetaEvent(event: ProductEvent) {
+  const raw = event.payload.call;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return;
+  const meta = raw as {
+    decision?: unknown;
+    source?: unknown;
+    routerMs?: unknown;
+    filler?: unknown;
+  };
+  if (turnTiming) {
+    if (event.runId) turnTiming.runId = event.runId;
+    if (typeof meta.routerMs === "number") turnTiming.routerMs = meta.routerMs;
+    if (typeof meta.decision === "string") turnTiming.routerDecision = meta.decision;
+    if (typeof meta.source === "string") turnTiming.routerSource = meta.source;
+  }
+  if (meta.filler !== true) return;
+  if (!state || state.phase === "ringing" || openingPending || botEndedCall) return;
+  const runKey = event.runId ?? "";
+  if (!runKey || fillerRunIds.has(runKey) || interruptedRunIds.has(runKey)) return;
+  fillerRunIds.add(runKey);
+  activeRunId = runKey;
+  const filler = t`One moment, let me check.`;
+  spokenMemory.remember(filler);
+  enqueueSpeech({ text: filler, botId: state.botId, runId: runKey });
 }
 
 /** Live feed for the bot on the call, independent of whichever thread is on screen. */
@@ -459,6 +651,10 @@ function watchThread(botId: string) {
       if (isThreadSnapshotEvent(event)) commit(reduceThreadSnapshot(thread, event));
     },
     onEvent: (event) => {
+      if (event.type === "thread.meta") {
+        handleCallMetaEvent(event);
+        return;
+      }
       // The bot hung up: speak the farewell it wrote and stop there — the rest of its
       // work lands in the thread as chat, which the caller is no longer listening to.
       if (event.type !== "thread.call.ended" || event.payload.callId !== callId) return;
@@ -478,6 +674,9 @@ function speakFarewell(payload: Record<string, unknown>) {
   const farewell = typeof payload.farewell === "string" ? payload.farewell.trim() : "";
   const messageId = typeof payload.messageId === "string" ? payload.messageId : undefined;
   if (messageId) spokenMessageIds.add(messageId);
+  clearSpeechQueue();
+  liveBotExchangeRunId = null;
+  activeRunId = null;
   // Nothing to say: hang up instead of waiting out the fallback.
   if (!farewell) {
     endCall();
@@ -518,7 +717,7 @@ async function listen() {
     return;
   }
   // A reply still playing owns the audio session; its idle event calls back here.
-  if (speaker.isSpeaking()) return;
+  if (speaker.isSpeaking() || drainingSpeech || speechQueue.length > 0) return;
   // A guard is already counting down the quiet gap; it calls back here when it ends.
   if (guardTimer) return;
   set({ phase: "listening", heard: "" });
@@ -538,7 +737,10 @@ async function openMic() {
   try {
     await dictation.listen({
       mode: "endpoint",
+      endpointMs: CALL_ENDPOINT_MS,
       transcribe,
+      // Only while the caller has the turn: over a reply, a partial would be the bot's own echo.
+      ...(livePartials ? { partials: () => state?.phase === "listening" } : {}),
       onFinal: (text) => void handleTranscript(text),
     });
   } catch (error) {
@@ -564,7 +766,7 @@ async function handleTranscript(text: string) {
     }
     // The caller talked over the reply: cut the audio, and never resume that message.
     bargedIn = true;
-    speaker.stop();
+    interruptActiveReply();
     set({ phase: "thinking", caption: "" });
   }
   dictation.stop("submit");
@@ -587,6 +789,13 @@ async function handleTranscript(text: string) {
   const turnCallId = callId;
   const closing = isFarewell(text);
   awaitingReply = true;
+  liveBotExchangeRunId = null;
+  activeRunId = null;
+  turnTiming = {
+    sentAt: nowMs(),
+    transcriptionMs: dictation.lastTranscriptionMs ?? null,
+    logged: false,
+  };
   set({ heard: text, phase: "thinking", exchanges: [...exchanges, { role: "user", text }] });
   if (closing) {
     hangUpAfterReply = true;
@@ -607,8 +816,8 @@ async function handleTranscript(text: string) {
           clientNonce,
         })
       : runActive(thread)
-        ? rpc.threads.followUp({ botId, text, clientNonce })
-        : rpc.threads.send({ botId, clientNonce, text });
+        ? rpc.threads.followUp({ botId, text, clientNonce, source: "call" })
+        : rpc.threads.send({ botId, clientNonce, text, source: "call" });
     releasePendingSend = callSends.track(turnCallId, sendRequest);
     await sendRequest;
   } catch (error) {
@@ -642,9 +851,21 @@ function watchInterim(text: string) {
   interim.hear(text);
 }
 
+function upsertBotExchange(runKey: string, text: string, finalized: boolean) {
+  if (!state) return;
+  const exchanges = [...state.exchanges];
+  if (liveBotExchangeRunId === runKey && exchanges.at(-1)?.role === "bot") {
+    exchanges[exchanges.length - 1] = { role: "bot", text };
+  } else {
+    exchanges.push({ role: "bot", text });
+  }
+  liveBotExchangeRunId = finalized ? null : runKey;
+  set({ exchanges, heard: "" });
+}
+
 /**
- * Speak whatever the call's bot said last. A call never speaks tool activity: the
- * card's phase indicator is the only feedback, so nothing talks over the caller.
+ * Speak each complete sentence as the reply streams in, then flush any unspoken tail
+ * once the run finishes. Never speaks tool activity or replays an interrupted reply.
  */
 function reactToThread() {
   // Nothing is spoken before the call picks up, or over the bot's opening.
@@ -661,29 +882,80 @@ function reactToThread() {
   const { botId } = state;
   const messages = thread?.messages ?? [];
   const lastBot = [...messages].reverse().find((message) => message.role === "bot");
-  if (lastBot && !spokenMessageIds.has(lastBot.id) && replyFinished(lastBot)) {
+  if (!lastBot) return;
+  const runKey = lastBot.runId ?? lastBot.id;
+  if (lastBot.runId && interruptedRunIds.has(lastBot.runId)) {
+    spokenMessageIds.add(lastBot.id);
+    return;
+  }
+
+  // Stream complete sentences while the run is still active (ignoring tool activity blocks).
+  if (lastBot.id.startsWith("progress:") && !replyFinished(lastBot)) {
+    const streamed = lastBot.blocks
+      .filter(
+        (block): block is Extract<ThreadMessage["blocks"][number], { kind: "progress" }> =>
+          block.kind === "progress" && !block.activity,
+      )
+      .map((block) => block.text)
+      .join("\n");
+    if (!streamed.trim()) return;
+    if (turnTiming && turnTiming.firstWordMs === undefined) {
+      turnTiming.runId ??= lastBot.runId;
+      turnTiming.firstWordMs = Math.max(0, Math.round(nowMs() - turnTiming.sentAt));
+    }
+    const ready = speechStream.pushDelta(runKey, streamed);
+    if (ready.length === 0) return;
+    activeRunId = runKey;
+    upsertBotExchange(runKey, streamed.trim(), false);
+    for (const sentence of ready) {
+      spokenMemory.remember(sentence);
+      enqueueSpeech({ text: sentence, botId, messageId: lastBot.id, runId: runKey });
+    }
+    return;
+  }
+
+  if (!spokenMessageIds.has(lastBot.id) && replyFinished(lastBot)) {
     const text = speechFromBlocks(lastBot.blocks);
     const ask = lastBot.blocks.find((block) => block.kind === "ask" && block.status !== "answered");
     const secretAsk = ask && isSecretAskBlock(ask);
     if (text) {
+      if (turnTiming && turnTiming.firstWordMs === undefined) {
+        turnTiming.runId ??= lastBot.runId;
+        turnTiming.firstWordMs = Math.max(0, Math.round(nowMs() - turnTiming.sentAt));
+      }
       // Never spoken again, interrupted or not.
       spokenMessageIds.add(lastBot.id);
       awaitingReply = false;
-      set({ exchanges: [...state.exchanges, { role: "bot", text }], heard: "" });
+      activeRunId = runKey;
+      upsertBotExchange(runKey, text, true);
       spokenMemory.remember(text);
-      void speaker.speak(
-        secretAsk
-          ? `${text}. ${t`Hang up first, then enter the code on screen.`}`
-          : ask
-            ? `${text}. ${t`Say yes or no, or answer in a sentence.`}`
-            : text,
-        { botId, messageId: lastBot.id },
-      );
+      const fullSpoken = secretAsk
+        ? `${text}. ${t`Hang up first, then enter the code on screen.`}`
+        : ask
+          ? `${text}. ${t`Say yes or no, or answer in a sentence.`}`
+          : text;
+      const streamedEarlier = speechStream.hasEmitted(runKey);
+      const remaining = streamedEarlier ? speechStream.finish(runKey, fullSpoken) : [fullSpoken];
+      if (!streamedEarlier) speechStream.reset(runKey);
+      for (const utterance of remaining) {
+        enqueueSpeech({ text: utterance, botId, messageId: lastBot.id, runId: runKey });
+      }
+      if (
+        remaining.length === 0 &&
+        !drainingSpeech &&
+        speechQueue.length === 0 &&
+        !speaker.isSpeaking() &&
+        state.phase !== "listening" &&
+        !bargedIn
+      ) {
+        guardThenListen();
+      }
       return;
     }
     if (!runActive(thread)) {
       spokenMessageIds.add(lastBot.id);
       awaitingReply = false;
+      speechStream.reset(runKey);
       void listen();
     }
   }

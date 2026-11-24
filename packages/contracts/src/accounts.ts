@@ -1,6 +1,6 @@
 import * as z from "zod";
 import { AccountLocationInput, AccountLocationSchema } from "./account-location.js";
-import { AccountCrmLinkSchema } from "./crm.js";
+import { ACCOUNT_NOTE_MAX_LENGTH, AccountCrmLinkSchema } from "./crm.js";
 import { Id } from "./ids.js";
 
 export const ACCOUNT_STAGES = [
@@ -478,8 +478,18 @@ export const InteractionChannelSchema = z.enum(INTERACTION_CHANNELS);
 export type InteractionChannel = z.infer<typeof InteractionChannelSchema>;
 export const INTERACTION_NOTE_MAX_LENGTH = 1000;
 
-/** Who wrote a touch down: a person by hand, a bot, a sequence step, or a reply that came in through a bridge. */
-export const INTERACTION_ORIGINS = ["manual", "bot", "sequence", "bridge"] as const;
+/**
+ * Who wrote a touch down: a person by hand, a bot, a sequence step, a reply through a bridge, a public booking link,
+ * or a reply read from a connected mailbox.
+ */
+export const INTERACTION_ORIGINS = [
+  "manual",
+  "bot",
+  "sequence",
+  "bridge",
+  "booking",
+  "mailbox",
+] as const;
 export const InteractionOriginSchema = z.enum(INTERACTION_ORIGINS);
 export type InteractionOrigin = z.infer<typeof InteractionOriginSchema>;
 
@@ -489,6 +499,88 @@ export const InteractionAuthorSchema = z.object({
   name: z.string(),
 });
 export type InteractionAuthor = z.infer<typeof InteractionAuthorSchema>;
+
+export const CALL_TRANSCRIPT_STATUSES = [
+  "pending",
+  "processing",
+  "completed",
+  "failed",
+  "no_audio",
+] as const;
+export const CallTranscriptStatusSchema = z.enum(CALL_TRANSCRIPT_STATUSES);
+export type CallTranscriptStatus = z.infer<typeof CallTranscriptStatusSchema>;
+
+export const CALL_SUMMARY_STATUSES = [
+  "pending",
+  "processing",
+  "completed",
+  "no_model",
+  "failed",
+  "skipped",
+] as const;
+export const CallSummaryStatusSchema = z.enum(CALL_SUMMARY_STATUSES);
+export type CallSummaryStatus = z.infer<typeof CallSummaryStatusSchema>;
+
+export const CALL_NOTE_STATUSES = ["pending", "accepted", "discarded"] as const;
+export const CallNoteStatusSchema = z.enum(CALL_NOTE_STATUSES);
+export type CallNoteStatus = z.infer<typeof CallNoteStatusSchema>;
+
+export const CallFollowUpDraftSchema = z.object({
+  channel: z.enum(["email", "linkedin", "whatsapp"]),
+  subject: z.string().trim().max(200).nullable(),
+  body: z.string().trim().min(1).max(5000),
+});
+export type CallFollowUpDraft = z.infer<typeof CallFollowUpDraftSchema>;
+
+/** Asynchronous transcription + client-model summary attached to a call or voice-note interaction. */
+export const CallAnalysisSchema = z.object({
+  id: Id,
+  interactionId: Id,
+  transcriptStatus: CallTranscriptStatusSchema,
+  transcript: z.string().nullable(),
+  transcriptError: z.string().nullable(),
+  transcribedAt: z.string().nullable(),
+  summaryStatus: CallSummaryStatusSchema,
+  summary: z.string().nullable(),
+  actionItems: z.array(z.string()),
+  suggestedNote: z.string().nullable(),
+  suggestedNextStep: z.string().nullable(),
+  meetingAgreed: z.boolean().nullable(),
+  followUpDraft: CallFollowUpDraftSchema.nullable(),
+  followUpSequenceId: Id.nullable(),
+  summaryError: z.string().nullable(),
+  summaryModel: z.string().nullable(),
+  summarizedAt: z.string().nullable(),
+  noteStatus: CallNoteStatusSchema,
+  acceptedNoteId: Id.nullable(),
+  updatedAt: z.string(),
+});
+export type CallAnalysis = z.infer<typeof CallAnalysisSchema>;
+
+export const AcceptCallNoteInput = z.object({
+  interactionId: Id,
+  /** Optional edited text for the account note; defaults to the suggested note from the summary. */
+  body: z.string().trim().min(1).max(ACCOUNT_NOTE_MAX_LENGTH).optional(),
+});
+export type AcceptCallNoteInput = z.infer<typeof AcceptCallNoteInput>;
+
+export const DiscardCallNoteInput = z.object({
+  interactionId: Id,
+});
+export type DiscardCallNoteInput = z.infer<typeof DiscardCallNoteInput>;
+
+export const ReprocessCallAnalysisInput = z.object({
+  interactionId: Id,
+});
+export type ReprocessCallAnalysisInput = z.infer<typeof ReprocessCallAnalysisInput>;
+
+export const QueueCallFollowUpInput = z.object({
+  interactionId: Id,
+  channel: z.enum(["email", "linkedin", "whatsapp"]).optional(),
+  subject: z.string().trim().max(200).nullable().optional(),
+  body: z.string().trim().min(1).max(5000).optional(),
+});
+export type QueueCallFollowUpInput = z.infer<typeof QueueCallFollowUpInput>;
 
 export const InteractionSchema = z.object({
   id: Id,
@@ -505,6 +597,10 @@ export const InteractionSchema = z.object({
   origin: InteractionOriginSchema.nullable().optional(),
   /** Who wrote it down, when it was a person or a bot of the workspace. */
   author: InteractionAuthorSchema.nullable().optional(),
+  /** A voice message the person sent; its sound is read from the interaction's audio address. */
+  audio: z.object({ durationMs: z.number().int().nonnegative().nullable() }).nullable().optional(),
+  /** Local Whisper transcript + client-model call summary, when processed for this interaction. */
+  callAnalysis: CallAnalysisSchema.nullable().optional(),
 });
 export type Interaction = z.infer<typeof InteractionSchema>;
 
@@ -512,8 +608,102 @@ export type Interaction = z.infer<typeof InteractionSchema>;
 export const FlipInteractionInput = z.object({ id: Id });
 export type FlipInteractionInput = z.infer<typeof FlipInteractionInput>;
 
-export const ListInteractionsInput = z.object({ accountId: Id });
+export const ListInteractionsInput = z.object({ accountId: Id.optional() });
 export type ListInteractionsInput = z.infer<typeof ListInteractionsInput>;
+
+export const AccountInteractionsInput = z.object({ accountId: Id });
+export type AccountInteractionsInput = z.infer<typeof AccountInteractionsInput>;
+
+export const INBOX_CHANNELS = ["email", "linkedin", "whatsapp"] as const;
+export const InboxChannelSchema = z.enum(INBOX_CHANNELS);
+export type InboxChannel = z.infer<typeof InboxChannelSchema>;
+
+export const InboxThreadStateSchema = z.object({
+  id: Id,
+  accountId: Id,
+  contactId: Id.nullable(),
+  channel: InboxChannelSchema,
+  assignedUserId: Id.nullable(),
+  assignedUserName: z.string().nullable(),
+  lastReadAt: z.string().nullable(),
+  updatedAt: z.string(),
+});
+export type InboxThreadState = z.infer<typeof InboxThreadStateSchema>;
+
+export const ListInboxThreadStatesInput = z
+  .object({
+    accountId: Id.optional(),
+  })
+  .optional();
+export type ListInboxThreadStatesInput = z.infer<typeof ListInboxThreadStatesInput>;
+
+export const MarkInboxThreadReadInput = z.object({
+  accountId: Id,
+  contactId: Id.nullable().optional(),
+  channel: InboxChannelSchema,
+  read: z.boolean().default(true),
+  readThrough: z.string().datetime().optional(),
+});
+export type MarkInboxThreadReadInput = z.infer<typeof MarkInboxThreadReadInput>;
+
+export const AssignInboxThreadInput = z.object({
+  accountId: Id,
+  contactId: Id.nullable().optional(),
+  channel: InboxChannelSchema,
+  assignedUserId: Id.nullable(),
+});
+export type AssignInboxThreadInput = z.infer<typeof AssignInboxThreadInput>;
+
+export const SendInboxReplyInput = z.object({
+  accountId: Id,
+  contactId: Id.nullable().optional(),
+  channel: InboxChannelSchema,
+  address: z.string().trim().max(300).optional(),
+  subject: z.string().trim().max(200).optional(),
+  body: z.string().trim().min(1).max(5000),
+});
+export type SendInboxReplyInput = z.infer<typeof SendInboxReplyInput>;
+
+/** A reply someone is told about, with what they need to read it at a glance. */
+export const ReplyNoticeSchema = z.object({
+  id: Id,
+  accountId: Id,
+  accountName: z.string(),
+  contactId: Id.nullable(),
+  contactName: z.string().nullable(),
+  channel: InteractionChannelSchema.nullable(),
+  /** A call, which has no text of its own. */
+  call: z.boolean(),
+  /** A voice message; its text, when transcribed, is the preview. */
+  audio: z.boolean(),
+  preview: z.string().nullable(),
+  createdAt: z.string(),
+  read: z.boolean(),
+});
+export type ReplyNotice = z.infer<typeof ReplyNoticeSchema>;
+
+export const ReplyNoticesSchema = z.object({
+  items: z.array(ReplyNoticeSchema),
+  unread: z.number().int().nonnegative(),
+});
+export type ReplyNotices = z.infer<typeof ReplyNoticesSchema>;
+
+/** The bell asks for the unread ones only; the history pages back by date. */
+export const ListReplyNoticesInput = z
+  .object({ unreadOnly: z.boolean().optional(), before: z.string().datetime().optional() })
+  .optional();
+export type ListReplyNoticesInput = z.infer<typeof ListReplyNoticesInput>;
+
+/** Marks these notices read, or all of them when none are named. */
+export const ReadReplyNoticesInput = z.object({ ids: z.array(Id).max(100).optional() });
+export type ReadReplyNoticesInput = z.infer<typeof ReadReplyNoticesInput>;
+
+/** Whether the person hears when this contact replies. */
+export const ContactWatchSchema = z.object({ contactId: Id, watching: z.boolean() });
+export type ContactWatch = z.infer<typeof ContactWatchSchema>;
+
+export const SetContactWatchInput = ContactWatchSchema;
+export type SetContactWatchInput = z.infer<typeof SetContactWatchInput>;
 
 export const CreateInteractionInput = z.object({
   accountId: Id,
@@ -532,12 +722,42 @@ export type CreateInteractionInput = z.infer<typeof CreateInteractionInput>;
 /** Most rows one import call takes. */
 export const ACCOUNT_IMPORT_MAX_ROWS = 1000;
 
+export const ACCOUNT_IMPORT_JOB_STATES = [
+  "queued",
+  "extracting",
+  "ready",
+  "importing",
+  "completed",
+  "failed",
+] as const;
+export const AccountImportJobStateSchema = z.enum(ACCOUNT_IMPORT_JOB_STATES);
+export type AccountImportJobState = z.infer<typeof AccountImportJobStateSchema>;
+
+export const AccountImportCountsSchema = z.object({
+  total: z.number().int().nonnegative(),
+  valid: z.number().int().nonnegative(),
+  invalid: z.number().int().nonnegative(),
+  duplicates: z.number().int().nonnegative(),
+});
+export type AccountImportCounts = z.infer<typeof AccountImportCountsSchema>;
+
+export const AccountImportPreviewSchema = z.object({
+  created: z.number().int().nonnegative(),
+  ignored: z.number().int().nonnegative(),
+  rejected: z.number().int().nonnegative(),
+});
+export type AccountImportPreview = z.infer<typeof AccountImportPreviewSchema>;
+
 /** One line of an imported file; a bad line is refused with a reason rather than failing the file. */
 export const ImportRowSchema = z.object({
   name: z.string().max(300),
+  cnpj: z.string().max(40).optional(),
   domain: z.string().max(400).optional(),
   segment: z.string().max(200).optional(),
   fit: FitSchema.optional(),
+  city: z.string().max(120).optional(),
+  state: z.string().max(40).optional(),
+  size: z.string().max(120).optional(),
   /** A person of the company; the company is made if the file names one that is not there yet. */
   contactName: z.string().max(200).optional(),
   contactRole: z.string().max(120).optional(),

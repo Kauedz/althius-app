@@ -503,6 +503,11 @@ export type MapsFirstDeps = {
     "$queryRaw" | "$executeRaw" | "discoveryCandidate" | "discoveryExclusion" | "targetAccount"
   >;
   map: MapSource;
+  /**
+   * The web, looked at before the map when the operator set a search key: the companies it finds go through the same
+   * filters, and the map runs only when they are not enough.
+   */
+  web?: MapSource | undefined;
   /** The clock, for the search's time limit. */
   now?: () => number;
 };
@@ -571,6 +576,8 @@ export class MapsFirstDiscovery implements DiscoveryProvider {
     let onMap = 0;
     let steps = 0;
     let delivered = 0;
+    let fromWeb = 0;
+    let mapReturned = 0;
     let widenedTo: string | undefined;
     const report = () =>
       onStats?.({
@@ -581,40 +588,51 @@ export class MapsFirstDiscovery implements DiscoveryProvider {
         ...(widenedTo ? { widenedTo } : {}),
       });
 
-    const step = async (request: { query: string; places: City[]; perPlace: number }) => {
-      steps += 1;
+    const step = async (request: {
+      query: string;
+      places: City[];
+      perPlace: number;
+      web?: MapSource;
+    }) => {
+      const web = request.web;
+      if (!web) steps += 1;
       const label = request.places.map((city) => city.name).join(", ");
       await scope?.onProgress?.({ stage: "map", place: label });
       let places: FoundCompany[];
       try {
-        places = await underCeiling(
-          scope?.ceiling?.hold,
-          scope?.ceiling?.organizationId,
-          "apify",
-          MAPS_RUN_COST_MICROS + request.perPlace * request.places.length * MAPS_PLACE_COST_MICROS,
-          async (spend) => {
-            const listed = await this.deps.map({
-              query: request.query,
-              places: request.places,
-              limit: request.perPlace,
-              timeoutSeconds: Math.max(20, Math.floor((deadline - now()) / 1000)),
-            });
-            spend(MAPS_RUN_COST_MICROS + listed.length * MAPS_PLACE_COST_MICROS);
-            return listed;
-          },
-        );
+        places = web
+          ? await web({ query: request.query, places: request.places, limit: request.perPlace })
+          : await underCeiling(
+              scope?.ceiling?.hold,
+              scope?.ceiling?.organizationId,
+              "apify",
+              MAPS_RUN_COST_MICROS +
+                request.perPlace * request.places.length * MAPS_PLACE_COST_MICROS,
+              async (spend) => {
+                const listed = await this.deps.map({
+                  query: request.query,
+                  places: request.places,
+                  limit: request.perPlace,
+                  timeoutSeconds: Math.max(20, Math.floor((deadline - now()) / 1000)),
+                });
+                spend(MAPS_RUN_COST_MICROS + listed.length * MAPS_PLACE_COST_MICROS);
+                return listed;
+              },
+            );
       } catch (error) {
-        getLogger().warn("discovery map run failed", {
+        getLogger().warn(web ? "discovery web search failed" : "discovery map run failed", {
           name: error instanceof Error ? error.name : "unknown",
         });
-        // The first look failing is the search failing; a later one only stops the widening.
-        if (steps === 1) throw error;
+        // The first map run failing with nothing found yet is the search failing; anything else only stops a step.
+        if (!web && steps === 1 && delivered === 0) throw error;
         return;
       }
-      scope?.onProviderCost?.(
-        "apify",
-        MAPS_RUN_COST_MICROS + places.length * MAPS_PLACE_COST_MICROS,
-      );
+      if (!web) {
+        scope?.onProviderCost?.(
+          "apify",
+          MAPS_RUN_COST_MICROS + places.length * MAPS_PLACE_COST_MICROS,
+        );
+      }
       const fresh = places.filter((place) => {
         const key = placeKey(place);
         if (seenPlaces.has(key)) return false;
@@ -622,6 +640,7 @@ export class MapsFirstDiscovery implements DiscoveryProvider {
         return true;
       });
       returned += fresh.length;
+      if (!web) mapReturned += fresh.length;
       // What the map alone decides: the site, the rating, the reviews.
       const listed = fresh.filter((place) => {
         if (fitsProfile(place, { ...criteria, hasPhone: false })) return true;
@@ -655,10 +674,16 @@ export class MapsFirstDiscovery implements DiscoveryProvider {
           methods,
         );
         for (const company of confirmed) {
+          // A page on the web may be a blog or a listing: only what the registry confirmed is a company.
+          if (web && !company.cnpj) {
+            leave("not_in_registry");
+            continue;
+          }
           const root = company.cnpj?.slice(0, 8);
           if (root && seenRoots.has(root)) continue;
           if (root) seenRoots.add(root);
           batch.push(company);
+          if (web) fromWeb += 1;
         }
         getLogger().info("discovery cascade city", {
           city: city.name,
@@ -678,21 +703,21 @@ export class MapsFirstDiscovery implements DiscoveryProvider {
     };
 
     const short = () => delivered < wanted;
+    // Whether another map run pays for itself, judged on what the map alone gave.
     const pays = () =>
-      returned > 0 &&
-      (delivered / returned) * MAPS_COMPANY_VALUE_MICROS >=
+      mapReturned > 0 &&
+      (Math.max(0, delivered - fromWeb) / mapReturned) * MAPS_COMPANY_VALUE_MICROS >=
         MAPS_PLACE_COST_MICROS * MAPS_WIDEN_MARGIN;
     const canStep = () => steps < MAX_MAP_STEPS && deadline - now() >= MIN_STEP_MS && pays();
 
+    const perPlace = Math.min(
+      MAX_PLACES_PER_RUN,
+      Math.max(10, Math.ceil((wanted * perCompany) / Math.max(1, cities.length))),
+    );
+    // 0. The web, on the operator's own search key: when it already finds the number asked, the map is not paid for.
+    if (this.deps.web) await step({ query, places: cities, perPlace, web: this.deps.web });
     // 1. The cities named, with enough places for the number asked.
-    await step({
-      query,
-      places: cities,
-      perPlace: Math.min(
-        MAX_PLACES_PER_RUN,
-        Math.max(10, Math.ceil((wanted * perCompany) / Math.max(1, cities.length))),
-      ),
-    });
+    if (short()) await step({ query, places: cities, perPlace });
     // 2. The neighbor cities of the same metropolitan region, unless the search keeps to the cities named.
     const core = cities[0];
     const region = core && !criteria.strictPlace ? metroRegionOf(core.name, core.state) : undefined;
@@ -734,6 +759,7 @@ export class MapsFirstDiscovery implements DiscoveryProvider {
       cities: cities.length,
       query,
       steps,
+      fromWeb,
       widenedTo: widenedTo ?? "",
       mapListed: returned,
       mapKept: onMap,

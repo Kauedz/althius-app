@@ -150,7 +150,10 @@ function ColorLayer({
       {rings.map((ring, index) => {
         // Each contour (a counter, a hole, a dot) gets a pen no heavier than its own size allows.
         const [, , rw, rh] = boxOfRings([ring]);
-        const width = Math.min(outline, Math.max(0.7, Math.min(rw, rh) * (tier === "sm" ? 0.16 : 0.12)));
+        const width = Math.min(
+          outline,
+          Math.max(0.7, Math.min(rw, rh) * (tier === "sm" ? 0.16 : 0.12)),
+        );
         return Array.from({ length: pen.passes }, (_, pass) => (
           <path
             // Rings and passes never reorder, so their indexes are stable keys.
@@ -192,7 +195,10 @@ function PaperLayer({
           d={sketch(ring, seed * 5 + index * 11, tier === "sm" ? 0.8 : 1.4)}
           fill="none"
           stroke={PAPER}
-          strokeWidth={Math.min(outline, Math.max(0.6, Math.min(...boxOfRings([ring]).slice(2)) * 0.12))}
+          strokeWidth={Math.min(
+            outline,
+            Math.max(0.6, Math.min(...boxOfRings([ring]).slice(2)) * 0.12),
+          )}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -201,7 +207,15 @@ function PaperLayer({
   );
 }
 
-export function ConnectorScribble({ id, spec, tier }: { id: string; spec: ScribbleSpec; tier: Tier }) {
+export function ConnectorScribble({
+  id,
+  spec,
+  tier,
+}: {
+  id: string;
+  spec: ScribbleSpec;
+  tier: Tier;
+}) {
   return (
     <>
       {spec.darkBack ? (
@@ -222,7 +236,8 @@ export function ConnectorScribble({ id, spec, tier }: { id: string; spec: Scribb
         if (layer.k === "color") {
           return <ColorLayer key={key} id={key} layer={layer} tier={tier} seed={seed} />;
         }
-        if (layer.k === "paper") return <PaperLayer key={key} layer={layer} tier={tier} seed={seed} />;
+        if (layer.k === "paper")
+          return <PaperLayer key={key} layer={layer} tier={tier} seed={seed} />;
         if (layer.k === "shape") {
           return (
             <Colored

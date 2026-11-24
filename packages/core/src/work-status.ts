@@ -154,6 +154,8 @@ export const BUILTIN_TOOL_WORK_STATUS: Record<BuiltinToolName, WorkStatus> = {
   ads_sync_now: "ads",
   instagram_engagement_run: "signals",
   interaction_list: "accounts",
+  booking_calendar_list: "accounts",
+  booking_calendar_create: "accounts",
   schedule_create: "working",
   schedule_list: "working",
   schedule_update: "working",

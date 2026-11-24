@@ -23,6 +23,7 @@ export * from "./bot-sender-name.js";
 export * from "./call-nonce.js";
 export * from "./call-request.js";
 export * from "./call-session.js";
+export * from "./call-speech-stream.js";
 export * from "./celestial-bodies.js";
 export * from "./client-id.js";
 export * from "./cloud-agent.js";

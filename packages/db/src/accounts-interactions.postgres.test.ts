@@ -58,7 +58,7 @@ describePostgres("account interactions (PostgreSQL)", () => {
     const asB = await runAsTenant(tenantB, () => prisma.targetInteraction.count());
     expect(asB).toBe(0);
     const listedByB = await runAsTenant(tenantB, () =>
-      listInteractionRows(prisma, spaceB, account.id),
+      listInteractionRows(prisma, spaceB, account.id, userId),
     );
     expect(listedByB).toEqual([]);
   });
@@ -81,11 +81,56 @@ describePostgres("account interactions (PostgreSQL)", () => {
         { createdByUserId: userId },
       );
       const [row] = await listAccountRows(prisma, spaceA, { q: "derived-int" }, 10);
-      const listed = await listInteractionRows(prisma, spaceA, account.id);
+      const listed = await listInteractionRows(prisma, spaceA, account.id, userId);
       return { dto: toAccountDto(row!, new Date("2026-10-31T00:00:00.000Z")), listed };
     });
     expect(result.dto.lastContactAt).toBe("2026-10-20T00:00:00.000Z");
     expect(result.listed.map((row) => row.kind)).toEqual(["call", "email_sent"]);
+  });
+
+  it("shows a conversation through someone's own account only to them and the assignee", async () => {
+    const owner = `${userId}-owner`;
+    const assignee = `${userId}-assignee`;
+    const other = `${userId}-other`;
+    for (const id of [owner, assignee, other]) {
+      await fixtures.user.create({ data: { id, name: id, email: `${id}@example.test` } });
+    }
+    try {
+      const account = await fixtures.targetAccount.create({
+        data: {
+          spaceId: spaceA,
+          name: "Private",
+          domain: "private-int.example",
+          assignedUserId: assignee,
+        },
+      });
+      await fixtures.targetInteraction.createMany({
+        data: [
+          {
+            spaceId: spaceA,
+            accountId: account.id,
+            kind: "message_received",
+            origin: "bridge",
+            viaUserId: owner,
+          },
+          { spaceId: spaceA, accountId: account.id, kind: "call", origin: "manual" },
+        ],
+      });
+      const kindsFor = async (viewer: string) =>
+        (
+          await runAsTenant({ spaceId: spaceA, userId: viewer }, () =>
+            listInteractionRows(prisma, spaceA, account.id, viewer),
+          )
+        )
+          .map((row) => row.kind)
+          .sort();
+      expect(await kindsFor(owner)).toEqual(["call", "message_received"]);
+      expect(await kindsFor(assignee)).toEqual(["call", "message_received"]);
+      expect(await kindsFor(other)).toEqual(["call"]);
+    } finally {
+      await fixtures.targetAccount.deleteMany({ where: { domain: "private-int.example" } });
+      await fixtures.user.deleteMany({ where: { id: { in: [owner, assignee, other] } } });
+    }
   });
 
   it("keeps a contact's other numbers to themselves and records the one a touch used", async () => {

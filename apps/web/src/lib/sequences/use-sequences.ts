@@ -32,11 +32,20 @@ export function useSequences(filter: ListSequencesInput = {}): {
 } {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
-  const query = useQuery({
-    ...queries.sequences.list.queryOptions({ input: filter }),
+  const query = useQuery<Sequence[]>({
+    ...(queries.sequences?.list
+      ? queries.sequences.list.queryOptions({ input: filter })
+      : {
+          queryKey: ["sequences", "list", filter] as const,
+          queryFn: async () => [] as Sequence[],
+        }),
+    enabled: typeof rpc.sequences?.list === "function",
     refetchInterval: REFRESH_MS,
   });
-  const reload = () => queryClient.invalidateQueries({ queryKey: queries.sequences.list.key() });
+  const reload = () =>
+    queries.sequences?.list
+      ? queryClient.invalidateQueries({ queryKey: queries.sequences.list.key() })
+      : Promise.resolve();
   return {
     sequences: query.data ?? [],
     loading: query.isPending,

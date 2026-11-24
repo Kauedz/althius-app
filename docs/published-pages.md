@@ -15,14 +15,11 @@ Este recurso permite que assistentes publiquem dashboards ou páginas HTML está
 
 ## Origem separada recomendada em produção (Caddy)
 
-Para isolar completamente o domínio dos apps publicados da sessão do app principal, configure um subdomínio dedicado (por exemplo `pages.althius.com.br`) apontando para `/api/p/*` e defina `PUBLISHED_APPS_ORIGIN=https://pages.althius.com.br` no ambiente da API e do worker.
+Para isolar completamente o domínio dos apps publicados da sessão do app principal, use um subdomínio dedicado (por exemplo `pages.althius.com.br`).
 
-Exemplo de bloco Caddy (aplique apenas quando desejar publicar com origem dedicada):
+1. Crie no DNS um registro `A` com o nome do subdomínio (`pages`) apontando para o IP do servidor. Com o `Caddyfile.prod`, deixe o proxy do Cloudflare desligado ("DNS only"), como no registro do app, para o Caddy emitir o certificado.
+2. Depois que o nome resolver, defina no `.env` do servidor `PUBLISHED_APPS_ENABLED=true` e `PUBLISHED_APPS_ORIGIN=https://pages.althius.com.br`, e suba a stack de novo.
 
-```caddyfile
-pages.althius.com.br {
-    @published path /api/p/*
-    reverse_proxy @published api:3100
-    respond 404
-}
-```
+A mesma variável chega à API, ao worker (que montam o link da página) e ao Caddy: o `Caddyfile.prod` e o `Caddyfile.cloudflare.example` já têm um site para `PUBLISHED_APPS_ORIGIN` que só repassa `/api/p/*` para a API e responde 404 para o resto. Sem a variável, esse site fica em `https://pages.localhost`, um nome local que não pede certificado público. Não defina a origem antes do DNS existir: os links novos apontariam para um nome que não resolve.
+
+Sem `PUBLISHED_APPS_ORIGIN`, as páginas continuam em `/api/p/*` no domínio do app, protegidas pela CSP de sandbox.

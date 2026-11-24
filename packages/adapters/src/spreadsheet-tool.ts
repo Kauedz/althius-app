@@ -455,9 +455,8 @@ export async function readXlsxTableRows(
     if (rowNumber > 1) totalDataRows += 1;
     if (tableRows.length >= maxRows + 1) return;
     const rawValues = Array.isArray(row.values) ? row.values.slice(1) : [];
-    const clipped = rawValues
-      .slice(0, SPREADSHEET_PREVIEW_MAX_COLUMNS)
-      .map((value) => cellText(value));
+    // ExcelJS leaves blank cells as holes, which `map` skips: Array.from turns each one into empty text.
+    const clipped = Array.from(rawValues.slice(0, SPREADSHEET_PREVIEW_MAX_COLUMNS), cellText);
     if (clipped.some((v) => v.trim() !== "")) tableRows.push(clipped);
   });
   return {
@@ -499,7 +498,9 @@ export async function parseSpreadsheetPreview(
   }
   const xlsx = await readXlsxTableRows(bytes, requestedSheet, SPREADSHEET_PREVIEW_MAX_ROWS);
   const [headerRow = [], ...dataRows] = xlsx.tableRows;
-  const headers = headerRow.slice(0, SPREADSHEET_PREVIEW_MAX_COLUMNS);
+  // A short first row (a title over the table) must not hide the columns below it.
+  const width = Math.max(0, ...xlsx.tableRows.map((row) => row.length));
+  const headers = Array.from({ length: width }, (_, index) => headerRow[index] ?? "");
   const rows = dataRows
     .slice(0, SPREADSHEET_PREVIEW_MAX_ROWS)
     .map((row) => headers.map((_, index) => row[index] ?? ""));

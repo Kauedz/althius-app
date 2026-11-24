@@ -3,10 +3,10 @@ import {
   activeBotId,
   captureScreenshot,
   completeOnboarding,
+  openNavPanel,
   openUserSettings,
   rpc,
   signup,
-  openNavPanel,
 } from "./helpers";
 
 const DENSITY_KEY = "althius.botsSidebarDensity";

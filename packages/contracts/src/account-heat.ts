@@ -55,8 +55,7 @@ export function accountHeat(account: {
   const hotSignals =
     account.signals !== undefined
       ? account.signals.filter(
-          (s) =>
-            !isRegistrySignal(s) && (s.firedAt ? isSignalValid(s.firedAt, new Date()) : true),
+          (s) => !isRegistrySignal(s) && (s.firedAt ? isSignalValid(s.firedAt, new Date()) : true),
         ).length
       : (account.hotSignals ?? 0);
 

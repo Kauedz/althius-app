@@ -193,4 +193,46 @@ describe("Speaker", () => {
 
     expect(speaker.state.error).toBe("Voice request timed out.");
   });
+
+  it("reuses a prefetched clip without re-fetching and aborts prefetches on stop", async () => {
+    stubSelectedSpace("space-1");
+    let aborted = false;
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      init?.signal?.addEventListener("abort", () => {
+        aborted = true;
+      });
+      return new Response(new Uint8Array([1, 2, 3]), {
+        headers: { "content-type": "audio/mpeg" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal(
+      "Audio",
+      class {
+        src = "";
+        onended: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        play() {
+          queueMicrotask(() => this.onended?.());
+          return Promise.resolve();
+        }
+        pause() {}
+      },
+    );
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:voice");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+
+    const speaker = new Speaker();
+    const prepare = vi.spyOn(speaker as unknown as { prepare: () => Promise<string[]> }, "prepare");
+    speaker.prefetch("Second sentence.", { botId: "bot-1" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await speaker.speak("Second sentence.", { botId: "bot-1" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(prepare).not.toHaveBeenCalled();
+
+    speaker.prefetch("Third sentence.", { botId: "bot-1" });
+    speaker.stop();
+    expect(aborted).toBe(true);
+  });
 });

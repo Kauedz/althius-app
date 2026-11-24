@@ -272,6 +272,7 @@ function SpaceShell() {
       botColor: bot.color,
       botAvatarSet: bot.avatarSet,
       transcribe: voiceStatus ? Boolean(voiceStatus.transcribe) : undefined,
+      livePartials: Boolean(voiceStatus?.livePartials),
     });
   };
   const voiceStatus: VoiceStatus | null =
@@ -1232,6 +1233,7 @@ function SpaceShell() {
       <IncomingCall
         bots={bootstrapMe?.phoneCallsEnabled ? bots : []}
         transcribe={voiceStatus ? Boolean(voiceStatus.transcribe) : undefined}
+        livePartials={Boolean(voiceStatus?.livePartials)}
         onAnswered={(botId) => navigate(`/app/${botId}`)}
       />
 

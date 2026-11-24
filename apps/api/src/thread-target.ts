@@ -19,10 +19,13 @@ import {
 import {
   ACTIVE_RUN_STATUSES,
   BACKGROUND_RUN_TRIGGERS,
+  callClientNonce,
   callIdFromClientNonce,
+  isCallClientNonce,
   isConversationalRun,
   messageBypassesTakeoverWait,
   messageReaction,
+  newClientId,
   projectMessages,
   QUEUE_HOLDING_RUN_STATUSES,
   resolveGroupTargetBotIds,
@@ -778,11 +781,15 @@ export async function sendThreadMessage(
     replyToMessageId?: string;
     replyQuote?: string;
     clientNonce?: string;
+    source?: "chat" | "call";
   },
   releaseTakeover?: (runId: string) => Promise<void>,
   /** Runs saved with the message, after the thread lock and before the message is routed. */
   startRoutines?: (tx: Prisma.TransactionClient) => Promise<Array<{ id: string; status: string }>>,
 ) {
+  if (input.source === "call" && !isCallClientNonce(input.clientNonce)) {
+    input = { ...input, clientNonce: callClientNonce(newClientId()) };
+  }
   const existing = await replayExistingSend(
     deps,
     target.threadId,

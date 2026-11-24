@@ -55,10 +55,12 @@ function startRingtone(): () => void {
 export function IncomingCall({
   bots,
   transcribe,
+  livePartials,
   onAnswered,
 }: {
   bots: Bot[];
   transcribe?: boolean;
+  livePartials?: boolean;
   onAnswered: (botId: string) => void;
 }) {
   const { t } = useLingui();
@@ -165,6 +167,7 @@ export function IncomingCall({
         botColor: bot.color,
         botAvatarSet: bot.avatarSet,
         transcribe,
+        livePartials,
         answered: { callId: call.callId, opening: answered.opening },
       });
       onAnswered(bot.id);

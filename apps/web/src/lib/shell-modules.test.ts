@@ -9,15 +9,17 @@ import {
 } from "./shell-modules";
 
 describe("shell modules", () => {
-  it("lists the four work modules in menu order when marketing flags are off", () => {
+  it("lists the five work modules in menu order when marketing flags are off", () => {
     expect(SHELL_MODULES.map((module) => module.id)).toEqual([
       "accounts",
+      "hub",
       "sequences",
       "signals",
       "approvals",
     ]);
     expect(visibleShellModules(false).map((module) => module.id)).toEqual([
       "accounts",
+      "hub",
       "sequences",
       "signals",
       "approvals",
@@ -27,6 +29,7 @@ describe("shell modules", () => {
   it("inserts marketing after signals and before approvals only when enabled", () => {
     expect(visibleShellModules(true).map((module) => module.id)).toEqual([
       "accounts",
+      "hub",
       "sequences",
       "signals",
       "marketing",
@@ -36,7 +39,7 @@ describe("shell modules", () => {
     expect(activeShellModule("/app/marketing", null, true)).toBe("marketing");
   });
 
-  it.each(["/app", "/app/abc123", "/app/g/xyz", "/app/contasfoo"])(
+  it.each(["/app", "/app/abc123", "/app/g/xyz", "/app/contasfoo", "/app/hubfoo"])(
     "treats %s as the chat, with no module",
     (path) => {
       expect(activeShellModule(path, null)).toBeNull();
@@ -46,6 +49,7 @@ describe("shell modules", () => {
   it.each([
     ["/app/contas", "accounts"],
     ["/app/contas/qualquer", "accounts"],
+    ["/app/hub", "hub"],
     ["/app/sinais", "signals"],
     ["/app/sequencias", "sequences"],
     ["/app/aprovacoes", "approvals"],
@@ -73,6 +77,7 @@ describe("shell modules", () => {
 describe("module pages", () => {
   it.each([
     ["/app/contas", "accounts"],
+    ["/app/hub", "hub"],
     ["/app/sinais/familia", "signals"],
     ["/app/sequencias", "sequences"],
     ["/app/aprovacoes", "approvals"],
@@ -108,6 +113,7 @@ describe("module pages", () => {
 describe("module actions", () => {
   it.each([
     ["accounts", "/app/contas"],
+    ["hub", "/app/hub"],
     ["sequences", "/app/sequencias"],
     ["signals", "/app/sinais"],
     ["approvals", "/app/aprovacoes"],
@@ -117,6 +123,7 @@ describe("module actions", () => {
 
   it("agrees with the module each action leads to", () => {
     expect(activeShellModule("/app/contas", null)).toBe("accounts");
+    expect(activeShellModule("/app/hub", null)).toBe("hub");
     expect(activeShellModule("/app/aprovacoes", null)).toBe("approvals");
   });
 });

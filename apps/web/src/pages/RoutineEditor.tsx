@@ -237,6 +237,37 @@ export function routineTriggerSummary(
   else if (routine.messageProvider) parts.push(t`Message event`);
   for (const cron of routine.crons) parts.push(formatCron(cron, labels));
   if (routine.watch) parts.push(t`When something changes`);
+  if (routine.funnelTrigger) {
+    switch (routine.funnelTrigger.event) {
+      case "account_stage_changed":
+        parts.push(t`Funnel: stage changed`);
+        break;
+      case "signal_added":
+        parts.push(t`Funnel: signal added`);
+        break;
+      case "sequence_no_reply":
+        parts.push(t`Funnel: sequence without reply`);
+        break;
+      case "inbound_reply":
+        parts.push(t`Funnel: reply received`);
+        break;
+      case "meeting_logged":
+        parts.push(t`Funnel: meeting logged`);
+        break;
+      case "meeting_booked":
+        parts.push(t`Funnel: meeting booked`);
+        break;
+      case "meeting_cancelled":
+        parts.push(t`Funnel: meeting cancelled`);
+        break;
+      case "meeting_no_show":
+        parts.push(t`Funnel: meeting no-show`);
+        break;
+      case "form_submitted":
+        parts.push(t`Funnel: form submitted`);
+        break;
+    }
+  }
   return parts.length > 0 ? parts.join(", ") : t`No trigger`;
 }
 

@@ -34,7 +34,7 @@ describe("what a candidate can carry", () => {
 
 describe("the data-responsibility term", () => {
   it("is asked for per purpose, and has a version to ask again when it changes", () => {
-    expect(LGPD_KINDS).toEqual(["discovery_send", "committee_enrichment"]);
+    expect(LGPD_KINDS).toEqual(["discovery_send", "committee_enrichment", "form_capture"]);
     expect(LGPD_TERM_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.\d+$/);
   });
 });

@@ -12,6 +12,12 @@ import type { ArtifactTarget } from "../lib/artifact-open";
 import { downloadArtifact, downloadArtifactBytes, fetchArtifactBytes } from "../lib/artifact-open";
 import { errorText } from "../lib/user-error";
 import { BuiCard } from "./ai/primitives";
+import {
+  DOCX_MIME_TYPE,
+  DocxPreview,
+  isPlainTextPreviewMimeType,
+  PlainTextPreview,
+} from "./DocumentPreview";
 import { IconTooltip } from "./IconTooltip";
 import { PdfViewer } from "./PdfViewer";
 import { SandboxedHtmlViewer } from "./SandboxedHtmlViewer";
@@ -33,6 +39,9 @@ const PREVIEWABLE_MIME_TYPES = new Set([
   "text/csv",
   "application/csv",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  DOCX_MIME_TYPE,
+  "text/plain",
+  "application/json",
 ]);
 const TEXT_MIME_TYPES = new Set(["text/markdown", "text/html"]);
 
@@ -247,6 +256,10 @@ function FilePreview({
           <VideoPreview bytes={state.bytes} name={name} />
         ) : mimeType === "application/pdf" ? (
           <PdfViewer bytes={state.bytes} title={name} />
+        ) : mimeType === DOCX_MIME_TYPE ? (
+          <DocxPreview bytes={state.bytes} title={name} />
+        ) : isPlainTextPreviewMimeType(mimeType) ? (
+          <PlainTextPreview bytes={state.bytes} mimeType={mimeType} />
         ) : state.text !== undefined ? (
           <article className="mx-auto w-full max-w-[760px] px-8 py-10 text-[16px] leading-7 text-foreground sm:px-12 sm:py-12">
             <ChatMarkdown>{state.text}</ChatMarkdown>

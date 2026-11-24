@@ -133,7 +133,7 @@ describe("a mailbox connected through Composio", () => {
     expect(await connectedMailbox(prismaWith(null), "ws", "user-1")).toBeNull();
   });
 
-  it("looks only at the person's own connected Gmail in the space", async () => {
+  it("looks only at the person's own connected Gmail or Outlook in the space", async () => {
     const prisma = prismaWith(null) as unknown as {
       connection: { findFirst: ReturnType<typeof vi.fn> };
     };
@@ -143,7 +143,7 @@ describe("a mailbox connected through Composio", () => {
         spaceId: "ws",
         userId: "user-1",
         connectorId: "composio",
-        provider: "gmail",
+        provider: { in: ["gmail", "outlook"] },
         status: "connected",
       },
       select: { createdAt: true },

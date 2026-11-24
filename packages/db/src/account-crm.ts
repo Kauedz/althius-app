@@ -1,5 +1,6 @@
-import type { AccountCrmLink, AccountNote, CrmMatchKind } from "@althius/contracts";
+import type { AccountCrmLink, AccountNote, AccountStage, CrmMatchKind } from "@althius/contracts";
 import {
+  ACCOUNT_STAGES,
   CRM_STAGE,
   normalizeCnpj,
   normalizeCompanyName,
@@ -11,6 +12,7 @@ import type {
   PrismaClient,
   TargetAccount,
 } from "./client.js";
+import { emitFunnelEvent } from "./funnel-events.js";
 
 /** A company of a CRM, as far as telling it from the account goes. */
 export interface CrmCandidate {
@@ -145,6 +147,19 @@ export async function linkAccountToCrm(
       crmCheckedAt: now,
     },
   });
+  if (account.stage !== CRM_STAGE) {
+    const fromStage: AccountStage = (ACCOUNT_STAGES as readonly string[]).includes(account.stage)
+      ? (account.stage as AccountStage)
+      : "discovery";
+    await emitFunnelEvent(prisma as Partial<Pick<PrismaClient, "funnelEvent">>, {
+      spaceId,
+      accountId,
+      eventType: "account_stage_changed",
+      factId: `${accountId}:${fromStage}->${CRM_STAGE}:${now.toISOString()}`,
+      payload: { fromStage, toStage: CRM_STAGE },
+      occurredAt: now.toISOString(),
+    });
+  }
   return { ok: true, link };
 }
 
@@ -189,10 +204,25 @@ export async function noteCrmLinkMissing(
     select: { id: true },
   });
   if (!another) {
-    await prisma.targetAccount.updateMany({
+    const nextStage: AccountStage =
+      link.stageBeforeCrm && (ACCOUNT_STAGES as readonly string[]).includes(link.stageBeforeCrm)
+        ? (link.stageBeforeCrm as AccountStage)
+        : "discovery";
+    const { count } = await prisma.targetAccount.updateMany({
       where: { id: link.accountId, spaceId: link.spaceId, stage: CRM_STAGE },
-      data: { stage: link.stageBeforeCrm ?? "discovery", crmName: null, crmUrl: null },
+      data: { stage: nextStage, crmName: null, crmUrl: null },
     });
+    if (count > 0) {
+      const now = new Date();
+      await emitFunnelEvent(prisma as Partial<Pick<PrismaClient, "funnelEvent">>, {
+        spaceId: link.spaceId,
+        accountId: link.accountId,
+        eventType: "account_stage_changed",
+        factId: `${link.accountId}:${CRM_STAGE}->${nextStage}:${now.toISOString()}`,
+        payload: { fromStage: CRM_STAGE, toStage: nextStage },
+        occurredAt: now.toISOString(),
+      });
+    }
   }
   return { gone: true };
 }

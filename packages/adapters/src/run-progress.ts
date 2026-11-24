@@ -30,6 +30,9 @@ export async function createReplyState(
   run: Run,
   secrets: string[],
 ): Promise<ReplyState> {
+  const now = Date.now();
+  const startedAtMs = run.startedAt?.getTime() ?? now;
+  const createdAtMs = run.createdAt instanceof Date ? run.createdAt.getTime() : undefined;
   const reply: ReplyState = {
     assembled: "",
     currentTextSegment: "",
@@ -42,7 +45,7 @@ export async function createReplyState(
     assistantTurnText: "",
     midTurnUserTexts: [],
     midTurnProgressCount: 0,
-    turnStartedAtMs: run.startedAt?.getTime() ?? Date.now(),
+    turnStartedAtMs: startedAtMs,
     progressBudgetStart: 0,
     steeringReplyPending: false,
     steeringResets: 0,
@@ -55,8 +58,24 @@ export async function createReplyState(
     pendingProgress: "",
     lastProgressAt: 0,
     hasStreamedText: false,
+    firstWordLogged: false,
     assistantTurnBreakPending: false,
     redactor: createStreamingRedactor(secrets),
+    metrics: {
+      queueWaitMs: createdAtMs !== undefined ? Math.max(0, startedAtMs - createdAtMs) : undefined,
+      executionStartedAtMs: startedAtMs,
+      preparationMs: undefined,
+      turnStreamStartedAtMs: undefined,
+      firstTokenAtMs: undefined,
+      firstTokenMs: undefined,
+      firstModelOutputAtMs: undefined,
+      firstModelOutputMs: undefined,
+      toolsDurationMs: 0,
+      toolCallsCount: 0,
+      retriesCount: 0,
+      completionStartedAtMs: undefined,
+      completionMs: undefined,
+    },
   };
   const priorProgress = await deps.prisma.message.findMany({
     where: { runId: run.id, role: "bot" },

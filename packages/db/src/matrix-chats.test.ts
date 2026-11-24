@@ -1,4 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import {
+  assignInboxThread,
+  inboxContactKey,
+  listInboxThreadStates,
+  markInboxThreadRead,
+} from "./accounts-interactions.js";
 import { recordMatrixReply, rememberMatrixChat } from "./matrix-chats.js";
 
 const chat = {
@@ -119,6 +125,70 @@ describe("recordMatrixReply", () => {
     expect(targetInteraction.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ channel: null, address: null, origin: "bridge" }),
     });
+  });
+
+  it("records a call from the person as a call with no text, which pauses the sequence like a reply", async () => {
+    const { prisma, targetInteraction, targetSequence } = setup();
+    const call = {
+      ...reply,
+      text: "Incoming call. Use the WhatsApp app to answer.",
+      call: true as const,
+    };
+    expect(await recordMatrixReply(prisma, call)).toBe("recorded");
+    expect(targetInteraction.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ kind: "call", note: null, origin: "bridge" }),
+    });
+    expect(targetSequence.updateMany).toHaveBeenCalledWith({
+      where: { accountId: "acc-1", spaceId: "ws", status: "active" },
+      data: { status: "paused", pauseReason: "replied" },
+    });
+  });
+
+  it("tells the people who follow the contact of what the person sent", async () => {
+    const { prisma } = setup();
+    const createMany = vi.fn(async () => ({ count: 1 }));
+    const withNotices = {
+      ...(prisma as object),
+      targetAccount: {
+        findFirst: vi.fn(async () => ({
+          id: "acc-1",
+          archivedAt: null,
+          assignedUserId: "u1",
+          createdByUserId: null,
+        })),
+      },
+      contactWatch: { findMany: vi.fn(async () => []) },
+      spaceMember: { findMany: vi.fn(async () => [{ userId: "u1" }]) },
+      replyNotice: { createMany },
+    } as never;
+    expect(await recordMatrixReply(withNotices, reply)).toBe("recorded");
+    expect(createMany).toHaveBeenCalledWith({
+      data: [expect.objectContaining({ userId: "u1", accountId: "acc-1", contactId: "c-1" })],
+      skipDuplicates: true,
+    });
+  });
+
+  it("records a voice message with no text yet, keeps where it is, and hands it over to be transcribed", async () => {
+    const { prisma, targetInteraction } = setup();
+    const onAudio = vi.fn();
+    const voice = {
+      ...reply,
+      text: "Voice message.ogg",
+      audio: { url: "mxc://althius.local/abc", mimeType: "audio/ogg", durationMs: 4000 },
+    };
+    expect(await recordMatrixReply(prisma, voice, new Date(), { onAudio })).toBe("recorded");
+    expect(targetInteraction.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        kind: "message_received",
+        note: null,
+        mediaUrl: "mxc://althius.local/abc",
+        mediaType: "audio/ogg",
+        mediaDurationMs: 4000,
+      }),
+    });
+    expect(onAudio).toHaveBeenCalledWith(
+      expect.objectContaining({ spaceId: "ws", userId: "u1", url: "mxc://althius.local/abc" }),
+    );
   });
 
   it("keeps only the start of a long reply", async () => {
@@ -291,5 +361,118 @@ describe("rememberMatrixChat with the person's user", () => {
     const update = (matrixChat.upsert.mock.calls.at(-1) as unknown as [{ update: object }])[0]
       .update;
     expect(update).not.toHaveProperty("personMxid");
+  });
+});
+
+describe("inbox thread state persistence (read/unread & owner)", () => {
+  const now = new Date("2026-11-22T15:00:00.000Z");
+
+  it("persists read/unread state and conversation owner per (space, account, contactKey, channel)", async () => {
+    const upsert = vi.fn(
+      async ({
+        create,
+        update,
+      }: {
+        where: unknown;
+        create: Record<string, unknown>;
+        update: Record<string, unknown>;
+      }) => ({
+        id: "its-1",
+        spaceId: "ws",
+        accountId: "acc-1",
+        contactId: "c-1",
+        contactKey: "c-1",
+        channel: "whatsapp",
+        lastReadAt:
+          "lastReadAt" in update
+            ? (update.lastReadAt as Date | null)
+            : ((create.lastReadAt as Date | null) ?? null),
+        assignedUserId:
+          "assignedUserId" in update
+            ? (update.assignedUserId as string | null)
+            : ((create.assignedUserId as string | null) ?? null),
+        assignedUser:
+          ("assignedUserId" in update ? update.assignedUserId : create.assignedUserId) === "u-2"
+            ? { name: "Bruno" }
+            : null,
+        createdAt: now,
+        updatedAt: now,
+      }),
+    );
+    const findMany = vi.fn(async () => [
+      {
+        id: "its-1",
+        spaceId: "ws",
+        accountId: "acc-1",
+        contactId: "c-1",
+        contactKey: "c-1",
+        channel: "whatsapp",
+        lastReadAt: now,
+        assignedUserId: "u-2",
+        assignedUser: { name: "Bruno" },
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]);
+    const prisma = {
+      targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1" })) },
+      targetContact: { findFirst: vi.fn(async () => ({ id: "c-1" })) },
+      spaceMember: { findFirst: vi.fn(async () => ({ userId: "u-2" })) },
+      inboxThreadState: { upsert, findMany },
+    } as never;
+
+    expect(inboxContactKey("c-1")).toBe("c-1");
+    expect(inboxContactKey(null)).toBe("__none__");
+
+    const markedRead = await markInboxThreadRead(
+      prisma,
+      "ws",
+      "u-1",
+      { accountId: "acc-1", contactId: "c-1", channel: "whatsapp", read: true },
+      now,
+    );
+    expect(markedRead).toEqual({
+      ok: true,
+      value: {
+        id: "its-1",
+        accountId: "acc-1",
+        contactId: "c-1",
+        channel: "whatsapp",
+        lastReadAt: now.toISOString(),
+        assignedUserId: null,
+        assignedUserName: null,
+        updatedAt: now.toISOString(),
+      },
+    });
+
+    const markedUnread = await markInboxThreadRead(
+      prisma,
+      "ws",
+      "u-1",
+      { accountId: "acc-1", contactId: "c-1", channel: "whatsapp", read: false },
+      now,
+    );
+    expect(markedUnread.ok && markedUnread.value.lastReadAt).toBeNull();
+
+    const assigned = await assignInboxThread(prisma, "ws", {
+      accountId: "acc-1",
+      contactId: "c-1",
+      channel: "whatsapp",
+      assignedUserId: "u-2",
+    });
+    expect(assigned).toEqual({
+      ok: true,
+      value: expect.objectContaining({
+        accountId: "acc-1",
+        contactId: "c-1",
+        channel: "whatsapp",
+        assignedUserId: "u-2",
+        assignedUserName: "Bruno",
+      }),
+    });
+
+    const listed = await listInboxThreadStates(prisma, "ws", "acc-1");
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.assignedUserName).toBe("Bruno");
   });
 });

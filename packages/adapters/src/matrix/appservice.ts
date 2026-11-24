@@ -1,6 +1,7 @@
 // What the Matrix server pushes to Althius as an appservice: batches of events in rooms where Althius users are. A
 // message from someone else in a room Althius opened is a reply; everything else is not ours.
 import { timingSafeEqual } from "node:crypto";
+import { bridgeOfInviter } from "./portals.js";
 
 export interface MatrixReply {
   roomId: string;
@@ -8,6 +9,10 @@ export interface MatrixReply {
   text: string;
   /** Who wrote it: the bridge's user for the person on the network, like `@whatsapp_5511999990000:server`. */
   sender: string;
+  /** A call on the network, which the bridge posts as a notice in the chat instead of a message. */
+  call?: true;
+  /** A voice message: where the homeserver keeps it (an mxc:// address), its type and length. */
+  audio?: { url: string; mimeType: string; durationMs: number | null };
 }
 
 export interface MatrixReplyDb {
@@ -26,26 +31,94 @@ export interface MatrixLineInbound {
   invited(roomId: string): Promise<void>;
 }
 
+/** The chats a bridge opens for an Althius user on its own, joined so their messages arrive. */
+export interface MatrixPortalInbound {
+  invited(invite: { roomId: string; userMxid: string; inviter: string }): Promise<void>;
+  /** Ties a chat Althius joined to its contact, when that can be told now. */
+  adopt(roomId: string): Promise<"adopted" | "unknown">;
+}
+
+/** An invitation of an Althius user to a one-to-one chat, sent by a bridge. */
+function directInvitationOf(
+  event: unknown,
+  ownPrefix: string,
+): { roomId: string; userMxid: string; inviter: string } | null {
+  const e = event as {
+    type?: unknown;
+    room_id?: unknown;
+    state_key?: unknown;
+    sender?: unknown;
+    content?: { membership?: unknown; is_direct?: unknown };
+  };
+  return e?.type === "m.room.member" &&
+    typeof e.state_key === "string" &&
+    e.state_key.startsWith(ownPrefix) &&
+    e.content?.membership === "invite" &&
+    (e.content.is_direct === true ||
+      (typeof e.sender === "string" && bridgeOfInviter(e.sender) !== null)) &&
+    typeof e.room_id === "string" &&
+    typeof e.sender === "string"
+    ? { roomId: e.room_id, userMxid: e.state_key, inviter: e.sender }
+    : null;
+}
+
 function sameToken(given: string | null, expected: string): boolean {
   const a = Buffer.from(given ?? "");
   const b = Buffer.from(expected);
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** The text of an event when it is a person's message: not a notice from a bridge, and not from an Althius user. */
+/**
+ * The text of an event when it is a person's message: not a notice from a bridge, and not from an Althius user. A call
+ * comes as the bridge's own action message and is kept, marked as a call; its other action messages (a disappearing
+ * timer, a history notice) are the bridge's and not the person's.
+ */
 function replyOf(event: unknown, ownPrefix: string): MatrixReply | null {
   const e = event as {
     type?: unknown;
     event_id?: unknown;
     room_id?: unknown;
     sender?: unknown;
-    content?: { msgtype?: unknown; body?: unknown };
+    content?: {
+      msgtype?: unknown;
+      body?: unknown;
+      url?: unknown;
+      info?: { mimetype?: unknown; duration?: unknown };
+      "com.beeper.action_message"?: { type?: unknown };
+    };
   };
   if (e?.type !== "m.room.message") return null;
   if (typeof e.event_id !== "string" || typeof e.room_id !== "string") return null;
   if (typeof e.sender !== "string" || e.sender.startsWith(ownPrefix)) return null;
+  const content = e.content;
+  if (
+    content?.msgtype === "m.audio" &&
+    typeof content.url === "string" &&
+    content.url.startsWith("mxc://")
+  ) {
+    const duration = content.info?.duration;
+    return {
+      roomId: e.room_id,
+      eventId: e.event_id,
+      text: typeof content.body === "string" ? content.body : "",
+      sender: e.sender,
+      audio: {
+        url: content.url,
+        mimeType: typeof content.info?.mimetype === "string" ? content.info.mimetype : "audio/ogg",
+        durationMs: typeof duration === "number" && duration >= 0 ? Math.round(duration) : null,
+      },
+    };
+  }
   if (e.content?.msgtype !== "m.text" || typeof e.content.body !== "string") return null;
-  return { roomId: e.room_id, eventId: e.event_id, text: e.content.body, sender: e.sender };
+  const action = e.content["com.beeper.action_message"];
+  if (action && action.type !== "call") return null;
+  return {
+    roomId: e.room_id,
+    eventId: e.event_id,
+    text: e.content.body,
+    sender: e.sender,
+    ...(action ? { call: true as const } : {}),
+  };
 }
 
 /** The room the line's user was invited to, when the event is that invitation. */
@@ -76,6 +149,7 @@ export async function handleMatrixTransaction(input: {
   body: unknown;
   db: MatrixReplyDb;
   line?: MatrixLineInbound | undefined;
+  portals?: MatrixPortalInbound | undefined;
 }): Promise<{ status: 200 | 400 | 403 | 500; body: Record<string, unknown> }> {
   const bearer = /^Bearer (.+)$/.exec(input.authorization ?? "")?.[1] ?? null;
   if (!sameToken(bearer, input.hsToken)) {
@@ -92,10 +166,24 @@ export async function handleMatrixTransaction(input: {
         await input.line.invited(invitation);
         continue;
       }
+      const direct = input.portals ? directInvitationOf(event, input.ownPrefix) : null;
+      if (direct && input.portals) {
+        // A chat that cannot be joined now must not hold back the rest of the batch: the worker's pass over pending
+        // invitations tries it again.
+        await input.portals.invited(direct).catch(() => undefined);
+        continue;
+      }
       const reply = replyOf(event, input.ownPrefix);
       if (!reply) continue;
-      // A chat Althius opened records the reply; any other room may be the line's, which tells for itself.
-      const outcome = await input.db.recordReply(reply);
+      // A chat Althius opened records the reply; a chat the bridge opened is tied to its contact first, when it can be;
+      // any other room may be the line's, which tells for itself.
+      let outcome = await input.db.recordReply(reply);
+      if (outcome === "unknown_room" && input.portals) {
+        const adopted = await input.portals.adopt(reply.roomId).catch(() => "unknown" as const);
+        if (adopted === "adopted") {
+          outcome = await input.db.recordReply(reply);
+        }
+      }
       if (outcome === "unknown_room" && input.line) await input.line.receive(reply);
     }
   } catch {

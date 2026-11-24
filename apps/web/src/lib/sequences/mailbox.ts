@@ -1,11 +1,11 @@
 import type { Connection } from "@althius/contracts";
 
-/** A person's e-mail for sequences is their Gmail, connected through Composio like any other app. */
-export const MAILBOX = {
-  connectorId: "composio",
-  provider: "gmail",
-  displayName: "Gmail",
+/** A person's e-mail for sequences is their Gmail or Outlook, connected through Composio like any other app. */
+export const MAILBOXES = {
+  gmail: { connectorId: "composio", provider: "gmail", displayName: "Gmail" },
+  outlook: { connectorId: "composio", provider: "outlook", displayName: "Outlook" },
 } as const;
+export type MailboxProvider = keyof typeof MAILBOXES;
 
 /** How often to look, and for how long, while the person authorizes in the window that opened. */
 const POLL_MS = 2_000;
@@ -32,7 +32,8 @@ export interface MailboxApi {
 
 const isApp = (app: ComposioApp) => (row: Connection) =>
   row.connectorId === app.connectorId && row.provider === app.provider;
-const isMailbox = isApp(MAILBOX);
+const isMailbox = (row: Connection) =>
+  Object.values(MAILBOXES).some((mailbox) => isApp(mailbox)(row));
 
 const wait = (ms: number, signal: AbortSignal) =>
   new Promise<void>((done) => {
@@ -49,14 +50,15 @@ const wait = (ms: number, signal: AbortSignal) =>
 
 /**
  * Opens Composio's authorization and waits for the person to finish it. It looks at the connections themselves as
- * well as at the one it started, so the account shows as soon as any Gmail is connected, with no page refresh.
+ * well as at the one it started, so the account shows as soon as the mailbox is connected, with no page refresh.
  */
 export function connectMailbox(
   api: MailboxApi,
   signal: AbortSignal,
   pollMs = POLL_MS,
+  provider: MailboxProvider = "gmail",
 ): Promise<"connected" | "pending" | "aborted"> {
-  return connectComposioApp(api, MAILBOX, signal, pollMs);
+  return connectComposioApp(api, MAILBOXES[provider], signal, pollMs);
 }
 
 /** The same authorization for any app connected through Composio, such as Apify for the signals. */
@@ -86,7 +88,7 @@ export async function connectComposioApp(
   return signal.aborted ? "aborted" : "pending";
 }
 
-/** Revokes every Gmail the person has connected, so the e-mail account is gone. */
+/** Revokes every Gmail and Outlook the person has connected, so the e-mail account is gone. */
 export async function disconnectMailbox(api: Pick<MailboxApi, "list" | "revoke">): Promise<void> {
   const rows = await api.list();
   for (const row of rows) {

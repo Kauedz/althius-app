@@ -5,8 +5,8 @@ It speaks the small OpenAI-compatible protocol the app's "self-hosted speech ser
   GET  /health
   GET  /v1/models
   GET  /v1/audio/voices
-  POST /v1/audio/speech          text -> MP3   (Kokoro, Brazilian Portuguese voices)
-  POST /v1/audio/transcriptions  audio -> text (Whisper, with punctuation)
+  POST /v1/audio/speech          text -> MP3   (Kokoro and Piper, Brazilian Portuguese voices)
+  POST /v1/audio/transcriptions  audio -> text (Whisper, int8 on CPU, with punctuation)
 
 Models are downloaded once, on first use, into VOICE_MODELS_DIR and checked against pinned hashes.
 """
@@ -43,13 +43,72 @@ KOKORO_FILES = {
     "voices-v1.0.bin": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
 }
 
-# The three Brazilian Portuguese voices the product offers; Kokoro's language code for them is "pt-br".
-VOICES = {
-    "pf_dora": "Dora",
-    "pm_alex": "Alex",
-    "pm_santa": "Santa",
+PIPER_RELEASE = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0"
+
+
+@dataclass(frozen=True)
+class PiperVoiceSpec:
+    name: str
+    description: str
+    model_path: str
+    model_sha256: str
+    config_path: str
+    config_sha256: str
+
+
+# Every Brazilian Portuguese voice shipped in rhasspy/piper-voices v1.0.0, with pinned SHA256s.
+PIPER_VOICES: dict[str, PiperVoiceSpec] = {
+    "pt_BR-faber-medium": PiperVoiceSpec(
+        name="Faber",
+        description="Brazilian Portuguese, male",
+        model_path="pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx",
+        model_sha256="858555e3a064209c57088fe6bd70c4c3dc54d03eaa00c45d5ecaf43a33f95aa7",
+        config_path="pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx.json",
+        config_sha256="7e694de195ae3fc36dd732c445eb04fb49b649854893cb5506b978f0d50a1d6f",
+    ),
+    "pt_BR-cadu-medium": PiperVoiceSpec(
+        name="Cadu",
+        description="Brazilian Portuguese, male",
+        model_path="pt/pt_BR/cadu/medium/pt_BR-cadu-medium.onnx",
+        model_sha256="765f0809a6ea9035d4a6d0d008dbf8876e68b2dd32029312672fa8f405bdb535",
+        config_path="pt/pt_BR/cadu/medium/pt_BR-cadu-medium.onnx.json",
+        config_sha256="5fe03aa3d4901880554905b12075713cd552598c8a350455a1ec73f8b4e6be19",
+    ),
+    "pt_BR-jeff-medium": PiperVoiceSpec(
+        name="Jeff",
+        description="Brazilian Portuguese, male",
+        model_path="pt/pt_BR/jeff/medium/pt_BR-jeff-medium.onnx",
+        model_sha256="3a6f4c46355813c2b7bbc4d16b6d13d60ed72074b952a393baace82a7d0c94b5",
+        config_path="pt/pt_BR/jeff/medium/pt_BR-jeff-medium.onnx.json",
+        config_sha256="7bf8145b572b36806f5ce0f1d3322b6711975bc7d0473e8d36fced4a9ec0030d",
+    ),
+    "pt_BR-edresson-low": PiperVoiceSpec(
+        name="Edresson",
+        description="Brazilian Portuguese, male",
+        model_path="pt/pt_BR/edresson/low/pt_BR-edresson-low.onnx",
+        model_sha256="de4cecee38b30bb1a6378a337af605d59f0c377df702c6a6752870db8991cd84",
+        config_path="pt/pt_BR/edresson/low/pt_BR-edresson-low.onnx.json",
+        config_sha256="f138992d2e777d1e3aa0bbb14c2d324307b0f342c1bcf20978765b3bea506c56",
+    ),
+}
+
+KOKORO_VOICES: dict[str, tuple[str, str]] = {
+    "pf_dora": ("Dora", "Brazilian Portuguese, female"),
+    "pm_alex": ("Alex", "Brazilian Portuguese, male"),
+    "pm_santa": ("Santa", "Brazilian Portuguese, male"),
+}
+
+# Combined Brazilian Portuguese voice catalog served at GET /v1/audio/voices.
+VOICES: dict[str, str] = {
+    **{key: name for key, (name, _desc) in KOKORO_VOICES.items()},
+    **{key: spec.name for key, spec in PIPER_VOICES.items()},
+}
+VOICE_DESCRIPTIONS: dict[str, str] = {
+    **{key: desc for key, (_name, desc) in KOKORO_VOICES.items()},
+    **{key: spec.description for key, spec in PIPER_VOICES.items()},
 }
 LANGUAGE = "pt-br"
+DEFAULT_PRELOAD_PIPER_VOICE = "pt_BR-faber-medium"
 
 
 class SpeechEngine(Protocol):
@@ -61,21 +120,24 @@ class TranscribeEngine(Protocol):
     def transcribe(self, audio: bytes, language: str | None) -> str: ...
 
 
-def _download_verified(name: str, sha256: str) -> Path:
-    target = MODELS_DIR / name
+def _download_verified_url(url: str, target: Path, sha256: str) -> Path:
     if target.exists() and _sha256(target) == sha256:
         return target
-    MODELS_DIR.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=MODELS_DIR, delete=False) as partial:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as partial:
         partial_path = Path(partial.name)
-        with urllib.request.urlopen(f"{KOKORO_RELEASE}/{name}", timeout=60) as response:  # noqa: S310
+        with urllib.request.urlopen(url, timeout=120) as response:  # noqa: S310
             while chunk := response.read(1 << 20):
                 partial.write(chunk)
     if _sha256(partial_path) != sha256:
         partial_path.unlink(missing_ok=True)
-        raise RuntimeError(f"{name} did not match its pinned hash")
+        raise RuntimeError(f"{target.name} did not match its pinned hash")
     partial_path.replace(target)
     return target
+
+
+def _download_verified(name: str, sha256: str) -> Path:
+    return _download_verified_url(f"{KOKORO_RELEASE}/{name}", MODELS_DIR / name, sha256)
 
 
 def _sha256(path: Path) -> str:
@@ -106,6 +168,71 @@ class KokoroEngine:
     def speak(self, text: str, voice: str):
         samples, rate = self._load().create(text, voice=voice, speed=1.0, lang=LANGUAGE)
         return samples, rate
+
+
+class PiperEngine:
+    """Piper ONNX voices (rhasspy/piper-voices v1.0.0), downloaded with verified SHA256 on first use."""
+
+    def __init__(self) -> None:
+        self._voices: dict[str, object] = {}
+        self._lock = threading.Lock()
+
+    def _load_voice(self, voice_id: str):
+        with self._lock:
+            loaded = self._voices.get(voice_id)
+            if loaded is not None:
+                return loaded
+            spec = PIPER_VOICES[voice_id]
+            from piper.voice import PiperVoice
+
+            piper_dir = MODELS_DIR / "piper"
+            model_file = _download_verified_url(
+                f"{PIPER_RELEASE}/{spec.model_path}",
+                piper_dir / Path(spec.model_path).name,
+                spec.model_sha256,
+            )
+            config_file = _download_verified_url(
+                f"{PIPER_RELEASE}/{spec.config_path}",
+                piper_dir / Path(spec.config_path).name,
+                spec.config_sha256,
+            )
+            loaded = PiperVoice.load(str(model_file), config_path=str(config_file))
+            self._voices[voice_id] = loaded
+            return loaded
+
+    def _load(self):
+        return self._load_voice(DEFAULT_PRELOAD_PIPER_VOICE)
+
+    def speak(self, text: str, voice: str):
+        import numpy as np
+
+        piper_voice = self._load_voice(voice)
+        chunks = list(piper_voice.synthesize(text))
+        if not chunks:
+            sample_rate = getattr(getattr(piper_voice, "config", None), "sample_rate", 22050)
+            return np.zeros(0, dtype="float32"), int(sample_rate)
+        rate = int(chunks[0].sample_rate)
+        samples = np.concatenate([chunk.audio_float_array for chunk in chunks])
+        return samples, rate
+
+
+class CompositeSpeechEngine:
+    """Dispatches Kokoro and Piper voice ids to their respective ONNX engines."""
+
+    def __init__(self, kokoro: SpeechEngine | None = None, piper: SpeechEngine | None = None) -> None:
+        self._kokoro = kokoro or KokoroEngine()
+        self._piper = piper or PiperEngine()
+
+    def _load(self) -> None:
+        if hasattr(self._kokoro, "_load"):
+            self._kokoro._load()  # type: ignore[attr-defined]
+        if hasattr(self._piper, "_load"):
+            self._piper._load()  # type: ignore[attr-defined]
+
+    def speak(self, text: str, voice: str):
+        if voice in PIPER_VOICES:
+            return self._piper.speak(text, voice)
+        return self._kokoro.speak(text, voice)
 
 
 class WhisperEngine:
@@ -174,7 +301,7 @@ def create_app(
     engines: Engines | None = None, max_parallel: int = MAX_PARALLEL, preload: bool = False
 ) -> FastAPI:
     if engines is None:
-        engines = Engines(KokoroEngine(), WhisperEngine())
+        engines = Engines(CompositeSpeechEngine(), WhisperEngine())
         if preload:
             threading.Thread(target=_warm_up, args=(engines, PRELOAD != "stt"), daemon=True).start()
     # The one resource that needs a limit: inference runs on the machine's processor, so only a few at once.
@@ -190,13 +317,19 @@ def create_app(
         return {
             "data": [
                 {"id": "kokoro", "object": "model"},
+                {"id": "piper", "object": "model"},
                 {"id": f"whisper-{WHISPER_SIZE}", "object": "model"},
             ]
         }
 
     @app.get("/v1/audio/voices")
     def voices(model: str | None = None):
-        return {"voices": [{"id": key, "name": name} for key, name in VOICES.items()]}
+        return {
+            "voices": [
+                {"id": key, "name": name, "description": VOICE_DESCRIPTIONS[key]}
+                for key, name in VOICES.items()
+            ]
+        }
 
     @app.post("/v1/audio/speech")
     async def speech(body: dict):

@@ -1,0 +1,136 @@
+/*
+ * Orbe, the hand-drawn astronaut. Idle floats and sways; working bobs and pulses the dot;
+ * waiting pulses it slowly; error dims the ink. Keyframes mirror the shared native sampler
+ * in @althius/core (logo-avatar-motion), so web and mobile move alike.
+ */
+.althius-logo-avatar {
+  display: inline-block;
+  overflow: visible;
+  vertical-align: middle;
+}
+.logo-avatar-sway {
+  transform-origin: 50px 52px;
+}
+.logo-avatar-ink {
+  transition: opacity 240ms ease-out;
+}
+.althius-logo-avatar[data-mode="error"] .logo-avatar-ink {
+  opacity: 0.45;
+}
+.logo-avatar-dot,
+.logo-avatar-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+/* The halo's resting glow, for still working and waiting avatars. */
+.logo-avatar-halo {
+  opacity: 0.28;
+}
+
+.althius-logo-avatar[data-motion="true"] .logo-avatar-float,
+.althius-logo-avatar[data-motion="true"] .logo-avatar-sway,
+.althius-logo-avatar[data-motion="true"] .logo-avatar-dot,
+.althius-logo-avatar[data-motion="true"] .logo-avatar-halo {
+  animation-duration: var(--logo-move-duration);
+  animation-delay: var(--logo-move-delay);
+  animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+  animation-iteration-count: infinite;
+}
+.althius-logo-avatar[data-motion="true"][data-mode="idle"] .logo-avatar-float {
+  animation-name: logo-avatar-float;
+}
+.althius-logo-avatar[data-motion="true"][data-mode="idle"] .logo-avatar-sway {
+  animation-name: logo-avatar-sway;
+}
+.althius-logo-avatar[data-motion="true"][data-mode="working"] .logo-avatar-float {
+  animation-name: logo-avatar-bob;
+}
+.althius-logo-avatar[data-motion="true"][data-mode="working"] .logo-avatar-dot,
+.althius-logo-avatar[data-motion="true"][data-mode="waiting"] .logo-avatar-dot {
+  animation-name: logo-avatar-pulse;
+}
+.althius-logo-avatar[data-motion="true"][data-mode="working"] .logo-avatar-halo,
+.althius-logo-avatar[data-motion="true"][data-mode="waiting"] .logo-avatar-halo {
+  animation-name: logo-avatar-halo;
+}
+/* Working pulses the dot twice per bob. */
+.althius-logo-avatar[data-motion="true"][data-mode="working"] .logo-avatar-dot,
+.althius-logo-avatar[data-motion="true"][data-mode="working"] .logo-avatar-halo {
+  animation-duration: calc(var(--logo-move-duration) / 2);
+}
+.althius-logo-avatar[data-motion="true"][data-paused="true"] .logo-avatar-float,
+.althius-logo-avatar[data-motion="true"][data-paused="true"] .logo-avatar-sway,
+.althius-logo-avatar[data-motion="true"][data-paused="true"] .logo-avatar-dot,
+.althius-logo-avatar[data-motion="true"][data-paused="true"] .logo-avatar-halo {
+  animation-play-state: paused;
+}
+
+@keyframes logo-avatar-float {
+  0%,
+  25%,
+  50%,
+  75%,
+  100% {
+    transform: translateY(0);
+  }
+  12.5%,
+  37.5%,
+  62.5%,
+  87.5% {
+    transform: translateY(-2.4px);
+  }
+}
+@keyframes logo-avatar-sway {
+  0%,
+  50%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  25% {
+    transform: translateX(calc(1.2px * var(--logo-side))) rotate(calc(3deg * var(--logo-side)));
+  }
+  75% {
+    transform: translateX(calc(-1.2px * var(--logo-side))) rotate(calc(-3deg * var(--logo-side)));
+  }
+}
+@keyframes logo-avatar-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes logo-avatar-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.18);
+  }
+}
+@keyframes logo-avatar-halo {
+  0%,
+  100% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 0.32;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .althius-logo-avatar .logo-avatar-float,
+  .althius-logo-avatar .logo-avatar-sway,
+  .althius-logo-avatar .logo-avatar-dot,
+  .althius-logo-avatar .logo-avatar-halo {
+    animation: none;
+  }
+  .logo-avatar-ink {
+    transition: none;
+  }
+}

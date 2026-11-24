@@ -1,6 +1,7 @@
 import type { AdapterContext, SecretStore } from "@althius/adapter-kit";
 import { VoiceAccountError } from "@althius/adapter-kit";
 import {
+  BUILT_IN_VOICE_PROVIDER_ID,
   createVoiceProvider,
   isFishSpeechModelId,
   isVoiceProviderId,
@@ -95,6 +96,8 @@ export function toVoiceStatus(cred: { provider: string; voiceId: string } | null
     configured: Boolean(cred),
     ready: Boolean(cred?.voiceId),
     transcribe: Boolean(entry?.transcribe && cred),
+    // Only the deployment's own voice server: every partial is a transcription of its own.
+    livePartials: Boolean(entry?.transcribe && cred?.provider === BUILT_IN_VOICE_PROVIDER_ID),
     provider: cred?.provider ?? null,
     voiceId: cred?.voiceId ?? "",
   };
@@ -531,7 +534,8 @@ export async function synthesizeVoice(
     throw new ORPCError("BAD_REQUEST", { message: "That utterance is too long to speak." });
   }
   const provider = await voiceProviderFor(deps, actor, target.cred.provider);
-  return provider.synthesize(
+  const startedAt = Date.now();
+  const clip = await provider.synthesize(
     {
       text,
       voiceId: target.voiceId,
@@ -541,6 +545,14 @@ export async function synthesizeVoice(
     },
     voiceContext(actor, input.signal),
   );
+  getLogger().info("voice.speak.timing", {
+    provider: target.cred.provider,
+    voiceId: target.voiceId,
+    chars: text.length,
+    bytes: clip.bytes.byteLength,
+    durationMs: Date.now() - startedAt,
+  });
+  return clip;
 }
 
 export async function transcribeVoice(
@@ -559,7 +571,8 @@ export async function transcribeVoice(
   if (input.audio.byteLength === 0 || input.audio.byteLength > MAX_TRANSCRIBE_BYTES) {
     throw new ORPCError("BAD_REQUEST", { message: "That recording is empty or too large." });
   }
-  return provider.transcribe(
+  const startedAt = Date.now();
+  const result = await provider.transcribe(
     {
       audio: input.audio,
       mimeType: input.mimeType || "audio/webm",
@@ -569,6 +582,13 @@ export async function transcribeVoice(
     },
     voiceContext(actor, input.signal),
   );
+  getLogger().info("voice.transcribe.timing", {
+    provider: loaded.cred.provider,
+    bytes: input.audio.byteLength,
+    chars: result.text.length,
+    durationMs: Date.now() - startedAt,
+  });
+  return result;
 }
 
 export function mountVoiceHttpRoutes(

@@ -18,6 +18,7 @@ import { isUserProgressClientNonce } from "./user-progress.js";
 
 const DEFAULT_INTERVAL_MS = 30_000;
 const DEFAULT_BATCH_SIZE = 100;
+const DEFAULT_AUXILIARY_CONCURRENCY = 4;
 const ROUTINE_LOOKAHEAD_MS = 60_000;
 const CONTROL_LOOKAHEAD_MS = 60_000;
 /**
@@ -107,6 +108,32 @@ export function createPostgresReconciliationLeadership(
   };
 }
 
+async function runAuxiliaryReconcilers(
+  tasks: ReadonlyArray<(() => Promise<void>) | undefined>,
+  concurrency: number,
+): Promise<PromiseSettledResult<void>[]> {
+  const runnable = tasks.filter((task): task is () => Promise<void> => typeof task === "function");
+  if (runnable.length === 0) return [];
+  const results = new Array<PromiseSettledResult<void>>(runnable.length);
+  let nextIndex = 0;
+  const workerCount = Math.min(Math.max(1, concurrency), runnable.length);
+  await Promise.all(
+    Array.from({ length: workerCount }, async () => {
+      for (;;) {
+        const index = nextIndex++;
+        if (index >= runnable.length) return;
+        try {
+          await runnable[index]!();
+          results[index] = { status: "fulfilled", value: undefined };
+        } catch (reason) {
+          results[index] = { status: "rejected", reason };
+        }
+      }
+    }),
+  );
+  return results;
+}
+
 export function createJobReconciler(
   deps: {
     prisma: PrismaClient;
@@ -129,16 +156,30 @@ export function createJobReconciler(
     reconcileCnpjBase?: () => Promise<void>;
     reconcileCrm?: () => Promise<void>;
     reconcileMarketing?: () => Promise<void>;
+    reconcileFunnelTriggers?: () => Promise<void>;
+    reconcileBookings?: () => Promise<void>;
+    reconcileCallAnalyses?: () => Promise<void>;
+    /** Replies that arrive by polling: bridged chats not joined yet and the mailboxes people connected. */
+    reconcileInbound?: () => Promise<void>;
     prewarmRoutineComputer?: (botId: string) => Promise<void>;
   },
-  options: { intervalMs?: number; batchSize?: number; maxPagesPerPass?: number } = {},
+  options: {
+    intervalMs?: number;
+    batchSize?: number;
+    maxPagesPerPass?: number;
+    auxiliaryConcurrency?: number;
+  } = {},
 ) {
   const intervalMs = options.intervalMs ?? DEFAULT_INTERVAL_MS;
   const batchSize = options.batchSize ?? DEFAULT_BATCH_SIZE;
   const maxPagesPerPass = options.maxPagesPerPass ?? 10;
+  const auxiliaryConcurrency = options.auxiliaryConcurrency ?? DEFAULT_AUXILIARY_CONCURRENCY;
   if (!Number.isSafeInteger(batchSize) || batchSize < 1) throw new Error("Invalid batch size");
   if (!Number.isSafeInteger(maxPagesPerPass) || maxPagesPerPass < 1) {
     throw new Error("Invalid page budget");
+  }
+  if (!Number.isSafeInteger(auxiliaryConcurrency) || auxiliaryConcurrency < 1) {
+    throw new Error("Invalid auxiliary concurrency");
   }
   let stopping = false;
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -156,7 +197,7 @@ export function createJobReconciler(
     reconciling = (async () => {
       if (deps.leadership && !(await deps.leadership.tryAcquire())) return;
 
-      const auxiliary = await Promise.allSettled(
+      const auxiliary = await runAuxiliaryReconcilers(
         [
           () => reconcileCallRequests(deps),
           () => reconcileComputerRuns(deps.prisma),
@@ -175,6 +216,10 @@ export function createJobReconciler(
           deps.reconcileCnpjBase,
           deps.reconcileCrm,
           deps.reconcileMarketing,
+          deps.reconcileFunnelTriggers,
+          deps.reconcileBookings,
+          deps.reconcileCallAnalyses,
+          deps.reconcileInbound,
           async () => {
             if (!deps.prewarmRoutineComputer || process.env.ASSISTANT_PREWARM_COMPUTER !== "true") {
               return;
@@ -208,7 +253,8 @@ export function createJobReconciler(
               }
             }
           },
-        ].map(async (reconcile) => reconcile?.()),
+        ],
+        auxiliaryConcurrency,
       );
       for (const result of auxiliary) {
         if (result.status === "rejected")

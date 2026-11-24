@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { ContentPost, Sequence } from "@althius/contracts";
+import type { ContentPost, ProspectReplyDraft, Sequence } from "@althius/contracts";
 import { ApprovalQueueItemSchema, DEFAULT_SCHEDULE } from "@althius/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -11,7 +11,15 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
-  approvals: { list: vi.fn() },
+  approvals: {
+    list: vi.fn(),
+    prospectDrafts: {
+      list: vi.fn(),
+      update: vi.fn(),
+      approve: vi.fn(),
+      reject: vi.fn(),
+    },
+  },
   threads: { answer: vi.fn() },
   sequences: {
     list: vi.fn(),
@@ -80,6 +88,8 @@ beforeEach(() => {
   for (const fn of Object.values(api.sequences)) fn.mockReset();
   api.approvals.list.mockReset();
   api.approvals.list.mockResolvedValue([]);
+  for (const fn of Object.values(api.approvals.prospectDrafts)) fn.mockReset();
+  api.approvals.prospectDrafts.list.mockResolvedValue([]);
   api.threads.answer.mockReset();
 });
 
@@ -309,5 +319,119 @@ describe("ApprovalsPage", () => {
     expect(container.textContent).toContain("Launch announcement");
     await act(async () => button("Approve")?.click());
     expect(onApprove).toHaveBeenCalledWith("post-1");
+  });
+
+  it("renders editable prospect drafts, sends edited text on approve, rejects cleanly, and warns when sender is missing", async () => {
+    const draft = (overrides: Partial<ProspectReplyDraft> = {}): ProspectReplyDraft => ({
+      id: "draft-1",
+      spaceId: "space-1",
+      accountId: "acc-1",
+      accountName: "Acme Cargas",
+      accountDomain: "acme.example",
+      contactId: "c-1",
+      contactName: "Ana Lima",
+      botId: "bot-1",
+      botName: "BDR",
+      routineId: "rt-1",
+      routineName: "Preparar resposta",
+      funnelEventId: "fe-1",
+      eventType: "inbound_reply",
+      mode: "suggest",
+      status: "pending",
+      channel: "email",
+      linkedinKind: "message",
+      recipientName: "Ana Lima",
+      recipientAddress: "ana@acme.example",
+      hasSenderAccount: true,
+      subject: "Re: Acme Cargas",
+      body: "Oi Ana, podemos falar amanhã?",
+      originalBody: "Oi Ana, podemos falar amanhã?",
+      contextSummary: "Resposta inbound de Acme Cargas.",
+      missingDataNote: null,
+      autoReviewDecision: null,
+      autoReviewReason: null,
+      usedModel: true,
+      modelProvider: "openai",
+      modelId: "gpt-4o-mini",
+      senderUserId: "user-1",
+      senderUserName: "Ada",
+      approvedByUserId: null,
+      approvedByUserName: null,
+      approvedAt: null,
+      rejectedByUserId: null,
+      rejectedAt: null,
+      sentAt: null,
+      interactionId: null,
+      errorMessage: null,
+      createdAt: "2026-11-23T10:00:00.000Z",
+      updatedAt: "2026-11-23T10:00:00.000Z",
+      ...overrides,
+    });
+
+    api.sequences.list.mockResolvedValue([]);
+    api.approvals.prospectDrafts.list.mockResolvedValue([
+      draft(),
+      draft({
+        id: "draft-no-sender",
+        channel: null,
+        hasSenderAccount: false,
+        recipientAddress: null,
+        missingDataNote: "Nenhum remetente conectado.",
+      }),
+    ]);
+    api.approvals.prospectDrafts.approve.mockResolvedValue(draft({ status: "sent" }));
+    api.approvals.prospectDrafts.reject.mockResolvedValue(draft({ status: "rejected" }));
+
+    await mount();
+
+    expect(container.querySelector('[data-testid="prospect-draft-draft-1"]')).toBeTruthy();
+    expect(container.textContent).toContain("Ana Lima");
+    expect(container.textContent).toContain(
+      "Connect a sender account to send directly from Approvals.",
+    );
+    expect(
+      container.querySelector<HTMLButtonElement>('[data-testid="approve-draft-draft-1"]')?.disabled,
+    ).toBe(true);
+
+    // Edit subject & body before approving
+    const subjectInput = container.querySelector<HTMLInputElement>("#draft-subject-draft-1")!;
+    const bodyInput = container.querySelector<HTMLTextAreaElement>("#draft-body-draft-1")!;
+    const setInputValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!
+      .set!;
+    const setTextareaValue = Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      "value",
+    )!.set!;
+    await act(async () => {
+      setInputValue.call(subjectInput, "Horários para amanhã");
+      subjectInput.dispatchEvent(new Event("input", { bubbles: true }));
+      setTextareaValue.call(bodyInput, "Oi Ana, terça às 10h fica bom?");
+      bodyInput.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+    expect(
+      container.querySelector<HTMLButtonElement>('[data-testid="approve-draft-draft-1"]')?.disabled,
+    ).toBe(false);
+
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('[data-testid="approve-draft-draft-1"]')?.click();
+    });
+    expect(api.approvals.prospectDrafts.approve).toHaveBeenCalledWith({
+      id: "draft-1",
+      subject: "Horários para amanhã",
+      body: "Oi Ana, terça às 10h fica bom?",
+    });
+
+    // Draft without sender has approve disabled, but can still be rejected
+    const disabledApprove = container.querySelector<HTMLButtonElement>(
+      '[data-testid="approve-draft-draft-no-sender"]',
+    )!;
+    expect(disabledApprove.disabled).toBe(true);
+    await act(async () => {
+      container
+        .querySelector<HTMLButtonElement>('[data-testid="reject-draft-draft-no-sender"]')
+        ?.click();
+    });
+    expect(api.approvals.prospectDrafts.reject).toHaveBeenCalledWith({ id: "draft-no-sender" });
   });
 });

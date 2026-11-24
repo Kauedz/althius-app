@@ -164,8 +164,8 @@ describe("run connection selection", () => {
     expect(pendingHeal.status).toBe("connected");
     expect(pendingHeal.providerRef).toBe("ca_github_live");
     expect(deadConnected.status).toBe("error");
-    expect(selectReconnectConnections(rows, [{ connectorId: "composio", provider: "github" }])).toEqual([
-      { connectorId: "composio", provider: "whatsapp", displayName: "WhatsApp" },
-    ]);
+    expect(
+      selectReconnectConnections(rows, [{ connectorId: "composio", provider: "github" }]),
+    ).toEqual([{ connectorId: "composio", provider: "whatsapp", displayName: "WhatsApp" }]);
   });
 });
