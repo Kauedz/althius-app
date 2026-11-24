@@ -11,10 +11,22 @@ import {
   discoveryChoices,
   type RoleCnaeCheck,
 } from "@althius/core/signal-catalog";
-import { Button, cn, Dialog, DialogContent, DialogHeader, DialogTitle } from "@althius/ui-web";
+import {
+  BotAvatar,
+  Button,
+  cn,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  RadioGroup,
+  RadioGroupItem,
+  Spinner,
+  toast,
+} from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import { List, SlidersHorizontal } from "lucide-react";
+import { Bot, List, SlidersHorizontal } from "lucide-react";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
 import { preconnectMapHost } from "../../components/maps/map-host";
@@ -25,6 +37,7 @@ import {
   filtersOf,
   fits,
   NO_FILTERS,
+  validateDiscoveryFilters,
 } from "../../lib/discovery/filters";
 import {
   useDiscovery,
@@ -230,11 +243,13 @@ export function DiscoveryTab({
   const [dock, setDock] = useState<{ botId: string; sinceSeq: number } | null>(null);
   const [dockMinimized, setDockMinimized] = useState(false);
   const [botWorking, setBotWorking] = useState(false);
+  const [startingDirect, setStartingDirect] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [customizeBotId, setCustomizeBotId] = useState<string | null>(null);
   // The companies can fold into a corner so the map shows whole; opening one brings them back.
   const [listMinimized, setListMinimized] = useState(false);
   // While a search runs, its companies show as they are confirmed; when it finishes, the rest are read in.
-  const waiting = rounds.rounds.some((round) => round.runRequested) || botWorking;
+  const waiting = rounds.rounds.some((round) => round.runRequested) || startingDirect || botWorking;
   const discovery = useDiscovery({ live: waiting });
   const lgpd = useLgpd("discovery_send");
   const runner = useSearchRunner();
@@ -271,10 +286,17 @@ export function DiscoveryTab({
     [filters],
   );
   const shownPlausibility = plausibility?.status === "implausible" ? plausibility : blockedCheck;
+  const filterValidation = useMemo(() => validateDiscoveryFilters(filters), [filters]);
+  const chosenCustomizeBot = customizeBotId ?? runner.bots[0]?.id ?? null;
 
   async function startDirectSearch(targetRound?: Round | null, proceedDespiteImplausible = false) {
     const roundToUse = targetRound ?? round;
     const searchFilters = targetRound ? filtersOf(targetRound.criteria) : filters;
+    const validation = validateDiscoveryFilters(searchFilters);
+    if (!validation.valid) {
+      toast.error(validation.message);
+      return;
+    }
     const searchPlausibility = checkRoleCnaePlausibility({
       signal: searchFilters.signal || undefined,
       roles: searchFilters.roles,
@@ -290,34 +312,42 @@ export function DiscoveryTab({
     const criteria = roundToUse ? roundToUse.criteria : criteriaOf(searchFilters);
     const maxResults = roundToUse?.maxResults ?? exactCount;
     const cost = discoveryCredits({ requested: maxResults, criteria }).estimate;
-    let id = roundToUse?.id;
-    if (!id) {
-      const segment = segmentById(searchFilters.segment);
-      const signalChoice = discoveryChoices().find((c) => c.id === searchFilters.signal);
-      const labelParts = [
-        segment
-          ? i18n.locale?.startsWith("en")
-            ? segment.industry
-            : segment.pt
-          : searchFilters.cnaes.length > 0
-            ? `CNAE ${searchFilters.cnaes.slice(0, 2).join(", ")}`
-            : signalChoice?.name,
-        searchFilters.cities.length > 0
-          ? searchFilters.cities.slice(0, 2).join(", ")
-          : searchFilters.state || undefined,
-      ].filter(Boolean);
-      const created = await rounds.create({
-        name: (labelParts.join(" ? ") || t`Discovery search`).slice(0, 80),
-        criteria,
-        frequency: "manual",
-        maxResults,
-        enabled: true,
-      });
-      id = created.id;
-      setRoundId(created.id);
+    setStartingDirect(true);
+    try {
+      let id = roundToUse?.id;
+      if (!id) {
+        const segment = segmentById(searchFilters.segment);
+        const signalChoice = discoveryChoices().find((c) => c.id === searchFilters.signal);
+        const labelParts = [
+          segment
+            ? i18n.locale?.startsWith("en")
+              ? segment.industry
+              : segment.pt
+            : searchFilters.cnaes.length > 0
+              ? `CNAE ${searchFilters.cnaes.slice(0, 2).join(", ")}`
+              : signalChoice?.name,
+          searchFilters.cities.length > 0
+            ? searchFilters.cities.slice(0, 2).join(", ")
+            : searchFilters.state || undefined,
+        ].filter(Boolean);
+        const created = await rounds.create({
+          name: (labelParts.join(" · ") || t`Discovery search`).slice(0, 80),
+          criteria,
+          frequency: "manual",
+          maxResults,
+          enabled: true,
+        });
+        id = created.id;
+        setRoundId(created.id);
+      }
+      await rounds.run(id, cost);
+      toast.info(t`Search started — companies will appear on the map as they are confirmed.`);
+      await discovery.reload();
+    } catch {
+      toast.error(t`Could not start search`);
+    } finally {
+      setStartingDirect(false);
     }
-    await rounds.run(id, cost);
-    await discovery.reload();
   }
 
   async function startSearch(
@@ -540,13 +570,19 @@ export function DiscoveryTab({
                   <Trans>Expected fit is low; results may be scarce.</Trans>
                 </p>
               ) : null}
+              {!filterValidation.valid ? (
+                <p
+                  role="alert"
+                  className="ui-card px-3 py-2 text-[13px] leading-5 text-destructive"
+                >
+                  {filterValidation.message} {filterValidation.guidance}
+                </p>
+              ) : null}
               <SearchLauncher
                 filters={filters}
                 exactCount={exactCount}
                 onExactCountChange={setExactCount}
-                bots={runner.bots}
                 onStartDirect={() => void startDirectSearch()}
-                onStart={(botId) => void startSearch(botId)}
               />
               <SavedSearches
                 data={rounds}
@@ -596,6 +632,7 @@ export function DiscoveryTab({
               <ActiveSearch
                 round={round}
                 bots={runner.bots}
+                onRunDirect={() => void startDirectSearch(round)}
                 onRun={async (botId) => {
                   await startSearch(botId, round);
                 }}
@@ -628,6 +665,16 @@ export function DiscoveryTab({
             />
           </Suspense>
         </div>
+        {waiting && !dock ? (
+          <div
+            role="status"
+            data-testid="discovery-running-banner"
+            className="menu-surface absolute top-3 right-3 z-20 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-foreground shadow-sm"
+          >
+            <Spinner className="size-3.5" aria-hidden="true" />
+            <Trans>Searching for companies…</Trans>
+          </div>
+        ) : null}
         {listFolded ? (
           <Button
             variant="outline"
@@ -704,7 +751,60 @@ export function DiscoveryTab({
             onChange={changeFilters}
             branchCounts={branchCounts}
           />
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3">
+            {runner.bots.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-3">
+                {runner.bots.length > 1 ? (
+                  <RadioGroup
+                    aria-label={t`Bot`}
+                    value={chosenCustomizeBot ?? ""}
+                    onValueChange={(value) => setCustomizeBotId(String(value))}
+                    className="flex flex-wrap gap-1.5"
+                  >
+                    {runner.bots.map((bot) => (
+                      // biome-ignore lint/a11y/noLabelWithoutControl: the wrapped RadioGroupItem is the control.
+                      <label
+                        key={bot.id}
+                        className={cn(
+                          "flex cursor-pointer items-center gap-1.5 rounded-full border border-border/70 px-2.5 py-1 text-xs hover:bg-muted",
+                          chosenCustomizeBot === bot.id && "border-primary/50 bg-primary/10",
+                        )}
+                      >
+                        <RadioGroupItem value={bot.id} aria-label={bot.name} />
+                        <BotAvatar
+                          color={bot.color}
+                          avatarSet={bot.avatarSet}
+                          identity={bot.id}
+                          size={18}
+                        />
+                        <span className="truncate">{bot.name}</span>
+                      </label>
+                    ))}
+                  </RadioGroup>
+                ) : null}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="rounded-full"
+                  disabled={
+                    !chosenCustomizeBot ||
+                    !filterValidation.valid ||
+                    (!describesSearch(filters) && !customProfile.trim())
+                  }
+                  onClick={() => {
+                    if (!chosenCustomizeBot) return;
+                    setFiltersOpen(false);
+                    void startSearch(chosenCustomizeBot);
+                  }}
+                >
+                  <Bot aria-hidden="true" className="size-3.5" />
+                  <Trans>Run with bot</Trans>
+                </Button>
+              </div>
+            ) : (
+              <span />
+            )}
             <Button type="button" className="rounded-full" onClick={() => setFiltersOpen(false)}>
               <Trans>Done</Trans>
             </Button>

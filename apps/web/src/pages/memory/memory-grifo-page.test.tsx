@@ -1,33 +1,38 @@
 // @vitest-environment jsdom
 
-import { ICP_GRIFO_PATH } from "@althius/contracts";
+import { COMPANY_PROFILE_PATH, ICP_GRIFO_PATH } from "@althius/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const memoryDocs = [
+  {
+    id: "doc-profile",
+    path: COMPANY_PROFILE_PATH,
+    content: "# Empresa Teste\n\n## ICP\n- Importadoras recorrentes em SP\n",
+    revision: 1,
+  },
   {
     id: "doc-grifo",
     path: ICP_GRIFO_PATH,
     content: "# Grifo de ICP\n\n## Organização Alvo\n- Segmento / Indústria: Logística B2B\n",
     revision: 2,
   },
-  {
-    id: "doc-topic-1",
-    path: "memory/topics/mercado-sp.md",
-    content: "# Mercado SP\nForte demanda em Campinas e Guarulhos.",
-    revision: 1,
-  },
 ];
 
-const saveSpy = vi.fn().mockResolvedValue({
-  id: "doc-grifo",
-  path: ICP_GRIFO_PATH,
-  content: "",
-  revision: 3,
+const sendSpy = vi.fn().mockResolvedValue({ message: { id: "m1" } });
+const navigateSpy = vi.fn();
+
+vi.mock("react-router-dom", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("react-router-dom")>();
+  return {
+    ...mod,
+    useNavigate: () => navigateSpy,
+  };
 });
 
 vi.mock("@lingui/react/macro", () => {
@@ -35,6 +40,15 @@ vi.mock("@lingui/react/macro", () => {
     parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
+
+vi.mock("../company-graph", () => ({
+  CompanyGraphSection: () => <div data-testid="mock-company-graph">Real Company Graph</div>,
+  findPrimaryBotId: (bots: Array<{ id: string }>) => bots[0]?.id ?? null,
+}));
+
+vi.mock("../KnowledgeSection", () => ({
+  SpaceMemorySection: () => <div data-testid="mock-space-memory">Real Workspace Memory</div>,
+}));
 
 vi.mock("../../lib/query", () => ({
   useSpaceQueries: () => ({
@@ -46,13 +60,21 @@ vi.mock("../../lib/query", () => ({
         }),
       },
     },
+    bots: {
+      list: {
+        queryOptions: () => ({
+          queryKey: ["bots", "list"],
+          queryFn: async () => [{ id: "orbe", name: "Orbe" }],
+        }),
+      },
+    },
   }),
 }));
 
 vi.mock("../../lib/space-rpc", () => ({
   useSpaceRpc: () => ({
-    memory: {
-      save: (...args: unknown[]) => saveSpy(...args),
+    threads: {
+      send: (...args: unknown[]) => sendSpy(...args),
     },
   }),
 }));
@@ -65,9 +87,10 @@ let root: Root;
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
-  document.body.append(container);
+  document.body.appendChild(container);
   root = createRoot(container);
-  saveSpy.mockClear();
+  sendSpy.mockClear();
+  navigateSpy.mockClear();
 });
 
 afterEach(() => {
@@ -75,57 +98,58 @@ afterEach(() => {
   container.remove();
 });
 
-describe("G25 — MemoryGrifoPage", () => {
-  it("exibe e salva o Grifo de ICP preenchido e carrega tópicos de memória sob demanda", async () => {
+describe("MemoryGrifoPage", () => {
+  it("renders real CompanyGraphSection, starts Grill me interview with Orbe, and switches to real workspace memory", async () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     await act(async () => {
       root.render(
-        <QueryClientProvider client={qc}>
-          <MemoryGrifoPage />
-        </QueryClientProvider>,
+        <MemoryRouter>
+          <QueryClientProvider client={qc}>
+            <MemoryGrifoPage />
+          </QueryClientProvider>
+        </MemoryRouter>,
       );
     });
 
     await vi.waitFor(() => {
-      const segmentInput = container.querySelector<HTMLInputElement>(
-        'input[aria-label="Segmento / Indústria"]',
-      );
-      expect(segmentInput?.value).toBe("Logística B2B");
+      expect(container.querySelector('[data-testid="mock-company-graph"]')).not.toBeNull();
+      expect(container.textContent).toContain("Logística B2B");
     });
 
-    // Save ICP Grifo
-    const saveBtn = [...container.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("Salvar Grifo de ICP"),
+    // Fill company website and start Grill me interview with Orbe
+    const siteInput = container.querySelector<HTMLInputElement>(
+      'input[aria-label="Company website"]',
     );
-    expect(saveBtn).toBeDefined();
+    expect(siteInput).not.toBeNull();
     await act(async () => {
-      saveBtn?.click();
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      setter?.call(siteInput, "https://evoluttrading.com.br");
+      siteInput?.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    expect(saveSpy).toHaveBeenCalledWith(
+
+    const grillBtn = container.querySelector<HTMLButtonElement>(
+      '[data-testid="memory-grill-me-button"]',
+    );
+    expect(grillBtn).not.toBeNull();
+    await act(async () => {
+      grillBtn?.click();
+    });
+
+    expect(sendSpy).toHaveBeenCalledWith(
       expect.objectContaining({
-        path: ICP_GRIFO_PATH,
-        scope: "user",
-        expectedRevision: 2,
+        botId: "orbe",
+        text: expect.stringContaining("https://evoluttrading.com.br"),
       }),
     );
+    expect(navigateSpy).toHaveBeenCalledWith("/app/orbe");
 
-    // Switch to Memory Topics tab -> topic body is NOT shown until clicked (on demand)
-    const topicsTab = [...container.querySelectorAll('[role="tab"]')].find((b) =>
-      b.textContent?.includes("Tópicos de Memória"),
+    // Switch to Workspace memory tab -> renders real SpaceMemorySection
+    const memoryTab = [...container.querySelectorAll('[role="tab"]')].find((b) =>
+      b.textContent?.includes("Workspace memory"),
     );
     await act(async () => {
-      (topicsTab as HTMLButtonElement | undefined)?.click();
+      (memoryTab as HTMLButtonElement | undefined)?.click();
     });
-    expect(container.textContent).toContain("Mercado Sp");
-    expect(container.textContent).not.toContain("Forte demanda em Campinas");
-
-    // Click topic to load its markdown on demand
-    const topicBtn = [...container.querySelectorAll("aside button")].find((b) =>
-      b.textContent?.includes("mercado-sp.md"),
-    );
-    await act(async () => {
-      (topicBtn as HTMLButtonElement | undefined)?.click();
-    });
-    expect(container.textContent).toContain("Forte demanda em Campinas e Guarulhos.");
+    expect(container.querySelector('[data-testid="mock-space-memory"]')).not.toBeNull();
   });
 });

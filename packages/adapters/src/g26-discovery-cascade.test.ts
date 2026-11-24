@@ -95,6 +95,15 @@ describe("G26 — Regras porte × Simples Nacional e cascata de descoberta", () 
     expect(validatePorteSimplesCombination({ sizes: ["epp"], simples: false }).valid).toBe(true);
     expect(validatePorteSimplesCombination({ sizes: ["mei"], simples: true }).valid).toBe(true);
     expect(validatePorteSimplesCombination({ sizes: ["demais"], simples: false }).valid).toBe(true);
+    const legalMei = validatePorteSimplesCombination({
+      sizes: ["mei"],
+      cnaes: ["6911701"],
+    });
+    expect(legalMei.valid).toBe(false);
+    if (!legalMei.valid) expect(legalMei.reason).toBe("cnae_prohibited_for_mei");
+    expect(
+      validatePorteSimplesCombination({ sizes: ["me", "epp"], cnaes: ["6911701"] }).valid,
+    ).toBe(true);
 
     // Contract schema blocks invalid combination on direct UI round creation too
     const invalidRound = CreateRoundInput.safeParse({

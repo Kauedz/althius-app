@@ -192,6 +192,7 @@ msgid "{0} GB"
 msgstr "{0} GB"
 
 #. placeholder {0}: m / 60
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "{0} h"
 msgstr "{0} h"
@@ -550,6 +551,7 @@ msgstr ""
 msgid "{credits} credits per test"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "{d} days ahead"
 msgstr "{d} días de antelación"
@@ -622,6 +624,7 @@ msgstr ""
 msgid "{label}, empty"
 msgstr "{label}, vacío"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "{m} min"
 msgstr "{m} min"
@@ -1025,6 +1028,10 @@ msgstr "Acerca de {label}"
 msgid "about {person}"
 msgstr ""
 
+#: src/pages/published-forms-section.tsx
+msgid "Abrir"
+msgstr ""
+
 #: src/pages/accounts/account-committee.tsx
 msgid "Accept"
 msgstr ""
@@ -1177,6 +1184,7 @@ msgid "Actions for space"
 msgstr "Acciones del espacio"
 
 #: src/components/ComputerModeCard.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/automations/AutomationsPage.tsx
 #: src/pages/BillingSettingsPanel.tsx
@@ -1550,6 +1558,7 @@ msgstr ""
 msgid "All bots"
 msgstr "Todos los bots"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "All calendars"
 msgstr "Todos los calendarios"
@@ -1575,6 +1584,7 @@ msgstr "Todos los espacios"
 msgid "All states"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "All statuses"
@@ -1737,6 +1747,10 @@ msgstr "Migración anunciada"
 
 #: src/pages/AdminAnnouncements.tsx
 msgid "Announcements"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Annual revenue"
 msgstr ""
 
 #: src/lib/activity-list-filters.ts
@@ -2064,6 +2078,10 @@ msgstr "a las {timeSelect}"
 msgid "At least one ad connection needs re-authorization."
 msgstr ""
 
+#: src/pages/published-forms-section.tsx
+msgid "Ativo"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Attach a file"
 msgstr ""
@@ -2168,6 +2186,7 @@ msgstr "Disponible después de guardar la rutina"
 msgid "Available credits"
 msgstr "Créditos disponibles"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Available days"
 msgstr "Días disponibles"
@@ -2309,18 +2328,22 @@ msgstr ""
 msgid "Booked via link"
 msgstr "Reservada por enlace"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Booking calendars"
 msgstr "Calendarios de reserva"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Booking link copied"
 msgstr "Enlace de reserva copiado"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Booking links"
 msgstr "Enlaces de reserva"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Booking window"
 msgstr "Ventana de reserva"
@@ -2342,8 +2365,8 @@ msgstr "bot"
 #: src/lib/identity-display.ts
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/committee-search.tsx
+#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/saved-searches.tsx
-#: src/pages/accounts/search-launcher.tsx
 #: src/pages/IntegrationSetup.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/Shell.tsx
@@ -2469,6 +2492,7 @@ msgstr ""
 msgid "Browser and screen"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Buffer between meetings"
 msgstr "Margen entre reuniones"
@@ -2518,6 +2542,10 @@ msgstr ""
 msgid "Buying committee roles and priorities."
 msgstr ""
 
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Buying role"
+msgstr ""
+
 #: src/pages/AdminComputerCostCard.tsx
 msgid "By bot (approximate)"
 msgstr ""
@@ -2536,14 +2564,17 @@ msgstr ""
 msgid "Calendar"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Calendar active"
 msgstr "Calendario activo"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Calendar created"
 msgstr "Calendario creado"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Calendar deleted"
 msgstr "Calendario eliminado"
@@ -2552,6 +2583,7 @@ msgstr "Calendario eliminado"
 msgid "Calendar provider"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Calendar updated"
 msgstr "Calendario actualizado"
@@ -2630,6 +2662,10 @@ msgstr ""
 msgid "Campaigns list"
 msgstr ""
 
+#: src/pages/published-forms-section.tsx
+msgid "Campos padrão: nome, e-mail, empresa, telefone, cargo e mensagem. O consentimento LGPD é obrigatório."
+msgstr ""
+
 #: src/App.tsx
 msgid "Can't reach the server."
 msgstr "No se puede alcanzar el servidor."
@@ -2642,6 +2678,7 @@ msgstr "No puede leer imágenes"
 
 #: src/components/AccountDataSettings.tsx
 #: src/components/AskCard.tsx
+#: src/components/composer/DictationPill.tsx
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/markdown-link-prompt.tsx
@@ -2655,6 +2692,7 @@ msgstr "No puede leer imágenes"
 #: src/pages/accounts/account-site.tsx
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/call-intelligence.tsx
+#: src/pages/accounts/committee-search.tsx
 #: src/pages/accounts/delete-contacts-dialog.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/lgpd-dialog.tsx
@@ -2697,6 +2735,7 @@ msgstr "Cancelar"
 msgid "Cancel a routine"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Cancel meeting"
 msgstr "Cancelar reunión"
@@ -2721,6 +2760,10 @@ msgstr ""
 msgid "Cancel upload of {label}"
 msgstr ""
 
+#: src/pages/published-forms-section.tsx
+msgid "Cancelar"
+msgstr ""
+
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Canceled"
 msgstr "Cancelado"
@@ -2730,6 +2773,7 @@ msgid "cancelled"
 msgstr "cancelado"
 
 #: src/components/AskCard.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -3404,6 +3448,10 @@ msgstr "Dossier de la empresa antes del contacto: encaje, señales, comité y á
 msgid "Company enrichment"
 msgstr ""
 
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Company graph"
+msgstr ""
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "company interactions"
 msgstr ""
@@ -3415,6 +3463,18 @@ msgstr ""
 #: src/pages/AdminCompanies.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Company name"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Company pains"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Company size"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Company website"
 msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -3451,6 +3511,7 @@ msgid "Complete from CNPJ"
 msgstr ""
 
 #: src/components/SubagentCard.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/sequence-labels.ts
@@ -3610,6 +3671,10 @@ msgstr "Conecta un modelo para iniciar una ejecución."
 msgid "Connect a personal WhatsApp number, not a business one, so the company does not suspect the test. This number is only used for these tests, never for sequences."
 msgstr ""
 
+#: src/pages/accounts/committee-search.tsx
+msgid "Connect a provider (Apollo, Clay, Hunter, Lusha, Tomba or your Treg.to API key) to enrich the buying committee on your own account."
+msgstr ""
+
 #: src/pages/approvals/approvals-page.tsx
 msgid "Connect a sender account to send directly from Approvals."
 msgstr ""
@@ -3703,6 +3768,10 @@ msgstr ""
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Connect WhatsApp first to validate numbers"
+msgstr ""
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Connect with API key"
 msgstr ""
 
 #: src/pages/marketing/campaigns-tab.tsx
@@ -3854,7 +3923,7 @@ msgid "Continue with {0}"
 msgstr "Continuar con {0}"
 
 #: src/pages/company-graph/company-graph-panel.tsx
-msgid "Continue with Orb"
+msgid "Continue with Orbe"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -3874,6 +3943,18 @@ msgstr ""
 msgid "Convite com nota"
 msgstr ""
 
+#: src/pages/published-forms-section.tsx
+msgid "Copiado"
+msgstr ""
+
+#: src/pages/published-forms-section.tsx
+msgid "Copiar embed"
+msgstr ""
+
+#: src/pages/published-forms-section.tsx
+msgid "Copiar link"
+msgstr ""
+
 #: src/components/ComputersUnavailableHint.tsx
 #: src/components/integrations/AssistantAccessPanel.tsx
 #: src/components/InviteDialog.tsx
@@ -3881,6 +3962,7 @@ msgstr ""
 #: src/components/PublishedPageCard.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/AdminCompanies.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -3944,6 +4026,7 @@ msgid "Copy Grok Bot prompt"
 msgstr ""
 
 #: src/components/PublishedPageCard.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/PublishedApps.tsx
 msgid "Copy link"
@@ -4129,6 +4212,7 @@ msgstr "No se pudo eliminar"
 msgid "Could not delete bot"
 msgstr "No se pudo eliminar el bot"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Could not delete calendar"
 msgstr "No se pudo eliminar el calendario"
@@ -4230,6 +4314,7 @@ msgstr "No se pudo cargar la actividad"
 msgid "Could not load ad campaigns."
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Could not load agenda"
 msgstr "No se pudo cargar la agenda"
@@ -4495,6 +4580,7 @@ msgstr ""
 msgid "Could not save Auto Review"
 msgstr "No se pudo guardar Auto Review"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Could not save calendar"
 msgstr "No se pudo guardar el calendario"
@@ -4595,9 +4681,17 @@ msgstr "No se pudo mostrar la credencial"
 msgid "Could not sign in"
 msgstr "No se pudo iniciar sesión"
 
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Could not start conversation with Orbe"
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Could not start OAuth"
 msgstr "No se pudo iniciar OAuth"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Could not start search"
+msgstr ""
 
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Could not start teaching"
@@ -4663,6 +4757,7 @@ msgstr "No se pudo actualizar la computadora"
 msgid "Could not update funnel triggers setting"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Could not update meeting"
 msgstr "No se pudo actualizar la reunión"
@@ -4829,6 +4924,7 @@ msgstr ""
 msgid "Create a bot group"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Create a link so prospects can pick an open slot and land straight on your accounts."
 msgstr "Crea un enlace para que los prospectos elijan un horario libre y se registren directo en tus cuentas."
@@ -4992,6 +5088,10 @@ msgstr ""
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Credits belong to the workspace. Private spaces spend from the same allowance."
 msgstr "Los créditos son del workspace. Los espacios privados gastan del mismo saldo."
+
+#: src/pages/published-forms-section.tsx
+msgid "Criar"
+msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/crm-import-dialog.tsx
@@ -5248,6 +5348,7 @@ msgstr ""
 msgid "Delete account"
 msgstr "Eliminar cuenta"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Delete calendar"
 msgstr "Eliminar calendario"
@@ -5309,6 +5410,7 @@ msgstr "Eliminando…"
 msgid "Deletion code"
 msgstr "Código de eliminación"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Demo 30 min"
 msgstr "Demo 30 min"
@@ -5335,6 +5437,14 @@ msgstr "Descripción"
 msgid "Design"
 msgstr "Diseño"
 
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Design with Orbe"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Design your ICP and memory with Orbe"
+msgstr ""
+
 #: src/components/DesktopUpdates.tsx
 msgid "Desktop app"
 msgstr "App de escritorio"
@@ -5356,6 +5466,10 @@ msgstr "Detalles"
 #: src/pages/PluginsOverlay.tsx
 msgid "Developer"
 msgstr "Desarrollo"
+
+#: src/components/composer/DictationPill.tsx
+msgid "Dictate"
+msgstr ""
 
 #: src/lib/dictation.ts
 msgid "Dictation ended unexpectedly."
@@ -5438,6 +5552,10 @@ msgstr ""
 
 #: src/pages/hub/agenda-tab.tsx
 msgid "Discovery call"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Discovery search"
 msgstr ""
 
 #: src/components/AnnouncementCard.tsx
@@ -5613,6 +5731,7 @@ msgstr ""
 msgid "Duplicate"
 msgstr "Duplicar"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Duration"
 msgstr "Duración"
@@ -5674,10 +5793,12 @@ msgstr ""
 msgid "Edit another bot's instructions"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Edit booking calendar"
 msgstr "Editar calendario de reserva"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Edit calendar"
 msgstr "Editar calendario"
@@ -5817,6 +5938,7 @@ msgstr ""
 msgid "End the call"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "End time"
 msgstr "Hora de fin"
@@ -6281,6 +6403,7 @@ msgstr ""
 msgid "Filter by assistant"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Filter by calendar"
 msgstr "Filtrar por calendario"
@@ -6301,6 +6424,7 @@ msgstr ""
 msgid "Filter by state"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Filter by status"
@@ -6532,6 +6656,10 @@ msgstr ""
 msgid "Format"
 msgstr ""
 
+#: src/pages/published-forms-section.tsx
+msgid "Formulários de captura"
+msgstr ""
+
 #: src/pages/shell/computer-panel.tsx
 msgid "Forward"
 msgstr "Adelante"
@@ -6561,6 +6689,11 @@ msgstr "El plan gratuito termina el {day}"
 msgid "French"
 msgstr ""
 
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Frequent objections"
+msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Fri"
 msgstr "Vie"
@@ -6671,15 +6804,15 @@ msgstr ""
 msgid "Generate an image"
 msgstr ""
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Generate link"
+msgstr ""
+
 #: src/pages/accounts/call-intelligence.tsx
 msgid "Generate summary"
 msgstr ""
 
 #: src/pages/accounts/agenda-tab.tsx
-#: src/pages/hub/agenda-tab.tsx
-msgid "Generate link"
-msgstr ""
-
 #: src/pages/hub/agenda-tab.tsx
 msgid "Generated automatically"
 msgstr "Generado automáticamente"
@@ -6718,6 +6851,10 @@ msgstr ""
 
 #: src/pages/signals/signals-page.tsx
 msgid "Go through the accounts in my list. For each one, collect evidence for this signal (add its LinkedIn, Instagram or Facebook when you know them). Record only what really shows this signal since the last run, and tell me how many you recorded."
+msgstr ""
+
+#: src/pages/accounts/account-page.tsx
+msgid "Go to bot"
 msgstr ""
 
 #: src/pages/hub/agenda-tab.tsx
@@ -7010,10 +7147,12 @@ msgstr "Mantén pulsado para hablar"
 msgid "Hold to talk, release to send"
 msgstr "Mantén para hablar, suelta para enviar"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Host"
 msgstr "Anfitrión"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Hosts"
 msgstr "Anfitriones"
@@ -7081,6 +7220,10 @@ msgstr "¿Cómo usarás Althius?"
 msgid "HTTPS link"
 msgstr ""
 
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "https://yourcompany.com.br"
+msgstr ""
+
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Hub"
@@ -7116,6 +7259,10 @@ msgstr "Conjunto de íconos"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "ICP"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "ICP summary saved in memory"
 msgstr ""
 
 #: src/pages/Auth.tsx
@@ -7176,6 +7323,7 @@ msgstr "La entrada de imágenes no está configurada para este modelo."
 msgid "Image upload area"
 msgstr "Área de carga de imagen"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Immediate"
 msgstr "Inmediato"
@@ -7280,6 +7428,10 @@ msgstr ""
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Inactive"
 msgstr "Inactivo"
+
+#: src/pages/published-forms-section.tsx
+msgid "Inativo"
+msgstr ""
 
 #: src/pages/hub/hub-page.tsx
 msgid "Inbox"
@@ -7549,6 +7701,7 @@ msgstr ""
 msgid "Jobs"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Join"
 msgstr "Unirse"
@@ -7735,6 +7888,7 @@ msgstr "Enlace"
 msgid "Link DMs"
 msgstr "Vincular mensajes privados"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Link slug (optional)"
 msgstr "Slug del enlace (opcional)"
@@ -8159,6 +8313,7 @@ msgstr "Marcar como no leído"
 msgid "Markdown table"
 msgstr "Tabla Markdown"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Marked as no-show — reschedule draft placed in Approvals"
 msgstr "Marcada como ausente — borrador de reprogramación enviado a Aprobaciones"
@@ -8271,6 +8426,7 @@ msgstr ""
 msgid "Meeting link"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Meeting link (optional — Google Meet, Zoom…)"
 msgstr "Enlace de la reunión (opcional — Google Meet, Zoom…)"
@@ -8292,6 +8448,7 @@ msgstr ""
 msgid "Meeting logged"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Meeting marked as completed"
 msgstr "Reunión marcada como realizada"
@@ -8352,6 +8509,8 @@ msgstr ""
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/settings-nav.ts
 #: src/pages/shell/agent-import.tsx
+#: src/pages/shell/module-menu.tsx
+#: src/pages/shell/module-page.tsx
 msgid "Memory"
 msgstr "Memoria"
 
@@ -8366,6 +8525,10 @@ msgstr "Memoria para {title}"
 #: src/pages/shell/bot-panel.tsx
 msgid "Memory scope"
 msgstr "Alcance de memoria"
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Memory sections"
+msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Memory upkeep"
@@ -8561,6 +8724,7 @@ msgstr "Minimizar bots"
 msgid "Minimize call"
 msgstr "Minimizar llamada"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Minimum notice"
 msgstr "Aviso mínimo"
@@ -8665,6 +8829,7 @@ msgstr "Lista de modelos correcta. {modelCount, plural, one {# modelo disponible
 msgid "Modules"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Mon"
 msgstr "Lun"
@@ -8841,6 +9006,7 @@ msgstr "Prueba de cliente misterioso"
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
@@ -8925,6 +9091,14 @@ msgstr "Te necesita"
 msgid "Needs: {names}"
 msgstr "Necesita: {names}"
 
+#: src/pages/published-forms-section.tsx
+msgid "Nenhum formulário criado."
+msgstr ""
+
+#: src/pages/published-forms-section.tsx
+msgid "Nenhuma submissão ainda."
+msgstr ""
+
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Network"
 msgstr ""
@@ -8953,6 +9127,7 @@ msgstr "Nuevo"
 msgid "New account"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "New booking calendar"
 msgstr "Nuevo calendario de reserva"
@@ -8967,6 +9142,7 @@ msgstr "Nuevo bot"
 msgid "New branch opened (Receita Federal)"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/hub/hub-page.tsx
 msgid "New calendar"
@@ -9142,6 +9318,7 @@ msgstr ""
 msgid "Next wave of Tax Reform signals"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automations-calendar.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/calendar-tab.tsx
@@ -9229,15 +9406,21 @@ msgstr "Sin autenticación"
 msgid "No automations match the current filters."
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "No booking calendar yet"
 msgstr "Aún no hay ningún calendario de reserva"
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "No bot available to start the interview"
+msgstr ""
 
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr "Ningún bot coincide"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "No buffer"
 msgstr "Sin margen"
@@ -9368,6 +9551,10 @@ msgstr ""
 
 #: src/pages/hub/agenda-tab.tsx
 msgid "No meetings or events for this week."
+msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "No meetings scheduled for this week."
 msgstr ""
 
 #: src/pages/GroupPanel.tsx
@@ -9538,13 +9725,23 @@ msgstr ""
 msgid "No-reply follow-up nudge"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "No-show"
 msgstr "Ausente"
 
+#: src/pages/published-forms-section.tsx
+msgid "Nome do formulário"
+msgstr ""
+
 #: src/lib/ticket-priority.ts
 msgid "Normal"
 msgstr "Normal"
+
+#: src/pages/accounts/account-parts.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "NoShow"
+msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-table.tsx
@@ -9721,6 +9918,10 @@ msgstr "Notificaciones"
 msgid "Notify me when they reply"
 msgstr ""
 
+#: src/pages/published-forms-section.tsx
+msgid "Novo formulário"
+msgstr ""
+
 #: src/pages/ActivityList.tsx
 msgid "Now"
 msgstr "Ahora"
@@ -9874,6 +10075,7 @@ msgstr ""
 #: src/components/DataResultCard.tsx
 #: src/components/markdown-link-prompt.tsx
 #: src/components/PublishedPageCard.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
 #: src/pages/PublishedApps.tsx
@@ -10039,6 +10241,10 @@ msgstr ""
 msgid "Opening copies the message"
 msgstr ""
 
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Opening Orbe…"
+msgstr ""
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Opening years"
 msgstr ""
@@ -10081,7 +10287,6 @@ msgstr "O pega una clave de API"
 
 #: src/lib/localized-provider-hint.ts
 #: src/pages/AccountSettingsOverlay.tsx
-#: src/pages/Onboarding.tsx
 msgid "Orb"
 msgstr "Orbe"
 
@@ -10103,6 +10308,10 @@ msgstr "Voz Orb"
 
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Orbe"
+msgstr ""
+
+#: src/pages/shell/create-bot-dialog.tsx
+msgid "Orbe is reserved for the main orchestrator bot. Choose a specialist name."
 msgstr ""
 
 #: src/pages/memory-providers/SupermemorySettingsForm.tsx
@@ -10326,6 +10535,7 @@ msgstr ""
 msgid "Pause {0}"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/automations/AutomationsPage.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -10614,6 +10824,7 @@ msgstr "Página anterior"
 msgid "Previous settings sections"
 msgstr "Secciones de configuración anteriores"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automations-calendar.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/calendar-tab.tsx
@@ -10812,6 +11023,10 @@ msgstr ""
 msgid "Publications and content"
 msgstr "Publicaciones y contenido"
 
+#: src/pages/published-forms-section.tsx
+msgid "Publique um formulário e crie contas/contatos automaticamente."
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Publish a page"
 msgstr ""
@@ -10875,6 +11090,7 @@ msgstr ""
 msgid "Queued"
 msgstr "En cola"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Quick conversation to align next steps"
 msgstr "Conversación breve para alinear los próximos pasos"
@@ -11171,6 +11387,10 @@ msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Refund requests and offset declarations the company filed with the tax authority."
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Region"
 msgstr ""
 
 #: src/lib/user-error.ts
@@ -11784,10 +12004,12 @@ msgstr "Pautas de la sala"
 msgid "Rotate key"
 msgstr "Rotar clave"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Round-robin"
 msgstr "Turnos rotativos"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Round-robin active"
 msgstr "Turnos rotativos activos"
@@ -11861,6 +12083,10 @@ msgstr ""
 msgid "Run time must be in the future."
 msgstr "La hora de ejecución debe ser en el futuro."
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Run with bot"
+msgstr ""
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "Run with…"
 msgstr ""
@@ -11914,6 +12140,7 @@ msgstr "Ventas y CRM"
 msgid "Sales, marketing, and RevOps"
 msgstr "Ventas, marketing y RevOps"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Sat"
 msgstr "Sáb"
@@ -11928,6 +12155,7 @@ msgstr "sábado"
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-notes.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/discovery-profile.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/save-search-dialog.tsx
@@ -11967,6 +12195,10 @@ msgstr ""
 #: src/components/VaultSettings.tsx
 msgid "Save credential"
 msgstr "Guardar credencial"
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Save key"
+msgstr ""
 
 #: src/components/VaultSettings.tsx
 msgid "Save new value"
@@ -12071,6 +12303,7 @@ msgstr "Guardando..."
 #: src/components/AskCard.tsx
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/GroupPanel.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -12116,6 +12349,7 @@ msgstr ""
 msgid "scheduled"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Scheduled"
 msgstr "Programada"
@@ -12284,6 +12518,10 @@ msgstr ""
 msgid "Search service not set up"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Search started — companies will appear on the map as they are confirmed."
+msgstr ""
+
 #: src/docs/DocsPortal.tsx
 msgid "Search the help center"
 msgstr ""
@@ -12314,6 +12552,7 @@ msgstr ""
 msgid "Searching companies…"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Searching for companies…"
 msgstr "Buscando empresas…"
@@ -12437,6 +12676,10 @@ msgstr ""
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 msgid "Segment"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Segment / Industry"
 msgstr ""
 
 #. placeholder {0}: account.segment
@@ -12586,6 +12829,7 @@ msgstr ""
 msgid "Send to CRM"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Send WhatsApp reminder when connected and number given"
 msgstr "Enviar recordatorio por WhatsApp si está conectado y se indicó número"
@@ -12790,6 +13034,10 @@ msgstr ""
 msgid "Share progress"
 msgstr ""
 
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Share your company website and Orbe will research it, ask targeted questions one by one, and build your Company Graph, Target Organization, and Buyer Profile directly in workspace memory."
+msgstr ""
+
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/shell/bot-panel.tsx
 msgid "Shared"
@@ -12799,6 +13047,7 @@ msgstr "Compartido"
 msgid "Sheets"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Short description (optional)"
 msgstr "Descripción breve (opcional)"
@@ -13054,6 +13303,7 @@ msgstr "Las habilidades se añaden a la biblioteca que comparten todos tus bots.
 msgid "Skip"
 msgstr "Omitir"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Skip Brazilian national holidays"
 msgstr "Omitir feriados nacionales de Brasil"
@@ -13253,16 +13503,18 @@ msgstr ""
 msgid "Start recording"
 msgstr "Iniciar grabación"
 
+#: src/pages/accounts/saved-searches.tsx
 #: src/pages/accounts/search-launcher.tsx
 msgid "Start search"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Start time"
 msgstr "Hora de inicio"
 
 #: src/pages/company-graph/company-graph-panel.tsx
-msgid "Start with Orb"
+msgid "Start with Orbe"
 msgstr ""
 
 #: src/pages/ActivityList.tsx
@@ -13330,6 +13582,10 @@ msgstr ""
 msgid "Stop computer"
 msgstr "Detener computadora"
 
+#: src/components/composer/DictationPill.tsx
+msgid "Stop dictation"
+msgstr ""
+
 #: src/pages/accounts/watch-button.tsx
 msgid "Stop notifying me when they reply"
 msgstr ""
@@ -13387,6 +13643,10 @@ msgstr "subagente"
 #: src/pages/sequences/step-editor.tsx
 #: src/pages/sequences/step-preview.tsx
 msgid "Subject"
+msgstr ""
+
+#: src/pages/published-forms-section.tsx
+msgid "Submissões"
 msgstr ""
 
 #: src/pages/model-settings/connection-controls.tsx
@@ -13491,6 +13751,7 @@ msgstr "Resume notas antiguas y revisa el perfil de la empresa; nunca edita el b
 msgid "Summarizes loaded table columns, null rates, and sample values."
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Sun"
 msgstr "Dom"
@@ -13562,6 +13823,14 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Talking to you"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Target Organization and Buyer Profile"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Target role"
 msgstr ""
 
 #: src/lib/signals/upcoming-signals.ts
@@ -14204,6 +14473,7 @@ msgstr "Esta semana"
 msgid "This WhatsApp number is not registered on WhatsApp"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Thu"
 msgstr "Jue"
@@ -14221,6 +14491,7 @@ msgstr ""
 msgid "Time of day"
 msgstr "Hora del día"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Time zone"
@@ -14278,6 +14549,7 @@ msgstr "Para:"
 msgid "today"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/Artifacts.tsx
@@ -14404,6 +14676,10 @@ msgstr "Tratar como a una persona"
 msgid "Tree branch"
 msgstr ""
 
+#: src/pages/accounts/committee-search.tsx
+msgid "Treg.to API key"
+msgstr ""
+
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Trial"
 msgstr "Prueba"
@@ -14439,6 +14715,7 @@ msgstr ""
 msgid "Try the test again."
 msgstr "Vuelve a intentar la prueba."
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Tue"
 msgstr "Mar"
@@ -14907,6 +15184,7 @@ msgstr "Verificar y agregar"
 msgid "Verify status"
 msgstr ""
 
+#: src/pages/accounts/committee-search.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Verifying…"
 msgstr "Verificando…"
@@ -14935,6 +15213,10 @@ msgstr ""
 #: src/pages/PluginsOverlay.tsx
 msgid "View all"
 msgstr "Ver todo"
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "View in workspace memory"
+msgstr ""
 
 #. placeholder {0}: person.name
 #: src/pages/accounts/contact-photo.tsx
@@ -15064,6 +15346,7 @@ msgstr "Inicio de sesión en un sitio web"
 msgid "Website: {0}"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Wed"
 msgstr "Mié"
@@ -15082,6 +15365,7 @@ msgstr "semana"
 msgid "Week"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Week schedule"
 msgstr "Agenda de la semana"
@@ -15095,6 +15379,10 @@ msgstr "Días laborables"
 #: src/lib/cron.ts
 msgid "Weekends"
 msgstr "Fines de semana"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Weekly agenda"
+msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Weekly report: funnel, stalled accounts, risk, and next steps."
@@ -15381,6 +15669,10 @@ msgstr "Funciona con tu plan de ChatGPT o Claude."
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "Workspace"
 msgstr "Espacio de trabajo"
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Workspace memory"
+msgstr ""
 
 #: src/pages/accounts/account-notes.tsx
 msgid "Write a note"

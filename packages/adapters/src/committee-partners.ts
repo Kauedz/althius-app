@@ -151,7 +151,7 @@ export async function recordPartners(input: {
           },
         }
       : {}),
-    next: "The partners are recorded in the account as suggestions with their qualification, and have no e-mail or phone yet. Now offer, in one short sentence, to look for their e-mail and phone (credits only for what is found), and wait for the yes. When the person agrees, call committee_find with this account id, contactIds set to the contactId of the partners that are new, and the company name; do not search for new people.",
+    next: "The partners are recorded in the account as suggestions with their qualification, and have no e-mail or phone yet. Now offer, in one short sentence, to look for their e-mail and phone using the workspace's connected providers (0 platform credits), and wait for the yes. When the person agrees, call committee_find with this account id, contactIds set to the contactId of the partners that are new, and the company name; do not search for new people.",
   };
 }
 
@@ -176,7 +176,7 @@ export async function committeeWithPartners(input: {
     ...result,
     partners: {
       people,
-      note: "These are the company's partners from the public registry, recorded in the account as suggestions at no cost, each with their qualification. In a small company the partner who administers it usually decides. Tell the person who they are first, then the people the search found. They have no e-mail or phone yet: offer to look for them (credits only for what is found), and call committee_find again with contactIds set to the contactId of the new partners only after a yes.",
+      note: "These are the company's partners from the public registry, recorded in the account as suggestions at no cost, each with their qualification. In a small company the partner who administers it usually decides. Tell the person who they are first, then the people the search found. They have no e-mail or phone yet: offer to look for them using the workspace's connected providers (0 platform credits), and call committee_find again with contactIds set to the contactId of the new partners only after a yes.",
     },
   };
 }

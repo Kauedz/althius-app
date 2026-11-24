@@ -255,7 +255,7 @@ export function funnelSentence(
 }
 
 /** The longest one search runs: past it, it answers with what it has, so a call never stays open. */
-const SEARCH_DEADLINE_MS = 110_000;
+const SEARCH_DEADLINE_MS = 210_000;
 
 /** Waits for a source at most `ms`: a source that takes longer counts as one that found nothing. */
 async function withinTime<T>(ms: number, work: Promise<T[]>): Promise<T[]> {
@@ -343,6 +343,7 @@ export async function discoverySearch(
     sizes: criteria.sizes,
     simples: criteria.simples,
     mei: criteria.mei,
+    cnaes: criteria.cnaes,
   });
   if (!porteSimplesCheck.valid) {
     return {
@@ -440,7 +441,7 @@ export async function discoverySearch(
   const funnel = emptyDiscoveryFunnel();
   const eligible: FoundCompany[] = [];
   const seenKeys = new Set<string>();
-  const poolLimit = target * 2;
+  const poolLimit = Math.min(Math.max(target * 3, 20), 60);
   const alreadyKnown = new Set<FoundCompany>();
   let finalCompanies: FoundCompany[] = [];
 
@@ -584,10 +585,14 @@ export async function discoverySearch(
       }
     }
 
+    const preferEnterprise =
+      (criteria.sizes?.length === 1 && criteria.sizes[0] === "demais") ||
+      (criteria.capitalMin !== undefined && criteria.capitalMin >= 10_000_000);
     finalCompanies = scoreFoundCompanies(eligible, {
       now,
       postedWithin: criteria.postedWithin,
       plausibilityScore: plausibility?.score ?? 2,
+      preferEnterprise,
     })
       .slice(0, target)
       .map(({ company, score }) => ({

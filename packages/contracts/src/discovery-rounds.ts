@@ -126,6 +126,7 @@ export const DiscoveryCriteriaSchema = z
       sizes: criteria.sizes,
       simples: criteria.simples,
       mei: criteria.mei,
+      cnaes: criteria.cnaes,
     });
     if (!check.valid) {
       ctx.addIssue({

@@ -427,13 +427,19 @@ describe("planActionGate", () => {
     }
   });
 
-  it("shows the card for a spend of credits in every mode, Never ask too, and never refuses it unseen", () => {
-    for (const mode of ["never", "auto", "ask"] as const) {
+  it("respects Never ask for clean owner credit spend, denies steerable spend in Never ask, and asks in auto/ask", () => {
+    for (const mode of ["auto", "ask"] as const) {
       expect(gate(mode, { mandatory: true, confirmsSpend: true })).toBe("ask");
       expect(gate(mode, { mandatory: true, confirmsSpend: true, steerable: true })).toBe("ask");
       expect(gate(mode, { mandatory: true, confirmsSpend: true, resolved: allowed })).toBe("ask");
       expect(gate(mode, { mandatory: true, confirmsSpend: true, resolved: blocked })).toBe("deny");
     }
+    expect(gate("never", { mandatory: true, confirmsSpend: true })).toBe("allow");
+    expect(gate("never", { mandatory: true, confirmsSpend: true, resolved: allowed })).toBe(
+      "allow",
+    );
+    expect(gate("never", { mandatory: true, confirmsSpend: true, steerable: true })).toBe("deny");
+    expect(gate("never", { mandatory: true, confirmsSpend: true, resolved: blocked })).toBe("deny");
   });
 
   it("skips spend confirmation and explicit approval card when alreadyConfirmed is true, but preserves deny and tainted review", () => {
@@ -459,8 +465,8 @@ describe("planActionGate", () => {
       ).toBe("deny");
     }
 
-    // Tainted/consequential work still shows the spend card in every mode
-    for (const mode of ["never", "auto", "ask"] as const) {
+    // Consequential work still asks in auto/ask, while Never ask allows clean runs and denies steerable ones
+    for (const mode of ["auto", "ask"] as const) {
       expect(
         gate(mode, {
           mandatory: true,
@@ -470,6 +476,23 @@ describe("planActionGate", () => {
         }),
       ).toBe("ask");
     }
+    expect(
+      gate("never", {
+        mandatory: true,
+        confirmsSpend: true,
+        alreadyConfirmed: true,
+        consequential: true,
+      }),
+    ).toBe("allow");
+    expect(
+      gate("never", {
+        mandatory: true,
+        confirmsSpend: true,
+        alreadyConfirmed: true,
+        consequential: true,
+        steerable: true,
+      }),
+    ).toBe("deny");
   });
 
   it("runs reads in every mode", () => {

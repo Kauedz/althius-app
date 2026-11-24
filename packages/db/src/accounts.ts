@@ -588,6 +588,7 @@ export async function listAccountRows(
   cursor?: { createdAt: Date; id: string },
 ): Promise<AccountRowWithRelations[]> {
   const q = filter.q?.trim();
+  const qDigits = q ? q.replace(/\D/g, "") : "";
   return prisma.targetAccount.findMany({
     where: {
       spaceId,
@@ -599,6 +600,12 @@ export async function listAccountRows(
             OR: [
               { name: { contains: q, mode: "insensitive" } },
               { domain: { contains: q, mode: "insensitive" } },
+              ...(qDigits.length >= 4
+                ? [
+                    { legalIdentifier: { contains: qDigits } },
+                    { name: { contains: qDigits, mode: "insensitive" as const } },
+                  ]
+                : []),
             ],
           }
         : {}),

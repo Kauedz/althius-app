@@ -274,10 +274,10 @@ const startSearch = async () => {
   );
   await act(async () => button("Start search", document.body)?.click());
 };
-/** Opens the search launcher and explicitly delegates the search to a bot beside the map. */
+/** Opens Customize filters and explicitly delegates the search to a bot beside the map. */
 const startSearchWithBot = async () => {
   await act(async () =>
-    container.querySelector<HTMLElement>('button[aria-label="Start search"]')?.click(),
+    container.querySelector<HTMLElement>('button[aria-label="Customize filters"]')?.click(),
   );
   await act(async () => button("Run with bot", document.body)?.click());
 };
@@ -1000,26 +1000,13 @@ describe("the saved searches", () => {
     expect(panel()?.textContent).not.toContain("Beta Obras");
   });
 
-  it("hand a search to the bot the person picks, only when they press Send, and stay on the map", async () => {
+  it("runs a selected saved search directly in Discovery without opening a bot", async () => {
     api.discovery.rounds.mockResolvedValue([round()]);
-    api.bots.list.mockResolvedValue([
-      { id: "bot-1", name: "Prospectora", color: "blue" },
-      { id: "bot-2", name: "Orb", color: "green" },
-    ]);
     await mount();
     await choose("Logística PE");
-    await act(async () => button("Run with…")?.click());
-    expect(button("Send", document.body)?.hasAttribute("disabled")).toBe(true);
-    await click('[role="radio"][aria-label="Orb"]');
+    await act(async () => button("Start search")?.click());
+    expect(api.discovery.runRound).toHaveBeenCalledWith(expect.objectContaining({ id: "round-1" }));
     expect(api.threads.send).not.toHaveBeenCalled();
-    await act(async () => button("Send", document.body)?.click());
-    expect(api.threads.send).toHaveBeenCalledWith(
-      expect.objectContaining({
-        botId: "bot-2",
-        text: expect.stringContaining("10 companies"),
-        agentContext: expect.stringContaining("Logística PE"),
-      }),
-    );
     expect(onOpenBot).not.toHaveBeenCalled();
   });
 
@@ -1028,7 +1015,7 @@ describe("the saved searches", () => {
     await mount();
     await choose("Logística PE");
     expect(container.textContent).toContain("Waiting to run");
-    expect(button("Run with…")?.hasAttribute("disabled")).toBe(true);
+    expect(button("Searching…")?.hasAttribute("disabled")).toBe(true);
   });
 
   it("hides automatic frequency and daily credits for saved searches", async () => {

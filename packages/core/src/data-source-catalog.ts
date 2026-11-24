@@ -143,7 +143,7 @@ export const DATA_SOURCE_CATALOG: readonly DataSourceCatalogEntry[] = [
     bestSource: {
       name: "Comitê de compras da conta",
       tool: "committee_find",
-      cost: `até ${credits(PLATFORM_ACTION_CREDITS["enrich.committee_member"])} por pessoa encontrada`,
+      cost: "0 créditos da plataforma (provedores conectados)",
       description: "Pessoas do comitê de compras com cargo, LinkedIn, e-mail e telefone.",
     },
     reserveSource: {

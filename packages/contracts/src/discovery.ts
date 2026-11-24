@@ -112,10 +112,25 @@ function normalizeTriState(value: boolean | "yes" | "no" | "" | undefined): bool
  * - ME / EPP may be either Simples optante or não optante.
  * - Acima de EPP ("demais") exceeds the Simples Nacional ceiling and cannot be opted into Simples or MEI.
  */
+/** Regulated professions legally prohibited from registering as MEI (Resolução CGSN nº 140/2018, Anexo XI). */
+const REGULATED_NON_MEI_CNAES: Readonly<Record<string, string>> = {
+  "6911701": "Serviços advocatícios (OAB)",
+  "6920601": "Atividades de contabilidade (CRC)",
+  "7111100": "Serviços de arquitetura (CAU)",
+  "7112000": "Serviços de engenharia (CREA)",
+  "8630501": "Atividade médica ambulatorial com recursos para procedimentos cirúrgicos (CRM)",
+  "8630502": "Atividade médica ambulatorial com recursos para exames complementares (CRM)",
+  "8630503": "Atividade médica ambulatorial restrita a consultas (CRM)",
+  "8630504": "Atividade odontológica (CRO)",
+  "8650003": "Atividades de psicologia e psicanálise (CRP)",
+  "7500100": "Atividades veterinárias (CRMV)",
+};
+
 export function validatePorteSimplesCombination(input: {
   sizes?: readonly string[] | undefined;
   simples?: boolean | "yes" | "no" | "" | undefined;
   mei?: boolean | "yes" | "no" | "" | undefined;
+  cnaes?: readonly string[] | undefined;
 }): PorteSimplesValidationResult {
   const simples = normalizeTriState(input.simples);
   const mei = normalizeTriState(input.mei);
@@ -165,6 +180,24 @@ export function validatePorteSimplesCombination(input: {
         "Combinação inválida: empresas acima de EPP ('demais') não podem ser enquadradas como MEI.",
       guidance: "Escolha apenas o porte MEI ou remova o filtro de MEI.",
     };
+  }
+
+  const normalizedCnaes = (input.cnaes ?? [])
+    .map((code) => code.replace(/\D/g, ""))
+    .filter(Boolean);
+  if ((onlyMei || mei === true) && normalizedCnaes.length > 0) {
+    const blocked = normalizedCnaes.filter((code) => code in REGULATED_NON_MEI_CNAES);
+    if (blocked.length === normalizedCnaes.length) {
+      const sample = blocked[0]!;
+      const label = REGULATED_NON_MEI_CNAES[sample];
+      return {
+        valid: false,
+        reason: "cnae_prohibited_for_mei",
+        message: `Combinação incompatível: o CNAE ${sample} (${label}) é atividade regulamentada vedada ao MEI pela Resolução CGSN nº 140/2018.`,
+        guidance:
+          "Profissionais autônomos e escritórios dessa área atuam como ME, EPP ou Sociedade Unipessoal (Demais). Troque o porte de MEI para ME ou EPP para consultar os milhares de CNPJs ativos na base da Receita Federal.",
+      };
+    }
   }
 
   return { valid: true };

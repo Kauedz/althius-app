@@ -192,6 +192,7 @@ msgid "{0} GB"
 msgstr "{0} GB"
 
 #. placeholder {0}: m / 60
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "{0} h"
 msgstr "{0} sa"
@@ -550,6 +551,7 @@ msgstr ""
 msgid "{credits} credits per test"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "{d} days ahead"
 msgstr "{d} gün ileriye kadar"
@@ -622,6 +624,7 @@ msgstr ""
 msgid "{label}, empty"
 msgstr "{label}, boş"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "{m} min"
 msgstr "{m} dk"
@@ -1025,6 +1028,10 @@ msgstr "{label} hakkında"
 msgid "about {person}"
 msgstr ""
 
+#: src/pages/published-forms-section.tsx
+msgid "Abrir"
+msgstr ""
+
 #: src/pages/accounts/account-committee.tsx
 msgid "Accept"
 msgstr ""
@@ -1177,6 +1184,7 @@ msgid "Actions for space"
 msgstr ""
 
 #: src/components/ComputerModeCard.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/automations/AutomationsPage.tsx
 #: src/pages/BillingSettingsPanel.tsx
@@ -1550,6 +1558,7 @@ msgstr ""
 msgid "All bots"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "All calendars"
 msgstr "Tüm takvimler"
@@ -1575,6 +1584,7 @@ msgstr ""
 msgid "All states"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "All statuses"
@@ -1737,6 +1747,10 @@ msgstr ""
 
 #: src/pages/AdminAnnouncements.tsx
 msgid "Announcements"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Annual revenue"
 msgstr ""
 
 #: src/lib/activity-list-filters.ts
@@ -2064,6 +2078,10 @@ msgstr "saat {timeSelect}"
 msgid "At least one ad connection needs re-authorization."
 msgstr ""
 
+#: src/pages/published-forms-section.tsx
+msgid "Ativo"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Attach a file"
 msgstr ""
@@ -2168,6 +2186,7 @@ msgstr ""
 msgid "Available credits"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Available days"
 msgstr "Uygun günler"
@@ -2309,18 +2328,22 @@ msgstr ""
 msgid "Booked via link"
 msgstr "Bağlantıyla planlandı"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Booking calendars"
 msgstr "Randevu takvimleri"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Booking link copied"
 msgstr "Randevu bağlantısı kopyalandı"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Booking links"
 msgstr "Randevu bağlantıları"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Booking window"
 msgstr "Randevu aralığı"
@@ -2342,8 +2365,8 @@ msgstr "bot"
 #: src/lib/identity-display.ts
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/committee-search.tsx
+#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/saved-searches.tsx
-#: src/pages/accounts/search-launcher.tsx
 #: src/pages/IntegrationSetup.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/Shell.tsx
@@ -2469,6 +2492,7 @@ msgstr ""
 msgid "Browser and screen"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Buffer between meetings"
 msgstr "Toplantılar arası boşluk"
@@ -2518,6 +2542,10 @@ msgstr ""
 msgid "Buying committee roles and priorities."
 msgstr ""
 
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Buying role"
+msgstr ""
+
 #: src/pages/AdminComputerCostCard.tsx
 msgid "By bot (approximate)"
 msgstr ""
@@ -2536,14 +2564,17 @@ msgstr ""
 msgid "Calendar"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Calendar active"
 msgstr "Takvim aktif"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Calendar created"
 msgstr "Takvim oluşturuldu"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Calendar deleted"
 msgstr "Takvim silindi"
@@ -2552,6 +2583,7 @@ msgstr "Takvim silindi"
 msgid "Calendar provider"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Calendar updated"
 msgstr "Takvim güncellendi"
@@ -2630,6 +2662,10 @@ msgstr ""
 msgid "Campaigns list"
 msgstr ""
 
+#: src/pages/published-forms-section.tsx
+msgid "Campos padrão: nome, e-mail, empresa, telefone, cargo e mensagem. O consentimento LGPD é obrigatório."
+msgstr ""
+
 #: src/App.tsx
 msgid "Can't reach the server."
 msgstr "Sunucuya ulaşılamıyor."
@@ -2642,6 +2678,7 @@ msgstr "Görselleri okuyamaz"
 
 #: src/components/AccountDataSettings.tsx
 #: src/components/AskCard.tsx
+#: src/components/composer/DictationPill.tsx
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/markdown-link-prompt.tsx
@@ -2655,6 +2692,7 @@ msgstr "Görselleri okuyamaz"
 #: src/pages/accounts/account-site.tsx
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/call-intelligence.tsx
+#: src/pages/accounts/committee-search.tsx
 #: src/pages/accounts/delete-contacts-dialog.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/lgpd-dialog.tsx
@@ -2697,6 +2735,7 @@ msgstr "İptal"
 msgid "Cancel a routine"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Cancel meeting"
 msgstr "Toplantıyı iptal et"
@@ -2721,6 +2760,10 @@ msgstr ""
 msgid "Cancel upload of {label}"
 msgstr ""
 
+#: src/pages/published-forms-section.tsx
+msgid "Cancelar"
+msgstr ""
+
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Canceled"
 msgstr ""
@@ -2730,6 +2773,7 @@ msgid "cancelled"
 msgstr "iptal edildi"
 
 #: src/components/AskCard.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -3404,6 +3448,10 @@ msgstr ""
 msgid "Company enrichment"
 msgstr ""
 
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Company graph"
+msgstr ""
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "company interactions"
 msgstr ""
@@ -3415,6 +3463,18 @@ msgstr ""
 #: src/pages/AdminCompanies.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Company name"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Company pains"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Company size"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Company website"
 msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -3451,6 +3511,7 @@ msgid "Complete from CNPJ"
 msgstr ""
 
 #: src/components/SubagentCard.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/sequence-labels.ts
@@ -3610,6 +3671,10 @@ msgstr "Bir çalıştırma başlatmak için bir model bağlayın."
 msgid "Connect a personal WhatsApp number, not a business one, so the company does not suspect the test. This number is only used for these tests, never for sequences."
 msgstr ""
 
+#: src/pages/accounts/committee-search.tsx
+msgid "Connect a provider (Apollo, Clay, Hunter, Lusha, Tomba or your Treg.to API key) to enrich the buying committee on your own account."
+msgstr ""
+
 #: src/pages/approvals/approvals-page.tsx
 msgid "Connect a sender account to send directly from Approvals."
 msgstr ""
@@ -3703,6 +3768,10 @@ msgstr ""
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Connect WhatsApp first to validate numbers"
+msgstr ""
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Connect with API key"
 msgstr ""
 
 #: src/pages/marketing/campaigns-tab.tsx
@@ -3854,7 +3923,7 @@ msgid "Continue with {0}"
 msgstr "{0} ile devam et"
 
 #: src/pages/company-graph/company-graph-panel.tsx
-msgid "Continue with Orb"
+msgid "Continue with Orbe"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -3874,6 +3943,18 @@ msgstr ""
 msgid "Convite com nota"
 msgstr ""
 
+#: src/pages/published-forms-section.tsx
+msgid "Copiado"
+msgstr ""
+
+#: src/pages/published-forms-section.tsx
+msgid "Copiar embed"
+msgstr ""
+
+#: src/pages/published-forms-section.tsx
+msgid "Copiar link"
+msgstr ""
+
 #: src/components/ComputersUnavailableHint.tsx
 #: src/components/integrations/AssistantAccessPanel.tsx
 #: src/components/InviteDialog.tsx
@@ -3881,6 +3962,7 @@ msgstr ""
 #: src/components/PublishedPageCard.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/AdminCompanies.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -3944,6 +4026,7 @@ msgid "Copy Grok Bot prompt"
 msgstr ""
 
 #: src/components/PublishedPageCard.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/PublishedApps.tsx
 msgid "Copy link"
@@ -4129,6 +4212,7 @@ msgstr ""
 msgid "Could not delete bot"
 msgstr "Bot silinemedi"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Could not delete calendar"
 msgstr "Takvim silinemedi"
@@ -4230,6 +4314,7 @@ msgstr ""
 msgid "Could not load ad campaigns."
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Could not load agenda"
 msgstr "Takvim yüklenemedi"
@@ -4495,6 +4580,7 @@ msgstr ""
 msgid "Could not save Auto Review"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Could not save calendar"
 msgstr "Takvim kaydedilemedi"
@@ -4595,9 +4681,17 @@ msgstr "Kimlik bilgisi gösterilemedi"
 msgid "Could not sign in"
 msgstr ""
 
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Could not start conversation with Orbe"
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Could not start OAuth"
 msgstr "OAuth başlatılamadı"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Could not start search"
+msgstr ""
 
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Could not start teaching"
@@ -4663,6 +4757,7 @@ msgstr ""
 msgid "Could not update funnel triggers setting"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Could not update meeting"
 msgstr "Toplantı güncellenemedi"
@@ -4829,6 +4924,7 @@ msgstr ""
 msgid "Create a bot group"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Create a link so prospects can pick an open slot and land straight on your accounts."
 msgstr "Potansiyel müşterilerin boş bir saat seçip doğrudan hesaplarınıza düşmesi için bağlantı oluşturun."
@@ -4991,6 +5087,10 @@ msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Credits belong to the workspace. Private spaces spend from the same allowance."
+msgstr ""
+
+#: src/pages/published-forms-section.tsx
+msgid "Criar"
 msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
@@ -5248,6 +5348,7 @@ msgstr ""
 msgid "Delete account"
 msgstr "Hesabı sil"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Delete calendar"
 msgstr "Takvimi sil"
@@ -5309,6 +5410,7 @@ msgstr "Siliniyor…"
 msgid "Deletion code"
 msgstr "Silme kodu"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Demo 30 min"
 msgstr "Demo 30 dk"
@@ -5335,6 +5437,14 @@ msgstr "Açıklama"
 msgid "Design"
 msgstr ""
 
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Design with Orbe"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Design your ICP and memory with Orbe"
+msgstr ""
+
 #: src/components/DesktopUpdates.tsx
 msgid "Desktop app"
 msgstr ""
@@ -5355,6 +5465,10 @@ msgstr "Ayrıntılar"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Developer"
+msgstr ""
+
+#: src/components/composer/DictationPill.tsx
+msgid "Dictate"
 msgstr ""
 
 #: src/lib/dictation.ts
@@ -5438,6 +5552,10 @@ msgstr ""
 
 #: src/pages/hub/agenda-tab.tsx
 msgid "Discovery call"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Discovery search"
 msgstr ""
 
 #: src/components/AnnouncementCard.tsx
@@ -5613,6 +5731,7 @@ msgstr ""
 msgid "Duplicate"
 msgstr "Çoğalt"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Duration"
 msgstr "Süre"
@@ -5674,10 +5793,12 @@ msgstr ""
 msgid "Edit another bot's instructions"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Edit booking calendar"
 msgstr "Randevu takvimini düzenle"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Edit calendar"
 msgstr "Takvimi düzenle"
@@ -5817,6 +5938,7 @@ msgstr ""
 msgid "End the call"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "End time"
 msgstr "Bitiş saati"
@@ -6281,6 +6403,7 @@ msgstr ""
 msgid "Filter by assistant"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Filter by calendar"
 msgstr "Takvime göre filtrele"
@@ -6301,6 +6424,7 @@ msgstr ""
 msgid "Filter by state"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Filter by status"
@@ -6532,6 +6656,10 @@ msgstr ""
 msgid "Format"
 msgstr ""
 
+#: src/pages/published-forms-section.tsx
+msgid "Formulários de captura"
+msgstr ""
+
 #: src/pages/shell/computer-panel.tsx
 msgid "Forward"
 msgstr ""
@@ -6561,6 +6689,11 @@ msgstr "Ücretsiz plan {day} tarihinde bitiyor"
 msgid "French"
 msgstr ""
 
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Frequent objections"
+msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Fri"
 msgstr "Cum"
@@ -6671,15 +6804,15 @@ msgstr ""
 msgid "Generate an image"
 msgstr ""
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Generate link"
+msgstr ""
+
 #: src/pages/accounts/call-intelligence.tsx
 msgid "Generate summary"
 msgstr ""
 
 #: src/pages/accounts/agenda-tab.tsx
-#: src/pages/hub/agenda-tab.tsx
-msgid "Generate link"
-msgstr ""
-
 #: src/pages/hub/agenda-tab.tsx
 msgid "Generated automatically"
 msgstr "Otomatik oluşturulur"
@@ -6718,6 +6851,10 @@ msgstr ""
 
 #: src/pages/signals/signals-page.tsx
 msgid "Go through the accounts in my list. For each one, collect evidence for this signal (add its LinkedIn, Instagram or Facebook when you know them). Record only what really shows this signal since the last run, and tell me how many you recorded."
+msgstr ""
+
+#: src/pages/accounts/account-page.tsx
+msgid "Go to bot"
 msgstr ""
 
 #: src/pages/hub/agenda-tab.tsx
@@ -7010,10 +7147,12 @@ msgstr ""
 msgid "Hold to talk, release to send"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Host"
 msgstr "Ev sahibi"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Hosts"
 msgstr "Ev sahipleri"
@@ -7081,6 +7220,10 @@ msgstr ""
 msgid "HTTPS link"
 msgstr ""
 
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "https://yourcompany.com.br"
+msgstr ""
+
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Hub"
@@ -7116,6 +7259,10 @@ msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "ICP"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "ICP summary saved in memory"
 msgstr ""
 
 #: src/pages/Auth.tsx
@@ -7176,6 +7323,7 @@ msgstr "Bu model için görüntü girişi yapılandırılmamış."
 msgid "Image upload area"
 msgstr "Görüntü yükleme alanı"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Immediate"
 msgstr "Hemen"
@@ -7279,6 +7427,10 @@ msgstr ""
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Inactive"
+msgstr ""
+
+#: src/pages/published-forms-section.tsx
+msgid "Inativo"
 msgstr ""
 
 #: src/pages/hub/hub-page.tsx
@@ -7549,6 +7701,7 @@ msgstr ""
 msgid "Jobs"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Join"
 msgstr "Katıl"
@@ -7735,6 +7888,7 @@ msgstr ""
 msgid "Link DMs"
 msgstr "Özel mesajları bağla"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Link slug (optional)"
 msgstr "Bağlantı kısa adı (isteğe bağlı)"
@@ -8159,6 +8313,7 @@ msgstr "Okunmadı olarak işaretle"
 msgid "Markdown table"
 msgstr "Markdown tablosu"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Marked as no-show — reschedule draft placed in Approvals"
 msgstr "Katılmadı olarak işaretlendi — yeniden planlama taslağı Onaylar'a eklendi"
@@ -8271,6 +8426,7 @@ msgstr ""
 msgid "Meeting link"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Meeting link (optional — Google Meet, Zoom…)"
 msgstr "Toplantı bağlantısı (isteğe bağlı — Google Meet, Zoom…)"
@@ -8292,6 +8448,7 @@ msgstr ""
 msgid "Meeting logged"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Meeting marked as completed"
 msgstr "Toplantı tamamlandı olarak işaretlendi"
@@ -8352,6 +8509,8 @@ msgstr ""
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/settings-nav.ts
 #: src/pages/shell/agent-import.tsx
+#: src/pages/shell/module-menu.tsx
+#: src/pages/shell/module-page.tsx
 msgid "Memory"
 msgstr "Hafıza"
 
@@ -8366,6 +8525,10 @@ msgstr "{title} için hafıza"
 #: src/pages/shell/bot-panel.tsx
 msgid "Memory scope"
 msgstr "Hafıza kapsamı"
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Memory sections"
+msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Memory upkeep"
@@ -8561,6 +8724,7 @@ msgstr ""
 msgid "Minimize call"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Minimum notice"
 msgstr "Minimum ön bildirim"
@@ -8665,6 +8829,7 @@ msgstr "Model listesi tamam. {modelCount, plural, one {# model} other {# model}}
 msgid "Modules"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Mon"
 msgstr "Pzt"
@@ -8841,6 +9006,7 @@ msgstr ""
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
@@ -8925,6 +9091,14 @@ msgstr ""
 msgid "Needs: {names}"
 msgstr "Gerekenler: {names}"
 
+#: src/pages/published-forms-section.tsx
+msgid "Nenhum formulário criado."
+msgstr ""
+
+#: src/pages/published-forms-section.tsx
+msgid "Nenhuma submissão ainda."
+msgstr ""
+
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Network"
 msgstr ""
@@ -8953,6 +9127,7 @@ msgstr ""
 msgid "New account"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "New booking calendar"
 msgstr "Yeni randevu takvimi"
@@ -8967,6 +9142,7 @@ msgstr "Yeni bot"
 msgid "New branch opened (Receita Federal)"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/hub/hub-page.tsx
 msgid "New calendar"
@@ -9142,6 +9318,7 @@ msgstr ""
 msgid "Next wave of Tax Reform signals"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automations-calendar.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/calendar-tab.tsx
@@ -9229,15 +9406,21 @@ msgstr "Kimlik doğrulaması yok"
 msgid "No automations match the current filters."
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "No booking calendar yet"
 msgstr "Henüz randevu takvimi yok"
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "No bot available to start the interview"
+msgstr ""
 
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "No buffer"
 msgstr "Boşluk yok"
@@ -9368,6 +9551,10 @@ msgstr ""
 
 #: src/pages/hub/agenda-tab.tsx
 msgid "No meetings or events for this week."
+msgstr ""
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "No meetings scheduled for this week."
 msgstr ""
 
 #: src/pages/GroupPanel.tsx
@@ -9538,12 +9725,22 @@ msgstr ""
 msgid "No-reply follow-up nudge"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "No-show"
 msgstr "Katılmadı"
 
+#: src/pages/published-forms-section.tsx
+msgid "Nome do formulário"
+msgstr ""
+
 #: src/lib/ticket-priority.ts
 msgid "Normal"
+msgstr ""
+
+#: src/pages/accounts/account-parts.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "NoShow"
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
@@ -9721,6 +9918,10 @@ msgstr "Bildirimler"
 msgid "Notify me when they reply"
 msgstr ""
 
+#: src/pages/published-forms-section.tsx
+msgid "Novo formulário"
+msgstr ""
+
 #: src/pages/ActivityList.tsx
 msgid "Now"
 msgstr "Şimdi"
@@ -9874,6 +10075,7 @@ msgstr ""
 #: src/components/DataResultCard.tsx
 #: src/components/markdown-link-prompt.tsx
 #: src/components/PublishedPageCard.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
 #: src/pages/PublishedApps.tsx
@@ -10039,6 +10241,10 @@ msgstr ""
 msgid "Opening copies the message"
 msgstr ""
 
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Opening Orbe…"
+msgstr ""
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Opening years"
 msgstr ""
@@ -10081,7 +10287,6 @@ msgstr "Veya bir API anahtarı yapıştır"
 
 #: src/lib/localized-provider-hint.ts
 #: src/pages/AccountSettingsOverlay.tsx
-#: src/pages/Onboarding.tsx
 msgid "Orb"
 msgstr ""
 
@@ -10103,6 +10308,10 @@ msgstr ""
 
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Orbe"
+msgstr ""
+
+#: src/pages/shell/create-bot-dialog.tsx
+msgid "Orbe is reserved for the main orchestrator bot. Choose a specialist name."
 msgstr ""
 
 #: src/pages/memory-providers/SupermemorySettingsForm.tsx
@@ -10326,6 +10535,7 @@ msgstr ""
 msgid "Pause {0}"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/automations/AutomationsPage.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -10614,6 +10824,7 @@ msgstr "Önceki sayfa"
 msgid "Previous settings sections"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automations-calendar.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/calendar-tab.tsx
@@ -10812,6 +11023,10 @@ msgstr ""
 msgid "Publications and content"
 msgstr ""
 
+#: src/pages/published-forms-section.tsx
+msgid "Publique um formulário e crie contas/contatos automaticamente."
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Publish a page"
 msgstr ""
@@ -10875,6 +11090,7 @@ msgstr ""
 msgid "Queued"
 msgstr "Kuyrukta"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Quick conversation to align next steps"
 msgstr "Sonraki adımları netleştirmek için kısa görüşme"
@@ -11171,6 +11387,10 @@ msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Refund requests and offset declarations the company filed with the tax authority."
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Region"
 msgstr ""
 
 #: src/lib/user-error.ts
@@ -11784,10 +12004,12 @@ msgstr ""
 msgid "Rotate key"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Round-robin"
 msgstr "Sıralı dağıtım"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Round-robin active"
 msgstr "Sıralı dağıtım aktif"
@@ -11861,6 +12083,10 @@ msgstr ""
 msgid "Run time must be in the future."
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Run with bot"
+msgstr ""
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "Run with…"
 msgstr ""
@@ -11914,6 +12140,7 @@ msgstr ""
 msgid "Sales, marketing, and RevOps"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Sat"
 msgstr "Cmt"
@@ -11928,6 +12155,7 @@ msgstr "Cumartesi"
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-notes.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/discovery-profile.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/save-search-dialog.tsx
@@ -11966,6 +12194,10 @@ msgstr ""
 
 #: src/components/VaultSettings.tsx
 msgid "Save credential"
+msgstr ""
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Save key"
 msgstr ""
 
 #: src/components/VaultSettings.tsx
@@ -12071,6 +12303,7 @@ msgstr ""
 #: src/components/AskCard.tsx
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/GroupPanel.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -12116,6 +12349,7 @@ msgstr ""
 msgid "scheduled"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Scheduled"
 msgstr "Planlandı"
@@ -12284,6 +12518,10 @@ msgstr ""
 msgid "Search service not set up"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Search started — companies will appear on the map as they are confirmed."
+msgstr ""
+
 #: src/docs/DocsPortal.tsx
 msgid "Search the help center"
 msgstr ""
@@ -12314,6 +12552,7 @@ msgstr ""
 msgid "Searching companies…"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Searching for companies…"
 msgstr ""
@@ -12437,6 +12676,10 @@ msgstr ""
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 msgid "Segment"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Segment / Industry"
 msgstr ""
 
 #. placeholder {0}: account.segment
@@ -12586,6 +12829,7 @@ msgstr ""
 msgid "Send to CRM"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Send WhatsApp reminder when connected and number given"
 msgstr "Bağlıysa ve numara verilmişse WhatsApp hatırlatıcısı gönder"
@@ -12790,6 +13034,10 @@ msgstr ""
 msgid "Share progress"
 msgstr ""
 
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Share your company website and Orbe will research it, ask targeted questions one by one, and build your Company Graph, Target Organization, and Buyer Profile directly in workspace memory."
+msgstr ""
+
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/shell/bot-panel.tsx
 msgid "Shared"
@@ -12799,6 +13047,7 @@ msgstr "Ortak"
 msgid "Sheets"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Short description (optional)"
 msgstr "Kısa açıklama (isteğe bağlı)"
@@ -13054,6 +13303,7 @@ msgstr "Beceriler tüm botlarınızın paylaştığı kitaplığa eklenir."
 msgid "Skip"
 msgstr "Atla"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Skip Brazilian national holidays"
 msgstr "Brezilya ulusal tatillerini atla"
@@ -13253,16 +13503,18 @@ msgstr ""
 msgid "Start recording"
 msgstr "Kaydı başlat"
 
+#: src/pages/accounts/saved-searches.tsx
 #: src/pages/accounts/search-launcher.tsx
 msgid "Start search"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Start time"
 msgstr "Başlangıç saati"
 
 #: src/pages/company-graph/company-graph-panel.tsx
-msgid "Start with Orb"
+msgid "Start with Orbe"
 msgstr ""
 
 #: src/pages/ActivityList.tsx
@@ -13330,6 +13582,10 @@ msgstr ""
 msgid "Stop computer"
 msgstr ""
 
+#: src/components/composer/DictationPill.tsx
+msgid "Stop dictation"
+msgstr ""
+
 #: src/pages/accounts/watch-button.tsx
 msgid "Stop notifying me when they reply"
 msgstr ""
@@ -13387,6 +13643,10 @@ msgstr "alt ajan"
 #: src/pages/sequences/step-editor.tsx
 #: src/pages/sequences/step-preview.tsx
 msgid "Subject"
+msgstr ""
+
+#: src/pages/published-forms-section.tsx
+msgid "Submissões"
 msgstr ""
 
 #: src/pages/model-settings/connection-controls.tsx
@@ -13491,6 +13751,7 @@ msgstr ""
 msgid "Summarizes loaded table columns, null rates, and sample values."
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Sun"
 msgstr "Paz"
@@ -13562,6 +13823,14 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Talking to you"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Target Organization and Buyer Profile"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Target role"
 msgstr ""
 
 #: src/lib/signals/upcoming-signals.ts
@@ -14204,6 +14473,7 @@ msgstr ""
 msgid "This WhatsApp number is not registered on WhatsApp"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Thu"
 msgstr "Per"
@@ -14221,6 +14491,7 @@ msgstr ""
 msgid "Time of day"
 msgstr "Günün saati"
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Time zone"
@@ -14278,6 +14549,7 @@ msgstr "Kime:"
 msgid "today"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/Artifacts.tsx
@@ -14404,6 +14676,10 @@ msgstr ""
 msgid "Tree branch"
 msgstr ""
 
+#: src/pages/accounts/committee-search.tsx
+msgid "Treg.to API key"
+msgstr ""
+
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Trial"
 msgstr ""
@@ -14439,6 +14715,7 @@ msgstr ""
 msgid "Try the test again."
 msgstr "Testi yeniden dene."
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Tue"
 msgstr "Sal"
@@ -14907,6 +15184,7 @@ msgstr "Doğrula ve ekle"
 msgid "Verify status"
 msgstr ""
 
+#: src/pages/accounts/committee-search.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Verifying…"
 msgstr "Doğrulanıyor…"
@@ -14934,6 +15212,10 @@ msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
 msgid "View all"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "View in workspace memory"
 msgstr ""
 
 #. placeholder {0}: person.name
@@ -15064,6 +15346,7 @@ msgstr ""
 msgid "Website: {0}"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Wed"
 msgstr "Çar"
@@ -15082,6 +15365,7 @@ msgstr ""
 msgid "Week"
 msgstr ""
 
+#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Week schedule"
 msgstr "Haftalık program"
@@ -15095,6 +15379,10 @@ msgstr "Hafta içi"
 #: src/lib/cron.ts
 msgid "Weekends"
 msgstr "Hafta sonları"
+
+#: src/pages/accounts/agenda-tab.tsx
+msgid "Weekly agenda"
+msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Weekly report: funnel, stalled accounts, risk, and next steps."
@@ -15380,6 +15668,10 @@ msgstr "ChatGPT veya Claude aboneliğinle çalışır."
 
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "Workspace"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Workspace memory"
 msgstr ""
 
 #: src/pages/accounts/account-notes.tsx

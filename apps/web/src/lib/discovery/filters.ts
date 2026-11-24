@@ -303,5 +303,6 @@ export function validateDiscoveryFilters(filters: DiscoveryFilters) {
     sizes: filters.sizes,
     simples: filters.simples,
     mei: filters.mei,
+    cnaes: filters.cnaes,
   });
 }

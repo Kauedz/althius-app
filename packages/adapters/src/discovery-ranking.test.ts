@@ -145,4 +145,25 @@ describe("rankFoundCompanies", () => {
     expect(omitted[0]?.score).toBeCloseTo(0.5);
     expect(explicitZero[0]?.score).toBeCloseTo(0.4);
   });
+
+  it("down-ranks mega-enterprises (R$ 50M+ capital) below mid-market companies unless enterprise is requested", () => {
+    const giant: FoundCompany = {
+      ...company("GiantCorp", hoursAgo(4)),
+      postings: 3,
+      profile: { capital: 500_000_000, match: { method: "domain", confidence: 95, tier: "high" } },
+    };
+    const smb: FoundCompany = {
+      ...company("MidMarket", hoursAgo(4)),
+      postings: 1,
+      profile: { capital: 2_000_000, match: { method: "domain", confidence: 95, tier: "high" } },
+    };
+
+    expect(rankFoundCompanies([giant, smb], { now }).map((c) => c.name)).toEqual([
+      "MidMarket",
+      "GiantCorp",
+    ]);
+    expect(
+      rankFoundCompanies([giant, smb], { now, preferEnterprise: true }).map((c) => c.name),
+    ).toEqual(["GiantCorp", "MidMarket"]);
+  });
 });

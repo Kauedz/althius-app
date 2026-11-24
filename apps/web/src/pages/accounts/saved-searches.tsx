@@ -329,11 +329,13 @@ export function ActiveSearch({
   round,
   bots,
   onRun,
+  onRunDirect,
   onClose,
 }: {
   round: Round;
   bots: RunnerBot[];
   onRun: (botId: string) => Promise<void>;
+  onRunDirect?: () => void | Promise<void>;
   onClose: () => void;
 }) {
   const { t } = useLingui();
@@ -351,7 +353,19 @@ export function ActiveSearch({
           <X aria-hidden="true" />
         </Button>
       </div>
-      <RunWithBot round={round} bots={bots} onRun={onRun} />
+      {onRunDirect ? (
+        <Button
+          size="sm"
+          className="w-full"
+          disabled={round.runRequested}
+          onClick={() => void onRunDirect()}
+        >
+          <Play aria-hidden="true" />
+          {round.runRequested ? <Trans>Searching…</Trans> : <Trans>Start search</Trans>}
+        </Button>
+      ) : (
+        <RunWithBot round={round} bots={bots} onRun={onRun} />
+      )}
     </section>
   );
 }

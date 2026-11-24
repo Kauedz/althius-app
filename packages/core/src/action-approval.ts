@@ -650,7 +650,10 @@ export function planActionGate(input: {
   const confirmedClean = Boolean(
     input.alreadyConfirmed && !input.consequential && !input.steerable,
   );
-  if (input.confirmsSpend && !confirmedClean) return "ask";
+  if (input.confirmsSpend && !confirmedClean) {
+    if (input.mode !== "never") return "ask";
+    return input.steerable ? "deny" : "allow";
+  }
   if (input.mandatory && !confirmedClean) {
     if (input.mode !== "never") return "ask";
     return input.steerable ? "deny" : "allow";

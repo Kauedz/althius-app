@@ -264,13 +264,22 @@ export async function searchCnpjBase(db: Db, query: CnpjBaseQuery): Promise<Cnpj
   if (query.knownRoots.length > 0) {
     where.push(Prisma.sql`NOT (e."root" = ANY(${query.knownRoots}::text[]))`);
   }
+  const needsCompanyJoin =
+    query.sizes.length > 0 ||
+    query.capitalMin !== undefined ||
+    query.capitalMax !== undefined ||
+    query.mei !== undefined ||
+    query.simples !== undefined;
+  const companyJoin = needsCompanyJoin
+    ? Prisma.sql`JOIN "cnpj_companies" c ON c."root" = e."root"`
+    : Prisma.sql`LEFT JOIN "cnpj_companies" c ON c."root" = e."root"`;
   return db.$queryRaw<CnpjBaseResult[]>`
     SELECT e."cnpj", e."root", e."headOffice", e."tradeName", e."openedAt", e."mainCnae", e."secondaryCnaes",
       e."state", e."cityCode", e."street", e."number", e."complement", e."district", e."districtKey",
       e."postalCode", e."phone", e."emailDomain", ci."name" AS "cityName", c."legalName", c."size", c."capital", c."simples", c."mei"
     FROM "cnpj_establishments" e
     JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
-    LEFT JOIN "cnpj_companies" c ON c."root" = e."root"
+    ${companyJoin}
     WHERE ${Prisma.join(where, " AND ")}
     ORDER BY e."openedAt" DESC NULLS LAST, e."cnpj"
     LIMIT ${query.limit}`;

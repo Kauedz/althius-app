@@ -484,6 +484,7 @@ export async function gateToolCall(
             ),
           )
         : false));
+  const confirmsSpend = toolConfirmsSpend(name, confirmationArgs);
   const plan =
     name === USER_COMPUTER_SHELL_TOOL
       ? await userComputerGate(ctx, approvalResolved.decision === "deny")
@@ -491,10 +492,10 @@ export async function gateToolCall(
           resolved: approvalResolved,
           mode,
           mandatory: requiresMandatoryApproval,
-          confirmsSpend: toolConfirmsSpend(name, confirmationArgs),
+          confirmsSpend,
           alreadyConfirmed: confirmationArgs?.alreadyConfirmed === true,
           steerable:
-            requiresMandatoryApproval && mode === "never"
+            (requiresMandatoryApproval || confirmsSpend) && mode === "never"
               ? !ctx.source.ownerStartedRun || (await isRunTainted(ctx))
               : undefined,
           consequential: requiresApprovalByDefault,

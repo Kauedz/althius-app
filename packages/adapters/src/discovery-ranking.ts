@@ -4,10 +4,15 @@ import type { FoundCompany } from "./discovery-provider.js";
 
 const DAY_MS = 86_400_000;
 
+/** Share capital (BRL) above which a company is treated as a mega-enterprise (e.g. TOTVS, Webmotors, Salesforce). */
+const MEGA_ENTERPRISE_CAPITAL_BRL = 50_000_000;
+
 type RankOptions = {
   now?: Date;
   postedWithin?: PostedWithin;
   plausibilityScore?: number;
+  /** When false (default), mega-enterprises are down-ranked so SMB/mid-market companies surface first. */
+  preferEnterprise?: boolean;
 };
 
 export type RankedFoundCompany = {
@@ -65,11 +70,15 @@ export function scoreFoundCompanies(
       const freshness = freshnessOf(company.evidence?.publishedAt, windowDays, nowMs);
       const confidence = confidenceOf(company);
       const postings = postingsOf(company);
+      const capital = typeof company.profile?.capital === "number" ? company.profile.capital : 0;
+      const megaPenalty =
+        !options.preferEnterprise && capital >= MEGA_ENTERPRISE_CAPITAL_BRL ? 0.25 : 0;
+      const rawScore = freshness * 0.4 + confidence * 0.35 + plausibility * 0.15 + postings * 0.1;
       return {
         company,
         index,
         publishedMs: publishedTimeOf(company.evidence?.publishedAt),
-        score: freshness * 0.4 + confidence * 0.35 + plausibility * 0.15 + postings * 0.1,
+        score: Math.max(0, rawScore - megaPenalty),
       };
     })
     .sort((a, b) => b.score - a.score || b.publishedMs - a.publishedMs || a.index - b.index)

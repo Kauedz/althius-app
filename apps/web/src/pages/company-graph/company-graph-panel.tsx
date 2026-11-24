@@ -108,7 +108,7 @@ export function CompanyGraphPanel({
               onClick={onContinueOnboarding}
               data-testid="continue-onboarding-button"
             >
-              {!docExists ? <Trans>Start with Orb</Trans> : <Trans>Continue with Orb</Trans>}
+              {!docExists ? <Trans>Start with Orbe</Trans> : <Trans>Continue with Orbe</Trans>}
             </Button>
           </div>
         ) : null}

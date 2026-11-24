@@ -267,7 +267,7 @@ describe("CompanyGraph & CompanyGraphSection", () => {
     const startBtn = container.querySelector<HTMLButtonElement>(
       '[data-testid="continue-onboarding-button"]',
     );
-    expect(startBtn?.textContent).toContain("Start with Orb");
+    expect(startBtn?.textContent).toContain("Start with Orbe");
     await act(async () => startBtn?.click());
 
     expect(threadsApi.send).toHaveBeenCalledWith(
