@@ -286,6 +286,7 @@ export function useStageLabel(): (stage: AccountStage) => string {
     reaching_out: t`Reaching out`,
     replied: t`Replied`,
     meeting: t`Meeting`,
+    no_show: t`NoShow`,
     in_crm: t`In CRM`,
     discarded: t`Discarded`,
   };
@@ -301,6 +302,7 @@ const STAGE_COLOR: Record<DisplayStage, string> = {
   reaching_out: "var(--stage-reaching-out)",
   replied: "var(--stage-replied)",
   meeting: "var(--stage-meeting)",
+  no_show: "var(--stage-no-show)",
   in_crm: "var(--stage-in-crm)",
   discarded: "var(--stage-discarded)",
   won: "var(--stage-won)",
@@ -313,6 +315,7 @@ const STAGE_SEED: Record<DisplayStage, number> = {
   reaching_out: 53,
   replied: 71,
   meeting: 89,
+  no_show: 97,
   in_crm: 103,
   discarded: 131,
   won: 151,

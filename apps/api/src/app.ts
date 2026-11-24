@@ -122,6 +122,7 @@ import {
   userDeviceForwardSecret,
   userDeviceInternalAddress,
   verifyModelServesAgents,
+  WorkspaceTregSettings,
   whatsappLineSurfaces,
   withSecretPersistence,
 } from "@althius/adapters";
@@ -573,6 +574,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   integrationSettings.warmDirectories();
   const enrichment = new EnrichmentSettings(prisma, secrets);
   const apifySettings = new ApifySettings(prisma, secrets);
+  const workspaceTreg = new WorkspaceTregSettings(prisma, secrets);
   const matrix =
     matrixConfig && matrixClient
       ? { client: matrixClient, channels: matrixChannels(matrixConfig) }
@@ -929,6 +931,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     accountEvents,
     enrichment,
     secondEnrichment: apifySettings,
+    workspaceTreg,
     deleteAccount: async (userId) => {
       await tearDownAccount(userId);
       await removeAccountRecords(prisma, userId);

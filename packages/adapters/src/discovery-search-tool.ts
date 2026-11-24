@@ -1,6 +1,7 @@
 import type {
   CompanySizeCode,
   DataProvider,
+  DiscoveryCascadeStep,
   DiscoveryCriteria,
   DiscoveryFunnel,
   DiscoveryFunnelActor,
@@ -9,9 +10,11 @@ import type {
 } from "@althius/contracts";
 import {
   cnpjRootOf,
+  DISCOVERY_CASCADE_STEPS,
   normalizeDomain,
   POSTED_WITHIN_VALUES,
   resolveSegment,
+  validatePorteSimplesCombination,
 } from "@althius/contracts";
 import {
   checkRoleCnaePlausibility,
@@ -32,7 +35,7 @@ import {
   recordDiscoveryStats,
 } from "./discovery-funnel.js";
 import type { DiscoveryProvider, FoundCompany, LeftReason } from "./discovery-provider.js";
-import { fitsRegistry } from "./discovery-provider.js";
+import { cascadePreRegistryReason, registryRejectionReason } from "./discovery-provider.js";
 import { scoreFoundCompanies } from "./discovery-ranking.js";
 import { NOT_SET_UP } from "./not-set-up.js";
 
@@ -145,6 +148,61 @@ export function criteriaFromSearchInput(input: DiscoverySearchInput): DiscoveryC
   } as DiscoveryCriteria;
 }
 
+/**
+ * Builds a DiscoverySearchInput directly from structured DiscoveryCriteria (e.g. from the Discovery UI tab),
+ * ensuring direct UI searches and bot natural-language searches call the exact same discoverySearch pipeline.
+ */
+export function searchInputFromCriteria(
+  spaceId: string,
+  criteria: DiscoveryCriteria,
+  exactCount: number,
+  meta?: { savedSearchId?: string; savedSearchName?: string; idempotencyKey?: string },
+): DiscoverySearchInput {
+  return {
+    spaceId,
+    exactCount,
+    ...(meta?.idempotencyKey ? { idempotencyKey: meta.idempotencyKey } : {}),
+    ...(meta?.savedSearchId ? { savedSearchId: meta.savedSearchId } : {}),
+    ...(meta?.savedSearchName ? { savedSearchName: meta.savedSearchName } : {}),
+    ...(criteria.jobRoles?.length ? { roles: criteria.jobRoles } : {}),
+    ...(criteria.postedWithin ? { postedWithin: criteria.postedWithin } : {}),
+    ...(criteria.rolePlan ? { rolePlan: criteria.rolePlan } : {}),
+    ...(criteria.signal ? { signal: criteria.signal } : {}),
+    ...(criteria.segment ? { segment: criteria.segment } : {}),
+    ...(criteria.cnaes?.length ? { cnaes: criteria.cnaes } : {}),
+    ...(criteria.cnaeScope ? { cnaeScope: criteria.cnaeScope } : {}),
+    ...(criteria.state ? { state: criteria.state } : {}),
+    ...(criteria.cities?.length
+      ? { cities: criteria.cities }
+      : criteria.city
+        ? { cities: [criteria.city] }
+        : {}),
+    ...(criteria.districts?.length ? { districts: criteria.districts } : {}),
+    ...(criteria.excludeCities?.length ? { excludeCities: criteria.excludeCities } : {}),
+    ...(criteria.excludeDistricts?.length ? { excludeDistricts: criteria.excludeDistricts } : {}),
+    ...(criteria.sizes?.length ? { sizes: criteria.sizes } : {}),
+    ...(criteria.capitalMin !== undefined ? { capitalMin: criteria.capitalMin } : {}),
+    ...(criteria.capitalMax !== undefined ? { capitalMax: criteria.capitalMax } : {}),
+    ...(criteria.branch ? { branch: criteria.branch } : {}),
+    ...(criteria.openedFrom ? { openedFrom: criteria.openedFrom } : {}),
+    ...(criteria.openedTo ? { openedTo: criteria.openedTo } : {}),
+    ...(criteria.simples === true
+      ? { simples: "yes" as const }
+      : criteria.simples === false
+        ? { simples: "no" as const }
+        : {}),
+    ...(criteria.mei === true
+      ? { mei: "yes" as const }
+      : criteria.mei === false
+        ? { mei: "no" as const }
+        : {}),
+    ...(criteria.minRating !== undefined ? { minRating: criteria.minRating } : {}),
+    ...(criteria.hasWebsite ? { hasWebsite: true } : {}),
+    ...(criteria.hasPhone ? { hasPhone: true } : {}),
+    ...(criteria.strictPlace ? { strictPlace: true } : {}),
+  };
+}
+
 export type DiscoverySearchResult = {
   ok: boolean;
   found: number;
@@ -161,6 +219,8 @@ export type DiscoverySearchResult = {
   credits?: { charged: number; refunded: number };
   /** How many the sources listed and why the rest were left out, so the reply can say what was missing. */
   funnel?: DiscoveryFunnel;
+  /** Canonical G26 cascade order executed by this search. */
+  cascadeSteps?: readonly DiscoveryCascadeStep[];
 };
 
 /** What each reason means, for the model to put in the person's words. */
@@ -275,6 +335,27 @@ export async function discoverySearch(
       guidance:
         'Call discovery_search again at once with roles: up to three job titles taken from the person\'s words, as they are written in Brazilian job posts (for sales: "Gerente comercial", "Executivo de vendas", "SDR"). Do not ask the person unless their words name no role or area at all.',
     } as DiscoverySearchResult;
+  }
+
+  // G26 porte x Simples Nacional validity check: block impossible combinations (e.g. MEI + non-Simples)
+  // before reserving credits or running any source lookup, never returning a silent empty list.
+  const porteSimplesCheck = validatePorteSimplesCombination({
+    sizes: criteria.sizes,
+    simples: criteria.simples,
+    mei: criteria.mei,
+  });
+  if (!porteSimplesCheck.valid) {
+    return {
+      ok: false,
+      found: 0,
+      target,
+      companies: [],
+      error: porteSimplesCheck.message,
+      stop: true,
+      reason: porteSimplesCheck.reason,
+      guidance: porteSimplesCheck.guidance,
+      cascadeSteps: DISCOVERY_CASCADE_STEPS,
+    };
   }
 
   const proceedDespiteImplausible = input.proceedDespiteImplausible === true;
@@ -416,9 +497,25 @@ export async function discoverySearch(
 
       if (batch.length === 0) continue;
 
-      // Optional cascade enrichment
+      // G26 cascade pre-Receita filtering in canonical order:
+      // (a) activity/nicho & (b) signals already scoped provider.search;
+      // now filter (c) location -> (d) Google rating -> (e) general contact before (f) Receita cross-check.
+      const preRegistryBatch: FoundCompany[] = [];
+      for (const company of batch) {
+        const preReason = cascadePreRegistryReason(company, criteria);
+        if (preReason) {
+          funnel.left[preReason] = (funnel.left[preReason] ?? 0) + 1;
+          continue;
+        }
+        preRegistryBatch.push(company);
+      }
+      if (preRegistryBatch.length === 0) continue;
+
+      // Step (f): final Receita cross-check (estimated revenue by porte, capital, Simples/MEI, matriz/filial, address)
       const enriched =
-        deps.cascade && criteria.country === "BR" ? await enrichAll(batch, deps.cascade) : batch;
+        deps.cascade && criteria.country === "BR"
+          ? await enrichAll(preRegistryBatch, deps.cascade)
+          : preRegistryBatch;
 
       for (const company of enriched) {
         if (eligible.length >= poolLimit) break;
@@ -429,10 +526,10 @@ export async function discoverySearch(
         if (seenKeys.has(key)) continue;
         seenKeys.add(key);
 
-        // Criteria validation against registry facts
-        if (!fitsRegistry(company, criteria)) {
-          const reason: LeftReason = !company.cnpj ? "not_in_registry" : "activity";
-          funnel.left[reason] = (funnel.left[reason] ?? 0) + 1;
+        // Post-Receita validation against full criteria (activity, location, rating, contact, Receita facts)
+        const rejectReason = registryRejectionReason(company, criteria);
+        if (rejectReason) {
+          funnel.left[rejectReason] = (funnel.left[rejectReason] ?? 0) + 1;
           continue;
         }
 
@@ -592,6 +689,7 @@ export async function discoverySearch(
         funnelSummary,
       ].join(" "),
       funnel,
+      cascadeSteps: DISCOVERY_CASCADE_STEPS,
       ...(plausibilityWarning ? { warning: plausibilityWarning } : {}),
       ...(credits ? { credits } : {}),
     };
@@ -616,6 +714,7 @@ export async function discoverySearch(
     companies: finalCompanies,
     explanation,
     funnel,
+    cascadeSteps: DISCOVERY_CASCADE_STEPS,
     ...(plausibilityWarning ? { warning: plausibilityWarning } : {}),
     ...(credits ? { credits } : {}),
   };

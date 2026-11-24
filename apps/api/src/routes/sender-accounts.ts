@@ -365,6 +365,39 @@ export function senderAccountsRoutes(ctx: RouterContext) {
         await deps.secondEnrichment.remove();
         return { ok: true as const };
       }),
+      workspaceTregStatus: authed.enrichmentSetup.workspaceTregStatus.handler(
+        async ({ context }) => ({
+          configured: (await deps.workspaceTreg?.configured(context.actor.spaceId)) ?? false,
+        }),
+      ),
+      saveWorkspaceTreg: authed.enrichmentSetup.saveWorkspaceTreg.handler(
+        async ({ context, input }) => {
+          if (!deps.workspaceTreg) {
+            throw refuse("Workspace Treg.to connector is not available");
+          }
+          try {
+            await deps.workspaceTreg.save(context.actor.spaceId, input, {
+              operationId: "enrichmentSetup.saveWorkspaceTreg",
+              traceId: "enrichmentSetup.saveWorkspaceTreg",
+              spaceId: context.actor.spaceId,
+              userId: context.actor.userId,
+              signal: context.signal ?? new AbortController().signal,
+            });
+          } catch (error) {
+            throw refuse(error instanceof Error ? error.message : "Could not save this key");
+          }
+          return { ok: true as const };
+        },
+      ),
+      removeWorkspaceTreg: authed.enrichmentSetup.removeWorkspaceTreg.handler(
+        async ({ context }) => {
+          if (!deps.workspaceTreg) {
+            throw refuse("Workspace Treg.to connector is not available");
+          }
+          await deps.workspaceTreg.remove(context.actor.spaceId);
+          return { ok: true as const };
+        },
+      ),
     },
     signupAccess: {
       list: authed.signupAccess.list.handler(async ({ context }) => {

@@ -1,4 +1,4 @@
-import type { Actor } from "@althius/contracts";
+import { type Actor, PRIMARY_BOT_SPAWN_KEY } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import type { InferRouterInitialContext } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
@@ -196,9 +196,14 @@ function messagingDeps(
         id: where.id,
         name: where.id === "bot-9" ? "Helper" : "Assistant",
       })),
-      findFirst: vi.fn(async ({ where }: { where: { id: string } }) =>
-        where.id.startsWith("bot-") ? { id: where.id } : null,
-      ),
+      findFirst: vi.fn(async ({ where }: { where: { id: string } }) => {
+        if (where.id === "bot-specialist") {
+          return { id: where.id, spaceId: "ws-1", spawnKey: "specialist:prospector" };
+        }
+        return where.id.startsWith("bot-")
+          ? { id: where.id, spaceId: "ws-1", spawnKey: PRIMARY_BOT_SPAWN_KEY }
+          : null;
+      }),
     },
     messagingLinkCode: {
       deleteMany: vi.fn(async () => ({ count: 0 })),
@@ -372,6 +377,16 @@ describe("messaging.link", () => {
     const response = await call(handler, actor, "messaging/link/start", { botId: "bot-1" });
     expect(response.status).toBe(400);
   });
+
+  it("refuses to link a specialist bot to WhatsApp/Telegram (G33)", async () => {
+    const { handler, actor, prisma } = messagingDeps({ identity: null });
+    (prisma.messagingIdentity.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+    const response = await call(handler, actor, "messaging/link/start", {
+      botId: "bot-specialist",
+    });
+    expect(response.status).toBe(400);
+    expect(prisma.messagingLinkCode.create).not.toHaveBeenCalled();
+  });
 });
 
 describe("messaging.identities", () => {
@@ -391,6 +406,16 @@ describe("messaging.identities", () => {
         botName: "Assistant",
       },
     });
+  });
+
+  it("refuses to re-point an identity to a specialist bot (G33)", async () => {
+    const { handler, actor, prisma } = messagingDeps();
+    const response = await call(handler, actor, "messaging/identities/setBot", {
+      identityId: "mi-1",
+      botId: "bot-specialist",
+    });
+    expect(response.status).toBe(400);
+    expect(prisma.messagingIdentity.update).not.toHaveBeenCalled();
   });
 
   it("keeps a workspace-installed identity in its installation's space", async () => {

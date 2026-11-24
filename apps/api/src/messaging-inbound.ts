@@ -5,7 +5,7 @@ import type {
 } from "@althius/adapter-kit";
 import { messagingDeliverJob, runContinueJob } from "@althius/adapter-kit";
 import type { MessageBlock } from "@althius/contracts";
-import { ATTACHMENT_MAX_COUNT } from "@althius/contracts";
+import { ATTACHMENT_MAX_COUNT, PRIMARY_BOT_SPAWN_KEY } from "@althius/contracts";
 import {
   displayName,
   messageBlockForArtifact,
@@ -83,6 +83,29 @@ type IdentityRow = {
  * invites to linked owners, one intro when strangers are present — and
  * fan out to every approved member bot's own thread.
  */
+/**
+ * G33: External messaging channels (WhatsApp/Telegram/etc.) always route exclusively
+ * to the workspace's primary orchestrator (`isPrimaryBot`), never directly to a
+ * specialist bot. Scoped strictly by `identity.spaceId` for tenant isolation.
+ */
+export async function resolveInboundOrchestratorBotId(
+  prisma: Pick<PrismaClient, "bot">,
+  identity: { spaceId: string; botId: string },
+): Promise<string> {
+  const findFirst = (prisma.bot as { findFirst?: PrismaClient["bot"]["findFirst"] } | undefined)
+    ?.findFirst;
+  if (typeof findFirst !== "function") return identity.botId;
+  const primary = await findFirst({
+    where: {
+      spaceId: identity.spaceId,
+      spawnKey: PRIMARY_BOT_SPAWN_KEY,
+      archivedAt: null,
+    },
+    select: { id: true },
+  });
+  return primary?.id ?? identity.botId;
+}
+
 export function createMessagingInboundHandler(deps: MessagingInboundDeps) {
   return async (event: MessagingInboundMessage): Promise<void> => {
     if (!event.isDirect) {
@@ -142,14 +165,15 @@ async function handleDirectEvent(
 
   let ids: ProvisionedMessagingIdentity;
   if (existing) {
-    const thread = await deps.prisma.thread.findFirst({ where: { botId: existing.botId } });
+    const targetBotId = await resolveInboundOrchestratorBotId(deps.prisma, existing);
+    const thread = await deps.prisma.thread.findFirst({ where: { botId: targetBotId } });
     if (!thread) throw new Error(`messaging identity ${existing.id} has no thread`);
     ids = {
       provider: existing.provider,
       address: existing.address,
       userId: existing.userId,
       spaceId: existing.spaceId,
-      botId: existing.botId,
+      botId: targetBotId,
       threadId: thread.id,
       created: false,
     };
@@ -832,12 +856,13 @@ async function handleChannelEvent(
       where: { id: member.identityId! },
     });
     if (!identity) continue;
-    const thread = await deps.prisma.thread.findFirst({ where: { botId: identity.botId } });
+    const targetBotId = await resolveInboundOrchestratorBotId(deps.prisma, identity);
+    const thread = await deps.prisma.thread.findFirst({ where: { botId: targetBotId } });
     if (!thread) continue;
     const target = {
       spaceId: identity.spaceId,
       userId: identity.userId,
-      botId: identity.botId,
+      botId: targetBotId,
       threadId: thread.id,
     };
     if (await wakeMessageRoutines(deps, target, event)) continue;
@@ -845,7 +870,7 @@ async function handleChannelEvent(
     const sent = await deps.events.sendUserMessage({
       spaceId: identity.spaceId,
       threadId: thread.id,
-      botId: identity.botId,
+      botId: targetBotId,
       userId: identity.userId,
       blocks: [block],
       prompt,

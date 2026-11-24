@@ -21,6 +21,7 @@ import {
   CreateRoundInput,
   discoveryCredits,
   MarkInCrmInput,
+  NO_SHOW_STAGE,
   normalizeCnpj,
   normalizeDomain,
   UpdateAccountInput,
@@ -46,6 +47,7 @@ import {
   createRound,
   createSignal,
   enrichAccount,
+  ensureNoShowFollowUpSequence,
   getPlatformCredits,
   importAccounts,
   isConfidentCompanyMatch,
@@ -621,6 +623,15 @@ export async function accountUpdate(
     }
   }
 
+  const previousStage =
+    stage.stage === NO_SHOW_STAGE
+      ? (
+          await deps.prisma.targetAccount.findFirst({
+            where: { id: input.id, spaceId: input.spaceId },
+            select: { stage: true },
+          })
+        )?.stage
+      : undefined;
   const result = await updateAccount(deps.prisma, input.spaceId, {
     ...parsed.data,
     ...stage,
@@ -629,6 +640,11 @@ export async function accountUpdate(
     state: input.state,
   });
   if (!result.ok) return { error: result.error };
+  if (stage.stage === NO_SHOW_STAGE && previousStage !== NO_SHOW_STAGE) {
+    await ensureNoShowFollowUpSequence(deps.prisma as never, input.spaceId, {
+      accountId: input.id,
+    }).catch(() => undefined);
+  }
   await changed(deps, input.spaceId);
   return {
     account: toAccountDto(result.value, new Date()),

@@ -1,13 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
+import type {
+  ConnectedCommitteeApp,
+  ConnectedCommitteeSource,
+} from "./committee-connected-providers.js";
 import { findCommittee } from "./committee-tools.js";
 import { discoverySearch } from "./discovery-search-tool.js";
-import type { EnrichedMember, EnrichmentProvider } from "./enrichment.js";
+import type { EnrichedMember } from "./enrichment.js";
 
-function creditMeter() {
+function creditMeter(options: { ok?: boolean } = {}) {
   let seq = 0;
   return {
     organizationOf: vi.fn(async () => "org_g27"),
     spend: vi.fn(async () => {
+      if (options.ok === false) {
+        return { ok: false as const, reason: "insufficient_balance" as const };
+      }
       seq += 1;
       return { ok: true as const, entryId: `entry_${seq}` };
     }),
@@ -16,29 +23,25 @@ function creditMeter() {
   };
 }
 
+function connectedMap(
+  ...sources: ConnectedCommitteeSource[]
+): Map<ConnectedCommitteeApp, ConnectedCommitteeSource> {
+  return new Map(sources.map((source) => [source.app, source]));
+}
+
 describe("G27 — Credits charged ONLY on company discovery, never on buying-committee enrichment", () => {
-  it("runs a full buying committee search (profile + email + phone) without ever calling credits.spend, while keeping providerCostMicros for audit", async () => {
-    const meter = creditMeter();
+  it("runs a full buying committee search (profile + email + phone) without ever calling credits.spend", async () => {
+    const meter = creditMeter({ ok: false });
     const rita: EnrichedMember = {
       fullName: "Rita Souza",
       title: "Diretora de Compras",
       linkedinUrl: "https://linkedin.com/in/rita",
     };
-    const provider: EnrichmentProvider = {
-      person: vi.fn(async () => null),
-      company: vi.fn(async () => null),
-      people: vi.fn(async (_lookup, onCost) => {
-        onCost?.(2_500);
-        return [rita];
-      }),
-      workEmail: vi.fn(async (_lookup, onCost) => {
-        onCost?.(1_200);
-        return { email: "rita@acme.com.br", verified: true };
-      }),
-      phone: vi.fn(async (_lookup, onCost) => {
-        onCost?.(3_100);
-        return "+5511999990000";
-      }),
+    const apollo: ConnectedCommitteeSource = {
+      app: "apollo",
+      people: vi.fn(async () => [rita]),
+      workEmail: vi.fn(async () => "rita@acme.com.br"),
+      phone: vi.fn(async () => "+5511999990000"),
     };
     const prisma = {
       targetAccount: {
@@ -56,8 +59,8 @@ describe("G27 — Credits charged ONLY on company discovery, never on buying-com
 
     const result = await findCommittee({
       prisma,
-      provider,
       credits: meter,
+      connected: connectedMap(apollo),
       context: { spaceId: "space_1", userId: "user_1" },
       botId: "bot_1",
       runId: "run_1",
@@ -69,7 +72,7 @@ describe("G27 — Credits charged ONLY on company discovery, never on buying-com
     expect(result).toMatchObject({
       found: 1,
       creditsSpent: 0,
-      providerCostMicros: 6_800,
+      providerCostMicros: 0,
       people: [
         {
           name: "Rita Souza",
@@ -81,19 +84,12 @@ describe("G27 — Credits charged ONLY on company discovery, never on buying-com
   });
 
   it("completes existing contacts (email + phone) without ever calling credits.spend", async () => {
-    const meter = creditMeter();
-    const provider: EnrichmentProvider = {
-      person: vi.fn(async () => null),
-      company: vi.fn(async () => null),
+    const meter = creditMeter({ ok: false });
+    const lusha: ConnectedCommitteeSource = {
+      app: "lusha",
       people: vi.fn(async () => []),
-      workEmail: vi.fn(async (_lookup, onCost) => {
-        onCost?.(1_500);
-        return { email: "socio@acme.com.br" };
-      }),
-      phone: vi.fn(async (_lookup, onCost) => {
-        onCost?.(2_000);
-        return "+5511988887777";
-      }),
+      workEmail: vi.fn(async () => "socio@acme.com.br"),
+      phone: vi.fn(async () => "+5511988887777"),
     };
     const prisma = {
       targetAccount: {
@@ -120,8 +116,8 @@ describe("G27 — Credits charged ONLY on company discovery, never on buying-com
 
     const result = await findCommittee({
       prisma,
-      provider,
       credits: meter,
+      connected: connectedMap(lusha),
       context: { spaceId: "space_1", userId: "user_1" },
       botId: "bot_1",
       runId: "run_1",
@@ -133,7 +129,14 @@ describe("G27 — Credits charged ONLY on company discovery, never on buying-com
     expect(result).toMatchObject({
       found: 1,
       creditsSpent: 0,
-      providerCostMicros: 3_500,
+      providerCostMicros: 0,
+      people: [
+        {
+          name: "João Sócio",
+          email: "socio@acme.com.br",
+          phone: "+5511988887777",
+        },
+      ],
     });
   });
 
@@ -142,10 +145,10 @@ describe("G27 — Credits charged ONLY on company discovery, never on buying-com
     const discoveryProvider = {
       search: vi.fn(async () => [
         {
-          name: "Acme Log?stica Ltda",
+          name: "Acme Logística Ltda",
           domain: "acmelog.com.br",
-          segment: "Log?stica",
-          city: "S?o Paulo",
+          segment: "Logística",
+          city: "São Paulo",
           state: "SP",
           cnpj: "11222333000181",
         },
@@ -180,8 +183,8 @@ describe("G27 — Credits charged ONLY on company discovery, never on buying-com
         userId: "user_1",
         botId: "bot_1",
         idempotencyKey: "fx_g27_discovery",
-        segment: "Log?stica",
-        city: "S?o Paulo",
+        segment: "Logística",
+        city: "São Paulo",
         state: "SP",
         target: 5,
       },

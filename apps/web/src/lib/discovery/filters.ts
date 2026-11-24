@@ -6,7 +6,12 @@ import type {
   PostedWithin,
   Round,
 } from "@althius/contracts";
-import { criteriaForSegment, segmentById, splitCityPlace } from "@althius/contracts";
+import {
+  criteriaForSegment,
+  segmentById,
+  splitCityPlace,
+  validatePorteSimplesCombination,
+} from "@althius/contracts";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 
 /** Yes, no, or either. */
@@ -290,4 +295,13 @@ export function fits(candidate: Candidate, filters: DiscoveryFilters): boolean {
   if (filters.hasWebsite && !candidate.domain) return false;
   if (filters.hasPhone && !profile.phone) return false;
   return true;
+}
+
+/** Validates filter combinations (such as porte x Simples Nacional) using the shared G26 contract rule. */
+export function validateDiscoveryFilters(filters: DiscoveryFilters) {
+  return validatePorteSimplesCombination({
+    sizes: filters.sizes,
+    simples: filters.simples,
+    mei: filters.mei,
+  });
 }

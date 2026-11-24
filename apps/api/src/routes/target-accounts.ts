@@ -13,6 +13,7 @@ import {
   AccountLocationSchema,
   INTERACTION_NOTE_MAX_LENGTH,
   mergeLocation,
+  NO_SHOW_STAGE,
   normalizeCnpj,
   normalizePostalCode,
 } from "@althius/contracts";
@@ -30,6 +31,7 @@ import {
   deleteContacts,
   discardCallAnalysisNote,
   enqueueCallAnalysis,
+  ensureNoShowFollowUpSequence,
   flipBridgedInteraction,
   getAccountDetailRow,
   importAccounts,
@@ -216,11 +218,28 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         return accountDto(result.value);
       }),
       move: authed.accounts.move.handler(async ({ context, input }) => {
+        const previousStage =
+          input.stage === NO_SHOW_STAGE
+            ? (
+                await deps.prisma.targetAccount.findFirst({
+                  where: { id: input.id, spaceId: context.actor.spaceId },
+                  select: { stage: true },
+                })
+              )?.stage
+            : undefined;
         const result = await updateAccount(deps.prisma, context.actor.spaceId, {
           id: input.id,
           stage: input.stage,
         });
         if (!result.ok) throw refuse(result.error);
+        // G35: Moving an account into NoShow automatically proposes a NoShow follow-up sequence
+        // (idempotent, spaceId-scoped, never auto-sent). All other stage moves remain manual.
+        if (input.stage === NO_SHOW_STAGE && previousStage !== NO_SHOW_STAGE) {
+          await ensureNoShowFollowUpSequence(deps.prisma, context.actor.spaceId, {
+            accountId: input.id,
+            userId: context.actor.userId,
+          }).catch(() => undefined);
+        }
         await deps.accountEvents.notify(context.actor.spaceId);
         return accountDto(result.value);
       }),

@@ -1,5 +1,10 @@
 import * as z from "zod";
-import { CompanySizeSchema, DiscoveryFunnelSchema, TaxRegimeSchema } from "./discovery.js";
+import {
+  CompanySizeSchema,
+  DiscoveryFunnelSchema,
+  TaxRegimeSchema,
+  validatePorteSimplesCombination,
+} from "./discovery.js";
 import { PostedWithinSchema } from "./discovery-search-request.js";
 import { Id } from "./ids.js";
 
@@ -115,7 +120,21 @@ export const DiscoveryCriteriaSchema = z
       message: "Describe the companies, or give an industry or a technology.",
       path: ["query"],
     },
-  );
+  )
+  .superRefine((criteria, ctx) => {
+    const check = validatePorteSimplesCombination({
+      sizes: criteria.sizes,
+      simples: criteria.simples,
+      mei: criteria.mei,
+    });
+    if (!check.valid) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: check.message,
+        path: ["simples"],
+      });
+    }
+  });
 export type DiscoveryCriteria = z.infer<typeof DiscoveryCriteriaSchema>;
 
 export const ROUND_RUN_STATUSES = [

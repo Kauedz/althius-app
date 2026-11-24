@@ -1,4 +1,5 @@
 import type { CompanyRegistry } from "@althius/contracts";
+import { estimatedAnnualRevenueForSize } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
 import {
   candidateOfRegistry,
@@ -168,6 +169,7 @@ describe("a company read straight from its CNPJ", () => {
         phone: "1933334444",
         cnae: { code: "4120400", description: "Construção de edifícios" },
         size: "me",
+        estimatedAnnualRevenue: estimatedAnnualRevenueForSize("me"),
         simples: true,
         mei: false,
         capital: 50000,
