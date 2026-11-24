@@ -1,6 +1,5 @@
 import type { CommitteeProviders, ContactDatumOrigin } from "@althius/contracts";
 import {
-  COMMITTEE_MEMBER_CREDITS,
   CommitteeProvidersSchema,
   normalizeCompanyName,
   normalizeDomain,
@@ -493,36 +492,11 @@ async function completeContacts(
   const phoneSources = chosenSources("phones", resolution);
   const people: Array<{ name: string; email?: string; phone?: string; contactId: string }> = [];
   const reported: Array<{ profile: SourceOrigin; email?: SourceOrigin; phone?: SourceOrigin }> = [];
-  let creditsSpent = 0;
-  let noCredits = false;
-  let costRecorded = false;
+  // G27: Committee enrichment never debits Althius platform credits; provider costs are tracked for audit only.
+  const creditsSpent = 0;
+  let providerCostMicros = lookupCost;
 
-  const charge = async (kind: "email" | "phone", index: number, micros: number) => {
-    if (noCredits) return false;
-    const credits = COMMITTEE_MEMBER_CREDITS[kind];
-    const spent = await input.credits.spend({
-      organizationId,
-      credits,
-      action: "enrich.committee_member",
-      spaceId: input.context.spaceId,
-      userId: input.context.userId,
-      botId: input.botId,
-      runId: input.runId,
-      source: `spend:${input.effectKey}:${index}:${kind}`,
-    });
-    if (!spent.ok) {
-      noCredits = true;
-      return false;
-    }
-    creditsSpent += credits;
-    if (spent.entryId && !costRecorded) {
-      costRecorded = true;
-      await input.credits.recordCost(spent.entryId, BigInt(micros));
-    }
-    return true;
-  };
-
-  for (const [index, row] of todo.entries()) {
+  for (const row of todo) {
     let cost = 0;
     const onCost = (micros: number) => {
       cost += micros;
@@ -549,18 +523,9 @@ async function completeContacts(
       },
       onCost,
     );
-    const paidEmail =
-      found.email && found.emailOrigin?.kind === "althius"
-        ? await charge("email", index, cost + lookupCost)
-        : false;
-    const paidPhone =
-      !noCredits && found.phone && found.phoneOrigin?.kind === "althius"
-        ? await charge("phone", index, cost + lookupCost)
-        : false;
-    const email =
-      found.email && (found.emailOrigin?.kind !== "althius" || paidEmail) ? found.email : undefined;
-    const phone =
-      found.phone && (found.phoneOrigin?.kind !== "althius" || paidPhone) ? found.phone : undefined;
+    providerCostMicros += cost;
+    const email = found.email;
+    const phone = found.phone;
     if (!email && !phone) continue;
 
     const recorded = await attempt(() =>
@@ -604,10 +569,10 @@ async function completeContacts(
     found: people.length,
     notFound: todo.length - people.length,
     creditsSpent,
+    providerCostMicros,
     ...(rows.length < contactIds.length
       ? { unknownContacts: contactIds.length - rows.length }
       : {}),
-    ...(noCredits ? { noCredits: true } : {}),
     next: "The details found are already saved on those people. Tell the person in one sentence who now has an e-mail or a phone and who still has none.",
   };
 }
@@ -807,34 +772,9 @@ async function searchCommittee(
     contactId?: string;
   }> = [];
   const reported: Array<{ profile: SourceOrigin; email?: SourceOrigin; phone?: SourceOrigin }> = [];
-  let creditsSpent = 0;
-  let noCredits = false;
-  let costRecorded = false;
-
-  const charge = async (kind: "profile" | "email" | "phone", index: number, micros: number) => {
-    if (noCredits) return false;
-    const credits = COMMITTEE_MEMBER_CREDITS[kind];
-    const spent = await input.credits.spend({
-      organizationId,
-      credits,
-      action: "enrich.committee_member",
-      spaceId: input.context.spaceId,
-      userId: input.context.userId,
-      botId: input.botId,
-      runId: input.runId,
-      source: `spend:${input.effectKey}:${index}:${kind}`,
-    });
-    if (!spent.ok) {
-      noCredits = true;
-      return false;
-    }
-    creditsSpent += credits;
-    if (spent.entryId && !costRecorded) {
-      costRecorded = true;
-      await input.credits.recordCost(spent.entryId, BigInt(micros));
-    }
-    return true;
-  };
+  // G27: Committee enrichment never debits Althius platform credits; provider costs are tracked for audit only.
+  const creditsSpent = 0;
+  let providerCostMicros = searchCost;
 
   const emailSources = chosenSources("emails", resolution);
   const phoneSources = chosenSources("phones", resolution);
@@ -887,38 +827,13 @@ async function searchCommittee(
 
       for (const item of lookups) {
         const { candidate, details } = item;
-        const needsCredits =
-          candidate.origin.kind === "althius" ||
-          details.emailOrigin?.kind === "althius" ||
-          details.phoneOrigin?.kind === "althius";
-        if (noCredits && needsCredits) continue;
-        if (!candidate.member.linkedinUrl && !details.email && !details.phone && needsCredits) {
+        providerCostMicros += item.index === 0 ? Math.max(0, item.cost - searchCost) : item.cost;
+        if (!candidate.member.linkedinUrl && !details.email && !details.phone) {
           continue;
         }
 
-        if (
-          candidate.origin.kind === "althius" &&
-          !(await charge("profile", item.index, item.cost))
-        ) {
-          continue;
-        }
-        const paidEmail =
-          details.email && details.emailOrigin?.kind === "althius"
-            ? await charge("email", item.index, item.cost)
-            : false;
-        const paidPhone =
-          !noCredits && details.phone && details.phoneOrigin?.kind === "althius"
-            ? await charge("phone", item.index, item.cost)
-            : false;
-
-        const email =
-          details.email && (details.emailOrigin?.kind !== "althius" || paidEmail)
-            ? details.email
-            : undefined;
-        const phone =
-          details.phone && (details.phoneOrigin?.kind !== "althius" || paidPhone)
-            ? details.phone
-            : undefined;
+        const email = details.email;
+        const phone = details.phone;
         // The people found are recorded here, not left for the model to remember to add: what was found is kept,
         // with where each detail came from and how sure it is, and waits for a person to accept it into the committee.
         const recorded = await attempt(() =>
@@ -1031,7 +946,7 @@ async function searchCommittee(
         ...(candidatesResult.source && candidatesResult.source !== "none"
           ? { source: candidatesResult.source }
           : {}),
-        ...(noCredits ? { noCredits: true } : {}),
+        providerCostMicros,
         ...partial,
       },
       resolution,
@@ -1046,13 +961,13 @@ async function searchCommittee(
       discardedOtherCompany,
       discardedGeneric,
       creditsSpent,
+      providerCostMicros,
       ...(candidatesResult.companyLinkedinUrl
         ? { companyLinkedinUrl: candidatesResult.companyLinkedinUrl }
         : {}),
       ...(candidatesResult.source && candidatesResult.source !== "none"
         ? { source: candidatesResult.source }
         : {}),
-      ...(noCredits ? { noCredits: true } : {}),
       ...partial,
     },
     resolution,

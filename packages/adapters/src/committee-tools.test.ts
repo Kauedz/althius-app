@@ -1,4 +1,3 @@
-import { COMMITTEE_MEMBER_CREDITS, COMMITTEE_MEMBER_MAX_CREDITS } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { ApifyPeopleSource } from "./apify-enrichment.js";
 import { ChainedEnrichment } from "./chained-enrichment.js";
@@ -161,7 +160,7 @@ describe("committee_find", () => {
     }
   });
 
-  it("charges person with email and phone in three stages (profile, email, phone), each at its own price", async () => {
+  it("returns person with email and phone without debiting credits, keeping providerCostMicros for audit (G27)", async () => {
     const meter = credits();
     const lookup = provider({
       people: vi.fn(async (_lookup, onCost) => {
@@ -182,32 +181,7 @@ describe("committee_find", () => {
       },
       expect.any(Function),
     );
-    expect(meter.spend).toHaveBeenCalledTimes(3);
-    expect(meter.spend).toHaveBeenNthCalledWith(
-      1,
-      expect.objectContaining({
-        credits: COMMITTEE_MEMBER_CREDITS.profile,
-        action: "enrich.committee_member",
-        source: "spend:fx-1:0:profile",
-      }),
-    );
-    expect(meter.spend).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({
-        credits: COMMITTEE_MEMBER_CREDITS.email,
-        action: "enrich.committee_member",
-        source: "spend:fx-1:0:email",
-      }),
-    );
-    expect(meter.spend).toHaveBeenNthCalledWith(
-      3,
-      expect.objectContaining({
-        credits: COMMITTEE_MEMBER_CREDITS.phone,
-        action: "enrich.committee_member",
-        source: "spend:fx-1:0:phone",
-      }),
-    );
-    expect(meter.recordCost).toHaveBeenCalledWith("e1", 2_000n);
+    expect(meter.spend).not.toHaveBeenCalled();
     expect(result).toEqual({
       found: 1,
       discardedGeneric: 0,
@@ -222,26 +196,20 @@ describe("committee_find", () => {
         },
       ],
       notFound: 0,
-      creditsSpent: COMMITTEE_MEMBER_MAX_CREDITS,
+      creditsSpent: 0,
+      providerCostMicros: 2_000,
       source: "search",
       ...linked,
     });
   });
 
-  it("includes person with only LinkedIn in people and charges only the profile", async () => {
+  it("includes person with only LinkedIn in people without debiting credits (G27)", async () => {
     const meter = credits();
     const lookup = provider({
       people: vi.fn(async () => [caio]),
     });
     const result = await run({ people: 1 }, { credits: meter, provider: lookup });
-    expect(meter.spend).toHaveBeenCalledTimes(1);
-    expect(meter.spend).toHaveBeenCalledWith(
-      expect.objectContaining({
-        credits: COMMITTEE_MEMBER_CREDITS.profile,
-        action: "enrich.committee_member",
-        source: "spend:fx-1:0:profile",
-      }),
-    );
+    expect(meter.spend).not.toHaveBeenCalled();
     expect(result).toEqual({
       found: 1,
       discardedGeneric: 0,
@@ -254,7 +222,8 @@ describe("committee_find", () => {
         },
       ],
       notFound: 0,
-      creditsSpent: COMMITTEE_MEMBER_CREDITS.profile,
+      creditsSpent: 0,
+      providerCostMicros: 0,
       source: "search",
       ...linked,
     });
@@ -277,8 +246,8 @@ describe("committee_find", () => {
     });
   });
 
-  it("stops charging when credit runs out in the middle, omits unpaid data and returns noCredits: true", async () => {
-    const meter = credits({ ok: (call) => call === 1 });
+  it("keeps full contact details without calling credits.spend even when platform balance would fail (G27)", async () => {
+    const meter = credits({ ok: () => false });
     const lookup = provider({
       people: vi.fn(async () => [
         {
@@ -291,22 +260,20 @@ describe("committee_find", () => {
       phone: vi.fn(async () => "+5511988880000"),
     });
     const result = await run({ people: 1 }, { credits: meter, provider: lookup });
-    expect(meter.spend).toHaveBeenCalledTimes(2);
+    expect(meter.spend).not.toHaveBeenCalled();
     expect(result).toMatchObject({
       people: [
         {
           name: "Caio Lima",
           title: "Gerente de Suprimentos",
           linkedinUrl: "https://linkedin.com/in/caio",
+          email: "caio@acme.com.br",
+          phone: "+5511988880000",
         },
       ],
       notFound: 0,
-      creditsSpent: COMMITTEE_MEMBER_CREDITS.profile,
-      noCredits: true,
+      creditsSpent: 0,
     });
-    const [person] = (result as { people: Array<{ email?: string; phone?: string }> }).people;
-    expect(person?.email).toBeUndefined();
-    expect(person?.phone).toBeUndefined();
   });
 
   it("uses plan B when normal search returns empty and returns candidates with source linkedin", async () => {
@@ -326,7 +293,7 @@ describe("committee_find", () => {
         },
       ],
       notFound: 0,
-      creditsSpent: COMMITTEE_MEMBER_CREDITS.profile,
+      creditsSpent: 0,
       source: "linkedin",
       companyLinkedinUrl: "https://linkedin.com/company/acme",
     });
@@ -427,17 +394,17 @@ describe("committee_find", () => {
     expect((result as { people: unknown[] }).people).toHaveLength(1);
   });
 
-  it("uses idempotent source keys so repeated calls with the same effectKey do not charge twice", async () => {
+  it("never debits credits even with repeated calls for the same effectKey (G27)", async () => {
     const meter = credits();
     const lookup = provider({
       people: vi.fn(async () => [caio]),
     });
-    await run({ people: 1 }, { credits: meter, provider: lookup, effectKey: "fx-idempotent" });
-    expect(meter.spend).toHaveBeenCalledWith(
-      expect.objectContaining({
-        source: "spend:fx-idempotent:0:profile",
-      }),
+    const res = await run(
+      { people: 1 },
+      { credits: meter, provider: lookup, effectKey: "fx-idempotent" },
     );
+    expect(meter.spend).not.toHaveBeenCalled();
+    expect(res).toMatchObject({ creditsSpent: 0 });
   });
 
   it("refuses an account of another workspace, and a number of people it does not do", async () => {
@@ -619,8 +586,7 @@ describe("committee_find", () => {
     const charged = meter.spend.mock.calls.map(
       (call) => (call as unknown as [{ source: string }])[0].source,
     );
-    expect(charged.every((source) => source.endsWith(":profile"))).toBe(true);
-    expect(charged).toHaveLength(1);
+    expect(charged).toHaveLength(0);
   });
 
   it("cuts a connected app that hangs at the search's deadline and marks the answer partial", async () => {
@@ -708,10 +674,10 @@ describe("committee_find", () => {
       },
     );
     expect(apolloPeople).toHaveBeenCalled();
-    expect(meter.spend).toHaveBeenCalledTimes(1);
+    expect(meter.spend).not.toHaveBeenCalled();
     expect(result).toMatchObject({
       found: 1,
-      creditsSpent: COMMITTEE_MEMBER_CREDITS.profile,
+      creditsSpent: 0,
       people: [{ name: "Caio Lima", email: "caio@acme.com.br" }],
       sources: {
         althius: { people: 1, emails: 0, phones: 0 },
@@ -736,10 +702,10 @@ describe("committee_find", () => {
     );
     expect(workEmail).not.toHaveBeenCalled();
     expect(appEmail).toHaveBeenCalled();
-    expect(meter.spend).toHaveBeenCalledTimes(1);
+    expect(meter.spend).not.toHaveBeenCalled();
     expect(result).toMatchObject({
       people: [{ name: "Caio Lima", email: "caio@acme.com.br" }],
-      creditsSpent: COMMITTEE_MEMBER_CREDITS.profile,
+      creditsSpent: 0,
       sources: { apollo: { people: 0, emails: 1, phones: 0 } },
     });
   });
