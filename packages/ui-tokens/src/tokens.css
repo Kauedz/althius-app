@@ -61,6 +61,7 @@
   --stage-reaching-out: #fbbf24;
   --stage-replied: #60a5fa;
   --stage-meeting: #a78bfa;
+  --stage-no-show: #f472b6;
   --stage-in-crm: #34d399;
   --stage-discarded: #f87171;
   --stage-won: #4ade80;
@@ -130,6 +131,7 @@
   --stage-reaching-out: #d97706;
   --stage-replied: #2563eb;
   --stage-meeting: #7c3aed;
+  --stage-no-show: #db2777;
   --stage-in-crm: #059669;
   --stage-discarded: #dc2626;
   --stage-won: #16a34a;

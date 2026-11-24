@@ -169,6 +169,7 @@ describe("useStageLabel", () => {
         "reaching_out",
         "replied",
         "meeting",
+        "no_show",
         "in_crm",
         "discarded",
       ].map((stage) => label(stage as never));
@@ -182,6 +183,7 @@ describe("useStageLabel", () => {
       "Reaching out",
       "Replied",
       "Meeting",
+      "NoShow",
       "In CRM",
       "Discarded",
     ]);
