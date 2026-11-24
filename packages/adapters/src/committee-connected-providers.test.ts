@@ -273,11 +273,116 @@ describe("connected committee apps", () => {
       expect.objectContaining({
         where: expect.objectContaining({
           connectorId: "composio",
-          provider: { in: ["apollo", "clay", "hunter"] },
+          provider: { in: ["apollo", "clay", "hunter", "lusha", "tomba"] },
           status: "connected",
         }),
       }),
     );
+  });
+
+  it("searches and enriches contacts through Lusha via Composio (G28)", async () => {
+    const { source, execute } = sourceFor("lusha", {
+      LUSHA_SEARCH_CONTACTS: {
+        data: {
+          contacts: [
+            {
+              firstName: "Paula",
+              lastName: "Mendes",
+              jobTitle: "Diretora Comercial",
+              companyName: "Acme",
+              companyDomain: "acme.com.br",
+              linkedinUrl: "https://linkedin.com/in/paula",
+            },
+          ],
+        },
+      },
+      LUSHA_ENRICH_CONTACTS: {
+        data: {
+          contacts: [
+            {
+              emailAddresses: [{ email: "paula@acme.com.br" }, { email: "paula@gmail.com" }],
+              phoneNumbers: [{ phoneType: "mobile", internationalNumber: "+5511998887766" }],
+            },
+          ],
+        },
+      },
+    });
+    expect(await source.people({ domain: "acme.com.br", roles: ["Comercial"], limit: 3 })).toEqual([
+      {
+        fullName: "Paula Mendes",
+        title: "Diretora Comercial",
+        company: "Acme",
+        companyDomain: "acme.com.br",
+        linkedinUrl: "https://linkedin.com/in/paula",
+      },
+    ]);
+    expect(sentTo(execute, 0).tool).toBe("LUSHA_SEARCH_CONTACTS");
+    const lookup = { fullName: "Paula Mendes", domain: "acme.com.br" };
+    expect(await source.workEmail?.(lookup)).toBe("paula@gmail.com");
+    expect(await source.phone?.(lookup)).toBe("+5511998887766");
+    // Reuses the same cached enrichment call for email + phone
+    expect(execute).toHaveBeenCalledTimes(2);
+    expect(sentTo(execute, 1).tool).toBe("LUSHA_ENRICH_CONTACTS");
+  });
+
+  it("searches and enriches contacts through Tomba via Composio (G28)", async () => {
+    const { source, execute } = sourceFor("tomba", {
+      TOMBA_DOMAIN_SEARCH: {
+        data: {
+          emails: [
+            {
+              first_name: "Marcos",
+              last_name: "Alves",
+              position: "Gerente de TI",
+              email: "marcos@acme.com.br",
+              phone_number: "+5511977776655",
+            },
+          ],
+        },
+      },
+      TOMBA_EMAIL_FINDER: {
+        data: { email: "marcos@acme.com.br" },
+      },
+      TOMBA_FIND_PHONE_NUMBERS: {
+        data: { phones: [{ type: "mobile", number: "+5511966665544" }] },
+      },
+    });
+    const people = await source.people({ domain: "acme.com.br", roles: ["TI"], limit: 2 });
+    expect(people).toEqual([
+      {
+        fullName: "Marcos Alves",
+        title: "Gerente de TI",
+        email: "marcos@acme.com.br",
+        phone: "+5511977776655",
+      },
+    ]);
+    expect(sentTo(execute, 0).tool).toBe("TOMBA_DOMAIN_SEARCH");
+    expect(await source.workEmail?.({ fullName: "Marcos Alves", domain: "acme.com.br" })).toBe(
+      "marcos@acme.com.br",
+    );
+    expect(sentTo(execute, 1).tool).toBe("TOMBA_EMAIL_FINDER");
+    expect(
+      await source.phone?.({
+        fullName: "Outro Contato",
+        domain: "acme.com.br",
+        email: "outro@acme.com.br",
+      }),
+    ).toBe("+5511966665544");
+    expect(execute.mock.calls.map(([c]) => c.tool)).toContain("TOMBA_FIND_PHONE_NUMBERS");
+  });
+
+  it("includes workspace Treg.to API-key source when configured for the space (G28)", async () => {
+    const findMany = vi.fn(async () => []);
+    const sources = await connectedCommitteeSources({
+      prisma: { connection: { findMany } } as never,
+      composio: composioWith({}),
+      spaceId: "ws-treg",
+      workspaceTreg: {
+        configured: async (spaceId) => spaceId === "ws-treg",
+        resolve: async () => ({ baseUrl: "https://treg.to", token: "user_key" }),
+      },
+    });
+    expect([...sources.keys()]).toEqual(["treg"]);
   });
 });
 

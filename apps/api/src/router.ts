@@ -37,6 +37,7 @@ import type {
   SequenceSender,
   TicketChangeNotifier,
   verifyModelServesAgents,
+  WorkspaceTregSettings,
 } from "@althius/adapters";
 import type { Auth } from "@althius/auth";
 import type { NavLink, SequenceChannel } from "@althius/contracts";
@@ -115,6 +116,8 @@ export interface RouterDeps {
   deleteAccount?: (userId: string) => Promise<void>;
   /** The operator's key for the second data service, saved the same way. */
   secondEnrichment?: Pick<ApifySettings, "configured" | "save" | "remove">;
+  /** Workspace-scoped Treg.to API key connector (G28). */
+  workspaceTreg?: Pick<WorkspaceTregSettings, "configured" | "save" | "remove">;
   /** Builds the messaging platforms again, in this process and the others, after their set-up changed. */
   reloadMessaging?: () => Promise<void>;
   /** The deployment's Telegram bot, saved by an admin in the app; saving or removing it reloads the platforms. */

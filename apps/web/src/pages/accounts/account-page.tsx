@@ -38,6 +38,7 @@ import { AccountSection, NotFound, SectionEmpty } from "./account-section";
 import { AccountSidebar } from "./account-sidebar";
 import { AccountSignals } from "./account-signals";
 import { AccountSite } from "./account-site";
+import { BotDock } from "./bot-dock";
 import type { CallIntelligenceActions } from "./call-intelligence";
 import { CommitteeSearch } from "./committee-search";
 import { InteractionTimeline } from "./interaction-timeline";
@@ -143,6 +144,11 @@ export function AccountPage({ accountId }: { accountId: string }) {
   const focusContact = params.get("contact");
   const activeTab = parseTab(params.get("tab"), Boolean(focusContact));
   const [pendingSuggestions, setPendingSuggestions] = useState<AccountPendingSuggestion[]>([]);
+  const [committeeDock, setCommitteeDock] = useState<{
+    bot: { id: string; name: string; color?: string | null; avatarSet?: string | null };
+    sinceSeq: number;
+    minimized: boolean;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -213,6 +219,18 @@ export function AccountPage({ accountId }: { accountId: string }) {
   ) => {
     await actions.ask(botId, text, agentContext, enrichmentRequest);
     navigate(`/app/${botId}`);
+  };
+
+  /** Runs buying-committee enrichment in the side mini-chat so the person stays beside the contact list (G28 #5). */
+  const askCommitteeBot = async (
+    botId: string,
+    text: string,
+    agentContext?: string,
+    enrichmentRequest?: CommitteeEnrichmentRequest,
+  ) => {
+    await actions.ask(botId, text, agentContext, enrichmentRequest);
+    const chosen = actions.bots.find((item) => item.id === botId) ?? { id: botId, name: "Bot" };
+    setCommitteeDock({ bot: chosen, sinceSeq: 0, minimized: false });
   };
 
   return (
@@ -422,11 +440,46 @@ export function AccountPage({ accountId }: { accountId: string }) {
                       bots={actions.bots}
                       connectors={committeeSources.connectors}
                       onConnect={committeeSources.connect}
+                      onSaveTregKey={committeeSources.saveTregKey}
                       lgpd={committeeSources.lgpd}
-                      onAsk={askBot}
+                      onAsk={askCommitteeBot}
                     />
                   )}
-                  <AccountCommittee contacts={contacts} onDecide={data.decideContact} />
+                  <div
+                    className={
+                      committeeDock
+                        ? "grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]"
+                        : "flex flex-col gap-3"
+                    }
+                    data-testid="committee-workspace"
+                  >
+                    <div className="flex min-w-0 flex-col gap-3">
+                      <AccountCommittee contacts={contacts} onDecide={data.decideContact} />
+                    </div>
+                    {committeeDock ? (
+                      <div className="flex flex-col gap-2" data-testid="committee-bot-dock">
+                        <BotDock
+                          bot={committeeDock.bot}
+                          sinceSeq={committeeDock.sinceSeq}
+                          minimized={committeeDock.minimized}
+                          onMinimizedChange={(minimized) =>
+                            setCommitteeDock((prev) => (prev ? { ...prev, minimized } : null))
+                          }
+                          onClose={() => setCommitteeDock(null)}
+                          onOpenChat={() => navigate(`/app/${committeeDock.bot.id}`)}
+                          className="w-full"
+                        />
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => navigate(`/app/${committeeDock.bot.id}`)}
+                        >
+                          <Trans>Go to bot</Trans>
+                          <ArrowUpRight size={13} aria-hidden="true" />
+                        </Button>
+                      </div>
+                    ) : null}
+                  </div>
                 </AccountSection>
               </TabsContent>
 
