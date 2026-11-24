@@ -216,6 +216,7 @@ describe("committee_find", () => {
         {
           name: "Rita Souza",
           title: "Diretora de Compras",
+          persona: "decision_maker",
           linkedinUrl: "https://linkedin.com/in/rita",
           email: "rita@acme.com.br",
           phone: "+5511999990000",
@@ -250,6 +251,7 @@ describe("committee_find", () => {
         {
           name: "Caio Lima",
           title: "Gerente de Suprimentos",
+          persona: "influencer",
           linkedinUrl: "https://linkedin.com/in/caio",
         },
       ],

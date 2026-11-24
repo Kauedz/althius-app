@@ -20,6 +20,7 @@ import { findCommitteeCandidates } from "./committee-fallback.js";
 import type { EnrichedMember, EnrichmentProvider } from "./enrichment.js";
 import { enrichmentBotError } from "./enrichment.js";
 import type { EnrichmentCredits } from "./enrichment-credits.js";
+import { classifyPersona } from "./persona-classifier.js";
 
 const NO_PEOPLE = "people is a number from 1 to 10.";
 const DEFAULT_PEOPLE = 3;
@@ -919,6 +920,9 @@ async function searchCommittee(
           details.phone && (details.phoneOrigin?.kind !== "althius" || paidPhone)
             ? details.phone
             : undefined;
+        const classified = await classifyPersona({
+          title: candidate.member.title,
+        });
         // The people found are recorded here, not left for the model to remember to add: what was found is kept,
         // with where each detail came from and how sure it is, and waits for a person to accept it into the committee.
         const recorded = await attempt(() =>
@@ -930,6 +934,7 @@ async function searchCommittee(
             ...(email ? { email } : {}),
             ...(phone ? { phone } : {}),
             ...(candidate.member.linkedinUrl ? { linkedinUrl: candidate.member.linkedinUrl } : {}),
+            committeeRole: classified.persona,
             committeeStatus: "suggested",
             createdByBotId: input.botId,
             createdByUserId: input.context.userId,
@@ -955,6 +960,7 @@ async function searchCommittee(
           ...(candidate.member.linkedinUrl ? { linkedinUrl: candidate.member.linkedinUrl } : {}),
           ...(email ? { email } : {}),
           ...(phone ? { phone } : {}),
+          persona: classified.persona,
           ...(recorded ? { contactId: recorded.id } : {}),
         });
         reported.push({

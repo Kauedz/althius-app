@@ -211,7 +211,7 @@ export const AccountDetailSchema = AccountSchema.extend({
 });
 export type AccountDetail = z.infer<typeof AccountDetailSchema>;
 
-export const COMMITTEE_ROLES = ["decision_maker", "influencer", "champion"] as const;
+export const COMMITTEE_ROLES = ["decision_maker", "champion", "influencer", "other"] as const;
 export const CommitteeRoleSchema = z.enum(COMMITTEE_ROLES);
 export type CommitteeRole = z.infer<typeof CommitteeRoleSchema>;
 

@@ -10,8 +10,9 @@ function useRoleLabel() {
   const { t } = useLingui();
   const labels: Record<CommitteeRole, string> = {
     decision_maker: t`Decision maker`,
-    influencer: t`Influencer`,
     champion: t`Champion`,
+    influencer: t`Influencer`,
+    other: t`Other`,
   };
   return (role: CommitteeRole) => labels[role];
 }
@@ -94,7 +95,7 @@ export function AccountCommittee({
         </ul>
       ) : null}
       {groups.map(({ role, people }) => (
-        <section key={role ?? "other"} className="flex flex-col gap-1">
+        <section key={role ?? "unclassified"} className="flex flex-col gap-1">
           <h4 className="text-[12px] font-medium text-muted-foreground">
             {role ? roleLabel(role) : <Trans>Other</Trans>}
           </h4>
