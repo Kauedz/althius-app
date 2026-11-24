@@ -71,7 +71,7 @@ const bridgeUserIdOf = (sender: string, channel: string) => {
 };
 
 /** Strips Brazil DDI (55) and compares exact match or optional 9th-digit variation on the same DDD. */
-function samePhoneDigits(aRaw: string, bRaw: string): boolean {
+export function samePhoneDigits(aRaw: string, bRaw: string): boolean {
   const a = digitsOf(aRaw);
   const b = digitsOf(bRaw);
   if (!a || !b) return false;
@@ -203,6 +203,8 @@ export async function recordMatrixReply(
     {
       origin: "bridge",
       trustAddress: true,
+      // The chat is on the person's own WhatsApp or LinkedIn: only they and the account's assignee read it.
+      viaUserId: chat.userId,
       ...(reply.call && who === "person" ? { reply: true } : {}),
       ...(reply.audio
         ? {

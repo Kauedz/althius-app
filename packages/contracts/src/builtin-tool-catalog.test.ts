@@ -63,7 +63,7 @@ describe("the built-in tool catalog", () => {
     expect(listed).toContain("discovery_search");
     expect(listed).not.toContain("shell");
     expect(listed).not.toContain("ask_user");
-    expect(listed).not.toContain("booking_calendar_list");
-    expect(listed).not.toContain("booking_calendar_create");
+    expect(listed).toContain("booking_calendar_list");
+    expect(listed).toContain("booking_calendar_create");
   });
 });

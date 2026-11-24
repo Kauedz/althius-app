@@ -1,6 +1,7 @@
 // What the Matrix server pushes to Althius as an appservice: batches of events in rooms where Althius users are. A
 // message from someone else in a room Althius opened is a reply; everything else is not ours.
 import { timingSafeEqual } from "node:crypto";
+import { bridgeOfInviter } from "./portals.js";
 
 export interface MatrixReply {
   roomId: string;
@@ -28,6 +29,37 @@ export interface MatrixLineInbound {
   userMxid: string;
   receive(reply: MatrixReply): Promise<void>;
   invited(roomId: string): Promise<void>;
+}
+
+/** The chats a bridge opens for an Althius user on its own, joined so their messages arrive. */
+export interface MatrixPortalInbound {
+  invited(invite: { roomId: string; userMxid: string; inviter: string }): Promise<void>;
+  /** Ties a chat Althius joined to its contact, when that can be told now. */
+  adopt(roomId: string): Promise<"adopted" | "unknown">;
+}
+
+/** An invitation of an Althius user to a one-to-one chat, sent by a bridge. */
+function directInvitationOf(
+  event: unknown,
+  ownPrefix: string,
+): { roomId: string; userMxid: string; inviter: string } | null {
+  const e = event as {
+    type?: unknown;
+    room_id?: unknown;
+    state_key?: unknown;
+    sender?: unknown;
+    content?: { membership?: unknown; is_direct?: unknown };
+  };
+  return e?.type === "m.room.member" &&
+    typeof e.state_key === "string" &&
+    e.state_key.startsWith(ownPrefix) &&
+    e.content?.membership === "invite" &&
+    (e.content.is_direct === true ||
+      (typeof e.sender === "string" && bridgeOfInviter(e.sender) !== null)) &&
+    typeof e.room_id === "string" &&
+    typeof e.sender === "string"
+    ? { roomId: e.room_id, userMxid: e.state_key, inviter: e.sender }
+    : null;
 }
 
 function sameToken(given: string | null, expected: string): boolean {
@@ -117,6 +149,7 @@ export async function handleMatrixTransaction(input: {
   body: unknown;
   db: MatrixReplyDb;
   line?: MatrixLineInbound | undefined;
+  portals?: MatrixPortalInbound | undefined;
 }): Promise<{ status: 200 | 400 | 403 | 500; body: Record<string, unknown> }> {
   const bearer = /^Bearer (.+)$/.exec(input.authorization ?? "")?.[1] ?? null;
   if (!sameToken(bearer, input.hsToken)) {
@@ -133,10 +166,24 @@ export async function handleMatrixTransaction(input: {
         await input.line.invited(invitation);
         continue;
       }
+      const direct = input.portals ? directInvitationOf(event, input.ownPrefix) : null;
+      if (direct && input.portals) {
+        // A chat that cannot be joined now must not hold back the rest of the batch: the worker's pass over pending
+        // invitations tries it again.
+        await input.portals.invited(direct).catch(() => undefined);
+        continue;
+      }
       const reply = replyOf(event, input.ownPrefix);
       if (!reply) continue;
-      // A chat Althius opened records the reply; any other room may be the line's, which tells for itself.
-      const outcome = await input.db.recordReply(reply);
+      // A chat Althius opened records the reply; a chat the bridge opened is tied to its contact first, when it can be;
+      // any other room may be the line's, which tells for itself.
+      let outcome = await input.db.recordReply(reply);
+      if (outcome === "unknown_room" && input.portals) {
+        const adopted = await input.portals.adopt(reply.roomId).catch(() => "unknown" as const);
+        if (adopted === "adopted") {
+          outcome = await input.db.recordReply(reply);
+        }
+      }
       if (outcome === "unknown_room" && input.line) await input.line.receive(reply);
     }
   } catch {

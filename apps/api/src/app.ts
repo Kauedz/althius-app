@@ -15,6 +15,7 @@ import type {
   TransactionalEmailProvider,
 } from "@althius/adapter-kit";
 import {
+  callAnalyzeJob,
   SandboxDamagedError,
   SandboxRateLimitError,
   SandboxUnavailableError,
@@ -47,6 +48,7 @@ import {
   createJobReconciler,
   createLiveComposioSync,
   createMatrixClient,
+  createMatrixPortals,
   createMessagingContextLoader,
   createMessagingTeamChatHistory,
   createMessagingTeamChatSender,
@@ -77,6 +79,7 @@ import {
   isPipedreamEnabled,
   isVitestRuntime,
   logContextDecision,
+  MAILBOX_PROVIDERS,
   MATRIX_LINE_USER,
   McpConnector,
   McpOAuthBroker,
@@ -92,6 +95,7 @@ import {
   pipedreamConfigFromEnv,
   piSessionsRoot,
   platformProviderBudget,
+  prismaMatrixPortalDb,
   RoutedEnrichment,
   RunJobPublisher,
   RunStarter,
@@ -142,6 +146,7 @@ import {
   createSecurityEventPruner,
   createThreadEvents,
   describeRowSecurity,
+  enqueueCallAnalysis,
   IsolationError,
   installSecurityEventStore,
   markMatrixAccountAttention,
@@ -153,6 +158,7 @@ import {
   pushSessionExpiresAt,
   recordMatrixReply,
   rememberMatrixChat,
+  rememberMatrixPerson,
   requireMembership,
   rowSecurityWarning,
   runAsSystem,
@@ -183,7 +189,7 @@ import { mountAssistantAccess } from "./assistant-access.js";
 import { createBillingService } from "./billing.js";
 import { mountBillingRoutes } from "./billing-webhook.js";
 import { mountPublicBookingRoutes } from "./booking-public.js";
-import { mountInteractionAudioRoute, transcribeBridgedAudio } from "./bridged-audio.js";
+import { mountInteractionAudioRoute } from "./bridged-audio.js";
 import { clientBuildMiddleware, readDeployedWebBuild } from "./client-build.js";
 import {
   clientIpMiddleware,
@@ -212,6 +218,7 @@ import { createMessagingReceipts } from "./messaging-receipts.js";
 import { mountMessagingWebhookRoutes } from "./messaging-webhook.js";
 import { monitoringRoutes } from "./monitoring.js";
 import { pluginSubmissionRoutes } from "./plugin-submissions.js";
+import { mountPublicFormRoutes } from "./published-forms.js";
 import { mountPublishedPagesRoute } from "./published-pages.js";
 import { sendReferralEmails, startReferralEmails } from "./referral-email.js";
 import { deliverReplyNotices } from "./reply-pushes.js";
@@ -579,7 +586,10 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
             loginFor: (spaceId, userId, channel) =>
               matrixLoginFor(prisma, spaceId, userId, channel),
           },
-          chats: { remember: (chat) => rememberMatrixChat(prisma, chat) },
+          chats: {
+            remember: (chat) => rememberMatrixChat(prisma, chat),
+            rememberPerson: (person) => rememberMatrixPerson(prisma, person),
+          },
         }
       : undefined,
     mail: {
@@ -591,9 +601,11 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
               spaceId,
               userId,
               connectorId: "composio",
-              provider: "gmail",
+              provider: { in: [...MAILBOX_PROVIDERS] },
               status: "connected",
             },
+            // The mailbox connected last is the one the person means to send from.
+            orderBy: { updatedAt: "desc" },
             select: { id: true, provider: true, displayName: true, providerRef: true },
           }),
       },
@@ -844,6 +856,10 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     cloudAgent,
     paymentWallet,
     discovery,
+    matrix: matrixClient,
+    voiceServerUrl: env.voiceServerUrl,
+    mcpAllowPrivateEndpoint: env.mcpAllowPrivateEndpoint,
+    onAccountChange: (spaceId) => accountEvents.notify(spaceId),
   });
   if (inMemoryJobs) {
     await inMemoryJobs.start(jobHandlers);
@@ -1027,8 +1043,9 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     "*",
     cors({
       origin: (origin, c) => {
-        // Anyone may submit a plugin from any site; the endpoint reads no cookies.
+        // Public plugin submissions and public lead-capture forms are cross-origin by design.
         if (c.req.path === PLUGIN_SUBMISSIONS_PATH) return "*";
+        if (/^\/api\/(p\/[^/]+\/form|f\/[^/]+)$/.test(c.req.path)) return "*";
         if (!origin) return env.webOrigin;
         return isTrustedOrigin(origin, env) ? origin : "";
       },
@@ -1206,20 +1223,26 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     artifacts,
     enabled: env.publishedAppsEnabled,
   });
+  mountPublicFormRoutes(app, {
+    prisma,
+    enabled: env.publishedAppsEnabled,
+    accountEvents,
+  });
   mountPublicBookingRoutes(app, {
     prisma,
     events,
     accountEvents,
     notifications,
     outboundSender,
+    composio: () => integrationSettings.resolve("composio").catch(() => undefined),
     webOrigin: env.webOrigin,
     enabled: AGENDA_FEATURE_ENABLED,
   });
-  if (matrixClient) {
-    mountInteractionAudioRoute(app, { prisma, matrix: matrixClient }, (c) =>
-      sessionActor(c.req.raw),
-    );
-  }
+  mountInteractionAudioRoute(
+    app,
+    { prisma, matrix: matrixClient, artifacts, jobs, accountEvents },
+    (c) => sessionActor(c.req.raw),
+  );
   mountVoiceHttpRoutes(app, { prisma, secrets, env }, async (c) => {
     const actor = await sessionActor(c.req.raw);
     if (actor) enrichLogContext({ "user.id": actor.userId, "space.id": actor.spaceId });
@@ -1254,12 +1277,24 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         recordReply: async (reply) => {
           const outcome = await recordMatrixReply(prisma, reply, new Date(), {
             onAudio: (audio) => {
-              if (!matrixClient) return;
-              void transcribeBridgedAudio(
-                { prisma, matrix: matrixClient, voice: { prisma, secrets, env }, accountEvents },
-                audio,
-              ).catch((error) => {
-                getLogger().error("bridged audio transcription", error);
+              // Run transcription (local Whisper only) + client-model summary asynchronously in the worker.
+              void runAsSystem("queue bridged audio call intelligence", async () => {
+                const row = await prisma.targetInteraction.findUnique({
+                  where: { id: audio.interactionId },
+                  select: { accountId: true },
+                });
+                if (!row) return;
+                await enqueueCallAnalysis(prisma, {
+                  spaceId: audio.spaceId,
+                  accountId: row.accountId,
+                  interactionId: audio.interactionId,
+                  audioRef: audio.url,
+                  requestedByUserId: audio.userId,
+                });
+                await jobs.enqueue(callAnalyzeJob(audio.interactionId));
+                await accountEvents.notify(audio.spaceId);
+              }).catch((error) => {
+                getLogger().error("bridged audio call intelligence enqueue", error);
               });
             },
           });
@@ -1274,6 +1309,12 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       },
       ...(matrixClient
         ? {
+            // The chats a bridge opens on its own (the person wrote first, or accepted an invitation) are joined
+            // and tied to their contact, so their replies reach the account too.
+            portals: createMatrixPortals({
+              client: matrixClient,
+              db: prismaMatrixPortalDb(prisma, matrixClient),
+            }),
             line: {
               userMxid: matrixClient.userMxid(MATRIX_LINE_USER),
               receive: async (reply) => {

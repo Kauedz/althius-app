@@ -1,10 +1,13 @@
 import type {
+  AcceptCallNoteInput,
   Account,
   AccountDetail,
   AccountLocation,
+  AccountNote,
   AddContactHandleInput,
   AssignableAccountStage,
   AssignInboxThreadInput,
+  CallAnalysis,
   CommitteeEnrichmentRequest,
   Contact,
   CreateAccountInput,
@@ -17,6 +20,7 @@ import type {
   Interaction,
   MarkInboxThreadReadInput,
   MarkInCrmInput,
+  QueueCallFollowUpInput,
   SendInboxReplyInput,
   SetLocationInput,
   Signal,
@@ -28,7 +32,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { INBOX_ENABLED } from "../features";
 import { useSpaceQueries } from "../query";
-import { rpc } from "../rpc";
+import { rpc, withSpaceHeaders } from "../rpc";
 
 export interface AccountsData {
   accounts: Account[];
@@ -168,11 +172,23 @@ export function useAccountSignals(accountId: string): {
 }
 
 /** The interactions of one account (or the workspace when omitted), newest first, with inbox thread state and reply actions. */
-export function useAccountInteractions(accountId?: string): {
+export function useAccountInteractions(
+  accountId?: string,
+  options?: { includeThreadStates?: boolean },
+): {
   interactions: Interaction[];
   threadStates: InboxThreadState[];
   loading: boolean;
-  createInteraction(input: CreateInteractionInput): Promise<void>;
+  createInteraction(input: CreateInteractionInput): Promise<Interaction>;
+  uploadInteractionAudio(interactionId: string, file: File): Promise<Interaction>;
+  acceptCallNote(
+    input: AcceptCallNoteInput,
+  ): Promise<{ analysis: CallAnalysis; note: AccountNote }>;
+  discardCallNote(interactionId: string): Promise<CallAnalysis>;
+  reprocessCallAnalysis(interactionId: string): Promise<CallAnalysis>;
+  queueCallFollowUp(
+    input: QueueCallFollowUpInput,
+  ): Promise<{ analysis: CallAnalysis; sequenceId: string }>;
   markThreadRead(input: MarkInboxThreadReadInput): Promise<void>;
   assignThread(input: AssignInboxThreadInput): Promise<void>;
   sendReply(input: SendInboxReplyInput): Promise<Interaction>;
@@ -180,9 +196,10 @@ export function useAccountInteractions(accountId?: string): {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
   const listInput = accountId ? { accountId } : {};
+  const loadThreadStates = INBOX_ENABLED && (options?.includeThreadStates ?? !accountId);
   const query = useQuery(queries.interactions.list.queryOptions({ input: listInput }));
   const threadStatesQuery = useQuery(
-    INBOX_ENABLED &&
+    loadThreadStates &&
       typeof rpc.interactions?.threadStates === "function" &&
       queries.interactions?.threadStates?.queryOptions
       ? queries.interactions.threadStates.queryOptions({ input: listInput })
@@ -193,7 +210,7 @@ export function useAccountInteractions(accountId?: string): {
         },
   );
   const invalidateStates = () =>
-    INBOX_ENABLED &&
+    loadThreadStates &&
     typeof rpc.interactions?.threadStates === "function" &&
     queries.interactions?.threadStates?.key
       ? queryClient.invalidateQueries({ queryKey: queries.interactions.threadStates.key() })
@@ -203,7 +220,7 @@ export function useAccountInteractions(accountId?: string): {
     threadStates: threadStatesQuery.data ?? [],
     loading: query.isPending,
     async createInteraction(input) {
-      await rpc.interactions.create(input);
+      const created = await rpc.interactions.create(input);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queries.interactions.list.key() }),
         queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() }),
@@ -214,6 +231,50 @@ export function useAccountInteractions(accountId?: string): {
           ? [queryClient.invalidateQueries({ queryKey: queries.contacts.list.key() })]
           : []),
       ]);
+      return created;
+    },
+    async uploadInteractionAudio(interactionId, file) {
+      const form = new FormData();
+      form.append("file", file);
+      const response = await fetch(`/api/interactions/${encodeURIComponent(interactionId)}/audio`, {
+        method: "POST",
+        headers: withSpaceHeaders(),
+        credentials: "include",
+        body: form,
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(body?.error ?? `Upload failed (${response.status})`);
+      }
+      const data = (await response.json()) as { interaction: Interaction };
+      await queryClient.invalidateQueries({ queryKey: queries.interactions.list.key() });
+      return data.interaction;
+    },
+    async acceptCallNote(input) {
+      const result = await rpc.interactions.acceptCallNote(input);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queries.interactions.list.key() }),
+        queryClient.invalidateQueries({ queryKey: queries.notes.list.key() }),
+      ]);
+      return result;
+    },
+    async discardCallNote(interactionId) {
+      const result = await rpc.interactions.discardCallNote({ interactionId });
+      await queryClient.invalidateQueries({ queryKey: queries.interactions.list.key() });
+      return result;
+    },
+    async reprocessCallAnalysis(interactionId) {
+      const result = await rpc.interactions.reprocessCallAnalysis({ interactionId });
+      await queryClient.invalidateQueries({ queryKey: queries.interactions.list.key() });
+      return result;
+    },
+    async queueCallFollowUp(input) {
+      const result = await rpc.interactions.queueCallFollowUp(input);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queries.interactions.list.key() }),
+        queryClient.invalidateQueries({ queryKey: queries.sequences.list.key() }),
+      ]);
+      return result;
     },
     async markThreadRead(input) {
       if (typeof rpc.interactions?.markThreadRead === "function") {

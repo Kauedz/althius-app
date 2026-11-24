@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
@@ -86,10 +86,13 @@ const account = (
 let container: HTMLDivElement;
 let root: Root;
 let client: QueryClient;
+let pathname = "";
 let search = "";
 
 function Probe() {
-  search = useLocation().search;
+  const location = useLocation();
+  pathname = location.pathname;
+  search = location.search;
   return null;
 }
 
@@ -105,7 +108,10 @@ async function mount(entry = "/app/contas") {
       <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={[entry]}>
           <Probe />
-          <AccountsPage />
+          <Routes>
+            <Route path="/app/contas" element={<AccountsPage />} />
+            <Route path="/app/hub" element={<div data-testid="hub-redirect-target" />} />
+          </Routes>
         </MemoryRouter>
       </QueryClientProvider>,
     ),
@@ -683,7 +689,7 @@ describe("AccountsPage", () => {
     expect(document.body.textContent).toContain("Cold Corp");
   });
 
-  it("hides Inbox and Agenda tabs by default and falls back to Accounts for ?tab=inbox and ?tab=agenda", async () => {
+  it("keeps Inbox and Agenda out of Accounts and redirects ?tab=inbox and ?tab=agenda to Hub", async () => {
     api.accounts.list.mockResolvedValue([account("a1", "Acme Cargas")]);
     api.contacts.list.mockResolvedValue([
       {
@@ -698,18 +704,6 @@ describe("AccountsPage", () => {
         createdAt: "",
       },
     ]);
-    api.interactions.list.mockResolvedValue([
-      {
-        id: "in-1",
-        accountId: "a1",
-        contactId: "c1",
-        kind: "message_received",
-        channel: "whatsapp",
-        occurredAt: "2026-10-20T12:00:00.000Z",
-        note: "Olá, podemos agendar uma demo?",
-        origin: "bridge",
-      },
-    ]);
 
     await mount("/app/contas");
     const tabLabels = [...document.body.querySelectorAll('[role="tab"]')].map((el) =>
@@ -720,16 +714,18 @@ describe("AccountsPage", () => {
     expect(buttonByText("Agenda")).toBeUndefined();
     expect(buttonByText("New calendar")).toBeUndefined();
 
+    await act(async () => root.unmount());
+    root = createRoot(container);
     await mount("/app/contas?tab=inbox");
-    expect(buttonByText("Inbox")).toBeUndefined();
-    expect(document.body.querySelectorAll('[data-testid="inbox-thread"]')).toHaveLength(0);
-    expect(document.body.textContent).toContain("Acme Cargas");
-    expect(buttonByText("New account")).toBeDefined();
+    expect(pathname).toBe("/app/hub");
+    expect(search).toBe("?tab=inbox");
+    expect(document.body.querySelector('[data-testid="hub-redirect-target"]')).not.toBeNull();
 
+    await act(async () => root.unmount());
+    root = createRoot(container);
     await mount("/app/contas?tab=agenda");
-    expect(buttonByText("Agenda")).toBeUndefined();
-    expect(buttonByText("New calendar")).toBeUndefined();
-    expect(document.body.textContent).toContain("Acme Cargas");
-    expect(buttonByText("New account")).toBeDefined();
+    expect(pathname).toBe("/app/hub");
+    expect(search).toBe("?tab=agenda");
+    expect(document.body.querySelector('[data-testid="hub-redirect-target"]')).not.toBeNull();
   });
 });

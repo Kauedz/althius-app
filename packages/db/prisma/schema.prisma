@@ -86,6 +86,10 @@ model User {
   createdBookingCalendars     BookingCalendar[]               @relation("BookingCalendarCreator")
   hostedMeetingBookings       MeetingBooking[]                @relation("MeetingBookingHost")
   assignedInboxThreads        InboxThreadState[]              @relation("InboxThreadAssignedUser")
+  createdPublishedForms       PublishedForm[]                 @relation("PublishedFormCreator")
+  sentProspectDrafts          ProspectReplyDraft[]            @relation("ProspectDraftSender")
+  approvedProspectDrafts      ProspectReplyDraft[]            @relation("ProspectDraftApprover")
+  rejectedProspectDrafts      ProspectReplyDraft[]            @relation("ProspectDraftRejecter")
 
   @@unique([email])
   @@map("user")
@@ -611,6 +615,7 @@ model Space {
   targetSequenceSteps         TargetSequenceStep[]
   senderAccounts              SenderAccount[]
   matrixChats                 MatrixChat[]
+  matrixPeople                MatrixPerson[]
   signalProbes                SignalProbe[]
   signalChecks                SignalCheck[]
   discoveryCandidates         DiscoveryCandidate[]
@@ -635,16 +640,20 @@ model Space {
   adSyncRuns         AdSyncRun[]
   instagramEngagements   InstagramEngagement[]
   instagramProfileCaches InstagramProfileCache[]
-  publishedPages         PublishedPage[]
+  publishedPages              PublishedPage[]
+  publishedForms              PublishedForm[]
+  publishedFormSubmissions    PublishedFormSubmission[]
   announcementDismissals AnnouncementDismissal[]
   contactWatches         ContactWatch[]
   replyNotices           ReplyNotice[]
   funnelConfig           FunnelSpaceConfig?
   funnelEvents           FunnelEvent[]
   funnelTriggerRuns      FunnelTriggerRun[]
+  prospectReplyDrafts    ProspectReplyDraft[]
   bookingCalendars       BookingCalendar[]
   meetingBookings        MeetingBooking[]
   inboxThreadStates      InboxThreadState[]
+  callAnalyses           InteractionCallAnalysis[]
 
   @@unique([id, organizationId])
   @@index([organizationId, createdAt])
@@ -907,6 +916,7 @@ model Bot {
   messagingInstallations   MessagingInstallation[]
   messagingInstallSessions MessagingInstallSession[]
   publishedPages           PublishedPage[]
+  prospectReplyDrafts      ProspectReplyDraft[]
 
   @@unique([spaceId, userId, spawnKey])
   @@index([spaceId, userId, archivedAt, pinned, updatedAt])
@@ -1356,8 +1366,9 @@ model Routine {
   accountFailures   Int                @default(0)
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
-  runs              Run[]
-  funnelTriggerRuns FunnelTriggerRun[]
+  runs                Run[]
+  funnelTriggerRuns   FunnelTriggerRun[]
+  prospectReplyDrafts ProspectReplyDraft[]
 
   @@index([active, nextRunAt])
   @@index([spaceId, botId])
@@ -2499,11 +2510,14 @@ model TargetAccount {
   crmLinks        AccountCrmLink[]
   notes           AccountNote[]
   instagramEngagements InstagramEngagement[]
+  formSubmissions PublishedFormSubmission[]
   replyNotices         ReplyNotice[]
   funnelEvents         FunnelEvent[]
   funnelTriggerRuns    FunnelTriggerRun[]
+  prospectReplyDrafts  ProspectReplyDraft[]
   meetingBookings      MeetingBooking[]
   inboxThreadStates    InboxThreadState[]
+  callAnalyses         InteractionCallAnalysis[]
 
   @@unique([spaceId, domain])
   @@index([spaceId, stage])
@@ -2549,6 +2563,8 @@ model TargetContact {
   replyNotices    ReplyNotice[]
   meetingBookings MeetingBooking[]
   inboxThreadStates InboxThreadState[]
+  formSubmissions PublishedFormSubmission[]
+  prospectReplyDrafts ProspectReplyDraft[]
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
 
@@ -2701,16 +2717,62 @@ model TargetInteraction {
   mediaUrl        String?
   mediaType       String?
   mediaDurationMs Int?
+  /// The person whose own WhatsApp, LinkedIn or mailbox the conversation went through. Only they and the account's
+  /// assignee read it; null for what was written down for the whole workspace. No relation: a removed person's
+  /// conversation stays theirs instead of opening up to everyone.
+  viaUserId       String?
   createdByBotId  String?
   createdByBot    Bot?           @relation("TargetInteractionCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
   createdByUserId String?
-  createdByUser   User?          @relation("TargetInteractionCreatorUser", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdByUser   User?                    @relation("TargetInteractionCreatorUser", fields: [createdByUserId], references: [id], onDelete: SetNull)
   replyNotices    ReplyNotice[]
-  createdAt       DateTime       @default(now())
+  callAnalysis    InteractionCallAnalysis?
+  createdAt       DateTime                 @default(now())
 
   @@index([accountId, occurredAt])
   @@index([spaceId])
   @@map("target_interactions")
+}
+
+/// Asynchronous call/voice-note transcription (local Whisper) and summary (client-connected model), idempotent per interaction.
+model InteractionCallAnalysis {
+  id                 String            @id @default(cuid())
+  spaceId            String
+  space              Space             @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  accountId          String
+  account            TargetAccount     @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  interactionId      String            @unique
+  interaction        TargetInteraction @relation(fields: [interactionId], references: [id], onDelete: Cascade)
+  /// The interaction mediaUrl that was transcribed, so repeated jobs never duplicate work.
+  audioRef           String?
+  /// pending | processing | completed | failed | no_audio
+  transcriptStatus   String            @default("pending")
+  transcript         String?
+  transcriptError    String?
+  transcribedAt      DateTime?
+  /// pending | processing | completed | no_model | failed | skipped
+  summaryStatus      String            @default("pending")
+  summary            String?
+  actionItems        Json              @default("[]")
+  suggestedNote      String?
+  suggestedNextStep  String?
+  meetingAgreed      Boolean?
+  followUpDraft      Json?
+  followUpSequenceId String?
+  summaryError       String?
+  summaryModel       String?
+  summarizedAt       DateTime?
+  /// pending | accepted | discarded
+  noteStatus         String            @default("pending")
+  acceptedNoteId     String?
+  requestedByUserId  String?
+  attempts           Int               @default(0)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  @@index([spaceId, accountId])
+  @@index([transcriptStatus, summaryStatus, updatedAt])
+  @@map("interaction_call_analyses")
 }
 
 /// One person's choice to hear, or not, when a contact replies. Without one, the account's owner hears and others do not.
@@ -2853,6 +2915,53 @@ model MatrixChat {
 
   @@index([spaceId])
   @@map("matrix_chats")
+}
+
+/// A one-to-one chat a bridge opened for an Althius user without Althius asking: the other person wrote first, or
+/// accepted a LinkedIn invitation. Kept so a message in it can be tied to the contact once the contact is known.
+/// Rooms carry no space; only the system side reads and writes them.
+model MatrixPortal {
+  roomId     String   @id
+  userId     String
+  /// whatsapp | linkedin
+  channel    String
+  /// The other person's Matrix user in the room, when there is exactly one.
+  personMxid String?
+  /// Their phone, when the bridge told it (WhatsApp).
+  phone      String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@map("matrix_portals")
+}
+
+/// Who a contact is on a bridged network, learned when a LinkedIn invitation went out to them, so the chat that opens
+/// when they accept and write is found for them.
+model MatrixPerson {
+  id         String   @id @default(cuid())
+  spaceId    String
+  space      Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId     String
+  channel    String
+  personMxid String
+  accountId  String
+  contactId  String?
+  address    String?
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, personMxid])
+  @@index([spaceId])
+  @@map("matrix_people")
+}
+
+/// A message already read from a connected mailbox, so a reply is put on the account once however often it is read.
+model MailboxMessageSeen {
+  connectionId String
+  messageId    String
+  createdAt    DateTime @default(now())
+
+  @@id([connectionId, messageId])
+  @@map("mailbox_messages_seen")
 }
 
 /// A Matrix event already handled, because the server may deliver the same one twice.
@@ -3187,7 +3296,7 @@ model LgpdAcceptance {
   spaceId     String
   space       Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   userId      String
-  /// discovery_send | committee_enrichment
+  /// discovery_send | committee_enrichment | form_capture
   kind        String
   termVersion String
   /// The last time it was accepted, and how many times: the proof that the person agreed each time.
@@ -3576,30 +3685,87 @@ model InstagramProfileCache {
 }
 
 model PublishedPage {
-  id            String    @id @default(cuid())
+  id            String          @id @default(cuid())
   spaceId       String
-  space         Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  space         Space           @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   botId         String
-  bot           Bot       @relation(fields: [botId], references: [id], onDelete: Cascade)
+  bot           Bot             @relation(fields: [botId], references: [id], onDelete: Cascade)
   artifactId    String?
-  artifact      Artifact? @relation(fields: [artifactId], references: [id], onDelete: SetNull)
+  artifact      Artifact?       @relation(fields: [artifactId], references: [id], onDelete: SetNull)
   storageKey    String
-  slug          String    @unique
+  slug          String          @unique
   title         String
   contentHash   String
-  access        String    @default("link")
-  status        String    @default("live")
-  fileCount     Int       @default(1)
-  totalBytes    Int       @default(0)
-  publishedAt   DateTime  @default(now())
+  access        String          @default("link")
+  status        String          @default("live")
+  fileCount     Int             @default(1)
+  totalBytes    Int             @default(0)
+  publishedAt   DateTime        @default(now())
   unpublishedAt DateTime?
   createdById   String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  forms         PublishedForm[]
 
   @@index([spaceId, status, publishedAt])
   @@index([spaceId, botId, contentHash])
   @@map("published_pages")
+}
+
+/// Public lead-capture form belonging to a space. Can be attached to a published page or live as its own slug.
+model PublishedForm {
+  id               String                  @id @default(cuid())
+  spaceId          String
+  space            Space                   @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  pageId           String?
+  page             PublishedPage?          @relation(fields: [pageId], references: [id], onDelete: SetNull)
+  createdById      String?
+  createdBy        User?                   @relation("PublishedFormCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  slug             String                  @unique
+  title            String
+  description      String?
+  submitLabel      String                  @default("Enviar")
+  successMessage   String                  @default("Recebemos seu contato.")
+  consentLabel     String                  @default("Concordo em compartilhar meus dados para contato comercial.")
+  privacyText      String?
+  /// JSON array of field definitions: {id,key,label,type,required,placeholder,options?}
+  fields           Json
+  status           String                  @default("live")
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+  submissions      PublishedFormSubmission[]
+
+  @@index([spaceId, status, createdAt])
+  @@index([pageId])
+  @@map("published_forms")
+}
+
+/// A public form submission. Accepted submissions create/update TargetAccount+TargetContact.
+model PublishedFormSubmission {
+  id                 String        @id @default(cuid())
+  spaceId            String
+  space              Space         @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  formId             String
+  form               PublishedForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+  accountId          String?
+  account            TargetAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  contactId          String?
+  contact            TargetContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  /// accepted | spam | rejected
+  status             String
+  reason             String?
+  payload            Json
+  consentAcceptedAt  DateTime?
+  consentKind        String?
+  consentTermVersion String?
+  ipHash             String?
+  userAgent          String?
+  createdAt          DateTime      @default(now())
+
+  @@index([spaceId, formId, createdAt])
+  @@index([spaceId, accountId, createdAt])
+  @@index([formId, status, createdAt])
+  @@map("published_form_submissions")
 }
 
 model Announcement {
@@ -3636,32 +3802,40 @@ model AnnouncementDismissal {
   @@map("announcement_dismissals")
 }
 
-/// Per-space flags for funnel follow-up triggers. Outbound autopilot is explicitly opt-in and off by default.
+/// Per-space flags for funnel follow-up triggers and prospect conversation bot.
+/// Default mode is `suggest` (draft in Approvals). Outbound autopilot is explicitly opt-in and off by default.
 model FunnelSpaceConfig {
-  spaceId              String   @id
-  space                Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  enabled              Boolean  @default(true)
-  autopilotSendEnabled Boolean  @default(false)
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  spaceId                     String    @id
+  space                       Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  enabled                     Boolean   @default(true)
+  autopilotSendEnabled        Boolean   @default(false)
+  /// off | suggest | autopilot
+  prospectReplyMode           String    @default("suggest")
+  prospectReplyEvents         String[]  @default(["inbound_reply", "signal_added", "sequence_no_reply", "form_submitted", "meeting_cancelled", "meeting_no_show"])
+  autopilotKillSwitch         Boolean   @default(false)
+  autopilotKillSwitchAt       DateTime?
+  autopilotKillSwitchByUserId String?
+  createdAt                   DateTime  @default(now())
+  updatedAt                   DateTime  @updatedAt
 
   @@map("funnel_space_configs")
 }
 
 /// Canonical funnel event emitted when an account's state changes. Deduplicated by (spaceId, idempotencyKey).
 model FunnelEvent {
-  id             String             @id @default(cuid())
-  spaceId        String
-  space          Space              @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  accountId      String
-  account        TargetAccount      @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  eventType      String
-  idempotencyKey String
-  payload        Json               @default("{}")
-  occurredAt     DateTime           @default(now())
-  processedAt    DateTime?
-  createdAt      DateTime           @default(now())
-  triggerRuns    FunnelTriggerRun[]
+  id                  String               @id @default(cuid())
+  spaceId             String
+  space               Space                @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  accountId           String
+  account             TargetAccount        @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  eventType           String
+  idempotencyKey      String
+  payload             Json                 @default("{}")
+  occurredAt          DateTime             @default(now())
+  processedAt         DateTime?
+  createdAt           DateTime             @default(now())
+  triggerRuns         FunnelTriggerRun[]
+  prospectReplyDrafts ProspectReplyDraft[]
 
   @@unique([spaceId, idempotencyKey])
   @@index([processedAt, occurredAt])
@@ -3687,11 +3861,12 @@ model FunnelTriggerRun {
   status            String
   generatedApproval Boolean       @default(false)
   usedModel         Boolean       @default(false)
-  /// sequence | chat | null
+  /// sequence | chat | prospect_draft | null
   approvalKind      String?
   sequenceId        String?
   runId             String?
   messageId         String?
+  prospectDraftId   String?
   summary           String?
   reason            String?
   createdAt         DateTime      @default(now())
@@ -3702,6 +3877,69 @@ model FunnelTriggerRun {
   @@index([spaceId, routineId, createdAt])
   @@index([spaceId, accountId, playbookId, status])
   @@map("funnel_trigger_runs")
+}
+
+/// Bot-drafted or autopilot-sent reply in a prospect conversation.
+/// At most one open (`pending` or `sending`) draft per (spaceId, accountId, channelKey) via partial unique index.
+model ProspectReplyDraft {
+  id                 String         @id @default(cuid())
+  spaceId            String
+  space              Space          @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  accountId          String
+  account            TargetAccount  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  contactId          String?
+  contact            TargetContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  botId              String
+  bot                Bot            @relation(fields: [botId], references: [id], onDelete: Cascade)
+  routineId          String?
+  routine            Routine?       @relation(fields: [routineId], references: [id], onDelete: SetNull)
+  funnelEventId      String?
+  funnelEvent        FunnelEvent?   @relation(fields: [funnelEventId], references: [id], onDelete: SetNull)
+  eventType          String
+  idempotencyKey     String
+  /// suggest | autopilot
+  mode               String         @default("suggest")
+  /// pending | sending | sent | rejected | failed
+  status             String         @default("pending")
+  /// email | whatsapp | linkedin | null
+  channel            String?
+  /// email | whatsapp | linkedin | __none__ (used for partial unique index while open)
+  channelKey         String         @default("__none__")
+  /// message | connection | connection_note
+  linkedinKind       String         @default("message")
+  recipientName      String?
+  recipientAddress   String?
+  hasSenderAccount   Boolean        @default(false)
+  subject            String?
+  body               String
+  originalBody       String
+  contextSummary     String?
+  missingDataNote    String?
+  autoReviewDecision String?
+  autoReviewReason   String?
+  usedModel          Boolean        @default(false)
+  modelProvider      String?
+  modelId            String?
+  senderUserId       String?
+  senderUser         User?          @relation("ProspectDraftSender", fields: [senderUserId], references: [id], onDelete: SetNull)
+  approvedByUserId   String?
+  approvedByUser     User?          @relation("ProspectDraftApprover", fields: [approvedByUserId], references: [id], onDelete: SetNull)
+  approvedAt         DateTime?
+  rejectedByUserId   String?
+  rejectedByUser     User?          @relation("ProspectDraftRejecter", fields: [rejectedByUserId], references: [id], onDelete: SetNull)
+  rejectedAt         DateTime?
+  sentAt             DateTime?
+  interactionId      String?
+  errorMessage       String?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  // Partial unique index prospect_reply_drafts_open_account_channel_key on (spaceId, accountId, channelKey) WHERE status IN ('pending', 'sending') is created in SQL.
+  @@unique([spaceId, idempotencyKey])
+  @@index([spaceId, status, createdAt])
+  @@index([spaceId, accountId, status])
+  @@index([spaceId, mode, status, sentAt])
+  @@map("prospect_reply_drafts")
 }
 
 /// Shareable workspace meeting calendar with public booking link and round-robin host assignment.
@@ -3759,7 +3997,11 @@ model MeetingBooking {
   startsAt           DateTime
   endsAt             DateTime
   timezone           String          @default("America/Sao_Paulo")
+  title              String?
   meetingUrl         String?
+  externalEventId    String?
+  /// googlecalendar | outlook
+  externalProvider   String?
   /// scheduled | cancelled | no_show | done
   status             String          @default("scheduled")
   cancelReason       String?
@@ -3780,6 +4022,7 @@ model MeetingBooking {
   @@index([hostUserId, status, startsAt, endsAt])
   @@index([status, startsAt])
   @@index([status, endsAt])
+  @@index([spaceId, externalProvider, externalEventId])
   @@map("meeting_bookings")
 }
 

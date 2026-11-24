@@ -1,8 +1,7 @@
 /**
- * Server- and catalog-level feature flags for deferred product layers.
- * Both default to `false` with no `.env` variable needed in production.
- * Flip to `true` here (and in `apps/web/src/lib/features.ts`) when re-enabling
- * Agenda (layer 2) or commercial Inbox (layer 3).
+ * Server- and catalog-level feature flags for Hub layers (Agenda and commercial Inbox).
+ * Both default to `true` with no `.env` variable needed in production — Agenda and Inbox live
+ * exclusively inside the dedicated Hub area (`/app/hub`), never inside Accounts/Contacts.
  */
-export const AGENDA_FEATURE_ENABLED = false;
-export const INBOX_FEATURE_ENABLED = false;
+export const AGENDA_FEATURE_ENABLED = true;
+export const INBOX_FEATURE_ENABLED = true;

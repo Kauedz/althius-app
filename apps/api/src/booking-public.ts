@@ -1,6 +1,12 @@
-import type { NotificationProvider } from "@althius/adapter-kit";
+import type { ConnectorProvider, NotificationProvider } from "@althius/adapter-kit";
 import type { SequenceSender } from "@althius/adapters";
-import { notifyHostOfBookingEvent, sendBookingTransactionalNotification } from "@althius/adapters";
+import {
+  createExternalCalendarEvent,
+  deleteExternalCalendarEvent,
+  notifyHostOfBookingEvent,
+  sendBookingTransactionalNotification,
+  updateExternalCalendarEvent,
+} from "@althius/adapters";
 import {
   AGENDA_FEATURE_ENABLED,
   BOOKING_API_PATH_PREFIX,
@@ -13,6 +19,7 @@ import {
 } from "@althius/contracts";
 import type { AccountEvents, PrismaClient, ThreadEvents } from "@althius/db";
 import {
+  attachExternalCalendarEventToBooking,
   cancelBookingByToken,
   createPublicBookingAtomic,
   getActiveBookingCalendarBySlug,
@@ -61,9 +68,10 @@ export interface PublicBookingRouteDeps {
   accountEvents?: AccountEvents | undefined;
   notifications?: NotificationProvider | undefined;
   outboundSender?: SequenceSender | undefined;
+  composio?: (() => Promise<Pick<ConnectorProvider, "execute"> | undefined>) | undefined;
   webOrigin?: string | undefined;
   now?: (() => Date) | undefined;
-  /** Override for tests; defaults to `AGENDA_FEATURE_ENABLED` (`false` in production). */
+  /** Override for tests; defaults to `AGENDA_FEATURE_ENABLED` (`true` in production). */
   enabled?: boolean | undefined;
 }
 
@@ -218,22 +226,59 @@ export function mountPublicBookingRoutes(app: Hono, deps: PublicBookingRouteDeps
       return publicJson(c, { error: outcome.code, message: outcome.error }, status);
     }
 
+    let finalBooking = outcome.booking;
+
+    // External calendar sync (best-effort): creates event on host's connected Google Calendar / Outlook
+    // and generates a Meet/Teams link when the booking calendar has no static link.
+    if (deps.composio) {
+      await runAsSystem("booking-public-calendar-sync", async () => {
+        const calRes = await createExternalCalendarEvent(
+          { prisma: deps.prisma, composio: deps.composio! },
+          {
+            spaceId: outcome.spaceId,
+            userId: outcome.hostUserId,
+            title: `${outcome.booking.calendarName} · ${outcome.booking.guestCompany}`,
+            description: outcome.booking.notes ?? null,
+            startsAt: new Date(outcome.booking.startsAt),
+            endsAt: new Date(outcome.booking.endsAt),
+            timezone: outcome.booking.timezone,
+            attendees: [{ email: outcome.booking.guestEmail, name: outcome.booking.guestName }],
+            location: outcome.booking.meetingUrl,
+            generateMeetingLink: !outcome.booking.meetingUrl,
+          },
+        );
+        if (calRes.ok) {
+          const resolvedUrl = calRes.meetingUrl ?? outcome.booking.meetingUrl;
+          await attachExternalCalendarEventToBooking(deps.prisma, {
+            spaceId: outcome.spaceId,
+            bookingId: outcome.booking.id,
+            externalEventId: calRes.externalEventId,
+            externalProvider: calRes.provider,
+            meetingUrl: resolvedUrl,
+          });
+          if (resolvedUrl && resolvedUrl !== finalBooking.meetingUrl) {
+            finalBooking = { ...finalBooking, meetingUrl: resolvedUrl };
+          }
+        }
+      }).catch(() => undefined);
+    }
+
     // Internal host notice + transactional confirmation email (best-effort, never fails the booking).
     await runAsSystem("booking-public-post-hooks", async () => {
       await notifyHostOfBookingEvent(
         { prisma: deps.prisma, events: deps.events, notifications: deps.notifications },
         {
           kind: "booked",
-          bookingId: outcome.booking.id,
+          bookingId: finalBooking.id,
           spaceId: outcome.spaceId,
           hostUserId: outcome.hostUserId,
-          calendarName: outcome.booking.calendarName,
-          guestName: outcome.booking.guestName,
-          guestCompany: outcome.booking.guestCompany,
-          guestEmail: outcome.booking.guestEmail,
-          startsAt: outcome.booking.startsAt,
-          timezone: outcome.booking.timezone,
-          meetingUrl: outcome.booking.meetingUrl,
+          calendarName: finalBooking.calendarName,
+          guestName: finalBooking.guestName,
+          guestCompany: finalBooking.guestCompany,
+          guestEmail: finalBooking.guestEmail,
+          startsAt: finalBooking.startsAt,
+          timezone: finalBooking.timezone,
+          meetingUrl: finalBooking.meetingUrl,
           stagePreservedReason: outcome.stagePreservedReason,
         },
       );
@@ -248,18 +293,18 @@ export function mountPublicBookingRoutes(app: Hono, deps: PublicBookingRouteDeps
           kind: "confirmation",
           spaceId: outcome.spaceId,
           hostUserId: outcome.hostUserId,
-          hostName: outcome.booking.hostName,
-          spaceName: outcome.booking.spaceName,
-          calendarSlug: outcome.booking.calendarSlug,
-          calendarName: outcome.booking.calendarName,
+          hostName: finalBooking.hostName,
+          spaceName: finalBooking.spaceName,
+          calendarSlug: finalBooking.calendarSlug,
+          calendarName: finalBooking.calendarName,
           accountId: outcome.accountId,
           contactId: outcome.contactId,
-          guestName: outcome.booking.guestName,
-          guestEmail: outcome.booking.guestEmail,
-          guestPhone: outcome.booking.guestPhone,
-          startsAt: outcome.booking.startsAt,
-          timezone: outcome.booking.timezone,
-          meetingUrl: outcome.booking.meetingUrl,
+          guestName: finalBooking.guestName,
+          guestEmail: finalBooking.guestEmail,
+          guestPhone: finalBooking.guestPhone,
+          startsAt: finalBooking.startsAt,
+          timezone: finalBooking.timezone,
+          meetingUrl: finalBooking.meetingUrl,
           manageToken: outcome.manageToken,
           sendEmail: outcome.sendEmailReminders,
           sendWhatsapp: outcome.sendWhatsappReminders,
@@ -272,7 +317,7 @@ export function mountPublicBookingRoutes(app: Hono, deps: PublicBookingRouteDeps
       ) {
         await deps.prisma.meetingBooking
           .updateMany({
-            where: { id: outcome.booking.id },
+            where: { id: finalBooking.id },
             data: { confirmationSentAt: now },
           })
           .catch(() => undefined);
@@ -280,7 +325,7 @@ export function mountPublicBookingRoutes(app: Hono, deps: PublicBookingRouteDeps
     }).catch(() => undefined);
 
     await deps.accountEvents?.notify(outcome.spaceId).catch(() => undefined);
-    return publicJson(c, { booking: outcome.booking }, 201);
+    return publicJson(c, { booking: finalBooking }, 201);
   });
 
   // GET /api/b/:slug/manage/:token
@@ -353,6 +398,17 @@ export function mountPublicBookingRoutes(app: Hono, deps: PublicBookingRouteDeps
 
     if (!outcome.alreadyCancelled) {
       await runAsSystem("booking-public-cancel-hooks", async () => {
+        if (deps.composio && outcome.externalEventId && outcome.externalProvider) {
+          await deleteExternalCalendarEvent(
+            { prisma: deps.prisma, composio: deps.composio },
+            {
+              spaceId: outcome.spaceId,
+              userId: outcome.hostUserId,
+              provider: outcome.externalProvider,
+              externalEventId: outcome.externalEventId,
+            },
+          ).catch(() => undefined);
+        }
         await notifyHostOfBookingEvent(
           { prisma: deps.prisma, events: deps.events, notifications: deps.notifications },
           {
@@ -444,6 +500,20 @@ export function mountPublicBookingRoutes(app: Hono, deps: PublicBookingRouteDeps
     }
 
     await runAsSystem("booking-public-reschedule-hooks", async () => {
+      if (deps.composio && outcome.externalEventId && outcome.externalProvider) {
+        await updateExternalCalendarEvent(
+          { prisma: deps.prisma, composio: deps.composio },
+          {
+            spaceId: outcome.spaceId,
+            userId: outcome.hostUserId,
+            provider: outcome.externalProvider,
+            externalEventId: outcome.externalEventId,
+            startsAt: new Date(outcome.booking.startsAt),
+            endsAt: new Date(outcome.booking.endsAt),
+            timezone: outcome.booking.timezone,
+          },
+        ).catch(() => undefined);
+      }
       await notifyHostOfBookingEvent(
         { prisma: deps.prisma, events: deps.events, notifications: deps.notifications },
         {

@@ -11,6 +11,7 @@ import { HELP_PAGE_PATH } from "../../lib/shell-modules";
 import { AccountPage } from "../accounts/account-page";
 import { AccountsPage } from "../accounts/accounts-page";
 import { ApprovalsPage } from "../approvals/approvals-page";
+import { HubPage } from "../hub/hub-page";
 import { MarketingPage } from "../marketing/marketing-page";
 import { friendlyPostError } from "../marketing/post-errors";
 import { SequencePage } from "../sequences/sequence-page";
@@ -57,6 +58,7 @@ export function ModulePage({
   const itemId = pathname.split("/")[3];
   const titles: Record<ShellPageModuleId, string> = {
     accounts: t`Accounts and Contacts`,
+    hub: t`Hub`,
     sequences: t`Sequences`,
     signals: t`Signals`,
     marketing: t`Marketing`,
@@ -91,6 +93,7 @@ export function ModulePage({
             <AccountsPage />
           )
         ) : null}
+        {module === "hub" ? <HubPage /> : null}
         {module === "sequences" ? (
           itemId ? (
             <SequencePage sequenceId={decodeURIComponent(itemId)} />

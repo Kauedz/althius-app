@@ -13,6 +13,7 @@ function handlers(): BackgroundJobHandlers {
     "computer.control-expire": vi.fn(async () => undefined),
     "skill.teaching-expire": vi.fn(async () => undefined),
     "call.expire": vi.fn(async () => undefined),
+    "call.analyze": vi.fn(async () => undefined),
     "history.compact": vi.fn(async () => undefined),
     "discovery.search": vi.fn(async () => undefined),
     "messaging.deliver": vi.fn(async () => undefined),

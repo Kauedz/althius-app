@@ -5,6 +5,7 @@ import {
   rewriteFunnelPromptWithClientModel,
 } from "@althius/adapters";
 import {
+  activateAutopilotKillSwitch,
   getFunnelSpaceConfig,
   listAccountPendingSuggestions,
   listFunnelTriggerRuns,
@@ -32,8 +33,19 @@ export function funnelTriggersRoutes(ctx: RouterContext) {
         getFunnelSpaceConfig(deps.prisma, context.actor.spaceId),
       ),
       updateConfig: authed.funnelTriggers.updateConfig.handler(({ context, input }) =>
-        upsertFunnelSpaceConfig(deps.prisma, context.actor.spaceId, input),
+        upsertFunnelSpaceConfig(deps.prisma, context.actor.spaceId, input, {
+          userId: context.actor.userId,
+        }),
       ),
+      killAutopilot: authed.funnelTriggers.killAutopilot.handler(async ({ context }) => {
+        const updated = await activateAutopilotKillSwitch(
+          deps.prisma,
+          context.actor.spaceId,
+          context.actor.userId,
+        );
+        await deps.accountEvents?.notify(context.actor.spaceId).catch(() => undefined);
+        return updated;
+      }),
       runs: authed.funnelTriggers.runs.handler(({ context, input }) =>
         listFunnelTriggerRuns(deps.prisma, context.actor.spaceId, input ?? {}),
       ),

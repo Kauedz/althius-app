@@ -268,7 +268,12 @@ describe("accounts API", () => {
       },
     ]);
     const args = findMany.mock.calls[0] as unknown as [{ where: unknown; orderBy: unknown }];
-    expect(args[0].where).toEqual({ spaceId: "space-1", accountId: "acc-1" });
+    // Another member reads only what was written down for everyone, not a conversation through someone's own account.
+    expect(args[0].where).toEqual({
+      spaceId: "space-1",
+      accountId: "acc-1",
+      OR: [{ viaUserId: null }, { viaUserId: "user-1" }, { account: { assignedUserId: "user-1" } }],
+    });
     expect(args[0].orderBy).toEqual([{ occurredAt: "desc" }, { id: "desc" }]);
   });
 
@@ -951,9 +956,11 @@ describe("commercial inbox API (threadStates, markThreadRead, assignThread, send
     const items = await client.interactions.list({});
     expect(items).toHaveLength(1);
     const args = findMany.mock.calls[0] as unknown as [{ where: unknown; take: number }];
+    // The workspace inbox reads only what the person may read, like an account page.
     expect(args[0].where).toEqual({
       spaceId: "space-1",
       account: { archivedAt: null },
+      OR: [{ viaUserId: null }, { viaUserId: "user-1" }, { account: { assignedUserId: "user-1" } }],
     });
     expect(args[0].take).toBe(500);
   });
@@ -1142,5 +1149,50 @@ describe("commercial inbox API (threadStates, markThreadRead, assignThread, send
       }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     expect(createInteraction).not.toHaveBeenCalled();
+  });
+});
+
+describe("call analysis privacy", () => {
+  async function expectInvisibleRefused(
+    request: (client: ReturnType<typeof setup>["client"]) => Promise<unknown>,
+  ) {
+    const findFirst = vi.fn(async (_args: unknown) => null);
+    const { client } = setup({
+      targetInteraction: { findFirst },
+      user: { findUnique: vi.fn() },
+      interactionCallAnalysis: { findFirst: vi.fn() },
+    });
+
+    await expect(request(client)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    const args = findFirst.mock.calls[0]?.[0] as { where: { OR: unknown[] } } | undefined;
+    expect(args?.where.OR).toEqual([
+      { viaUserId: null },
+      { viaUserId: "user-1" },
+      { account: { assignedUserId: "user-1" } },
+    ]);
+  }
+
+  it("hides call notes from an interaction outside the actor's visibility", async () => {
+    await expectInvisibleRefused((client) =>
+      client.interactions.acceptCallNote({ interactionId: "i-1", body: "Nota" }),
+    );
+  });
+
+  it("refuses to discard a note from an interaction outside the actor's visibility", async () => {
+    await expectInvisibleRefused((client) =>
+      client.interactions.discardCallNote({ interactionId: "i-1" }),
+    );
+  });
+
+  it("refuses to reprocess a call outside the actor's visibility", async () => {
+    await expectInvisibleRefused((client) =>
+      client.interactions.reprocessCallAnalysis({ interactionId: "i-1" }),
+    );
+  });
+
+  it("refuses to queue a follow-up outside the actor's visibility", async () => {
+    await expectInvisibleRefused((client) =>
+      client.interactions.queueCallFollowUp({ interactionId: "i-1", body: "Oi" }),
+    );
   });
 });

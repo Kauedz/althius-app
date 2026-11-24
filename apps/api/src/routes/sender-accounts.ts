@@ -272,7 +272,7 @@ export function senderAccountsRoutes(ctx: RouterContext) {
         async ({ context, input }) => {
           const identifier = whatsappIdentifier(input.phone);
           if (!identifier) return { status: "invalid" as const, identifier: null };
-          if (!deps.matrix || !deps.matrix.channels.includes("whatsapp")) {
+          if (!deps.matrix?.channels.includes("whatsapp")) {
             return { status: "no_account" as const, identifier };
           }
           const { spaceId, userId } = context.actor;

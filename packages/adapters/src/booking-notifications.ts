@@ -403,6 +403,7 @@ export async function notifyHostOfBookingEvent(
             `Reunião remarcada · **${input.calendarName}**`,
             `Empresa: **${input.guestCompany}** · Convidado: ${input.guestName}`,
             `Novo horário: ${when} (${input.timezone})`,
+            input.meetingUrl ? `Link da reunião: ${input.meetingUrl}` : null,
           ]
         : input.kind === "cancelled"
           ? [

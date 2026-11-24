@@ -62,6 +62,35 @@ describe("createComposioEmailSender", () => {
     });
   });
 
+  it("sends from the person's connected Outlook with Outlook's own call", async () => {
+    const execute = vi.fn(async function* (_call: ConnectorCall, _context: unknown) {
+      yield { type: "result", data: {} } as ConnectorEvent;
+    });
+    const sender = createComposioEmailSender({
+      resolve: async () => ({ execute }),
+      connections: {
+        forUser: vi.fn(async () => ({
+          ...connection,
+          provider: "outlook",
+          displayName: "Outlook",
+        })),
+      },
+    });
+    await sender.send(message());
+    const [call, context] = execute.mock.calls[0] as unknown as [
+      ConnectorCall,
+      Record<string, unknown>,
+    ];
+    expect(call.tool).toBe("OUTLOOK_SEND_EMAIL");
+    expect(call.args).toEqual({
+      to: "rita@acme.example",
+      subject: "Hello",
+      body: "Hi Rita",
+      is_html: false,
+    });
+    expect(context).toMatchObject({ connectedProviders: ["outlook"] });
+  });
+
   it("refuses for good when the person has no mailbox connected, or Composio is off", async () => {
     const none = setup([], { connected: false });
     await expect(none.sender.send(message())).rejects.toMatchObject({

@@ -3,13 +3,13 @@ import {
   APIFY_ACTOR_UNSET,
   APIFY_NOT_CONNECTED,
   APIFY_RUN_ACTOR_TOOL,
-  DEFAULT_APIFY_ACTOR_GUPY,
-  DEFAULT_APIFY_ACTOR_RECLAME_AQUI,
-  RESERVE_APIFY_ACTOR_GUPY,
-  RESERVE_APIFY_ACTOR_RECLAME_AQUI,
   apifyActorsFromEnv,
   createComposioApifyCollector,
+  DEFAULT_APIFY_ACTOR_GUPY,
+  DEFAULT_APIFY_ACTOR_RECLAME_AQUI,
   normalizeApifyEvidence,
+  RESERVE_APIFY_ACTOR_GUPY,
+  RESERVE_APIFY_ACTOR_RECLAME_AQUI,
   routeSignalCollectors,
 } from "./composio-apify-collector.js";
 import type { SignalCollectorProvider } from "./treg-signal-collector.js";
@@ -175,7 +175,9 @@ describe("the Apify collector through Composio", () => {
       sourceId: "reclame-aqui",
       url: "https://www.reclameaqui.com.br/acme/atraso-na-entrega_comp-999/",
       title: "Atraso na entrega",
-      snippet: expect.stringContaining("[ANSWERED] Produto não chegou no prazo. | Resposta da empresa:"),
+      snippet: expect.stringContaining(
+        "[ANSWERED] Produto não chegou no prazo. | Resposta da empresa:",
+      ),
       publishedAt: "2026-11-03T10:00:00.000Z",
       confidence: 0.85,
       dedupeKey: "reclame-aqui:complaint:comp-999",

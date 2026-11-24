@@ -65,6 +65,7 @@ import { memoryRoutes } from "./routes/memory.js";
 import { messagingRoutes } from "./routes/messaging.js";
 import { modelsRoutes } from "./routes/models.js";
 import { paymentWalletRoutes } from "./routes/payment-wallet.js";
+import { publishedFormsRoutes } from "./routes/published-forms.js";
 import { publishedPagesRoutes } from "./routes/published-pages.js";
 import { routinesRoutes } from "./routes/routines.js";
 import { senderAccountsRoutes } from "./routes/sender-accounts.js";
@@ -264,6 +265,7 @@ export function createRouter(deps: RouterDeps) {
     ...todayRoutes(ctx),
     ...marketingRoutes(ctx),
     ...publishedPagesRoutes(ctx),
+    ...publishedFormsRoutes(ctx),
     ...announcementsRoutes(ctx),
     ...teamMapRoutes(ctx),
   });

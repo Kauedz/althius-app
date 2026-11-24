@@ -12,6 +12,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { GitBranch, SearchX } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { ColumnFilterHeader } from "../../components/ColumnFilterHeader";
+import { EmptyState } from "../../components/list-toolbar";
 import type { ColumnFilters, ColumnValues } from "../../lib/column-filters";
 import { distinctValues } from "../../lib/column-filters";
 import type { SequenceAction } from "../../lib/sequences/use-sequences";
@@ -21,7 +22,6 @@ import { ChannelMark } from "./channel-mark";
 import { SequenceActions } from "./sequence-actions";
 import { useChannelLabels, useSequenceNote, useStatusLabels } from "./sequence-labels";
 import { useWaitReason, useWhen } from "./sequence-times";
-import { EmptyState } from "../../components/list-toolbar";
 
 export type SequenceColumn = "company" | "owner" | "channel" | "status";
 

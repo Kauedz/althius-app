@@ -211,10 +211,11 @@ function createReconcilerFixture(options?: {
 }
 
 describe("booking notifications & reconciler", () => {
-  it("exits early without touching Prisma or sending reminders when Agenda server flag is disabled (default)", async () => {
+  it("exits early without touching Prisma or sending reminders when explicitly disabled", async () => {
     const findMany = vi.fn();
     const result = await reconcileMeetingBookings({
       prisma: { meetingBooking: { findMany } } as unknown as PrismaClient,
+      enabled: false,
     });
     expect(result).toEqual({
       reminders24hSent: 0,
@@ -324,7 +325,6 @@ describe("booking notifications & reconciler", () => {
         prisma: fx.prisma,
         outboundSender: fx.outboundSender,
         webOrigin: "https://app.example",
-        enabled: true,
       },
       now,
     );
@@ -332,6 +332,7 @@ describe("booking notifications & reconciler", () => {
     expect(firstPass.reminders1hSent).toBe(1);
     expect(fx.sentMessages).toHaveLength(2);
     expect(fx.sentMessages[0]?.subject).toContain("24h");
+    expect(fx.sentMessages[0]?.body).toContain("https://meet.google.com/xyz");
     expect(fx.sentMessages[1]?.subject).toContain("1h");
 
     // Second pass is idempotent -> 0 new reminders

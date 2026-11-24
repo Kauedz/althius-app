@@ -71,7 +71,8 @@ export class EnrichmentProfilePhoto implements ProfilePhotoProvider {
   private async download(link: string): Promise<string | null> {
     const response = await this.fetcher(link, { headers: { accept: "image/*" } });
     if (!response.ok) return null;
-    let type = (response.headers.get("content-type") ?? "").toLowerCase().split(";")[0]?.trim() ?? "";
+    let type =
+      (response.headers.get("content-type") ?? "").toLowerCase().split(";")[0]?.trim() ?? "";
     if (type === "image/jpg") type = "image/jpeg";
     const bytes = Buffer.from(await response.arrayBuffer());
     if (bytes.length === 0) return null;

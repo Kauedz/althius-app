@@ -2,11 +2,18 @@ import { describe, expect, it, vi } from "vitest";
 import { createSignal, updateAccount } from "./accounts.js";
 import { createInteraction } from "./accounts-interactions.js";
 import {
+  activateAutopilotKillSwitch,
   emitFunnelEvent,
   getFunnelSpaceConfig,
   hasOpenFunnelDraft,
   listAccountPendingSuggestions,
+  upsertFunnelSpaceConfig,
 } from "./funnel-events.js";
+import {
+  createProspectDraft,
+  hasOpenProspectDraft,
+  rejectProspectDraft,
+} from "./prospect-drafts.js";
 
 describe("funnel-events db helpers", () => {
   it("deduplicates identical events via P2002 idempotency key", async () => {
@@ -255,12 +262,20 @@ describe("funnel-events db helpers", () => {
     expect(emitted[3]?.idempotencyKey).toBe("inbound_reply:int_3");
   });
 
-  it("defaults space funnel config with autopilotSendEnabled false", async () => {
+  it("defaults space funnel config with suggest mode and autopilotSendEnabled false", async () => {
     const prisma = {
       funnelSpaceConfig: { findUnique: vi.fn(async () => null) },
     } as never;
     const cfg = await getFunnelSpaceConfig(prisma, "sp_1");
-    expect(cfg).toEqual({ enabled: true, autopilotSendEnabled: false });
+    expect(cfg).toMatchObject({
+      enabled: true,
+      autopilotSendEnabled: false,
+      prospectReplyMode: "suggest",
+      autopilotKillSwitch: false,
+      autopilotKillSwitchAt: null,
+    });
+    expect(cfg.prospectReplyEvents).toContain("inbound_reply");
+    expect(cfg.prospectReplyEvents).toContain("sequence_no_reply");
   });
 
   it("detects open drafts for repeat cutoff and lists pending suggestions per account", async () => {
@@ -314,5 +329,207 @@ describe("funnel-events db helpers", () => {
     const suggestions = await listAccountPendingSuggestions(prisma, "sp_1", "acc_1", "u_1");
     expect(suggestions).toHaveLength(2);
     expect(suggestions.map((s) => s.kind).sort()).toEqual(["chat", "sequence"]);
+  });
+
+  it("synchronizes prospectReplyMode, autopilotSendEnabled, and instant kill switch on FunnelSpaceConfig", async () => {
+    let stored: Record<string, unknown> | null = null;
+    const prisma = {
+      funnelSpaceConfig: {
+        findUnique: vi.fn(async () => stored),
+        upsert: vi.fn(
+          async ({
+            create,
+            update,
+          }: {
+            create: Record<string, unknown>;
+            update: Record<string, unknown>;
+          }) => {
+            stored = stored ? { ...stored, ...update } : { ...create };
+            return stored;
+          },
+        ),
+      },
+    } as never;
+
+    const auto = await upsertFunnelSpaceConfig(
+      prisma,
+      "sp_1",
+      { prospectReplyMode: "autopilot" },
+      { userId: "u_1" },
+    );
+    expect(auto).toMatchObject({
+      prospectReplyMode: "autopilot",
+      autopilotSendEnabled: true,
+      autopilotKillSwitch: false,
+    });
+
+    const killed = await activateAutopilotKillSwitch(prisma, "sp_1", "u_1");
+    expect(killed).toMatchObject({
+      autopilotSendEnabled: false,
+      autopilotKillSwitch: true,
+    });
+    expect(killed.autopilotKillSwitchAt).toBeTruthy();
+
+    const off = await upsertFunnelSpaceConfig(prisma, "sp_1", { prospectReplyMode: "off" });
+    expect(off).toMatchObject({
+      prospectReplyMode: "off",
+      autopilotSendEnabled: false,
+      autopilotKillSwitch: false,
+    });
+  });
+
+  it("enforces one open prospect draft per account+channel and rejects cleanly", async () => {
+    const now = new Date("2026-11-23T12:00:00.000Z");
+    const rows: Array<Record<string, unknown>> = [];
+    const prisma = {
+      prospectReplyDraft: {
+        findFirst: vi.fn(
+          async ({
+            where,
+          }: {
+            where: {
+              id?: string;
+              spaceId?: string;
+              accountId?: string;
+              channelKey?: string;
+              status?: string | { in?: string[] };
+            };
+          }) =>
+            rows.find(
+              (r) =>
+                (!where.id || r.id === where.id) &&
+                (!where.spaceId || r.spaceId === where.spaceId) &&
+                (!where.accountId || r.accountId === where.accountId) &&
+                (!where.channelKey || r.channelKey === where.channelKey) &&
+                (!where.status ||
+                  (typeof where.status === "string"
+                    ? r.status === where.status
+                    : (where.status.in?.includes(String(r.status)) ?? true))),
+            ) ?? null,
+        ),
+        create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+          if (
+            rows.some(
+              (r) =>
+                r.idempotencyKey === data.idempotencyKey ||
+                (["pending", "sending"].includes(String(r.status)) &&
+                  r.accountId === data.accountId &&
+                  r.channelKey === data.channelKey),
+            )
+          ) {
+            const err = new Error("Unique") as Error & { code: string };
+            err.code = "P2002";
+            throw err;
+          }
+          const row = {
+            id: `draft_${rows.length + 1}`,
+            ...data,
+            createdAt: now,
+            updatedAt: now,
+            account: { name: "Acme", domain: "acme.com.br" },
+            contact: null,
+            bot: { name: "BDR" },
+            routine: null,
+            senderUser: null,
+            approvedByUser: null,
+          };
+          rows.push(row);
+          return row;
+        }),
+        updateMany: vi.fn(
+          async ({
+            where,
+            data,
+          }: {
+            where: { id: string; spaceId: string; status: string };
+            data: Record<string, unknown>;
+          }) => {
+            const hit = rows.find(
+              (r) => r.id === where.id && r.spaceId === where.spaceId && r.status === where.status,
+            );
+            if (!hit) return { count: 0 };
+            Object.assign(hit, data);
+            return { count: 1 };
+          },
+        ),
+      },
+      funnelTriggerRun: { updateMany: vi.fn(async () => ({ count: 0 })) },
+    } as never;
+
+    const first = await createProspectDraft(prisma, {
+      spaceId: "sp_1",
+      accountId: "acc_1",
+      botId: "bot_1",
+      eventType: "inbound_reply",
+      idempotencyKey: "draft:rt1:ev1",
+      mode: "suggest",
+      status: "pending",
+      channel: "whatsapp",
+      hasSenderAccount: true,
+      body: "Oi!",
+      usedModel: true,
+    });
+    expect(first.created).toBe(true);
+    expect(
+      await hasOpenProspectDraft(prisma, {
+        spaceId: "sp_1",
+        accountId: "acc_1",
+        channel: "whatsapp",
+      }),
+    ).toBe(true);
+
+    const dup = await createProspectDraft(prisma, {
+      spaceId: "sp_1",
+      accountId: "acc_1",
+      botId: "bot_1",
+      eventType: "inbound_reply",
+      idempotencyKey: "draft:rt1:ev2",
+      mode: "suggest",
+      status: "pending",
+      channel: "whatsapp",
+      hasSenderAccount: true,
+      body: "Oi de novo!",
+      usedModel: true,
+    });
+    expect(dup).toEqual({ created: false, duplicate: true });
+
+    if (first.created) {
+      const rejected = await rejectProspectDraft(prisma, "sp_1", first.draft.id, { userId: "u_1" });
+      expect(rejected.ok).toBe(true);
+      expect(
+        await hasOpenProspectDraft(prisma, {
+          spaceId: "sp_1",
+          accountId: "acc_1",
+          channel: "whatsapp",
+        }),
+      ).toBe(false);
+    }
+  });
+
+  it("treats a sending draft as open", async () => {
+    const rows = [
+      {
+        id: "draft_1",
+        spaceId: "sp_1",
+        accountId: "acc_1",
+        channelKey: "whatsapp",
+        status: "sending",
+      },
+    ];
+    const findFirst = vi.fn(
+      async ({ where }: { where: { status?: string | { in?: string[] } } }) => {
+        const statuses =
+          typeof where.status === "string" ? [where.status] : (where.status?.in ?? []);
+        return rows.find((r) => statuses.includes(String(r.status))) ?? null;
+      },
+    );
+
+    expect(
+      await hasOpenProspectDraft({ prospectReplyDraft: { findFirst } } as never, {
+        spaceId: "sp_1",
+        accountId: "acc_1",
+        channel: "whatsapp",
+      }),
+    ).toBe(true);
   });
 });

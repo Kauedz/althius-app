@@ -31,10 +31,14 @@ export class BuiltInVoiceProvider implements VoiceProvider {
   private readonly inner: OpenAiCompatibleVoiceProvider;
   private readonly secret: string;
 
-  constructor(serverUrl: string, options: { fetch?: typeof globalThis.fetch } = {}) {
+  constructor(
+    serverUrl: string,
+    options: { fetch?: typeof globalThis.fetch; transcribeDeadlineMs?: number } = {},
+  ) {
     this.inner = new OpenAiCompatibleVoiceProvider({
       fetch: options.fetch,
       allowPrivateEndpoint: true,
+      transcribeDeadlineMs: options.transcribeDeadlineMs,
     });
     this.secret = JSON.stringify({
       kind: "openai_compatible",

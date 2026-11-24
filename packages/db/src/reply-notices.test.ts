@@ -56,6 +56,18 @@ describe("createReplyNotices", () => {
     expect(told(createMany)).toEqual(["u-owner"]);
   });
 
+  it("tells a follower nothing of a reply through someone else's own account", async () => {
+    const { prisma, createMany } = setup({
+      watches: [
+        { userId: "u-fan", watching: true },
+        { userId: "u-mailbox", watching: true },
+      ],
+      members: ["u-owner", "u-fan", "u-mailbox"],
+    });
+    await createReplyNotices(prisma, { ...reply, viaUserId: "u-mailbox" });
+    expect(told(createMany).sort()).toEqual(["u-mailbox", "u-owner"]);
+  });
+
   it("tells no one when the account has no owner and nobody follows the contact", async () => {
     const { prisma, createMany } = setup({ owner: null });
     expect(await createReplyNotices(prisma, reply)).toBe(0);

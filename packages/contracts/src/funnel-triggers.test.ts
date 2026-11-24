@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
+import { ApprovalQueueItemSchema } from "./approvals.js";
 import { CreateRoutineInput } from "./domain.js";
 import {
+  AUTOPILOT_ALLOWED_EVENTS,
   DEFAULT_FUNNEL_SPACE_CONFIG,
+  DEFAULT_PROSPECT_REPLY_EVENTS,
   EmitFunnelEventInputSchema,
   FUNNEL_EVENT_TYPES,
   FUNNEL_PLAYBOOK_TEMPLATES,
   FunnelSpaceConfigSchema,
   FunnelTriggerConfigSchema,
   funnelEventIdempotencyKey,
+  PROSPECT_REPLY_MODES,
+  ProspectReplyDraftSchema,
 } from "./funnel-triggers.js";
 
 describe("funnel-triggers contracts", () => {
@@ -69,15 +74,72 @@ describe("funnel-triggers contracts", () => {
     );
   });
 
-  it("keeps outbound autopilot disabled by default in space config", () => {
+  it("keeps outbound autopilot disabled by default in space config with suggest mode", () => {
+    expect(PROSPECT_REPLY_MODES).toEqual(["off", "suggest", "autopilot"]);
+    expect(AUTOPILOT_ALLOWED_EVENTS).toEqual(["inbound_reply", "sequence_no_reply"]);
     expect(DEFAULT_FUNNEL_SPACE_CONFIG).toEqual({
       enabled: true,
       autopilotSendEnabled: false,
+      prospectReplyMode: "suggest",
+      prospectReplyEvents: [...DEFAULT_PROSPECT_REPLY_EVENTS],
+      autopilotKillSwitch: false,
+      autopilotKillSwitchAt: null,
     });
     expect(FunnelSpaceConfigSchema.parse({})).toEqual({
       enabled: true,
       autopilotSendEnabled: false,
+      prospectReplyMode: "suggest",
+      prospectReplyEvents: [...DEFAULT_PROSPECT_REPLY_EVENTS],
+      autopilotKillSwitch: false,
     });
+
+    const draft = ProspectReplyDraftSchema.parse({
+      id: "draft-1",
+      spaceId: "sp_1",
+      accountId: "acc_1",
+      accountName: "Acme Indústria",
+      accountDomain: "acme.com.br",
+      contactId: "c_1",
+      contactName: "Ana",
+      botId: "bot_1",
+      botName: "BDR",
+      routineId: "rt_1",
+      routineName: "Preparar resposta",
+      funnelEventId: "fe_1",
+      eventType: "inbound_reply",
+      mode: "suggest",
+      status: "pending",
+      channel: "whatsapp",
+      linkedinKind: "message",
+      recipientName: "Ana",
+      recipientAddress: "+5511999990000",
+      hasSenderAccount: true,
+      subject: null,
+      body: "Oi Ana, podemos falar amanhã às 10h?",
+      originalBody: "Oi Ana, podemos falar amanhã às 10h?",
+      contextSummary: "Resposta inbound recebida",
+      missingDataNote: null,
+      autoReviewDecision: null,
+      autoReviewReason: null,
+      usedModel: true,
+      modelProvider: "openai",
+      modelId: "gpt-4o-mini",
+      senderUserId: "u_1",
+      senderUserName: "Ada",
+      approvedByUserId: null,
+      approvedByUserName: null,
+      approvedAt: null,
+      rejectedByUserId: null,
+      rejectedAt: null,
+      sentAt: null,
+      interactionId: null,
+      errorMessage: null,
+      createdAt: "2026-11-23T10:00:00.000Z",
+      updatedAt: "2026-11-23T10:00:00.000Z",
+    });
+    expect(ApprovalQueueItemSchema.parse({ kind: "prospect_draft", draft }).kind).toBe(
+      "prospect_draft",
+    );
   });
 
   it("provides all 6 editable playbook templates without CRM wording", () => {

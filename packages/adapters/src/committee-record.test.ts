@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
 import { COMMITTEE_MEMBER_CREDITS } from "@althius/contracts";
+import { describe, expect, it, vi } from "vitest";
 import { findCommittee } from "./committee-tools.js";
 import type { EnrichedMember, EnrichmentProvider } from "./enrichment.js";
 

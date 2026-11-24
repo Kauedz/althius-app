@@ -19,7 +19,9 @@ import {
   isUsableAddress,
 } from "@althius/contracts";
 import type { AccountOpResult } from "./accounts.js";
+import { toCallAnalysisDto } from "./call-intelligence.js";
 import type {
+  InteractionCallAnalysis as CallAnalysisRow,
   InboxThreadState as InboxThreadStateRow,
   TargetInteraction as InteractionRow,
   PrismaClient,
@@ -41,7 +43,20 @@ type Creator = {
   reply?: boolean;
   /** A voice message or file that came with it, kept where the bridge stored it. */
   media?: { url: string; type: string; durationMs?: number | null };
+  /** The person whose own WhatsApp, LinkedIn or mailbox it went through: only they and the assignee read it. */
+  viaUserId?: string | null;
 };
+
+/**
+ * Which interactions a person may read: what was written down for the whole workspace, and a conversation that went
+ * through someone's own WhatsApp, LinkedIn or mailbox only for that person and the account's assignee. Owners and
+ * admins of the space follow the same rule.
+ */
+export function interactionVisibleTo(userId: string) {
+  return {
+    OR: [{ viaUserId: null }, { viaUserId: userId }, { account: { assignedUserId: userId } }],
+  };
+}
 
 /** Most interactions one account page loads, newest first. */
 export const INTERACTION_LIST_LIMIT = 200;
@@ -77,6 +92,7 @@ export function toInboxThreadStateDto(row: InboxThreadStateRowWithAssignee): Inb
 type InteractionRowWithAuthor = InteractionRow & {
   createdByBot?: { name: string } | null;
   createdByUser?: { name: string } | null;
+  callAnalysis?: CallAnalysisRow | null;
 };
 
 export function toInteractionDto(row: InteractionRowWithAuthor): Interaction {
@@ -99,22 +115,32 @@ export function toInteractionDto(row: InteractionRowWithAuthor): Interaction {
     ...(row.mediaUrl && row.mediaType?.startsWith("audio/")
       ? { audio: { durationMs: row.mediaDurationMs ?? null } }
       : {}),
+    ...(row.callAnalysis ? { callAnalysis: toCallAnalysisDto(row.callAnalysis) } : {}),
   };
 }
 
-/** The interactions of one account (or across all live accounts of the space when omitted), newest first. */
+/**
+ * The interactions the person may read of one account (or across all live accounts of the space when omitted),
+ * newest first.
+ */
 export async function listInteractionRows(
   prisma: Pick<PrismaClient, "targetInteraction">,
   spaceId: string,
-  accountId?: string,
+  accountId: string | undefined,
+  viewerUserId: string,
 ): Promise<InteractionRowWithAuthor[]> {
   return prisma.targetInteraction.findMany({
-    where: accountId ? { spaceId, accountId } : { spaceId, account: { archivedAt: null } },
+    where: {
+      spaceId,
+      ...(accountId ? { accountId } : { account: { archivedAt: null } }),
+      ...interactionVisibleTo(viewerUserId),
+    },
     orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
     take: accountId ? INTERACTION_LIST_LIMIT : WORKSPACE_INTERACTION_LIST_LIMIT,
     include: {
       createdByBot: { select: { name: true } },
       createdByUser: { select: { name: true } },
+      callAnalysis: true,
     },
   });
 }
@@ -268,8 +294,11 @@ export async function flipBridgedInteraction(
   prisma: Pick<PrismaClient, "targetInteraction">,
   spaceId: string,
   id: string,
+  viewerUserId: string,
 ): Promise<AccountOpResult<InteractionRow>> {
-  const row = await prisma.targetInteraction.findFirst({ where: { id, spaceId } });
+  const row = await prisma.targetInteraction.findFirst({
+    where: { id, spaceId, ...interactionVisibleTo(viewerUserId) },
+  });
   if (!row) return { ok: false, error: "Interaction not found." };
   const flipped =
     row.kind === "message_received"
@@ -350,6 +379,7 @@ export async function createInteraction(
       note: input.note || null,
       address,
       origin: creator.origin ?? null,
+      viaUserId: creator.viaUserId ?? null,
       ...(creator.media
         ? {
             mediaUrl: creator.media.url,
@@ -497,14 +527,15 @@ export async function setInteractionTranscript(
   });
 }
 
-/** Where an interaction's voice message is kept, when it has one in the space. */
+/** Where an interaction's voice message is kept, when it has one in the space the person may read. */
 export async function interactionAudio(
   prisma: Pick<PrismaClient, "targetInteraction">,
   spaceId: string,
   id: string,
+  viewerUserId: string,
 ): Promise<{ url: string; type: string } | null> {
   const row = await prisma.targetInteraction.findFirst({
-    where: { id, spaceId },
+    where: { id, spaceId, ...interactionVisibleTo(viewerUserId) },
     select: { mediaUrl: true, mediaType: true },
   });
   return row?.mediaUrl && row.mediaType?.startsWith("audio/")

@@ -63,6 +63,7 @@ export * from "./payments.js";
 export * from "./platform-credits.js";
 export * from "./primary-bot.js";
 export * from "./provider-budget.js";
+export * from "./published-forms.js";
 export * from "./published-pages.js";
 export * from "./reactions.js";
 export * from "./routine-prompt.js";

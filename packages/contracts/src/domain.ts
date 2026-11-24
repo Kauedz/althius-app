@@ -1335,11 +1335,25 @@ export const ComputerUpdateSchema = z.object({
 });
 export type ComputerUpdate = z.infer<typeof ComputerUpdateSchema>;
 
+export const ComputerExecutionStateSchema = z.enum([
+  "ready",
+  "busy",
+  "offline",
+  "booting",
+  "takeover",
+  "error",
+]);
+export type ComputerExecutionState = z.infer<typeof ComputerExecutionStateSchema>;
+
 export const ComputerStatusSchema = z.object({
   botId: Id,
+  computerId: Id.nullable().optional(),
   mode: ComputerModeSchema,
   kind: SandboxKind,
   state: z.enum(["stopped", "booting", "running", "suspended", "error"]),
+  executionState: ComputerExecutionStateSchema.optional(),
+  leaseScope: z.literal("single_run_lease").optional(),
+  statusMessage: z.string().optional(),
   controlHolder: z.enum(["bot", "user", "none"]),
   controlBotId: Id.nullable(),
   takeoverRequested: z.boolean(),

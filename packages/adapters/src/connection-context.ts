@@ -162,7 +162,10 @@ export function selectReconnectConnections<
   const connected = new Set(
     connectedPlugins.map((row) => `${row.connectorId}:${row.provider.trim().toLowerCase()}`),
   );
-  const byProvider = new Map<string, { connectorId: string; provider: string; displayName: string }>();
+  const byProvider = new Map<
+    string,
+    { connectorId: string; provider: string; displayName: string }
+  >();
   for (const row of rows) {
     if (row.status !== "error" || !row.provider) continue;
     const key = `${row.connectorId}:${row.provider.trim().toLowerCase()}`;

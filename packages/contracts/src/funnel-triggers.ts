@@ -5,7 +5,11 @@ import {
   InteractionOriginSchema,
 } from "./accounts.js";
 import { Id, IsoDate } from "./ids.js";
-import { SequenceChannelSchema } from "./sequences.js";
+import {
+  LinkedinKindSchema,
+  SEQUENCE_STEP_BODY_MAX_LENGTH,
+  SequenceChannelSchema,
+} from "./sequences.js";
 
 /**
  * Canonical funnel events in the Revenue OS.
@@ -30,9 +34,7 @@ export const FUNNEL_EVENT_TYPES = [
 export const FunnelEventTypeSchema = z.enum(FUNNEL_EVENT_TYPES);
 export type FunnelEventType = z.infer<typeof FunnelEventTypeSchema>;
 
-export const FUNNEL_RESERVED_EVENT_TYPES: ReadonlySet<FunnelEventType> = new Set([
-  "form_submitted",
-]);
+export const FUNNEL_RESERVED_EVENT_TYPES: ReadonlySet<FunnelEventType> = new Set([]);
 
 /** Default silence threshold (days) for `sequence_no_reply`, aligned with cadence spacing. */
 export const FUNNEL_NO_REPLY_DEFAULT_DAYS = 3;
@@ -72,6 +74,7 @@ export const InboundReplyPayloadSchema = z.object({
   contactId: Id.nullable().optional(),
   origin: InteractionOriginSchema.nullable().optional(),
   preview: z.string().max(300).nullable().optional(),
+  linkedinKind: LinkedinKindSchema.optional(),
 });
 export type InboundReplyPayload = z.infer<typeof InboundReplyPayloadSchema>;
 
@@ -225,6 +228,38 @@ export const FunnelTriggerFilterSchema = z.object({
 });
 export type FunnelTriggerFilter = z.infer<typeof FunnelTriggerFilterSchema>;
 
+export const PROSPECT_REPLY_MODES = ["off", "suggest", "autopilot"] as const;
+export const ProspectReplyModeSchema = z.enum(PROSPECT_REPLY_MODES);
+export type ProspectReplyMode = z.infer<typeof ProspectReplyModeSchema>;
+
+/** Per-playbook mode override; always capped by the space's `prospectReplyMode` ceiling. */
+export const PROSPECT_PLAYBOOK_MODES = ["inherit", "off", "suggest", "autopilot"] as const;
+export const ProspectPlaybookModeSchema = z.enum(PROSPECT_PLAYBOOK_MODES);
+export type ProspectPlaybookMode = z.infer<typeof ProspectPlaybookModeSchema>;
+
+/** Events eligible to draft a prospect reply when enabled in space configuration. */
+export const PROSPECT_DRAFTABLE_EVENTS = [
+  "inbound_reply",
+  "signal_added",
+  "sequence_no_reply",
+  "form_submitted",
+  "meeting_cancelled",
+  "meeting_no_show",
+] as const;
+
+export const DEFAULT_PROSPECT_REPLY_EVENTS: readonly FunnelEventType[] = [
+  ...PROSPECT_DRAFTABLE_EVENTS,
+];
+
+/**
+ * Only non-cold events with an ongoing thread or prior touch may ever send automatically
+ * when the space explicitly opts into autopilot. Cold first touches stay in Approvals.
+ */
+export const AUTOPILOT_ALLOWED_EVENTS: readonly FunnelEventType[] = [
+  "inbound_reply",
+  "sequence_no_reply",
+];
+
 /**
  * Funnel event trigger attached directly to an existing Routine (sibling to `watch`).
  * Routines stay editable prompts + event + filters, never a visual node graph.
@@ -235,6 +270,8 @@ export const FunnelTriggerConfigSchema = z.object({
   additionalEvents: z.array(FunnelEventTypeSchema).max(4).optional(),
   playbookId: FunnelPlaybookIdSchema.default("custom"),
   action: FunnelActionKindSchema.default("draft_message"),
+  /** Optional playbook-level reply mode override (never escalates above space config). */
+  replyMode: ProspectPlaybookModeSchema.optional(),
   filters: FunnelTriggerFilterSchema.default({}),
 });
 export type FunnelTriggerConfig = z.infer<typeof FunnelTriggerConfigSchema>;
@@ -317,7 +354,6 @@ export const FUNNEL_PLAYBOOK_TEMPLATES: readonly FunnelPlaybookTemplate[] = [
     defaultFilters: {},
     defaultPrompt:
       "Quando um formulário for enviado por uma conta, proponha o primeiro toque personalizado para aprovação humana e sugira avançar a etapa para Quente ou Abordagem.",
-    reserved: true,
   },
 ] as const;
 
@@ -346,10 +382,11 @@ export const FunnelTriggerRunSchema = z.object({
   status: FunnelTriggerRunStatusSchema,
   generatedApproval: z.boolean(),
   usedModel: z.boolean(),
-  approvalKind: z.enum(["sequence", "chat"]).nullable(),
+  approvalKind: z.enum(["sequence", "chat", "prospect_draft"]).nullable(),
   sequenceId: Id.nullable(),
   runId: Id.nullable(),
   messageId: Id.nullable(),
+  prospectDraftId: Id.nullable().optional(),
   summary: z.string().nullable(),
   reason: z.string().nullable(),
   createdAt: IsoDate,
@@ -357,23 +394,36 @@ export const FunnelTriggerRunSchema = z.object({
 export type FunnelTriggerRun = z.infer<typeof FunnelTriggerRunSchema>;
 
 /**
- * Per-space feature flags for funnel triggers (avoids adding new `.env` flags).
- * Outbound autopilot is explicitly opt-in and OFF by default; layer 1 always routes outbound to approvals.
+ * Per-space feature flags for funnel triggers and prospect conversation replies (avoids adding new `.env` flags).
+ * Default mode is `suggest` (draft in Approvals). Outbound autopilot is explicitly opt-in and OFF by default.
  */
 export const FunnelSpaceConfigSchema = z.object({
   enabled: z.boolean().default(true),
   autopilotSendEnabled: z.boolean().default(false),
+  prospectReplyMode: ProspectReplyModeSchema.default("suggest"),
+  prospectReplyEvents: z
+    .array(FunnelEventTypeSchema)
+    .default(() => [...DEFAULT_PROSPECT_REPLY_EVENTS]),
+  autopilotKillSwitch: z.boolean().default(false),
+  autopilotKillSwitchAt: IsoDate.nullable().optional(),
 });
 export type FunnelSpaceConfig = z.infer<typeof FunnelSpaceConfigSchema>;
 
 export const DEFAULT_FUNNEL_SPACE_CONFIG: FunnelSpaceConfig = {
   enabled: true,
   autopilotSendEnabled: false,
+  prospectReplyMode: "suggest",
+  prospectReplyEvents: [...DEFAULT_PROSPECT_REPLY_EVENTS],
+  autopilotKillSwitch: false,
+  autopilotKillSwitchAt: null,
 };
 
 export const UpdateFunnelSpaceConfigInput = z.object({
   enabled: z.boolean().optional(),
   autopilotSendEnabled: z.boolean().optional(),
+  prospectReplyMode: ProspectReplyModeSchema.optional(),
+  prospectReplyEvents: z.array(FunnelEventTypeSchema).max(FUNNEL_EVENT_TYPES.length).optional(),
+  autopilotKillSwitch: z.boolean().optional(),
 });
 export type UpdateFunnelSpaceConfigInput = z.infer<typeof UpdateFunnelSpaceConfigInput>;
 
@@ -387,16 +437,105 @@ export type ListFunnelTriggerRunsInput = z.infer<typeof ListFunnelTriggerRunsInp
 /** Pending approval suggestion shown concisely on an account page. */
 export const AccountPendingSuggestionSchema = z.object({
   id: Id,
-  kind: z.enum(["sequence", "chat"]),
+  kind: z.enum(["sequence", "chat", "prospect_draft"]),
   title: z.string(),
   summary: z.string().nullable(),
   sequenceId: Id.nullable(),
   botId: Id.nullable(),
   runId: Id.nullable(),
+  draftId: Id.nullable().optional(),
   playbookId: FunnelPlaybookIdSchema.nullable(),
   createdAt: IsoDate,
 });
 export type AccountPendingSuggestion = z.infer<typeof AccountPendingSuggestionSchema>;
+
+export const PROSPECT_DRAFT_MODES = ["suggest", "autopilot"] as const;
+export const ProspectDraftModeSchema = z.enum(PROSPECT_DRAFT_MODES);
+export type ProspectDraftMode = z.infer<typeof ProspectDraftModeSchema>;
+
+export const PROSPECT_DRAFT_STATUSES = [
+  "pending",
+  "sending",
+  "sent",
+  "rejected",
+  "failed",
+] as const;
+export const ProspectDraftStatusSchema = z.enum(PROSPECT_DRAFT_STATUSES);
+export type ProspectDraftStatus = z.infer<typeof ProspectDraftStatusSchema>;
+
+export const ProspectReplyDraftSchema = z.object({
+  id: Id,
+  spaceId: Id,
+  accountId: Id,
+  accountName: z.string(),
+  accountDomain: z.string().nullable(),
+  contactId: Id.nullable(),
+  contactName: z.string().nullable(),
+  botId: Id,
+  botName: z.string(),
+  routineId: Id.nullable(),
+  routineName: z.string().nullable(),
+  funnelEventId: Id.nullable(),
+  eventType: FunnelEventTypeSchema,
+  mode: ProspectDraftModeSchema,
+  status: ProspectDraftStatusSchema,
+  channel: SequenceChannelSchema.nullable(),
+  linkedinKind: LinkedinKindSchema,
+  recipientName: z.string().nullable(),
+  recipientAddress: z.string().nullable(),
+  hasSenderAccount: z.boolean(),
+  subject: z.string().nullable(),
+  body: z.string(),
+  originalBody: z.string(),
+  contextSummary: z.string().nullable(),
+  missingDataNote: z.string().nullable(),
+  autoReviewDecision: z.enum(["pass", "ask", "error"]).nullable(),
+  autoReviewReason: z.string().nullable(),
+  usedModel: z.boolean(),
+  modelProvider: z.string().nullable(),
+  modelId: z.string().nullable(),
+  senderUserId: Id.nullable(),
+  senderUserName: z.string().nullable(),
+  approvedByUserId: Id.nullable(),
+  approvedByUserName: z.string().nullable(),
+  approvedAt: IsoDate.nullable(),
+  rejectedByUserId: Id.nullable(),
+  rejectedAt: IsoDate.nullable(),
+  sentAt: IsoDate.nullable(),
+  interactionId: Id.nullable(),
+  errorMessage: z.string().nullable(),
+  createdAt: IsoDate,
+  updatedAt: IsoDate,
+});
+export type ProspectReplyDraft = z.infer<typeof ProspectReplyDraftSchema>;
+
+export const ListProspectDraftsInput = z.object({
+  status: ProspectDraftStatusSchema.optional(),
+  mode: ProspectDraftModeSchema.optional(),
+  accountId: Id.optional(),
+  limit: z.number().int().min(1).max(100).optional(),
+});
+export type ListProspectDraftsInput = z.infer<typeof ListProspectDraftsInput>;
+
+export const UpdateProspectDraftInput = z.object({
+  id: Id,
+  subject: z.string().trim().max(200).nullable().optional(),
+  body: z.string().trim().min(1).max(SEQUENCE_STEP_BODY_MAX_LENGTH).optional(),
+});
+export type UpdateProspectDraftInput = z.infer<typeof UpdateProspectDraftInput>;
+
+export const ApproveProspectDraftInput = z.object({
+  id: Id,
+  subject: z.string().trim().max(200).nullable().optional(),
+  body: z.string().trim().min(1).max(SEQUENCE_STEP_BODY_MAX_LENGTH).optional(),
+});
+export type ApproveProspectDraftInput = z.infer<typeof ApproveProspectDraftInput>;
+
+export const RejectProspectDraftInput = z.object({
+  id: Id,
+  reason: z.string().trim().max(500).optional(),
+});
+export type RejectProspectDraftInput = z.infer<typeof RejectProspectDraftInput>;
 
 export const RewriteFunnelPromptInput = z.object({
   description: z.string().trim().min(5).max(1000),

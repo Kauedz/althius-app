@@ -53,7 +53,7 @@ export function isValidIanaTimezone(value: string): boolean {
 
 const ClockSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM");
 
-const SafeMeetingUrlSchema = z
+export const SafeMeetingUrlSchema = z
   .string()
   .trim()
   .max(500)
@@ -65,6 +65,15 @@ const SafeMeetingUrlSchema = z
       return false;
     }
   }, "Use an http:// or https:// meeting link");
+
+export function isValidMeetingUrl(value: string): boolean {
+  return SafeMeetingUrlSchema.safeParse(value).success;
+}
+
+/** Supported external calendar providers connected per user via Composio. */
+export const EXTERNAL_CALENDAR_PROVIDERS = ["googlecalendar", "outlook"] as const;
+export const ExternalCalendarProviderSchema = z.enum(EXTERNAL_CALENDAR_PROVIDERS);
+export type ExternalCalendarProvider = z.infer<typeof ExternalCalendarProviderSchema>;
 
 const TimezoneSchema = z
   .string()
@@ -186,6 +195,7 @@ export const MeetingBookingSchema = z.object({
   calendarId: Id,
   calendarName: z.string(),
   calendarSlug: z.string(),
+  title: z.string().nullable().optional(),
   hostUserId: Id,
   hostName: z.string(),
   accountId: Id.nullable(),
@@ -202,6 +212,8 @@ export const MeetingBookingSchema = z.object({
   endsAt: IsoDate,
   timezone: z.string(),
   meetingUrl: z.string().nullable(),
+  externalEventId: z.string().nullable().optional(),
+  externalProvider: ExternalCalendarProviderSchema.nullable().optional(),
   status: BookingStatusSchema,
   cancelReason: z.string().nullable(),
   confirmationSentAt: IsoDate.nullable(),
@@ -213,6 +225,72 @@ export const MeetingBookingSchema = z.object({
   createdAt: IsoDate,
 });
 export type MeetingBooking = z.infer<typeof MeetingBookingSchema>;
+
+export const CreateInternalBookingInput = z.object({
+  title: z.string().trim().min(1).max(160),
+  calendarId: Id.optional(),
+  accountId: Id.nullable().optional(),
+  contactId: Id.nullable().optional(),
+  guestName: z.string().trim().min(1).max(120),
+  guestEmail: z
+    .string()
+    .trim()
+    .max(254)
+    .refine(
+      (value) => value === "" || z.string().email().safeParse(value).success,
+      "Informe um e-mail válido",
+    )
+    .optional()
+    .default(""),
+  guestCompany: z.string().trim().max(200).optional().default(""),
+  guestPhone: z.string().trim().max(40).nullable().optional(),
+  notes: z.string().trim().max(500).nullable().optional(),
+  startsAt: IsoDate,
+  durationMinutes: z.number().int().min(10).max(240).default(30),
+  timezone: TimezoneSchema.default("America/Sao_Paulo"),
+  meetingUrl: SafeMeetingUrlSchema.nullable().optional(),
+  generateMeetingLink: z.boolean().optional().default(false),
+  calendarProvider: ExternalCalendarProviderSchema.optional(),
+});
+export type CreateInternalBookingInput = z.infer<typeof CreateInternalBookingInput>;
+
+export const ConnectedCalendarSummarySchema = z.object({
+  connectionId: Id,
+  provider: ExternalCalendarProviderSchema,
+  displayName: z.string(),
+});
+export type ConnectedCalendarSummary = z.infer<typeof ConnectedCalendarSummarySchema>;
+
+export const ExternalCalendarEventSchema = z.object({
+  id: z.string(),
+  provider: ExternalCalendarProviderSchema,
+  title: z.string(),
+  startsAt: IsoDate,
+  endsAt: IsoDate,
+  allDay: z.boolean(),
+  meetingUrl: z.string().nullable(),
+  htmlLink: z.string().nullable(),
+  location: z.string().nullable(),
+  attendees: z.array(z.string()),
+});
+export type ExternalCalendarEvent = z.infer<typeof ExternalCalendarEventSchema>;
+
+export const ListExternalCalendarEventsInput = z.object({
+  from: IsoDate,
+  to: IsoDate,
+  timezone: TimezoneSchema.optional(),
+  forceRefresh: z.boolean().optional(),
+});
+export type ListExternalCalendarEventsInput = z.infer<typeof ListExternalCalendarEventsInput>;
+
+export const ListExternalCalendarEventsOutput = z.object({
+  connectedCalendars: z.array(ConnectedCalendarSummarySchema),
+  composioAvailable: z.boolean(),
+  events: z.array(ExternalCalendarEventSchema),
+  syncedAt: IsoDate.nullable(),
+  warning: z.string().nullable(),
+});
+export type ListExternalCalendarEventsOutput = z.infer<typeof ListExternalCalendarEventsOutput>;
 
 export const ListBookingsInput = z.object({
   calendarId: Id.optional(),

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  attachExternalCalendarEventToBooking,
   cancelBookingByToken,
+  createInternalMeetingBooking,
   createPublicBookingAtomic,
+  listMeetingBookings,
   rescheduleBookingByToken,
   updateMeetingBookingStatus,
 } from "./bookings.js";
@@ -210,13 +213,30 @@ function createFakeBookingPrisma(options?: {
         where.id.in.map((id) => usersById.get(id)).filter(Boolean),
     },
     bookingCalendar: {
-      findFirst: async ({ where }: { where: { slug?: string; active?: boolean; id?: string } }) =>
+      findFirst: async ({
+        where,
+      }: {
+        where: { slug?: string; active?: boolean; id?: string; spaceId?: string };
+      }) =>
         calendars.find(
           (c) =>
+            (where.spaceId === undefined || c.spaceId === where.spaceId) &&
             (where.slug === undefined || c.slug === where.slug) &&
             (where.active === undefined || c.active === where.active) &&
             (where.id === undefined || c.id === where.id),
         ) ?? null,
+      create: async ({ data }: { data: Record<string, unknown> }) => {
+        const cal = {
+          id: uid("cal"),
+          roundRobinCursor: 0,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          space: { name: "Althius Studio" },
+          ...(data as Record<string, unknown>),
+        } as (typeof calendars)[number];
+        calendars.push(cal);
+        return cal;
+      },
       update: async ({
         where,
         data,
@@ -235,17 +255,31 @@ function createFakeBookingPrisma(options?: {
       }: {
         where: {
           spaceId?: string;
-          hostUserId?: { in: string[] };
+          calendarId?: string;
+          accountId?: string;
+          hostUserId?: string | { in: string[] };
           status?: string;
-          startsAt?: { lt?: Date };
+          startsAt?: { gte?: Date; lte?: Date; lt?: Date };
           endsAt?: { gt?: Date };
         };
       }) =>
         bookings
           .filter((b) => {
             if (where.spaceId && b.spaceId !== where.spaceId) return false;
-            if (where.hostUserId?.in && !where.hostUserId.in.includes(b.hostUserId)) return false;
+            if (where.calendarId && b.calendarId !== where.calendarId) return false;
+            if (where.accountId && b.accountId !== where.accountId) return false;
+            if (typeof where.hostUserId === "string" && b.hostUserId !== where.hostUserId)
+              return false;
+            if (
+              where.hostUserId &&
+              typeof where.hostUserId === "object" &&
+              where.hostUserId.in &&
+              !where.hostUserId.in.includes(b.hostUserId)
+            )
+              return false;
             if (where.status && b.status !== where.status) return false;
+            if (where.startsAt?.gte && !(b.startsAt >= where.startsAt.gte)) return false;
+            if (where.startsAt?.lte && !(b.startsAt <= where.startsAt.lte)) return false;
             if (where.startsAt?.lt && !(b.startsAt < where.startsAt.lt)) return false;
             if (where.endsAt?.gt && !(b.endsAt > where.endsAt.gt)) return false;
             return true;
@@ -820,5 +854,58 @@ describe("bookings database layer", () => {
     );
     expect(marked.ok).toBe(true);
     expect(funnelEvents.filter((e) => e.eventType === "meeting_no_show")).toHaveLength(1);
+  });
+
+  it("regression: creates an internal meeting with pasted link and returns it immediately in listMeetingBookings", async () => {
+    const { prisma, interactions } = createFakeBookingPrisma();
+    const created = await createInternalMeetingBooking(
+      prisma,
+      "sp_1",
+      "host-1",
+      {
+        title: "Demo comercial Acme",
+        guestName: "Renata Alves",
+        guestEmail: "renata@acme.com.br",
+        guestCompany: "Acme Brasil",
+        startsAt: SLOT_10H_SP,
+        durationMinutes: 45,
+        timezone: "America/Sao_Paulo",
+        meetingUrl: "https://meet.google.com/reg-test-123",
+        generateMeetingLink: false,
+      },
+      undefined,
+      NOW,
+    );
+
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    expect(created.booking.title).toBe("Demo comercial Acme");
+    expect(created.booking.meetingUrl).toBe("https://meet.google.com/reg-test-123");
+    expect(interactions[0]?.note).toContain("https://meet.google.com/reg-test-123");
+
+    const listed = await listMeetingBookings(prisma, "sp_1", {
+      from: "2026-11-23T00:00:00.000Z",
+      to: "2026-11-30T00:00:00.000Z",
+    });
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.id).toBe(created.booking.id);
+    expect(listed[0]?.meetingUrl).toBe("https://meet.google.com/reg-test-123");
+
+    // Attaching external calendar event persists externalEventId, provider, and updates interaction note
+    await attachExternalCalendarEventToBooking(prisma, {
+      spaceId: "sp_1",
+      bookingId: created.booking.id,
+      externalEventId: "evt_ext_9",
+      externalProvider: "googlecalendar",
+      meetingUrl: "https://meet.google.com/ext-gen-9",
+    });
+    const refreshed = await listMeetingBookings(prisma, "sp_1", {
+      from: "2026-11-23T00:00:00.000Z",
+      to: "2026-11-30T00:00:00.000Z",
+    });
+    expect(refreshed[0]?.externalEventId).toBe("evt_ext_9");
+    expect(refreshed[0]?.externalProvider).toBe("googlecalendar");
+    expect(refreshed[0]?.meetingUrl).toBe("https://meet.google.com/ext-gen-9");
+    expect(interactions[0]?.note).toContain("https://meet.google.com/ext-gen-9");
   });
 });

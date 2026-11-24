@@ -7,7 +7,7 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const features = vi.hoisted(() => ({ INBOX_ENABLED: false, AGENDA_ENABLED: false }));
+const features = vi.hoisted(() => ({ INBOX_ENABLED: true, AGENDA_ENABLED: true }));
 vi.mock("../../lib/features", () => ({
   get INBOX_ENABLED() {
     return features.INBOX_ENABLED;
@@ -687,7 +687,7 @@ describe("AccountInteractions", () => {
     expect(container.textContent).not.toContain("Written by me");
   });
 
-  it("hides layer-3 commercial inbox controls, composer, approval banner, and call summary slot when INBOX_ENABLED is false", () => {
+  it("hides Hub commercial inbox controls on AccountPage by default even when INBOX_ENABLED is true", () => {
     render({
       accounts: [
         { id: "acc-1", name: "Acme Cargas", assignedUserId: "u-1", assignedUserName: "Alice" },
@@ -773,16 +773,16 @@ describe("AccountInteractions", () => {
     expect(container.textContent).toContain("Oi da Rita");
   });
 
-  describe("commercial inbox (threads across days, filters, read/owner, in-app reply & approvals)", () => {
+  describe("commercial inbox (Hub: threads across days, filters, read/owner, in-app reply & approvals)", () => {
+    const renderCommercial = (props: Partial<Parameters<typeof AccountInteractions>[0]> = {}) =>
+      render({ commercial: true, ...props });
+
     beforeEach(() => {
       features.INBOX_ENABLED = true;
     });
 
-    afterEach(() => {
-      features.INBOX_ENABLED = false;
-    });
     it("groups inbound and outbound messages across multiple days into one thread and clears needsReply once an outbound message follows", () => {
-      render({
+      renderCommercial({
         contacts: [person],
         interactions: [
           interaction({
@@ -826,7 +826,7 @@ describe("AccountInteractions", () => {
       };
       const onMarkRead = vi.fn(async () => {});
       const onAssignThread = vi.fn(async () => {});
-      render({
+      renderCommercial({
         accounts: [
           { id: "acc-1", name: "Acme Cargas", assignedUserId: "u-1", assignedUserName: "Alice" },
           { id: "acc-2", name: "Beta Log", assignedUserId: "u-2", assignedUserName: "Bruno" },
@@ -940,7 +940,7 @@ describe("AccountInteractions", () => {
 
     it("sends a reply in-app when SenderAccount is connected and allows switching outgoing channel on the same contact", async () => {
       const onSendReply = vi.fn(async () => {});
-      render({
+      renderCommercial({
         contacts: [person],
         senderAccounts: [
           {
@@ -1015,7 +1015,7 @@ describe("AccountInteractions", () => {
 
     it("falls back to ReplyAction with an explanation when no SenderAccount is connected for the chosen channel", () => {
       const onSendReply = vi.fn(async () => {});
-      render({
+      renderCommercial({
         contacts: [person],
         senderAccounts: [],
         onSendReply,
@@ -1042,7 +1042,7 @@ describe("AccountInteractions", () => {
     it("displays pending approvals linked to the account in the thread with Approve/Reject actions and Layer 5 call summary slot", async () => {
       const onApproveSequence = vi.fn(async () => {});
       const onRejectSequence = vi.fn(async () => {});
-      render({
+      renderCommercial({
         contacts: [person],
         onApproveSequence,
         onRejectSequence,
@@ -1112,7 +1112,7 @@ describe("AccountInteractions", () => {
           occurredAt: new Date(Date.UTC(2026, 9, 20, 10, i)).toISOString(),
         }),
       );
-      render({ contacts, interactions });
+      renderCommercial({ contacts, interactions });
       expect(container.querySelectorAll('[data-testid="inbox-thread"]')).toHaveLength(40);
     });
   });

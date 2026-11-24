@@ -431,7 +431,7 @@ function SessionApp() {
                 {AGENDA_ENABLED ? (
                   <Route
                     path="/app/agenda"
-                    element={<Navigate to="/app/contas?tab=agenda" replace />}
+                    element={<Navigate to="/app/hub?tab=agenda" replace />}
                   />
                 ) : null}
                 <Route path="/app/g/:groupId" element={<ShellPage />} />

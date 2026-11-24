@@ -1,5 +1,7 @@
+import { callAnalyzeJob } from "@althius/adapter-kit";
 import {
   BrasilApiRegistry,
+  createCallFollowUpProposal,
   defaultPostalCodes,
   FallbackRegistry,
   ReceitaWsRegistry,
@@ -15,6 +17,7 @@ import {
   normalizePostalCode,
 } from "@althius/contracts";
 import {
+  acceptCallAnalysisNote,
   activeCrmLink,
   addContactHandle,
   assignInboxThread,
@@ -25,9 +28,13 @@ import {
   createInteraction,
   decideContact,
   deleteContacts,
+  discardCallAnalysisNote,
+  enqueueCallAnalysis,
   flipBridgedInteraction,
   getAccountDetailRow,
   importAccounts,
+  interactionVisibleTo,
+  isSpaceOwner,
   listAccountRows,
   listContactRows,
   listInboxThreadStates,
@@ -47,6 +54,8 @@ import {
   setContactWatch,
   toAccountDetailDto,
   toAccountDto,
+  toAccountNoteDto,
+  toCallAnalysisDto,
   toContactDto,
   toCrmLinkDto,
   toInteractionDto,
@@ -309,7 +318,12 @@ export function targetAccountsRoutes(ctx: RouterContext) {
     },
     interactions: {
       list: authed.interactions.list.handler(async ({ context, input }) => {
-        const rows = await listInteractionRows(deps.prisma, context.actor.spaceId, input.accountId);
+        const rows = await listInteractionRows(
+          deps.prisma,
+          context.actor.spaceId,
+          input.accountId,
+          context.actor.userId,
+        );
         return rows.map(toInteractionDto);
       }),
       create: authed.interactions.create.handler(async ({ context, input }) => {
@@ -322,7 +336,12 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         return toInteractionDto(result.value);
       }),
       flip: authed.interactions.flip.handler(async ({ context, input }) => {
-        const result = await flipBridgedInteraction(deps.prisma, context.actor.spaceId, input.id);
+        const result = await flipBridgedInteraction(
+          deps.prisma,
+          context.actor.spaceId,
+          input.id,
+          context.actor.userId,
+        );
         if (!result.ok) throw refuse(result.error);
         await deps.accountEvents.notify(context.actor.spaceId);
         return toInteractionDto(result.value);
@@ -467,6 +486,148 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         await deps.accountEvents.notify(spaceId);
         return toInteractionDto(created.value);
       }),
+      acceptCallNote: authed.interactions.acceptCallNote.handler(async ({ context, input }) => {
+        const { actor } = context;
+        const visible = await deps.prisma.targetInteraction.findFirst({
+          where: {
+            id: input.interactionId,
+            spaceId: actor.spaceId,
+            ...interactionVisibleTo(actor.userId),
+          },
+          select: { id: true },
+        });
+        if (!visible) throw refuse("Interaction not found.");
+        const user = await deps.prisma.user.findUnique({
+          where: { id: actor.userId },
+          select: { name: true },
+        });
+        const result = await acceptCallAnalysisNote(
+          deps.prisma,
+          actor.spaceId,
+          input.interactionId,
+          { userId: actor.userId, name: user?.name ?? "" },
+          input.body,
+        );
+        if (!result.ok) throw refuse(result.error);
+        const reader = {
+          userId: actor.userId,
+          admin: await isSpaceOwner(deps.prisma, actor),
+        };
+        await deps.accountEvents.notify(actor.spaceId);
+        return {
+          analysis: toCallAnalysisDto(result.value.analysis),
+          note: toAccountNoteDto(result.value.note, reader),
+        };
+      }),
+      discardCallNote: authed.interactions.discardCallNote.handler(async ({ context, input }) => {
+        const { actor } = context;
+        const visible = await deps.prisma.targetInteraction.findFirst({
+          where: {
+            id: input.interactionId,
+            spaceId: actor.spaceId,
+            ...interactionVisibleTo(actor.userId),
+          },
+          select: { id: true },
+        });
+        if (!visible) throw refuse("Interaction not found.");
+        const result = await discardCallAnalysisNote(
+          deps.prisma,
+          actor.spaceId,
+          input.interactionId,
+        );
+        if (!result.ok) throw refuse(result.error);
+        await deps.accountEvents.notify(actor.spaceId);
+        return toCallAnalysisDto(result.value);
+      }),
+      reprocessCallAnalysis: authed.interactions.reprocessCallAnalysis.handler(
+        async ({ context, input }) => {
+          const { actor } = context;
+          const row = await deps.prisma.targetInteraction.findFirst({
+            where: {
+              id: input.interactionId,
+              spaceId: actor.spaceId,
+              ...interactionVisibleTo(actor.userId),
+            },
+            select: {
+              id: true,
+              accountId: true,
+              mediaUrl: true,
+              mediaType: true,
+            },
+          });
+          if (!row) throw refuse("Interaction not found.");
+          const hasAudio = Boolean(row.mediaUrl && row.mediaType?.startsWith("audio/"));
+          const analysis = await enqueueCallAnalysis(deps.prisma, {
+            spaceId: actor.spaceId,
+            accountId: row.accountId,
+            interactionId: row.id,
+            audioRef: hasAudio ? row.mediaUrl : null,
+            requestedByUserId: actor.userId,
+            forceReprocess: true,
+          });
+          if (hasAudio) {
+            await deps.jobs.enqueue(callAnalyzeJob(row.id));
+          }
+          await deps.accountEvents.notify(actor.spaceId);
+          return toCallAnalysisDto(analysis);
+        },
+      ),
+      queueCallFollowUp: authed.interactions.queueCallFollowUp.handler(
+        async ({ context, input }) => {
+          const { actor } = context;
+          const row = await deps.prisma.targetInteraction.findFirst({
+            where: {
+              id: input.interactionId,
+              spaceId: actor.spaceId,
+              ...interactionVisibleTo(actor.userId),
+            },
+            include: {
+              account: {
+                select: {
+                  id: true,
+                  name: true,
+                  archivedAt: true,
+                  assignedUserId: true,
+                  createdByUserId: true,
+                },
+              },
+              contact: { select: { id: true, email: true, phone: true, linkedinUrl: true } },
+              callAnalysis: true,
+            },
+          });
+          if (!row?.callAnalysis) throw refuse("Call summary not found.");
+          if (row.account.archivedAt) throw refuse("Account is archived.");
+          const analysisDto = toCallAnalysisDto(row.callAnalysis);
+          const draftBody = (input.body ?? analysisDto.followUpDraft?.body ?? "").trim();
+          if (!draftBody) throw refuse("There is no follow-up draft to queue.");
+          const channel = input.channel ?? analysisDto.followUpDraft?.channel ?? "whatsapp";
+          const subject =
+            channel === "email"
+              ? (input.subject ?? analysisDto.followUpDraft?.subject ?? null)
+              : null;
+
+          const proposal = await createCallFollowUpProposal(deps.prisma, {
+            spaceId: actor.spaceId,
+            accountId: row.accountId,
+            accountName: row.account.name,
+            interactionId: row.id,
+            contact: row.contact,
+            draft: { channel, subject, body: draftBody },
+            createdByUserId:
+              row.account.assignedUserId ?? row.account.createdByUserId ?? actor.userId,
+          });
+          if (!proposal.ok) throw refuse(proposal.error);
+
+          const refreshed = await deps.prisma.interactionCallAnalysis.findFirst({
+            where: { interactionId: row.id, spaceId: actor.spaceId },
+          });
+          await deps.accountEvents.notify(actor.spaceId);
+          return {
+            analysis: toCallAnalysisDto(refreshed ?? row.callAnalysis),
+            sequenceId: proposal.sequenceId,
+          };
+        },
+      ),
     },
     replies: {
       list: authed.replies.list.handler(async ({ context, input }) => {

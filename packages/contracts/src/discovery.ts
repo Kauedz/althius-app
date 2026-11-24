@@ -256,7 +256,7 @@ export type LocateCandidateInput = z.infer<typeof LocateCandidateInput>;
 export type CandidateIdInput = z.infer<typeof CandidateIdInput>;
 
 /** What the acceptances are for. Each is asked for and kept apart: accepting one does not cover the other. */
-export const LGPD_KINDS = ["discovery_send", "committee_enrichment"] as const;
+export const LGPD_KINDS = ["discovery_send", "committee_enrichment", "form_capture"] as const;
 export const LgpdKindSchema = z.enum(LGPD_KINDS);
 export type LgpdKind = z.infer<typeof LgpdKindSchema>;
 

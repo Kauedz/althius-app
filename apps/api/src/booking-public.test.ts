@@ -1,10 +1,17 @@
+import type { ConnectorCall, ConnectorEvent, ConnectorProvider } from "@althius/adapter-kit";
 import type { SequenceMessage, SequenceSender } from "@althius/adapters";
 import type { PrismaClient } from "@althius/db";
 import { Hono } from "hono";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { mountPublicBookingRoutes } from "./booking-public.js";
 
-function createPublicBookingTestApp(options?: { hasEmailSender?: boolean; enabled?: boolean }) {
+function createPublicBookingTestApp(options?: {
+  hasEmailSender?: boolean;
+  enabled?: boolean;
+  calendarMeetingUrl?: string | null;
+  connectedCalendarProvider?: "googlecalendar" | "outlook" | null;
+  composioHandler?: (call: ConnectorCall) => ConnectorEvent[];
+}) {
   let nextId = 1;
   const uid = (p: string) => `${p}_${nextId++}`;
 
@@ -24,7 +31,10 @@ function createPublicBookingTestApp(options?: { hasEmailSender?: boolean; enable
     windowStart: "09:00",
     windowEnd: "11:00",
     skipBrazilHolidays: true,
-    meetingUrl: "https://meet.google.com/abc-defg-hij",
+    meetingUrl:
+      options?.calendarMeetingUrl !== undefined
+        ? options.calendarMeetingUrl
+        : "https://meet.google.com/abc-defg-hij",
     hostUserIds: ["host_1"],
     roundRobinCursor: 0,
     sendEmailReminders: true,
@@ -102,11 +112,13 @@ function createPublicBookingTestApp(options?: { hasEmailSender?: boolean; enable
       findFirst: async ({
         where,
       }: {
-        where: { manageToken?: string; calendar?: { slug: string } };
+        where: { id?: string; spaceId?: string; manageToken?: string; calendar?: { slug: string } };
       }) => {
         const found = bookings.find(
           (b) =>
-            b.manageToken === where.manageToken &&
+            (!where.id || b.id === where.id) &&
+            (!where.spaceId || b.spaceId === where.spaceId) &&
+            (!where.manageToken || b.manageToken === where.manageToken) &&
             (!where.calendar?.slug || calendar.slug === where.calendar.slug),
         );
         return found ? decorate(found) : null;
@@ -207,6 +219,18 @@ function createPublicBookingTestApp(options?: { hasEmailSender?: boolean; enable
     },
     connection: {
       findFirst: async () => (options?.hasEmailSender ? { userId: "host_1" } : null),
+      findMany: async () =>
+        options?.connectedCalendarProvider
+          ? [
+              {
+                id: "conn_cal_1",
+                provider: options.connectedCalendarProvider,
+                displayName:
+                  options.connectedCalendarProvider === "outlook" ? "Outlook" : "Google Calendar",
+                providerRef: "ca_cal_1",
+              },
+            ]
+          : [],
     },
     senderAccount: {
       findFirst: async () => null,
@@ -222,28 +246,41 @@ function createPublicBookingTestApp(options?: { hasEmailSender?: boolean; enable
     },
   };
 
+  const composioCalls: ConnectorCall[] = [];
+  const composioProvider: Pick<ConnectorProvider, "execute"> = {
+    execute: vi.fn(async function* (call: ConnectorCall) {
+      composioCalls.push(call);
+      const events = options?.composioHandler
+        ? options.composioHandler(call)
+        : [{ type: "result" as const, data: {} }];
+      for (const ev of events) yield ev;
+    }),
+  };
+
   const now = new Date("2026-11-23T11:00:00.000Z"); // Mon 08:00 America/Sao_Paulo
   const app = new Hono();
   mountPublicBookingRoutes(app, {
     prisma,
     outboundSender,
+    composio: async () => composioProvider,
     webOrigin: "https://app.example",
     now: () => now,
-    ...(options?.enabled !== undefined ? { enabled: options.enabled } : { enabled: true }),
+    ...(options?.enabled !== undefined ? { enabled: options.enabled } : {}),
   });
 
-  return { app, bookings, sentMessages, funnelEvents };
+  return { app, bookings, interactions, sentMessages, funnelEvents, composioCalls };
 }
 
 describe("public booking HTTP routes (/api/b/:slug)", () => {
   const SLOT_10H_SP = "2026-11-23T13:00:00.000Z";
   const SLOT_1030_SP = "2026-11-23T13:30:00.000Z";
 
-  it("responds 404 when the Agenda server flag is disabled (default)", async () => {
+  it("responds 404 when explicitly disabled via enabled: false", async () => {
     const app = new Hono();
     mountPublicBookingRoutes(app, {
       prisma: {} as unknown as PrismaClient,
       webOrigin: "https://app.example",
+      enabled: false,
     });
 
     const getRes = await app.request("/api/b/demo-publico-1234");
@@ -370,5 +407,101 @@ describe("public booking HTTP routes (/api/b/:slug)", () => {
       }
     }
     expect(got429).toBe(true);
+  });
+
+  it("creates an external Google Calendar event with Meet link on public booking and syncs reschedule/cancel", async () => {
+    const { app, bookings, sentMessages, composioCalls } = createPublicBookingTestApp({
+      hasEmailSender: true,
+      calendarMeetingUrl: null,
+      connectedCalendarProvider: "googlecalendar",
+      composioHandler: (call) => {
+        if (call.tool === "GOOGLECALENDAR_CREATE_EVENT") {
+          return [
+            {
+              type: "result",
+              data: {
+                data: {
+                  id: "gcal_pub_1",
+                  hangoutLink: "https://meet.google.com/pub-link-123",
+                },
+              },
+            },
+          ];
+        }
+        return [{ type: "result", data: { ok: true } }];
+      },
+    });
+
+    const createRes = await app.request("/api/b/demo-publico-1234/book", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        startsAt: SLOT_10H_SP,
+        guestName: "João Lima",
+        guestEmail: "joao@cliente.com.br",
+        guestCompany: "Cliente SA",
+      }),
+    });
+    expect(createRes.status).toBe(201);
+    const created = (await createRes.json()) as {
+      booking: { id: string; meetingUrl: string | null; manageToken: string };
+    };
+    expect(created.booking.meetingUrl).toBe("https://meet.google.com/pub-link-123");
+    expect(bookings[0]?.externalEventId).toBe("gcal_pub_1");
+    expect(bookings[0]?.externalProvider).toBe("googlecalendar");
+    expect(sentMessages[0]?.body).toContain("https://meet.google.com/pub-link-123");
+    expect(composioCalls.map((c) => c.tool)).toEqual(["GOOGLECALENDAR_CREATE_EVENT"]);
+
+    // Reschedule updates the external calendar event
+    const resched = await app.request(
+      `/api/b/demo-publico-1234/manage/${created.booking.manageToken}/reschedule`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ startsAt: SLOT_1030_SP }),
+      },
+    );
+    expect(resched.status).toBe(200);
+    expect(composioCalls.map((c) => c.tool)).toEqual([
+      "GOOGLECALENDAR_CREATE_EVENT",
+      "GOOGLECALENDAR_PATCH_EVENT",
+    ]);
+
+    // Cancel deletes the external calendar event
+    const cancel = await app.request(
+      `/api/b/demo-publico-1234/manage/${created.booking.manageToken}/cancel`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ reason: "Imprevisto" }),
+      },
+    );
+    expect(cancel.status).toBe(200);
+    expect(composioCalls.map((c) => c.tool)).toEqual([
+      "GOOGLECALENDAR_CREATE_EVENT",
+      "GOOGLECALENDAR_PATCH_EVENT",
+      "GOOGLECALENDAR_DELETE_EVENT",
+    ]);
+  });
+
+  it("degrades gracefully with zero external calls on public booking when host has no calendar connected", async () => {
+    const { app, composioCalls } = createPublicBookingTestApp({
+      hasEmailSender: false,
+      calendarMeetingUrl: null,
+      connectedCalendarProvider: null,
+    });
+
+    const createRes = await app.request("/api/b/demo-publico-1234/book", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        startsAt: SLOT_10H_SP,
+        guestName: "Sem Agenda",
+        guestEmail: "sem@cliente.com.br",
+        guestCompany: "Cliente Sem Cal",
+      }),
+    });
+    expect(createRes.status).toBe(201);
+    expect(composioCalls).toHaveLength(0);
   });
 });

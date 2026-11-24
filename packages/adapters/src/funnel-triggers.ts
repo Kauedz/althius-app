@@ -1,12 +1,19 @@
-import type { AgentRunModel, AgentRuntime, SecretStore } from "@althius/adapter-kit";
+import type {
+  AgentRunModel,
+  AgentRuntime,
+  AutoReviewProvider,
+  SecretStore,
+} from "@althius/adapter-kit";
 import type {
   AccountStage,
   FunnelActionKind,
   FunnelEventType,
   FunnelPlaybookId,
+  FunnelSpaceConfig,
   FunnelTriggerConfig,
   FunnelTriggerRunStatus,
   InteractionChannel,
+  LinkedinKind,
   SequenceChannel,
   SequenceStepInput,
 } from "@althius/contracts";
@@ -21,23 +28,41 @@ import {
   unpackRoutinePrompt,
 } from "@althius/contracts";
 import { escapePromptData } from "@althius/core";
-import { approvalEffectKey } from "@althius/core/node/approval-effect-key";
 import type { PrismaClient, ThreadEvents } from "@althius/db";
 import {
   appendEventInTransaction,
   appliedModelRole,
+  claimProspectDraftForSend,
+  completeProspectDraftSend,
+  createProspectDraft,
   createSequence,
   createThreadMessageInTransaction,
   emitFunnelEvent,
+  failProspectDraft,
   getFunnelSpaceConfig,
   hasOpenFunnelDraft,
+  hasOpenProspectDraft,
+  revertProspectDraftToPending,
   runAsTenant,
 } from "@althius/db";
 import { getLogger } from "@althius/logging";
-import { buildApprovalAskBlock } from "./approval-ask.js";
 import { findConnectedModelCredential } from "./model-selection.js";
 import { assertAllowedOpenAiCompatibleUrl } from "./openai-compatible-url.js";
 import { parseModelSecret, resolveModelAuth } from "./pi-oauth.js";
+import {
+  buildProspectReplyMessages,
+  deliverProspectReply,
+  evaluateAutopilotEligibility,
+  isEventEnabledForProspectBot,
+  PROSPECT_MODEL_GENERATION_FAILED_REASON,
+  PROSPECT_MODEL_NOT_CONNECTED_REASON,
+  parseProspectDraftModelOutput,
+  resolveEffectiveProspectReplyMode,
+  runOptionalProspectAutoReview,
+  selectProspectReplyTarget,
+} from "./prospect-bot.js";
+import type { SequenceSender } from "./sequence-dispatch.js";
+import { SequenceSendRefused } from "./sequence-dispatch.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const EVENT_BATCH_SIZE = 40;
@@ -77,6 +102,7 @@ export interface FunnelAccountContext {
     phone: string | null;
     linkedinUrl: string | null;
     committeeRole: string | null;
+    handles?: Array<{ kind: string; value: string }>;
   }>;
   recentSignals: Array<{
     id: string;
@@ -91,6 +117,7 @@ export interface FunnelAccountContext {
     channel: string | null;
     contactId: string | null;
     note: string | null;
+    origin?: string | null;
     occurredAt: Date;
   }>;
   liveSequences: Array<{
@@ -98,6 +125,10 @@ export interface FunnelAccountContext {
     name: string;
     status: string;
     sentStepsCount: number;
+    latestChannel?: SequenceChannel | null;
+    latestContactId?: string | null;
+    latestStepTitle?: string | null;
+    latestLinkedinKind?: LinkedinKind | null;
   }>;
 }
 
@@ -245,6 +276,10 @@ export async function loadFunnelAccountContext(
         phone: true,
         linkedinUrl: true,
         committeeRole: true,
+        handles: {
+          select: { kind: true, value: true },
+          orderBy: { position: "asc" },
+        },
       },
       orderBy: [{ createdAt: "asc" }],
       take: 15,
@@ -263,10 +298,11 @@ export async function loadFunnelAccountContext(
         channel: true,
         contactId: true,
         note: true,
+        origin: true,
         occurredAt: true,
       },
       orderBy: [{ occurredAt: "desc" }],
-      take: 8,
+      take: 12,
     }),
     prisma.targetSequence.findMany({
       where: { spaceId, accountId, status: { in: ["proposed", "active", "paused"] } },
@@ -274,7 +310,17 @@ export async function loadFunnelAccountContext(
         id: true,
         name: true,
         status: true,
-        steps: { where: { status: "sent" }, select: { id: true } },
+        steps: {
+          orderBy: [{ order: "desc" }],
+          select: {
+            id: true,
+            status: true,
+            channel: true,
+            contactId: true,
+            title: true,
+            linkedinKind: true,
+          },
+        },
       },
       orderBy: [{ createdAt: "desc" }],
       take: 5,
@@ -299,12 +345,33 @@ export async function loadFunnelAccountContext(
     contacts: sortedContacts,
     recentSignals: validSignals,
     recentInteractions: interactions,
-    liveSequences: sequences.map((seq) => ({
-      id: seq.id,
-      name: seq.name,
-      status: seq.status,
-      sentStepsCount: seq.steps.length,
-    })),
+    liveSequences: sequences.map((seq) => {
+      const steps = Array.isArray(seq.steps) ? seq.steps : [];
+      const sentSteps = steps.filter((s) => !s.status || s.status === "sent");
+      const latestStep = sentSteps[0] ?? steps[0];
+      const latestChannel =
+        latestStep?.channel === "email" ||
+        latestStep?.channel === "whatsapp" ||
+        latestStep?.channel === "linkedin"
+          ? (latestStep.channel as SequenceChannel)
+          : null;
+      const latestLinkedinKind =
+        latestStep?.linkedinKind === "connection" ||
+        latestStep?.linkedinKind === "connection_note" ||
+        latestStep?.linkedinKind === "message"
+          ? (latestStep.linkedinKind as LinkedinKind)
+          : null;
+      return {
+        id: seq.id,
+        name: seq.name,
+        status: seq.status,
+        sentStepsCount: sentSteps.length,
+        latestChannel,
+        latestContactId: latestStep?.contactId ?? null,
+        latestStepTitle: latestStep?.title ?? null,
+        latestLinkedinKind,
+      };
+    }),
   };
 }
 
@@ -593,46 +660,6 @@ function pickContactForChannel(
   return contacts.find(hasAddress) ?? null;
 }
 
-function addressForChannel(
-  contact: FunnelAccountContext["contacts"][number],
-  channel: SequenceChannel,
-): string | null {
-  if (channel === "email") return contact.email;
-  if (channel === "whatsapp") return contact.phone;
-  return contact.linkedinUrl;
-}
-
-function pickBestTargetForMessage(
-  context: FunnelAccountContext,
-  event: StoredFunnelEvent,
-): {
-  channel: SequenceChannel;
-  contact: FunnelAccountContext["contacts"][number];
-  to: string;
-} | null {
-  const payload = event.payload ?? {};
-  const preferredContactId = typeof payload.contactId === "string" ? payload.contactId : null;
-  const preferredChannel =
-    payload.channel === "email" || payload.channel === "whatsapp" || payload.channel === "linkedin"
-      ? (payload.channel as SequenceChannel)
-      : null;
-
-  const channelOrder: SequenceChannel[] = preferredChannel
-    ? [
-        preferredChannel,
-        ...(["whatsapp", "email", "linkedin"] as const).filter((ch) => ch !== preferredChannel),
-      ]
-    : ["whatsapp", "email", "linkedin"];
-
-  for (const channel of channelOrder) {
-    const contact = pickContactForChannel(context.contacts, channel, preferredContactId);
-    if (!contact) continue;
-    const to = addressForChannel(contact, channel);
-    if (to) return { channel, contact, to };
-  }
-  return null;
-}
-
 function defaultSequenceDraft(
   context: FunnelAccountContext,
   event: StoredFunnelEvent,
@@ -692,15 +719,11 @@ function defaultSequenceDraft(
   };
 }
 
-function defaultMessageDraft(
+function describeProspectDraftContext(
   config: FunnelTriggerConfig,
   context: FunnelAccountContext,
   event: StoredFunnelEvent,
-  channel: SequenceChannel,
-  contactName: string | null,
-): { subject: string | null; body: string; contextNote: string; summary: string } {
-  const firstName = contactName ? contactName.split(/\s+/)[0] : null;
-  const greeting = firstName ? `Olá ${firstName},` : `Olá time da ${context.account.name},`;
+): { contextSummary: string; summary: string } {
   const payload = event.payload ?? {};
 
   if (config.playbookId === "signal_touch_draft" || event.eventType === "signal_added") {
@@ -708,12 +731,8 @@ function defaultMessageDraft(
       typeof payload.phrase === "string" && payload.phrase.trim()
         ? payload.phrase.trim()
         : (context.recentSignals[0]?.phrase ?? "novidade recente na empresa");
-    const body = `${greeting} acompanhamos um movimento recente da ${context.account.name} (${phrase}). Faz sentido trocarmos uma ideia rápida de 15 minutos sobre como podemos apoiar esse momento?`;
     return {
-      subject:
-        channel === "email" ? `Sobre ${phrase.slice(0, 80)} — ${context.account.name}` : null,
-      body,
-      contextNote: `Rascunho de toque gerado a partir do sinal em **${context.account.name}**: “${phrase}”. Revise e aprove antes de enviar.`,
+      contextSummary: `Sinal em ${context.account.name}: “${phrase.slice(0, 140)}”.`,
       summary: `Toque sobre sinal para ${context.account.name}`,
     };
   }
@@ -723,14 +742,9 @@ function defaultMessageDraft(
       typeof payload.silenceDays === "number" ? payload.silenceDays : FUNNEL_NO_REPLY_DEFAULT_DAYS;
     const sentTotal = context.liveSequences.reduce((sum, s) => sum + s.sentStepsCount, 0);
     const pauseHint =
-      sentTotal >= 3
-        ? " Como já houve 3 ou mais passos enviados sem retorno, avalie também pausar a sequência."
-        : "";
-    const body = `${greeting} só passando rapidamente para saber se chegou a ver minha última mensagem sobre a ${context.account.name}. Se preferir retomarmos em outro momento, me avise por aqui.`;
+      sentTotal >= 3 ? " Já houve 3+ passos sem retorno — avalie também pausar a sequência." : "";
     return {
-      subject: channel === "email" ? `Re: ${context.account.name} — retomando contato` : null,
-      body,
-      contextNote: `Sem retorno inbound há ${days} dias em **${context.account.name}**.${pauseHint} Aprove o nudge abaixo ou rejeite para manter pausado.`,
+      contextSummary: `Sem resposta há ${days} dias em ${context.account.name}.${pauseHint}`,
       summary: `Nudge após ${days}d sem resposta (${context.account.name})`,
     };
   }
@@ -742,14 +756,9 @@ function defaultMessageDraft(
       context.account.stage !== "replied" &&
       context.account.stage !== "meeting" &&
       context.account.stage !== CRM_STAGE;
-    const stageSuggestion = needsStage
-      ? " Sugestão: atualizar etapa da conta para **Respondido** (`replied`)."
-      : "";
-    const body = `${greeting} obrigado pelo retorno! Posso te enviar dois horários disponíveis nesta semana para conversarmos rapidamente sobre a ${context.account.name}?`;
+    const stageSuggestion = needsStage ? " Sugestão: atualizar etapa para Respondido." : "";
     return {
-      subject: channel === "email" ? `Re: ${context.account.name}` : null,
-      body,
-      contextNote: `Resposta inbound recebida de **${context.account.name}**${preview ? ` (“${preview.slice(0, 120)}”)` : ""}.${stageSuggestion} Revise o rascunho antes de enviar.`,
+      contextSummary: `Resposta inbound de ${context.account.name}${preview ? ` (“${preview.slice(0, 120)}”)` : ""}.${stageSuggestion}`,
       summary: needsStage
         ? `Resposta em rascunho + sugerir etapa Respondido (${context.account.name})`
         : `Resposta em rascunho para ${context.account.name}`,
@@ -757,12 +766,8 @@ function defaultMessageDraft(
   }
 
   if (event.eventType === "meeting_no_show") {
-    const body = `${greeting} não conseguimos nos conectar no horário combinado para a ${context.account.name}. Sem problema — imprevistos acontecem. Posso te enviar novamente o link da agenda para escolhermos um novo horário?`;
     return {
-      subject:
-        channel === "email" ? `Vamos remarcar nossa conversa? — ${context.account.name}` : null,
-      body,
-      contextNote: `Não comparecimento registrado para **${context.account.name}**. Revise e aprove o rascunho de remarcação antes de enviar.`,
+      contextSummary: `Não comparecimento registrado para ${context.account.name}.`,
       summary: `Rascunho de remarcação após no-show (${context.account.name})`,
     };
   }
@@ -770,11 +775,8 @@ function defaultMessageDraft(
   if (event.eventType === "meeting_cancelled") {
     const reason =
       typeof payload.reason === "string" && payload.reason.trim() ? payload.reason.trim() : null;
-    const body = `${greeting} vi que precisamos cancelar a reunião com a ${context.account.name}. Quando fizer sentido retomarmos, posso te mandar um novo link de horários disponíveis.`;
     return {
-      subject: channel === "email" ? `Sobre nossa reunião — ${context.account.name}` : null,
-      body,
-      contextNote: `Reunião cancelada para **${context.account.name}**${reason ? ` (${reason})` : ""}. Revise e aprove o rascunho antes de enviar.`,
+      contextSummary: `Reunião cancelada para ${context.account.name}${reason ? ` (${reason})` : ""}.`,
       summary: `Rascunho pós-cancelamento (${context.account.name})`,
     };
   }
@@ -786,24 +788,80 @@ function defaultMessageDraft(
         : "formulário";
     const needsStage = context.account.stage === "discovery" || context.account.stage === "fit";
     const stageSuggestion = needsStage
-      ? " Sugestão: mover a conta para **Quente** (`hot`) ou **Abordagem** (`reaching_out`)."
+      ? " Sugestão: avançar a conta para Quente ou Abordagem."
       : "";
-    const body = `${greeting} recebemos o envio da ${context.account.name} no ${formName}. Obrigado pelo contato! Qual o melhor horário nos próximos dias para fazermos um alinhamento rápido?`;
     return {
-      subject: channel === "email" ? `Recebemos seu contato — ${context.account.name}` : null,
-      body,
-      contextNote: `Formulário recebido de **${context.account.name}** (${formName}).${stageSuggestion} Aprove o primeiro toque antes de enviar.`,
+      contextSummary: `Formulário recebido de ${context.account.name} (${formName}).${stageSuggestion}`,
       summary: `Primeiro toque pós-formulário (${context.account.name})`,
     };
   }
 
-  const body = `${greeting} tudo bem? Passando para alinhar o próximo passo com a ${context.account.name}. Quando fica melhor para falarmos?`;
   return {
-    subject: channel === "email" ? `Próximo passo — ${context.account.name}` : null,
-    body,
-    contextNote: `Rascunho de mensagem preparado para **${context.account.name}**. Revise e aprove antes de enviar.`,
+    contextSummary: `Rascunho preparado para ${context.account.name}.`,
     summary: `Rascunho de mensagem para ${context.account.name}`,
   };
+}
+
+function channelNamePtBr(channel: SequenceChannel | null): string {
+  if (channel === "email") return "e-mail";
+  if (channel === "whatsapp") return "WhatsApp";
+  if (channel === "linkedin") return "LinkedIn";
+  return "texto";
+}
+
+async function resolveConnectedSenderChannels(
+  deps: FunnelTriggerRunnerDeps,
+  spaceId: string,
+  senderUserId: string,
+): Promise<Set<SequenceChannel>> {
+  const connected = new Set<SequenceChannel>();
+  const channels: readonly SequenceChannel[] = ["whatsapp", "email", "linkedin"];
+  if (deps.hasSenderAccount) {
+    await Promise.all(
+      channels.map(async (channel) => {
+        const ok = await deps.hasSenderAccount!(spaceId, senderUserId, channel).catch(() => false);
+        if (ok) connected.add(channel);
+      }),
+    );
+    return connected;
+  }
+
+  // Fallback check against Prisma rows when no live bridge availability callback was injected.
+  if (typeof deps.prisma.senderAccount?.findMany === "function") {
+    const rows = await deps.prisma.senderAccount
+      .findMany({
+        where: {
+          spaceId,
+          userId: senderUserId,
+          purpose: "sequence",
+          status: "connected",
+          matrixLoginId: { not: null },
+        },
+        select: { channel: true },
+      })
+      .catch(() => []);
+    for (const row of rows) {
+      if (row.channel === "whatsapp" || row.channel === "linkedin" || row.channel === "email") {
+        connected.add(row.channel);
+      }
+    }
+  }
+  if (typeof deps.prisma.connection?.findFirst === "function") {
+    const gmail = await deps.prisma.connection
+      .findFirst({
+        where: {
+          spaceId,
+          userId: senderUserId,
+          connectorId: "composio",
+          provider: "gmail",
+          status: "connected",
+        },
+        select: { id: true },
+      })
+      .catch(() => null);
+    if (gmail) connected.add("email");
+  }
+  return connected;
 }
 
 function defaultInternalMeetingNote(
@@ -887,92 +945,20 @@ async function postBotThreadMessage(
   return saved.messageId;
 }
 
-/**
- * Creates a paused approval card (`waiting_input` run + intended `message_send` effect + AskCard)
- * that appears natively in `/app/aprovacoes` and in the bot's chat, without sending anything.
- */
-async function createMessageApprovalCard(
-  deps: { prisma: PrismaClient; events?: ThreadEvents | undefined },
-  input: {
-    spaceId: string;
-    userId: string;
-    botId: string;
-    threadId: string;
-    routineId: string;
-    taskPrompt: string;
-    contextNote: string;
-    messageArgs: {
-      channel: SequenceChannel;
-      to: string;
-      subject?: string;
-      body: string;
-      contactId?: string;
-    };
-  },
-): Promise<{ runId: string; messageId: string }> {
-  const saved = await deps.prisma.$transaction(async (tx) => {
-    const task = await tx.task.create({
-      data: {
-        spaceId: input.spaceId,
-        botId: input.botId,
-        threadId: input.threadId,
-        userId: input.userId,
-        prompt: input.taskPrompt,
-        status: "running",
-      },
-    });
-    const run = await tx.run.create({
-      data: {
-        spaceId: input.spaceId,
-        botId: input.botId,
-        threadId: input.threadId,
-        taskId: task.id,
-        userId: input.userId,
-        status: "waiting_input",
-        trigger: "routine",
-        routineId: input.routineId,
-      },
-    });
-    const effectKey = approvalEffectKey(run.id, "message_send", input.messageArgs);
-    const effect = await tx.externalEffect.create({
-      data: {
-        spaceId: input.spaceId,
-        runId: run.id,
-        kind: "message_send",
-        idempotencyKey: effectKey,
-        status: "intended",
-        request: input.messageArgs as never,
-      },
-    });
-    const askBlock = buildApprovalAskBlock(effect.id, "message_send", input.messageArgs, []);
-    const blocks = [{ kind: "text" as const, text: input.contextNote }, askBlock];
-    const message = await createThreadMessageInTransaction(tx, {
-      threadId: input.threadId,
-      botId: input.botId,
-      runId: run.id,
-      role: "bot",
-      blocks,
-    });
-    const event = await appendEventInTransaction(tx, {
-      spaceId: input.spaceId,
-      threadId: input.threadId,
-      botId: input.botId,
-      runId: run.id,
-      type: "thread.message.created",
-      payload: { messageId: message.id, role: "bot", blocks },
-    });
-    return { runId: run.id, messageId: message.id, seq: event.seq };
-  });
-  await deps.events?.notify(input.threadId, saved.seq).catch(() => undefined);
-  return { runId: saved.runId, messageId: saved.messageId };
-}
-
 export interface FunnelTriggerRunnerDeps {
   prisma: PrismaClient;
   events?: ThreadEvents | undefined;
   runtime?: AgentRuntime | undefined;
   secretStore?: Pick<SecretStore, "load"> | undefined;
   mcpAllowPrivateEndpoint?: boolean | undefined;
+  outboundSender?: SequenceSender | undefined;
+  hasSenderAccount?:
+    | ((spaceId: string, userId: string, channel: SequenceChannel) => Promise<boolean>)
+    | undefined;
+  onAccountLost?:
+    | ((spaceId: string, userId: string, channel: SequenceChannel) => Promise<void> | void)
+    | undefined;
+  autoReview?: AutoReviewProvider | undefined;
   onAccountChange?: ((spaceId: string) => Promise<void>) | undefined;
 }
 
@@ -1012,10 +998,11 @@ async function recordTriggerRun(
     status: FunnelTriggerRunStatus;
     generatedApproval: boolean;
     usedModel: boolean;
-    approvalKind?: "sequence" | "chat" | null;
+    approvalKind?: "sequence" | "chat" | "prospect_draft" | null;
     sequenceId?: string | null;
     runId?: string | null;
     messageId?: string | null;
+    prospectDraftId?: string | null;
     summary?: string | null;
     reason?: string | null;
   },
@@ -1036,6 +1023,7 @@ async function recordTriggerRun(
         sequenceId: data.sequenceId ?? null,
         runId: data.runId ?? null,
         messageId: data.messageId ?? null,
+        prospectDraftId: data.prospectDraftId ?? null,
         summary: data.summary ?? null,
         reason: data.reason ?? null,
       },
@@ -1061,6 +1049,7 @@ async function recordTriggerRun(
 
 async function executeOneRoutineForEvent(
   deps: FunnelTriggerRunnerDeps,
+  spaceConfig: FunnelSpaceConfig,
   routine: RoutineWithBot,
   config: FunnelTriggerConfig,
   event: StoredFunnelEvent,
@@ -1097,8 +1086,8 @@ async function executeOneRoutineForEvent(
 
   const action: FunnelActionKind = config.action;
 
-  // Repeat cutoff: at most one open draft/approval of the same playbook for the same account.
-  if (action === "propose_sequence" || action === "draft_message") {
+  // Repeat cutoff for sequence proposals: at most one open proposal per account/playbook.
+  if (action === "propose_sequence") {
     const openExists = await hasOpenFunnelDraft(deps.prisma, {
       spaceId: event.spaceId,
       accountId: event.accountId,
@@ -1122,8 +1111,83 @@ async function executeOneRoutineForEvent(
     }
   }
 
+  // Space mode & event toggle check for prospect message drafting (off still permits sequences and internal notes).
+  if (action === "draft_message") {
+    const effectiveMode = resolveEffectiveProspectReplyMode(spaceConfig, config);
+    if (effectiveMode === "off") {
+      await recordTriggerRun(deps.prisma, {
+        spaceId: event.spaceId,
+        routineId: routine.id,
+        eventId: event.id,
+        accountId: event.accountId,
+        eventType: event.eventType,
+        playbookId: config.playbookId,
+        status: "ignored_filter",
+        generatedApproval: false,
+        usedModel: false,
+        summary: `Bot na conversa do prospect desligado (${context.account.name})`,
+        reason: "prospect_bot_off",
+      });
+      return { status: "ignored_filter", generatedApproval: false, usedModel: false };
+    }
+    if (!isEventEnabledForProspectBot(spaceConfig, event.eventType)) {
+      await recordTriggerRun(deps.prisma, {
+        spaceId: event.spaceId,
+        routineId: routine.id,
+        eventId: event.id,
+        accountId: event.accountId,
+        eventType: event.eventType,
+        playbookId: config.playbookId,
+        status: "ignored_filter",
+        generatedApproval: false,
+        usedModel: false,
+        reason: "event_disabled_for_prospect_bot",
+      });
+      return { status: "ignored_filter", generatedApproval: false, usedModel: false };
+    }
+  }
+
   const threadId = routine.threadId ?? routine.bot.thread?.id ?? null;
   const userPromptText = unpackRoutinePrompt(routine.prompt).text;
+  const senderUserId =
+    context.account.assignedUserId ?? context.account.createdByUserId ?? routine.userId;
+
+  // For `draft_message`, check target channel + open draft cutoff BEFORE calling the customer's LLM.
+  let prospectTarget: ReturnType<typeof selectProspectReplyTarget> | null = null;
+  if (action === "draft_message") {
+    const connectedChannels = await resolveConnectedSenderChannels(
+      deps,
+      event.spaceId,
+      senderUserId,
+    );
+    prospectTarget = selectProspectReplyTarget({
+      event,
+      context,
+      connectedChannels,
+    });
+
+    const openChannelDraft = await hasOpenProspectDraft(deps.prisma, {
+      spaceId: event.spaceId,
+      accountId: event.accountId,
+      channel: prospectTarget.channel,
+    });
+    if (openChannelDraft) {
+      await recordTriggerRun(deps.prisma, {
+        spaceId: event.spaceId,
+        routineId: routine.id,
+        eventId: event.id,
+        accountId: event.accountId,
+        eventType: event.eventType,
+        playbookId: config.playbookId,
+        status: "ignored_duplicate",
+        generatedApproval: false,
+        usedModel: false,
+        reason: "open_draft_exists",
+      });
+      return { status: "ignored_duplicate", generatedApproval: false, usedModel: false };
+    }
+  }
+
   const clientModel =
     deps.runtime && deps.secretStore
       ? await resolveClientConnectedModel(
@@ -1201,13 +1265,11 @@ async function executeOneRoutineForEvent(
         }
       }
 
-      const ownerUserId =
-        context.account.assignedUserId ?? context.account.createdByUserId ?? routine.userId;
       const created = await createSequence(
         deps.prisma,
         routine.spaceId,
         { accountId: context.account.id, name: draft.name, steps: draft.steps },
-        { createdByBotId: routine.botId, createdByUserId: ownerUserId },
+        { createdByBotId: routine.botId, createdByUserId: senderUserId },
       );
       if (!created.ok) {
         throw new Error(created.error);
@@ -1246,74 +1308,8 @@ async function executeOneRoutineForEvent(
     }
 
     if (action === "draft_message") {
-      const target = pickBestTargetForMessage(context, event);
-      const channel: SequenceChannel = target?.channel ?? "email";
-      const draft = defaultMessageDraft(
-        config,
-        context,
-        event,
-        channel,
-        target?.contact.name ?? null,
-      );
-
-      if (clientModel && deps.runtime && threadId) {
-        const modelRaw = await runSingleClientCompletion({
-          runtime: deps.runtime,
-          model: clientModel,
-          spaceId: routine.spaceId,
-          userId: routine.userId,
-          botId: routine.botId,
-          threadId,
-          operationId: `funnel-msg:${routine.id}:${event.id}`,
-          instructions:
-            'Você redige rascunhos curtos e naturais de prospecção/follow-up B2B em português no Revenue OS (nunca use a palavra CRM). Retorne JSON estrito: {"subject":"...","body":"..."} (subject opcional se não for e-mail). Nunca diga que já enviou.',
-          prompt: [
-            `Instrução do gatilho:\n${userPromptText}`,
-            `Canal alvo: ${channel}`,
-            `\nContexto da conta:\n${summarizeContextForModel(context, event)}`,
-          ].join("\n"),
-          timeoutMs: MODEL_DRAFT_TIMEOUT_MS,
-        });
-        const parsed = modelRaw ? extractJsonObject(modelRaw) : null;
-        if (parsed && typeof parsed.body === "string" && parsed.body.trim()) {
-          usedModel = true;
-          draft.body = parsed.body.trim().slice(0, SEQUENCE_STEP_BODY_MAX_LENGTH);
-          if (channel === "email" && typeof parsed.subject === "string" && parsed.subject.trim()) {
-            draft.subject = parsed.subject.trim().slice(0, 200);
-          }
-        }
-      }
-
-      if (target && threadId) {
-        const messageArgs = {
-          channel: target.channel,
-          to: target.to,
-          ...(target.channel === "email"
-            ? { subject: draft.subject ?? `Contato — ${context.account.name}` }
-            : {}),
-          body: draft.body,
-          contactId: target.contact.id,
-        };
-        const card = await createMessageApprovalCard(deps, {
-          spaceId: routine.spaceId,
-          userId: routine.userId,
-          botId: routine.botId,
-          threadId,
-          routineId: routine.id,
-          taskPrompt: [
-            userPromptText,
-            "",
-            `[Gatilho de funil: ${event.eventType} · conta ${context.account.name}]`,
-            "Se a aprovação do envio abaixo for concedida, chame `message_send` com exatamente estes argumentos aprovados; se for negada, não envie nada e apenas confirme que o rascunho foi descartado:",
-            JSON.stringify(messageArgs),
-          ].join("\n"),
-          contextNote: draft.contextNote,
-          messageArgs,
-        });
-        await deps.prisma.routine.updateMany({
-          where: { id: routine.id },
-          data: { lastRunAt: now },
-        });
+      // Never fall back to platform keys or silent sends when the client has no model connected.
+      if (!clientModel || !deps.runtime) {
         await recordTriggerRun(deps.prisma, {
           spaceId: event.spaceId,
           routineId: routine.id,
@@ -1321,51 +1317,354 @@ async function executeOneRoutineForEvent(
           accountId: event.accountId,
           eventType: event.eventType,
           playbookId: config.playbookId,
-          status: "awaiting_approval",
-          generatedApproval: true,
-          usedModel,
-          approvalKind: "chat",
-          runId: card.runId,
-          messageId: card.messageId,
-          summary: draft.summary,
+          status: "failed",
+          generatedApproval: false,
+          usedModel: false,
+          summary: `Falhou: conecte um modelo em Configurações → Modelos (${context.account.name})`,
+          reason: PROSPECT_MODEL_NOT_CONNECTED_REASON,
         });
-        await deps.onAccountChange?.(event.spaceId).catch(() => undefined);
-        return { status: "awaiting_approval", generatedApproval: true, usedModel };
+        return { status: "failed", generatedApproval: false, usedModel: false };
       }
 
-      // Account has no contact address yet: still land a 1-step proposed draft in /app/aprovacoes.
-      const ownerUserId =
-        context.account.assignedUserId ?? context.account.createdByUserId ?? routine.userId;
-      const created = await createSequence(
-        deps.prisma,
-        routine.spaceId,
-        {
-          accountId: context.account.id,
-          name: draft.summary.slice(0, 120),
-          steps: [
-            {
-              channel: "email",
-              delayDays: 0,
-              title: "Rascunho de toque",
-              subject: draft.subject ?? `Contato — ${context.account.name}`,
-              body: draft.body,
-            },
-          ],
-        },
-        { createdByBotId: routine.botId, createdByUserId: ownerUserId },
+      const target = prospectTarget!;
+      const { instructions, prompt } = buildProspectReplyMessages({
+        routinePrompt: userPromptText,
+        target,
+        event,
+        context,
+      });
+      const modelRaw = await runSingleClientCompletion({
+        runtime: deps.runtime,
+        model: clientModel,
+        spaceId: routine.spaceId,
+        userId: routine.userId,
+        botId: routine.botId,
+        threadId: threadId ?? `funnel-draft:${routine.botId}`,
+        operationId: `funnel-msg:${routine.id}:${event.id}`,
+        instructions,
+        prompt,
+        timeoutMs: MODEL_DRAFT_TIMEOUT_MS,
+      });
+      const generated = parseProspectDraftModelOutput(
+        modelRaw,
+        target.channel,
+        context.account.name,
       );
-      if (!created.ok) {
-        throw new Error(created.error);
+      if (!generated) {
+        await recordTriggerRun(deps.prisma, {
+          spaceId: event.spaceId,
+          routineId: routine.id,
+          eventId: event.id,
+          accountId: event.accountId,
+          eventType: event.eventType,
+          playbookId: config.playbookId,
+          status: "failed",
+          generatedApproval: false,
+          usedModel: true,
+          summary: `Falhou ao redigir mensagem com o modelo conectado (${context.account.name})`,
+          reason: PROSPECT_MODEL_GENERATION_FAILED_REASON,
+        });
+        return { status: "failed", generatedApproval: false, usedModel: true };
       }
+      usedModel = true;
+
+      const meta = describeProspectDraftContext(config, context, event);
+      const autoReview = await runOptionalProspectAutoReview({
+        autoReview: deps.autoReview,
+        spaceId: routine.spaceId,
+        userId: routine.userId,
+        operationId: `prospect-review:${routine.id}:${event.id}`,
+        channel: target.channel,
+        to: target.recipientAddress,
+        subject: generated.subject,
+        body: generated.body,
+        userTask: userPromptText,
+        botName: routine.bot.name,
+      });
+
+      let eligibility = evaluateAutopilotEligibility({
+        spaceConfig,
+        triggerConfig: config,
+        event,
+        context,
+        target,
+        linkedinKind: target.linkedinKind,
+        needsHumanApproval: generated.needsHumanApproval,
+        missingDataNote: generated.missingDataNote,
+        autoReviewDecision: autoReview?.decision ?? null,
+      });
+
+      // Live kill-switch re-check immediately before any automatic send.
+      let killSwitchTrippedNote: string | null = null;
+      if (eligibility.allowed) {
+        const liveSpaceConfig = await getFunnelSpaceConfig(deps.prisma, event.spaceId);
+        const liveCheck = evaluateAutopilotEligibility({
+          spaceConfig: liveSpaceConfig,
+          triggerConfig: config,
+          event,
+          context,
+          target,
+          linkedinKind: target.linkedinKind,
+          needsHumanApproval: generated.needsHumanApproval,
+          missingDataNote: generated.missingDataNote,
+          autoReviewDecision: autoReview?.decision ?? null,
+        });
+        if (!liveCheck.allowed) {
+          eligibility = liveCheck;
+          if (liveCheck.reason === "kill_switch_active") {
+            killSwitchTrippedNote =
+              "Autopilot interrompido pelo kill switch — salvo como rascunho para aprovação.";
+          }
+        }
+      }
+
+      const idempotencyKey = `draft:${routine.id}:${event.id}`;
+      const recipientLabel = target.recipientName ?? context.account.name;
+      const channelLabel = channelNamePtBr(target.channel);
+
+      // Autopilot automatic send path (strictly opt-in + all guardrails passed + sender available).
+      if (eligibility.allowed && target.channel && target.recipientAddress && deps.outboundSender) {
+        const claimed = await createProspectDraft(deps.prisma, {
+          spaceId: event.spaceId,
+          accountId: event.accountId,
+          contactId: target.contact?.id ?? null,
+          botId: routine.botId,
+          routineId: routine.id,
+          funnelEventId: event.id,
+          eventType: event.eventType,
+          idempotencyKey,
+          mode: "autopilot",
+          status: "pending",
+          channel: target.channel,
+          linkedinKind: target.linkedinKind,
+          recipientName: target.recipientName,
+          recipientAddress: target.recipientAddress,
+          hasSenderAccount: true,
+          subject: generated.subject,
+          body: generated.body,
+          contextSummary: meta.contextSummary,
+          missingDataNote: null,
+          autoReviewDecision: autoReview?.decision ?? null,
+          autoReviewReason: autoReview?.reason ?? null,
+          usedModel: true,
+          modelProvider: clientModel.provider,
+          modelId: clientModel.id,
+          senderUserId,
+        });
+        if (!claimed.created) {
+          await recordTriggerRun(deps.prisma, {
+            spaceId: event.spaceId,
+            routineId: routine.id,
+            eventId: event.id,
+            accountId: event.accountId,
+            eventType: event.eventType,
+            playbookId: config.playbookId,
+            status: "ignored_duplicate",
+            generatedApproval: false,
+            usedModel: true,
+            reason: "open_draft_exists",
+          });
+          return { status: "ignored_duplicate", generatedApproval: false, usedModel: true };
+        }
+
+        const sendClaimed = await claimProspectDraftForSend(
+          deps.prisma,
+          event.spaceId,
+          claimed.draft.id,
+        );
+        if (!sendClaimed) {
+          await recordTriggerRun(deps.prisma, {
+            spaceId: event.spaceId,
+            routineId: routine.id,
+            eventId: event.id,
+            accountId: event.accountId,
+            eventType: event.eventType,
+            playbookId: config.playbookId,
+            status: "ignored_duplicate",
+            generatedApproval: false,
+            usedModel: true,
+            reason: "open_draft_exists",
+          });
+          return { status: "ignored_duplicate", generatedApproval: false, usedModel: true };
+        }
+
+        try {
+          const delivered = await deliverProspectReply(
+            {
+              prisma: deps.prisma,
+              outboundSender: deps.outboundSender,
+              onAccountChange: deps.onAccountChange,
+              onAccountLost: deps.onAccountLost,
+            },
+            {
+              spaceId: event.spaceId,
+              senderUserId,
+              botId: routine.botId,
+              accountId: event.accountId,
+              accountName: context.account.name,
+              contactId: target.contact?.id ?? null,
+              recipientName: target.recipientName,
+              recipientAddress: target.recipientAddress,
+              channel: target.channel,
+              linkedinKind: target.linkedinKind,
+              subject: generated.subject,
+              body: generated.body,
+              now,
+            },
+          );
+          await completeProspectDraftSend(deps.prisma, event.spaceId, claimed.draft.id, {
+            senderUserId,
+            sentAt: now,
+            interactionId: delivered.interactionId,
+          });
+          let messageId: string | null = null;
+          if (routine.notify && threadId) {
+            messageId = await postBotThreadMessage(deps, {
+              spaceId: routine.spaceId,
+              threadId,
+              botId: routine.botId,
+              text: `Enviado no autopilot para **${recipientLabel}** (${context.account.name}), no ${channelLabel}.`,
+            });
+          }
+          await deps.prisma.routine.updateMany({
+            where: { id: routine.id },
+            data: { lastRunAt: now },
+          });
+          await recordTriggerRun(deps.prisma, {
+            spaceId: event.spaceId,
+            routineId: routine.id,
+            eventId: event.id,
+            accountId: event.accountId,
+            eventType: event.eventType,
+            playbookId: config.playbookId,
+            status: "succeeded",
+            generatedApproval: false,
+            usedModel: true,
+            prospectDraftId: claimed.draft.id,
+            messageId,
+            summary: `Enviado no autopilot para ${recipientLabel} (${context.account.name}) via ${channelLabel}`,
+          });
+          return { status: "succeeded", generatedApproval: false, usedModel: true };
+        } catch (error) {
+          if (error instanceof SequenceSendRefused) {
+            const refusedNote =
+              error.reason === "no_sender_account"
+                ? `Nenhum remetente de ${channelLabel} conectado. Conecte em Sequências para enviar.`
+                : error.message;
+            await revertProspectDraftToPending(deps.prisma, event.spaceId, claimed.draft.id, {
+              errorMessage: refusedNote,
+              mode: "suggest",
+              ...(error.reason === "no_sender_account" ? { hasSenderAccount: false } : {}),
+            });
+            await recordTriggerRun(deps.prisma, {
+              spaceId: event.spaceId,
+              routineId: routine.id,
+              eventId: event.id,
+              accountId: event.accountId,
+              eventType: event.eventType,
+              playbookId: config.playbookId,
+              status: "awaiting_approval",
+              generatedApproval: true,
+              usedModel: true,
+              approvalKind: "prospect_draft",
+              prospectDraftId: claimed.draft.id,
+              summary: meta.summary,
+              reason: error.reason,
+            });
+            await deps.onAccountChange?.(event.spaceId).catch(() => undefined);
+            return { status: "awaiting_approval", generatedApproval: true, usedModel: true };
+          }
+          const failMsg = error instanceof Error ? error.message.slice(0, 180) : "send_failed";
+          await failProspectDraft(deps.prisma, event.spaceId, claimed.draft.id, failMsg);
+          await recordTriggerRun(deps.prisma, {
+            spaceId: event.spaceId,
+            routineId: routine.id,
+            eventId: event.id,
+            accountId: event.accountId,
+            eventType: event.eventType,
+            playbookId: config.playbookId,
+            status: "failed",
+            generatedApproval: false,
+            usedModel: true,
+            prospectDraftId: claimed.draft.id,
+            reason: failMsg,
+          });
+          return { status: "failed", generatedApproval: false, usedModel: true };
+        }
+      }
+
+      // Suggest mode (default) or autopilot guardrail fallback -> create editable pending draft in Approvals.
+      const guardrailNote =
+        !eligibility.allowed && eligibility.reason === "linkedin_connection_forbidden_in_autopilot"
+          ? "Pedidos de conexão no LinkedIn exigem envio manual e nunca saem no autopilot."
+          : !eligibility.allowed &&
+              eligibility.reason === "first_cold_touch_blocked" &&
+              spaceConfig.prospectReplyMode === "autopilot"
+            ? "Primeiro toque ou gatilho frio exige aprovação humana — não sai no autopilot."
+            : !eligibility.allowed && eligibility.reason === "kill_switch_active"
+              ? (killSwitchTrippedNote ??
+                "Autopilot pausado pelo kill switch — salvo como rascunho para aprovação.")
+              : null;
+
+      const missingNotes = [generated.missingDataNote, target.missingSenderNote, guardrailNote]
+        .filter((item): item is string => Boolean(item?.trim()))
+        .join(" ");
+
+      const createdDraft = await createProspectDraft(deps.prisma, {
+        spaceId: event.spaceId,
+        accountId: event.accountId,
+        contactId: target.contact?.id ?? null,
+        botId: routine.botId,
+        routineId: routine.id,
+        funnelEventId: event.id,
+        eventType: event.eventType,
+        idempotencyKey,
+        mode: "suggest",
+        status: "pending",
+        channel: target.channel,
+        linkedinKind: target.linkedinKind,
+        recipientName: target.recipientName,
+        recipientAddress: target.recipientAddress,
+        hasSenderAccount: target.hasSenderAccount,
+        subject: generated.subject,
+        body: generated.body,
+        contextSummary: meta.contextSummary,
+        missingDataNote: missingNotes || null,
+        autoReviewDecision: autoReview?.decision ?? null,
+        autoReviewReason: autoReview?.reason ?? null,
+        usedModel: true,
+        modelProvider: clientModel.provider,
+        modelId: clientModel.id,
+        senderUserId,
+      });
+
+      if (!createdDraft.created) {
+        await recordTriggerRun(deps.prisma, {
+          spaceId: event.spaceId,
+          routineId: routine.id,
+          eventId: event.id,
+          accountId: event.accountId,
+          eventType: event.eventType,
+          playbookId: config.playbookId,
+          status: "ignored_duplicate",
+          generatedApproval: false,
+          usedModel: true,
+          reason: "open_draft_exists",
+        });
+        return { status: "ignored_duplicate", generatedApproval: false, usedModel: true };
+      }
+
       let messageId: string | null = null;
       if (routine.notify && threadId) {
+        const channelSuffix = target.channel ? `, no ${channelLabel}` : " (sem canal conectado)";
         messageId = await postBotThreadMessage(deps, {
           spaceId: routine.spaceId,
           threadId,
           botId: routine.botId,
-          text: `${draft.contextNote}\n\nSem endereço de contato cadastrado ainda — salvo como rascunho em Aprovações para definir o destinatário e aprovar.`,
+          text: `Rascunho para **${recipientLabel}** da **${context.account.name}**${channelSuffix}. Edite e aprove em Aprovações antes de enviar.`,
         });
       }
+
       await deps.prisma.routine.updateMany({
         where: { id: routine.id },
         data: { lastRunAt: now },
@@ -1379,14 +1678,16 @@ async function executeOneRoutineForEvent(
         playbookId: config.playbookId,
         status: "awaiting_approval",
         generatedApproval: true,
-        usedModel,
-        approvalKind: "sequence",
-        sequenceId: created.value.id,
+        usedModel: true,
+        approvalKind: "prospect_draft",
+        prospectDraftId: createdDraft.draft.id,
         messageId,
-        summary: draft.summary,
+        summary: meta.summary,
+        reason:
+          !eligibility.allowed && eligibility.reason !== "mode_suggest" ? eligibility.reason : null,
       });
       await deps.onAccountChange?.(event.spaceId).catch(() => undefined);
-      return { status: "awaiting_approval", generatedApproval: true, usedModel };
+      return { status: "awaiting_approval", generatedApproval: true, usedModel: true };
     }
 
     // action === "internal_note" (e.g. meeting_logged / meeting_booked): internal thread reminder, no cold outbound.
@@ -1604,23 +1905,19 @@ export async function processPendingFunnelEvents(
     take: EVENT_BATCH_SIZE,
   });
 
-  let processed = 0;
-  let approvals = 0;
-  let succeeded = 0;
-  let ignored = 0;
-  let failed = 0;
+  const totals = { processed: 0, approvals: 0, succeeded: 0, ignored: 0, failed: 0 };
 
-  for (const row of pendingEvents) {
+  const processEvent = async (row: (typeof pendingEvents)[number]): Promise<void> => {
     // Claim the event once across concurrent worker instances.
     const claimed = await deps.prisma.funnelEvent.updateMany({
       where: { id: row.id, processedAt: null },
       data: { processedAt: now },
     });
-    if (claimed.count !== 1) continue;
-    processed += 1;
+    if (claimed.count !== 1) return;
+    totals.processed += 1;
 
     const spaceConfig = await getFunnelSpaceConfig(deps.prisma, row.spaceId);
-    if (!spaceConfig.enabled) continue;
+    if (!spaceConfig.enabled) return;
 
     const routines = await deps.prisma.routine.findMany({
       where: {
@@ -1644,10 +1941,10 @@ export async function processPendingFunnelEvents(
       },
       orderBy: [{ createdAt: "asc" }],
     });
-    if (routines.length === 0) continue;
+    if (routines.length === 0) return;
 
     const context = await loadFunnelAccountContext(deps.prisma, row.spaceId, row.accountId, now);
-    if (!context) continue;
+    if (!context) return;
 
     const storedEvent: StoredFunnelEvent = {
       id: row.id,
@@ -1667,17 +1964,34 @@ export async function processPendingFunnelEvents(
       if (!config) continue;
 
       const outcome = await runAsTenant({ spaceId: routine.spaceId, userId: routine.userId }, () =>
-        executeOneRoutineForEvent(deps, routine, config, storedEvent, context, now),
+        executeOneRoutineForEvent(deps, spaceConfig, routine, config, storedEvent, context, now),
       );
 
-      if (outcome.status === "awaiting_approval") approvals += 1;
-      else if (outcome.status === "succeeded") succeeded += 1;
-      else if (outcome.status === "failed") failed += 1;
-      else ignored += 1;
+      if (outcome.status === "awaiting_approval") totals.approvals += 1;
+      else if (outcome.status === "succeeded") totals.succeeded += 1;
+      else if (outcome.status === "failed") totals.failed += 1;
+      else totals.ignored += 1;
     }
-  }
+  };
 
-  return { processed, approvals, succeeded, ignored, failed };
+  // Each event can wait on the client's model and on a send, so accounts run side by side;
+  // only the events of one account keep their order.
+  const byAccount = new Map<string, typeof pendingEvents>();
+  for (const row of pendingEvents) {
+    const key = `${row.spaceId}:${row.accountId}`;
+    const rows = byAccount.get(key);
+    if (rows) rows.push(row);
+    else byAccount.set(key, [row]);
+  }
+  const results = await Promise.allSettled(
+    [...byAccount.values()].map(async (rows) => {
+      for (const row of rows) await processEvent(row);
+    }),
+  );
+  const failure = results.find((result) => result.status === "rejected");
+  if (failure) throw failure.reason;
+
+  return totals;
 }
 
 /** Combined periodic pass for the worker reconciler: check sequence silence, then process events. */

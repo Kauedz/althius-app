@@ -74,6 +74,7 @@ import {
   renewComputerExecutionLease,
   screenLeaseIdForRun,
 } from "./computer-lifecycle.js";
+import { computerSessionScopeInstruction } from "./computer-session-visibility.js";
 import { teamBotWorkspaceDirectory } from "./computer-support.js";
 import { checkpointRunComputerWorkspace } from "./computer-workspace.js";
 import {
@@ -123,7 +124,7 @@ import { lateRoutineRunInstruction } from "./routine-lateness.js";
 import {
   lazyRunComputer,
   recordBotGraphicalToolUsage,
-  shouldPrewarmBotComputer,
+  reserveRunComputerPrewarm,
 } from "./run-computer.js";
 import type {
   RunComputerUseState,
@@ -186,7 +187,13 @@ import { historyMyChatsAllowed } from "./run-tools-memory.js";
 import type { UserComputerState } from "./run-tools-user-computer.js";
 import { USER_COMPUTER_SHELL_TOOL, userComputerOwner } from "./run-tools-user-computer.js";
 import { createRunTrustLoaders } from "./run-trust.js";
-import { completeRun, consumeRunEvents, failRun } from "./run-turn.js";
+import {
+  completeRun,
+  consumeRunEvents,
+  ensureReplyMetrics,
+  failRun,
+  recordRunToolDuration,
+} from "./run-turn.js";
 import {
   claimRunSteering,
   loadCurrentTurnImages,
@@ -1126,23 +1133,35 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
           },
           () => runAbortController?.abort(),
         );
-        if (
-          !simpleVoiceCall &&
-          shouldPrewarmBotComputer({
-            botId: bot.id,
-            trigger: run.trigger,
-            prompt: task.prompt,
-            hasAttachments: (turnBlocks ?? []).some(
-              (block) => block.kind === "file" || block.kind === "image",
-            ),
-          })
-        ) {
+        const hasTurnOrRecentAttachments =
+          (turnBlocks ?? []).some((block) => block.kind === "file" || block.kind === "image") ||
+          historyMessages
+            .slice(0, RECENT_TURN_IMAGE_TURNS)
+            .some(
+              (message) =>
+                message.role === "user" &&
+                Array.isArray(message.blocks) &&
+                message.blocks.some((block) => block.kind === "file" || block.kind === "image"),
+            );
+        const releasePrewarm = !simpleVoiceCall
+          ? reserveRunComputerPrewarm({
+              botId: bot.id,
+              trigger: run.trigger,
+              prompt: task.prompt,
+              hasAttachments: hasTurnOrRecentAttachments,
+              computerState: storedComputer.state,
+            })
+          : null;
+        if (releasePrewarm) {
           getLogger().info("computer.warmed", {
             reason: "message",
             botId: bot.id,
             computerId: storedComputer.id,
           });
-          runComputer.prewarm();
+          void runComputer
+            .get()
+            .catch(() => undefined)
+            .finally(releasePrewarm);
         }
         const computerKind = (await deps.sandbox.provisionKind?.()) ?? storedComputer.kind;
         const workspaceCheckpoint = createRunWorkspaceCheckpoint(async () => {
@@ -1422,6 +1441,14 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
             : dockerToolInstruction
               ? `${baseComputerInstruction} ${dockerToolInstruction}`
               : baseComputerInstruction,
+          computerSessionScopeInstruction({
+            computerId: storedComputer.id,
+            mode: computerMode,
+            kind: computerKind,
+            state: storedComputer.state,
+            heldForTakeover,
+            maintenance: Boolean(storedComputer.maintenanceId),
+          }),
         ].join(" ");
         const workspaceInstruction =
           computerMode === "team"
@@ -1429,6 +1456,13 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
             : "This entire computer workspace is your private home. Relative file paths and shell working directories start at its root.";
 
         const reply = await createReplyState(deps, run, runSecrets);
+        const replyMetrics = ensureReplyMetrics(reply);
+        replyMetrics.executionStartedAtMs = executionStartedAt.getTime();
+        replyMetrics.queueWaitMs =
+          run.createdAt instanceof Date
+            ? Math.max(0, executionStartedAt.getTime() - run.createdAt.getTime())
+            : undefined;
+        replyMetrics.retriesCount = Math.max(0, fence - 1);
         const script = scripted ? inferScript(task.prompt, takeoverResume?.checkpoint) : undefined;
         const state: RunState = {
           lease,
@@ -1807,8 +1841,17 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
             .filter((instruction): instruction is string => Boolean(instruction))
             .join("\n\n");
           // What the model is sent before it can write its first word: the numbers behind a slow start.
+          const turnStreamStartedAtMs = Date.now();
+          const preparationMs = Math.max(0, turnStreamStartedAtMs - executionStartedAt.getTime());
+          replyMetrics.turnStreamStartedAtMs = turnStreamStartedAtMs;
+          replyMetrics.preparationMs = preparationMs;
           getLogger().info("run.turn_prepared", {
-            "run.prep_ms": Date.now() - executionStartedAt.getTime(),
+            "run.prep_ms": preparationMs,
+            "run.preparation_ms": preparationMs,
+            ...(replyMetrics.queueWaitMs !== undefined
+              ? { "run.queue_ms": replyMetrics.queueWaitMs }
+              : {}),
+            "run.retries": replyMetrics.retriesCount,
             "run.tools_offered": tools.length,
             "run.builtin_tools_offered": builtins.length,
             "run.tool_schema_chars": toolSchemaChars(tools),
@@ -1947,6 +1990,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
                       runSecrets.push(...values),
                     ),
               onToolCompleted: (completion) => {
+                recordRunToolDuration(reply, completion.durationMs);
                 if (effects.restoredPending?.executionId === completion.executionId)
                   effects.restoredPending = undefined;
                 if (!completion.paused)

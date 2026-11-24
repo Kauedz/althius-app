@@ -173,9 +173,13 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "FunnelSpaceConfig",
   "FunnelEvent",
   "FunnelTriggerRun",
+  "ProspectReplyDraft",
   "BookingCalendar",
   "MeetingBooking",
   "InboxThreadState",
+  "InteractionCallAnalysis",
+  "PublishedForm",
+  "PublishedFormSubmission",
 ]);
 
 /**

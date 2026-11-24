@@ -37,6 +37,7 @@ import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { addressesOn, addressText } from "../../lib/accounts/contact-links";
 import { INBOX_ENABLED } from "../../lib/features";
 import { ChannelMark } from "../sequences/channel-mark";
+import type { CallIntelligenceActions } from "./call-intelligence";
 import { InteractionsInbox } from "./interactions-inbox";
 
 /** What a person records by hand. A message and an e-mail have a side; a call, a meeting and a note do not. */
@@ -409,16 +410,21 @@ function RecordDialog({
   open,
   onOpenChange,
   onCreate,
+  onUploadAudio,
   initialContactId,
 }: {
   accountId: string;
   contacts: readonly Contact[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onCreate: (input: CreateInteractionInput) => Promise<void>;
+  onCreate: (input: CreateInteractionInput) => Promise<unknown>;
+  onUploadAudio?: (interactionId: string, file: File) => Promise<unknown>;
   initialContactId: string;
 }) {
+  const { t } = useLingui();
+  const audioId = useId();
   const [draft, setDraft] = useState(() => emptyDraft(new Date(), initialContactId));
+  const [audioFile, setAudioFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const blocked = draftAddressInvalid(
@@ -431,14 +437,26 @@ function RecordDialog({
     setSaving(true);
     setFailed(false);
     try {
-      await onCreate(
+      const created = await onCreate(
         draftToInput(
           accountId,
           draft,
           contacts.find((entry) => entry.id === draft.contactId),
         ),
       );
+      if (
+        draft.what === "call" &&
+        audioFile &&
+        onUploadAudio &&
+        created &&
+        typeof created === "object" &&
+        "id" in created &&
+        typeof created.id === "string"
+      ) {
+        await onUploadAudio(created.id, audioFile);
+      }
       setDraft(emptyDraft(new Date(), draft.contactId));
+      setAudioFile(null);
       onOpenChange(false);
     } catch {
       setFailed(true);
@@ -451,7 +469,34 @@ function RecordDialog({
       <DialogContent className="sm:max-w-md">
         <form onSubmit={submit} className="flex flex-col gap-4">
           <RecordHeader />
-          <RecordFields draft={draft} contacts={contacts} onChange={setDraft} />
+          <RecordFields
+            draft={draft}
+            contacts={contacts}
+            onChange={(next) => {
+              setDraft(next);
+              if (next.what !== "call") setAudioFile(null);
+            }}
+          />
+          {draft.what === "call" && onUploadAudio ? (
+            <Field>
+              <FieldLabel htmlFor={audioId}>
+                <Trans>Call audio (optional)</Trans>
+              </FieldLabel>
+              <Input
+                id={audioId}
+                type="file"
+                accept="audio/*"
+                aria-label={t`Call audio (optional)`}
+                data-testid="record-call-audio-input"
+                onChange={(event) => setAudioFile(event.target.files?.[0] ?? null)}
+              />
+              <p className="text-xs text-muted-foreground">
+                <Trans>
+                  Transcribed locally with Whisper and summarized using your connected model.
+                </Trans>
+              </p>
+            </Field>
+          ) : null}
           {failed ? (
             <p role="alert" className="text-[13px] text-destructive">
               <Trans>Couldn't save. Try again.</Trans>
@@ -566,6 +611,7 @@ export function AccountInteractions({
   onWatch,
   sources,
   gmail = false,
+  commercial = false,
   initialFilter = null,
   pickerOpenFor,
   accounts,
@@ -584,12 +630,13 @@ export function AccountInteractions({
   onOpenAccount,
   onOpenSequences,
   onOpenApprovals,
+  callActions,
 }: {
   accountId: string;
   interactions: Interaction[];
   contacts: Contact[];
   archived: boolean;
-  onCreate: (input: CreateInteractionInput) => Promise<void>;
+  onCreate: (input: CreateInteractionInput) => Promise<unknown>;
   /** Whether the person hears when each contact replies, and the way to change it. */
   watching?: ReadonlyMap<string, boolean>;
   onWatch?: (contactId: string, watching: boolean) => void;
@@ -597,6 +644,8 @@ export function AccountInteractions({
   sources?: readonly { name: string; slug: string }[];
   /** The person has Gmail connected, so writing an e-mail opens it instead of the mail app. */
   gmail?: boolean;
+  /** Enables Hub commercial inbox controls (filters, read/owner state, composer, approvals). Off on AccountPage. */
+  commercial?: boolean;
   initialFilter?: string | null;
   /** Preview only. */
   pickerOpenFor?: string;
@@ -616,9 +665,11 @@ export function AccountInteractions({
   onOpenAccount?: (accountId: string) => void;
   onOpenSequences?: () => void;
   onOpenApprovals?: () => void;
+  callActions?: CallIntelligenceActions;
 }) {
   const [recording, setRecording] = useState(false);
   const [recordContactId, setRecordContactId] = useState<string>("");
+  const commercialMode = INBOX_ENABLED && commercial;
 
   return (
     <>
@@ -627,12 +678,14 @@ export function AccountInteractions({
         contacts={contacts}
         archived={archived}
         gmail={gmail}
+        commercial={commercialMode}
         sources={sources ?? []}
         initialContactId={initialFilter}
         {...(pickerOpenFor ? { pickerOpenFor } : {})}
         {...(watching ? { watching } : {})}
         {...(onWatch && !archived ? { onWatch } : {})}
-        {...(INBOX_ENABLED
+        {...(callActions ? { callActions } : {})}
+        {...(commercialMode
           ? {
               ...(accounts ? { accounts } : {}),
               ...(threadStates ? { threadStates } : {}),
@@ -664,6 +717,7 @@ export function AccountInteractions({
           open={recording}
           onOpenChange={setRecording}
           onCreate={onCreate}
+          {...(callActions?.onUploadAudio ? { onUploadAudio: callActions.onUploadAudio } : {})}
           initialContactId={recordContactId}
         />
       )}

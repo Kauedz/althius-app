@@ -1,0 +1,65 @@
+/* Celestial bodies drift a little while idle and their dot pulses while the bot works. */
+.althius-celestial[data-motion="true"] .althius-celestial-body {
+  animation: althius-celestial-float 5.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.althius-celestial[data-motion="true"][data-working="true"] .althius-celestial-body {
+  animation-duration: 1.7s;
+}
+
+.althius-celestial .althius-dot-halo {
+  opacity: 0.28;
+}
+
+.althius-celestial[data-working="true"] .althius-dot,
+.althius-celestial[data-working="true"] .althius-dot-halo {
+  animation: althius-dot-pulse 1.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.althius-celestial[data-working="true"] .althius-dot-halo {
+  animation-name: althius-dot-halo;
+}
+
+@keyframes althius-celestial-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.4px);
+  }
+}
+
+@keyframes althius-dot-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+@keyframes althius-dot-halo {
+  0%,
+  100% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 0.32;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .althius-celestial .althius-celestial-body,
+  .althius-celestial .althius-dot,
+  .althius-celestial .althius-dot-halo {
+    animation: none;
+  }
+}

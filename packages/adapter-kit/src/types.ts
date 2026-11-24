@@ -745,6 +745,8 @@ export interface BackgroundJobPayloads {
   "skill.teaching-expire": { skillId: string };
   /** The bot's call rang out: mark it missed if nobody answered. */
   "call.expire": { threadId: string; callId: string };
+  /** Transcribe (local Whisper) and summarize (client model) a commercial call or voice note. */
+  "call.analyze": { interactionId: string };
   "history.compact": { threadId: string };
   /** Finish a Discovery search outside the bot turn; the tool already answered "running". */
   "discovery.search": {

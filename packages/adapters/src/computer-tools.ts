@@ -4,6 +4,7 @@ import type {
   ComputerObservation,
 } from "@althius/adapter-kit";
 import { scrollDirection } from "@althius/core";
+import type { ComputerSessionSummary } from "./computer-session-visibility.js";
 
 /** Identical visual actions that leave the frame unchanged before computer_act stops repeating them. */
 export const MAX_CONSECUTIVE_UNCHANGED_VISUAL_ACTIONS = 3;
@@ -22,6 +23,8 @@ export type UnchangedVisualStreak = {
 export type ObservationToolOptions = {
   /** Consecutive identical visual actions that left this frame unchanged. */
   unchangedVisualCount?: number;
+  /** Scoped computer/session context for this single-execution lease. */
+  computerSession?: ComputerSessionSummary;
 };
 
 export function parseComputerActions(value: unknown): ComputerAction[] {
@@ -111,6 +114,7 @@ export function observationToolResult(
     height: observation.height,
     cursor: observation.cursor,
     activeWindow: observation.activeWindow,
+    ...(options?.computerSession ? { computerSession: options.computerSession } : {}),
     ...(unchanged ? unchangedScreenDetails(observation.frameId, unchangedVisualCount) : {}),
   };
   const status = unchanged

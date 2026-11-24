@@ -1,6 +1,12 @@
 import type { SettingsSection, ShellOverlay } from "../pages/shell-overlay";
 
-export type ShellModuleId = "accounts" | "sequences" | "signals" | "marketing" | "approvals";
+export type ShellModuleId =
+  | "accounts"
+  | "hub"
+  | "sequences"
+  | "signals"
+  | "marketing"
+  | "approvals";
 
 export interface ShellModule {
   id: ShellModuleId;
@@ -18,6 +24,7 @@ export const MARKETING_SHELL_MODULE = {
 /** The work modules pinned under the bot roster, in order. The chat has no module of its own. */
 export const SHELL_MODULES = [
   { id: "accounts", kind: "page", path: "/app/contas" },
+  { id: "hub", kind: "page", path: "/app/hub" },
   { id: "sequences", kind: "page", path: "/app/sequencias" },
   { id: "signals", kind: "page", path: "/app/sinais" },
   { id: "approvals", kind: "page", path: "/app/aprovacoes" },
@@ -27,8 +34,9 @@ const ALL_SHELL_MODULES: readonly ShellModule[] = [
   SHELL_MODULES[0],
   SHELL_MODULES[1],
   SHELL_MODULES[2],
-  MARKETING_SHELL_MODULE,
   SHELL_MODULES[3],
+  MARKETING_SHELL_MODULE,
+  SHELL_MODULES[4],
 ];
 
 /** Modules currently enabled for this workspace in display order. */

@@ -56,6 +56,16 @@ export interface MatrixChats {
     /** The person's Matrix user, when the bridge said it, so what they wrote is told from what the owner did. */
     personMxid?: string;
   }): Promise<void>;
+  /** Remembers who a contact is on the network when an invitation went out and no chat exists yet. */
+  rememberPerson?(person: {
+    spaceId: string;
+    userId: string;
+    channel: "linkedin";
+    personMxid: string;
+    accountId: string;
+    contactId: string | null;
+    address: string | null;
+  }): Promise<void>;
 }
 
 export function createMatrixSequenceSender(deps: {
@@ -116,13 +126,28 @@ export function createMatrixSequenceSender(deps: {
         const login = known.includes(loginId) ? loginId : known[0];
         if (!login) throw new SequenceSendRefused("no_sender_account");
         if (isConnection) {
-          await client.sendConnectionRequest(
+          const invited = await client.sendConnectionRequest(
             userId,
             login,
             identifier,
             message.linkedinKind === "connection_note" ? message.body : undefined,
           );
           sent += 1;
+          // Once they accept and write, the bridge opens a chat Althius did not ask for: knowing who they are ties it
+          // to them. The invitation went out already, so failing to note it changes nothing about the send.
+          if (invited?.personMxid && message.accountId && deps.chats?.rememberPerson) {
+            await deps.chats
+              .rememberPerson({
+                spaceId: message.spaceId,
+                userId,
+                channel: "linkedin",
+                personMxid: invited.personMxid,
+                accountId: message.accountId,
+                contactId: message.contactId ?? null,
+                address: message.to.linkedinUrl ?? null,
+              })
+              .catch(() => undefined);
+          }
           return;
         }
         if (message.channel === "whatsapp" && typeof client.resolveIdentifier === "function") {
@@ -156,8 +181,13 @@ export function createMatrixSequenceSender(deps: {
           sent += 1;
         }
       } catch (error) {
-        // Refused before anything went out: nothing to undo. Once a block went out, the rest is unknown.
+        // Refused before anything went out: nothing to undo. Once a block went out, the rest is unknown. The bridge
+        // keeps listing a login the network signed out, and says so only when asked to send: that is a lost account
+        // to connect again, not a failure of this step.
         if (error instanceof MatrixRequestError && sent === 0) {
+          if (error.status === 403 && /not logged in/i.test(error.message)) {
+            throw new SequenceSendRefused("no_sender_account", error.message);
+          }
           throw new SequenceSendRefused(error.code ?? `http_${error.status}`, error.message);
         }
         throw error;

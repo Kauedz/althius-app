@@ -8,6 +8,9 @@ import type {
   FunnelTriggerConfig,
   FunnelTriggerRun,
   FunnelTriggerRunStatus,
+  ProspectPlaybookMode,
+  ProspectReplyDraft,
+  ProspectReplyMode,
   SpaceRoutineSummary,
 } from "@althius/contracts";
 import {
@@ -16,6 +19,7 @@ import {
   FUNNEL_NO_REPLY_DEFAULT_DAYS,
   FUNNEL_PLAYBOOK_TEMPLATES,
   FUNNEL_RESERVED_EVENT_TYPES,
+  PROSPECT_DRAFTABLE_EVENTS,
 } from "@althius/contracts";
 import {
   Badge,
@@ -30,11 +34,23 @@ import {
   Switch,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ArrowUpRight, Pencil, Plus, Sparkles, Trash2, Zap } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  OctagonAlert,
+  Pencil,
+  Plus,
+  Send,
+  ShieldAlert,
+  Sparkles,
+  Trash2,
+  Zap,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { rpc } from "../../lib/rpc";
 import { errorText } from "../../lib/user-error";
+import { ChannelMark } from "../sequences/channel-mark";
 
 const SELECTABLE_STAGES: readonly AccountStage[] = [
   "discovery",
@@ -63,6 +79,7 @@ interface EditorState {
   playbookId: FunnelPlaybookId;
   event: FunnelEventType;
   action: FunnelActionKind;
+  replyMode: ProspectPlaybookMode;
   stages: AccountStage[];
   segmentsText: string;
   silenceDays: number;
@@ -92,6 +109,22 @@ function parseSegments(raw: string): string[] {
     .filter(Boolean);
 }
 
+function effectiveTriggerMode(
+  spaceConfig: FunnelSpaceConfig,
+  replyMode: ProspectPlaybookMode | undefined,
+): ProspectReplyMode {
+  if (!spaceConfig.enabled || spaceConfig.prospectReplyMode === "off") return "off";
+  const ceiling: ProspectReplyMode =
+    spaceConfig.prospectReplyMode === "autopilot" &&
+    spaceConfig.autopilotSendEnabled &&
+    !spaceConfig.autopilotKillSwitch
+      ? "autopilot"
+      : "suggest";
+  if (replyMode === "off") return "off";
+  if (replyMode === "suggest") return "suggest";
+  return ceiling;
+}
+
 export interface FunnelTriggersPanelProps {
   routines: SpaceRoutineSummary[];
   initialEditRoutineId?: string | null;
@@ -111,10 +144,12 @@ export function FunnelTriggersPanel({
 
   const [config, setConfig] = useState<FunnelSpaceConfig>(DEFAULT_FUNNEL_SPACE_CONFIG);
   const [runs, setRuns] = useState<FunnelTriggerRun[]>([]);
+  const [autopilotLog, setAutopilotLog] = useState<ProspectReplyDraft[]>([]);
   const [bots, setBots] = useState<BotOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [savingConfig, setSavingConfig] = useState(false);
+  const [confirmAutopilotOpen, setConfirmAutopilotOpen] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -147,15 +182,27 @@ export function FunnelTriggersPanel({
     setLoading(true);
     setError(null);
     try {
-      const [spaceConfig, recentRuns, spaceBots] = await Promise.all([
+      const [spaceConfig, recentRuns, spaceBots, autoSent] = await Promise.all([
         rpc.funnelTriggers.config(),
         rpc.funnelTriggers.runs({ limit: 30 }),
         typeof rpc.bots?.list === "function"
           ? rpc.bots.list().catch(() => [])
           : Promise.resolve([]),
+        typeof rpc.approvals?.prospectDrafts?.list === "function"
+          ? rpc.approvals.prospectDrafts
+              .list({ mode: "autopilot", status: "sent", limit: 20 })
+              .catch(() => [])
+          : Promise.resolve([]),
       ]);
-      setConfig(spaceConfig);
+      setConfig({
+        ...DEFAULT_FUNNEL_SPACE_CONFIG,
+        ...spaceConfig,
+        prospectReplyEvents: spaceConfig.prospectReplyEvents ?? [
+          ...DEFAULT_FUNNEL_SPACE_CONFIG.prospectReplyEvents,
+        ],
+      });
       setRuns(recentRuns);
+      setAutopilotLog(autoSent);
       setBots(
         spaceBots.map((bot) => ({
           id: bot.id,
@@ -209,6 +256,20 @@ export function FunnelTriggersPanel({
           return t`Draft message for approval`;
         case "internal_note":
           return t`Internal reminder`;
+      }
+    },
+    [t],
+  );
+
+  const modeLabel = useCallback(
+    (mode: ProspectReplyMode): string => {
+      switch (mode) {
+        case "off":
+          return t`Off`;
+        case "suggest":
+          return t`Suggest`;
+        case "autopilot":
+          return t`Autopilot`;
       }
     },
     [t],
@@ -335,6 +396,7 @@ export function FunnelTriggersPanel({
       playbookId: cfg.playbookId,
       event: cfg.event,
       action: cfg.action,
+      replyMode: cfg.replyMode ?? "inherit",
       stages: [...(cfg.filters.stages ?? [])],
       segmentsText: (cfg.filters.segments ?? []).join(", "),
       silenceDays: cfg.filters.silenceDays ?? FUNNEL_NO_REPLY_DEFAULT_DAYS,
@@ -367,6 +429,7 @@ export function FunnelTriggersPanel({
         playbookId: template.id,
         event: template.event,
         action: template.action,
+        replyMode: "inherit",
         stages: [...(template.defaultFilters.stages ?? [])],
         segmentsText: (template.defaultFilters.segments ?? []).join(", "),
         silenceDays: template.defaultFilters.silenceDays ?? FUNNEL_NO_REPLY_DEFAULT_DAYS,
@@ -385,6 +448,7 @@ export function FunnelTriggersPanel({
       playbookId: "custom",
       event: "account_stage_changed",
       action: "draft_message",
+      replyMode: "inherit",
       stages: ["reaching_out"],
       segmentsText: "",
       silenceDays: FUNNEL_NO_REPLY_DEFAULT_DAYS,
@@ -393,18 +457,64 @@ export function FunnelTriggersPanel({
     });
   }
 
-  async function toggleSpaceEnabled(nextEnabled: boolean) {
+  async function patchSpaceConfig(patch: Parameters<typeof rpc.funnelTriggers.updateConfig>[0]) {
     if (savingConfig) return;
     setSavingConfig(true);
     setError(null);
     try {
-      const updated = await rpc.funnelTriggers.updateConfig({ enabled: nextEnabled });
-      setConfig(updated);
+      const updated = await rpc.funnelTriggers.updateConfig(patch);
+      setConfig({
+        ...DEFAULT_FUNNEL_SPACE_CONFIG,
+        ...updated,
+        prospectReplyEvents: updated.prospectReplyEvents ?? [
+          ...DEFAULT_FUNNEL_SPACE_CONFIG.prospectReplyEvents,
+        ],
+      });
     } catch (cause) {
       setError(errorText(cause, t`Could not update funnel triggers setting`));
     } finally {
       setSavingConfig(false);
     }
+  }
+
+  async function handleKillAutopilot() {
+    if (savingConfig) return;
+    setSavingConfig(true);
+    setError(null);
+    try {
+      const updated =
+        typeof rpc.funnelTriggers.killAutopilot === "function"
+          ? await rpc.funnelTriggers.killAutopilot()
+          : await rpc.funnelTriggers.updateConfig({ autopilotKillSwitch: true });
+      setConfig({
+        ...DEFAULT_FUNNEL_SPACE_CONFIG,
+        ...updated,
+        prospectReplyEvents: updated.prospectReplyEvents ?? [
+          ...DEFAULT_FUNNEL_SPACE_CONFIG.prospectReplyEvents,
+        ],
+      });
+    } catch (cause) {
+      setError(errorText(cause, t`Could not stop autopilot`));
+    } finally {
+      setSavingConfig(false);
+    }
+  }
+
+  function requestModeChange(nextMode: ProspectReplyMode) {
+    if (savingConfig) return;
+    if (nextMode === "autopilot" && !config.autopilotSendEnabled) {
+      setConfirmAutopilotOpen(true);
+      return;
+    }
+    void patchSpaceConfig({ prospectReplyMode: nextMode });
+  }
+
+  function toggleDraftEvent(ev: FunnelEventType) {
+    if (savingConfig) return;
+    const current = config.prospectReplyEvents;
+    const exists = current.includes(ev);
+    const next = exists ? current.filter((item) => item !== ev) : [...current, ev];
+    void patchSpaceConfig({ prospectReplyEvents: next });
   }
 
   async function toggleRoutine(routine: SpaceRoutineSummary, nextActive: boolean) {
@@ -477,6 +587,9 @@ export function FunnelTriggersPanel({
         : {}),
       playbookId: editor.playbookId,
       action: editor.action,
+      ...(editor.action === "draft_message" && editor.replyMode !== "inherit"
+        ? { replyMode: editor.replyMode }
+        : {}),
       filters: {
         ...(editor.stages.length > 0 ? { stages: editor.stages } : {}),
         ...(segments.length > 0 ? { segments } : {}),
@@ -546,6 +659,12 @@ export function FunnelTriggersPanel({
     );
   }
 
+  const autopilotLive =
+    config.enabled &&
+    config.prospectReplyMode === "autopilot" &&
+    config.autopilotSendEnabled &&
+    !config.autopilotKillSwitch;
+
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6" data-testid="funnel-triggers-panel">
       {error ? (
@@ -560,7 +679,7 @@ export function FunnelTriggersPanel({
             checked={config.enabled}
             disabled={savingConfig}
             aria-label={t`Enable funnel triggers for this space`}
-            onCheckedChange={(checked) => void toggleSpaceEnabled(checked)}
+            onCheckedChange={(checked) => void patchSpaceConfig({ enabled: checked })}
           />
           <div className="flex items-center gap-2">
             <Zap size={16} className="text-muted-foreground" aria-hidden="true" />
@@ -569,7 +688,13 @@ export function FunnelTriggersPanel({
             </span>
           </div>
           <Badge variant="secondary" className="rounded-full text-xs">
-            <Trans>Approval required</Trans>
+            {autopilotLive ? (
+              <Trans>Autopilot active</Trans>
+            ) : config.prospectReplyMode === "off" ? (
+              <Trans>Drafting off</Trans>
+            ) : (
+              <Trans>Approval required</Trans>
+            )}
           </Badge>
         </div>
         <div className="flex items-center gap-2">
@@ -588,6 +713,136 @@ export function FunnelTriggersPanel({
             <Plus size={14} className="mr-1" aria-hidden="true" />
             <Trans>New trigger</Trans>
           </Button>
+        </div>
+      </section>
+
+      <section className="ui-card flex flex-col gap-4 p-4" data-testid="prospect-bot-settings">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-sm font-medium text-foreground">
+              <Trans>Bot in prospect conversations</Trans>
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              <Trans>
+                Uses your connected model in Settings → Models (billed to your provider). By
+                default, messages wait for your review and edits in Approvals before sending.
+              </Trans>
+            </p>
+          </div>
+
+          {autopilotLive ? (
+            <Button
+              size="sm"
+              variant="destructive"
+              disabled={savingConfig}
+              data-testid="autopilot-kill-switch"
+              onClick={() => void handleKillAutopilot()}
+            >
+              <OctagonAlert size={14} className="mr-1.5" aria-hidden="true" />
+              <Trans>Stop autopilot now</Trans>
+            </Button>
+          ) : null}
+        </div>
+
+        {config.autopilotKillSwitch ? (
+          <div
+            role="status"
+            data-testid="kill-switch-active-banner"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-foreground"
+          >
+            <span className="flex items-center gap-2">
+              <AlertTriangle size={14} className="shrink-0 text-warning" aria-hidden="true" />
+              <Trans>
+                Kill switch active — automatic sends are paused and new messages go to Approvals.
+              </Trans>
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={savingConfig}
+              onClick={() => void patchSpaceConfig({ prospectReplyMode: "suggest" })}
+            >
+              <Trans>Return to Suggest</Trans>
+            </Button>
+          </div>
+        ) : null}
+
+        <fieldset
+          className="m-0 grid grid-cols-1 gap-2 border-0 p-0 sm:grid-cols-3"
+          aria-label={t`Prospect bot mode`}
+        >
+          {(
+            [
+              {
+                id: "off" as const,
+                title: t`Off`,
+                desc: t`Keep internal steps and sequence proposals, without drafting prospect messages.`,
+              },
+              {
+                id: "suggest" as const,
+                title: t`Suggest (default)`,
+                desc: t`Drafts replies in Approvals so you can edit and approve before sending.`,
+              },
+              {
+                id: "autopilot" as const,
+                title: t`Autopilot (opt-in)`,
+                desc: t`Sends automatically on allowed inbound replies and silence follow-ups.`,
+              },
+            ] as const
+          ).map((option) => {
+            const active =
+              option.id === "autopilot"
+                ? autopilotLive
+                : option.id === "suggest"
+                  ? config.prospectReplyMode === "suggest" ||
+                    (config.prospectReplyMode === "autopilot" && config.autopilotKillSwitch)
+                  : config.prospectReplyMode === "off";
+            return (
+              <button
+                key={option.id}
+                type="button"
+                disabled={savingConfig}
+                aria-pressed={active}
+                data-testid={`prospect-mode-${option.id}`}
+                onClick={() => requestModeChange(option.id)}
+                className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors ${
+                  active
+                    ? "border-foreground bg-muted/50 text-foreground"
+                    : "border-border bg-background text-muted-foreground hover:bg-muted/30 hover:text-foreground"
+                }`}
+              >
+                <span className="text-xs font-medium text-foreground">{option.title}</span>
+                <span className="text-[11px] leading-snug text-muted-foreground">
+                  {option.desc}
+                </span>
+              </button>
+            );
+          })}
+        </fieldset>
+
+        <div className="flex flex-col gap-2">
+          <span className="text-xs font-medium text-muted-foreground">
+            <Trans>Events that generate prospect drafts</Trans>
+          </span>
+          <div className="flex flex-wrap gap-1.5" data-testid="prospect-events-selector">
+            {PROSPECT_DRAFTABLE_EVENTS.map((ev) => {
+              const selected = config.prospectReplyEvents.includes(ev);
+              return (
+                <Button
+                  key={ev}
+                  type="button"
+                  size="sm"
+                  variant={selected ? "default" : "outline"}
+                  aria-pressed={selected}
+                  disabled={savingConfig}
+                  data-testid={`prospect-event-${ev}`}
+                  onClick={() => toggleDraftEvent(ev)}
+                >
+                  {eventLabel(ev)}
+                </Button>
+              );
+            })}
+          </div>
         </div>
       </section>
 
@@ -612,6 +867,8 @@ export function FunnelTriggersPanel({
           >
             {funnelRoutines.map((routine) => {
               const cfg = routine.funnelTrigger!;
+              const effectiveMode =
+                cfg.action === "draft_message" ? effectiveTriggerMode(config, cfg.replyMode) : null;
               return (
                 <li
                   key={routine.id}
@@ -631,6 +888,18 @@ export function FunnelTriggersPanel({
                         <Badge variant="secondary" className="text-xs">
                           {actionLabel(cfg.action)}
                         </Badge>
+                        {effectiveMode ? (
+                          <Badge
+                            variant="outline"
+                            className={
+                              effectiveMode === "autopilot"
+                                ? "border-warning/40 bg-warning/10 text-xs text-warning"
+                                : "text-xs text-muted-foreground"
+                            }
+                          >
+                            {modeLabel(effectiveMode)}
+                          </Badge>
+                        ) : null}
                         {RESERVED_SET.has(cfg.event) ? (
                           <Badge variant="outline" className="text-xs text-muted-foreground">
                             <Trans>Reserved</Trans>
@@ -726,6 +995,54 @@ export function FunnelTriggersPanel({
         </div>
       </section>
 
+      {autopilotLog.length > 0 ? (
+        <section className="flex flex-col gap-2.5" data-testid="autopilot-send-log">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+              <Send size={14} className="text-muted-foreground" aria-hidden="true" />
+              <Trans>Autopilot send log</Trans>
+            </h2>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {autopilotLog.length}
+            </span>
+          </div>
+          <ul className="ui-card flex flex-col divide-y divide-border/60 overflow-hidden p-0">
+            {autopilotLog.map((entry) => (
+              <li
+                key={entry.id}
+                className="flex flex-wrap items-start justify-between gap-3 px-4 py-2.5 text-xs"
+              >
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="secondary" className="text-xs">
+                      <Trans>Autopilot</Trans>
+                    </Badge>
+                    {entry.channel ? <ChannelMark channel={entry.channel} size={13} /> : null}
+                    <Link
+                      to={`/app/contas/${entry.accountId}`}
+                      className="font-medium text-foreground hover:underline"
+                    >
+                      {entry.accountName}
+                    </Link>
+                    {entry.contactName ? (
+                      <span className="text-muted-foreground">· {entry.contactName}</span>
+                    ) : null}
+                    <span className="text-muted-foreground">
+                      · {entry.botName}
+                      {entry.senderUserName ? ` (${entry.senderUserName})` : ""}
+                    </span>
+                  </div>
+                  <p className="line-clamp-2 text-muted-foreground">{entry.body}</p>
+                </div>
+                <span className="shrink-0 text-muted-foreground tabular-nums">
+                  {formatRunTime(entry.sentAt ?? entry.createdAt)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       <section className="flex flex-col gap-2.5">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-medium text-foreground">
@@ -749,6 +1066,10 @@ export function FunnelTriggersPanel({
                 run.approvalKind === "sequence" && run.sequenceId
                   ? `/app/sequencias/${run.sequenceId}`
                   : "/app/aprovacoes";
+              const detailText =
+                run.status === "failed" && run.reason === "model_not_connected"
+                  ? t`Failed: connect a model in Settings → Models.`
+                  : run.summary;
               return (
                 <li
                   key={run.id}
@@ -768,8 +1089,16 @@ export function FunnelTriggersPanel({
                       <span className="text-muted-foreground">· {run.routineName}</span>
                       <span className="text-muted-foreground">· {eventLabel(run.eventType)}</span>
                     </div>
-                    {run.summary ? (
-                      <span className="truncate text-muted-foreground">{run.summary}</span>
+                    {detailText ? (
+                      <span
+                        className={
+                          run.status === "failed"
+                            ? "truncate text-destructive"
+                            : "truncate text-muted-foreground"
+                        }
+                      >
+                        {detailText}
+                      </span>
                     ) : null}
                   </div>
                   <div className="flex items-center gap-2.5 text-muted-foreground">
@@ -790,6 +1119,69 @@ export function FunnelTriggersPanel({
           </ul>
         )}
       </section>
+
+      <Dialog open={confirmAutopilotOpen} onOpenChange={setConfirmAutopilotOpen}>
+        <DialogContent className="max-w-md">
+          <div className="flex flex-col gap-4" data-testid="autopilot-confirm-dialog">
+            <div className="flex items-start gap-2.5">
+              <ShieldAlert size={18} className="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
+              <div className="flex flex-col gap-1">
+                <h3 className="text-base font-medium text-foreground">
+                  <Trans>Enable Autopilot for this space?</Trans>
+                </h3>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  <Trans>
+                    With Autopilot enabled, the bot sends replies automatically on allowed events
+                    (inbound replies and silence follow-ups) using your connected model and sender
+                    account.
+                  </Trans>
+                </p>
+              </div>
+            </div>
+            <ul className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+              <li>
+                <Trans>
+                  LinkedIn connection requests, cold first touches, and discarded accounts are never
+                  sent automatically.
+                </Trans>
+              </li>
+              <li>
+                <Trans>
+                  Every automatic send is recorded in the send log and uses your own connected model
+                  in Settings → Models.
+                </Trans>
+              </li>
+              <li>
+                <Trans>
+                  You can stop new automatic sends at any moment with the Kill switch button.
+                </Trans>
+              </li>
+            </ul>
+            <div className="flex items-center justify-end gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setConfirmAutopilotOpen(false)}
+              >
+                <Trans>Cancel</Trans>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={savingConfig}
+                data-testid="confirm-enable-autopilot"
+                onClick={() => {
+                  setConfirmAutopilotOpen(false);
+                  void patchSpaceConfig({ prospectReplyMode: "autopilot" });
+                }}
+              >
+                <Trans>Enable Autopilot</Trans>
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={Boolean(editor)}
@@ -905,6 +1297,33 @@ export function FunnelTriggersPanel({
                     </NativeSelectOption>
                   </NativeSelect>
                 </div>
+
+                {editor.action === "draft_message" ? (
+                  <div className="flex flex-col gap-1.5">
+                    <label
+                      htmlFor="funnel-trigger-reply-mode"
+                      className="text-xs font-medium text-muted-foreground"
+                    >
+                      <Trans>Reply mode</Trans>
+                    </label>
+                    <NativeSelect
+                      id="funnel-trigger-reply-mode"
+                      value={editor.replyMode}
+                      onChange={(e) =>
+                        setEditor({
+                          ...editor,
+                          replyMode: e.target.value as ProspectPlaybookMode,
+                        })
+                      }
+                    >
+                      <NativeSelectOption value="inherit">
+                        {t`Follow space setting`}
+                      </NativeSelectOption>
+                      <NativeSelectOption value="suggest">{t`Always suggest`}</NativeSelectOption>
+                      <NativeSelectOption value="off">{t`Off`}</NativeSelectOption>
+                    </NativeSelect>
+                  </div>
+                ) : null}
 
                 {editor.event === "sequence_no_reply" ? (
                   <div className="flex flex-col gap-1.5">

@@ -637,7 +637,7 @@ describe("AccountPage", () => {
     expect(section?.querySelector('input[aria-label="CEP"]')).not.toBeNull();
   });
 
-  it("hides Scheduled meetings and commercial inbox controls by default when flags are off", async () => {
+  it("keeps Scheduled meetings and commercial inbox controls out of AccountPage even when Hub flags are on", async () => {
     api.accounts.get.mockResolvedValue(detail());
     api.contacts.list.mockResolvedValue([
       {
@@ -676,5 +676,7 @@ describe("AccountPage", () => {
     expect(container.querySelector('[data-testid="inbox-no-sender-fallback"]')).toBeNull();
     expect(container.querySelector('[data-testid="inbox-mark-read"]')).toBeNull();
     expect(container.querySelector('[data-testid="inbox-assign-member"]')).toBeNull();
+    const hubLink = container.querySelector<HTMLAnchorElement>('a[href="/app/hub?tab=inbox"]');
+    expect(hubLink?.textContent).toContain("Open in Hub");
   });
 });

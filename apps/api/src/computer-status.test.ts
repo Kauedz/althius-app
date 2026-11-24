@@ -62,6 +62,66 @@ describe("toComputerStatus", () => {
       }).canUpdate,
     ).toBe(true);
   });
+
+  it("exposes computerId, single_run_lease scope, executionState, and clear statusMessage for every state", () => {
+    const busy = toComputerStatus(
+      "bot-1",
+      {
+        id: "comp-1",
+        kind: "docker",
+        state: "running",
+        scope: "dedicated",
+        controlHolder: "bot",
+        homeRevision: "r1",
+      },
+      "Importer",
+    );
+    expect(busy).toMatchObject({
+      computerId: "comp-1",
+      executionState: "busy",
+      leaseScope: "single_run_lease",
+    });
+    expect(busy.statusMessage).toContain("Importer");
+
+    const offline = toComputerStatus("bot-1", {
+      id: "comp-2",
+      kind: "docker",
+      state: "stopped",
+      scope: "dedicated",
+      controlHolder: "none",
+      homeRevision: "r1",
+    });
+    expect(offline).toMatchObject({
+      computerId: "comp-2",
+      executionState: "offline",
+      leaseScope: "single_run_lease",
+    });
+    expect(offline.statusMessage).toContain("offline");
+
+    const booting = toComputerStatus("bot-1", {
+      id: "comp-3",
+      kind: "docker",
+      state: "booting",
+      scope: "dedicated",
+      controlHolder: "none",
+      homeRevision: "r1",
+    });
+    expect(booting.executionState).toBe("booting");
+    expect(booting.statusMessage).toContain("booting");
+
+    const takeover = toComputerStatus("bot-1", {
+      id: "comp-4",
+      kind: "docker",
+      state: "running",
+      scope: "dedicated",
+      controlHolder: "user",
+      controlBotId: "bot-1",
+      controlRunId: "run-1",
+      homeRevision: "r1",
+    });
+    expect(takeover.executionState).toBe("takeover");
+    expect(takeover.statusMessage).toContain("takeover");
+  });
 });
 
 describe("executionBlocksUserTakeover", () => {

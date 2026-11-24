@@ -192,7 +192,7 @@ msgid "{0} GB"
 msgstr "{0} GB"
 
 #. placeholder {0}: m / 60
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "{0} h"
 msgstr "{0} 小时"
 
@@ -550,7 +550,7 @@ msgstr ""
 msgid "{credits} credits per test"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "{d} days ahead"
 msgstr "未来 {d} 天"
 
@@ -622,7 +622,7 @@ msgstr ""
 msgid "{label}, empty"
 msgstr "{label}，空"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "{m} min"
 msgstr "{m} 分钟"
 
@@ -1029,6 +1029,10 @@ msgstr ""
 msgid "Accept"
 msgstr ""
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Accept note"
+msgstr ""
+
 #: src/pages/sequences/sequence-labels.ts
 msgid "Accepted the invitation?"
 msgstr ""
@@ -1060,6 +1064,10 @@ msgstr "访问令牌（可选）"
 #: src/pages/sequences/step-editor.tsx
 msgid "Account"
 msgstr "账户"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Account (optional)"
+msgstr ""
 
 #: src/pages/shell/bot-panel.tsx
 msgid "Account default"
@@ -1140,6 +1148,10 @@ msgstr ""
 msgid "Action"
 msgstr ""
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Action items"
+msgstr ""
+
 #: src/pages/shell/chat-context.tsx
 #: src/pages/shell/message-view.tsx
 msgid "Action requested from the app"
@@ -1165,10 +1177,10 @@ msgid "Actions for space"
 msgstr "工作区操作"
 
 #: src/components/ComputerModeCard.tsx
-#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/automations/AutomationsPage.tsx
 #: src/pages/BillingSettingsPanel.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "Active"
@@ -1484,7 +1496,7 @@ msgstr ""
 msgid "After silent days with no inbound reply, drafts a brief nudge or suggests pausing."
 msgstr ""
 
-#: src/pages/accounts/accounts-page.tsx
+#: src/pages/hub/hub-page.tsx
 msgid "Agenda"
 msgstr "日程"
 
@@ -1496,6 +1508,10 @@ msgstr ""
 #. placeholder {0}: entries.length
 #: src/pages/sequences/sequence-agenda.tsx
 msgid "Agenda · {0} sends"
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Agenda or talking points"
 msgstr ""
 
 #: src/pages/McpServersOverlay.tsx
@@ -1534,9 +1550,13 @@ msgstr ""
 msgid "All bots"
 msgstr "全部 Bot"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "All calendars"
 msgstr "所有日历"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "All day"
+msgstr ""
 
 #: src/components/BusinessQuestions.tsx
 #: src/pages/accounts/discovery-filters.tsx
@@ -1555,8 +1575,8 @@ msgstr "所有工作区"
 msgid "All states"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/ActivityList.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "All statuses"
 msgstr "全部状态"
 
@@ -1666,6 +1686,10 @@ msgstr "始终允许"
 #: src/components/markdown-link-prompt.tsx
 msgid "Always open {site}"
 msgstr "始终打开 {site}"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Always suggest"
+msgstr ""
 
 #: src/lib/voice-description.ts
 msgid "American English"
@@ -1889,6 +1913,7 @@ msgstr "批准"
 msgid "Approve {0}"
 msgstr ""
 
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Approve and send"
 msgstr ""
@@ -2043,6 +2068,10 @@ msgstr ""
 msgid "Attach a file"
 msgstr ""
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Attach call audio"
+msgstr ""
+
 #: src/pages/shell/composer.tsx
 msgid "Attach file"
 msgstr "附加文件"
@@ -2115,6 +2144,22 @@ msgstr ""
 msgid "Automations"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Autopilot"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Autopilot (opt-in)"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Autopilot active"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Autopilot send log"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "Available after the routine is saved"
 msgstr "保存例行任务后可用"
@@ -2123,7 +2168,7 @@ msgstr "保存例行任务后可用"
 msgid "Available credits"
 msgstr "可用额度"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Available days"
 msgstr "可预约日期"
 
@@ -2264,19 +2309,19 @@ msgstr ""
 msgid "Booked via link"
 msgstr "通过链接预约"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Booking calendars"
 msgstr "预约日历"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Booking link copied"
 msgstr "已复制预约链接"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Booking links"
 msgstr "预约链接"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Booking window"
 msgstr "可预约范围"
 
@@ -2315,6 +2360,10 @@ msgstr "Bot"
 #: src/lib/browser-notifications.ts
 msgid "Bot"
 msgstr "Bot"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Bot in prospect conversations"
+msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Bot inventory"
@@ -2420,7 +2469,7 @@ msgstr ""
 msgid "Browser and screen"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Buffer between meetings"
 msgstr "会议间隔缓冲"
 
@@ -2482,23 +2531,28 @@ msgid "Caixa de entrada"
 msgstr ""
 
 #: src/pages/automations/AutomationsPage.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/marketing-page.tsx
 msgid "Calendar"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Calendar active"
 msgstr "启用日历"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Calendar created"
 msgstr "日历已创建"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Calendar deleted"
 msgstr "日历已删除"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
+msgid "Calendar provider"
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
 msgid "Calendar updated"
 msgstr "日历已更新"
 
@@ -2517,6 +2571,10 @@ msgctxt "interaction kind"
 msgid "Call"
 msgstr "通话"
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Call audio (optional)"
+msgstr ""
+
 #: src/components/call/VoiceChatCard.tsx
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Call back"
@@ -2528,6 +2586,10 @@ msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Call prep"
+msgstr ""
+
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Call summary"
 msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
@@ -2592,6 +2654,7 @@ msgstr "无法读取图像"
 #: src/pages/accounts/account-notes.tsx
 #: src/pages/accounts/account-site.tsx
 #: src/pages/accounts/agenda-tab.tsx
+#: src/pages/accounts/call-intelligence.tsx
 #: src/pages/accounts/delete-contacts-dialog.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/lgpd-dialog.tsx
@@ -2606,6 +2669,7 @@ msgstr "无法读取图像"
 #: src/pages/AssistantConnectPage.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/marketing/delete-post-dialog.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -2633,7 +2697,7 @@ msgstr "取消"
 msgid "Cancel a routine"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Cancel meeting"
 msgstr "取消会议"
 
@@ -2666,10 +2730,9 @@ msgid "cancelled"
 msgstr "已取消"
 
 #: src/components/AskCard.tsx
-#: src/pages/accounts/account-page.tsx
-#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Cancelled"
 msgstr "已取消"
 
@@ -3323,6 +3386,7 @@ msgstr "您赢得的企业及其共同点。"
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/discovery-profile.tsx
 #: src/pages/company-graph/company-graph.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/sequences-table.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Company"
@@ -3349,6 +3413,7 @@ msgid "company match"
 msgstr ""
 
 #: src/pages/AdminCompanies.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Company name"
 msgstr ""
 
@@ -3386,9 +3451,8 @@ msgid "Complete from CNPJ"
 msgstr ""
 
 #: src/components/SubagentCard.tsx
-#: src/pages/accounts/account-page.tsx
-#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automation-row.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/sequences-page.tsx
 msgid "Completed"
@@ -3502,6 +3566,7 @@ msgstr ""
 #: src/components/integrations/AssistantCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/channels-strip.tsx
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
@@ -3528,6 +3593,10 @@ msgstr "连接 {selectedProviderName}"
 msgid "Connect a model"
 msgstr "连接模型"
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Connect a model in Settings → Models to summarize this call."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
 msgid "Connect a model in Settings before running bots."
@@ -3539,6 +3608,10 @@ msgstr "连接模型以开始运行。"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Connect a personal WhatsApp number, not a business one, so the company does not suspect the test. This number is only used for these tests, never for sequences."
+msgstr ""
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Connect a sender account to send directly from Approvals."
 msgstr ""
 
 #: src/pages/sequences/sequence-times.ts
@@ -3563,6 +3636,18 @@ msgstr "连接应用"
 msgid "Connect data source"
 msgstr ""
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Connect Google Calendar / Outlook"
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Connect Google Calendar or Outlook to generate links automatically."
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Connect Google Calendar or Outlook to view your events here and generate meeting links automatically."
+msgstr ""
+
 #: src/pages/shell/message-cards.tsx
 msgid "Connect MCP server “{name}”"
 msgstr "连接 MCP 服务器“{name}”"
@@ -3582,6 +3667,10 @@ msgstr "连接自己的"
 #: src/pages/McpServersOverlay.tsx
 msgid "Connect OAuth"
 msgstr "连接 OAuth"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Connect sender"
+msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Connect the sender in Sequences to reply from here."
@@ -3652,6 +3741,10 @@ msgstr ""
 msgid "Connected {0}."
 msgstr "已连接 {0}。"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Connected calendars"
+msgstr ""
+
 #: src/pages/sequences/sender-accounts.tsx
 msgid "Connecting"
 msgstr ""
@@ -3700,6 +3793,10 @@ msgstr "连接器"
 #: src/pages/sequences/step-editor.tsx
 #: src/pages/sequences/step-preview.tsx
 msgid "Contact"
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Contact (optional)"
 msgstr ""
 
 #: src/pages/accounts/import-dialog.tsx
@@ -3784,9 +3881,9 @@ msgstr ""
 #: src/components/PublishedPageCard.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/accounts-page.tsx
-#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/AdminCompanies.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 #: src/pages/PublishedApps.tsx
@@ -3802,6 +3899,7 @@ msgstr ""
 #: src/components/InviteDialog.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/AdminCompanies.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 #: src/pages/shell/message-hover-actions.tsx
@@ -3846,7 +3944,7 @@ msgid "Copy Grok Bot prompt"
 msgstr ""
 
 #: src/components/PublishedPageCard.tsx
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/PublishedApps.tsx
 msgid "Copy link"
 msgstr ""
@@ -4031,7 +4129,7 @@ msgstr ""
 msgid "Could not delete bot"
 msgstr "无法删除 Bot"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Could not delete calendar"
 msgstr "无法删除日历"
 
@@ -4104,6 +4202,10 @@ msgstr "无法下载 {name}。请重试。"
 msgid "Could not enable tools"
 msgstr "无法启用工具"
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Could not generate summary."
+msgstr ""
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Could not install connector"
 msgstr "无法安装连接器"
@@ -4128,7 +4230,7 @@ msgstr "无法加载动态"
 msgid "Could not load ad campaigns."
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Could not load agenda"
 msgstr "无法加载日程"
 
@@ -4290,6 +4392,10 @@ msgstr "无法连接服务器"
 msgid "Could not read these files"
 msgstr "无法读取这些文件"
 
+#: src/pages/approvals/approvals-page.tsx
+msgid "Could not reject draft"
+msgstr ""
+
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Could not reject plugin"
 msgstr "无法拒绝插件"
@@ -4389,7 +4495,7 @@ msgstr ""
 msgid "Could not save Auto Review"
 msgstr "无法保存自动审核"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Could not save calendar"
 msgstr "无法保存日历"
 
@@ -4443,6 +4549,10 @@ msgstr "无法保存凭据"
 msgid "Could not save this choice"
 msgstr "无法保存此选择"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Could not schedule meeting"
+msgstr ""
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Could not search catalog"
 msgstr "无法搜索目录"
@@ -4451,6 +4561,7 @@ msgstr "无法搜索目录"
 msgid "Could not send invitation"
 msgstr ""
 
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Could not send message"
 msgstr ""
@@ -4492,6 +4603,10 @@ msgstr "无法开始 OAuth"
 msgid "Could not start teaching"
 msgstr "无法开始教学"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Could not stop autopilot"
+msgstr ""
+
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Could not stop computer"
 msgstr "无法停止电脑"
@@ -4520,6 +4635,10 @@ msgstr "无法测试 MCP 服务器"
 msgid "Could not transcribe that recording."
 msgstr ""
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Could not transcribe this audio."
+msgstr ""
+
 #: src/pages/ScratchpadSection.tsx
 msgid "Could not update"
 msgstr "无法更新"
@@ -4544,8 +4663,7 @@ msgstr "无法更新电脑"
 msgid "Could not update funnel triggers setting"
 msgstr ""
 
-#: src/pages/accounts/account-page.tsx
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Could not update meeting"
 msgstr "无法更新会议"
 
@@ -4575,6 +4693,10 @@ msgstr "无法确认电脑是否就绪（{failureMessage}）。请修复连接�
 
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Could not verify this key"
+msgstr ""
+
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Couldn't complete this action."
 msgstr ""
 
 #: src/pages/accounts/delete-contacts-dialog.tsx
@@ -4707,7 +4829,7 @@ msgstr ""
 msgid "Create a bot group"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Create a link so prospects can pick an open slot and land straight on your accounts."
 msgstr "创建预约链接，让潜在客户选择空闲时段并直接同步到您的账户。"
 
@@ -4812,6 +4934,10 @@ msgstr "为工作区创建可分享的会议预约链接。"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Creates an image from a description."
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Creates the event and generates a link via {activeVideoLabel}."
 msgstr ""
 
 #: src/pages/GroupPanel.tsx
@@ -4984,6 +5110,7 @@ msgid "Data source connected"
 msgstr ""
 
 #: src/components/CreditLedgerCard.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Date"
 msgstr ""
 
@@ -4997,7 +5124,12 @@ msgid "day"
 msgstr "天"
 
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Day"
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Day schedule"
 msgstr ""
 
 #: src/pages/shell/message-cards.tsx
@@ -5116,7 +5248,7 @@ msgstr ""
 msgid "Delete account"
 msgstr "删除账户"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Delete calendar"
 msgstr "删除日历"
 
@@ -5177,7 +5309,7 @@ msgstr "正在删除…"
 msgid "Deletion code"
 msgstr "删除验证码"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Demo 30 min"
 msgstr "30 分钟演示"
 
@@ -5246,6 +5378,7 @@ msgid "Disabled"
 msgstr "已禁用"
 
 #: src/pages/accounts/account-committee.tsx
+#: src/pages/accounts/call-intelligence.tsx
 #: src/pages/sequences/sequence-page.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Discard"
@@ -5301,6 +5434,10 @@ msgstr "正在断开…"
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Discovery"
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Discovery call"
 msgstr ""
 
 #: src/components/AnnouncementCard.tsx
@@ -5409,6 +5546,15 @@ msgstr ""
 msgid "Draft awaiting approval"
 msgstr ""
 
+#: src/pages/approvals/approvals-page.tsx
+msgid "Draft discarded"
+msgstr ""
+
+#. placeholder {0}: draft.accountName
+#: src/pages/approvals/approvals-page.tsx
+msgid "Draft for {recipientDisplay} at {0}"
+msgstr ""
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Draft message for approval"
 msgstr ""
@@ -5421,12 +5567,25 @@ msgstr ""
 msgid "Draft skill"
 msgstr "技能草稿"
 
+#. placeholder {0}: draft.botName
+#: src/pages/approvals/approvals-page.tsx
+msgid "Drafted by {0}"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Drafting off"
+msgstr ""
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Drafts a cadence when an account enters Reaching out without an active sequence."
 msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Drafts a first touch for approval and suggests advancing the account stage."
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Drafts replies in Approvals so you can edit and approve before sending."
 msgstr ""
 
 #: src/pages/shell/avatar-studio-popover.tsx
@@ -5454,7 +5613,7 @@ msgstr ""
 msgid "Duplicate"
 msgstr "复制"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Duration"
 msgstr "时长"
 
@@ -5480,6 +5639,7 @@ msgstr ""
 
 #: src/components/AskCard.tsx
 #: src/pages/accounts/account-location.tsx
+#: src/pages/accounts/call-intelligence.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminAnnouncements.tsx
 #: src/pages/AdminCompanies.tsx
@@ -5514,11 +5674,11 @@ msgstr ""
 msgid "Edit another bot's instructions"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Edit booking calendar"
 msgstr "编辑预约日历"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Edit calendar"
 msgstr "编辑日历"
 
@@ -5556,6 +5716,10 @@ msgstr ""
 
 #: src/pages/sequences/sequence-page.tsx
 msgid "Edit steps"
+msgstr ""
+
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Edit suggested account note"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -5609,6 +5773,7 @@ msgid "Email sent"
 msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
+#: src/pages/approvals/approvals-page.tsx
 msgid "Email subject"
 msgstr ""
 
@@ -5622,6 +5787,14 @@ msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Empty message"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Enable Autopilot"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Enable Autopilot for this space?"
 msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -5644,7 +5817,7 @@ msgstr ""
 msgid "End the call"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "End time"
 msgstr "结束时间"
 
@@ -5704,6 +5877,10 @@ msgstr "请输入密码"
 #: src/lib/user-error.ts
 msgid "Enter a valid email"
 msgstr "请输入有效的电子邮件地址"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Enter a valid https:// meeting link."
+msgstr ""
 
 #: src/pages/model-settings/use-model-settings.ts
 #: src/pages/Onboarding.tsx
@@ -5796,6 +5973,10 @@ msgstr ""
 msgid "Events and conferences"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Events that generate prospect drafts"
+msgstr ""
+
 #: src/lib/cron.ts
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Every"
@@ -5819,6 +6000,10 @@ msgstr "每 {intervalAmountSelect} {intervalUnitSelect}"
 #: src/lib/cron.ts
 msgid "Every {n} hours at :{minute}"
 msgstr "每{n}小时{minute}分"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Every automatic send is recorded in the send log and uses your own connected model in Settings → Models."
+msgstr ""
 
 #: src/pages/signals/signal-dialog.tsx
 msgid "Every business day"
@@ -6002,6 +6187,10 @@ msgstr "发送消息失败"
 msgid "Failed to stop"
 msgstr "停止失败"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Failed: connect a model in Settings → Models."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/lib/browser-notifications.ts
 msgid "Failed."
@@ -6092,7 +6281,7 @@ msgstr ""
 msgid "Filter by assistant"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Filter by calendar"
 msgstr "按日历筛选"
 
@@ -6112,7 +6301,7 @@ msgstr ""
 msgid "Filter by state"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Filter by status"
 msgstr ""
@@ -6294,8 +6483,16 @@ msgstr ""
 msgid "Fit not evaluated"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Follow space setting"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Follow-up"
+msgstr ""
+
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Follow-ups always wait in Approvals and are never sent automatically."
 msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
@@ -6326,6 +6523,7 @@ msgstr ""
 msgid "Forgot password?"
 msgstr "忘记密码？"
 
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Form submitted"
 msgstr ""
@@ -6363,7 +6561,7 @@ msgstr "免费方案将于 {day} 结束"
 msgid "French"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Fri"
 msgstr "周五"
 
@@ -6387,6 +6585,10 @@ msgstr "从 {0}"
 
 #: src/lib/accounts/contact-origin.ts
 msgid "From a note"
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Full name"
 msgstr ""
 
 #: src/pages/shell/computer-panel.tsx
@@ -6469,12 +6671,25 @@ msgstr ""
 msgid "Generate an image"
 msgstr ""
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Generate summary"
+msgstr ""
+
 #: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
+msgid "Generate link"
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
 msgid "Generated automatically"
 msgstr "自动生成"
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Generating link code…"
+msgstr ""
+
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Generating summary…"
 msgstr ""
 
 #: src/pages/accounts/account-committee.tsx
@@ -6503,6 +6718,10 @@ msgstr ""
 
 #: src/pages/signals/signals-page.tsx
 msgid "Go through the accounts in my list. For each one, collect evidence for this signal (add its LinkedIn, Instagram or Facebook when you know them). Record only what really shows this signal since the last run, and tell me how many you recorded."
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Go to date"
 msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
@@ -6573,6 +6792,18 @@ msgstr "群组设置"
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Group updates"
 msgstr "合并更新"
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Guest"
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Guest e-mail"
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Guest name"
+msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Hand over to another bot"
@@ -6779,11 +7010,11 @@ msgstr "按住说话"
 msgid "Hold to talk, release to send"
 msgstr "按住说话，松开发送"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Host"
 msgstr "主持人"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Hosts"
 msgstr "主持人"
 
@@ -6848,6 +7079,11 @@ msgstr "你会如何使用 Althius？"
 
 #: src/pages/AdminAnnouncements.tsx
 msgid "HTTPS link"
+msgstr ""
+
+#: src/pages/shell/module-menu.tsx
+#: src/pages/shell/module-page.tsx
+msgid "Hub"
 msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
@@ -6940,7 +7176,7 @@ msgstr "此模型尚未配置图片输入。"
 msgid "Image upload area"
 msgstr "图片上传区域"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Immediate"
 msgstr "无提前要求"
 
@@ -7045,7 +7281,7 @@ msgstr ""
 msgid "Inactive"
 msgstr "未启用"
 
-#: src/pages/accounts/accounts-page.tsx
+#: src/pages/hub/hub-page.tsx
 msgid "Inbox"
 msgstr ""
 
@@ -7313,9 +7549,14 @@ msgstr ""
 msgid "Jobs"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Join"
 msgstr "进入"
+
+#: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/hub/agenda-tab.tsx
+msgid "Join meeting"
+msgstr ""
 
 #: src/pages/marketing/post-media-field.tsx
 msgid "JPEG or PNG up to {imageMb} MB · MP4 or MOV up to {videoMb} MB"
@@ -7341,6 +7582,10 @@ msgstr "刚刚"
 msgid "Kanban"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Keep internal steps and sequence proposals, without drafting prospect messages."
+msgstr ""
+
 #: src/pages/shell/dialogs.tsx
 msgid "Keep memories"
 msgstr "保留记忆"
@@ -7355,6 +7600,10 @@ msgstr ""
 
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Key for {name}"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Kill switch active — automatic sends are paused and new messages go to Approvals."
 msgstr ""
 
 #: src/pages/accounts/edit-contact-dialog.tsx
@@ -7486,7 +7735,7 @@ msgstr ""
 msgid "Link DMs"
 msgstr "关联私信"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Link slug (optional)"
 msgstr "链接后缀（可选）"
 
@@ -7526,6 +7775,10 @@ msgstr ""
 
 #: src/pages/sequences/bridge-connect-dialog.tsx
 msgid "LinkedIn blocked the sign-in attempt. Open LinkedIn in an incognito tab, complete any check, close the tab, and paste fresh cookies."
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "LinkedIn connection requests, cold first touches, and discarded accounts are never sent automatically."
 msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
@@ -7712,6 +7965,10 @@ msgstr "本地访问权限允许 Bot 无需询问就执行命令。请勿在共�
 #: src/pages/HostComputerPrompt.tsx
 msgid "Local computer access requires the latest desktop app."
 msgstr "访问本机电脑需要最新版桌面应用。"
+
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Local Whisper transcription + summary with your connected model"
+msgstr ""
 
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-registry.tsx
@@ -7902,8 +8159,7 @@ msgstr "标为未读"
 msgid "Markdown table"
 msgstr "Markdown 表格"
 
-#: src/pages/accounts/account-page.tsx
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Marked as no-show — reschedule draft placed in Approvals"
 msgstr "已标记为爽约 — 重新预约草稿已放入审批队列"
 
@@ -7994,26 +8250,49 @@ msgstr "中"
 msgid "Meeting"
 msgstr ""
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Meeting agreed — consider updating stage"
+msgstr ""
+
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "Meeting booked"
 msgstr ""
 
 #: src/pages/accounts/agenda-tab.tsx
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Meeting cancelled"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
+msgid "Meeting link"
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
 msgid "Meeting link (optional — Google Meet, Zoom…)"
 msgstr "会议链接（可选 — Google Meet、Zoom 等）"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Meeting link copied"
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Meeting link mode"
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Meeting link URL"
+msgstr ""
+
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Meeting logged"
 msgstr ""
 
-#: src/pages/accounts/account-page.tsx
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Meeting marked as completed"
 msgstr "会议已标记为完成"
 
@@ -8021,8 +8300,17 @@ msgstr "会议已标记为完成"
 msgid "Meeting minutes"
 msgstr ""
 
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Meeting no-show"
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Meeting scheduled"
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Meeting scheduled with video link"
 msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
@@ -8121,6 +8409,7 @@ msgstr ""
 
 #: src/components/approval-ask-text.ts
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/step-editor.tsx
@@ -8175,6 +8464,10 @@ msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Message sent"
+msgstr ""
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Message sent to prospect"
 msgstr ""
 
 #. placeholder {0}: probe.accountName
@@ -8268,7 +8561,7 @@ msgstr "最小化 Bot"
 msgid "Minimize call"
 msgstr "最小化通话"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Minimum notice"
 msgstr "最短提前时间"
 
@@ -8372,7 +8665,7 @@ msgstr "模型列表正常。{modelCount, plural, one {# 个模型} other {# 个
 msgid "Modules"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Mon"
 msgstr "周一"
 
@@ -8548,7 +8841,6 @@ msgstr ""
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/accounts-page.tsx
-#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-account-dialog.tsx
@@ -8559,6 +8851,7 @@ msgstr ""
 #: src/pages/Auth.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/GroupPanel.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/model-settings/providers-section.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -8660,7 +8953,7 @@ msgstr "新消息"
 msgid "New account"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "New booking calendar"
 msgstr "新建预约日历"
 
@@ -8674,8 +8967,8 @@ msgstr "新建 Bot"
 msgid "New branch opened (Receita Federal)"
 msgstr ""
 
-#: src/pages/accounts/accounts-page.tsx
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
+#: src/pages/hub/hub-page.tsx
 msgid "New calendar"
 msgstr "新建日历"
 
@@ -8712,6 +9005,11 @@ msgstr ""
 
 #: src/pages/accounts/edit-contact-dialog.tsx
 msgid "New LinkedIn profile"
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+#: src/pages/hub/hub-page.tsx
+msgid "New meeting"
 msgstr ""
 
 #: src/pages/shell/chat-context.tsx
@@ -8807,6 +9105,10 @@ msgstr ""
 msgid "Next conversation"
 msgstr ""
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Next day"
+msgstr ""
+
 #: src/pages/automations/automations-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Next month"
@@ -8820,6 +9122,10 @@ msgstr "下一页"
 msgid "Next run"
 msgstr ""
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Next scheduled meeting: {upcomingTitle} ({upcomingTime})"
+msgstr ""
+
 #: src/pages/SettingsOverlay.tsx
 msgid "Next settings sections"
 msgstr "下一组设置项"
@@ -8828,12 +9134,16 @@ msgstr "下一组设置项"
 msgid "Next step"
 msgstr ""
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Next step saved"
+msgstr ""
+
 #: src/pages/signals/signals-hero.tsx
 msgid "Next wave of Tax Reform signals"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automations-calendar.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/calendar-tab.tsx
 #: src/pages/sequences/sequence-agenda.tsx
 msgid "Next week"
@@ -8919,7 +9229,7 @@ msgstr "无认证"
 msgid "No automations match the current filters."
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "No booking calendar yet"
 msgstr "尚无预约日历"
 
@@ -8928,7 +9238,7 @@ msgstr "尚无预约日历"
 msgid "No bots match"
 msgstr "没有匹配的 Bot"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "No buffer"
 msgstr "无缓冲"
 
@@ -9048,9 +9358,17 @@ msgstr "未匹配规则"
 msgid "No MCP servers yet."
 msgstr "还没有 MCP 服务器。"
 
-#: src/pages/accounts/agenda-tab.tsx
-msgid "No meetings scheduled for this week."
-msgstr "本周暂无预约会议。"
+#: src/pages/hub/agenda-tab.tsx
+msgid "No meeting link added."
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "No meetings or events for this day."
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "No meetings or events for this week."
+msgstr ""
 
 #: src/pages/GroupPanel.tsx
 msgid "No members yet"
@@ -9148,6 +9466,10 @@ msgstr ""
 msgid "No seat limit"
 msgstr ""
 
+#: src/pages/approvals/approvals-page.tsx
+msgid "No sender channel"
+msgstr ""
+
 #: src/pages/accounts/account-page.tsx
 msgid "No sequence"
 msgstr ""
@@ -9216,8 +9538,7 @@ msgstr ""
 msgid "No-reply follow-up nudge"
 msgstr ""
 
-#: src/pages/accounts/account-page.tsx
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "No-show"
 msgstr "爽约"
 
@@ -9331,8 +9652,17 @@ msgctxt "interaction kind"
 msgid "Note"
 msgstr ""
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Note saved to account"
+msgstr ""
+
 #: src/pages/accounts/account-page.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Notes"
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Notes (optional)"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -9430,6 +9760,7 @@ msgid "Objection handling"
 msgstr ""
 
 #: src/components/ComputerModeCard.tsx
+#: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Off"
 msgstr ""
 
@@ -9543,7 +9874,7 @@ msgstr ""
 #: src/components/DataResultCard.tsx
 #: src/components/markdown-link-prompt.tsx
 #: src/components/PublishedPageCard.tsx
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/PaymentWalletSettingsPanel.tsx
 #: src/pages/PublishedApps.tsx
 #: src/pages/SettingsOverlay.tsx
@@ -9621,6 +9952,10 @@ msgstr "在完整窗口中打开"
 
 #: src/pages/accounts/company-panel.tsx
 msgid "Open in Google Maps"
+msgstr ""
+
+#: src/pages/accounts/account-page.tsx
+msgid "Open in Hub"
 msgstr ""
 
 #: src/pages/MessagingSettingsPanel.tsx
@@ -9956,6 +10291,10 @@ msgstr ""
 msgid "Paste cURL / JSON"
 msgstr ""
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Paste link"
+msgstr ""
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "Paste the address of the LinkedIn profile."
 msgstr ""
@@ -9987,9 +10326,9 @@ msgstr ""
 msgid "Pause {0}"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/automations/AutomationsPage.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/shell/import-status.ts
@@ -10081,6 +10420,10 @@ msgstr ""
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "Phone"
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Phone / WhatsApp (optional)"
 msgstr ""
 
 #: src/components/call/VoiceChatCard.tsx
@@ -10254,6 +10597,10 @@ msgstr ""
 msgid "Previous conversation"
 msgstr ""
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Previous day"
+msgstr ""
+
 #: src/pages/automations/automations-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Previous month"
@@ -10267,8 +10614,8 @@ msgstr "上一页"
 msgid "Previous settings sections"
 msgstr "上一组设置项"
 
-#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automations-calendar.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/calendar-tab.tsx
 #: src/pages/sequences/sequence-agenda.tsx
 msgid "Previous week"
@@ -10378,6 +10725,18 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Proposes new instructions for the bot itself, which you approve."
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Prospect bot mode"
+msgstr ""
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Prospect drafts"
+msgstr ""
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Prospect message drafts"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -10516,7 +10875,7 @@ msgstr ""
 msgid "Queued"
 msgstr "排队中"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Quick conversation to align next steps"
 msgstr "简短沟通以明确下一步计划"
 
@@ -10785,6 +11144,7 @@ msgstr ""
 #: src/components/ErrorBoundary.tsx
 #: src/components/ModelCredits.tsx
 #: src/pages/accounts/account-registry.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Refresh"
 msgstr "刷新"
@@ -11127,6 +11487,10 @@ msgstr "已取消回复"
 msgid "Reply channel:"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Reply mode"
+msgstr ""
+
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Reply on LinkedIn"
@@ -11137,6 +11501,7 @@ msgstr ""
 msgid "Reply on WhatsApp"
 msgstr ""
 
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Reply received"
 msgstr ""
@@ -11340,6 +11705,10 @@ msgstr "返回 Althius"
 msgid "Return to call with {0}"
 msgstr "返回与 {0} 的通话"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Return to Suggest"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Revenue work: outreach, qualification, buying committees, and channel copy."
 msgstr ""
@@ -11365,6 +11734,7 @@ msgid "Review before sending a LinkedIn connection request to {target}"
 msgstr "在向 {target} 发送 LinkedIn 连接请求之前审核"
 
 #: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/call-intelligence.tsx
 msgid "Review in Approvals"
 msgstr ""
 
@@ -11414,11 +11784,11 @@ msgstr "房间指引"
 msgid "Rotate key"
 msgstr "轮换密钥"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Round-robin"
 msgstr "轮询分配"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Round-robin active"
 msgstr "轮询分配已启用"
 
@@ -11544,7 +11914,7 @@ msgstr "销售与 CRM"
 msgid "Sales, marketing, and RevOps"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Sat"
 msgstr "周六"
 
@@ -11558,7 +11928,6 @@ msgstr "周六"
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-notes.tsx
-#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/discovery-profile.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/save-search-dialog.tsx
@@ -11571,6 +11940,7 @@ msgstr "周六"
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/ExternalConversationSettings.tsx
 #: src/pages/GroupPanel.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/marketing/post-composer-sheet.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -11601,6 +11971,10 @@ msgstr "保存凭据"
 #: src/components/VaultSettings.tsx
 msgid "Save new value"
 msgstr "保存新值"
+
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Save note"
+msgstr ""
 
 #: src/pages/accounts/discovery-profile.tsx
 msgid "Save profile"
@@ -11697,8 +12071,8 @@ msgstr "正在保存…"
 #: src/components/AskCard.tsx
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
-#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/GroupPanel.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/model-settings/providers-section.tsx
@@ -11720,23 +12094,31 @@ msgstr ""
 msgid "Scan with your phone"
 msgstr ""
 
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
 #: src/pages/signals/signal-dialog.tsx
 msgid "Schedule"
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Schedule a meeting on your Agenda with a pasted or automatically generated link."
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Schedule meeting"
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Schedule view"
 msgstr ""
 
 #: src/pages/marketing/calendar-tab.tsx
 msgid "scheduled"
 msgstr ""
 
-#: src/pages/accounts/account-page.tsx
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Scheduled"
 msgstr "已预约"
-
-#: src/pages/accounts/account-page.tsx
-msgid "Scheduled meetings"
-msgstr "已预约会议"
 
 #: src/components/ModelCredits.tsx
 msgid "Scheduled routines"
@@ -11756,6 +12138,10 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Schedules or clears the next follow-up date and note for an account."
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Scheduling…"
 msgstr ""
 
 #: src/pages/McpServersOverlay.tsx
@@ -12075,11 +12461,19 @@ msgstr ""
 msgid "Select a bot"
 msgstr "选择 Bot"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Select a contact"
+msgstr ""
+
 #: src/components/ColumnFilterHeader.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/accounts/contacts-table.tsx
 msgid "Select all"
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Select an account"
 msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -12141,7 +12535,12 @@ msgstr "作为文件发送"
 msgid "Send deletion code"
 msgstr "发送删除验证码"
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Send draft to Approvals"
+msgstr ""
+
 #: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Send e-mail confirmation and reminders (24h and 1h)"
 msgstr "发送邮件确认和提醒（提前 24 小时和 1 小时）"
 
@@ -12187,7 +12586,7 @@ msgstr ""
 msgid "Send to CRM"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Send WhatsApp reminder when connected and number given"
 msgstr "已连接 WhatsApp 且填写手机号时发送提醒"
 
@@ -12224,6 +12623,7 @@ msgid "Sending..."
 msgstr ""
 
 #: src/components/AskCard.tsx
+#: src/pages/approvals/approvals-page.tsx
 msgid "Sending…"
 msgstr "正在发送…"
 
@@ -12237,6 +12637,10 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Sends an update or a question to another bot of yours."
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Sends automatically on allowed inbound replies and silence follow-ups."
 msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
@@ -12291,6 +12695,7 @@ msgstr ""
 msgid "Sequence not found"
 msgstr ""
 
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Sequence without reply"
 msgstr ""
@@ -12333,6 +12738,7 @@ msgid "Set monthly"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
+#: src/pages/accounts/call-intelligence.tsx
 msgid "Set next step"
 msgstr ""
 
@@ -12393,7 +12799,7 @@ msgstr "共享"
 msgid "Sheets"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Short description (optional)"
 msgstr "简短说明（可选）"
 
@@ -12556,6 +12962,7 @@ msgstr "登录已取消。请重试。"
 msgid "Signal"
 msgstr ""
 
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Signal added"
 msgstr ""
@@ -12647,7 +13054,7 @@ msgstr "技能会加入所有 Bot 共享的技能库。"
 msgid "Skip"
 msgstr "跳过"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Skip Brazilian national holidays"
 msgstr "跳过巴西法定节假日"
 
@@ -12812,6 +13219,7 @@ msgstr "SSO 暂时不可用，请重试。"
 msgid "Stage"
 msgstr ""
 
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Stage changed"
 msgstr ""
@@ -12849,7 +13257,7 @@ msgstr "开始录制"
 msgid "Start search"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Start time"
 msgstr "开始时间"
 
@@ -12914,6 +13322,10 @@ msgstr ""
 msgid "Stop"
 msgstr "停止"
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Stop autopilot now"
+msgstr ""
+
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Stop computer"
 msgstr "停止电脑"
@@ -12970,6 +13382,7 @@ msgstr "子 Agent"
 
 #: src/components/approval-ask-text.ts
 #: src/pages/accounts/interactions-inbox.tsx
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 #: src/pages/sequences/step-preview.tsx
@@ -13006,6 +13419,14 @@ msgstr "需要订阅"
 msgid "Succeeded"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Suggest"
+msgstr ""
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Suggest (default)"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Suggest a change to its instructions"
 msgstr ""
@@ -13026,12 +13447,28 @@ msgstr ""
 msgid "Suggested"
 msgstr ""
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Suggested account note"
+msgstr ""
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Suggested activities"
 msgstr ""
 
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Suggested follow-up draft"
+msgstr ""
+
 #: src/pages/accounts/account-page.tsx
 msgid "Suggested next step"
+msgstr ""
+
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Suggested next step:"
+msgstr ""
+
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Suggested note discarded"
 msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
@@ -13054,7 +13491,7 @@ msgstr ""
 msgid "Summarizes loaded table columns, null rates, and sample values."
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Sun"
 msgstr "周日"
 
@@ -13082,6 +13519,10 @@ msgstr "正在切换…"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Sync ad campaigns"
+msgstr ""
+
+#: src/pages/hub/agenda-tab.tsx
+msgid "Synced calendars"
 msgstr ""
 
 #: src/pages/marketing/campaigns-tab.tsx
@@ -13763,7 +14204,7 @@ msgstr "本周"
 msgid "This WhatsApp number is not registered on WhatsApp"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Thu"
 msgstr "周四"
 
@@ -13772,6 +14213,7 @@ msgid "Thursday"
 msgstr "周四"
 
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Time"
 msgstr ""
 
@@ -13779,7 +14221,7 @@ msgstr ""
 msgid "Time of day"
 msgstr "时间"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Time zone"
 msgstr ""
@@ -13795,6 +14237,7 @@ msgstr "运行时间可能不同"
 #: src/components/approval-ask-text.ts
 #: src/pages/AdminAnnouncements.tsx
 #: src/pages/Board.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Title"
@@ -13835,11 +14278,11 @@ msgstr "至:"
 msgid "today"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/automations/automations-calendar.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/calendar-tab.tsx
 #: src/pages/shell/chat-context.tsx
 #: src/pages/shell/TodaySection.tsx
@@ -13919,11 +14362,20 @@ msgstr ""
 msgid "Trade name"
 msgstr ""
 
+#: src/pages/accounts/account-interactions.tsx
+msgid "Transcribed locally with Whisper and summarized using your connected model."
+msgstr ""
+
+#: src/pages/accounts/call-intelligence.tsx
+msgid "Transcribing call audio…"
+msgstr ""
+
 #: src/components/composer/HoldToTalk.tsx
 msgid "Transcribing…"
 msgstr "正在转写…"
 
 #: src/components/call/CallCard.tsx
+#: src/pages/accounts/call-intelligence.tsx
 msgid "Transcript"
 msgstr "文字记录"
 
@@ -13972,6 +14424,7 @@ msgstr ""
 msgid "Trusted sites"
 msgstr "受信任的网站"
 
+#: src/pages/accounts/call-intelligence.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/Onboarding.tsx
@@ -13986,7 +14439,7 @@ msgstr ""
 msgid "Try the test again."
 msgstr "请重试测试。"
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Tue"
 msgstr "周二"
 
@@ -14194,6 +14647,10 @@ msgstr "更新指令？"
 msgid "Update progress"
 msgstr "更新进度"
 
+#: src/pages/hub/agenda-tab.tsx
+msgid "Updated {calendarUpdatedTime}"
+msgstr ""
+
 #: src/components/VaultSettings.tsx
 msgid "Updated {updated}"
 msgstr "更新于 {updated}"
@@ -14379,6 +14836,10 @@ msgstr "使用你电脑上的路径"
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Uses this server's own {hostCredentialSource} credentials to access {selectedProviderName}."
 msgstr "使用此服务器自己的 {hostCredentialSource} 凭据访问 {selectedProviderName}。"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "Uses your connected model in Settings → Models (billed to your provider). By default, messages wait for your review and edits in Approvals before sending."
+msgstr ""
 
 #: src/components/ModelCredits.tsx
 msgid "Using your API key"
@@ -14603,7 +15064,7 @@ msgstr "网站登录"
 msgid "Website: {0}"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Wed"
 msgstr "周三"
 
@@ -14616,11 +15077,12 @@ msgid "week"
 msgstr "周"
 
 #: src/pages/automations/automations-calendar.tsx
+#: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Week"
 msgstr ""
 
-#: src/pages/accounts/agenda-tab.tsx
+#: src/pages/hub/agenda-tab.tsx
 msgid "Week schedule"
 msgstr "本周日程"
 
@@ -14633,10 +15095,6 @@ msgstr "工作日"
 #: src/lib/cron.ts
 msgid "Weekends"
 msgstr "周末"
-
-#: src/pages/accounts/agenda-tab.tsx
-msgid "Weekly agenda"
-msgstr "每周日程"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Weekly report: funnel, stalled accounts, risk, and next steps."
@@ -14867,6 +15325,10 @@ msgstr ""
 msgid "With a matching title"
 msgstr ""
 
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "With Autopilot enabled, the bot sends replies automatically on allowed events (inbound replies and silence follow-ups) using your connected model and sender account."
+msgstr ""
+
 #: src/pages/accounts/filters-menu.tsx
 msgid "With contacts"
 msgstr ""
@@ -15009,6 +15471,10 @@ msgstr "如果没有自动跳转，可以关闭此标签页。"
 #: src/pages/McpOAuthCallback.tsx
 msgid "You can close this window."
 msgstr "可以关闭此窗口。"
+
+#: src/pages/automations/funnel-triggers-panel.tsx
+msgid "You can stop new automatic sends at any moment with the Kill switch button."
+msgstr ""
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "You declined"

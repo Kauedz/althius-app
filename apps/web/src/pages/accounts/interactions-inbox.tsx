@@ -49,6 +49,7 @@ import { INBOX_ENABLED } from "../../lib/features";
 import { useSenderAccounts } from "../../lib/sequences/use-sender-accounts";
 import { useSequences } from "../../lib/sequences/use-sequences";
 import { ChannelMark } from "../sequences/channel-mark";
+import { type CallIntelligenceActions, CallIntelligenceCard } from "./call-intelligence";
 import { ContactAvatar } from "./contact-avatar";
 import { ReplyAction } from "./reply-action";
 import { VoiceNote } from "./voice-note";
@@ -118,6 +119,8 @@ export interface BuildInboxThreadsOptions {
   threadStates?: readonly InboxThreadState[];
   includeOutboundThreads?: boolean;
   activeThreadKeys?: ReadonlySet<string>;
+  /** Enables commercial inbox grouping across days and outbound messages (Hub). Off on AccountPage. */
+  commercial?: boolean;
 }
 
 /**
@@ -130,8 +133,9 @@ export function buildInboxThreads(
   options: BuildInboxThreadsOptions = {},
 ): InboxThread[] {
   const byContactId = new Map(contacts.map((c) => [c.id, c]));
+  const commercialMode = INBOX_ENABLED && Boolean(options.commercial);
 
-  if (!INBOX_ENABLED) {
+  if (!commercialMode) {
     // Pre-layer-3 behavior (61b180652): inbound lead replies only, grouped by (day, contact, channel).
     const buckets = new Map<string, InboxThread>();
     for (const item of interactions) {
@@ -372,6 +376,7 @@ export function InteractionsInbox({
   contacts,
   archived,
   gmail = false,
+  commercial = false,
   sources = [],
   initialContactId = null,
   pickerOpenFor,
@@ -395,11 +400,14 @@ export function InteractionsInbox({
   onOpenAccount,
   onOpenSequences,
   onOpenApprovals,
+  callActions,
 }: {
   interactions: readonly Interaction[];
   contacts: readonly Contact[];
   archived: boolean;
   gmail?: boolean;
+  /** Enables commercial Hub inbox UI (workflow filters, read/owner state, composer, approvals). Off on AccountPage. */
+  commercial?: boolean;
   sources?: readonly { name: string; slug: string }[];
   initialContactId?: string | null;
   pickerOpenFor?: string;
@@ -424,11 +432,13 @@ export function InteractionsInbox({
   onOpenAccount?: (accountId: string) => void;
   onOpenSequences?: () => void;
   onOpenApprovals?: () => void;
+  callActions?: CallIntelligenceActions;
 }) {
   const { t, i18n } = useLingui();
   const locale = i18n?.locale;
   const formatDay = useDayText();
   const labels = useChannelLabels();
+  const commercialMode = INBOX_ENABLED && commercial;
 
   const [activeThreadKeys, setActiveThreadKeys] = useState<ReadonlySet<string>>(() => new Set());
 
@@ -439,8 +449,17 @@ export function InteractionsInbox({
         ...(threadStates ? { threadStates } : {}),
         includeOutboundThreads,
         activeThreadKeys,
+        commercial: commercialMode,
       }),
-    [interactions, contacts, accounts, threadStates, includeOutboundThreads, activeThreadKeys],
+    [
+      interactions,
+      contacts,
+      accounts,
+      threadStates,
+      includeOutboundThreads,
+      activeThreadKeys,
+      commercialMode,
+    ],
   );
 
   const [channelFilter, setChannelFilter] = useState<InboxChannel | "all">("all");
@@ -562,9 +581,9 @@ export function InteractionsInbox({
   );
   const selectedThread = selectedIndex >= 0 ? visibleThreads[selectedIndex] : undefined;
 
-  // In pre-layer-3 mode (INBOX_ENABLED === false), stack earlier days of the same contact & channel.
+  // In pre-layer-3 mode (commercialMode === false), stack earlier days of the same contact & channel.
   const legacyHistory = useMemo(() => {
-    if (INBOX_ENABLED || !selectedThread) return [];
+    if (commercialMode || !selectedThread) return [];
     return allThreads
       .filter(
         (th) =>
@@ -573,7 +592,7 @@ export function InteractionsInbox({
           th.dayKey <= selectedThread.dayKey,
       )
       .sort((a, b) => b.dayKey.localeCompare(a.dayKey));
-  }, [allThreads, selectedThread]);
+  }, [allThreads, selectedThread, commercialMode]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const selectedThreadId = selectedThread?.id;
@@ -688,7 +707,7 @@ export function InteractionsInbox({
   }, [selectedThread, pendingApprovals]);
 
   const showCommercialFilters =
-    INBOX_ENABLED &&
+    commercialMode &&
     (Boolean(threadStates) ||
       Boolean(onMarkRead) ||
       Boolean(onAssignThread) ||
@@ -696,7 +715,7 @@ export function InteractionsInbox({
       accountOptions.length > 1);
 
   const showComposerSection =
-    INBOX_ENABLED && !archived && (Boolean(onSendReply) || senderAccounts !== undefined);
+    commercialMode && !archived && (Boolean(onSendReply) || senderAccounts !== undefined);
 
   const showContactBar = contactOptions.list.length + (contactOptions.unnamed > 0 ? 1 : 0) > 1;
 
@@ -1066,7 +1085,7 @@ export function InteractionsInbox({
               role="listbox"
               aria-label={t`Lead reply threads`}
               className={cn(
-                INBOX_ENABLED ? "max-h-[540px]" : "max-h-[480px]",
+                commercialMode ? "max-h-[540px]" : "max-h-[480px]",
                 "divide-y divide-border overflow-y-auto",
               )}
             >
@@ -1083,7 +1102,7 @@ export function InteractionsInbox({
                     data-testid="inbox-thread"
                     data-channel={thread.channel}
                     data-contact={thread.contactId ?? ""}
-                    {...(INBOX_ENABLED
+                    {...(commercialMode
                       ? {
                           "data-unread": thread.unread ? "true" : "false",
                           "data-needs-reply": thread.needsReply ? "true" : "false",
@@ -1130,7 +1149,7 @@ export function InteractionsInbox({
                         </time>
                       </div>
 
-                      {INBOX_ENABLED && thread.accountName && accountOptions.length > 1 ? (
+                      {commercialMode && thread.accountName && accountOptions.length > 1 ? (
                         <div className="truncate text-[11px] text-muted-foreground">
                           {thread.accountName}
                         </div>
@@ -1198,7 +1217,7 @@ export function InteractionsInbox({
                           <ChannelMark channel={selectedThread.channel} size={12} />
                           <span>{labels.channel(selectedThread.channel)}</span>
                         </span>
-                        {INBOX_ENABLED && selectedThread.accountName && onOpenAccount ? (
+                        {commercialMode && selectedThread.accountName && onOpenAccount ? (
                           <button
                             type="button"
                             data-testid="inbox-account-link"
@@ -1230,7 +1249,7 @@ export function InteractionsInbox({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    {INBOX_ENABLED && onMarkRead ? (
+                    {commercialMode && onMarkRead ? (
                       <Button
                         type="button"
                         variant="ghost"
@@ -1260,7 +1279,7 @@ export function InteractionsInbox({
                       </Button>
                     ) : null}
 
-                    {INBOX_ENABLED && onAssignThread && members && members.length > 0 ? (
+                    {commercialMode && onAssignThread && members && members.length > 0 ? (
                       <NativeSelect
                         aria-label={t`Assign conversation owner`}
                         data-testid="inbox-assign-member"
@@ -1342,7 +1361,7 @@ export function InteractionsInbox({
                 </div>
 
                 {/* Pending approvals banner in the thread (Layer 4 & Sequences integration) */}
-                {INBOX_ENABLED &&
+                {commercialMode &&
                 (threadPendingSequences.length > 0 || threadPendingApprovals.length > 0) ? (
                   <div
                     data-testid="inbox-pending-approval"
@@ -1478,7 +1497,7 @@ export function InteractionsInbox({
                   data-testid="inbox-conversation"
                   className="max-h-[420px] flex-1 space-y-3 overflow-y-auto p-4"
                 >
-                  {(INBOX_ENABLED ? selectedThread.dayGroups : legacyHistory).map(
+                  {(commercialMode ? selectedThread.dayGroups : legacyHistory).map(
                     (day, dayIndex) => (
                       <Fragment key={day.id}>
                         <div
@@ -1493,7 +1512,7 @@ export function InteractionsInbox({
                         <ul
                           className="space-y-2.5"
                           data-testid={
-                            INBOX_ENABLED
+                            commercialMode
                               ? dayIndex === 0
                                 ? "inbox-messages"
                                 : "inbox-messages-older"
@@ -1505,7 +1524,7 @@ export function InteractionsInbox({
                           {day.messages.map((msg) => {
                             const inbound = isInbound(msg);
                             const sender =
-                              !INBOX_ENABLED || inbound
+                              !commercialMode || inbound
                                 ? (selectedThread.contact?.name ?? t`Lead`)
                                 : (msg.author?.name ?? t`You`);
                             const addr = msg.address
@@ -1515,12 +1534,12 @@ export function InteractionsInbox({
                               <li
                                 key={msg.id}
                                 data-testid="inbox-message"
-                                {...(INBOX_ENABLED
+                                {...(commercialMode
                                   ? { "data-direction": inbound ? "inbound" : "outbound" }
                                   : {})}
                                 className={cn(
                                   "rounded-lg border px-3.5 py-2.5",
-                                  !INBOX_ENABLED || inbound
+                                  !commercialMode || inbound
                                     ? "border-border bg-card"
                                     : "border-border/80 bg-muted/35",
                                 )}
@@ -1537,7 +1556,7 @@ export function InteractionsInbox({
                                       <span className="text-[11px] text-muted-foreground">
                                         · <Trans>Recorded by hand</Trans>
                                       </span>
-                                    ) : INBOX_ENABLED && msg.origin === "sequence" ? (
+                                    ) : commercialMode && msg.origin === "sequence" ? (
                                       <span className="text-[11px] text-muted-foreground">
                                         · <Trans>Sequence</Trans>
                                       </span>
@@ -1562,7 +1581,19 @@ export function InteractionsInbox({
                                       />
                                       <Trans>Incoming call</Trans>
                                     </p>
-                                    {INBOX_ENABLED ? (
+                                    {msg.audio ||
+                                    (msg.callAnalysis &&
+                                      msg.callAnalysis.transcriptStatus !== "no_audio") ? (
+                                      <CallIntelligenceCard
+                                        interactionId={msg.id}
+                                        kind={msg.kind}
+                                        audio={msg.audio}
+                                        analysis={msg.callAnalysis}
+                                        archived={archived}
+                                        compact
+                                        {...(callActions ? { actions: callActions } : {})}
+                                      />
+                                    ) : commercialMode ? (
                                       <div
                                         data-testid="inbox-call-summary-slot"
                                         className="mt-1.5 rounded-md border border-dashed border-border/70 bg-muted/20 px-2.5 py-1.5 text-xs text-muted-foreground"
@@ -1583,6 +1614,19 @@ export function InteractionsInbox({
                                       <p className="mt-1.5 text-[13px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
                                         {msg.note}
                                       </p>
+                                    ) : null}
+                                    {msg.callAnalysis &&
+                                    msg.callAnalysis.transcriptStatus !== "no_audio" ? (
+                                      <CallIntelligenceCard
+                                        interactionId={msg.id}
+                                        kind={msg.kind}
+                                        audio={msg.audio}
+                                        analysis={msg.callAnalysis}
+                                        archived={archived}
+                                        showPlayer={false}
+                                        compact
+                                        {...(callActions ? { actions: callActions } : {})}
+                                      />
                                     ) : null}
                                   </>
                                 ) : (
@@ -1775,7 +1819,7 @@ export function InteractionsInbox({
 }
 
 /**
- * Workspace-wide commercial inbox tab in `/app/contas?tab=inbox`:
+ * Workspace-wide commercial inbox tab in `/app/hub?tab=inbox`:
  * brings together all leads' conversations across Email, LinkedIn, and WhatsApp.
  */
 export function WorkspaceInteractionsInbox() {
@@ -1787,7 +1831,7 @@ function WorkspaceInteractionsInboxContent() {
   const navigate = useNavigate();
   const data = useAccounts();
   const { me, members } = useWorkspaceOwnership();
-  const inbox = useAccountInteractions();
+  const inbox = useAccountInteractions(undefined, { includeThreadStates: true });
   const sender = useSenderAccounts();
   const { sequences, act: actOnSequence } = useSequences({ status: "proposed" });
   const pending = usePendingApprovals();
@@ -1797,6 +1841,7 @@ function WorkspaceInteractionsInboxContent() {
 
   return (
     <InteractionsInbox
+      commercial
       interactions={inbox.interactions}
       contacts={data.contacts}
       accounts={data.accounts}
@@ -1818,6 +1863,13 @@ function WorkspaceInteractionsInboxContent() {
       onOpenAccount={(accountId) => navigate(`/app/contas/${encodeURIComponent(accountId)}`)}
       onOpenSequences={() => navigate("/app/sequencias")}
       onOpenApprovals={() => navigate("/app/aprovacoes")}
+      callActions={{
+        onAcceptNote: (input) => inbox.acceptCallNote(input),
+        onDiscardNote: (interactionId) => inbox.discardCallNote(interactionId),
+        onReprocess: (interactionId) => inbox.reprocessCallAnalysis(interactionId),
+        onQueueFollowUp: (input) => inbox.queueCallFollowUp(input),
+        onUploadAudio: (interactionId, file) => inbox.uploadInteractionAudio(interactionId, file),
+      }}
     />
   );
 }

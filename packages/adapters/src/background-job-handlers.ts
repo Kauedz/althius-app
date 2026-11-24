@@ -15,6 +15,7 @@ import type { PrismaClient, ThreadEvents } from "@althius/db";
 import { runAsSystem, runAsTenant } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import { DISCOVERY_VIEW } from "./account-tools.js";
+import { runCallIntelligenceJob } from "./call-intelligence.js";
 import { settleCallRequest } from "./call-request.js";
 import type { CloudAgentConnection } from "./cloud-agent-factory.js";
 import { pollCloudAgent } from "./cloud-agent-poll.js";
@@ -26,6 +27,7 @@ import { discoverySearch } from "./discovery-search-tool.js";
 import type { createRunExecutor } from "./executor.js";
 import type { ExpoPushProvider } from "./expo-push.js";
 import { compactHistory } from "./history-compaction.js";
+import type { MatrixClient } from "./matrix/client.js";
 import type { MemoryProviderResolver } from "./memory-provider-factory.js";
 import { deliverMessagingOutbound, mirrorMessagingOutbound } from "./messaging-delivery.js";
 import { pollPurchase } from "./purchase-poll.js";
@@ -73,6 +75,10 @@ export function createBackgroundJobHandlers(deps: {
   paymentWallet?: PaymentWalletProvider | null;
   notifications?: ExpoPushProvider;
   discovery?: Omit<DiscoverySearchDeps, "prisma">;
+  matrix?: Pick<MatrixClient, "downloadMedia">;
+  voiceServerUrl?: string;
+  mcpAllowPrivateEndpoint?: boolean;
+  onAccountChange?: (spaceId: string) => Promise<void>;
 }): BackgroundJobHandlers {
   const messagingDeps = deps.messaging
     ? {
@@ -232,6 +238,21 @@ export function createBackgroundJobHandlers(deps: {
     "call.expire": asOwner(thread, async (payload) => {
       await settleCallRequest(deps, { ...payload, from: ["ringing"], status: "missed" });
     }),
+    "call.analyze": async (payload) => {
+      await runCallIntelligenceJob(
+        {
+          prisma: deps.prisma,
+          runtime: deps.runtime,
+          secretStore: deps.secretStore,
+          artifacts: deps.artifacts,
+          matrix: deps.matrix,
+          voiceServerUrl: deps.voiceServerUrl,
+          mcpAllowPrivateEndpoint: deps.mcpAllowPrivateEndpoint,
+          onAccountChange: deps.onAccountChange,
+        },
+        payload.interactionId,
+      );
+    },
     "cloud_agent.poll": asOwner(cloudAgent, async (payload) => {
       await pollCloudAgent(
         { prisma: deps.prisma, jobs: deps.jobs, events: deps.events, cloudAgent: deps.cloudAgent },

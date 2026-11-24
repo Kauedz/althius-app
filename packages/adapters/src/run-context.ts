@@ -57,6 +57,35 @@ export interface RunComputerUseState {
   screenRelease: ScreenRelease | undefined;
 }
 
+export interface RunLatencyMetrics {
+  /** Time waiting in queue between run creation and attempt execution start. */
+  queueWaitMs: number | undefined;
+  /** Wall-clock timestamp when execution of this attempt started. */
+  executionStartedAtMs: number;
+  /** Time spent preparing context, history, tools, and instructions before model stream. */
+  preparationMs: number | undefined;
+  /** Wall-clock timestamp when the model runtime stream was opened. */
+  turnStreamStartedAtMs: number | undefined;
+  /** Wall-clock timestamp of the first non-empty text token emitted by the model. */
+  firstTokenAtMs: number | undefined;
+  /** Latency from model stream open (or turn start) to first non-empty text token. */
+  firstTokenMs: number | undefined;
+  /** Wall-clock timestamp of the first thinking, text, or tool output from the model. */
+  firstModelOutputAtMs: number | undefined;
+  /** Latency from model stream open (or turn start) to first model output. */
+  firstModelOutputMs: number | undefined;
+  /** Cumulative tool execution time in milliseconds. */
+  toolsDurationMs: number;
+  /** Total tool calls observed during this attempt. */
+  toolCallsCount: number;
+  /** Retry count for this run (prior attempts / lease fences before this attempt). */
+  retriesCount: number;
+  /** Wall-clock timestamp when run finalization (completion or failure) began. */
+  completionStartedAtMs: number | undefined;
+  /** Time spent finalizing the run (checkpoint flush, DB finalize, delivery). */
+  completionMs: number | undefined;
+}
+
 export interface ReplyState {
   assembled: string;
   currentTextSegment: string;
@@ -118,6 +147,8 @@ export interface ReplyState {
   assistantTurnBreakPending: boolean;
   /** Replaced whenever a secret is added, so streamed progress hides it too. */
   redactor: ReturnType<typeof createStreamingRedactor>;
+  /** Split phase latency telemetry (queue, preparation, first token, tools, retries, completion). */
+  metrics?: RunLatencyMetrics;
 }
 
 export interface ApprovalState {

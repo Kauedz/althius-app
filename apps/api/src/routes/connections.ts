@@ -963,7 +963,9 @@ export function connectionsRoutes(ctx: RouterContext) {
             throw new ORPCError("BAD_REQUEST", { message: sanitizeComposioError(error) });
           }
         }
-        deps.connectors.managed(snapshot?.connectorId ?? "")?.invalidateUserSessions?.(context.actor.userId);
+        deps.connectors
+          .managed(snapshot?.connectorId ?? "")
+          ?.invalidateUserSessions?.(context.actor.userId);
         return { ok: true as const };
       }),
       tools: authed.connections.tools.handler(async ({ context, input }) => {

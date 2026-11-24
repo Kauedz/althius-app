@@ -25,8 +25,15 @@ function baseEnv() {
 }
 
 describe("funnelTriggers routes & routine funnelTrigger support", () => {
-  it("reads and updates per-space funnel trigger config with safe approval defaults", async () => {
-    let savedConfig: { enabled: boolean; autopilotSendEnabled: boolean } | null = null;
+  it("reads, updates, and kill-switches per-space funnel trigger config with safe suggest defaults", async () => {
+    let savedConfig: {
+      enabled: boolean;
+      autopilotSendEnabled: boolean;
+      prospectReplyMode: string;
+      prospectReplyEvents: string[];
+      autopilotKillSwitch: boolean;
+      autopilotKillSwitchAt: Date | null;
+    } | null = null;
     const ctx = createRouterContext({
       prisma: {
         funnelSpaceConfig: {
@@ -36,21 +43,26 @@ describe("funnelTriggers routes & routine funnelTrigger support", () => {
               create,
               update,
             }: {
-              create: { enabled: boolean; autopilotSendEnabled: boolean };
-              update: { enabled?: boolean; autopilotSendEnabled?: boolean };
+              create: typeof savedConfig;
+              update: Partial<NonNullable<typeof savedConfig>>;
             }) => {
               savedConfig = savedConfig
                 ? {
-                    enabled: update.enabled ?? savedConfig.enabled,
-                    autopilotSendEnabled:
-                      update.autopilotSendEnabled ?? savedConfig.autopilotSendEnabled,
+                    ...savedConfig,
+                    ...Object.fromEntries(
+                      Object.entries(update).filter(([, value]) => value !== undefined),
+                    ),
                   }
-                : { enabled: create.enabled, autopilotSendEnabled: create.autopilotSendEnabled };
+                : {
+                    ...create!,
+                    autopilotKillSwitchAt: create?.autopilotKillSwitchAt ?? null,
+                  };
               return savedConfig;
             },
           ),
         },
       } as never,
+      accountEvents: { notify: vi.fn(async () => undefined) } as never,
       env: baseEnv(),
     } as never);
 
@@ -58,14 +70,41 @@ describe("funnelTriggers routes & routine funnelTrigger support", () => {
     const initial = await call(routes.funnelTriggers.config, undefined, {
       context: { actor: actorA } as never,
     });
-    expect(initial).toEqual({ enabled: true, autopilotSendEnabled: false });
+    expect(initial).toMatchObject({
+      enabled: true,
+      autopilotSendEnabled: false,
+      prospectReplyMode: "suggest",
+      autopilotKillSwitch: false,
+    });
+
+    const autopilotOn = await call(
+      routes.funnelTriggers.updateConfig,
+      { prospectReplyMode: "autopilot" },
+      { context: { actor: actorA } as never },
+    );
+    expect(autopilotOn).toMatchObject({
+      enabled: true,
+      autopilotSendEnabled: true,
+      prospectReplyMode: "autopilot",
+      autopilotKillSwitch: false,
+    });
+
+    const killed = await call(routes.funnelTriggers.killAutopilot, undefined, {
+      context: { actor: actorA } as never,
+    });
+    expect(killed).toMatchObject({
+      enabled: true,
+      autopilotSendEnabled: false,
+      autopilotKillSwitch: true,
+    });
+    expect(killed.autopilotKillSwitchAt).toBeTruthy();
 
     const updated = await call(
       routes.funnelTriggers.updateConfig,
       { enabled: false },
       { context: { actor: actorA } as never },
     );
-    expect(updated).toEqual({ enabled: false, autopilotSendEnabled: false });
+    expect(updated).toMatchObject({ enabled: false, autopilotSendEnabled: false });
   });
 
   it("lists funnel trigger runs and pending account suggestions scoped to the actor space", async () => {

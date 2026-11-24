@@ -190,7 +190,13 @@ describePostgres("sequences (PostgreSQL)", () => {
         id: created.value.id,
         name: "Updated while active",
         steps: [
-          { channel: "email", title: "One (revised)", subject: "S", body: "B1 revised", delayDays: 0 },
+          {
+            channel: "email",
+            title: "One (revised)",
+            subject: "S",
+            body: "B1 revised",
+            delayDays: 0,
+          },
           { channel: "whatsapp", title: "Two", body: "B2", delayDays: 1 },
         ],
       });
@@ -210,9 +216,9 @@ describePostgres("sequences (PostgreSQL)", () => {
       [3, "Three"],
     ]);
     expect(result.afterApproval.ok && result.afterApproval.value.name).toBe("Updated while active");
-    expect(
-      result.afterApproval.ok && result.afterApproval.value.steps[0]?.title,
-    ).toBe("One (revised)");
+    expect(result.afterApproval.ok && result.afterApproval.value.steps[0]?.title).toBe(
+      "One (revised)",
+    );
     expect(result.afterEnd).toEqual({
       ok: false,
       error: "This sequence already ended.",

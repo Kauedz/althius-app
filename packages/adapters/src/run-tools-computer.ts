@@ -19,6 +19,7 @@ import {
   prepareModelObservation,
   scaleActionsToNativeScreen,
 } from "./computer-observation-jpeg.js";
+import { buildComputerSessionSummary } from "./computer-session-visibility.js";
 import {
   resolveBotUploadPath,
   resolveBotWorkspaceCwd,
@@ -114,19 +115,43 @@ async function formatObservation(
   const modelObservation = prepared.observation;
   // A browser window's title is the page title, which can echo a signed-in username.
   const activeWindow = modelObservation.activeWindow;
+  const redactedTitle = activeWindow?.title
+    ? redactSecrets(activeWindow.title, ctx.secrets)
+    : undefined;
+  const computerSession = ctx.computer.stored
+    ? buildComputerSessionSummary({
+        computerId: ctx.computer.stored.id,
+        botId: ctx.bot.id,
+        mode: ctx.computer.mode,
+        kind: ctx.computer.stored.kind,
+        state: ctx.computer.lazy?.ready ? "running" : ctx.computer.stored.state,
+        maintenanceId: ctx.computer.stored.maintenanceId,
+        controlHolder: ctx.computer.stored.controlHolder,
+        heldForTakeover: ctx.computer.heldForTakeover,
+        leaseActive: Boolean(ctx.computer.lease),
+        session: redactedTitle
+          ? { activeWindow: redactedTitle }
+          : activeWindow?.id
+            ? { activeWindow: activeWindow.id }
+            : undefined,
+      })
+    : undefined;
   const result = observationToolResult(
     activeWindow?.title
       ? {
           ...modelObservation,
           activeWindow: {
             ...activeWindow,
-            title: redactSecrets(activeWindow.title, ctx.secrets),
+            title: redactedTitle ?? activeWindow.title,
           },
         }
       : modelObservation,
     note,
     screen.lastFrameId,
-    visualActionKey ? { unchangedVisualCount: guard.streak.count } : undefined,
+    {
+      ...(visualActionKey ? { unchangedVisualCount: guard.streak.count } : {}),
+      ...(computerSession ? { computerSession } : {}),
+    },
   );
   screen.lastFrameId = modelObservation.frameId;
   if (modelObservation.image?.byteLength) {
@@ -235,7 +260,34 @@ export async function pageBrowserTool(ctx: RunContext, call: ToolCall) {
       name,
       result,
     );
-    return browserResultForModel(result);
+    const enriched =
+      ctx.computer.stored && result && typeof result === "object"
+        ? {
+            ...(result as Record<string, unknown>),
+            computerSession: buildComputerSessionSummary({
+              computerId: ctx.computer.stored.id,
+              botId: ctx.bot.id,
+              mode: ctx.computer.mode,
+              kind: ctx.computer.stored.kind,
+              state: ctx.computer.lazy?.ready ? "running" : ctx.computer.stored.state,
+              maintenanceId: ctx.computer.stored.maintenanceId,
+              controlHolder: ctx.computer.stored.controlHolder,
+              heldForTakeover: ctx.computer.heldForTakeover,
+              leaseActive: Boolean(ctx.computer.lease),
+              session: {
+                url:
+                  typeof (result as { url?: unknown }).url === "string"
+                    ? (result as { url: string }).url
+                    : undefined,
+                title:
+                  typeof (result as { title?: unknown }).title === "string"
+                    ? (result as { title: string }).title
+                    : undefined,
+              },
+            }),
+          }
+        : result;
+    return browserResultForModel(enriched);
   }, call.finish);
 }
 

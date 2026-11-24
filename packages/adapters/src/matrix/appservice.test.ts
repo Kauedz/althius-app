@@ -153,3 +153,77 @@ describe("handleMatrixTransaction", () => {
     expect((await result).status).toBe(500);
   });
 });
+
+describe("chats a bridge opens on its own", () => {
+  const invite = (content: Record<string, unknown>, sender = "@whatsappbot:althius.local") => ({
+    type: "m.room.member",
+    room_id: "!new:althius.local",
+    state_key: "@althius_u1:althius.local",
+    sender,
+    content: { membership: "invite", ...content },
+  });
+  const portals = (adopted: "adopted" | "unknown" = "unknown") => ({
+    invited: vi.fn(async () => {}),
+    adopt: vi.fn(async () => adopted),
+  });
+  const handle = (
+    body: unknown,
+    inbound: ReturnType<typeof portals>,
+    recordReply: () => Promise<unknown> = async () => "recorded",
+  ) =>
+    handleMatrixTransaction({
+      authorization: "Bearer hs-secret",
+      hsToken: "hs-secret",
+      ownPrefix: "@althius_",
+      body,
+      db: { recordReply },
+      portals: inbound,
+    });
+
+  it("joins a one-to-one chat a bridge invited an Althius user to, and leaves groups alone", async () => {
+    const inbound = portals();
+    await handle(
+      { events: [invite({ is_direct: true }), invite({}, "@someone:althius.local")] },
+      inbound,
+    );
+    expect(inbound.invited).toHaveBeenCalledTimes(1);
+    expect(inbound.invited).toHaveBeenCalledWith({
+      roomId: "!new:althius.local",
+      userMxid: "@althius_u1:althius.local",
+      inviter: "@whatsappbot:althius.local",
+    });
+  });
+
+  it("joins a WhatsApp chat when the bridge omits the direct-room marker", async () => {
+    const inbound = portals();
+    await handle({ events: [invite({})] }, inbound);
+    expect(inbound.invited).toHaveBeenCalledWith({
+      roomId: "!new:althius.local",
+      userMxid: "@althius_u1:althius.local",
+      inviter: "@whatsappbot:althius.local",
+    });
+  });
+
+  it("does not fail the batch when a chat cannot be joined now", async () => {
+    const inbound = portals();
+    inbound.invited.mockRejectedValueOnce(new Error("down"));
+    expect((await handle({ events: [invite({ is_direct: true })] }, inbound)).status).toBe(200);
+  });
+
+  it("ties a chat to its contact before giving a message up, and records it then", async () => {
+    const inbound = portals("adopted");
+    const recordReply = vi
+      .fn<() => Promise<unknown>>()
+      .mockResolvedValueOnce("unknown_room")
+      .mockResolvedValueOnce("recorded");
+    await handle({ events: [message()] }, inbound, recordReply);
+    expect(inbound.adopt).toHaveBeenCalledWith("!r:althius.local");
+    expect(recordReply).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives a message up when its chat still cannot be told", async () => {
+    const recordReply = vi.fn(async () => "unknown_room");
+    await handle({ events: [message()] }, portals("unknown"), recordReply);
+    expect(recordReply).toHaveBeenCalledTimes(1);
+  });
+});

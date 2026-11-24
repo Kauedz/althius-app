@@ -417,7 +417,11 @@ describe("a login that asks for fields", () => {
 
   it("marks bridge sessions with zero live logins as attention on list", async () => {
     const findMany = vi.fn(async () => [
-      { channel: "whatsapp", status: "connected", connectedAt: new Date("2026-11-01T00:00:00.000Z") },
+      {
+        channel: "whatsapp",
+        status: "connected",
+        connectedAt: new Date("2026-11-01T00:00:00.000Z"),
+      },
     ]);
     const updateMany = vi.fn(async () => ({ count: 1 }));
     const { client, matrixClient } = setup({

@@ -21,6 +21,9 @@ vi.mock("../accounts/account-page", () => ({
 vi.mock("../accounts/accounts-page", () => ({
   AccountsPage: () => <div data-testid="accounts-page" />,
 }));
+vi.mock("../hub/hub-page", () => ({
+  HubPage: () => <div data-testid="hub-page" />,
+}));
 vi.mock("../approvals/approvals-page", () => ({
   ApprovalsPage: () => <div data-testid="approvals-page" />,
 }));
@@ -57,7 +60,7 @@ afterEach(() => {
 });
 
 async function show(
-  module: "accounts" | "sequences" | "signals" | "approvals",
+  module: "accounts" | "hub" | "sequences" | "signals" | "approvals",
   onOpenNavigation = vi.fn(),
   path = "/app/contas",
 ) {
@@ -74,6 +77,7 @@ async function show(
 describe("ModulePage", () => {
   it.each([
     ["accounts", "Accounts and Contacts"],
+    ["hub", "Hub"],
     ["sequences", "Sequences"],
     ["approvals", "Approvals"],
     ["signals", "Signals"],
@@ -83,7 +87,7 @@ describe("ModulePage", () => {
     expect(container.querySelector("h1")?.textContent).toBe(title);
   });
 
-  it.each(["accounts", "sequences", "approvals", "signals"] as const)(
+  it.each(["accounts", "hub", "sequences", "approvals", "signals"] as const)(
     "draws the %s title in the brand gradient beside its icon",
     async (module) => {
       await show(module);
@@ -110,6 +114,12 @@ describe("ModulePage", () => {
     await show("accounts");
     expect(container.querySelector("h1")?.textContent).toBe("Accounts and Contacts");
     expect(container.querySelector('[data-testid="accounts-page"]')).not.toBeNull();
+  });
+
+  it("keeps the module title and shows the hub page", async () => {
+    await show("hub", vi.fn(), "/app/hub");
+    expect(container.querySelector("h1")?.textContent).toBe("Hub");
+    expect(container.querySelector('[data-testid="hub-page"]')).not.toBeNull();
   });
 
   it("opens the navigation from the phone menu button", async () => {

@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 
 interface SessionState {
@@ -76,6 +76,9 @@ vi.mock("./pages/Board", () => {
 });
 vi.mock("./pages/IntegrationSetup", () => ({ IntegrationSetupPage: () => null }));
 vi.mock("./pages/McpOAuthCallback", () => ({ McpOAuthCallbackPage: () => null }));
+vi.mock("./pages/PublicBookingPage", () => ({
+  PublicBookingPage: () => <div data-testid="public-booking-page">PublicBooking</div>,
+}));
 
 import { App } from "./App";
 
@@ -230,26 +233,54 @@ it("tells the call session who is signed in, without counting an unreachable loo
   }
 });
 
-it("does not render PublicBookingPage on /agendar/:slug when AGENDA_ENABLED is false", async () => {
+it("renders PublicBookingPage on /agendar/:slug by default", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  const fetchSpy = vi.fn();
-  vi.stubGlobal("fetch", fetchSpy);
   window.history.pushState({}, "", "/agendar/demo-1234567890");
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
-    await act(async () =>
+    await act(async () => {
       root.render(
         <MemoryRouter initialEntries={["/agendar/demo-1234567890"]}>
           <App />
         </MemoryRouter>,
-      ),
-    );
-    const urls = fetchSpy.mock.calls.map(([input]) => String(input));
-    expect(urls.some((url) => url.includes("/api/b/"))).toBe(false);
-    expect(container.querySelector('[data-testid="booking-confirmed"]')).toBeNull();
+      );
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(container.querySelector('[data-testid="public-booking-page"]')).not.toBeNull();
   } finally {
     window.history.pushState({}, "", "/");
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
+
+it("redirects /app/agenda to /app/hub?tab=agenda", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  let lastPath = "";
+  let lastSearch = "";
+  function LocationProbe() {
+    const location = useLocation();
+    lastPath = location.pathname;
+    lastSearch = location.search;
+    return null;
+  }
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={["/app/agenda"]}>
+          <LocationProbe />
+          <App />
+        </MemoryRouter>,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(lastPath).toBe("/app/hub");
+    expect(lastSearch).toBe("?tab=agenda");
+    expect(container.textContent).toBe("Shell");
+  } finally {
     await act(async () => root.unmount());
     vi.unstubAllGlobals();
   }

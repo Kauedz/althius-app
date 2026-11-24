@@ -331,23 +331,52 @@ export class GraphileJobWorkerHost implements JobWorkerHost {
  * Scheduled and maintenance jobs mostly wait on the network, so each starts as soon as it
  * is due. A slow job only occupies its own slot; per-entity safety comes from job keys
  * and row claims, never from running jobs one at a time.
+ *
+ * When a worker shares a small pg.Pool across reconciliation leadership, three Graphile
+ * listeners, Prisma queries, and maintenance jobs, running 100 maintenance jobs at once
+ * against e.g. an 8-connection pool causes pool checkout contention. Scale maintenance
+ * concurrency to the pool's available working connections via recommendedMaintenanceConcurrency.
  */
-const MAINTENANCE_JOB_CONCURRENCY = 100;
+export const MAINTENANCE_JOB_CONCURRENCY = 100;
 const MAINTENANCE_LOCAL_QUEUE_SIZE = 10;
+const RESERVED_WORKER_POOL_CONNECTIONS = 4;
+
+/**
+ * Pool-aware concurrency ceiling for the maintenance Graphile runner.
+ * Keeps maintenance work concurrent while preventing pool starvation against small pools
+ * (e.g., poolMax=8 -> 16 concurrent maintenance slots instead of 100).
+ */
+export function recommendedMaintenanceConcurrency(poolMax: number): number {
+  const normalized = Number.isFinite(poolMax) ? Math.floor(poolMax) : 8;
+  const workingConnections = Math.max(1, normalized - RESERVED_WORKER_POOL_CONNECTIONS);
+  return Math.max(4, Math.min(MAINTENANCE_JOB_CONCURRENCY, workingConnections * 4));
+}
 
 /** Long agent turns cannot occupy the capacity reserved for other workloads. */
 export function createReservedGraphileJobWorkerHost(
   pool: Pool,
-  options: { concurrency?: number; pollInterval?: number } = {},
+  options: {
+    concurrency?: number;
+    maintenanceConcurrency?: number;
+    pollInterval?: number;
+  } = {},
 ): JobWorkerHost {
+  const maintenanceConcurrency = Math.max(
+    1,
+    Math.min(
+      MAINTENANCE_JOB_CONCURRENCY,
+      Math.floor(options.maintenanceConcurrency ?? MAINTENANCE_JOB_CONCURRENCY),
+    ),
+  );
+  const maintenanceLocalQueueSize = Math.min(MAINTENANCE_LOCAL_QUEUE_SIZE, maintenanceConcurrency);
   const hosts = (["interactive", "background", "maintenance"] as const).map(
     (workload) =>
       new GraphileJobWorkerHost(pool, {
         ...options,
         ...(workload === "maintenance"
           ? {
-              concurrency: MAINTENANCE_JOB_CONCURRENCY,
-              localQueueSize: MAINTENANCE_LOCAL_QUEUE_SIZE,
+              concurrency: maintenanceConcurrency,
+              localQueueSize: maintenanceLocalQueueSize,
             }
           : { concurrency: workload === "interactive" ? options.concurrency : 1 }),
         workload,

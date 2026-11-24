@@ -123,3 +123,23 @@ missed call shows **Call back** in the chat.
 
 The mobile app uses your phone's own speech recognition and voices for calls. Pick a
 **Device voice** in a bot's settings. On Android, a call keeps going with the screen off.
+
+## Call intelligence (sales calls and voice notes)
+
+When a sales call (`call` interaction) or bridged voice note has an audio recording — either from a
+connected bridge or attached manually when logging a call on an account — the worker processes it
+asynchronously:
+
+1. **Local transcription**: audio is transcribed exclusively by the deployment's self-hosted Whisper
+   server (`VOICE_SERVER_URL`). Audio is never sent to paid speech-to-text providers.
+2. **Summary with your own model**: using the text model connected by the workspace in **Settings →
+   Models**, the worker produces a short Portuguese summary, concrete action items mentioned in the
+   recording, and a suggested account note without inventing commitments.
+3. **Human review**: transcript and summary appear on the account timeline and interaction card.
+   Accepting the suggested note saves it as an `AccountNote` (with options to edit or discard). Any
+   suggested prospect follow-up is placed as a draft in **Approvals** and is never sent
+   automatically.
+
+If no client model is connected yet, the local transcript still appears and the summary waits until
+a model is configured. Processing is idempotent per interaction so re-running never duplicates notes
+or transcripts.

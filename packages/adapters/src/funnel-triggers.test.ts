@@ -197,6 +197,18 @@ function createFunnelHarness(options: {
     status: string;
     request: Record<string, unknown>;
   }> = [];
+  const createdDrafts: Array<{
+    id: string;
+    spaceId: string;
+    accountId: string;
+    channel: string | null;
+    channelKey: string;
+    idempotencyKey: string;
+    status: string;
+    mode: string;
+    subject: string | null;
+    body: string;
+  }> = [];
   const createdMessages: Array<{
     id: string;
     threadId: string;
@@ -598,16 +610,154 @@ function createFunnelHarness(options: {
         return row;
       }),
     },
+    prospectReplyDraft: {
+      findFirst: vi.fn(
+        async ({
+          where,
+        }: {
+          where: {
+            spaceId?: string;
+            accountId?: string;
+            channelKey?: string;
+            status?: string | { in?: string[] };
+          };
+        }) =>
+          createdDrafts.find(
+            (d) =>
+              (!where.spaceId || d.spaceId === where.spaceId) &&
+              (!where.accountId || d.accountId === where.accountId) &&
+              (!where.channelKey || d.channelKey === where.channelKey) &&
+              (!where.status ||
+                (typeof where.status === "string"
+                  ? d.status === where.status
+                  : (where.status.in?.includes(d.status) ?? true))),
+          ) ?? null,
+      ),
+      create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+        const row = {
+          id: `draft_${createdDrafts.length + 1}`,
+          spaceId: String(data.spaceId),
+          accountId: String(data.accountId),
+          channel: (data.channel as string | null) ?? null,
+          channelKey: String(data.channelKey ?? "__none__"),
+          idempotencyKey: String(data.idempotencyKey),
+          status: String(data.status ?? "pending"),
+          mode: String(data.mode ?? "suggest"),
+          subject: (data.subject as string | null) ?? null,
+          body: String(data.body ?? ""),
+        };
+        createdDrafts.push(row);
+        return {
+          ...row,
+          contactId: (data.contactId as string | null) ?? null,
+          botId: String(data.botId ?? "bot_1"),
+          routineId: (data.routineId as string | null) ?? null,
+          funnelEventId: (data.funnelEventId as string | null) ?? null,
+          eventType: String(data.eventType ?? "inbound_reply"),
+          linkedinKind: String(data.linkedinKind ?? "message"),
+          recipientName: (data.recipientName as string | null) ?? null,
+          recipientAddress: (data.recipientAddress as string | null) ?? null,
+          hasSenderAccount: Boolean(data.hasSenderAccount),
+          originalBody: row.body,
+          contextSummary: (data.contextSummary as string | null) ?? null,
+          missingDataNote: (data.missingDataNote as string | null) ?? null,
+          autoReviewDecision: null,
+          autoReviewReason: null,
+          usedModel: Boolean(data.usedModel),
+          modelProvider: (data.modelProvider as string | null) ?? null,
+          modelId: (data.modelId as string | null) ?? null,
+          senderUserId: (data.senderUserId as string | null) ?? null,
+          approvedByUserId: null,
+          approvedAt: null,
+          rejectedByUserId: null,
+          rejectedAt: null,
+          sentAt: null,
+          interactionId: null,
+          errorMessage: null,
+          createdAt: now,
+          updatedAt: now,
+          account: { name: account.name, domain: account.domain },
+          contact: null,
+          bot: { name: "BDR" },
+          routine: { name: "Playbook" },
+          senderUser: null,
+          approvedByUser: null,
+        };
+      }),
+    },
+    senderAccount: {
+      findMany: vi.fn(async () => [{ channel: "whatsapp" }, { channel: "linkedin" }]),
+    },
+    connection: {
+      findFirst: vi.fn(async () => ({ id: "conn_gmail" })),
+    },
+    spaceSettingOverride: { findUnique: vi.fn(async () => null) },
+    userModelRoleChoice: {
+      findMany: vi.fn(async () => [
+        {
+          role: "main",
+          position: 0,
+          provider: "openai",
+          modelId: "gpt-4o-mini",
+          thinkingLevel: null,
+          credentialId: "cred_default",
+        },
+      ]),
+    },
+    spaceModelRoleChoice: { findMany: vi.fn(async () => []) },
+    userModelPreference: { findMany: vi.fn(async () => []) },
+    userModelCredential: {
+      findFirst: vi.fn(async () => ({
+        id: "cred_default",
+        userId: "u_1",
+        provider: "openai",
+        label: "OpenAI",
+        secretId: "sec_default",
+        createdAt: now,
+        updatedAt: now,
+        userPreferences: [],
+      })),
+      findMany: vi.fn(async () => []),
+    },
+    secret: {
+      findFirst: vi.fn(async () => ({ id: "sec_default", ciphertext: "enc" })),
+    },
     $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma)),
   };
 
+  const secretStore: Pick<SecretStore, "load"> = {
+    load: vi.fn(async () => JSON.stringify({ kind: "api_key", key: "client-default-key" })),
+  };
+  const runtime = {
+    run: vi.fn(async function* (req: { prompt?: string }) {
+      const prompt = req.prompt ?? "";
+      const body = prompt.includes("Abriu nova fábrica em Campinas")
+        ? "Oi João, sobre: Abriu nova fábrica em Campinas — vale 15 min?"
+        : prompt.includes("Diagnóstico B2B")
+          ? "Oi Lucas, recebemos seu envio no Diagnóstico B2B! Podemos conversar amanhã?"
+          : "Oi, tudo bem? Retomando nosso contato sobre a Acme Indústria.";
+      yield {
+        type: "done" as const,
+        text: JSON.stringify({
+          subject: "Acme Indústria",
+          body,
+          needsHumanApproval: false,
+          missingDataNote: null,
+        }),
+      };
+    }),
+  } as unknown as AgentRuntime;
+
   return {
     prisma: prisma as never,
+    secretStore,
+    runtime,
     funnelEvents,
     triggerRuns,
     sequences,
     createdRuns,
     createdEffects,
+    createdDrafts,
     createdMessages,
     now,
   };
@@ -712,18 +862,17 @@ describe("funnel-triggers runner & playbooks", () => {
       payload: { signalId: "sig_1", phrase: "Abriu nova fábrica em Campinas", typeId: "expansao" },
     });
 
-    const res = await processPendingFunnelEvents({ prisma: harness.prisma }, harness.now);
-    expect(res.approvals).toBe(1);
-    expect(harness.createdRuns).toHaveLength(1);
-    expect(harness.createdRuns[0]?.status).toBe("waiting_input");
-    expect(harness.createdEffects).toHaveLength(1);
-    expect(harness.createdEffects[0]?.kind).toBe("message_send");
-    expect(harness.createdEffects[0]?.status).toBe("intended");
-    expect(String(harness.createdEffects[0]?.request.body)).toContain(
-      "Abriu nova fábrica em Campinas",
+    const res = await processPendingFunnelEvents(
+      { prisma: harness.prisma, runtime: harness.runtime, secretStore: harness.secretStore },
+      harness.now,
     );
+    expect(res.approvals).toBe(1);
+    expect(harness.createdDrafts).toHaveLength(1);
+    expect(harness.createdDrafts[0]?.status).toBe("pending");
+    expect(harness.createdDrafts[0]?.mode).toBe("suggest");
+    expect(String(harness.createdDrafts[0]?.body)).toContain("Abriu nova fábrica em Campinas");
 
-    // Second signal while first touch draft is still awaiting approval is cut off (max 1 open draft).
+    // Second signal while first touch draft is still awaiting approval is cut off (max 1 open draft per account+channel).
     await emitFunnelEvent(harness.prisma, {
       spaceId: "sp_1",
       accountId: "acc_1",
@@ -731,9 +880,12 @@ describe("funnel-triggers runner & playbooks", () => {
       factId: "sig_2",
       payload: { signalId: "sig_2", phrase: "Contratou VP de operações" },
     });
-    const res2 = await processPendingFunnelEvents({ prisma: harness.prisma }, harness.now);
+    const res2 = await processPendingFunnelEvents(
+      { prisma: harness.prisma, runtime: harness.runtime, secretStore: harness.secretStore },
+      harness.now,
+    );
     expect(res2.approvals).toBe(0);
-    expect(harness.createdEffects).toHaveLength(1);
+    expect(harness.createdDrafts).toHaveLength(1);
     expect(harness.triggerRuns[1]?.status).toBe("ignored_duplicate");
     expect(harness.triggerRuns[1]?.reason).toBe("open_draft_exists");
   });
@@ -780,22 +932,30 @@ describe("funnel-triggers runner & playbooks", () => {
     });
 
     const pass1 = await reconcileFunnelTriggers(
-      { prisma: silentHarness.prisma },
+      {
+        prisma: silentHarness.prisma,
+        runtime: silentHarness.runtime,
+        secretStore: silentHarness.secretStore,
+      },
       silentHarness.now,
     );
     expect(pass1.silence.emitted).toBe(1);
     expect(pass1.events.approvals).toBe(1);
-    expect(silentHarness.createdEffects).toHaveLength(1);
-    expect(silentHarness.createdEffects[0]?.status).toBe("intended");
+    expect(silentHarness.createdDrafts).toHaveLength(1);
+    expect(silentHarness.createdDrafts[0]?.status).toBe("pending");
 
     // Running scanner again is idempotent: no second event and no second nudge.
     const pass2 = await reconcileFunnelTriggers(
-      { prisma: silentHarness.prisma },
+      {
+        prisma: silentHarness.prisma,
+        runtime: silentHarness.runtime,
+        secretStore: silentHarness.secretStore,
+      },
       silentHarness.now,
     );
     expect(pass2.silence.emitted).toBe(0);
     expect(pass2.events.approvals).toBe(0);
-    expect(silentHarness.createdEffects).toHaveLength(1);
+    expect(silentHarness.createdDrafts).toHaveLength(1);
 
     // Case B: inbound email_received arrived after sentAt -> NO silence event, NO nudge.
     const repliedHarness = createFunnelHarness({
@@ -882,9 +1042,12 @@ describe("funnel-triggers runner & playbooks", () => {
       },
     });
 
-    const res = await processPendingFunnelEvents({ prisma: harness.prisma }, harness.now);
+    const res = await processPendingFunnelEvents(
+      { prisma: harness.prisma, runtime: harness.runtime, secretStore: harness.secretStore },
+      harness.now,
+    );
     expect(res.approvals).toBe(1);
-    expect(harness.createdEffects[0]?.status).toBe("intended");
+    expect(harness.createdDrafts[0]?.status).toBe("pending");
     expect(harness.triggerRuns[0]?.summary).toContain("Respondido");
   });
 
@@ -983,11 +1146,14 @@ describe("funnel-triggers runner & playbooks", () => {
         formName: "Diagnóstico B2B",
       },
     });
-    const activePass = await processPendingFunnelEvents({ prisma: harness.prisma }, harness.now);
+    const activePass = await processPendingFunnelEvents(
+      { prisma: harness.prisma, runtime: harness.runtime, secretStore: harness.secretStore },
+      harness.now,
+    );
     expect(activePass.approvals).toBe(1);
-    expect(harness.createdEffects).toHaveLength(1);
-    expect(harness.createdEffects[0]?.status).toBe("intended");
-    expect(String(harness.createdEffects[0]?.request.body)).toContain("Diagnóstico B2B");
+    expect(harness.createdDrafts).toHaveLength(1);
+    expect(harness.createdDrafts[0]?.status).toBe("pending");
+    expect(String(harness.createdDrafts[0]?.body)).toContain("Diagnóstico B2B");
   });
 
   it("blocks discarded and in_crm accounts from cold outreach while allowing inbound_reply on in_crm", () => {
@@ -1155,9 +1321,84 @@ describe("funnel-triggers runner & playbooks", () => {
     );
     expect(res.approvals).toBe(1);
     expect(harness.triggerRuns[0]?.usedModel).toBe(true);
-    expect(harness.createdEffects[0]?.request.body).toBe(
+    expect(harness.createdDrafts[0]?.body).toBe(
       "Oi Fernanda, vimos a expansão em Campinas — vale 10 min esta semana?",
     );
-    expect(harness.createdEffects[0]?.status).toBe("intended");
+    expect(harness.createdDrafts[0]?.status).toBe("pending");
+  });
+});
+
+describe("funnel event concurrency", () => {
+  it("handles different accounts side by side, so a slow model call does not hold the others", async () => {
+    const tpl = templateById("signal_touch_draft");
+    const harness = createFunnelHarness({
+      account: { stage: "hot" },
+      contacts: [
+        { id: "c_1", name: "João Souza", phone: "5511988887777", email: "joao@acme.com.br" },
+      ],
+      routines: [
+        {
+          id: "rt_sig",
+          name: tpl.defaultName,
+          prompt: tpl.defaultPrompt,
+          funnelTrigger: {
+            event: tpl.event,
+            playbookId: tpl.id,
+            action: tpl.action,
+            filters: tpl.defaultFilters,
+          },
+        },
+      ],
+    });
+    const prisma = harness.prisma as unknown as {
+      targetAccount: { findFirst: (args: { where: { id: string } }) => Promise<unknown> };
+    };
+    const findAccount = prisma.targetAccount.findFirst;
+    prisma.targetAccount.findFirst = async ({ where }) =>
+      findAccount({ where: { ...where, id: "acc_1" } }).then((row) =>
+        row ? { ...(row as object), id: where.id } : null,
+      );
+
+    // The first model call only finishes once a second one has started.
+    let secondStarted!: () => void;
+    const started = new Promise<void>((resolve) => {
+      secondStarted = resolve;
+    });
+    let calls = 0;
+    const inner = harness.runtime;
+    const runtime = {
+      run: async function* (req: never) {
+        calls += 1;
+        if (calls === 1) {
+          const waited = await Promise.race([
+            started.then(() => true),
+            new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 1_000)),
+          ]);
+          if (!waited) throw new Error("accounts were handled one at a time");
+        } else {
+          secondStarted();
+        }
+        yield* (inner as unknown as { run: (r: never) => AsyncIterable<unknown> }).run(req);
+      },
+    } as unknown as AgentRuntime;
+
+    for (const accountId of ["acc_1", "acc_2"]) {
+      await emitFunnelEvent(harness.prisma, {
+        spaceId: "sp_1",
+        accountId,
+        eventType: "signal_added",
+        factId: `sig_${accountId}`,
+        payload: { signalId: `sig_${accountId}`, phrase: "Abriu nova fábrica em Campinas" },
+      });
+    }
+
+    const res = await processPendingFunnelEvents(
+      { prisma: harness.prisma, runtime, secretStore: harness.secretStore },
+      harness.now,
+    );
+    expect(calls).toBe(2);
+    expect(res.processed).toBe(2);
+    expect(res.approvals).toBe(2);
+    expect(res.failed).toBe(0);
   });
 });

@@ -48,6 +48,10 @@ export interface TimelineEntry {
   origin: Interaction["origin"] | null;
   /** The person or the bot of the workspace that wrote the newest touch down. */
   author: InteractionAuthor | null;
+  /** Audio metadata when this entry carries a call recording or voice message. */
+  audio?: Interaction["audio"] | null;
+  /** Local Whisper transcript and client-model call summary, when present. */
+  callAnalysis?: Interaction["callAnalysis"] | null;
 }
 
 export interface TimelineDay {
@@ -148,6 +152,8 @@ export function buildTimeline(
         address: interaction.address ?? null,
         origin: interaction.origin ?? null,
         author: interaction.author ?? null,
+        ...(interaction.audio ? { audio: interaction.audio } : {}),
+        ...(interaction.callAnalysis ? { callAnalysis: interaction.callAnalysis } : {}),
       });
     }
   }

@@ -10,7 +10,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getConfig = vi.hoisted(() => vi.fn());
 const updateConfig = vi.hoisted(() => vi.fn());
+const killAutopilot = vi.hoisted(() => vi.fn());
 const listRuns = vi.hoisted(() => vi.fn());
+const listProspectDrafts = vi.hoisted(() => vi.fn());
 const rewritePrompt = vi.hoisted(() => vi.fn());
 const listBots = vi.hoisted(() => vi.fn());
 const createRoutine = vi.hoisted(() => vi.fn());
@@ -22,8 +24,14 @@ vi.mock("../../lib/rpc", () => ({
     funnelTriggers: {
       config: getConfig,
       updateConfig,
+      killAutopilot,
       runs: listRuns,
       rewritePrompt,
+    },
+    approvals: {
+      prospectDrafts: {
+        list: listProspectDrafts,
+      },
     },
     bots: {
       list: listBots,
@@ -49,6 +57,7 @@ vi.mock("@althius/ui-web", () => ({
   Badge: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   BotAvatar: () => <span data-testid="bot-avatar" />,
   BrandPulse: () => <span data-testid="brand-pulse" />,
+  cn: (...values: Array<string | false | null | undefined>) => values.filter(Boolean).join(" "),
   Button: ({
     variant: _v,
     size: _s,
@@ -89,12 +98,50 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
+  vi.clearAllMocks();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  getConfig.mockResolvedValue({ enabled: true, autopilotSendEnabled: false });
-  updateConfig.mockResolvedValue({ enabled: false, autopilotSendEnabled: false });
+  getConfig.mockResolvedValue({
+    enabled: true,
+    autopilotSendEnabled: false,
+    prospectReplyMode: "suggest",
+    prospectReplyEvents: [
+      "inbound_reply",
+      "signal_added",
+      "sequence_no_reply",
+      "form_submitted",
+      "meeting_cancelled",
+      "meeting_no_show",
+    ],
+    autopilotKillSwitch: false,
+    autopilotKillSwitchAt: null,
+  });
+  updateConfig.mockResolvedValue({
+    enabled: false,
+    autopilotSendEnabled: false,
+    prospectReplyMode: "suggest",
+    prospectReplyEvents: [
+      "inbound_reply",
+      "signal_added",
+      "sequence_no_reply",
+      "form_submitted",
+      "meeting_cancelled",
+      "meeting_no_show",
+    ],
+    autopilotKillSwitch: false,
+    autopilotKillSwitchAt: null,
+  });
+  killAutopilot.mockResolvedValue({
+    enabled: true,
+    autopilotSendEnabled: false,
+    prospectReplyMode: "autopilot",
+    prospectReplyEvents: ["inbound_reply", "sequence_no_reply"],
+    autopilotKillSwitch: true,
+    autopilotKillSwitchAt: "2026-11-23T12:00:00.000Z",
+  });
+  listProspectDrafts.mockResolvedValue([]);
   listRuns.mockResolvedValue([
     {
       id: "tr-1",
@@ -269,5 +316,137 @@ describe("FunnelTriggersPanel", () => {
       }),
     );
     expect(onRoutinesChanged).toHaveBeenCalled();
+  });
+
+  it("supports Off / Suggest / Autopilot opt-in confirmation, Kill switch, event toggles, model_not_connected notice, and autopilot send log", async () => {
+    const onRoutinesChanged = vi.fn(async () => undefined);
+    listRuns.mockResolvedValue([
+      {
+        id: "tr-fail",
+        routineId: "rt-1",
+        routineName: "Preparar resposta",
+        botId: "bot-1",
+        botName: "BDR",
+        eventId: "ev-fail",
+        accountId: "acc-1",
+        accountName: "Acme Indústria",
+        accountDomain: "acme.com.br",
+        eventType: "inbound_reply",
+        playbookId: "inbound_reply_draft",
+        status: "failed",
+        generatedApproval: false,
+        usedModel: false,
+        approvalKind: null,
+        sequenceId: null,
+        runId: null,
+        messageId: null,
+        prospectDraftId: null,
+        summary: "Falhou: conecte um modelo",
+        reason: "model_not_connected",
+        createdAt: "2026-11-23T11:00:00.000Z",
+      },
+    ]);
+    listProspectDrafts.mockResolvedValue([
+      {
+        id: "auto-1",
+        spaceId: "sp-1",
+        accountId: "acc-1",
+        accountName: "Acme Indústria",
+        accountDomain: "acme.com.br",
+        contactId: "c-1",
+        contactName: "Ana",
+        botId: "bot-1",
+        botName: "BDR",
+        routineId: "rt-1",
+        routineName: "Preparar resposta",
+        funnelEventId: "fe-1",
+        eventType: "inbound_reply",
+        mode: "autopilot",
+        status: "sent",
+        channel: "whatsapp",
+        linkedinKind: "message",
+        recipientName: "Ana",
+        recipientAddress: "+5511999990000",
+        hasSenderAccount: true,
+        subject: null,
+        body: "Oi Ana, posso te mandar dois horários amanhã?",
+        originalBody: "Oi Ana, posso te mandar dois horários amanhã?",
+        contextSummary: null,
+        missingDataNote: null,
+        autoReviewDecision: null,
+        autoReviewReason: null,
+        usedModel: true,
+        modelProvider: "openai",
+        modelId: "gpt-4o-mini",
+        senderUserId: "u-1",
+        senderUserName: "Ada",
+        approvedByUserId: null,
+        approvedByUserName: null,
+        approvedAt: null,
+        rejectedByUserId: null,
+        rejectedAt: null,
+        sentAt: "2026-11-23T11:05:00.000Z",
+        interactionId: "int-1",
+        errorMessage: null,
+        createdAt: "2026-11-23T11:05:00.000Z",
+        updatedAt: "2026-11-23T11:05:00.000Z",
+      },
+    ]);
+
+    updateConfig.mockResolvedValueOnce({
+      enabled: true,
+      autopilotSendEnabled: true,
+      prospectReplyMode: "autopilot",
+      prospectReplyEvents: ["inbound_reply", "sequence_no_reply"],
+      autopilotKillSwitch: false,
+      autopilotKillSwitchAt: null,
+    });
+
+    await act(async () => {
+      root.render(
+        <MemoryRouter>
+          <FunnelTriggersPanel routines={sampleRoutines} onRoutinesChanged={onRoutinesChanged} />
+        </MemoryRouter>,
+      );
+    });
+    await flush();
+
+    // Missing model failure clearly explained & autopilot send log visible
+    expect(container.textContent).toContain("Failed: connect a model in Settings → Models.");
+    expect(container.querySelector('[data-testid="autopilot-send-log"]')?.textContent).toContain(
+      "Oi Ana, posso te mandar dois horários amanhã?",
+    );
+
+    // Clicking Autopilot opens explicit opt-in confirmation dialog before enabling
+    await act(async () => {
+      container
+        .querySelector<HTMLButtonElement>('[data-testid="prospect-mode-autopilot"]')
+        ?.click();
+    });
+    await flush();
+    expect(container.querySelector('[data-testid="autopilot-confirm-dialog"]')).toBeTruthy();
+    expect(updateConfig).not.toHaveBeenCalled();
+
+    // Confirming enables autopilot and surfaces Kill switch
+    await act(async () => {
+      container
+        .querySelector<HTMLButtonElement>('[data-testid="confirm-enable-autopilot"]')
+        ?.click();
+    });
+    await flush();
+    expect(updateConfig).toHaveBeenCalledWith({ prospectReplyMode: "autopilot" });
+
+    const killBtn = container.querySelector<HTMLButtonElement>(
+      '[data-testid="autopilot-kill-switch"]',
+    );
+    expect(killBtn).toBeTruthy();
+
+    // Triggering Kill switch calls killAutopilot and displays kill-switch banner
+    await act(async () => {
+      killBtn?.click();
+    });
+    await flush();
+    expect(killAutopilot).toHaveBeenCalled();
+    expect(container.querySelector('[data-testid="kill-switch-active-banner"]')).toBeTruthy();
   });
 });

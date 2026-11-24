@@ -1,3 +1,4 @@
+import { interactionVisibleTo } from "./accounts-interactions.js";
 import type { PrismaClient } from "./client.js";
 
 type Person = { userId: string; spaceId: string };
@@ -16,11 +17,19 @@ type NoticeDb = Pick<
 
 /**
  * Tells the people who follow a contact that it replied: the account's owner unless they muted the contact, and
- * anyone who chose to follow it. Only people still in the space hear of it. Returns how many were told.
+ * anyone who chose to follow it. Only people still in the space hear of it. A reply through someone's own WhatsApp,
+ * LinkedIn or mailbox is told only to that person and the account's assignee, the ones who may read it. Returns how
+ * many were told.
  */
 export async function createReplyNotices(
   prisma: NoticeDb,
-  reply: { id: string; spaceId: string; accountId: string; contactId: string | null },
+  reply: {
+    id: string;
+    spaceId: string;
+    accountId: string;
+    contactId: string | null;
+    viaUserId?: string | null;
+  },
 ): Promise<number> {
   const account = await prisma.targetAccount.findFirst({
     where: { id: reply.accountId, spaceId: reply.spaceId },
@@ -37,6 +46,11 @@ export async function createReplyNotices(
   const muted = new Set(watches.filter((w) => !w.watching).map((w) => w.userId));
   const wanted = new Set(watches.filter((w) => w.watching).map((w) => w.userId));
   if (owner && !muted.has(owner)) wanted.add(owner);
+  if (reply.viaUserId) {
+    for (const userId of wanted) {
+      if (userId !== reply.viaUserId && userId !== account.assignedUserId) wanted.delete(userId);
+    }
+  }
   if (wanted.size === 0) return 0;
   const members = await prisma.spaceMember.findMany({
     where: { spaceId: reply.spaceId, userId: { in: [...wanted] } },
@@ -65,7 +79,13 @@ export async function listReplyNotices(
   person: Person,
   options: { unreadOnly?: boolean; before?: Date } = {},
 ) {
-  const where = { userId: person.userId, spaceId: person.spaceId };
+  // A notice made before the conversation's reader rule, or before the account changed hands, shows only when the person
+  // may still read what it points to.
+  const where = {
+    userId: person.userId,
+    spaceId: person.spaceId,
+    interaction: interactionVisibleTo(person.userId),
+  };
   const [items, unread] = await Promise.all([
     prisma.replyNotice.findMany({
       where: {

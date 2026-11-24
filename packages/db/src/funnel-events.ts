@@ -8,15 +8,18 @@ import type {
   FunnelTriggerRun,
   FunnelTriggerRunStatus,
   ListFunnelTriggerRunsInput,
+  ProspectReplyMode,
   UpdateFunnelSpaceConfigInput,
 } from "@althius/contracts";
 import {
   DEFAULT_FUNNEL_SPACE_CONFIG,
+  DEFAULT_PROSPECT_REPLY_EVENTS,
   EmitFunnelEventInputSchema,
   FUNNEL_EVENT_TYPES,
   FUNNEL_PLAYBOOK_IDS,
   FUNNEL_TRIGGER_RUN_STATUSES,
   funnelEventIdempotencyKey,
+  PROSPECT_REPLY_MODES,
 } from "@althius/contracts";
 import type { PrismaClient } from "./client.js";
 import type { Prisma } from "./generated/prisma/client.js";
@@ -77,57 +80,185 @@ export async function emitFunnelEvent(
   }
 }
 
+function coerceProspectReplyMode(
+  value: string | null | undefined,
+  legacyAutopilot?: boolean,
+): ProspectReplyMode {
+  if (value && (PROSPECT_REPLY_MODES as readonly string[]).includes(value)) {
+    return value as ProspectReplyMode;
+  }
+  return legacyAutopilot ? "autopilot" : DEFAULT_FUNNEL_SPACE_CONFIG.prospectReplyMode;
+}
+
+function coerceProspectReplyEvents(value: unknown): FunnelEventType[] {
+  if (!Array.isArray(value)) return [...DEFAULT_PROSPECT_REPLY_EVENTS];
+  const valid = value.filter(
+    (item): item is FunnelEventType =>
+      typeof item === "string" && (FUNNEL_EVENT_TYPES as readonly string[]).includes(item),
+  );
+  return [...new Set(valid)];
+}
+
+type FunnelSpaceConfigRow = {
+  enabled: boolean;
+  autopilotSendEnabled: boolean;
+  prospectReplyMode?: string | null;
+  prospectReplyEvents?: string[] | null;
+  autopilotKillSwitch?: boolean | null;
+  autopilotKillSwitchAt?: Date | null;
+};
+
+function toFunnelSpaceConfigDto(row: FunnelSpaceConfigRow): FunnelSpaceConfig {
+  const killSwitch = Boolean(row.autopilotKillSwitch);
+  const mode = coerceProspectReplyMode(row.prospectReplyMode, row.autopilotSendEnabled);
+  const effectiveAutopilot = mode === "autopilot" && !killSwitch;
+  return {
+    enabled: row.enabled,
+    autopilotSendEnabled: effectiveAutopilot,
+    prospectReplyMode: mode,
+    prospectReplyEvents: coerceProspectReplyEvents(row.prospectReplyEvents),
+    autopilotKillSwitch: killSwitch,
+    autopilotKillSwitchAt: row.autopilotKillSwitchAt
+      ? row.autopilotKillSwitchAt.toISOString()
+      : null,
+  };
+}
+
 export async function getFunnelSpaceConfig(
   prisma: Partial<Pick<PrismaClient, "funnelSpaceConfig">>,
   spaceId: string,
 ): Promise<FunnelSpaceConfig> {
   if (typeof prisma.funnelSpaceConfig?.findUnique !== "function") {
-    return { ...DEFAULT_FUNNEL_SPACE_CONFIG };
+    return {
+      ...DEFAULT_FUNNEL_SPACE_CONFIG,
+      prospectReplyEvents: [...DEFAULT_PROSPECT_REPLY_EVENTS],
+    };
   }
   const row = await prisma.funnelSpaceConfig.findUnique({
     where: { spaceId },
-    select: { enabled: true, autopilotSendEnabled: true },
+    select: {
+      enabled: true,
+      autopilotSendEnabled: true,
+      prospectReplyMode: true,
+      prospectReplyEvents: true,
+      autopilotKillSwitch: true,
+      autopilotKillSwitchAt: true,
+    },
   });
   return row
-    ? {
-        enabled: row.enabled,
-        autopilotSendEnabled: row.autopilotSendEnabled,
-      }
-    : { ...DEFAULT_FUNNEL_SPACE_CONFIG };
+    ? toFunnelSpaceConfigDto(row)
+    : {
+        ...DEFAULT_FUNNEL_SPACE_CONFIG,
+        prospectReplyEvents: [...DEFAULT_PROSPECT_REPLY_EVENTS],
+      };
 }
 
 export async function upsertFunnelSpaceConfig(
   prisma: Pick<PrismaClient, "funnelSpaceConfig">,
   spaceId: string,
   patch: UpdateFunnelSpaceConfigInput,
+  options: { userId?: string | null; now?: Date } = {},
 ): Promise<FunnelSpaceConfig> {
+  const now = options.now ?? new Date();
+  const current = await getFunnelSpaceConfig(prisma, spaceId);
+
+  let nextMode: ProspectReplyMode = current.prospectReplyMode;
+  if (patch.prospectReplyMode !== undefined) {
+    nextMode = patch.prospectReplyMode;
+  } else if (patch.autopilotSendEnabled !== undefined) {
+    nextMode = patch.autopilotSendEnabled
+      ? "autopilot"
+      : current.prospectReplyMode === "autopilot"
+        ? "suggest"
+        : current.prospectReplyMode;
+  }
+
+  let nextKillSwitch = current.autopilotKillSwitch;
+  let nextKillSwitchAt: Date | null | undefined;
+  let nextKillSwitchByUserId: string | null | undefined;
+
+  if (patch.autopilotKillSwitch === true) {
+    nextKillSwitch = true;
+    nextKillSwitchAt = now;
+    nextKillSwitchByUserId = options.userId ?? null;
+  } else if (patch.autopilotKillSwitch === false) {
+    nextKillSwitch = false;
+    nextKillSwitchAt = null;
+    nextKillSwitchByUserId = null;
+  } else if (
+    patch.prospectReplyMode === "autopilot" ||
+    (patch.prospectReplyMode === undefined && patch.autopilotSendEnabled === true)
+  ) {
+    // Explicit re-opt-in to autopilot clears a previous kill switch.
+    nextKillSwitch = false;
+    nextKillSwitchAt = null;
+    nextKillSwitchByUserId = null;
+  } else if (patch.prospectReplyMode === "off" || patch.prospectReplyMode === "suggest") {
+    nextKillSwitch = false;
+    nextKillSwitchAt = null;
+    nextKillSwitchByUserId = null;
+  }
+
+  const nextAutopilotSendEnabled = nextMode === "autopilot" && !nextKillSwitch;
+  const nextEnabled = patch.enabled ?? current.enabled;
+  const nextEvents =
+    patch.prospectReplyEvents !== undefined
+      ? [...new Set(patch.prospectReplyEvents)]
+      : current.prospectReplyEvents;
+
   const row = await prisma.funnelSpaceConfig.upsert({
     where: { spaceId },
     create: {
       spaceId,
-      enabled: patch.enabled ?? DEFAULT_FUNNEL_SPACE_CONFIG.enabled,
-      autopilotSendEnabled:
-        patch.autopilotSendEnabled ?? DEFAULT_FUNNEL_SPACE_CONFIG.autopilotSendEnabled,
-    },
-    update: {
-      ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
-      ...(patch.autopilotSendEnabled !== undefined
-        ? { autopilotSendEnabled: patch.autopilotSendEnabled }
+      enabled: nextEnabled,
+      autopilotSendEnabled: nextAutopilotSendEnabled,
+      prospectReplyMode: nextMode,
+      prospectReplyEvents: nextEvents,
+      autopilotKillSwitch: nextKillSwitch,
+      ...(nextKillSwitchAt !== undefined ? { autopilotKillSwitchAt: nextKillSwitchAt } : {}),
+      ...(nextKillSwitchByUserId !== undefined
+        ? { autopilotKillSwitchByUserId: nextKillSwitchByUserId }
         : {}),
     },
-    select: { enabled: true, autopilotSendEnabled: true },
+    update: {
+      enabled: nextEnabled,
+      autopilotSendEnabled: nextAutopilotSendEnabled,
+      prospectReplyMode: nextMode,
+      prospectReplyEvents: nextEvents,
+      autopilotKillSwitch: nextKillSwitch,
+      ...(nextKillSwitchAt !== undefined ? { autopilotKillSwitchAt: nextKillSwitchAt } : {}),
+      ...(nextKillSwitchByUserId !== undefined
+        ? { autopilotKillSwitchByUserId: nextKillSwitchByUserId }
+        : {}),
+    },
+    select: {
+      enabled: true,
+      autopilotSendEnabled: true,
+      prospectReplyMode: true,
+      prospectReplyEvents: true,
+      autopilotKillSwitch: true,
+      autopilotKillSwitchAt: true,
+    },
   });
-  return {
-    enabled: row.enabled,
-    autopilotSendEnabled: row.autopilotSendEnabled,
-  };
+  return toFunnelSpaceConfigDto(row);
+}
+
+/** Emergency stop: immediately halts automatic prospect sends for the space. */
+export async function activateAutopilotKillSwitch(
+  prisma: Pick<PrismaClient, "funnelSpaceConfig">,
+  spaceId: string,
+  userId?: string | null,
+  now: Date = new Date(),
+): Promise<FunnelSpaceConfig> {
+  return upsertFunnelSpaceConfig(prisma, spaceId, { autopilotKillSwitch: true }, { userId, now });
 }
 
 /**
  * Enforces the repeat cutoff: at most one open draft/approval of the same playbook for the same account.
  */
 export async function hasOpenFunnelDraft(
-  prisma: Pick<PrismaClient, "funnelTriggerRun" | "targetSequence" | "run">,
+  prisma: Pick<PrismaClient, "funnelTriggerRun" | "targetSequence" | "run"> &
+    Partial<Pick<PrismaClient, "prospectReplyDraft">>,
   input: {
     spaceId: string;
     accountId: string;
@@ -154,7 +285,7 @@ export async function hasOpenFunnelDraft(
       playbookId: input.playbookId,
       status: "awaiting_approval",
     },
-    select: { sequenceId: true, runId: true },
+    select: { sequenceId: true, runId: true, prospectDraftId: true },
     take: 10,
   });
   if (openTriggerRuns.length === 0) return false;
@@ -181,6 +312,21 @@ export async function hasOpenFunnelDraft(
     if (stillWaiting) return true;
   }
 
+  const draftIds = openTriggerRuns.flatMap((row) =>
+    row.prospectDraftId ? [row.prospectDraftId] : [],
+  );
+  if (draftIds.length > 0 && typeof prisma.prospectReplyDraft?.findFirst === "function") {
+    const stillPending = await prisma.prospectReplyDraft.findFirst({
+      where: {
+        id: { in: draftIds },
+        spaceId: input.spaceId,
+        status: { in: ["pending", "sending"] },
+      },
+      select: { id: true },
+    });
+    if (stillPending) return true;
+  }
+
   return false;
 }
 
@@ -204,7 +350,8 @@ function coerceRunStatus(value: string): FunnelTriggerRunStatus {
 
 /** Recent funnel trigger executions for the space, with live approval status resolution. */
 export async function listFunnelTriggerRuns(
-  prisma: Pick<PrismaClient, "funnelTriggerRun" | "targetSequence" | "run">,
+  prisma: Pick<PrismaClient, "funnelTriggerRun" | "targetSequence" | "run"> &
+    Partial<Pick<PrismaClient, "prospectReplyDraft">>,
   spaceId: string,
   filter: ListFunnelTriggerRunsInput = {},
 ): Promise<FunnelTriggerRun[]> {
@@ -229,8 +376,11 @@ export async function listFunnelTriggerRuns(
   const pendingRunIds = rows.flatMap((row) =>
     row.status === "awaiting_approval" && row.runId ? [row.runId] : [],
   );
+  const pendingDraftIds = rows.flatMap((row) =>
+    row.status === "awaiting_approval" && row.prospectDraftId ? [row.prospectDraftId] : [],
+  );
 
-  const [seqRows, runRows] = await Promise.all([
+  const [seqRows, runRows, draftRows] = await Promise.all([
     pendingSeqIds.length > 0
       ? prisma.targetSequence.findMany({
           where: { spaceId, id: { in: pendingSeqIds } },
@@ -243,18 +393,35 @@ export async function listFunnelTriggerRuns(
           select: { id: true, status: true },
         })
       : Promise.resolve([]),
+    pendingDraftIds.length > 0 && typeof prisma.prospectReplyDraft?.findMany === "function"
+      ? prisma.prospectReplyDraft.findMany({
+          where: { spaceId, id: { in: pendingDraftIds } },
+          select: { id: true, status: true },
+        })
+      : Promise.resolve([]),
   ]);
 
   const seqStatusById = new Map(seqRows.map((s) => [s.id, s.status]));
   const runStatusById = new Map(runRows.map((r) => [r.id, r.status]));
+  const draftStatusById = new Map(draftRows.map((d) => [d.id, d.status]));
 
   return rows.map((row) => {
     let status = coerceRunStatus(row.status);
+    let reason = row.reason;
     if (status === "awaiting_approval") {
       if (row.sequenceId) {
         const seqStatus = seqStatusById.get(row.sequenceId);
         if (seqStatus && seqStatus !== "proposed") {
           status = "succeeded";
+        }
+      } else if (row.prospectDraftId) {
+        const draftStatus = draftStatusById.get(row.prospectDraftId);
+        if (draftStatus === "sent") status = "succeeded";
+        else if (draftStatus === "rejected") {
+          status = "ignored_filter";
+          reason = reason ?? "draft_rejected";
+        } else if (draftStatus === "failed") {
+          status = "failed";
         }
       } else if (row.runId) {
         const runStatus = runStatusById.get(row.runId);
@@ -278,12 +445,17 @@ export async function listFunnelTriggerRuns(
       generatedApproval: row.generatedApproval,
       usedModel: row.usedModel,
       approvalKind:
-        row.approvalKind === "sequence" || row.approvalKind === "chat" ? row.approvalKind : null,
+        row.approvalKind === "sequence" ||
+        row.approvalKind === "chat" ||
+        row.approvalKind === "prospect_draft"
+          ? row.approvalKind
+          : null,
       sequenceId: row.sequenceId,
       runId: row.runId,
       messageId: row.messageId,
+      prospectDraftId: row.prospectDraftId ?? null,
       summary: row.summary,
-      reason: row.reason,
+      reason,
       createdAt: row.createdAt.toISOString(),
     };
   });
@@ -291,12 +463,13 @@ export async function listFunnelTriggerRuns(
 
 /** Pending approval suggestions for one account, displayed concisely on its page. */
 export async function listAccountPendingSuggestions(
-  prisma: Pick<PrismaClient, "targetSequence" | "funnelTriggerRun" | "run">,
+  prisma: Pick<PrismaClient, "targetSequence" | "funnelTriggerRun" | "run"> &
+    Partial<Pick<PrismaClient, "prospectReplyDraft">>,
   spaceId: string,
   accountId: string,
   userId: string,
 ): Promise<AccountPendingSuggestion[]> {
-  const [proposedSequences, pendingTriggerRuns] = await Promise.all([
+  const [proposedSequences, pendingTriggerRuns, pendingDrafts] = await Promise.all([
     prisma.targetSequence.findMany({
       where: { spaceId, accountId, status: "proposed" },
       select: { id: true, name: true, createdByBotId: true, createdAt: true },
@@ -309,6 +482,21 @@ export async function listAccountPendingSuggestions(
       orderBy: [{ createdAt: "desc" }],
       take: 10,
     }),
+    typeof prisma.prospectReplyDraft?.findMany === "function"
+      ? prisma.prospectReplyDraft.findMany({
+          where: { spaceId, accountId, status: "pending" },
+          select: {
+            id: true,
+            botId: true,
+            channel: true,
+            recipientName: true,
+            contextSummary: true,
+            createdAt: true,
+          },
+          orderBy: [{ createdAt: "desc" }],
+          take: 5,
+        })
+      : Promise.resolve([]),
   ]);
 
   const chatRunIds = pendingTriggerRuns.flatMap((row) =>
@@ -334,6 +522,11 @@ export async function listAccountPendingSuggestions(
       .filter((row) => Boolean(row.sequenceId))
       .map((row) => [row.sequenceId!, row]),
   );
+  const triggerByDraftId = new Map(
+    pendingTriggerRuns
+      .filter((row) => Boolean(row.prospectDraftId))
+      .map((row) => [row.prospectDraftId!, row]),
+  );
 
   const suggestions: AccountPendingSuggestion[] = [];
 
@@ -347,8 +540,27 @@ export async function listAccountPendingSuggestions(
       sequenceId: seq.id,
       botId: linked?.routine.botId ?? seq.createdByBotId ?? null,
       runId: null,
+      draftId: null,
       playbookId: linked ? coercePlaybookId(linked.playbookId) : null,
       createdAt: seq.createdAt.toISOString(),
+    });
+  }
+
+  for (const draft of pendingDrafts) {
+    const linked = triggerByDraftId.get(draft.id);
+    suggestions.push({
+      id: linked?.id ?? draft.id,
+      kind: "prospect_draft",
+      title:
+        linked?.routine.name ??
+        (draft.recipientName ? `Rascunho para ${draft.recipientName}` : "Rascunho de mensagem"),
+      summary: linked?.summary ?? draft.contextSummary ?? null,
+      sequenceId: null,
+      botId: draft.botId,
+      runId: null,
+      draftId: draft.id,
+      playbookId: linked ? coercePlaybookId(linked.playbookId) : null,
+      createdAt: draft.createdAt.toISOString(),
     });
   }
 
@@ -363,6 +575,7 @@ export async function listAccountPendingSuggestions(
       sequenceId: null,
       botId: triggerRun.routine.botId,
       runId: triggerRun.runId,
+      draftId: null,
       playbookId: coercePlaybookId(triggerRun.playbookId),
       createdAt: triggerRun.createdAt.toISOString(),
     });

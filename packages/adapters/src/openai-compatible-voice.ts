@@ -302,11 +302,20 @@ function endpoint(secret: OpenAiCompatibleVoiceSecret, path: string): string {
  */
 export class OpenAiCompatibleVoiceProvider implements VoiceProvider {
   private readonly fetch: typeof globalThis.fetch;
+  private readonly transcribeDeadlineMs: number;
 
-  constructor(options: { fetch?: typeof globalThis.fetch; allowPrivateEndpoint?: boolean } = {}) {
+  constructor(
+    options: {
+      fetch?: typeof globalThis.fetch;
+      allowPrivateEndpoint?: boolean;
+      /** Override the default 60s transcription deadline (e.g. for async worker jobs on long calls). */
+      transcribeDeadlineMs?: number;
+    } = {},
+  ) {
     this.fetch = createOpenAiCompatibleFetch(options.fetch, undefined, {
       allowPrivate: options.allowPrivateEndpoint,
     });
+    this.transcribeDeadlineMs = options.transcribeDeadlineMs ?? TRANSCRIBE_DEADLINE_MS;
   }
 
   describe(): AdapterDescriptor<VoiceCapabilities> {
@@ -426,7 +435,7 @@ export class OpenAiCompatibleVoiceProvider implements VoiceProvider {
       method: "POST",
       headers: headers(secret),
       body: form,
-      signal: voiceDeadline(request.signal ?? context.signal, TRANSCRIBE_DEADLINE_MS),
+      signal: voiceDeadline(request.signal ?? context.signal, this.transcribeDeadlineMs),
     });
     const raw = await readVoiceText(res);
     const type = mediaType(res);

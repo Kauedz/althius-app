@@ -12,7 +12,7 @@ import {
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Archive, Building2, Download, Flame, SearchX, Upload, UsersRound } from "lucide-react";
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { EmptyState, ToolbarSearch } from "../../components/list-toolbar";
 import { type ContactOrder, searchContacts, sortContacts } from "../../lib/accounts/contacts";
 import { accountsToCsv, contactsToCsv, downloadCsv } from "../../lib/accounts/csv";
@@ -41,7 +41,6 @@ import { AGENDA_ENABLED, INBOX_ENABLED } from "../../lib/features";
 import { canTransferAccount } from "./account-parts";
 import { AccountsBoard } from "./accounts-board";
 import { AccountsTable, useAccountColumns } from "./accounts-table";
-import { AgendaTab } from "./agenda-tab";
 import { ContactsTable, useContactColumns } from "./contacts-table";
 import { CrmImportDialog } from "./crm-import-dialog";
 import { CrmSendMenu } from "./crm-send-menu";
@@ -50,34 +49,36 @@ import { DiscoveryTab } from "./discovery-tab";
 import { EditContactDialog } from "./edit-contact-dialog";
 import { FilterChips, FiltersMenu } from "./filters-menu";
 import { ImportDialog } from "./import-dialog";
-import { WorkspaceInteractionsInbox } from "./interactions-inbox";
 import { NewAccountDialog } from "./new-account-dialog";
 import { NewCandidateDialog } from "./new-candidate-dialog";
 import { NewContactDialog } from "./new-contact-dialog";
 import { SelectionBar } from "./selection-bar";
 
-type Tab = "accounts" | "contacts" | "inbox" | "discovery" | "agenda";
+type Tab = "accounts" | "contacts" | "discovery";
 type View = "table" | "kanban";
 type AccountScope = "all" | "mine" | "hot";
 
 /** Contas e Contatos: the workspace's accounts as a table or a Kanban, and its contacts. */
 export function AccountsPage() {
+  const [params] = useSearchParams();
+  const tabParam = params.get("tab");
+  if (AGENDA_ENABLED && tabParam === "agenda") {
+    return <Navigate to="/app/hub?tab=agenda" replace />;
+  }
+  if (INBOX_ENABLED && tabParam === "inbox") {
+    return <Navigate to="/app/hub?tab=inbox" replace />;
+  }
+  return <AccountsPageContent />;
+}
+
+function AccountsPageContent() {
   const { t } = useLingui();
   const [params, setParams] = useSearchParams();
   const tabParam = params.get("tab");
   const tab: Tab =
-    tabParam === "contacts"
-      ? "contacts"
-      : INBOX_ENABLED && tabParam === "inbox"
-        ? "inbox"
-        : tabParam === "discovery"
-          ? "discovery"
-          : AGENDA_ENABLED && tabParam === "agenda"
-            ? "agenda"
-            : "accounts";
+    tabParam === "contacts" ? "contacts" : tabParam === "discovery" ? "discovery" : "accounts";
   const navigate = useNavigate();
   const addCandidate = useAddCandidate();
-  const [agendaCreateTrigger, setAgendaCreateTrigger] = useState(0);
   const [showArchived, setShowArchived] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const archivedView = tab === "accounts" && showArchived;
@@ -167,19 +168,9 @@ export function AccountsPage() {
             <TabsTrigger value="contacts">
               <Trans>Contacts</Trans>
             </TabsTrigger>
-            {INBOX_ENABLED ? (
-              <TabsTrigger value="inbox">
-                <Trans>Inbox</Trans>
-              </TabsTrigger>
-            ) : null}
             <TabsTrigger value="discovery">
               <Trans>Discovery</Trans>
             </TabsTrigger>
-            {AGENDA_ENABLED ? (
-              <TabsTrigger value="agenda">
-                <Trans>Agenda</Trans>
-              </TabsTrigger>
-            ) : null}
           </TabsList>
         </Tabs>
         {tab === "accounts" ? (
@@ -190,11 +181,7 @@ export function AccountsPage() {
           <Button onClick={() => setProposing(true)}>
             <Trans>Add a company</Trans>
           </Button>
-        ) : AGENDA_ENABLED && tab === "agenda" ? (
-          <Button onClick={() => setAgendaCreateTrigger((n) => n + 1)}>
-            <Trans>New calendar</Trans>
-          </Button>
-        ) : INBOX_ENABLED && tab === "inbox" ? null : (
+        ) : (
           <Button disabled={data.accounts.length === 0} onClick={() => setCreating("contacts")}>
             <Trans>New contact</Trans>
           </Button>
@@ -549,12 +536,6 @@ export function AccountsPage() {
             initialState={params.get("state")?.match(/^[A-Z]{2}$/)?.[0]}
           />
         </div>
-      ) : null}
-
-      {INBOX_ENABLED && tab === "inbox" ? <WorkspaceInteractionsInbox /> : null}
-
-      {AGENDA_ENABLED && tab === "agenda" ? (
-        <AgendaTab createTrigger={agendaCreateTrigger} />
       ) : null}
 
       <NewCandidateDialog open={proposing} onOpenChange={setProposing} onAdd={addCandidate} />

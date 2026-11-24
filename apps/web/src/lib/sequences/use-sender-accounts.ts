@@ -3,10 +3,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useSpaceQueries } from "../query";
 import { rpc } from "../rpc";
+import type { MailboxProvider } from "./mailbox";
 import { connectMailbox, disconnectMailbox } from "./mailbox";
 
 /**
- * The person's sender accounts. E-mail connects through Gmail (Composio); WhatsApp and LinkedIn through the Matrix
+ * The person's sender accounts. E-mail connects through Gmail or Outlook (Composio); WhatsApp and LinkedIn through the Matrix
  * bridges after accepting the risk.
  */
 export function useSenderAccounts({ enabled = true }: { enabled?: boolean } = {}): {
@@ -29,7 +30,8 @@ export function useSenderAccounts({ enabled = true }: { enabled?: boolean } = {}
   };
   /** Reads the accounts again, after a login through a bridge finished. */
   reload(): Promise<void>;
-  connect(channel: SequenceChannel): Promise<void>;
+  /** E-mail connects the mailbox the person picks: Gmail unless they say Outlook. */
+  connect(channel: SequenceChannel, provider?: MailboxProvider): Promise<void>;
   disconnect(channel: SequenceChannel): Promise<void>;
 } {
   const queries = useSpaceQueries();
@@ -84,11 +86,11 @@ export function useSenderAccounts({ enabled = true }: { enabled?: boolean } = {}
     async reload() {
       await queryClient.invalidateQueries({ queryKey: accountsKey });
     },
-    async connect(channel) {
+    async connect(channel, provider = "gmail") {
       if (channel !== "email") {
         throw new Error("This channel connects through a bridge.");
       }
-      // E-mail is the person's Gmail through Composio, the same connection as in Connect apps.
+      // E-mail is the person's Gmail or Outlook through Composio, the same connection as in Connect apps.
       await connectMailbox(
         {
           begin: (input) => rpc.connections.begin(input),
@@ -99,6 +101,8 @@ export function useSenderAccounts({ enabled = true }: { enabled?: boolean } = {}
             window.open(url, "althius-mailbox-connect", "popup,width=560,height=720"),
         },
         new AbortController().signal,
+        undefined,
+        provider,
       );
       await queryClient.invalidateQueries({ queryKey: accountsKey });
     },
@@ -116,18 +120,22 @@ export function useSenderAccounts({ enabled = true }: { enabled?: boolean } = {}
   };
 }
 
-/** Whether the person's Gmail is connected, so "write an e-mail" opens it instead of the computer's mail app. */
+/**
+ * Whether the person's Gmail is connected, so "write an e-mail" opens it instead of the computer's mail app. An
+ * Outlook mailbox is no Gmail: its e-mails open in the computer's mail app.
+ */
 export function useGmailConnected(): boolean {
   const queries = useSpaceQueries();
-  const queryKey = queries.senderAccounts?.list
-    ? queries.senderAccounts.list.queryOptions().queryKey
-    : (["senderAccounts", "list"] as const);
-  const accounts = useQuery<SenderAccount[]>({
+  const queryKey = queries.connections?.list
+    ? queries.connections.list.queryOptions().queryKey
+    : (["connections", "list"] as const);
+  const connections = useQuery({
     queryKey,
-    queryFn: () => rpc.senderAccounts.list(),
-    enabled: typeof rpc.senderAccounts?.list === "function",
+    queryFn: () => rpc.connections.list(),
+    enabled: typeof rpc.connections?.list === "function",
   });
-  return (accounts.data ?? []).some(
-    (account) => account.channel === "email" && account.status === "connected",
+  return (connections.data ?? []).some(
+    (row) =>
+      row.connectorId === "composio" && row.provider === "gmail" && row.status === "connected",
   );
 }

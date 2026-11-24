@@ -26,7 +26,9 @@ const lastGraphicalUseByBot = new Map<string, boolean>();
 let activePrewarms = 0;
 
 const PREWARM_PROMPT_PATTERN =
-  /\b(?:planilha|excel|xlsx|csv|arquivo|anexo|script|python|navegador|browser|site|tela|computador|slide|pdf|relat[oó]rio|baixe|download|extraia|scrape)\b/i;
+  /\b(?:planilha|excel|xlsx|csv|json|cnpj|importar|importa[çc][ãa]o|arquivo|anexo|script|python|navegador|browser|chrome|chromium|aba|sess[ãa]o|tab|site|p[áa]gina|web|url|tela|computador|slide|pdf|relat[oó]rio|baixe|download|extraia|scrape)\b|https?:\/\//i;
+
+const INTERACTIVE_PREWARM_TRIGGERS = new Set(["user", "messaging", "follow_up", "resume"]);
 
 export function resetPrewarmCooldownForTests(): void {
   lastPrewarmByBot.clear();
@@ -226,7 +228,7 @@ export function shouldPrewarmBotComputer(input: {
 }): boolean {
   const enabled = input.enabled ?? process.env.ASSISTANT_PREWARM_COMPUTER === "true";
   if (!enabled) return false;
-  if (input.trigger !== "user" && input.trigger !== "messaging") return false;
+  if (!INTERACTIVE_PREWARM_TRIGGERS.has(input.trigger)) return false;
   const matches = Boolean(input.hasAttachments) || PREWARM_PROMPT_PATTERN.test(input.prompt);
   if (!matches) return false;
   const now = input.now ?? Date.now();
@@ -234,6 +236,43 @@ export function shouldPrewarmBotComputer(input: {
   if (last !== undefined && now - last < PREWARM_COOLDOWN_MS) return false;
   lastPrewarmByBot.set(input.botId, now);
   return true;
+}
+
+/**
+ * Reserves a global prewarm slot for an interactive run while honoring ASSISTANT_PREWARM_COMPUTER,
+ * the per-bot cooldown, and COMPUTER_PREWARM_MAX_CONCURRENT. Returns a release callback when
+ * prewarm should proceed, or null otherwise.
+ */
+export function reserveRunComputerPrewarm(input: {
+  botId: string;
+  trigger: string;
+  prompt: string;
+  hasAttachments?: boolean;
+  computerState?: string | null;
+  enabled?: boolean;
+  maxConcurrent?: number;
+  now?: number;
+}): (() => void) | null {
+  const enabled = input.enabled ?? process.env.ASSISTANT_PREWARM_COMPUTER === "true";
+  if (!enabled) return null;
+  if (!INTERACTIVE_PREWARM_TRIGGERS.has(input.trigger)) return null;
+  if (input.computerState === "running" || input.computerState === "booting") return null;
+  const matches = Boolean(input.hasAttachments) || PREWARM_PROMPT_PATTERN.test(input.prompt);
+  if (!matches) return null;
+  if (
+    !tryReserveGlobalPrewarmSlot(input.botId, {
+      maxConcurrent: input.maxConcurrent,
+      now: input.now,
+    })
+  ) {
+    return null;
+  }
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    releaseGlobalPrewarmSlot();
+  };
 }
 
 /**

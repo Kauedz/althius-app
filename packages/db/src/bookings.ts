@@ -4,7 +4,9 @@ import type {
   BookingCalendar,
   BookingStatus,
   CreateBookingCalendarInput,
+  CreateInternalBookingInput,
   CreatePublicBookingInput,
+  ExternalCalendarProvider,
   ListBookingsInput,
   MeetingBooking,
   PublicBookingDetail,
@@ -14,6 +16,7 @@ import {
   BOOKING_STATUSES,
   bookingManagePath,
   bookingPublicPath,
+  EXTERNAL_CALENDAR_PROVIDERS,
   formatBookingDateTime,
   generateBookingSlug,
   hasHostConflict,
@@ -152,6 +155,14 @@ export function toBookingCalendarDto(
   };
 }
 
+function coerceExternalProvider(value: string | null | undefined): ExternalCalendarProvider | null {
+  if (!value) return null;
+  if (value === "outlookcalendar") return "outlook";
+  return (EXTERNAL_CALENDAR_PROVIDERS as readonly string[]).includes(value)
+    ? (value as ExternalCalendarProvider)
+    : null;
+}
+
 type BookingRowWithRelations = {
   id: string;
   spaceId: string;
@@ -160,6 +171,7 @@ type BookingRowWithRelations = {
   accountId: string | null;
   contactId: string | null;
   interactionId: string | null;
+  title?: string | null;
   guestName: string;
   guestEmail: string;
   guestCompany: string;
@@ -169,6 +181,8 @@ type BookingRowWithRelations = {
   endsAt: Date;
   timezone: string;
   meetingUrl: string | null;
+  externalEventId?: string | null;
+  externalProvider?: string | null;
   status: string;
   cancelReason: string | null;
   manageToken: string;
@@ -192,6 +206,7 @@ export function toMeetingBookingDto(row: BookingRowWithRelations): MeetingBookin
     calendarId: row.calendarId,
     calendarName: row.calendar.name,
     calendarSlug: row.calendar.slug,
+    title: row.title ?? null,
     hostUserId: row.hostUserId,
     hostName: row.hostUser.name,
     accountId: row.accountId,
@@ -208,6 +223,8 @@ export function toMeetingBookingDto(row: BookingRowWithRelations): MeetingBookin
     endsAt: row.endsAt.toISOString(),
     timezone: row.timezone,
     meetingUrl: row.meetingUrl,
+    externalEventId: row.externalEventId ?? null,
+    externalProvider: coerceExternalProvider(row.externalProvider),
     status: coerceBookingStatus(row.status),
     cancelReason: row.cancelReason,
     confirmationSentAt: row.confirmationSentAt ? row.confirmationSentAt.toISOString() : null,
@@ -910,6 +927,8 @@ export async function cancelBookingByToken(
       hostUserId: string;
       accountId: string | null;
       sendEmailReminders: boolean;
+      externalEventId: string | null;
+      externalProvider: ExternalCalendarProvider | null;
     }
   | { ok: false; code: "not_found" | "cannot_cancel"; error: string }
 > {
@@ -929,6 +948,8 @@ export async function cancelBookingByToken(
       hostUserId: existing.hostUserId,
       accountId: existing.accountId,
       sendEmailReminders: existing.calendar.sendEmailReminders,
+      externalEventId: existing.externalEventId ?? null,
+      externalProvider: coerceExternalProvider(existing.externalProvider),
     };
   }
   if (existing.status !== "scheduled") {
@@ -996,6 +1017,8 @@ export async function cancelBookingByToken(
     hostUserId: existing.hostUserId,
     accountId: existing.accountId,
     sendEmailReminders: existing.calendar.sendEmailReminders,
+    externalEventId: existing.externalEventId ?? null,
+    externalProvider: coerceExternalProvider(existing.externalProvider),
   };
 }
 
@@ -1016,6 +1039,8 @@ export async function rescheduleBookingByToken(
       sendEmailReminders: boolean;
       sendWhatsappReminders: boolean;
       manageToken: string;
+      externalEventId: string | null;
+      externalProvider: ExternalCalendarProvider | null;
     }
   | {
       ok: false;
@@ -1173,6 +1198,8 @@ export async function rescheduleBookingByToken(
         sendEmailReminders: calendar.sendEmailReminders,
         sendWhatsappReminders: calendar.sendWhatsappReminders,
         manageToken: existing.manageToken,
+        externalEventId: existing.externalEventId ?? null,
+        externalProvider: coerceExternalProvider(existing.externalProvider),
       };
     });
   } catch (error) {
@@ -1199,6 +1226,8 @@ export async function updateMeetingBookingStatus(
       previousStatus: BookingStatus;
       calendarSlug: string;
       sendEmailReminders: boolean;
+      externalEventId: string | null;
+      externalProvider: ExternalCalendarProvider | null;
     }
   | { ok: false; error: string }
 > {
@@ -1283,5 +1312,295 @@ export async function updateMeetingBookingStatus(
     previousStatus,
     calendarSlug: existing.calendar.slug,
     sendEmailReminders: existing.calendar.sendEmailReminders,
+    externalEventId: existing.externalEventId ?? null,
+    externalProvider: coerceExternalProvider(existing.externalProvider),
   };
+}
+
+/**
+ * Creates a scheduled meeting directly from the internal Hub Agenda (without going through a public slot grid).
+ * Uses the selected calendar, or the workspace's first calendar, creating a default calendar if none exists yet.
+ * Records a timeline interaction when linked to an account and persists any pasted or generated meeting link.
+ */
+export async function createInternalMeetingBooking(
+  prisma: PrismaClient,
+  spaceId: string,
+  hostUserId: string,
+  input: CreateInternalBookingInput,
+  external?: {
+    meetingUrl?: string | null;
+    externalEventId?: string | null;
+    externalProvider?: ExternalCalendarProvider | null;
+  },
+  now: Date = new Date(),
+): Promise<{ ok: true; booking: MeetingBooking } | { ok: false; error: string }> {
+  const startsAt = new Date(input.startsAt);
+  if (!Number.isFinite(startsAt.getTime())) {
+    return { ok: false, error: "Informe data e horário válidos." };
+  }
+  const endsAt = new Date(startsAt.getTime() + input.durationMinutes * 60_000);
+
+  try {
+    return await prisma.$transaction(async (txClient) => {
+      const tx = txClient as PrismaClient;
+
+      let calendar = input.calendarId
+        ? await tx.bookingCalendar.findFirst({ where: { id: input.calendarId, spaceId } })
+        : await tx.bookingCalendar.findFirst({
+            where: { spaceId },
+            orderBy: [{ active: "desc" }, { createdAt: "asc" }],
+          });
+
+      if (input.calendarId && !calendar) {
+        return { ok: false, error: "Calendário não encontrado neste espaço." };
+      }
+
+      if (!calendar) {
+        calendar = await tx.bookingCalendar.create({
+          data: {
+            spaceId,
+            name: "Agenda",
+            description: null,
+            slug: generateBookingSlug("agenda", randomBytes(6).toString("hex")),
+            active: true,
+            durationMinutes: input.durationMinutes,
+            bufferMinutes: 10,
+            timezone: input.timezone,
+            minNoticeMinutes: 60,
+            maxAdvanceDays: 30,
+            availableDays: [1, 2, 3, 4, 5],
+            windowStart: "09:00",
+            windowEnd: "18:00",
+            skipBrazilHolidays: true,
+            meetingUrl: null,
+            hostUserIds: [hostUserId],
+            sendEmailReminders: true,
+            sendWhatsappReminders: false,
+            createdByUserId: hostUserId,
+          },
+        });
+      }
+
+      await lockHostsInTransaction(tx, [hostUserId]);
+
+      const hostUser = await tx.user.findFirst({
+        where: { id: hostUserId },
+        select: { name: true },
+      });
+      const hostName = hostUser?.name ?? "Anfitrião";
+
+      let accountId: string | null = null;
+      let guestCompany = input.guestCompany.trim();
+      const normalizedEmail = input.guestEmail.trim().toLowerCase();
+      const cleanedPhone = input.guestPhone?.trim() || null;
+
+      if (input.accountId) {
+        const account = await tx.targetAccount.findFirst({
+          where: { id: input.accountId, spaceId, archivedAt: null },
+          select: { id: true, name: true, stage: true },
+        });
+        if (!account) {
+          return { ok: false, error: "Conta não encontrada neste espaço." };
+        }
+        accountId = account.id;
+        if (!guestCompany) guestCompany = account.name;
+        const previousStage = coerceAccountStage(account.stage);
+        if (shouldAdvanceStageOnBooking(previousStage)) {
+          await tx.targetAccount.updateMany({
+            where: { id: account.id, spaceId },
+            data: { stage: "meeting" },
+          });
+          await emitFunnelEvent(tx, {
+            spaceId,
+            accountId: account.id,
+            eventType: "account_stage_changed",
+            factId: `${account.id}:${previousStage}->meeting:${now.toISOString()}`,
+            payload: { fromStage: previousStage, toStage: "meeting" },
+            occurredAt: now.toISOString(),
+          });
+        }
+      } else if (guestCompany.length >= 2 || normalizedEmail) {
+        const resolved = resolveCompanyFromBookingInput({
+          guestCompany,
+          guestEmail: normalizedEmail,
+        });
+        if (resolved.ok) {
+          const accountResult = await resolveOrCreateAccountForBooking(tx, {
+            spaceId,
+            guestEmail: normalizedEmail,
+            companyName: resolved.companyName,
+            corporateDomain: resolved.corporateDomain,
+            hostUserId,
+            now,
+          });
+          accountId = accountResult.accountId;
+          if (!guestCompany) guestCompany = accountResult.accountName;
+        }
+      }
+
+      let contactId: string | null = null;
+      if (input.contactId && accountId) {
+        const existingContact = await tx.targetContact.findFirst({
+          where: { id: input.contactId, spaceId, accountId },
+          select: { id: true },
+        });
+        contactId = existingContact?.id ?? null;
+      }
+      if (!contactId && accountId && input.guestName.trim()) {
+        const contact = await addContactToAccount(tx, {
+          spaceId,
+          accountId,
+          name: input.guestName.trim(),
+          ...(normalizedEmail ? { email: normalizedEmail } : {}),
+          ...(cleanedPhone ? { phone: cleanedPhone } : {}),
+          createdByUserId: hostUserId,
+        });
+        contactId = contact.id;
+      }
+
+      const finalMeetingUrl =
+        external?.meetingUrl?.trim() || input.meetingUrl?.trim() || calendar.meetingUrl || null;
+      const meetingTitle = input.title.trim();
+
+      let interactionId: string | null = null;
+      if (accountId) {
+        const interactionNote = buildMeetingInteractionNote({
+          calendarName: meetingTitle || calendar.name,
+          startsAt,
+          timezone: input.timezone,
+          hostName,
+          meetingUrl: finalMeetingUrl,
+          notes: input.notes,
+        });
+        const interactionResult = await createInteraction(
+          tx,
+          spaceId,
+          {
+            accountId,
+            ...(contactId ? { contactId } : {}),
+            kind: "meeting",
+            occurredAt: startsAt.toISOString(),
+            note: interactionNote,
+          },
+          {
+            createdByUserId: hostUserId,
+            origin: "booking",
+            trustAddress: true,
+          },
+        );
+        if (interactionResult.ok) {
+          interactionId = interactionResult.value.id;
+        }
+      }
+
+      const created = await tx.meetingBooking.create({
+        data: {
+          spaceId,
+          calendarId: calendar.id,
+          hostUserId,
+          accountId,
+          contactId,
+          interactionId,
+          title: meetingTitle,
+          guestName: input.guestName.trim(),
+          guestEmail: normalizedEmail,
+          guestCompany: guestCompany || input.guestName.trim(),
+          guestPhone: cleanedPhone,
+          notes: input.notes?.trim() || null,
+          startsAt,
+          endsAt,
+          timezone: input.timezone,
+          meetingUrl: finalMeetingUrl,
+          externalEventId: external?.externalEventId ?? null,
+          externalProvider: external?.externalProvider ?? null,
+          status: "scheduled",
+          manageToken: generateManageToken(),
+        },
+        include: bookingInclude,
+      });
+
+      if (accountId) {
+        await emitFunnelEvent(tx, {
+          spaceId,
+          accountId,
+          eventType: "meeting_booked",
+          factId: created.id,
+          payload: {
+            bookingId: created.id,
+            contactId,
+            startsAt: startsAt.toISOString(),
+            endsAt: endsAt.toISOString(),
+            title: meetingTitle,
+            calendarProvider: external?.externalProvider ?? "althius",
+          },
+          occurredAt: now.toISOString(),
+        });
+      }
+
+      return {
+        ok: true,
+        booking: toMeetingBookingDto(created as unknown as BookingRowWithRelations),
+      };
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      return {
+        ok: false,
+        error: "Já existe uma reunião agendada exatamente neste horário para este anfitrião.",
+      };
+    }
+    throw error;
+  }
+}
+
+/**
+ * Persists the external calendar event reference (Google Calendar / Outlook) and optional generated
+ * meeting link onto an existing booking and its linked account timeline interaction.
+ */
+export async function attachExternalCalendarEventToBooking(
+  prisma: PrismaClient,
+  input: {
+    spaceId: string;
+    bookingId: string;
+    externalEventId: string | null;
+    externalProvider: ExternalCalendarProvider;
+    meetingUrl?: string | null;
+  },
+): Promise<void> {
+  const existing = await prisma.meetingBooking.findFirst({
+    where: { id: input.bookingId, spaceId: input.spaceId },
+    include: { ...bookingInclude, calendar: true },
+  });
+  if (!existing) return;
+
+  const nextUrl = input.meetingUrl?.trim() || existing.meetingUrl;
+  await prisma.meetingBooking.update({
+    where: { id: existing.id },
+    data: {
+      ...(input.externalEventId ? { externalEventId: input.externalEventId } : {}),
+      externalProvider: input.externalProvider,
+      ...(nextUrl ? { meetingUrl: nextUrl } : {}),
+    },
+  });
+
+  if (
+    nextUrl &&
+    nextUrl !== existing.meetingUrl &&
+    existing.interactionId &&
+    typeof prisma.targetInteraction?.updateMany === "function"
+  ) {
+    const note = buildMeetingInteractionNote({
+      calendarName:
+        (existing as unknown as { title?: string | null }).title || existing.calendar.name,
+      startsAt: existing.startsAt,
+      timezone: existing.timezone,
+      hostName: existing.hostUser.name,
+      meetingUrl: nextUrl,
+      notes: existing.notes,
+    });
+    await prisma.targetInteraction.updateMany({
+      where: { id: existing.interactionId, spaceId: input.spaceId },
+      data: { note },
+    });
+  }
 }

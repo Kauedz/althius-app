@@ -59,15 +59,26 @@ describe("account tools", () => {
     expect(stageEnum("account_list")).toContain("in_crm");
   });
 
-  it("does not expose booking calendar tools to bots while Agenda feature flag is disabled", () => {
-    const offered = selectBuiltinToolsForRun({
+  it("exposes booking calendar tools by default (Hub enabled) and hides them when agendaEnabled is false", () => {
+    const offeredDefault = selectBuiltinToolsForRun({
       graphicalToolsAllowed: false,
       groupId: null,
       trigger: "user",
       semanticMemoryEnabled: false,
       messagingChannelRun: false,
     }).map((tool) => tool.name);
-    expect(offered).not.toContain("booking_calendar_list");
-    expect(offered).not.toContain("booking_calendar_create");
+    expect(offeredDefault).toContain("booking_calendar_list");
+    expect(offeredDefault).toContain("booking_calendar_create");
+
+    const offeredDisabled = selectBuiltinToolsForRun({
+      agendaEnabled: false,
+      graphicalToolsAllowed: false,
+      groupId: null,
+      trigger: "user",
+      semanticMemoryEnabled: false,
+      messagingChannelRun: false,
+    }).map((tool) => tool.name);
+    expect(offeredDisabled).not.toContain("booking_calendar_list");
+    expect(offeredDisabled).not.toContain("booking_calendar_create");
   });
 });

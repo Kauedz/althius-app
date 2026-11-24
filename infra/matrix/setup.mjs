@@ -220,6 +220,9 @@ for (const { name, database } of BRIDGES) {
     // Como a conta aparece nos aparelhos conectados do celular (só o WhatsApp tem estas chaves).
     ["os_name: Mautrix-WhatsApp bridge", "os_name: Althius"],
     ["browser_name: unknown", "browser_name: chrome"],
+    // A conversa que a pessoa começa no WhatsApp chega com um id interno, não com o número: com o telefone no perfil,
+    // o Althius liga essa conversa ao contato certo.
+    ["phone_numbers_in_profile: false", "phone_numbers_in_profile: true"],
   ];
   patch(config, edits);
   if (!existsSync(registration)) {

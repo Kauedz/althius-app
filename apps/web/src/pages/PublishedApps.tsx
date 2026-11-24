@@ -5,6 +5,7 @@ import { ArrowLeft, Check, Copy, ExternalLink, Globe, Trash2 } from "lucide-reac
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { rpc } from "../lib/rpc";
+import { FormsSection } from "./published-forms-section";
 
 export function PublishedAppsPage() {
   const { t } = useLingui();
@@ -49,6 +50,7 @@ export function PublishedAppsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-6">
+      <FormsSection />
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link

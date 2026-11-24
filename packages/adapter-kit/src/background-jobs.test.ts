@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  callAnalyzeJob,
   discoverySearchJob,
   dispatchBackgroundJob,
   HISTORY_COMPACT_MAX_ATTEMPTS,
@@ -21,6 +22,7 @@ function handlers(): BackgroundJobHandlers {
     "computer.control-expire": vi.fn(async () => undefined),
     "skill.teaching-expire": vi.fn(async () => undefined),
     "call.expire": vi.fn(async () => undefined),
+    "call.analyze": vi.fn(async () => undefined),
     "history.compact": vi.fn(async () => undefined),
     "discovery.search": vi.fn(async () => undefined),
     "messaging.deliver": vi.fn(async () => undefined),
@@ -135,5 +137,20 @@ describe("historyCompactJob", () => {
 
   it("keys different threads differently", () => {
     expect(historyCompactJobKey("thread-1")).not.toBe(historyCompactJobKey("thread-2"));
+  });
+});
+
+describe("callAnalyzeJob", () => {
+  it("coalesces by interactionId with keepExisting so retries are not reset", async () => {
+    const target = handlers();
+    await dispatchBackgroundJob(target, "call.analyze", { interactionId: "int-1" });
+    expect(target["call.analyze"]).toHaveBeenCalledWith({ interactionId: "int-1" });
+    expect(callAnalyzeJob("int-1")).toEqual({
+      name: "call.analyze",
+      payload: { interactionId: "int-1" },
+      replaceKey: "call.analyze:int-1",
+      keepExisting: true,
+      maxAttempts: 4,
+    });
   });
 });

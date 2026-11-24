@@ -91,7 +91,12 @@ describe("connectorTool guards and media preparation", () => {
     await connectorTool(
       ctx,
       makeCall(COMPOSIO_MULTI_EXECUTE_TOOL, {
-        tools: [{ tool_slug: "GMAIL_SEND_EMAIL", arguments: { attachment: { s3key: "attachments/art-owned" } } }],
+        tools: [
+          {
+            tool_slug: "GMAIL_SEND_EMAIL",
+            arguments: { attachment: { s3key: "attachments/art-owned" } },
+          },
+        ],
       }),
     );
 
@@ -141,7 +146,9 @@ describe("connectorTool guards and media preparation", () => {
     const sandbox = {
       readFile: vi.fn().mockResolvedValue(new Uint8Array([255, 216, 255])),
     };
-    const computerGet = vi.fn().mockResolvedValue({ id: "comp-1", providerRef: "comp-1", kind: "docker" });
+    const computerGet = vi
+      .fn()
+      .mockResolvedValue({ id: "comp-1", providerRef: "comp-1", kind: "docker" });
     const execSpy = vi.fn(async function* () {
       yield { type: "result" as const, data: { ok: true } };
     });

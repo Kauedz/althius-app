@@ -160,13 +160,16 @@ describe("a channel connected through a bridge", () => {
 });
 
 describe("the e-mail account", () => {
-  it("can be connected without a bridge, since it is the person's Gmail", async () => {
+  it("connects without a bridge, from the mailbox the person picks", async () => {
     const props = render();
     const connect = [...row("Email").querySelectorAll("button")].find(
       (b) => b.textContent === "Connect",
     );
     expect(connect?.disabled).toBe(false);
     await act(async () => connect?.click());
-    expect(props.onConnect).toHaveBeenCalledWith("email");
+    const choices = [...document.querySelectorAll<HTMLElement>("[role='menuitem']")];
+    expect(choices.map((item) => item.textContent)).toEqual(["Gmail", "Outlook"]);
+    await act(async () => choices[1]?.click());
+    expect(props.onConnect).toHaveBeenCalledWith("email", "outlook");
   });
 });

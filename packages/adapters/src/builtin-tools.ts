@@ -1345,19 +1345,48 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "accounts_import",
     description:
-      "Import accounts and contacts from CSV text, an uploaded artifactId (.csv/.xlsx), or a workspace filePath. Defaults to dryRun=true so it previews what would be created or skipped before mutating data.",
+      "Import accounts and contacts deterministically in batch from JSON (.json/.jsonl), CSV, or Excel (.xlsx) attachments/files, or inline jsonText/csvText. Automatically normalizes 14-digit CNPJs, validates check digits, deduplicates across all files, and tracks a persistent idempotent jobId (queued/extracting/ready/importing/completed/failed). Always run with dryRun=true first (default) to preview created/ignored/rejected counts, then commit with dryRun=false and the returned jobId (or pass statusOnly=true with jobId to read real job progress without repeating status guesses). If called without source arguments in a chat with attached JSON/CSV/XLSX files, reads all attached import files automatically without copying data manually.",
     inputSchema: {
       type: "object",
       properties: {
+        jobId: {
+          type: "string",
+          description:
+            "Stable import job ID returned by a prior dryRun preview, used to commit, resume after failure, or inspect status.",
+        },
+        statusOnly: {
+          type: "boolean",
+          description:
+            "When true, returns the real persisted state and progress of jobId without mutating or re-extracting.",
+        },
         csvText: { type: "string", description: "Raw CSV text to import." },
-        artifactId: { type: "string", description: "Uploaded CSV/XLSX artifact ID." },
+        jsonText: { type: "string", description: "Raw JSON text of companies to import." },
+        jsonTexts: {
+          type: "array",
+          items: { type: "string" },
+          description: "Multiple raw JSON payloads to consolidate and import in one batch.",
+        },
+        artifactId: { type: "string", description: "Uploaded JSON/CSV/XLSX artifact ID." },
+        artifactIds: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            "Multiple uploaded JSON/CSV/XLSX artifact IDs to read and deduplicate in batch.",
+        },
         filePath: {
           type: "string",
-          description: "Path to a CSV/XLSX file inside the bot workspace.",
+          description: "Path to a JSON/CSV/XLSX file inside the bot workspace or attachments/.",
+        },
+        filePaths: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            "Multiple JSON/CSV/XLSX file paths inside the bot workspace or attachments/ to process in batch.",
         },
         dryRun: {
           type: "boolean",
-          description: "When true (default), validate and report counts without creating accounts.",
+          description:
+            "When true (default), extract, validate, deduplicate, and preview created/ignored/rejected counts without mutating accounts. Required before dryRun=false.",
         },
       },
     },

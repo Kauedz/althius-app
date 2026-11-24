@@ -1,4 +1,10 @@
-import { computerSupportsTerminal, computerSupportsUpdate } from "@althius/adapters";
+import {
+  COMPUTER_LEASE_SCOPE,
+  classifyComputerExecutionState,
+  computerSupportsTerminal,
+  computerSupportsUpdate,
+  describeComputerStateMessage,
+} from "@althius/adapters";
 import type { ComputerStatus } from "@althius/contracts";
 import { ACTIVE_RUN_STATUSES, computerScreenSize } from "@althius/core";
 import type { PrismaClient } from "@althius/db";
@@ -52,6 +58,7 @@ export async function resolveBusyBotName(
 export function toComputerStatus(
   botId: string,
   computer: {
+    id?: string | null;
     kind: string;
     state: string;
     scope: string;
@@ -78,14 +85,36 @@ export function toComputerStatus(
           : "stopped";
   const screen = computerScreenSize(computer?.kind);
   const kind = (computer?.kind ?? "fake") as ComputerStatus["kind"];
+  const mode = computer?.scope === "dedicated" ? "dedicated" : "team";
+  const takeoverRequested = Boolean(computer?.controlRunId);
+  const controlHolder = (computer?.controlHolder ?? "none") as ComputerStatus["controlHolder"];
+  const executionState = classifyComputerExecutionState({
+    state: computer?.state,
+    maintenanceId: computer?.maintenanceId,
+    controlHolder,
+    takeoverRequested,
+    busyBotName,
+  });
+  const statusMessage = describeComputerStateMessage({
+    executionState,
+    kind,
+    mode,
+    busyBotName,
+    maintenance: Boolean(computer?.maintenanceId),
+    computerState: computer?.state,
+  });
   return {
     botId,
-    mode: computer?.scope === "dedicated" ? "dedicated" : "team",
+    computerId: computer?.id ?? null,
+    mode,
     kind,
     state,
-    controlHolder: (computer?.controlHolder ?? "none") as ComputerStatus["controlHolder"],
+    executionState,
+    leaseScope: COMPUTER_LEASE_SCOPE,
+    statusMessage,
+    controlHolder,
     controlBotId: computer?.controlBotId ?? null,
-    takeoverRequested: Boolean(computer?.controlRunId),
+    takeoverRequested,
     screenAvailable: !computer?.maintenanceId && (state === "running" || state === "booting"),
     screenWidth: screen.width,
     screenHeight: screen.height,
