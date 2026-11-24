@@ -6,10 +6,14 @@ import type {
 import { chosenSources, findCommittee, isGenericContactName } from "./committee-tools.js";
 import type { EnrichedMember, EnrichmentProvider } from "./enrichment.js";
 
-function credits() {
+function credits(options: { ok?: boolean } = {}) {
   return {
     organizationOf: vi.fn(async () => "org_1"),
-    spend: vi.fn(async () => ({ ok: true as const, entryId: "e1" })),
+    spend: vi.fn(async () =>
+      options.ok === false
+        ? { ok: false as const, reason: "insufficient_balance" as const }
+        : { ok: true as const, entryId: "e1" },
+    ),
     refund: vi.fn(async () => {}),
     recordCost: vi.fn(async () => {}),
   };
@@ -85,7 +89,7 @@ const run = (args: Record<string, unknown>, deps: Partial<Parameters<typeof find
     ...deps,
   });
 
-describe("committee_find (G28 user-connectors only)", () => {
+describe("committee_find (G27 zero-credits + G28 user-connectors only)", () => {
   it("makes ZERO calls to operator treg.* when no user connector is connected (spy)", async () => {
     const operatorSpy = operatorProviderSpy();
     const meter = credits();
@@ -147,7 +151,7 @@ describe("committee_find (G28 user-connectors only)", () => {
 
   it("enriches committee via connected Lusha + Tomba with 0 operator calls and 0 platform credits", async () => {
     const operatorSpy = operatorProviderSpy();
-    const meter = credits();
+    const meter = credits({ ok: false });
     const lusha = app("lusha", {
       people: vi.fn(async () => [caio]),
       phone: vi.fn(async () => "+5511988887777"),
@@ -178,6 +182,7 @@ describe("committee_find (G28 user-connectors only)", () => {
       found: 1,
       notFound: 0,
       creditsSpent: 0,
+      providerCostMicros: 0,
       people: [
         {
           name: "Caio Lima",
@@ -235,16 +240,19 @@ describe("committee_find (G28 user-connectors only)", () => {
       found: 1,
       discardedOtherCompany: 1,
       discardedGeneric: 1,
+      creditsSpent: 0,
       people: [expect.objectContaining({ name: "Rita Souza" })],
     });
   });
 
-  it("completes existing contacts using connected apps and makes 0 operator calls when unconfigured", async () => {
+  it("completes existing contacts using connected apps with 0 credits and 0 operator calls", async () => {
     const operatorSpy = operatorProviderSpy();
+    const meter = credits({ ok: false });
     const blocked = await run(
       { contactIds: ["c-1"] },
       {
         provider: operatorSpy,
+        credits: meter,
         prisma: prisma({
           known: [{ id: "c-1", name: "Caio Lima", email: null, phone: null, linkedinUrl: null }],
         }),
@@ -252,10 +260,12 @@ describe("committee_find (G28 user-connectors only)", () => {
     );
     expect(operatorSpy.company).not.toHaveBeenCalled();
     expect(operatorSpy.workEmail).not.toHaveBeenCalled();
+    expect(meter.spend).not.toHaveBeenCalled();
     expect(blocked).toMatchObject({
       error: "No connected committee provider configured.",
       reason: "no_connected_provider",
       found: 0,
+      creditsSpent: 0,
     });
 
     const tomba = app("tomba", { workEmail: vi.fn(async () => "caio@acme.com.br") });
@@ -263,6 +273,7 @@ describe("committee_find (G28 user-connectors only)", () => {
       { contactIds: ["c-1"], providers: { emails: "tomba", phones: "none" } },
       {
         provider: operatorSpy,
+        credits: meter,
         prisma: prisma({
           known: [
             {
@@ -279,9 +290,11 @@ describe("committee_find (G28 user-connectors only)", () => {
       },
     );
     expect(operatorSpy.workEmail).not.toHaveBeenCalled();
+    expect(meter.spend).not.toHaveBeenCalled();
     expect(completed).toMatchObject({
       found: 1,
       creditsSpent: 0,
+      providerCostMicros: 0,
       people: [{ name: "Caio Lima", email: "caio@acme.com.br", contactId: "c-1" }],
     });
   });
