@@ -1,5 +1,5 @@
 import type { CandidateProfile, CompanyRegistry, CompanySize } from "@althius/contracts";
-import { normalizeCnpj } from "@althius/contracts";
+import { estimatedAnnualRevenueForSize, normalizeCnpj } from "@althius/contracts";
 import type { CompanyRegistryProvider } from "./company-registry.js";
 import type { FoundCompany } from "./discovery-provider.js";
 import { costMicrosOf, stateCodeOf } from "./discovery-provider.js";
@@ -195,7 +195,7 @@ function registryProfile(registry: CompanyRegistry): Partial<CandidateProfile> {
     ...(registry.cnaeCode
       ? { cnae: { code: registry.cnaeCode, description: registry.mainActivity ?? "" } }
       : {}),
-    ...(size ? { size } : {}),
+    ...(size ? { size, estimatedAnnualRevenue: estimatedAnnualRevenueForSize(size) } : {}),
     ...(registry.simples !== undefined ? { simples: registry.simples } : {}),
     ...(registry.mei !== undefined ? { mei: registry.mei } : {}),
     ...(registry.capital !== undefined ? { capital: registry.capital } : {}),
