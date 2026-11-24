@@ -36,8 +36,8 @@ vi.mock("@lingui/react/macro", () => {
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 
-vi.mock("../../lib/rpc", () => ({
-  queries: {
+vi.mock("../../lib/query", () => ({
+  useSpaceQueries: () => ({
     memory: {
       list: {
         queryOptions: () => ({
@@ -46,12 +46,15 @@ vi.mock("../../lib/rpc", () => ({
         }),
       },
     },
-  },
-  rpc: {
+  }),
+}));
+
+vi.mock("../../lib/space-rpc", () => ({
+  useSpaceRpc: () => ({
     memory: {
       save: (...args: unknown[]) => saveSpy(...args),
     },
-  },
+  }),
 }));
 
 import { MemoryGrifoPage } from "./memory-grifo-page";

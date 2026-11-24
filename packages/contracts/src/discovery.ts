@@ -389,3 +389,31 @@ export type CandidateIdInput = z.infer<typeof CandidateIdInput>;
 /** What the acceptances are for. Each is asked for and kept apart: accepting one does not cover the other. */
 export const LGPD_KINDS = ["discovery_send", "committee_enrichment", "form_capture"] as const;
 export const LgpdKindSchema = z.enum(LGPD_KINDS);
+export type LgpdKind = z.infer<typeof LgpdKindSchema>;
+
+/**
+ * The version of the term a person agrees to. A new version means the term changed, so everyone is asked again.
+ * The wording itself is the lawyers'; change this only together with it.
+ */
+export const LGPD_TERM_VERSION = "2026-11-06.1";
+
+/** Accepted and asked not to be shown again: only then is the term skipped on the next action. */
+export const LgpdStatusSchema = z.object({
+  kind: LgpdKindSchema,
+  version: z.string(),
+  accepted: z.boolean(),
+});
+export type LgpdStatus = z.infer<typeof LgpdStatusSchema>;
+
+export const LgpdKindInput = z.object({ kind: LgpdKindSchema });
+export type LgpdKindInput = z.infer<typeof LgpdKindInput>;
+
+/** Agreeing is recorded each time; `remember` also skips the term next time, until its version changes. */
+export const AcceptLgpdInput = z.object({
+  kind: LgpdKindSchema,
+  remember: z.boolean().default(false),
+});
+export type AcceptLgpdInput = z.input<typeof AcceptLgpdInput>;
+
+/** How long an agreement made without `remember` covers the action it was given for. */
+export const LGPD_ACCEPTANCE_FRESH_MS = 10 * 60 * 1000;

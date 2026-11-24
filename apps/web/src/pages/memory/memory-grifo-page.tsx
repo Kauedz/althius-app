@@ -13,7 +13,8 @@ import { Button, Input, toast } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useMemo, useState } from "react";
-import { queries, rpc } from "../../lib/rpc";
+import { useSpaceQueries } from "../../lib/query";
+import { useSpaceRpc } from "../../lib/space-rpc";
 
 type MemorySubTab = "grifo" | "topics";
 
@@ -41,6 +42,8 @@ const NO_DOCS: Array<{
 export function MemoryGrifoPage() {
   const { t } = useLingui();
   const queryClient = useQueryClient();
+  const queries = useSpaceQueries();
+  const rpc = useSpaceRpc();
   const [subTab, setSubTab] = useState<MemorySubTab>("grifo");
   const [activePersona, setActivePersona] = useState<GrifoPersonaKey>("champion");
   const [selectedTopicPath, setSelectedTopicPath] = useState<string | null>(null);
