@@ -89,7 +89,7 @@ const run = (args: Record<string, unknown>, deps: Partial<Parameters<typeof find
     ...deps,
   });
 
-describe("committee_find (G27 zero-credits + G28 user-connectors only)", () => {
+describe("committee_find (G27 zero-credits + G28 user-connectors + G29 persona)", () => {
   it("makes ZERO calls to operator treg.* when no user connector is connected (spy)", async () => {
     const operatorSpy = operatorProviderSpy();
     const meter = credits();
@@ -149,7 +149,7 @@ describe("committee_find (G27 zero-credits + G28 user-connectors only)", () => {
     );
   });
 
-  it("enriches committee via connected Lusha + Tomba with 0 operator calls and 0 platform credits", async () => {
+  it("enriches committee via connected Lusha + Tomba with persona classification, 0 operator calls, and 0 credits", async () => {
     const operatorSpy = operatorProviderSpy();
     const meter = credits({ ok: false });
     const lusha = app("lusha", {
@@ -187,6 +187,7 @@ describe("committee_find (G27 zero-credits + G28 user-connectors only)", () => {
         {
           name: "Caio Lima",
           title: "Gerente de Suprimentos",
+          persona: "influencer",
           linkedinUrl: "https://linkedin.com/in/caio",
           email: "caio@acme.com.br",
           phone: "+5511988887777",
@@ -215,7 +216,7 @@ describe("committee_find (G27 zero-credits + G28 user-connectors only)", () => {
     );
   });
 
-  it("expands role families and filters generic or other-company contacts", async () => {
+  it("expands role families, classifies persona, and filters generic or other-company contacts", async () => {
     const apollo = app("apollo", {
       people: vi.fn(async () => [
         {
@@ -241,7 +242,7 @@ describe("committee_find (G27 zero-credits + G28 user-connectors only)", () => {
       discardedOtherCompany: 1,
       discardedGeneric: 1,
       creditsSpent: 0,
-      people: [expect.objectContaining({ name: "Rita Souza" })],
+      people: [expect.objectContaining({ name: "Rita Souza", persona: "decision_maker" })],
     });
   });
 

@@ -2,6 +2,7 @@ import type { PrismaClient } from "@althius/db";
 import { addContactToAccount } from "@althius/db";
 import type { CompanyRegistryProvider } from "./company-registry.js";
 import { findCnpjLocally, type LocalCnpjMatch } from "./local-cnpj-finder.js";
+import { classifyPersonaDeterministic } from "./persona-classifier.js";
 
 const MAX_PARTNERS = 10;
 
@@ -120,6 +121,7 @@ export async function recordPartners(input: {
         accountId: account.id,
         name: partner.name,
         ...(partner.role ? { role: partner.role } : {}),
+        committeeRole: classifyPersonaDeterministic({ title: partner.role ?? "S?cio" }).persona,
         committeeStatus: "suggested",
         createdByBotId: input.botId,
         createdByUserId: input.context.userId,
