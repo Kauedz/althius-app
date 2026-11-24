@@ -13,7 +13,10 @@ export type CommitteeProviderId =
   | "hunter"
   | "lusha"
   | "tomba"
-  | "treg";
+  | "treg"
+  | "kipflow"
+  | "speedio"
+  | "driva";
 export type CommitteeChoice = CommitteeProviderChoice;
 
 export const COMMITTEE_APP_PROVIDERS = [
@@ -23,26 +26,48 @@ export const COMMITTEE_APP_PROVIDERS = [
   "lusha",
   "tomba",
   "treg",
+  "kipflow",
+  "speedio",
+  "driva",
 ] as const;
 export type CommitteeAppId = (typeof COMMITTEE_APP_PROVIDERS)[number];
 
 /**
  * G28: Committee search runs strictly via user-connected providers (Apollo, Clay, Hunter, Lusha, Tomba via Composio,
- * or the workspace's own Treg.to API key). Public records (CNPJ / partners) remain free public data.
+ * or the workspace's own API credentials for Treg.to, Kipflow, Speedio, or Driva.io). Public records (CNPJ / partners)
+ * remain free public data.
  */
 export const COMMITTEE_METHODS: ReadonlyArray<{
   id: CommitteeMethodId;
   providers: readonly CommitteeProviderId[];
   combine: boolean;
 }> = [
-  { id: "profiles", providers: ["apollo", "clay", "lusha", "tomba", "treg"], combine: true },
+  {
+    id: "profiles",
+    providers: ["apollo", "clay", "lusha", "tomba", "treg", "kipflow", "speedio", "driva"],
+    combine: true,
+  },
   {
     id: "emails",
-    providers: ["apollo", "clay", "hunter", "lusha", "tomba", "treg"],
+    providers: [
+      "apollo",
+      "clay",
+      "hunter",
+      "lusha",
+      "tomba",
+      "treg",
+      "kipflow",
+      "speedio",
+      "driva",
+    ],
     combine: true,
   },
   { id: "public", providers: ["althius"], combine: false },
-  { id: "phones", providers: ["apollo", "clay", "lusha", "tomba", "treg"], combine: true },
+  {
+    id: "phones",
+    providers: ["apollo", "clay", "lusha", "tomba", "treg", "speedio", "driva"],
+    combine: true,
+  },
 ];
 
 export function choiceFor(

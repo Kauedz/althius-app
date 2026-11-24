@@ -122,6 +122,9 @@ import {
   userDeviceForwardSecret,
   userDeviceInternalAddress,
   verifyModelServesAgents,
+  WorkspaceDrivaSettings,
+  WorkspaceKipflowSettings,
+  WorkspaceSpeedioSettings,
   WorkspaceTregSettings,
   whatsappLineSurfaces,
   withSecretPersistence,
@@ -575,6 +578,9 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   const enrichment = new EnrichmentSettings(prisma, secrets);
   const apifySettings = new ApifySettings(prisma, secrets);
   const workspaceTreg = new WorkspaceTregSettings(prisma, secrets);
+  const workspaceKipflow = new WorkspaceKipflowSettings(prisma, secrets);
+  const workspaceSpeedio = new WorkspaceSpeedioSettings(prisma, secrets);
+  const workspaceDriva = new WorkspaceDrivaSettings(prisma, secrets);
   const matrix =
     matrixConfig && matrixClient
       ? { client: matrixClient, channels: matrixChannels(matrixConfig) }
@@ -932,6 +938,9 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     enrichment,
     secondEnrichment: apifySettings,
     workspaceTreg,
+    workspaceKipflow,
+    workspaceSpeedio,
+    workspaceDriva,
     deleteAccount: async (userId) => {
       await tearDownAccount(userId);
       await removeAccountRecords(prisma, userId);

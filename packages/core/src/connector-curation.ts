@@ -33,6 +33,7 @@ const COMPOSIO_ROWS: Row[] = [
   ["hunter", "sales", "Encontra e verifica e-mails profissionais."],
   ["zoominfo", "sales", "Dados de empresas e decisores para vendas."],
   ["lusha", "sales", "Contatos e telefones de decisores."],
+  ["tomba", "sales", "Encontra e verifica e-mails profissionais e contatos por domínio."],
   ["lemlist", "sales", "Cadências de e-mail e LinkedIn personalizadas."],
   ["instantly", "sales", "Envio de e-mails frios em escala, com aquecimento."],
   ["smartlead", "sales", "Campanhas de e-mail frio com várias caixas."],

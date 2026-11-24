@@ -122,6 +122,9 @@ const CONNECTORS = [
   { id: "lusha", name: "Lusha", connected: true, authKind: "oauth" as const },
   { id: "tomba", name: "Tomba", connected: false, authKind: "oauth" as const },
   { id: "treg", name: "Treg.to", connected: false, authKind: "api_key" as const },
+  { id: "kipflow", name: "Kipflow", connected: false, authKind: "api_key" as const },
+  { id: "speedio", name: "Speedio", connected: false, authKind: "api_key" as const },
+  { id: "driva", name: "Driva.io", connected: false, authKind: "api_key" as const },
 ];
 
 let container: HTMLDivElement;
@@ -194,7 +197,17 @@ describe("CommitteeSearch (G28)", () => {
       [...(method(id)?.querySelectorAll('[data-slot="segment"]') ?? [])].map((b) =>
         b.textContent?.trim(),
       );
-    expect(providers("profiles")).toEqual(["Apollo", "Clay", "Lusha", "Tomba", "Treg.to", "All"]);
+    expect(providers("profiles")).toEqual([
+      "Apollo",
+      "Clay",
+      "Lusha",
+      "Tomba",
+      "Treg.to",
+      "Kipflow",
+      "Speedio",
+      "Driva.io",
+      "All",
+    ]);
     expect(providers("emails")).toEqual([
       "Apollo",
       "Clay",
@@ -202,9 +215,21 @@ describe("CommitteeSearch (G28)", () => {
       "Lusha",
       "Tomba",
       "Treg.to",
+      "Kipflow",
+      "Speedio",
+      "Driva.io",
       "All",
     ]);
-    expect(providers("phones")).toEqual(["Apollo", "Clay", "Lusha", "Tomba", "Treg.to", "All"]);
+    expect(providers("phones")).toEqual([
+      "Apollo",
+      "Clay",
+      "Lusha",
+      "Tomba",
+      "Treg.to",
+      "Speedio",
+      "Driva.io",
+      "All",
+    ]);
     expect(method("public")?.textContent).toBe("Public recordsReceita");
 
     // Defaults to "All" (connected user providers), reserving 0 credits
