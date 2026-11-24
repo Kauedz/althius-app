@@ -1,6 +1,6 @@
 import { messagingDeliverJob } from "@althius/adapter-kit";
 import { MATRIX_LINE_USER } from "@althius/adapters";
-import { BOT_ALREADY_LINKED } from "@althius/contracts";
+import { BOT_ALREADY_LINKED, isPrimaryBot } from "@althius/contracts";
 import { displayName } from "@althius/core";
 import type { PrismaClient } from "@althius/db";
 import {
@@ -133,10 +133,16 @@ export function messagingRoutes(ctx: RouterContext) {
                 archivedAt: null,
                 space: { memberships: { some: { userId: context.actor.userId } } },
               },
-              select: { id: true, spaceId: true },
+              select: { id: true, spaceId: true, spawnKey: true },
             }),
           );
           if (!bot) throw new ORPCError("NOT_FOUND");
+          if (!isPrimaryBot(bot)) {
+            throw new ORPCError("BAD_REQUEST", {
+              message:
+                "External messaging channels (WhatsApp/Telegram) can only be linked to the workspace's primary orchestrator bot.",
+            });
+          }
           // One chat identity per bot: delivery mirrors a bot's replies to
           // exactly one conversation.
           // The bot may live in another space, so look across them.
@@ -185,9 +191,15 @@ export function messagingRoutes(ctx: RouterContext) {
               userId: context.actor.userId,
               archivedAt: null,
             },
-            select: { id: true },
+            select: { id: true, spawnKey: true },
           });
           if (!bot) throw new ORPCError("NOT_FOUND");
+          if (!isPrimaryBot(bot)) {
+            throw new ORPCError("BAD_REQUEST", {
+              message:
+                "External messaging channels (WhatsApp/Telegram) can only route to the workspace's primary orchestrator bot.",
+            });
+          }
           try {
             const updated = await acrossChatIdentities(() =>
               deps.prisma.messagingIdentity.update({
