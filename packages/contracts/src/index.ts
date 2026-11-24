@@ -43,6 +43,7 @@ export * from "./events.js";
 export * from "./features.js";
 export * from "./funnel-triggers.js";
 export * from "./history.js";
+export * from "./icp-grifo.js";
 export * from "./ideal-companies.js";
 export * from "./ids.js";
 export * from "./integration-settings.js";

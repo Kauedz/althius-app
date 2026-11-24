@@ -14,6 +14,7 @@ import { ApprovalsPage } from "../approvals/approvals-page";
 import { HubPage } from "../hub/hub-page";
 import { MarketingPage } from "../marketing/marketing-page";
 import { friendlyPostError } from "../marketing/post-errors";
+import { MemoryGrifoPage } from "../memory/memory-grifo-page";
 import { SequencePage } from "../sequences/sequence-page";
 import { SequencesPage } from "../sequences/sequences-page";
 import { SignalsPage } from "../signals/signals-page";
@@ -58,6 +59,7 @@ export function ModulePage({
   const itemId = pathname.split("/")[3];
   const titles: Record<ShellPageModuleId, string> = {
     accounts: t`Accounts and Contacts`,
+    memory: t`Memory`,
     hub: t`Hub`,
     sequences: t`Sequences`,
     signals: t`Signals`,
@@ -93,6 +95,7 @@ export function ModulePage({
             <AccountsPage />
           )
         ) : null}
+        {module === "memory" ? <MemoryGrifoPage /> : null}
         {module === "hub" ? <HubPage /> : null}
         {module === "sequences" ? (
           itemId ? (
