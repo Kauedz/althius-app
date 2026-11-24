@@ -398,6 +398,76 @@ export function senderAccountsRoutes(ctx: RouterContext) {
           return { ok: true as const };
         },
       ),
+      workspaceCommitteeProvidersStatus:
+        authed.enrichmentSetup.workspaceCommitteeProvidersStatus.handler(async ({ context }) => {
+          const spaceId = context.actor.spaceId;
+          const [treg, kipflow, speedio, driva] = await Promise.all([
+            deps.workspaceTreg?.configured(spaceId) ?? false,
+            deps.workspaceKipflow?.configured(spaceId) ?? false,
+            deps.workspaceSpeedio?.configured(spaceId) ?? false,
+            deps.workspaceDriva?.configured(spaceId) ?? false,
+          ]);
+          return { treg, kipflow, speedio, driva };
+        }),
+      saveWorkspaceCommitteeProvider: authed.enrichmentSetup.saveWorkspaceCommitteeProvider.handler(
+        async ({ context, input }) => {
+          const adapterContext = {
+            operationId: "enrichmentSetup.saveWorkspaceCommitteeProvider",
+            traceId: "enrichmentSetup.saveWorkspaceCommitteeProvider",
+            spaceId: context.actor.spaceId,
+            userId: context.actor.userId,
+            signal: context.signal ?? new AbortController().signal,
+          };
+          try {
+            if (input.provider === "treg") {
+              if (!deps.workspaceTreg) throw refuse("Workspace Treg.to connector is not available");
+              await deps.workspaceTreg.save(
+                context.actor.spaceId,
+                { token: input.token },
+                adapterContext,
+              );
+            } else if (input.provider === "kipflow") {
+              if (!deps.workspaceKipflow)
+                throw refuse("Workspace Kipflow connector is not available");
+              await deps.workspaceKipflow.save(
+                context.actor.spaceId,
+                { token: input.token },
+                adapterContext,
+              );
+            } else if (input.provider === "speedio") {
+              if (!deps.workspaceSpeedio)
+                throw refuse("Workspace Speedio connector is not available");
+              await deps.workspaceSpeedio.save(
+                context.actor.spaceId,
+                { username: input.username, password: input.password },
+                adapterContext,
+              );
+            } else {
+              if (!deps.workspaceDriva)
+                throw refuse("Workspace Driva.io connector is not available");
+              await deps.workspaceDriva.save(
+                context.actor.spaceId,
+                { token: input.token },
+                adapterContext,
+              );
+            }
+          } catch (error) {
+            throw refuse(error instanceof Error ? error.message : "Could not save credentials");
+          }
+          return { ok: true as const };
+        },
+      ),
+      removeWorkspaceCommitteeProvider:
+        authed.enrichmentSetup.removeWorkspaceCommitteeProvider.handler(
+          async ({ context, input }) => {
+            const spaceId = context.actor.spaceId;
+            if (input.provider === "treg") await deps.workspaceTreg?.remove(spaceId);
+            else if (input.provider === "kipflow") await deps.workspaceKipflow?.remove(spaceId);
+            else if (input.provider === "speedio") await deps.workspaceSpeedio?.remove(spaceId);
+            else await deps.workspaceDriva?.remove(spaceId);
+            return { ok: true as const };
+          },
+        ),
     },
     signupAccess: {
       list: authed.signupAccess.list.handler(async ({ context }) => {

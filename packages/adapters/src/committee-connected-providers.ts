@@ -1,18 +1,28 @@
 // The committee is enriched exclusively from the providers the workspace connected itself (G28). Each Composio app
-// has its own tools and answer shape, and Treg.to connects via the workspace's own API key. Nothing here spends
-// platform product credits: every connected provider runs on the user's own account and plan.
+// has its own tools and answer shape, and BYOK providers (Treg.to, Kipflow, Speedio, Driva.io) connect via the
+// workspace's own API credentials. Nothing here spends platform product credits: every connected provider runs on
+// the user's own account and plan.
 import { randomUUID } from "node:crypto";
 import type { AdapterContext, ConnectorCall, ConnectorProvider } from "@althius/adapter-kit";
 import type { PrismaClient } from "@althius/db";
 import type { MailConnection } from "./composio-email-sender.js";
 import type { EnrichedMember } from "./enrichment.js";
 import {
+  createWorkspaceDrivaCommitteeSource,
+  createWorkspaceKipflowCommitteeSource,
+  createWorkspaceSpeedioCommitteeSource,
+  type WorkspaceDrivaSettings,
+  type WorkspaceKipflowSettings,
+  type WorkspaceSpeedioSettings,
+} from "./workspace-br-committee-connectors.js";
+import {
   createWorkspaceTregCommitteeSource,
   type WorkspaceTregSettings,
 } from "./workspace-treg-connector.js";
 
 export type ComposioCommitteeApp = "apollo" | "clay" | "hunter" | "lusha" | "tomba";
-export type ConnectedCommitteeApp = ComposioCommitteeApp | "treg";
+export type WorkspaceByokCommitteeApp = "treg" | "kipflow" | "speedio" | "driva";
+export type ConnectedCommitteeApp = ComposioCommitteeApp | WorkspaceByokCommitteeApp;
 
 export const COMPOSIO_COMMITTEE_APPS: readonly ComposioCommitteeApp[] = [
   "apollo",
@@ -22,13 +32,16 @@ export const COMPOSIO_COMMITTEE_APPS: readonly ComposioCommitteeApp[] = [
   "tomba",
 ];
 
-export const CONNECTED_COMMITTEE_APPS: readonly ConnectedCommitteeApp[] = [
-  "apollo",
-  "clay",
-  "hunter",
-  "lusha",
-  "tomba",
+export const WORKSPACE_BYOK_COMMITTEE_APPS: readonly WorkspaceByokCommitteeApp[] = [
   "treg",
+  "kipflow",
+  "speedio",
+  "driva",
+];
+
+export const CONNECTED_COMMITTEE_APPS: readonly ConnectedCommitteeApp[] = [
+  ...COMPOSIO_COMMITTEE_APPS,
+  ...WORKSPACE_BYOK_COMMITTEE_APPS,
 ];
 
 /** A connected app that can answer one part of a committee request. */
@@ -37,6 +50,7 @@ export interface ConnectedCommitteeSource {
   people(lookup: {
     domain?: string;
     company?: string;
+    cnpj?: string;
     roles: string[];
     limit: number;
   }): Promise<EnrichedMember[]>;
@@ -44,12 +58,14 @@ export interface ConnectedCommitteeSource {
     fullName: string;
     domain?: string;
     company?: string;
+    cnpj?: string;
     linkedinUrl?: string;
   }): Promise<string | null>;
   phone?(lookup: {
     fullName: string;
     domain?: string;
     company?: string;
+    cnpj?: string;
     linkedinUrl?: string;
     email?: string;
   }): Promise<string | null>;
@@ -662,13 +678,19 @@ export async function committeeAppsToReconnect(deps: {
   );
 }
 
-/** The providers the workspace connected (Composio apps + workspace Treg.to API key), one source per app. */
+/**
+ * The providers the workspace connected (Composio apps + workspace BYOK API keys for Treg.to, Kipflow, Speedio,
+ * Driva.io), one source per app.
+ */
 export async function connectedCommitteeSources(deps: {
   prisma: Pick<PrismaClient, "connection">;
   composio: Pick<ConnectorProvider, "execute"> | undefined;
   spaceId: string;
   preferUserId?: string;
   workspaceTreg?: Pick<WorkspaceTregSettings, "configured" | "resolve"> | undefined;
+  workspaceKipflow?: Pick<WorkspaceKipflowSettings, "configured" | "resolve"> | undefined;
+  workspaceSpeedio?: Pick<WorkspaceSpeedioSettings, "configured" | "resolve"> | undefined;
+  workspaceDriva?: Pick<WorkspaceDrivaSettings, "configured" | "resolve"> | undefined;
   fetcher?: typeof fetch;
 }): Promise<Map<ConnectedCommitteeApp, ConnectedCommitteeSource>> {
   const sources = new Map<ConnectedCommitteeApp, ConnectedCommitteeSource>();
@@ -719,6 +741,36 @@ export async function connectedCommitteeSources(deps: {
       createWorkspaceTregCommitteeSource({
         spaceId: deps.spaceId,
         settings: deps.workspaceTreg,
+        ...(deps.fetcher ? { fetcher: deps.fetcher } : {}),
+      }),
+    );
+  }
+  if (deps.workspaceKipflow && (await deps.workspaceKipflow.configured(deps.spaceId))) {
+    sources.set(
+      "kipflow",
+      createWorkspaceKipflowCommitteeSource({
+        spaceId: deps.spaceId,
+        settings: deps.workspaceKipflow,
+        ...(deps.fetcher ? { fetcher: deps.fetcher } : {}),
+      }),
+    );
+  }
+  if (deps.workspaceSpeedio && (await deps.workspaceSpeedio.configured(deps.spaceId))) {
+    sources.set(
+      "speedio",
+      createWorkspaceSpeedioCommitteeSource({
+        spaceId: deps.spaceId,
+        settings: deps.workspaceSpeedio,
+        ...(deps.fetcher ? { fetcher: deps.fetcher } : {}),
+      }),
+    );
+  }
+  if (deps.workspaceDriva && (await deps.workspaceDriva.configured(deps.spaceId))) {
+    sources.set(
+      "driva",
+      createWorkspaceDrivaCommitteeSource({
+        spaceId: deps.spaceId,
+        settings: deps.workspaceDriva,
         ...(deps.fetcher ? { fetcher: deps.fetcher } : {}),
       }),
     );

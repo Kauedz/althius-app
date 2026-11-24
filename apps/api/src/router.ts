@@ -37,6 +37,9 @@ import type {
   SequenceSender,
   TicketChangeNotifier,
   verifyModelServesAgents,
+  WorkspaceDrivaSettings,
+  WorkspaceKipflowSettings,
+  WorkspaceSpeedioSettings,
   WorkspaceTregSettings,
 } from "@althius/adapters";
 import type { Auth } from "@althius/auth";
@@ -118,6 +121,10 @@ export interface RouterDeps {
   secondEnrichment?: Pick<ApifySettings, "configured" | "save" | "remove">;
   /** Workspace-scoped Treg.to API key connector (G28). */
   workspaceTreg?: Pick<WorkspaceTregSettings, "configured" | "save" | "remove">;
+  /** Workspace-scoped Brazilian BYOK committee connectors (G28 item 3). */
+  workspaceKipflow?: Pick<WorkspaceKipflowSettings, "configured" | "save" | "remove">;
+  workspaceSpeedio?: Pick<WorkspaceSpeedioSettings, "configured" | "save" | "remove">;
+  workspaceDriva?: Pick<WorkspaceDrivaSettings, "configured" | "save" | "remove">;
   /** Builds the messaging platforms again, in this process and the others, after their set-up changed. */
   reloadMessaging?: () => Promise<void>;
   /** The deployment's Telegram bot, saved by an admin in the app; saving or removing it reloads the platforms. */

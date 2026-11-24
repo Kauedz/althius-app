@@ -41,7 +41,7 @@ const ALTHIUS: SourceOrigin = { kind: "althius" };
 
 const NO_PROVIDER_ERROR = "No connected committee provider configured.";
 const NO_PROVIDER_GUIDANCE =
-  "No committee provider is connected in this space. Tell the person, in their language, to connect a provider (Apollo, Clay, Hunter, Lusha, Tomba, or their own Treg.to API key) before searching for the buying committee.";
+  "No committee provider is connected in this space. Tell the person, in their language, to connect a provider (Apollo, Clay, Hunter, Lusha, Tomba, or their own API key for Treg.to, Kipflow, Speedio, or Driva.io) before searching for the buying committee.";
 
 const NOOP_PROVIDER: EnrichmentProvider = {
   person: async () => null,
@@ -87,6 +87,9 @@ const emptySources = (): Record<SourceName, SourceCounts> => ({
   lusha: emptyCounts(),
   tomba: emptyCounts(),
   treg: emptyCounts(),
+  kipflow: emptyCounts(),
+  speedio: emptyCounts(),
+  driva: emptyCounts(),
 });
 
 /**
@@ -345,6 +348,7 @@ async function findDetails(
     fullName: string;
     domain?: string;
     company?: string;
+    cnpj?: string;
     linkedinUrl?: string;
   },
   have: {
@@ -482,7 +486,7 @@ function mergeCandidates(candidates: Candidate[]): Candidate[] {
  */
 async function completeContacts(
   input: Parameters<typeof findCommittee>[0],
-  account: { id: string; name: string; domain: string | null },
+  account: { id: string; name: string; domain: string | null; legalIdentifier: string | null },
   contactIds: string[],
   details: { wantEmail: boolean; wantPhone: boolean },
   resolution: Resolution,
@@ -517,6 +521,7 @@ async function completeContacts(
   const provider = baseProvider.scoped?.({ organizationId }) ?? baseProvider;
 
   const domain = account.domain ?? undefined;
+  const cnpj = account.legalIdentifier ?? undefined;
   const people: Array<{ name: string; email?: string; phone?: string; contactId: string }> = [];
   const reported: Array<{ profile: SourceOrigin; email?: SourceOrigin; phone?: SourceOrigin }> = [];
   // G27: Committee enrichment never debits Althius platform credits; provider costs are tracked for audit only.
@@ -532,8 +537,9 @@ async function completeContacts(
       ...(row.linkedinUrl ? { linkedinUrl: row.linkedinUrl } : {}),
       fullName: row.name,
       ...(domain ? { domain } : {}),
+      ...(cnpj ? { cnpj } : {}),
     };
-    if (!row.linkedinUrl && !domain) continue;
+    if (!row.linkedinUrl && !domain && !cnpj) continue;
 
     const found = await findDetails(
       provider,
@@ -709,6 +715,7 @@ async function searchCommittee(
   const lookup = {
     ...(account.domain ? { domain: account.domain } : {}),
     ...(account.name ? { company: account.name } : {}),
+    ...(account.legalIdentifier ? { cnpj: account.legalIdentifier } : {}),
     roles,
     limit: wanted + known.length,
   };
@@ -821,8 +828,9 @@ async function searchCommittee(
             fullName: candidate.member.fullName,
             ...(candidate.member.company ? { company: candidate.member.company } : {}),
             ...(domain ? { domain } : {}),
+            ...(account.legalIdentifier ? { cnpj: account.legalIdentifier } : {}),
           };
-          const canAsk = Boolean(candidate.member.linkedinUrl || domain);
+          const canAsk = Boolean(candidate.member.linkedinUrl || domain || account.legalIdentifier);
 
           const details = await findDetails(
             provider,

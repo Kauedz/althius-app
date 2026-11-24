@@ -1178,6 +1178,32 @@ export const appContract = {
       .input(z.object({ token: z.string().trim().min(1).max(500) }))
       .output(z.object({ ok: z.literal(true) })),
     removeWorkspaceTreg: oc.output(z.object({ ok: z.literal(true) })),
+    /** Workspace-scoped BYOK committee connectors (G28 item 3: Treg.to, Kipflow, Speedio, Driva.io). */
+    workspaceCommitteeProvidersStatus: oc.output(
+      z.object({
+        treg: z.boolean(),
+        kipflow: z.boolean(),
+        speedio: z.boolean(),
+        driva: z.boolean(),
+      }),
+    ),
+    saveWorkspaceCommitteeProvider: oc
+      .input(
+        z.discriminatedUnion("provider", [
+          z.object({ provider: z.literal("treg"), token: z.string().trim().min(1).max(500) }),
+          z.object({ provider: z.literal("kipflow"), token: z.string().trim().min(1).max(500) }),
+          z.object({
+            provider: z.literal("speedio"),
+            username: z.string().trim().min(1).max(300),
+            password: z.string().trim().min(1).max(500),
+          }),
+          z.object({ provider: z.literal("driva"), token: z.string().trim().min(1).max(500) }),
+        ]),
+      )
+      .output(z.object({ ok: z.literal(true) })),
+    removeWorkspaceCommitteeProvider: oc
+      .input(z.object({ provider: z.enum(["treg", "kipflow", "speedio", "driva"]) }))
+      .output(z.object({ ok: z.literal(true) })),
   },
   /** Who may create an account, kept by an admin in the app on top of the environment's list. */
   signupAccess: {

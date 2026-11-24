@@ -11,14 +11,23 @@ import { PLUGIN_CATEGORIES } from "./plugin-catalog.js";
 const slugs = CURATED_COMPOSIO_CONNECTORS.map((connector) => connector.slug);
 
 describe("curated Composio connectors", () => {
-  it("lists exactly 100 unique lower-case Composio slugs", () => {
-    expect(CURATED_COMPOSIO_CONNECTORS).toHaveLength(100);
-    expect(new Set(slugs).size).toBe(100);
+  it("lists exactly 101 unique lower-case Composio slugs", () => {
+    expect(CURATED_COMPOSIO_CONNECTORS).toHaveLength(101);
+    expect(new Set(slugs).size).toBe(101);
     expect(slugs.every((slug) => slug === slug.toLowerCase())).toBe(true);
   });
 
-  it("includes the spec's additions and leaves out unipile and tiktok", () => {
-    for (const slug of ["dataforseo", "peec_ai_mcp", "reddit", "googleads", "metaads"]) {
+  it("includes the spec's additions (including lusha, tomba, apify) and leaves out unipile and tiktok", () => {
+    for (const slug of [
+      "dataforseo",
+      "peec_ai_mcp",
+      "reddit",
+      "googleads",
+      "metaads",
+      "lusha",
+      "tomba",
+      "apify",
+    ]) {
       expect(slugs).toContain(slug);
     }
     expect(slugs).not.toContain("unipile");
@@ -37,6 +46,7 @@ describe("curated Composio connectors", () => {
   it("pins a few categories", () => {
     expect(curatedConnector("gmail")?.category).toBe("communication");
     expect(curatedConnector("hubspot")?.category).toBe("sales");
+    expect(curatedConnector("tomba")?.category).toBe("sales");
     expect(curatedConnector("googleads")?.category).toBe("marketing");
     expect(curatedConnector("stripe")?.category).toBe("finance");
     expect(curatedConnector("github")?.category).toBe("code");

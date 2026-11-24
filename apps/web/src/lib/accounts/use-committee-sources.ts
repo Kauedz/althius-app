@@ -9,7 +9,12 @@ import { COMMITTEE_APP_PROVIDERS } from "./committee-methods";
 
 const TERM: LgpdKind = "committee_enrichment";
 
-/** The providers a workspace may connect for buying-committee search (Composio OAuth + Treg.to API key). */
+const BYOK_PROVIDERS = new Set(["treg", "kipflow", "speedio", "driva"]);
+
+/**
+ * The providers a workspace may connect for buying-committee search (Composio OAuth + workspace BYOK API keys for
+ * Treg.to, Kipflow, Speedio, and Driva.io).
+ */
 const APP_NAMES: Record<(typeof COMMITTEE_APP_PROVIDERS)[number], string> = {
   apollo: "Apollo",
   clay: "Clay",
@@ -17,6 +22,9 @@ const APP_NAMES: Record<(typeof COMMITTEE_APP_PROVIDERS)[number], string> = {
   lusha: "Lusha",
   tomba: "Tomba",
   treg: "Treg.to",
+  kipflow: "Kipflow",
+  speedio: "Speedio",
+  driva: "Driva.io",
 };
 
 /** Which committee providers the workspace has connected, and whether this person has accepted the data term. */
@@ -29,17 +37,29 @@ export function useCommitteeSources(): {
   saveTregKey(token: string): Promise<void>;
   /** Removes the workspace-scoped Treg.to API key. */
   removeTregKey(): Promise<void>;
+  /** Saves workspace-scoped BYOK credentials for Treg.to, Kipflow, Speedio, or Driva.io. */
+  saveByokProvider(
+    input:
+      | { provider: "treg" | "kipflow" | "driva"; token: string }
+      | { provider: "speedio"; username: string; password: string },
+  ): Promise<void>;
+  /** Removes workspace-scoped BYOK credentials for a provider. */
+  removeByokProvider(provider: "treg" | "kipflow" | "speedio" | "driva"): Promise<void>;
 } {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
   const connections = useQuery(queries.connections.list.queryOptions());
-  const tregStatus = useQuery({
-    queryKey: ["workspace-treg-status"],
+  const byokStatus = useQuery({
+    queryKey: ["workspace-committee-providers-status"],
     queryFn: async () => {
-      if (typeof rpc.enrichmentSetup?.workspaceTregStatus !== "function") {
-        return { configured: false };
+      if (typeof rpc.enrichmentSetup?.workspaceCommitteeProvidersStatus === "function") {
+        return rpc.enrichmentSetup.workspaceCommitteeProvidersStatus();
       }
-      return rpc.enrichmentSetup.workspaceTregStatus();
+      if (typeof rpc.enrichmentSetup?.workspaceTregStatus === "function") {
+        const res = await rpc.enrichmentSetup.workspaceTregStatus();
+        return { treg: res.configured, kipflow: false, speedio: false, driva: false };
+      }
+      return { treg: false, kipflow: false, speedio: false, driva: false };
     },
   });
   const lgpd = useLgpd(TERM);
@@ -48,15 +68,16 @@ export function useCommitteeSources(): {
       .filter((row) => row.connectorId === "composio" && row.status === "connected")
       .map((row) => row.provider),
   );
-  if (tregStatus.data?.configured) {
-    connected.add("treg");
-  }
+  if (byokStatus.data?.treg) connected.add("treg");
+  if (byokStatus.data?.kipflow) connected.add("kipflow");
+  if (byokStatus.data?.speedio) connected.add("speedio");
+  if (byokStatus.data?.driva) connected.add("driva");
   return {
     connectors: COMMITTEE_APP_PROVIDERS.map((id) => ({
       id,
       name: APP_NAMES[id],
       connected: connected.has(id),
-      authKind: id === "treg" ? "api_key" : "oauth",
+      authKind: BYOK_PROVIDERS.has(id) ? "api_key" : "oauth",
     })),
     lgpd: { remembered: lgpd.remembered, accept: lgpd.accept },
     async connect(id, signal) {
@@ -76,11 +97,19 @@ export function useCommitteeSources(): {
     },
     async saveTregKey(token) {
       await rpc.enrichmentSetup.saveWorkspaceTreg({ token });
-      await queryClient.invalidateQueries({ queryKey: ["workspace-treg-status"] });
+      await queryClient.invalidateQueries({ queryKey: ["workspace-committee-providers-status"] });
     },
     async removeTregKey() {
       await rpc.enrichmentSetup.removeWorkspaceTreg();
-      await queryClient.invalidateQueries({ queryKey: ["workspace-treg-status"] });
+      await queryClient.invalidateQueries({ queryKey: ["workspace-committee-providers-status"] });
+    },
+    async saveByokProvider(input) {
+      await rpc.enrichmentSetup.saveWorkspaceCommitteeProvider(input);
+      await queryClient.invalidateQueries({ queryKey: ["workspace-committee-providers-status"] });
+    },
+    async removeByokProvider(provider) {
+      await rpc.enrichmentSetup.removeWorkspaceCommitteeProvider({ provider });
+      await queryClient.invalidateQueries({ queryKey: ["workspace-committee-providers-status"] });
     },
   };
 }

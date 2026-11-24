@@ -85,6 +85,11 @@ import {
   listBoardTickets,
   updateTicket,
 } from "./ticket-tools.js";
+import {
+  WorkspaceDrivaSettings,
+  WorkspaceKipflowSettings,
+  WorkspaceSpeedioSettings,
+} from "./workspace-br-committee-connectors.js";
 import { WorkspaceTregSettings } from "./workspace-treg-connector.js";
 
 /** The task catalog, scratchpad, ticket board, schedules and skills. */
@@ -629,12 +634,24 @@ export const taskTools: ToolHandlers = {
     const workspaceTreg = ctx.deps.secretStore
       ? new WorkspaceTregSettings(ctx.deps.prisma, ctx.deps.secretStore)
       : undefined;
+    const workspaceKipflow = ctx.deps.secretStore
+      ? new WorkspaceKipflowSettings(ctx.deps.prisma, ctx.deps.secretStore)
+      : undefined;
+    const workspaceSpeedio = ctx.deps.secretStore
+      ? new WorkspaceSpeedioSettings(ctx.deps.prisma, ctx.deps.secretStore)
+      : undefined;
+    const workspaceDriva = ctx.deps.secretStore
+      ? new WorkspaceDrivaSettings(ctx.deps.prisma, ctx.deps.secretStore)
+      : undefined;
     const connected = await connectedCommitteeSources({
       prisma: ctx.deps.prisma,
       composio,
       spaceId: ctx.run.spaceId,
       preferUserId: ctx.run.userId,
       workspaceTreg,
+      workspaceKipflow,
+      workspaceSpeedio,
+      workspaceDriva,
     }).catch(() => undefined);
     const reconnect = await committeeAppsToReconnect({
       prisma: ctx.deps.prisma,
