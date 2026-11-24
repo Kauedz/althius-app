@@ -1,0 +1,149 @@
+# Self-hosted Firecrawl extraction stack used by Discovery and signal monitoring (G31).
+#   docker compose -f infra/compose/docker-compose.firecrawl.yml up -d
+# Listens on 127.0.0.1:3002 only. In production, docker-compose.firecrawl-prod.yml joins
+# the `firecrawl` service to the internal `app` network at http://firecrawl:3002.
+services:
+  firecrawl-playwright:
+    image: ${FIRECRAWL_PLAYWRIGHT_IMAGE:-ghcr.io/firecrawl/playwright-service:latest}
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      ALLOW_LOCAL_WEBHOOKS: "false"
+      BLOCK_MEDIA: "true"
+      MAX_CONCURRENT_PAGES: ${FIRECRAWL_CONCURRENT_REQUESTS:-4}
+    networks:
+      - firecrawl-net
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cpus: 2.0
+    mem_limit: 2g
+    tmpfs:
+      - /tmp/.cache:noexec,nosuid,size=512m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        compress: "true"
+
+  firecrawl-redis:
+    image: ${FIRECRAWL_REDIS_IMAGE:-redis:alpine}
+    restart: unless-stopped
+    command: redis-server --bind 0.0.0.0
+    networks:
+      - firecrawl-net
+    mem_limit: 256m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+        compress: "true"
+
+  firecrawl-rabbitmq:
+    image: ${FIRECRAWL_RABBITMQ_IMAGE:-rabbitmq:3-alpine}
+    restart: unless-stopped
+    command: rabbitmq-server
+    networks:
+      - firecrawl-net
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+        compress: "true"
+
+  firecrawl-postgres:
+    image: ${FIRECRAWL_POSTGRES_IMAGE:-ghcr.io/firecrawl/nuq-postgres:latest}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${FIRECRAWL_POSTGRES_PASSWORD:-firecrawl}
+      POSTGRES_DB: postgres
+    networks:
+      - firecrawl-net
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+        compress: "true"
+
+  firecrawl:
+    image: ${FIRECRAWL_IMAGE:-ghcr.io/firecrawl/firecrawl:latest}
+    restart: unless-stopped
+    command: node dist/src/harness.js --start-docker
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "3002"
+      EXTRACT_WORKER_PORT: "3004"
+      WORKER_PORT: "3005"
+      ENV: local
+      REDIS_URL: redis://firecrawl-redis:6379
+      REDIS_RATE_LIMIT_URL: redis://firecrawl-redis:6379
+      PLAYWRIGHT_MICROSERVICE_URL: http://firecrawl-playwright:3000/scrape
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${FIRECRAWL_POSTGRES_PASSWORD:-firecrawl}
+      POSTGRES_DB: postgres
+      POSTGRES_HOST: firecrawl-postgres
+      POSTGRES_PORT: "5432"
+      NUQ_RABBITMQ_URL: amqp://firecrawl-rabbitmq:5672
+      USE_DB_AUTHENTICATION: "false"
+      NUM_WORKERS_PER_QUEUE: ${FIRECRAWL_WORKERS:-2}
+      NUQ_WORKER_COUNT: ${FIRECRAWL_NUQ_WORKERS:-1}
+      CRAWL_CONCURRENT_REQUESTS: ${FIRECRAWL_CONCURRENT_REQUESTS:-4}
+      MAX_CONCURRENT_JOBS: ${FIRECRAWL_MAX_JOBS:-2}
+      BROWSER_POOL_SIZE: ${FIRECRAWL_BROWSER_POOL:-2}
+      HARNESS_STARTUP_TIMEOUT_MS: "60000"
+      LOGGING_LEVEL: ${FIRECRAWL_LOGGING_LEVEL:-INFO}
+    depends_on:
+      firecrawl-redis:
+        condition: service_started
+      firecrawl-playwright:
+        condition: service_started
+      firecrawl-rabbitmq:
+        condition: service_healthy
+      firecrawl-postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3002:3002"
+    networks:
+      - firecrawl-net
+    cpus: 2.0
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3002/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        compress: "true"
+
+networks:
+  firecrawl-net:
+    driver: bridge

@@ -1,0 +1,8 @@
+# Puts the self-hosted Firecrawl service (docker-compose.firecrawl.yml) on the production stack's
+# `app` network, where API and worker reach it by name: FIRECRAWL_BASE_URL=http://firecrawl:3002
+# compose-files.sh adds this file automatically when .env has that line.
+services:
+  firecrawl:
+    networks:
+      - firecrawl-net
+      - app
