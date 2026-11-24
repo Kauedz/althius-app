@@ -32,7 +32,12 @@ import {
   recordDiscoveryStats,
 } from "./discovery-funnel.js";
 import type { DiscoveryProvider, FoundCompany } from "./discovery-provider.js";
-import { fitsRegistry, isSizeUnconfirmed, normalizePlace } from "./discovery-provider.js";
+import {
+  cascadePreRegistryReason,
+  fitsRegistry,
+  isSizeUnconfirmed,
+  normalizePlace,
+} from "./discovery-provider.js";
 import { EnrichmentCallError } from "./enrichment.js";
 import type { EnrichmentCredits } from "./enrichment-credits.js";
 import type { PostalCodeProvider } from "./postal-code.js";
@@ -200,7 +205,7 @@ export async function runRound(
     const ordered = [
       ...fresh.filter((c) => !isUnconfirmed(c)),
       ...fresh.filter((c) => isUnconfirmed(c)),
-    ];
+    ].filter((company) => cascadePreRegistryReason(company, criteria) === null);
     const enriched =
       deps.cascade && criteria.country === "BR" && ordered.length > 0
         ? await enrichAll(ordered, {

@@ -745,7 +745,60 @@ export function isSizeUnconfirmed(company: FoundCompany, criteria: DiscoveryCrit
  * confirmed, so what is shown always matches what was asked. Neighborhoods named keep only companies in them; cities and
  * neighborhoods left out drop theirs.
  */
-export function fitsRegistry(company: FoundCompany, criteria: DiscoveryCriteria): boolean {
+/**
+ * Pre-Receita filter for the G26 cascade order:
+ * (c) location -> (d) Google rating -> (e) general web contact (phone).
+ * Runs before step (f) Receita enrichment so out-of-place, low-rating, or phone-less
+ * leads never waste Federal Revenue lookups. Returns the LeftReason when dropped, or null to proceed.
+ */
+export function cascadePreRegistryReason(
+  company: FoundCompany,
+  criteria: DiscoveryCriteria,
+): LeftReason | null {
+  const profile = company.profile ?? {};
+  const location = company.location ?? {};
+  const city = location.city ?? company.city;
+  const isVaga = company.evidence?.source === "vagas";
+  // Step (c): location check when the source already gave a place (vagas may refine city via Receita)
+  if (among(city, criteria.excludeCities) || among(company.city, criteria.excludeCities)) {
+    return "place";
+  }
+  if (among(location.district, criteria.excludeDistricts)) {
+    return "place";
+  }
+  const hasKnownPlace = Boolean(
+    location.city || location.state || company.city || company.state || company.country,
+  );
+  if (!isVaga && hasKnownPlace && !inPlace(company, criteria)) {
+    return "place";
+  }
+  // Step (d): Google rating check
+  if (
+    criteria.minRating !== undefined &&
+    (profile.rating === undefined || profile.rating < criteria.minRating)
+  ) {
+    return "rating";
+  }
+  if (
+    criteria.minReviews !== undefined &&
+    (profile.reviews === undefined || profile.reviews < criteria.minReviews)
+  ) {
+    return "reviews";
+  }
+  // Step (e): general contact check (phone cannot come from map after this step; website may still come from registry email)
+  if (criteria.hasPhone && !profile.phone) {
+    return "no_site";
+  }
+  return null;
+}
+
+/**
+ * Returns the exact LeftReason why a company failed post-Receita validation, or null when it fits all criteria.
+ */
+export function registryRejectionReason(
+  company: FoundCompany,
+  criteria: DiscoveryCriteria,
+): LeftReason | null {
   const profile = company.profile ?? {};
   const sizes = criteria.sizes ?? [];
   const effectiveCnaes = criteria.cnaes?.length ? criteria.cnaes : segmentCnaes(criteria.segment);
@@ -759,24 +812,24 @@ export function fitsRegistry(company: FoundCompany, criteria: DiscoveryCriteria)
     criteria.openedTo !== undefined ||
     criteria.simples !== undefined ||
     criteria.mei !== undefined;
-  if (asksOtherRegistry && !company.cnpj) return false;
+  if (asksOtherRegistry && !company.cnpj) return "not_in_registry";
   if (
     sizes.length > 0 &&
     !(profile.size && sizes.some((size) => size.toLowerCase() === profile.size?.toLowerCase()))
   ) {
-    return false;
+    return "size";
   }
   if (
     criteria.capitalMin !== undefined &&
     (profile.capital === undefined || profile.capital < criteria.capitalMin)
   ) {
-    return false;
+    return "size";
   }
   if (
     criteria.capitalMax !== undefined &&
     (profile.capital === undefined || profile.capital > criteria.capitalMax)
   ) {
-    return false;
+    return "size";
   }
   if (effectiveCnaes.length > 0) {
     const codes = [
@@ -788,27 +841,46 @@ export function fitsRegistry(company: FoundCompany, criteria: DiscoveryCriteria)
       .filter((code): code is string => Boolean(code))
       .map((code) => code.replace(/\D/g, ""));
     const wantedCnaes = effectiveCnaes.map((c) => c.replace(/\D/g, "")).filter(Boolean);
-    if (!wantedCnaes.some((wanted) => codes.some((code) => code.startsWith(wanted)))) return false;
+    if (!wantedCnaes.some((wanted) => codes.some((code) => code.startsWith(wanted)))) {
+      return "activity";
+    }
   }
-  if (criteria.branch && profile.branch !== criteria.branch) return false;
+  if (criteria.branch && profile.branch !== criteria.branch) return "branch";
   if (criteria.openedFrom && !(profile.openedAt && profile.openedAt >= criteria.openedFrom)) {
-    return false;
+    return "opened";
   }
   if (criteria.openedTo && !(profile.openedAt && profile.openedAt <= criteria.openedTo)) {
-    return false;
+    return "opened";
   }
-  if (criteria.simples !== undefined && profile.simples !== criteria.simples) return false;
-  if (criteria.mei !== undefined && profile.mei !== criteria.mei) return false;
-  if (criteria.hasWebsite && !company.domain) return false;
-  if (criteria.hasPhone && !profile.phone) return false;
-  if (!inPlace(company, criteria)) return false;
+  if (criteria.simples !== undefined && profile.simples !== criteria.simples) return "simples";
+  if (criteria.mei !== undefined && profile.mei !== criteria.mei) return "mei";
+  if (
+    criteria.minRating !== undefined &&
+    (profile.rating === undefined || profile.rating < criteria.minRating)
+  ) {
+    return "rating";
+  }
+  if (
+    criteria.minReviews !== undefined &&
+    (profile.reviews === undefined || profile.reviews < criteria.minReviews)
+  ) {
+    return "reviews";
+  }
+  if (criteria.hasWebsite && !company.domain) return "no_site";
+  if (criteria.hasPhone && !profile.phone) return "no_site";
+  if (!inPlace(company, criteria)) return "place";
   const location = company.location ?? {};
   const city = location.city ?? company.city;
-  if (criteria.districts?.length && !among(location.district, criteria.districts)) return false;
-  if (among(city, criteria.excludeCities) || among(company.city, criteria.excludeCities))
-    return false;
-  if (among(location.district, criteria.excludeDistricts)) return false;
-  return true;
+  if (criteria.districts?.length && !among(location.district, criteria.districts)) return "place";
+  if (among(city, criteria.excludeCities) || among(company.city, criteria.excludeCities)) {
+    return "place";
+  }
+  if (among(location.district, criteria.excludeDistricts)) return "place";
+  return null;
+}
+
+export function fitsRegistry(company: FoundCompany, criteria: DiscoveryCriteria): boolean {
+  return registryRejectionReason(company, criteria) === null;
 }
 
 /**
