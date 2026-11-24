@@ -19,6 +19,7 @@ export function useModuleLabels(): Record<ShellModuleId, string> {
   const { t } = useLingui();
   return {
     accounts: t`Accounts and Contacts`,
+    memory: t`Memory`,
     hub: t`Hub`,
     sequences: t`Sequences`,
     signals: t`Signals`,

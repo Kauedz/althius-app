@@ -15,7 +15,7 @@ vi.mock("@lingui/react/macro", () => {
 
 import { ModuleMenu } from "./module-menu";
 
-const NAMES = ["Accounts and Contacts", "Hub", "Sequences", "Signals", "Approvals"];
+const NAMES = ["Accounts and Contacts", "Memory", "Sequences", "Signals", "Approvals"];
 
 let container: HTMLDivElement;
 let root: Root;
@@ -74,7 +74,7 @@ describe("ModuleMenu", () => {
     await act(async () => buttons()[0]?.click());
     await act(async () => buttons()[1]?.click());
     await act(async () => buttons()[4]?.click());
-    expect(onSelect.mock.calls.map(([id]) => id)).toEqual(["accounts", "hub", "approvals"]);
+    expect(onSelect.mock.calls.map(([id]) => id)).toEqual(["accounts", "memory", "approvals"]);
   });
 
   it("has a navigation landmark", async () => {
@@ -99,8 +99,11 @@ describe("ModuleMenu", () => {
     expect(container.querySelector("[data-module-waiting]")).toBeNull();
   });
 
-  it("hides marketing from the module menu when marketing flags are off", async () => {
+  it("hides Hub and Marketing from the primary module menu and shows Memory (G25)", async () => {
     await show(null);
-    expect(buttons().map((button) => button.textContent)).not.toContain("Marketing");
+    const labels = buttons().map((button) => button.textContent);
+    expect(labels).not.toContain("Hub");
+    expect(labels).not.toContain("Marketing");
+    expect(labels).toContain("Memory");
   });
 });

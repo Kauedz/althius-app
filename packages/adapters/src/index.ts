@@ -133,6 +133,7 @@ export * from "./home-object-store.js";
 export { HonchoMemoryProvider } from "./honcho-memory-provider.js";
 export * from "./host-aware-sandbox.js";
 export * from "./http-decisions.js";
+export * from "./icp-grifo-tools.js";
 export * from "./infisical-secret-store.js";
 export * from "./instagram-company-resolver.js";
 export * from "./instagram-engagement.js";
