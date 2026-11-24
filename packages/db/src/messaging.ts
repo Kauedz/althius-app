@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
+import { PRIMARY_BOT_SPAWN_KEY } from "@althius/contracts";
 import { displayName } from "@althius/core";
 import type { SignupPolicyEnv } from "./bootstrap-user.js";
 import { bootstrapUserSpace } from "./bootstrap-user.js";
@@ -97,12 +98,19 @@ export async function provisionMessagingIdentity(
 
   // A previous attempt may have died between createBot and the identity row;
   // messaging users only ever get bots here, so an existing bot is theirs.
-  let botId = (
-    await prisma.bot.findFirst({
-      where: { spaceId, userId: user.id, archivedAt: null },
-      select: { id: true },
-    })
-  )?.id;
+  let botId =
+    (
+      await prisma.bot.findFirst({
+        where: { spaceId, userId: user.id, spawnKey: PRIMARY_BOT_SPAWN_KEY, archivedAt: null },
+        select: { id: true },
+      })
+    )?.id ??
+    (
+      await prisma.bot.findFirst({
+        where: { spaceId, userId: user.id, archivedAt: null },
+        select: { id: true },
+      })
+    )?.id;
   if (!botId) {
     const repos = createRepos(prisma);
     const bot = await repos.createBot(
@@ -250,6 +258,23 @@ export async function redeemMessagingLinkCode(
       // Single-use: the delete is the claim; a concurrent redemption loses.
       const { count } = await tx.messagingLinkCode.deleteMany({ where: { id: row.id } });
       if (count === 0) return null;
+      // G33: External messaging channels always bind to the workspace's primary orchestrator,
+      // never directly to a specialist bot.
+      const findPrimary = (tx as { bot?: { findFirst?: PrismaClient["bot"]["findFirst"] } }).bot
+        ?.findFirst;
+      const primaryBot =
+        typeof findPrimary === "function"
+          ? await findPrimary({
+              where: {
+                spaceId: row.spaceId,
+                spawnKey: PRIMARY_BOT_SPAWN_KEY,
+                archivedAt: null,
+              },
+              select: { id: true },
+            })
+          : null;
+      const targetBotId = primaryBot?.id ?? row.botId;
+
       const existing = await tx.messagingIdentity.findUnique({
         where: { provider_address: { provider: request.provider, address: request.address } },
       });
@@ -260,7 +285,7 @@ export async function redeemMessagingLinkCode(
           // The identity must follow the bot's space: runs resolve
           // credentials, memory, and approval rules from run.spaceId.
           data: {
-            botId: row.botId,
+            botId: targetBotId,
             spaceId: row.spaceId,
             dmThreadId: request.dmThreadId,
             installationId: request.installationId ?? null,
@@ -270,7 +295,7 @@ export async function redeemMessagingLinkCode(
           identityId: existing.id,
           userId: row.userId,
           spaceId: row.spaceId,
-          botId: row.botId,
+          botId: targetBotId,
           confirmationKey: `link:${row.id}`,
         };
       }
@@ -282,14 +307,14 @@ export async function redeemMessagingLinkCode(
           installationId: request.installationId,
           userId: row.userId,
           spaceId: row.spaceId,
-          botId: row.botId,
+          botId: targetBotId,
         },
       });
       return {
         identityId: identity.id,
         userId: row.userId,
         spaceId: row.spaceId,
-        botId: row.botId,
+        botId: targetBotId,
         confirmationKey: `link:${row.id}`,
       };
     });
