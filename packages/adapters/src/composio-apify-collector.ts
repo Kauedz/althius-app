@@ -7,6 +7,7 @@ import type { AdapterContext, ConnectorProvider } from "@althius/adapter-kit";
 import type { SignalSourceId } from "@althius/core/signal-catalog";
 import { SIGNAL_SOURCES } from "@althius/core/signal-catalog";
 import type { MailConnection } from "./composio-email-sender.js";
+import { SEARXNG_FIRECRAWL_SIGNAL_SOURCES } from "./searxng-firecrawl-signal-collector.js";
 import {
   type CallTag,
   normalizeEvidence,
@@ -392,22 +393,39 @@ export function createComposioApifyCollector(deps: {
   };
 }
 
-/** Sends each source to its collector: Treg for most, Apify for the ones only it reaches. */
+/**
+ * Sends each signal source to its collector:
+ * - Apify sources go to the workspace's connected Apify collector.
+ * - Web/news/SERP/reviews sources prefer self-hosted SearXNG + Firecrawl (G31, zero cost) when
+ *   configured, falling back to Treg only if SearXNG + Firecrawl errors or returns empty.
+ * - Remaining platform sources go to Treg.
+ */
 export function routeSignalCollectors(collectors: {
   treg: SignalCollectorProvider;
   apify?: SignalCollectorProvider | undefined;
+  searxngFirecrawl?: SignalCollectorProvider | undefined;
 }): SignalCollectorProvider {
   return {
-    collect(target, source, tag, onCost) {
+    async collect(target, source, tag, onCost) {
       if (SIGNAL_SOURCES[source].via === "apify") {
         return collectors.apify
           ? collectors.apify.collect(target, source, tag, onCost)
-          : Promise.resolve({
+          : {
               sourceId: source,
               items: [],
               costMicros: 0,
               error: APIFY_NOT_CONNECTED,
-            });
+            };
+      }
+      if (collectors.searxngFirecrawl && SEARXNG_FIRECRAWL_SIGNAL_SOURCES.has(source)) {
+        const selfHosted = await collectors.searxngFirecrawl.collect(target, source, tag, onCost);
+        if (!selfHosted.error && selfHosted.items.length > 0) {
+          return selfHosted;
+        }
+        const fallback = await collectors.treg.collect(target, source, tag, onCost);
+        // When Treg is unconfigured or also errors, preserve a clean self-hosted empty answer over an error.
+        if (fallback.error && !selfHosted.error) return selfHosted;
+        return fallback;
       }
       return collectors.treg.collect(target, source, tag, onCost);
     },

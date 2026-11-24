@@ -10,7 +10,14 @@ import type { PrismaClient } from "@althius/db";
 import { findCachedScrapeRun, saveScrapeRunCache } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import { z } from "zod";
+import { cnpjsIn } from "./discovery-cascade.js";
 import type { FoundCompany } from "./discovery-provider.js";
+import {
+  extractBrazilianPhone,
+  extractCompanyFactsFromPage,
+  extractGoogleRating,
+  type PageExtractor,
+} from "./firecrawl-client.js";
 import type { MapSource } from "./platform-maps-discovery.js";
 import {
   SEARXNG_DEFAULT_URL,
@@ -41,6 +48,10 @@ export const SEARXNG_COOLDOWN_MS = 10 * 60 * 1_000;
 export const WEB_SEARCH_DEFAULT_MAX_PER_RUN = 6;
 /** Upper safety bound on `WEB_SEARCH_MAX_PER_RUN`. */
 export const WEB_SEARCH_HARD_MAX_PER_RUN = 20;
+/** Maximum candidate sites extracted via Firecrawl/HTTP per city search. */
+export const WEB_EXTRACT_MAX_PAGES_PER_CITY = 8;
+/** Maximum simultaneous page extractions per city search (protects VPS RAM). */
+export const WEB_EXTRACT_CONCURRENCY = 2;
 
 const WEB_SEARCH_CACHE_SIGNAL = "web_search";
 
@@ -145,14 +156,25 @@ export function companiesOfWebHits(
     const name = nameOfTitle(hit.title, domain);
     if (!name) continue;
     seen.add(domain);
+    const snippetText = `${hit.title}\n${hit.snippet}`;
+    const snippetCnpj = cnpjsIn(snippetText)[0];
+    const snippetPhone = extractBrazilianPhone(snippetText);
+    const { rating: snippetRating, reviews: snippetReviews } = extractGoogleRating(snippetText);
+    const profile = {
+      ...(snippetPhone ? { phone: snippetPhone } : {}),
+      ...(snippetRating !== undefined ? { rating: snippetRating } : {}),
+      ...(snippetReviews !== undefined ? { reviews: snippetReviews } : {}),
+    };
     companies.push({
       name,
       domain,
+      ...(snippetCnpj ? { cnpj: snippetCnpj } : {}),
       ...(hit.snippet ? { description: hit.snippet.slice(0, 500) } : {}),
       city: city.name,
       state: city.state,
       country: "BR",
       location: { city: city.name, state: city.state },
+      ...(Object.keys(profile).length > 0 ? { profile } : {}),
     });
   }
   return companies;
@@ -339,7 +361,8 @@ export function createDiscoveryWebSearch(
   env: NodeJS.ProcessEnv = process.env,
   fetcher?: typeof fetch,
 ): DiscoveryWebSearchConfig | undefined {
-  const kind = env.WEB_SEARCH_PROVIDER?.trim().toLowerCase();
+  const rawKind = env.WEB_SEARCH_PROVIDER?.trim().toLowerCase();
+  const kind = rawKind || (env.SEARXNG_URL?.trim() ? "searxng" : undefined);
   if (!kind || kind === "off" || kind === "disabled") return undefined;
 
   const maxPerRun = resolveWebSearchMaxPerRun(env);
@@ -374,6 +397,10 @@ export function createDiscoveryWebSearch(
 export type WebCompanySourceOptions = {
   search: WebSearchProvider;
   fallback?: WebSearchProvider | undefined;
+  /** Optional Firecrawl/HTTP page extractor for Stage 1 enrichment (CNPJ, phone, rating, signals). */
+  extractor?: PageExtractor | undefined;
+  /** Maximum pages extracted per city batch via Firecrawl/HTTP. */
+  maxExtractPerCity?: number;
   timeoutMs?: number;
   maxPerRun?: number;
   concurrency?: number;
@@ -422,6 +449,11 @@ export function webCompanySource(options: WebCompanySourceOptions): MapSource {
   const cache =
     options.cache === false ? undefined : (options.cache ?? createWebSearchCache({ now }));
   const breaker = options.breaker ?? new SearxngCircuitBreaker({ now });
+  const extractor = options.extractor;
+  const maxExtractPerCity = Math.max(
+    0,
+    Math.floor(options.maxExtractPerCity ?? WEB_EXTRACT_MAX_PAGES_PER_CITY),
+  );
   const primaryId = options.search.describe().id;
   const fallbackId = options.fallback?.describe().id;
   const maxProviderResults = Math.max(TAVILY_MAX_RESULTS, SEARXNG_MAX_RESULTS);
@@ -576,7 +608,22 @@ export function webCompanySource(options: WebCompanySourceOptions): MapSource {
         batch.map(async (city) => {
           const queryText = `${query} em ${city.name} ${city.state}`;
           const { hits, live } = await searchCity(queryText, limit);
-          return { companies: companiesOfWebHits(hits, city), live };
+          const companies = companiesOfWebHits(hits, city);
+          if (!extractor || companies.length === 0 || maxExtractPerCity === 0) {
+            return { companies, live };
+          }
+          const urlByDomain = new Map<string, string>();
+          for (const hit of hits) {
+            const domain = normalizeDomain(hit.url);
+            if (domain && !urlByDomain.has(domain)) urlByDomain.set(domain, hit.url);
+          }
+          const enriched = await enrichWebCompaniesWithExtractor(
+            companies,
+            urlByDomain,
+            extractor,
+            maxExtractPerCity,
+          );
+          return { companies: enriched, live };
         }),
       );
       allResults.push(...batchResults);
@@ -605,4 +652,64 @@ export function webCompanySource(options: WebCompanySourceOptions): MapSource {
     }
     return found;
   };
+}
+
+/**
+ * Stage 1 Firecrawl/HTTP extraction for candidate web companies: extracts CNPJ, phone/WhatsApp,
+ * Google rating, and clean description from each company's own website before Stage 2 local
+ * Receita DB confirmation. Concurrency is bounded to protect self-hosted VPS RAM.
+ */
+export async function enrichWebCompaniesWithExtractor(
+  companies: FoundCompany[],
+  urlByDomain: ReadonlyMap<string, string>,
+  extractor: PageExtractor,
+  maxPages = WEB_EXTRACT_MAX_PAGES_PER_CITY,
+): Promise<FoundCompany[]> {
+  const result = [...companies];
+  const targets = result
+    .map((company, index) => ({
+      company,
+      index,
+      url: company.domain ? urlByDomain.get(company.domain) : undefined,
+    }))
+    .filter((entry): entry is { company: FoundCompany; index: number; url: string } =>
+      Boolean(entry.url),
+    )
+    .slice(0, maxPages);
+
+  for (let offset = 0; offset < targets.length; offset += WEB_EXTRACT_CONCURRENCY) {
+    const batch = targets.slice(offset, offset + WEB_EXTRACT_CONCURRENCY);
+    const settled = await Promise.allSettled(
+      batch.map(async ({ company, index, url }) => {
+        const page = await extractor.extract(url);
+        if (!page) return { index, company };
+        const facts = extractCompanyFactsFromPage(page);
+        const mergedProfile = {
+          ...(company.profile ?? {}),
+          ...(facts.phone && !company.profile?.phone ? { phone: facts.phone } : {}),
+          ...(facts.rating !== undefined && company.profile?.rating === undefined
+            ? { rating: facts.rating }
+            : {}),
+          ...(facts.reviews !== undefined && company.profile?.reviews === undefined
+            ? { reviews: facts.reviews }
+            : {}),
+        };
+        return {
+          index,
+          company: {
+            ...company,
+            ...(facts.cnpjs[0] && !company.cnpj ? { cnpj: facts.cnpjs[0] } : {}),
+            ...(facts.summary && !company.description ? { description: facts.summary } : {}),
+            ...(Object.keys(mergedProfile).length > 0 ? { profile: mergedProfile } : {}),
+          },
+        };
+      }),
+    );
+    for (const item of settled) {
+      if (item.status === "fulfilled") {
+        result[item.value.index] = item.value.company;
+      }
+    }
+  }
+  return result;
 }

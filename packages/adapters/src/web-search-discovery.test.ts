@@ -700,3 +700,47 @@ describe("anti-blocking protections: cache, circuit breaker, concurrency, delay,
     }
   });
 });
+
+describe("Stage 1 SearXNG + Firecrawl -> Stage 2 Receita DB", () => {
+  it("extracts CNPJ, phone and Google rating via Firecrawl and matches local Receita DB with exact CNPJ", async () => {
+    const web = search(async () => [
+      {
+        url: "https://www.torressantiago.adv.br/",
+        title: "Torres Santiago | Advocacia empresarial",
+        snippet: "Escritorio empresarial em Sao Paulo",
+      },
+    ]);
+    const extractor = {
+      extract: vi.fn(async () => ({
+        url: "https://www.torressantiago.adv.br/",
+        title: "Torres Santiago Advocacia",
+        markdown:
+          "# Torres Santiago\nCNPJ: 11.222.333/0001-81\nTelefone: (11) 98888-7777\nNota Google: 4,9 estrelas (42 avaliacoes)",
+        source: "firecrawl" as const,
+      })),
+    };
+    const { provider, asked } = discovery(webCompanySource({ search: web.provider, extractor }));
+    const found = await provider.search(
+      {
+        country: "BR",
+        query: "escrit?rio de advocacia",
+        cities: ["S?o Paulo - SP"],
+        hasWebsite: true,
+        hasPhone: true,
+        minRating: 4.5,
+      },
+      1,
+      undefined,
+      undefined,
+      { spaceId: "ws", target: 1 },
+    );
+    expect(asked).toHaveLength(0);
+    expect(extractor.extract).toHaveBeenCalledWith("https://www.torressantiago.adv.br/");
+    expect(found).toHaveLength(1);
+    expect(found[0]?.cnpj).toBe("11222333000181");
+    expect(found[0]?.profile?.phone).toBe("11988887777");
+    expect(found[0]?.profile?.rating).toBe(4.9);
+    expect(found[0]?.profile?.simples).toBe(true);
+    expect(found[0]?.profile?.size).toBe("me");
+  });
+});

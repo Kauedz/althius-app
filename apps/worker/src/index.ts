@@ -21,6 +21,7 @@ import {
   createMatrixClient,
   createMatrixPortals,
   createOutboundSender,
+  createSearxngFirecrawlSignalCollector,
   createSequenceDispatcher,
   dnsEmailCheck,
   EnrichmentSettings,
@@ -463,8 +464,9 @@ async function main() {
       budget: platformProviderBudget(prisma),
       emailCheck: dnsEmailCheck(),
     }),
-    // Signals are collected through Treg + Apify.
+    // Signals are collected through SearXNG + Firecrawl self-hosted (G31) -> Treg fallback + Apify.
     signals: routeSignalCollectors({
+      searxngFirecrawl: createSearxngFirecrawlSignalCollector(process.env),
       treg: new TregSignalCollector({
         credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
       }),

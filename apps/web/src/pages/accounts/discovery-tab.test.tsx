@@ -187,12 +187,30 @@ const onOpenBot = vi.fn();
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  if (typeof window.matchMedia !== "function") {
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: () => ({
+        matches: false,
+        media: "",
+        onchange: null,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+      }),
+    });
+  }
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
   api.discovery.list.mockResolvedValue([candidate()]);
   api.discovery.exclusions.mockResolvedValue([]);
   api.discovery.rounds.mockResolvedValue([]);
+  api.discovery.createRound.mockResolvedValue({ id: "round-created" });
+  api.discovery.runRound.mockResolvedValue({ id: "round-created", runRequested: true });
   api.discovery.registryBase.mockResolvedValue({ states: [] });
   api.lgpd.status.mockResolvedValue({ kind: "discovery_send", version: "v1", accepted: false });
   api.lgpd.accept.mockResolvedValue({ kind: "discovery_send", version: "v1", accepted: true });
@@ -255,6 +273,13 @@ const startSearch = async () => {
     container.querySelector<HTMLElement>('button[aria-label="Start search"]')?.click(),
   );
   await act(async () => button("Start search", document.body)?.click());
+};
+/** Opens the search launcher and explicitly delegates the search to a bot beside the map. */
+const startSearchWithBot = async () => {
+  await act(async () =>
+    container.querySelector<HTMLElement>('button[aria-label="Start search"]')?.click(),
+  );
+  await act(async () => button("Run with bot", document.body)?.click());
 };
 const dock = () => container.querySelector('section[aria-label="Prospectora"]');
 const panel = () => container.querySelector('section[aria-label="Companies found"]');
@@ -808,11 +833,24 @@ describe("the filters", () => {
     });
   });
 
-  it("start a search directly via bot chat with hidden agentContext and no runRound call", async () => {
-    api.bots.list.mockResolvedValue([{ id: "bot-1", name: "Prospectora", color: "blue" }]);
+  it("runs a search directly in Discovery without needing a bot (zero chat friction)", async () => {
+    api.bots.list.mockResolvedValue([]);
     await mount();
     await chooseCnae("arroz", "0111301");
     await startSearch();
+    expect(api.discovery.createRound).toHaveBeenCalledTimes(1);
+    expect(api.discovery.runRound).toHaveBeenCalledWith({
+      id: "round-created",
+      credits: expect.any(Number),
+    });
+    expect(api.threads.send).not.toHaveBeenCalled();
+  });
+
+  it("can still delegate a search to a bot with hidden agentContext when requested", async () => {
+    api.bots.list.mockResolvedValue([{ id: "bot-1", name: "Prospectora", color: "blue" }]);
+    await mount();
+    await chooseCnae("arroz", "0111301");
+    await startSearchWithBot();
     expect(api.discovery.runRound).not.toHaveBeenCalled();
     expect(api.threads.send).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -835,7 +873,7 @@ describe("the filters", () => {
     api.threads.followUp.mockResolvedValue({ ok: true });
     await mount();
     await chooseCnae("arroz", "0111301");
-    await startSearch();
+    await startSearchWithBot();
     await vi.waitFor(() => expect(dock()?.textContent).toContain("Found 4 so far"));
     expect(dock()?.textContent).toContain("Search: 10 companies");
     expect(dock()?.textContent).not.toContain("An older conversation");
@@ -852,7 +890,7 @@ describe("the filters", () => {
     api.bots.list.mockResolvedValue([{ id: "bot-1", name: "Prospectora", color: "blue" }]);
     await mount();
     await chooseCnae("arroz", "0111301");
-    await startSearch();
+    await startSearchWithBot();
     await vi.waitFor(() => expect(dock()).not.toBeNull());
     await click('[aria-label="Minimize"]');
     expect(dock()).toBeNull();
@@ -1015,14 +1053,11 @@ describe("the saved searches", () => {
     await openSaved();
     expect(document.body.querySelector('[aria-label="Turn on Logística PE"]')).toBeNull();
     await click('[aria-label="Run Logística PE"]');
-    expect(api.discovery.runRound).not.toHaveBeenCalled();
-    expect(api.threads.send).toHaveBeenCalledWith(
-      expect.objectContaining({
-        botId: "bot-1",
-        text: expect.stringContaining("10 companies"),
-        agentContext: expect.stringContaining("Logística PE"),
-      }),
-    );
+    expect(api.discovery.runRound).toHaveBeenCalledWith({
+      id: "round-1",
+      credits: expect.any(Number),
+    });
+    expect(api.threads.send).not.toHaveBeenCalled();
     expect(onOpenBot).not.toHaveBeenCalled();
 
     await openSaved();
@@ -1192,11 +1227,11 @@ describe("searching by signal", () => {
     expect(alert()?.textContent).toContain("Gerente de restaurante");
 
     await act(async () => button("Search anyway", alert()!)?.click());
-    expect(api.threads.send).toHaveBeenCalledWith(
-      expect.objectContaining({
-        agentContext: expect.stringContaining('"proceedDespiteImplausible": true'),
-      }),
-    );
+    expect(api.discovery.createRound).toHaveBeenCalledTimes(1);
+    expect(api.discovery.runRound).toHaveBeenCalledWith({
+      id: "round-created",
+      credits: expect.any(Number),
+    });
     expect(alert()?.textContent).toContain("Gerente de restaurante");
   });
 

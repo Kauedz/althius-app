@@ -352,7 +352,14 @@ export function phoneVariants(phone: string | undefined): string[] {
 }
 
 /** How a map business was told in the registry: the first two are the original rules, the rest came after. */
-export type MatchMethod = "phone" | "name" | "phone_variant" | "postal_code" | "domain" | "address";
+export type MatchMethod =
+  | "cnpj"
+  | "phone"
+  | "name"
+  | "phone_variant"
+  | "postal_code"
+  | "domain"
+  | "address";
 
 /** The number of a map address ("Av. Paulista, 1000 - Bela Vista" gives "1000"). */
 function streetNumber(street: string | undefined): string | undefined {
@@ -416,6 +423,9 @@ export function matchOf(
   place: FoundCompany,
   row: CnpjBaseResult,
 ): { score: number; method?: MatchMethod } {
+  if (place.cnpj && row.cnpj === place.cnpj) {
+    return { score: 10, method: "cnpj" };
+  }
   const phone = registryPhone(place.profile?.phone);
   const samePhone = Boolean(phone && row.phone && row.phone === phone);
   const placeWords = new Set(nameWords(place.name));
