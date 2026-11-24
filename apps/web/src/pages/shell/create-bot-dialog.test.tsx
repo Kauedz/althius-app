@@ -1,4 +1,4 @@
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 
 import type { ReactNode } from "react";
 import { act } from "react";
@@ -73,6 +73,24 @@ describe("CreateBotDialog", () => {
     expect(button("Create").disabled).toBe(true);
     await typeName("  Scout  ");
     expect(button("Create").disabled).toBe(false);
+  });
+
+  it("blocks reserved Orbe/Orb names when creating a specialist bot", async () => {
+    const onCreate = vi.fn(async () => undefined);
+    await render(onCreate);
+
+    await typeName("Orbe");
+    expect(button("Create").disabled).toBe(true);
+    expect(document.querySelector('[data-testid="create-bot-error"]')?.textContent).toContain(
+      "Orbe is reserved",
+    );
+
+    await typeName("orb");
+    expect(button("Create").disabled).toBe(true);
+
+    await typeName("SDR Outbound");
+    expect(button("Create").disabled).toBe(false);
+    expect(document.querySelector('[data-testid="create-bot-error"]')).toBeNull();
   });
 
   it("defaults new bots to the Signal set with an organic family", async () => {

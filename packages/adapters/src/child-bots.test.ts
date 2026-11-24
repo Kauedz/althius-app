@@ -2367,3 +2367,64 @@ function deletionPrisma(team: { id: string }) {
     $transaction: transaction,
   } as unknown as PrismaClient;
 }
+
+describe("G32 primary orchestrator (Orbe) protection in child-bots", () => {
+  it("refuses spawning a specialist bot named Orbe/Orb or with onboarding:first spawnKey", async () => {
+    const prisma = {} as unknown as PrismaClient;
+    const jobs = { enqueue: vi.fn() } as unknown as JobPublisher;
+
+    for (const payload of [
+      { name: "Orbe", spawnKey: "tool-call-orbe" },
+      { name: "orb", spawnKey: "tool-call-orb" },
+      { name: "Scout", spawnKey: "onboarding:first" },
+    ]) {
+      const result = await spawnBot(
+        { prisma, jobs },
+        {
+          spawnedBy: { id: "orbe-1", name: "Orbe", spaceId: "workspace-1", userId: "user-1" },
+          runId: "run-1",
+          ...payload,
+        },
+      );
+      expect(result).toEqual({
+        error:
+          'The name "Orbe" is reserved for the main orchestrator bot. Choose a specialist name.',
+      });
+    }
+  });
+
+  it("refuses archiving the primary orchestrator bot via archive_bot", async () => {
+    const prisma = {
+      bot: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            id: "orbe-1",
+            name: "Orbe",
+            spawnKey: "onboarding:first",
+            spaceId: "workspace-1",
+            userId: "user-1",
+            archivedAt: null,
+          },
+        ]),
+      },
+    } as unknown as PrismaClient;
+
+    const result = await archiveSpawnedBot(
+      {
+        prisma,
+        sandbox: {} as SandboxProvider,
+        home: {} as AgentHomeStore,
+        jobs: { cancel: vi.fn() } as unknown as JobPublisher,
+      },
+      {
+        spawnedByBotId: "specialist-1",
+        userId: "user-1",
+        spaceId: "workspace-1",
+        confirmName: "Orbe",
+      },
+      context,
+    );
+
+    expect(result).toEqual({ error: "The main bot cannot be archived." });
+  });
+});

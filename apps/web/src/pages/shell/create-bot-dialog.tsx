@@ -1,5 +1,9 @@
-﻿import type { BotAvatarSet } from "@althius/contracts";
-import { BOT_NAME_MAX_LENGTH, DEFAULT_NEW_BOT_AVATAR_SET } from "@althius/contracts";
+import type { BotAvatarSet } from "@althius/contracts";
+import {
+  BOT_NAME_MAX_LENGTH,
+  DEFAULT_NEW_BOT_AVATAR_SET,
+  isReservedPrimaryBotName,
+} from "@althius/contracts";
 import {
   newClientId,
   ORGANIC_AVATAR_HEART_FAMILY,
@@ -66,9 +70,13 @@ export function CreateBotDialog({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const trimmed = name.trim();
+  const reservedNameError = isReservedPrimaryBotName(trimmed)
+    ? t`Orbe is reserved for the main orchestrator bot. Choose a specialist name.`
+    : null;
+  const shownError = reservedNameError ?? error;
 
   async function create() {
-    if (!trimmed || submitting) return;
+    if (!trimmed || reservedNameError || submitting) return;
     setError(null);
     setSubmitting(true);
     try {
@@ -128,9 +136,9 @@ export function CreateBotDialog({
             onChange={(event) => setName(event.target.value)}
             className="text-center"
           />
-          {error ? (
+          {shownError ? (
             <p role="alert" data-testid="create-bot-error" className="text-[13px] text-destructive">
-              {error}
+              {shownError}
             </p>
           ) : null}
           <BotLookPicker
@@ -148,7 +156,7 @@ export function CreateBotDialog({
             <Button type="button" variant="outline" disabled={submitting} onClick={onCancel}>
               <Trans>Cancel</Trans>
             </Button>
-            <Button type="submit" disabled={!trimmed || submitting}>
+            <Button type="submit" disabled={!trimmed || Boolean(reservedNameError) || submitting}>
               <Trans>Create</Trans>
             </Button>
           </DialogFooter>

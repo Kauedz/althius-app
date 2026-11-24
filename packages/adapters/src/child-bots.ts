@@ -12,6 +12,9 @@ import {
   BOT_DESCRIPTION_MAX_LENGTH,
   BOT_INSTRUCTIONS_MAX_LENGTH,
   groupHasEnoughMembers,
+  isPrimaryBot,
+  isReservedPrimaryBotName,
+  PRIMARY_BOT_SPAWN_KEY,
 } from "@althius/contracts";
 import { ACTIVE_RUN_STATUSES } from "@althius/core";
 import type { Prisma, PrismaClient } from "@althius/db";
@@ -73,6 +76,11 @@ export async function spawnBot(
 ) {
   const name = input.name.trim();
   if (!name) return { error: "Bot name is required." };
+  if (input.spawnKey === PRIMARY_BOT_SPAWN_KEY || isReservedPrimaryBotName(name)) {
+    return {
+      error: 'The name "Orbe" is reserved for the main orchestrator bot. Choose a specialist name.',
+    };
+  }
 
   const actor: Actor = {
     userId: input.spawnedBy.userId,
@@ -285,6 +293,9 @@ export async function archiveSpawnedBot(
   if (!confirmed.ok) return confirmed;
   if (target.id === input.spawnedByBotId) {
     return { error: "A bot cannot archive itself with archive_bot." };
+  }
+  if (isPrimaryBot(target)) {
+    return { error: "The main bot cannot be archived." };
   }
 
   await archiveBot(deps, target, context);

@@ -107,10 +107,12 @@ export function BotContextMenu({
         <Pencil />
         {t`Edit Profile`}
       </ContextMenuItem>
-      <ContextMenuItem onClick={onDuplicate}>
-        <Copy />
-        {t`Duplicate`}
-      </ContextMenuItem>
+      {main ? null : (
+        <ContextMenuItem onClick={onDuplicate}>
+          <Copy />
+          {t`Duplicate`}
+        </ContextMenuItem>
+      )}
       <ContextMenuSeparator />
       <ContextMenuItem onClick={onClear}>
         <Eraser />

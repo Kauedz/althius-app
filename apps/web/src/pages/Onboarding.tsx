@@ -7,6 +7,8 @@ import {
   DEFAULT_MODEL_MAX_TOKENS,
   isCloudflareModelProvider,
   isOllamaCloudBaseUrl,
+  isPrimaryBot,
+  isPrimaryBotName,
   MAX_MODEL_CONTEXT_WINDOW,
   MAX_MODEL_MAX_TOKENS,
   ModelHeaderRowsSchema,
@@ -42,7 +44,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@althius/ui-web";
-import { t } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Check, Copy } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -90,8 +91,8 @@ const MAIN_PROVIDER_OPTIONS: ReadonlyArray<{ provider: string; auth?: ProviderAu
 function providerOptionValue(provider: string, auth?: ProviderAuth): string {
   return auth ? `${provider}:${auth}` : provider;
 }
-/** The main bot is named in the language of whoever creates it: "Orbe" in Portuguese. */
-const firstBotName = () => t`Orb`;
+/** The main orchestrator bot is always named Orbe across workspaces. */
+const firstBotName = () => PRIMARY_BOT_NAME;
 const FIRST_BOT_SPAWN_KEY = PRIMARY_BOT_SPAWN_KEY;
 const FIRST_BOT_LOCK = "althius:onboarding-first-bot";
 
@@ -101,10 +102,10 @@ let firstBotEnsure: Promise<{ id: string }> | null = null;
 function findFirstBot(
   bots: Array<{ id: string; name: string; spawnKey: string | null }>,
 ): { id: string } | undefined {
-  const bySpawnKey = bots.find((bot) => bot.spawnKey === FIRST_BOT_SPAWN_KEY);
+  const bySpawnKey = bots.find((bot) => isPrimaryBot(bot));
   if (bySpawnKey) return { id: bySpawnKey.id };
-  // Legacy first-run Chief created before spawnKey was set.
-  const byName = bots.find((bot) => bot.name === PRIMARY_BOT_NAME || bot.name === firstBotName());
+  // Legacy first-run Orb/Chief created before spawnKey was standardized.
+  const byName = bots.find((bot) => isPrimaryBotName(bot.name));
   return byName ? { id: byName.id } : undefined;
 }
 
