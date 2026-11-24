@@ -440,6 +440,7 @@ function SessionApp() {
                     ? [<Route key={module.id} path={`${module.path}/*`} element={<ShellPage />} />]
                     : [],
                 )}
+                <Route path="/app/hub/*" element={<ShellPage />} />
                 {marketingEnabled ? (
                   <Route path="/app/marketing/*" element={<ShellPage />} />
                 ) : null}

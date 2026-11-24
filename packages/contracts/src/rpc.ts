@@ -1172,6 +1172,12 @@ export const appContract = {
     /** Takes a saved key out, so an admin can replace it or leave the service off. */
     remove: oc.output(z.object({ ok: z.literal(true) })),
     removeSecond: oc.output(z.object({ ok: z.literal(true) })),
+    /** Workspace-scoped Treg.to API key connector (G28): isolated by spaceId, never returned. */
+    workspaceTregStatus: oc.output(z.object({ configured: z.boolean() })),
+    saveWorkspaceTreg: oc
+      .input(z.object({ token: z.string().trim().min(1).max(500) }))
+      .output(z.object({ ok: z.literal(true) })),
+    removeWorkspaceTreg: oc.output(z.object({ ok: z.literal(true) })),
   },
   /** Who may create an account, kept by an admin in the app on top of the environment's list. */
   signupAccess: {

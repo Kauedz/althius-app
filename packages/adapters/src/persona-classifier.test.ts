@@ -1,5 +1,9 @@
 import { addContactToAccount, toContactDto } from "@althius/db";
 import { describe, expect, it, vi } from "vitest";
+import type {
+  ConnectedCommitteeApp,
+  ConnectedCommitteeSource,
+} from "./committee-connected-providers.js";
 import { findCommittee } from "./committee-tools.js";
 import { classifyPersona, classifyPersonaDeterministic } from "./persona-classifier.js";
 
@@ -132,43 +136,49 @@ describe("G29 — Classificação determinística e fallback LLM de personas", (
     });
     expect(toContactDto(otherRow as never).committeeRole).toBe("other");
 
-    // 2) Automatic classification inside findCommittee
-    const provider = {
-      people: vi.fn().mockResolvedValue([
+    // 2) Automatic classification inside findCommittee via connected provider (G28)
+    const connected = new Map<ConnectedCommitteeApp, ConnectedCommitteeSource>([
+      [
+        "apollo",
         {
-          fullName: "Ana Paula Silva",
-          title: "CEO",
-          company: "Evolut Logistica",
-          linkedinUrl: "https://linkedin.com/in/anapaula",
+          app: "apollo",
+          people: vi.fn().mockResolvedValue([
+            {
+              fullName: "Ana Paula Silva",
+              title: "CEO",
+              company: "Evolut Logistica",
+              linkedinUrl: "https://linkedin.com/in/anapaula",
+            },
+            {
+              fullName: "Bruno Costa",
+              title: "Gerente Comercial",
+              company: "Evolut Logistica",
+              linkedinUrl: "https://linkedin.com/in/brunocosta",
+            },
+            {
+              fullName: "Fernanda Lima",
+              title: "Analista de Compras",
+              company: "Evolut Logistica",
+              linkedinUrl: "https://linkedin.com/in/fernandalima",
+            },
+          ]),
         },
-        {
-          fullName: "Bruno Costa",
-          title: "Gerente Comercial",
-          company: "Evolut Logistica",
-          linkedinUrl: "https://linkedin.com/in/brunocosta",
-        },
-        {
-          fullName: "Fernanda Lima",
-          title: "Analista de Compras",
-          company: "Evolut Logistica",
-          linkedinUrl: "https://linkedin.com/in/fernandalima",
-        },
-      ]),
-      enrichPerson: vi.fn().mockResolvedValue(null),
-    };
+      ],
+    ]);
 
     const result = await findCommittee({
       prisma: prisma as never,
-      provider: provider as never,
+      connected,
       credits: {
         organizationOf: vi.fn().mockResolvedValue("org-g29"),
         spend: vi.fn().mockResolvedValue({ ok: true, entryId: "e-g29" }),
         recordCost: vi.fn(),
       } as never,
       effectKey: "g29-test",
+      runId: "run-g29",
       botId: "bot-1",
       context: { spaceId: "space-g29", userId: "user-1" },
-      args: { accountId: "acc-g29", people: 3, details: [] },
+      args: { accountId: "acc-g29", people: 3, include: [] },
     });
 
     expect(result).toMatchObject({ found: 3 });

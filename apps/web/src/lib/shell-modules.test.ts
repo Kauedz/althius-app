@@ -9,47 +9,52 @@ import {
 } from "./shell-modules";
 
 describe("shell modules", () => {
-  it("lists the five work modules in menu order when marketing flags are off", () => {
+  it("lists the five work modules in menu order (accounts, memory, sequences, signals, approvals)", () => {
     expect(SHELL_MODULES.map((module) => module.id)).toEqual([
       "accounts",
-      "hub",
+      "memory",
       "sequences",
       "signals",
       "approvals",
     ]);
     expect(visibleShellModules(false).map((module) => module.id)).toEqual([
       "accounts",
-      "hub",
+      "memory",
       "sequences",
       "signals",
       "approvals",
     ]);
   });
 
-  it("inserts marketing after signals and before approvals only when enabled", () => {
+  it("removes Hub and Marketing from the sidebar regardless of marketing flag (G25)", () => {
     expect(visibleShellModules(true).map((module) => module.id)).toEqual([
       "accounts",
-      "hub",
+      "memory",
       "sequences",
       "signals",
-      "marketing",
       "approvals",
     ]);
     expect(activeShellModule("/app/marketing", null, false)).toBeNull();
-    expect(activeShellModule("/app/marketing", null, true)).toBe("marketing");
+    expect(activeShellModule("/app/marketing", null, true)).toBeNull();
+    expect(activeShellModule("/app/hub", null)).toBeNull();
   });
 
-  it.each(["/app", "/app/abc123", "/app/g/xyz", "/app/contasfoo", "/app/hubfoo"])(
-    "treats %s as the chat, with no module",
-    (path) => {
-      expect(activeShellModule(path, null)).toBeNull();
-    },
-  );
+  it.each([
+    "/app",
+    "/app/abc123",
+    "/app/g/xyz",
+    "/app/contasfoo",
+    "/app/memoriafoo",
+    "/app/hubfoo",
+  ])("treats %s as the chat, with no module", (path) => {
+    expect(activeShellModule(path, null)).toBeNull();
+  });
 
   it.each([
     ["/app/contas", "accounts"],
     ["/app/contas/qualquer", "accounts"],
-    ["/app/hub", "hub"],
+    ["/app/memoria", "memory"],
+    ["/app/memoria/topicos", "memory"],
     ["/app/sinais", "signals"],
     ["/app/sequencias", "sequences"],
     ["/app/aprovacoes", "approvals"],
@@ -77,6 +82,7 @@ describe("shell modules", () => {
 describe("module pages", () => {
   it.each([
     ["/app/contas", "accounts"],
+    ["/app/memoria", "memory"],
     ["/app/hub", "hub"],
     ["/app/sinais/familia", "signals"],
     ["/app/sequencias", "sequences"],
@@ -113,6 +119,7 @@ describe("module pages", () => {
 describe("module actions", () => {
   it.each([
     ["accounts", "/app/contas"],
+    ["memory", "/app/memoria"],
     ["hub", "/app/hub"],
     ["sequences", "/app/sequencias"],
     ["signals", "/app/sinais"],
@@ -123,7 +130,7 @@ describe("module actions", () => {
 
   it("agrees with the module each action leads to", () => {
     expect(activeShellModule("/app/contas", null)).toBe("accounts");
-    expect(activeShellModule("/app/hub", null)).toBe("hub");
+    expect(activeShellModule("/app/memoria", null)).toBe("memory");
     expect(activeShellModule("/app/aprovacoes", null)).toBe("approvals");
   });
 });

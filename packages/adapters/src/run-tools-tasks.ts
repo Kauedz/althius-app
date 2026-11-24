@@ -1,10 +1,6 @@
 import { discoverySearchJob } from "@althius/adapter-kit";
 import type { CompanySizeCode } from "@althius/contracts";
-import {
-  AGENDA_FEATURE_ENABLED,
-  CommitteeProvidersSchema,
-  POSTED_WITHIN_VALUES,
-} from "@althius/contracts";
+import { AGENDA_FEATURE_ENABLED, POSTED_WITHIN_VALUES } from "@althius/contracts";
 import type { RoundFilters } from "./account-tools.js";
 import {
   accountCreate,
@@ -51,7 +47,6 @@ import { messageSend } from "./message-tools.js";
 import { NOT_SET_UP } from "./not-set-up.js";
 import { publishMessage } from "./run-messages.js";
 import type { ToolHandlers } from "./run-tool-gate.js";
-
 import {
   cancelScheduleFromTool,
   commandWatchFromTool,
@@ -90,6 +85,7 @@ import {
   listBoardTickets,
   updateTicket,
 } from "./ticket-tools.js";
+import { WorkspaceTregSettings } from "./workspace-treg-connector.js";
 
 /** The task catalog, scratchpad, ticket board, schedules and skills. */
 export const taskTools: ToolHandlers = {
@@ -628,36 +624,22 @@ export const taskTools: ToolHandlers = {
     );
   },
   async committee_find(ctx, call) {
-    if (!ctx.providers.enrichment)
-      return call.finish({ error: "Lookup is not set up.", ...NOT_SET_UP });
     const provider = ctx.providers.enrichment;
-    const parsed = CommitteeProvidersSchema.safeParse(call.args.providers);
-    const choices = parsed.success ? parsed.data : undefined;
-    const asksApp = Boolean(
-      choices &&
-        (["profiles", "emails", "phones"] as const).some((capability) => {
-          const choice = choices[capability];
-          return (
-            choice === "all" || choice === "apollo" || choice === "clay" || choice === "hunter"
-          );
-        }),
-    );
-    const composio = asksApp
-      ? (ctx.deps.connectors?.managed("composio") ?? ctx.deps.connector)
+    const composio = ctx.deps.connectors?.managed("composio") ?? ctx.deps.connector;
+    const workspaceTreg = ctx.deps.secretStore
+      ? new WorkspaceTregSettings(ctx.deps.prisma, ctx.deps.secretStore)
       : undefined;
-    const connected = composio
-      ? await connectedCommitteeSources({
-          prisma: ctx.deps.prisma,
-          composio,
-          spaceId: ctx.run.spaceId,
-          preferUserId: ctx.run.userId,
-        }).catch(() => undefined)
-      : undefined;
-    const reconnect = asksApp
-      ? await committeeAppsToReconnect({ prisma: ctx.deps.prisma, spaceId: ctx.run.spaceId }).catch(
-          () => undefined,
-        )
-      : undefined;
+    const connected = await connectedCommitteeSources({
+      prisma: ctx.deps.prisma,
+      composio,
+      spaceId: ctx.run.spaceId,
+      preferUserId: ctx.run.userId,
+      workspaceTreg,
+    }).catch(() => undefined);
+    const reconnect = await committeeAppsToReconnect({
+      prisma: ctx.deps.prisma,
+      spaceId: ctx.run.spaceId,
+    }).catch(() => undefined);
     return call.finish(
       await committeeWithPartners({
         partners: {

@@ -10,6 +10,7 @@ export const ACCOUNT_STAGES = [
   "reaching_out",
   "replied",
   "meeting",
+  "no_show",
   "in_crm",
   "discarded",
 ] as const;
@@ -17,6 +18,7 @@ export const AccountStageSchema = z.enum(ACCOUNT_STAGES);
 export type AccountStage = z.infer<typeof AccountStageSchema>;
 
 /** Only the CRM send puts an account in `in_crm`, so neither a person nor a bot assigns it. */
+export const NO_SHOW_STAGE = "no_show" as const;
 export const CRM_STAGE = "in_crm" as const;
 export const AssignableAccountStageSchema = AccountStageSchema.exclude([CRM_STAGE]);
 export type AssignableAccountStage = z.infer<typeof AssignableAccountStageSchema>;

@@ -2,11 +2,12 @@ import type { SettingsSection, ShellOverlay } from "../pages/shell-overlay";
 
 export type ShellModuleId =
   | "accounts"
-  | "hub"
+  | "memory"
   | "sequences"
   | "signals"
-  | "marketing"
-  | "approvals";
+  | "approvals"
+  | "hub"
+  | "marketing";
 
 export interface ShellModule {
   id: ShellModuleId;
@@ -15,43 +16,50 @@ export interface ShellModule {
   path?: string;
 }
 
+/** Legacy routes preserved only for direct deep links; removed from primary navigation per G25. */
+export const HUB_LEGACY_MODULE = {
+  id: "hub",
+  kind: "page",
+  path: "/app/hub",
+} as const satisfies ShellModule;
+
 export const MARKETING_SHELL_MODULE = {
   id: "marketing",
   kind: "page",
   path: "/app/marketing",
 } as const satisfies ShellModule;
 
-/** The work modules pinned under the bot roster, in order. The chat has no module of its own. */
+/**
+ * The primary work modules pinned under the bot roster, in order (G25: Hub and Marketing removed,
+ * Memory + ICP Grifo added).
+ */
 export const SHELL_MODULES = [
   { id: "accounts", kind: "page", path: "/app/contas" },
-  { id: "hub", kind: "page", path: "/app/hub" },
+  { id: "memory", kind: "page", path: "/app/memoria" },
   { id: "sequences", kind: "page", path: "/app/sequencias" },
   { id: "signals", kind: "page", path: "/app/sinais" },
   { id: "approvals", kind: "page", path: "/app/aprovacoes" },
 ] as const satisfies readonly ShellModule[];
 
-const ALL_SHELL_MODULES: readonly ShellModule[] = [
-  SHELL_MODULES[0],
-  SHELL_MODULES[1],
-  SHELL_MODULES[2],
-  SHELL_MODULES[3],
+const ALL_ROUTE_MODULES: readonly ShellModule[] = [
+  ...SHELL_MODULES,
+  HUB_LEGACY_MODULE,
   MARKETING_SHELL_MODULE,
-  SHELL_MODULES[4],
 ];
 
-/** Modules currently enabled for this workspace in display order. */
-export function visibleShellModules(marketingEnabled = false): readonly ShellModule[] {
-  return marketingEnabled ? ALL_SHELL_MODULES : SHELL_MODULES;
+/** Modules currently shown in primary navigation (Hub and Marketing are never shown in primary nav). */
+export function visibleShellModules(_marketingEnabled = false): readonly ShellModule[] {
+  return SHELL_MODULES;
 }
 
 /** The module a URL points at, or null for the chat. An open overlay wins and marks no module. */
 export function activeShellModule(
   pathname: string,
   overlay: ShellOverlay,
-  marketingEnabled = false,
+  _marketingEnabled = false,
 ): ShellModuleId | null {
   if (overlay) return null;
-  const page = visibleShellModules(marketingEnabled).find(
+  const page = SHELL_MODULES.find(
     (module) =>
       "path" in module && (pathname === module.path || pathname.startsWith(`${module.path}/`)),
   );
@@ -66,10 +74,14 @@ export type ShellPageModuleId = ShellModuleId | "help";
 /** The new page module a route opens, if any; an open overlay is not considered. */
 export function routeModulePage(
   pathname: string,
-  marketingEnabled = false,
+  _marketingEnabled = false,
 ): ShellPageModuleId | null {
   if (pathname === HELP_PAGE_PATH || pathname.startsWith(`${HELP_PAGE_PATH}/`)) return "help";
-  return activeShellModule(pathname, null, marketingEnabled);
+  const page = ALL_ROUTE_MODULES.find(
+    (module) =>
+      "path" in module && (pathname === module.path || pathname.startsWith(`${module.path}/`)),
+  );
+  return page?.id ?? null;
 }
 
 /** Keeps an automatic redirect, such as "open the first bot", quiet while a module page is open. */
@@ -88,6 +100,6 @@ export type ModuleAction =
 
 /** What choosing a module does: open its page. */
 export function moduleAction(id: ShellModuleId): ModuleAction {
-  const page = ALL_SHELL_MODULES.find((module) => module.id === id);
+  const page = ALL_ROUTE_MODULES.find((module) => module.id === id);
   return { kind: "navigate", path: page && "path" in page && page.path ? page.path : "/app" };
 }

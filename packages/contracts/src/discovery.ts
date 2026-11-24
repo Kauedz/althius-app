@@ -35,11 +35,140 @@ export const EvidenceSchema = z.object({
 });
 export type Evidence = z.infer<typeof EvidenceSchema>;
 
+/** The canonical G26 discovery cascade order: activity -> signals -> location -> Google rating -> contact -> Receita. */
+export const DISCOVERY_CASCADE_STEPS = [
+  "activity",
+  "signals",
+  "location",
+  "google_rating",
+  "contact",
+  "registry",
+] as const;
+export type DiscoveryCascadeStep = (typeof DISCOVERY_CASCADE_STEPS)[number];
+
 /** A company proposed to the workspace. It holds company data only: never a person's name, e-mail or phone. */
 /** The size the Federal Revenue gives a company: MEI, micro, small, or the rest. */
 export const COMPANY_SIZES = ["mei", "me", "epp", "demais"] as const;
 export const CompanySizeSchema = z.enum(COMPANY_SIZES);
 export type CompanySize = z.infer<typeof CompanySizeSchema>;
+
+/** Estimated yearly revenue band inferred from Federal Revenue porte (LC 123/2006 & LC 238/2026). */
+export const EstimatedAnnualRevenueSchema = z.object({
+  label: z.string().max(100),
+  minBrl: z.number().nonnegative().nullable(),
+  maxBrl: z.number().nonnegative().nullable(),
+});
+export type EstimatedAnnualRevenue = z.infer<typeof EstimatedAnnualRevenueSchema>;
+
+/** Computes the estimated annual revenue band in BRL for a Federal Revenue porte. */
+export function estimatedAnnualRevenueForSize(
+  size: CompanySize,
+  year: number = new Date().getFullYear(),
+): EstimatedAnnualRevenue {
+  const meiCeiling = year >= 2028 ? 140_000 : year === 2027 ? 110_000 : 81_000;
+  const meiLabel = year >= 2028 ? "R$ 140 mil" : year === 2027 ? "R$ 110 mil" : "R$ 81 mil";
+  switch (size) {
+    case "mei":
+      return { label: `Até ${meiLabel}/ano (MEI)`, minBrl: 0, maxBrl: meiCeiling };
+    case "me":
+      return { label: `De ${meiLabel} a R$ 360 mil/ano (ME)`, minBrl: meiCeiling, maxBrl: 360_000 };
+    case "epp":
+      return {
+        label: "De R$ 360 mil a R$ 4,8 milhões/ano (EPP)",
+        minBrl: 360_000,
+        maxBrl: 4_800_000,
+      };
+    case "demais":
+      return {
+        label: "Acima de R$ 4,8 milhões/ano (Acima de EPP)",
+        minBrl: 4_800_000,
+        maxBrl: null,
+      };
+  }
+}
+
+export type PorteSimplesValidationResult =
+  | { valid: true }
+  | {
+      valid: false;
+      reason:
+        | "mei_requires_simples"
+        | "mei_size_conflict"
+        | "demais_excludes_simples"
+        | "demais_excludes_mei";
+      message: string;
+      guidance: string;
+    };
+
+function normalizeTriState(value: boolean | "yes" | "no" | "" | undefined): boolean | undefined {
+  if (value === true || value === "yes") return true;
+  if (value === false || value === "no") return false;
+  return undefined;
+}
+
+/**
+ * Validates the legal porte × Simples Nacional compatibility rules (G26):
+ * - MEI (Simei) is ALWAYS opted into Simples Nacional (cannot combine MEI with simples=false).
+ * - ME / EPP may be either Simples optante or não optante.
+ * - Acima de EPP ("demais") exceeds the Simples Nacional ceiling and cannot be opted into Simples or MEI.
+ */
+export function validatePorteSimplesCombination(input: {
+  sizes?: readonly string[] | undefined;
+  simples?: boolean | "yes" | "no" | "" | undefined;
+  mei?: boolean | "yes" | "no" | "" | undefined;
+}): PorteSimplesValidationResult {
+  const simples = normalizeTriState(input.simples);
+  const mei = normalizeTriState(input.mei);
+  const sizes = Array.from(
+    new Set((input.sizes ?? []).map((s) => s.trim().toLowerCase()).filter(Boolean)),
+  );
+  const onlyMei = sizes.length === 1 && sizes[0] === "mei";
+  const onlyDemais = sizes.length === 1 && sizes[0] === "demais";
+
+  if ((mei === true || onlyMei) && simples === false) {
+    return {
+      valid: false,
+      reason: "mei_requires_simples",
+      message:
+        "Combinação inválida: MEI é sempre optante pelo Simples Nacional e não pode ser filtrado junto com 'não optante pelo Simples'.",
+      guidance:
+        "Remova o filtro 'não optante pelo Simples' para buscar MEIs, ou troque o porte para ME, EPP ou Acima de EPP.",
+    };
+  }
+
+  if (onlyMei && mei === false) {
+    return {
+      valid: false,
+      reason: "mei_size_conflict",
+      message:
+        "Combinação inválida: o porte selecionado é exclusivamente MEI, mas o filtro exclui MEI.",
+      guidance: "Remova a exclusão de MEI ou selecione outros portes (ME, EPP ou Acima de EPP).",
+    };
+  }
+
+  if (onlyDemais && simples === true) {
+    return {
+      valid: false,
+      reason: "demais_excludes_simples",
+      message:
+        "Combinação inválida: empresas acima de EPP ('demais') excedem o teto do Simples Nacional e não são optantes.",
+      guidance:
+        "Remova o filtro 'optante pelo Simples' ou inclua portes ME/EPP (que podem optar pelo Simples).",
+    };
+  }
+
+  if (onlyDemais && mei === true) {
+    return {
+      valid: false,
+      reason: "demais_excludes_mei",
+      message:
+        "Combinação inválida: empresas acima de EPP ('demais') não podem ser enquadradas como MEI.",
+      guidance: "Escolha apenas o porte MEI ou remova o filtro de MEI.",
+    };
+  }
+
+  return { valid: true };
+}
 
 /**
  * What the search and its cascade learned about a company: from the map listing (phone, rating, reviews, category) and
@@ -57,6 +186,8 @@ export const CandidateProfileSchema = z.object({
   instagram: z.string().max(200).optional(),
   cnae: z.object({ code: z.string().max(10), description: z.string().max(300) }).optional(),
   size: CompanySizeSchema.optional(),
+  /** Estimated annual revenue band inferred from the company's Federal Revenue porte. */
+  estimatedAnnualRevenue: EstimatedAnnualRevenueSchema.optional(),
   /** The search asked for company size and the public registry did not confirm it. */
   sizeUnconfirmed: z.boolean().optional(),
   simples: z.boolean().optional(),
@@ -258,31 +389,3 @@ export type CandidateIdInput = z.infer<typeof CandidateIdInput>;
 /** What the acceptances are for. Each is asked for and kept apart: accepting one does not cover the other. */
 export const LGPD_KINDS = ["discovery_send", "committee_enrichment", "form_capture"] as const;
 export const LgpdKindSchema = z.enum(LGPD_KINDS);
-export type LgpdKind = z.infer<typeof LgpdKindSchema>;
-
-/**
- * The version of the term a person agrees to. A new version means the term changed, so everyone is asked again.
- * The wording itself is the lawyers'; change this only together with it.
- */
-export const LGPD_TERM_VERSION = "2026-11-06.1";
-
-/** Accepted and asked not to be shown again: only then is the term skipped on the next action. */
-export const LgpdStatusSchema = z.object({
-  kind: LgpdKindSchema,
-  version: z.string(),
-  accepted: z.boolean(),
-});
-export type LgpdStatus = z.infer<typeof LgpdStatusSchema>;
-
-export const LgpdKindInput = z.object({ kind: LgpdKindSchema });
-export type LgpdKindInput = z.infer<typeof LgpdKindInput>;
-
-/** Agreeing is recorded each time; `remember` also skips the term next time, until its version changes. */
-export const AcceptLgpdInput = z.object({
-  kind: LgpdKindSchema,
-  remember: z.boolean().default(false),
-});
-export type AcceptLgpdInput = z.input<typeof AcceptLgpdInput>;
-
-/** How long an agreement made without `remember` covers the action it was given for. */
-export const LGPD_ACCEPTANCE_FRESH_MS = 10 * 60 * 1000;
