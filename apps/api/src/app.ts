@@ -59,6 +59,7 @@ import {
   createRunExecutor,
   createRunSandbox,
   createRunSecretWriter,
+  createSearxngFirecrawlSignalCollector,
   createSecretStore,
   createTicketChangeNotifier,
   createWebProvider,
@@ -837,6 +838,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     }),
     signals: routeSignalCollectors({
       treg: new TregSignalCollector({ credentials: () => enrichment.resolve() }),
+      searxngFirecrawl: createSearxngFirecrawlSignalCollector(process.env),
     }),
     cloudAgent,
     userDevices: userDevicesOverride ?? userDevices,

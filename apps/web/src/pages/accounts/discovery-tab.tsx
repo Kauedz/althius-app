@@ -272,6 +272,54 @@ export function DiscoveryTab({
   );
   const shownPlausibility = plausibility?.status === "implausible" ? plausibility : blockedCheck;
 
+  async function startDirectSearch(targetRound?: Round | null, proceedDespiteImplausible = false) {
+    const roundToUse = targetRound ?? round;
+    const searchFilters = targetRound ? filtersOf(targetRound.criteria) : filters;
+    const searchPlausibility = checkRoleCnaePlausibility({
+      signal: searchFilters.signal || undefined,
+      roles: searchFilters.roles,
+      cnaes: searchFilters.cnaes,
+      segment: searchFilters.segment || undefined,
+    });
+    if (searchPlausibility?.status === "implausible" && !proceedDespiteImplausible) {
+      setBlockedCheck(searchPlausibility);
+      return;
+    }
+    setBlockedCheck(null);
+
+    const criteria = roundToUse ? roundToUse.criteria : criteriaOf(searchFilters);
+    const maxResults = roundToUse?.maxResults ?? exactCount;
+    const cost = discoveryCredits({ requested: maxResults, criteria }).estimate;
+    let id = roundToUse?.id;
+    if (!id) {
+      const segment = segmentById(searchFilters.segment);
+      const signalChoice = discoveryChoices().find((c) => c.id === searchFilters.signal);
+      const labelParts = [
+        segment
+          ? i18n.locale?.startsWith("en")
+            ? segment.industry
+            : segment.pt
+          : searchFilters.cnaes.length > 0
+            ? `CNAE ${searchFilters.cnaes.slice(0, 2).join(", ")}`
+            : signalChoice?.name,
+        searchFilters.cities.length > 0
+          ? searchFilters.cities.slice(0, 2).join(", ")
+          : searchFilters.state || undefined,
+      ].filter(Boolean);
+      const created = await rounds.create({
+        name: (labelParts.join(" ? ") || t`Discovery search`).slice(0, 80),
+        criteria,
+        frequency: "manual",
+        maxResults,
+        enabled: true,
+      });
+      id = created.id;
+      setRoundId(created.id);
+    }
+    await rounds.run(id, cost);
+    await discovery.reload();
+  }
+
   async function startSearch(
     botId: string,
     targetRound?: Round | null,
@@ -481,8 +529,7 @@ export function DiscoveryTab({
                     variant="link"
                     className="px-0 text-destructive underline"
                     onClick={() => {
-                      const bot = runner.bots[0];
-                      if (bot) void startSearch(bot.id, undefined, true);
+                      void startDirectSearch(undefined, true);
                     }}
                   >
                     <Trans>Search anyway</Trans>
@@ -498,6 +545,7 @@ export function DiscoveryTab({
                 exactCount={exactCount}
                 onExactCountChange={setExactCount}
                 bots={runner.bots}
+                onStartDirect={() => void startDirectSearch()}
                 onStart={(botId) => void startSearch(botId)}
               />
               <SavedSearches
@@ -509,13 +557,9 @@ export function DiscoveryTab({
                   setFilters(filtersOf(next.criteria));
                 }}
                 onRun={(targetRound) => {
-                  const bot = runner.bots[0];
-                  if (bot) {
-                    void startSearch(bot.id, targetRound);
-                  } else {
-                    setRoundId(targetRound.id);
-                    setFilters(filtersOf(targetRound.criteria));
-                  }
+                  setRoundId(targetRound.id);
+                  setFilters(filtersOf(targetRound.criteria));
+                  void startDirectSearch(targetRound);
                 }}
                 onSave={describesSearch(filters) ? () => setSaveOpen(true) : undefined}
               />

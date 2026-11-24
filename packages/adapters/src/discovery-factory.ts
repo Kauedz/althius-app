@@ -8,6 +8,7 @@ import { type CascadeDeps, WebSearchCnpjFinder } from "./discovery-cascade.js";
 import { type DiscoveryProvider, RoutedDiscovery } from "./discovery-provider.js";
 import { type EnrichmentCredits, platformCreditsOf } from "./enrichment-credits.js";
 import { EnrichmentSettings } from "./enrichment-settings.js";
+import { createFirecrawlExtractor } from "./firecrawl-client.js";
 import { defaultPostalCodes } from "./geocoder.js";
 import { PlatformAdsDiscovery } from "./platform-ads-discovery.js";
 import { PlatformJobsDiscovery } from "./platform-jobs-discovery.js";
@@ -43,11 +44,15 @@ export function createDiscoveryDependencies(
   const enrichmentCredentials = () =>
     secrets ? new EnrichmentSettings(prisma, secrets).resolve() : Promise.resolve(undefined);
 
-  // Discovery uses only the Federal Revenue base, public open sources (PNCP/BNDES), Apify, and Treg fallback.
+  // Discovery uses web-first (SearXNG + Firecrawl self-hosted -> local Receita DB), public open
+  // sources (PNCP/BNDES), and Apify map only as fallback when web-first does not meet the target.
   const platformKey = () =>
     secrets ? new ApifySettings(prisma, secrets).resolve() : Promise.resolve(undefined);
-  // Discovery web search (SearXNG first, Tavily as reserve when configured) is looked at before the paid map.
+  // Stage 1 Internet: SearXNG discovers candidate URLs, Firecrawl self-hosted extracts clean page
+  // facts (CNPJ, phone, Google rating, signals) with lightweight SSRF-safe HTTP fallback, then
+  // Stage 2 confirms and enriches every company against the local Federal Revenue database.
   const webSearch = createDiscoveryWebSearch();
+  const pageExtractor = createFirecrawlExtractor();
   const mapsFirst = new MapsFirstDiscovery({
     prisma,
     map: platformMapSource({ token: platformKey }),
@@ -55,6 +60,7 @@ export function createDiscoveryDependencies(
       ? webCompanySource({
           search: webSearch.primary,
           fallback: webSearch.fallback,
+          extractor: pageExtractor,
           maxPerRun: webSearch.maxPerRun,
           cache: createWebSearchCache({ prisma }),
         })
@@ -73,10 +79,12 @@ export function createDiscoveryDependencies(
     ads: new PlatformAdsDiscovery({ prisma, token: platformKey }),
   });
   const provider: DiscoveryProvider = {
-    // A site or a rating is only on the map, so the map goes first and the registry confirms. A search told only in
-    // words is the map's too, on the platform's key. The rest routes via Receita local, Apify, or public signals.
+    // Internet-first (SearXNG + Firecrawl -> Receita local DB -> Apify Map fallback) runs when the
+    // search asks for website/phone/rating or describes a niche in words; other criteria route via
+    // local Receita DB, public signals (PNCP/BNDES), or jobs/ads sources.
     search: (criteria, limit, onCost, onStats, scope) =>
-      (needsMap(criteria) || describedOnly(criteria)) && !criteria.signal
+      (needsMap(criteria) || Boolean(criteria.hasPhone) || describedOnly(criteria)) &&
+      !criteria.signal
         ? mapsFirst.search(criteria, limit, onCost, onStats, scope)
         : routed.search(criteria, limit, onCost, onStats, scope),
   };
