@@ -53,6 +53,7 @@ function coerceAccountStage(value: string): AccountStage {
     "reaching_out",
     "replied",
     "meeting",
+    "no_show",
     "in_crm",
     "discarded",
   ];

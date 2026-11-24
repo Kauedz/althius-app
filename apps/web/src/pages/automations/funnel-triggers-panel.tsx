@@ -59,6 +59,7 @@ const SELECTABLE_STAGES: readonly AccountStage[] = [
   "reaching_out",
   "replied",
   "meeting",
+  "no_show",
 ];
 
 const RESERVED_SET = new Set<FunnelEventType>(FUNNEL_RESERVED_EVENT_TYPES);
@@ -290,6 +291,8 @@ export function FunnelTriggersPanel({
           return t`Replied`;
         case "meeting":
           return t`Meeting`;
+        case "no_show":
+          return t`NoShow`;
         case "in_crm":
           return t`Handed off`;
         case "discarded":
