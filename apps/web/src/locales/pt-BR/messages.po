@@ -416,6 +416,18 @@ msgstr "{botLabel} já conversa pelo {takenApp}. Escolha outro bot."
 msgid "{botName}’s computer"
 msgstr "Computador do {botName}"
 
+#: src/pages/accounts/committee-search.tsx
+msgid "{byokDisplayName} API key"
+msgstr "Chave de API do {byokDisplayName}"
+
+#: src/pages/accounts/committee-search.tsx
+msgid "{byokDisplayName} password"
+msgstr "Senha do {byokDisplayName}"
+
+#: src/pages/accounts/committee-search.tsx
+msgid "{byokDisplayName} username"
+msgstr "Usuário do {byokDisplayName}"
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "{charged} credits"
 msgstr "{charged} créditos"
@@ -1031,6 +1043,10 @@ msgstr "sobre {person}"
 #: src/pages/published-forms-section.tsx
 msgid "Abrir"
 msgstr "Abrir"
+
+#: src/pages/accounts/account-page.tsx
+msgid "Abrir caixa de entrada"
+msgstr "Abrir caixa de entrada"
 
 #: src/pages/accounts/account-committee.tsx
 msgid "Accept"
@@ -3672,8 +3688,8 @@ msgid "Connect a personal WhatsApp number, not a business one, so the company do
 msgstr "Conecte um número de WhatsApp pessoal, não empresarial, para a empresa não desconfiar do teste. Este número só é usado nesses testes, nunca nas sequências."
 
 #: src/pages/accounts/committee-search.tsx
-msgid "Connect a provider (Apollo, Clay, Hunter, Lusha, Tomba or your Treg.to API key) to enrich the buying committee on your own account."
-msgstr "Conecte um provedor (Apollo, Clay, Hunter, Lusha, Tomba ou sua chave de API Treg.to) para enriquecer o comitê de compras na sua própria conta."
+msgid "Connect a provider (Apollo, Clay, Hunter, Lusha, Tomba or your Treg.to, Kipflow, Speedio or Driva.io credentials) to enrich the buying committee on your own account."
+msgstr "Conecte um provedor (Apollo, Clay, Hunter, Lusha, Tomba ou suas credenciais de Treg.to, Kipflow, Speedio ou Driva.io) para enriquecer o comitê de compras na sua conta."
 
 #: src/pages/approvals/approvals-page.tsx
 msgid "Connect a sender account to send directly from Approvals."
@@ -3773,6 +3789,10 @@ msgstr "Conecte o WhatsApp primeiro para validar números"
 #: src/pages/accounts/committee-search.tsx
 msgid "Connect with API key"
 msgstr "Conectar com chave de API"
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Connect with credentials"
+msgstr "Conectar com credenciais"
 
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Connect your ads provider to see campaigns."
@@ -6087,6 +6107,10 @@ msgstr "Estimado {0} de {1} do orçamento de crédito"
 msgid "Estimated yearly revenue"
 msgstr "Faturamento anual estimado"
 
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Etapas e critérios do primeiro contato até a decisão de compra."
+msgstr "Etapas e critérios do primeiro contato até a decisão de compra."
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Event"
 msgstr "Evento"
@@ -6325,6 +6349,10 @@ msgstr "Tratamento de falhas"
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Fast replies"
 msgstr "Respostas rápidas"
+
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Fatores que facilitam ou dificultam fechar o negócio."
+msgstr "Fatores que facilitam ou dificultam fechar o negócio."
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Featured"
@@ -8336,6 +8364,10 @@ msgstr "Empresas identificadas"
 msgid "Matched in the registry"
 msgstr "Encontradas na Receita"
 
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Matriz de complexidade"
+msgstr "Matriz de complexidade"
+
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
 msgid "Max"
@@ -10156,10 +10188,6 @@ msgstr "Abrir em janela cheia"
 msgid "Open in Google Maps"
 msgstr "Abrir no Google Maps"
 
-#: src/pages/accounts/account-page.tsx
-msgid "Open in Hub"
-msgstr "Abrir no Hub"
-
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Open in Telegram"
 msgstr "Abrir no Telegram"
@@ -10860,6 +10888,10 @@ msgstr "Provável"
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Problems faced before buying."
 msgstr "Problemas que a empresa enfrenta antes de comprar."
+
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Processo de compra"
+msgstr "Processo de compra"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Product"
@@ -14676,10 +14708,6 @@ msgstr "Tratar como uma pessoa"
 msgid "Tree branch"
 msgstr "Ramo da árvore"
 
-#: src/pages/accounts/committee-search.tsx
-msgid "Treg.to API key"
-msgstr "Chave de API Treg.to"
-
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Trial"
 msgstr "Teste"
@@ -14764,6 +14792,10 @@ msgstr "Digite sua resposta"
 #: src/pages/signals/signal-dialog.tsx
 msgid "Types"
 msgstr "Tipos"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "um erro na fonte"
+msgstr "um erro na fonte"
 
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-table.tsx

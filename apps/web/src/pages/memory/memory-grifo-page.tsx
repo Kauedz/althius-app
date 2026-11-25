@@ -22,7 +22,7 @@ const NO_DOCS: Array<{
 
 /**
  * Builds the guided "Grill me" prompt so Orbe researches the user's website and interviews them
- * step-by-step to populate the real workspace Company Graph (`vault/company-profile.md`) and
+ * step-by-step to populate the real workspace Company Graph (`vault/company.md`) and
  * workspace memory (`MEMORY.md` / `vault/icp-grifo.md`).
  */
 export function buildGrillMePrompt(website: string): string {
@@ -32,14 +32,14 @@ export function buildGrillMePrompt(website: string): string {
       `Quero desenhar e atualizar o grafo da minha empresa e o ICP junto com você (estilo Grill me). ` +
       `Nosso site é ${trimmed}. ` +
       `Pesquise o site primeiro, traga um resumo do que entendeu e me faça perguntas curtas e objetivas, uma por vez, ` +
-      `para definirmos Organização Alvo, Perfil do Consumidor, Personas (Champion, Decisor, Influenciador), Dores, ` +
+      `para definirmos Organização Alvo, Perfil do Consumidor, Matriz de Complexidade, Personas (Champion, Decisor, Influenciador), Dores, ` +
       `Fora do Alvo e Processo de Compra. Salve tudo direto no grafo e na memória real do workspace.`
     );
   }
   return (
     `Quero desenhar e atualizar o grafo da minha empresa e o ICP junto com você (estilo Grill me). ` +
     `Comece me perguntando o site da empresa (se ainda não estiver salvo) e conduza perguntas curtas e objetivas, ` +
-    `uma por vez, para definirmos Organização Alvo, Perfil do Consumidor, Personas, Dores, Fora do Alvo e Processo de Compra, ` +
+    `uma por vez, para definirmos Organização Alvo, Perfil do Consumidor, Matriz de Complexidade, Personas, Dores, Fora do Alvo e Processo de Compra, ` +
     `salvando tudo direto no grafo e na memória real do workspace.`
   );
 }
@@ -47,7 +47,7 @@ export function buildGrillMePrompt(website: string): string {
 /**
  * Aba Memória (/app/memoria):
  * - Sub-aba "Grafo da empresa": exibe o grafo real do workspace (`CompanyGraphSection`, lido de
- *   `vault/company-profile.md`) com assistente guiado "Desenhar com o Orbe" (estilo Grill me),
+ *   `vault/company.md`) com assistente guiado "Desenhar com o Orbe" (estilo Grill me),
  *   para o usuário construir ICP, Organização Alvo e Perfil do Consumidor conversando com o bot
  *   a partir do site da empresa — sem preencher formulários manuais extensos.
  * - Sub-aba "Memória do workspace": exibe e edita a memória real do workspace (`SpaceMemorySection`,

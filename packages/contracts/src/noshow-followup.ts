@@ -1,9 +1,5 @@
-import {
-  type CreateSequenceInput,
-  CreateSequenceInput as CreateSequenceSchema,
-  type SequenceChannel,
-  type SequenceStepInput,
-} from "./sequences.js";
+import type { CreateSequenceInput, SequenceChannel, SequenceStepInput } from "./sequences.js";
+import { CreateSequenceInput as CreateSequenceSchema } from "./sequences.js";
 
 /** Prefix that identifies automatic NoShow recovery sequences for idempotency. */
 export const NO_SHOW_SEQUENCE_PREFIX = "Follow-up NoShow —";

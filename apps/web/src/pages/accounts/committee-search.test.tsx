@@ -281,6 +281,72 @@ describe("CommitteeSearch (G28)", () => {
     expect(onSaveTregKey).toHaveBeenCalledWith("treg_ws_secret_key");
   });
 
+  it("connects Kipflow and Driva.io via inline BYOK API key and Speedio via Basic Auth", async () => {
+    const onSaveByokProvider = vi.fn(async () => {});
+    render({ onSaveByokProvider });
+
+    // Kipflow (API key)
+    await click(chip("profiles", "Kipflow"));
+    await click(button("Connect with API key"));
+    const kipflowInput = container.querySelector<HTMLInputElement>(
+      '[data-testid="byok-credentials-form-kipflow"] input[type="password"]',
+    );
+    expect(kipflowInput).not.toBeNull();
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      setter?.call(kipflowInput, "kipflow_live_token");
+      kipflowInput?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await click(button("Save key"));
+    expect(onSaveByokProvider).toHaveBeenCalledWith({
+      provider: "kipflow",
+      token: "kipflow_live_token",
+    });
+
+    // Speedio (username + password)
+    await click(chip("profiles", "Speedio"));
+    await click(button("Connect with credentials"));
+    const userInput = container.querySelector<HTMLInputElement>(
+      '[data-testid="byok-credentials-form-speedio"] input[type="text"]',
+    );
+    const passInput = container.querySelector<HTMLInputElement>(
+      '[data-testid="byok-credentials-form-speedio"] input[type="password"]',
+    );
+    expect(userInput).not.toBeNull();
+    expect(passInput).not.toBeNull();
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      setter?.call(userInput, "speedio_user");
+      userInput?.dispatchEvent(new Event("input", { bubbles: true }));
+      setter?.call(passInput, "speedio_pass");
+      passInput?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await click(button("Save key"));
+    expect(onSaveByokProvider).toHaveBeenCalledWith({
+      provider: "speedio",
+      username: "speedio_user",
+      password: "speedio_pass",
+    });
+
+    // Driva.io (API key)
+    await click(chip("profiles", "Driva.io"));
+    await click(button("Connect with API key"));
+    const drivaInput = container.querySelector<HTMLInputElement>(
+      '[data-testid="byok-credentials-form-driva"] input[type="password"]',
+    );
+    expect(drivaInput).not.toBeNull();
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      setter?.call(drivaInput, "driva_bearer_token");
+      drivaInput?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await click(button("Save key"));
+    expect(onSaveByokProvider).toHaveBeenCalledWith({
+      provider: "driva",
+      token: "driva_bearer_token",
+    });
+  });
+
   it("asks the bot with user-connected providers and cost-disclosure instructions", async () => {
     const { onAsk } = render();
     await choose("People", "4");

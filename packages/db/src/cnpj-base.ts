@@ -647,3 +647,79 @@ export async function sweepCnpjBase(
   }
   return { establishments, companies };
 }
+
+const CNPJ_PLACEHOLDER_NAME = /^(?:cnpj\s*)[\d./-]{8,20}$|^[\d./-]{8,20}$/i;
+const KEEP_UPPER_WORDS = new Set(["LTDA", "ME", "EPP", "EIRELI", "SA", "S/A", "S.A.", "S.A", "BR", "TI", "SP", "RJ", "MG", "RS", "PR", "SC", "DF", "II", "III"]);
+const LOWER_CONNECTORS = new Set(["DE", "DA", "DO", "DAS", "DOS", "E", "EM", "COM", "PARA", "POR"]);
+
+/** Whether an account name is only a raw/placeholder CNPJ string rather than a real company name. */
+export function isCnpjPlaceholderName(name: string | null | undefined): boolean {
+  const trimmed = (name ?? "").trim();
+  return !trimmed || CNPJ_PLACEHOLDER_NAME.test(trimmed);
+}
+
+function titleCaseRegistryName(raw: string): string {
+  return raw
+    .trim()
+    .replace(/\s+/g, " ")
+    .split(" ")
+    .map((word, index) => {
+      const upper = word.toUpperCase();
+      if (KEEP_UPPER_WORDS.has(upper)) return upper;
+      if (index > 0 && LOWER_CONNECTORS.has(upper)) return upper.toLowerCase();
+      const lower = word.toLowerCase();
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
+    })
+    .join(" ");
+}
+
+export type ResolvedCnpjAccountInfo = {
+  name: string;
+  legalName: string | null;
+  domain: string | null;
+  location: {
+    country: string;
+    state: string;
+    city: string;
+    address?: string;
+    postalCode?: string;
+    source: "registry";
+  };
+};
+
+/**
+ * Resolves real company name and location for a 14-digit CNPJ from the local Federal Revenue base.
+ * Returns null if the CNPJ is not found or the database handle does not expose raw queries (e.g. unit test stubs).
+ */
+export async function resolveCnpjAccountInfo(
+  db: Partial<ReadDb>,
+  cnpj: string,
+): Promise<ResolvedCnpjAccountInfo | null> {
+  if (typeof db.$queryRaw !== "function") return null;
+  const digits = cnpj.replace(/\D/g, "");
+  if (digits.length !== 14) return null;
+  try {
+    const rows = await cnpjEstablishmentsByCnpjs(db as ReadDb, [digits]);
+    const row = rows[0];
+    if (!row) return null;
+    const rawName = (row.tradeName?.trim() || row.legalName?.trim() || "").trim();
+    if (!rawName) return null;
+    const streetParts = [row.street?.trim(), row.number?.trim()].filter(Boolean).join(", ");
+    const addressParts = [streetParts, row.district?.trim()].filter(Boolean).join(" - ");
+    return {
+      name: titleCaseRegistryName(rawName),
+      legalName: row.legalName?.trim() || null,
+      domain: row.emailDomain?.trim() || null,
+      location: {
+        country: "BR",
+        state: row.state,
+        city: titleCaseRegistryName(row.cityName),
+        ...(addressParts ? { address: addressParts } : {}),
+        ...(row.postalCode ? { postalCode: row.postalCode } : {}),
+        source: "registry",
+      },
+    };
+  } catch {
+    return null;
+  }
+}

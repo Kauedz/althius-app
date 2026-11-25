@@ -171,6 +171,17 @@ describe("a company of the base", () => {
   it("is an MEI when the registry flags it so, whatever its size code", () => {
     expect(companyOfBase({ ...baseRow, mei: true }).profile?.size).toBe("mei");
   });
+
+  it("uses the legal name when the trade name is a placeholder", () => {
+    expect(companyOfBase({ ...baseRow, tradeName: "***" }).name).toBe("Arrozeira Alfa Ltda");
+    expect(companyOfBase({ ...baseRow, tradeName: baseRow.cnpj }).name).toBe("Arrozeira Alfa Ltda");
+  });
+
+  it("falls back to a labelled CNPJ only when the base has no real name", () => {
+    expect(companyOfBase({ ...baseRow, tradeName: null, legalName: null }).name).toBe(
+      "CNPJ 11222333000181",
+    );
+  });
 });
 
 describe("searching the base", () => {

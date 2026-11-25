@@ -8,6 +8,8 @@ export const COMPANY_LIST_NODES = [
   "pains",
   "out_of_target",
   "ideal_companies",
+  "buying_process",
+  "complexity_matrix",
 ] as const;
 export type CompanyListNode = (typeof COMPANY_LIST_NODES)[number];
 
@@ -36,6 +38,8 @@ const NODE_HEADINGS: Record<CompanyListNode, string> = {
   pains: "Dores",
   out_of_target: "Fora do alvo",
   ideal_companies: "Empresas ideais",
+  buying_process: "Processo de compra",
+  complexity_matrix: "Matriz de complexidade",
 };
 
 const HEADING_TO_NODE: Record<string, CompanyListNode> = {
@@ -45,6 +49,8 @@ const HEADING_TO_NODE: Record<string, CompanyListNode> = {
   dores: "pains",
   "fora do alvo": "out_of_target",
   "empresas ideais": "ideal_companies",
+  "processo de compra": "buying_process",
+  "matriz de complexidade": "complexity_matrix",
 };
 
 const MAX_LABEL_LENGTH = 30;
@@ -74,6 +80,8 @@ export function emptyCompanyProfile(name?: string): CompanyProfile {
       pains: [],
       out_of_target: [],
       ideal_companies: [],
+      buying_process: [],
+      complexity_matrix: [],
     },
   };
 }

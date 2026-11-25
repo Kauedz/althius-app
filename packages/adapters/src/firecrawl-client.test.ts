@@ -153,4 +153,34 @@ describe("FirecrawlClient", () => {
       text: "Texto",
     });
   });
+
+  it("uses only a safe same-host final URL reported by Firecrawl", async () => {
+    const extractWith = async (sourceURL: string) => {
+      const firecrawlFetcher = vi.fn(async () =>
+        Response.json({
+          success: true,
+          data: {
+            markdown: "# SPA Firm Engenharia\n\nCNPJ 11.222.333/0001-81",
+            metadata: { sourceURL },
+          },
+        }),
+      );
+      const httpFetcher = vi.fn(async () => new Response("", { status: 200 }));
+      const client = new FirecrawlClient({
+        baseUrl: "http://firecrawl:3002",
+        defaultMode: "firecrawl-first",
+        firecrawlFetcher: firecrawlFetcher as never,
+        httpFetcher: httpFetcher as never,
+        resolveHostname: publicResolve,
+      });
+      return client.extract("https://spafirm.com.br/");
+    };
+
+    expect((await extractWith("https://spafirm.com.br/contato"))?.url).toBe(
+      "https://spafirm.com.br/contato",
+    );
+    expect(await extractWith("http://127.0.0.1/admin")).toBeNull();
+    expect(await extractWith("https://evil.example/")).toBeNull();
+    expect(await extractWith("https://user:pass@spafirm.com.br/")).toBeNull();
+  });
 });

@@ -1,5 +1,7 @@
 import type { SecretStore } from "@althius/adapter-kit";
+import type { DiscoveryCriteria } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
+import { getLogger } from "@althius/logging";
 import { ApifySettings } from "./apify-settings.js";
 import { RegistryBaseDiscovery } from "./cnpj-base.js";
 import { BrasilApiRegistry, FallbackRegistry, ReceitaWsRegistry } from "./company-registry.js";
@@ -67,16 +69,41 @@ export function createDiscoveryDependencies(
       : undefined,
   });
   const registryBase = new RegistryBaseDiscovery({ prisma });
+  // Open-source answer for sources that need a paid Apify balance (Meta ads, job boards): when the paid source fails
+  // (403 out_of_balance, not set up, timeout), the search is answered by the local Federal Revenue base (when the
+  // criteria name CNAEs/segment) or by SearXNG + Firecrawl confirmed in Receita, instead of ending in an error.
+  const openSource: DiscoveryProvider = {
+    async search(criteria, limit, onCost, onStats, scope) {
+      if (await registryBase.covers(criteria)) {
+        return registryBase.search(criteria, limit, onCost, onStats, scope);
+      }
+      return mapsFirst.search(criteria, limit, onCost, onStats, scope);
+    },
+  };
+  const withOpenSourceFallback = (primary: DiscoveryProvider): DiscoveryProvider => ({
+    async search(criteria, limit, onCost, onStats, scope) {
+      try {
+        return await primary.search(criteria, limit, onCost, onStats, scope);
+      } catch (error) {
+        getLogger().warn("discovery paid source failed; using open-source fallback", {
+          name: error instanceof Error ? error.name : "unknown",
+          signal: criteria.signal ?? "",
+        });
+        const { signal: _signal, ...withoutSignal } = criteria;
+        return openSource.search(withoutSignal as DiscoveryCriteria, limit, onCost, onStats, scope);
+      }
+    },
+  });
   const routed = routeDiscovery({
     dataService: new RoutedDiscovery({
       credentials: enrichmentCredentials,
     }),
     apify: mapsFirst,
-    apifyJobs: new PlatformJobsDiscovery({ prisma, token: platformKey }),
+    apifyJobs: withOpenSourceFallback(new PlatformJobsDiscovery({ prisma, token: platformKey })),
     registryBase,
     tenders: new PncpTenderDiscovery({ prisma }),
     bndes: new BndesDiscovery({ prisma }),
-    ads: new PlatformAdsDiscovery({ prisma, token: platformKey }),
+    ads: withOpenSourceFallback(new PlatformAdsDiscovery({ prisma, token: platformKey })),
   });
   const provider: DiscoveryProvider = {
     // Internet-first (SearXNG + Firecrawl -> Receita local DB -> Apify Map fallback) runs when the

@@ -299,6 +299,21 @@ export class FirecrawlClient implements PageExtractor {
         } | null;
       };
       if (body.success === false) return null;
+      const sourceURL = body.data?.metadata?.sourceURL;
+      const finalUrlValue =
+        typeof sourceURL === "string" && sourceURL.trim() ? sourceURL.trim() : url;
+      let finalUrl: URL;
+      try {
+        finalUrl = await assertSafeWebUrl(
+          finalUrlValue,
+          this.resolveHostname,
+          parentSignal,
+          [80, 443],
+        );
+        if (finalUrl.host !== new URL(url).host) return null;
+      } catch {
+        return null;
+      }
       const markdown =
         typeof body.data?.markdown === "string"
           ? body.data.markdown.trim().slice(0, MAX_EXTRACTED_CHARS)
@@ -309,7 +324,7 @@ export class FirecrawlClient implements PageExtractor {
           ? body.data.metadata.title.trim()
           : undefined;
       return {
-        url,
+        url: finalUrl.href,
         ...(title ? { title } : {}),
         markdown,
         source: "firecrawl",

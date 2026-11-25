@@ -634,7 +634,8 @@ export class MapsFirstDiscovery implements DiscoveryProvider {
           name: error instanceof Error ? error.name : "unknown",
         });
         // The first map run failing with nothing found yet is the search failing; anything else only stops a step.
-        if (!web && steps === 1 && delivered === 0) throw error;
+        // When the open web already ran, a failing paid map (no balance, not set up) never turns the search into an error.
+        if (!web && !this.deps.web && steps === 1 && delivered === 0) throw error;
         return;
       }
       if (!web) {

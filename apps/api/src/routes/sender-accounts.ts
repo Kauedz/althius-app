@@ -372,6 +372,7 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       ),
       saveWorkspaceTreg: authed.enrichmentSetup.saveWorkspaceTreg.handler(
         async ({ context, input }) => {
+          await requireAdminAccess(deps, context.actor.userId);
           if (!deps.workspaceTreg) {
             throw refuse("Workspace Treg.to connector is not available");
           }
@@ -383,18 +384,23 @@ export function senderAccountsRoutes(ctx: RouterContext) {
               userId: context.actor.userId,
               signal: context.signal ?? new AbortController().signal,
             });
-          } catch (error) {
-            throw refuse(error instanceof Error ? error.message : "Could not save this key");
+          } catch {
+            throw refuse("Could not save this key");
           }
           return { ok: true as const };
         },
       ),
       removeWorkspaceTreg: authed.enrichmentSetup.removeWorkspaceTreg.handler(
         async ({ context }) => {
+          await requireAdminAccess(deps, context.actor.userId);
           if (!deps.workspaceTreg) {
             throw refuse("Workspace Treg.to connector is not available");
           }
-          await deps.workspaceTreg.remove(context.actor.spaceId);
+          try {
+            await deps.workspaceTreg.remove(context.actor.spaceId);
+          } catch {
+            throw refuse("Could not remove this key");
+          }
           return { ok: true as const };
         },
       ),
@@ -411,6 +417,7 @@ export function senderAccountsRoutes(ctx: RouterContext) {
         }),
       saveWorkspaceCommitteeProvider: authed.enrichmentSetup.saveWorkspaceCommitteeProvider.handler(
         async ({ context, input }) => {
+          await requireAdminAccess(deps, context.actor.userId);
           const adapterContext = {
             operationId: "enrichmentSetup.saveWorkspaceCommitteeProvider",
             traceId: "enrichmentSetup.saveWorkspaceCommitteeProvider",
@@ -452,7 +459,8 @@ export function senderAccountsRoutes(ctx: RouterContext) {
               );
             }
           } catch (error) {
-            throw refuse(error instanceof Error ? error.message : "Could not save credentials");
+            if (error instanceof ORPCError) throw error;
+            throw refuse("Could not save credentials");
           }
           return { ok: true as const };
         },
@@ -460,11 +468,16 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       removeWorkspaceCommitteeProvider:
         authed.enrichmentSetup.removeWorkspaceCommitteeProvider.handler(
           async ({ context, input }) => {
+            await requireAdminAccess(deps, context.actor.userId);
             const spaceId = context.actor.spaceId;
-            if (input.provider === "treg") await deps.workspaceTreg?.remove(spaceId);
-            else if (input.provider === "kipflow") await deps.workspaceKipflow?.remove(spaceId);
-            else if (input.provider === "speedio") await deps.workspaceSpeedio?.remove(spaceId);
-            else await deps.workspaceDriva?.remove(spaceId);
+            try {
+              if (input.provider === "treg") await deps.workspaceTreg?.remove(spaceId);
+              else if (input.provider === "kipflow") await deps.workspaceKipflow?.remove(spaceId);
+              else if (input.provider === "speedio") await deps.workspaceSpeedio?.remove(spaceId);
+              else await deps.workspaceDriva?.remove(spaceId);
+            } catch {
+              throw refuse("Could not remove credentials");
+            }
             return { ok: true as const };
           },
         ),

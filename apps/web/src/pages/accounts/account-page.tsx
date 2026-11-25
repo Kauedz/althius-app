@@ -368,10 +368,10 @@ export function AccountPage({ accountId }: { accountId: string }) {
                   action={
                     INBOX_ENABLED ? (
                       <Link
-                        to="/app/hub?tab=inbox"
+                        to="/app/memoria"
                         className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
                       >
-                        <Trans>Open in Hub</Trans>
+                        <Trans>Abrir caixa de entrada</Trans>
                         <ArrowUpRight size={13} aria-hidden="true" />
                       </Link>
                     ) : undefined
@@ -441,6 +441,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
                       connectors={committeeSources.connectors}
                       onConnect={committeeSources.connect}
                       onSaveTregKey={committeeSources.saveTregKey}
+                      onSaveByokProvider={committeeSources.saveByokProvider}
                       lgpd={committeeSources.lgpd}
                       onAsk={askCommitteeBot}
                     />

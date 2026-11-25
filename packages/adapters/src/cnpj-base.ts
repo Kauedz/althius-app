@@ -201,6 +201,41 @@ const titled = (value: string | null | undefined) =>
 
 const SIZES: Record<string, CompanySize> = { "01": "me", "03": "epp", "05": "demais" };
 
+const NAME_PLACEHOLDERS = new Set([
+  "***",
+  "**",
+  "-",
+  "--",
+  "---",
+  "N/A",
+  "NA",
+  "NONE",
+  "NULL",
+  "SEM NOME",
+  "SEM NOME FANTASIA",
+  "NAO INFORMADO",
+  "INFORMACAO NAO DISPONIVEL",
+]);
+
+function isPlaceholderName(value: string | null | undefined): boolean {
+  const raw = (value ?? "").trim();
+  if (!raw) return true;
+  const folded = raw
+    .toLocaleUpperCase("pt-BR")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "");
+  if (NAME_PLACEHOLDERS.has(folded)) return true;
+  return /^(?:CNPJ\s*)?[\d./-]{8,20}$/i.test(raw);
+}
+
+function registryName(...values: Array<string | null | undefined>): string | undefined {
+  for (const value of values) {
+    if (isPlaceholderName(value)) continue;
+    return titled(value);
+  }
+  return undefined;
+}
+
 const described = (code: string) => ({ code, description: cnaeByCode(code)?.description ?? "" });
 
 /** The registry recipe of a round's signal, when its signal is one the Federal Revenue's data records. */
@@ -246,8 +281,9 @@ export function companyOfBase(row: CnpjBaseResult, signal?: string): FoundCompan
     postalCode: row.postalCode ?? undefined,
   };
   return {
-    name: titled(row.tradeName) ?? titled(row.legalName) ?? row.cnpj,
+    name: registryName(row.tradeName, row.legalName) ?? `CNPJ ${row.cnpj}`,
     cnpj: row.cnpj,
+    ...(row.emailDomain ? { domain: row.emailDomain } : {}),
     ...(activity ? { industry: activity } : {}),
     ...(city ? { city } : {}),
     state: row.state,

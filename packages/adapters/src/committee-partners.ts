@@ -121,7 +121,7 @@ export async function recordPartners(input: {
         accountId: account.id,
         name: partner.name,
         ...(partner.role ? { role: partner.role } : {}),
-        committeeRole: classifyPersonaDeterministic({ title: partner.role ?? "S?cio" }).persona,
+        committeeRole: classifyPersonaDeterministic({ title: partner.role ?? "Sócio" }).persona,
         committeeStatus: "suggested",
         createdByBotId: input.botId,
         createdByUserId: input.context.userId,

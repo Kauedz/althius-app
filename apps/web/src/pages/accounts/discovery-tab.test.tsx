@@ -951,6 +951,29 @@ describe("the saved searches", () => {
     expect(text).toContain("Last run: 4 new companies");
   });
 
+  it("names a source error as the largest loss when no companies were shown", async () => {
+    api.discovery.rounds.mockResolvedValue([
+      round({
+        lastRunStats: {
+          funnel: {
+            scraped: 0,
+            dateCut: 0,
+            placeCut: 0,
+            titleOk: 0,
+            matched: 0,
+            sectorOk: 0,
+            shown: 0,
+            left: {},
+            actors: [{ name: "map", status: "error", rows: 0, seconds: 0.57 }],
+          },
+        },
+      }),
+    ]);
+    await mount();
+    await choose("Logística PE");
+    expect(container.textContent).toContain("Biggest loss: um erro na fonte.");
+  });
+
   it("say plainly when a search cannot run: no credits, no key, a failure", async () => {
     api.discovery.rounds.mockResolvedValue([
       round({ id: "a", name: "A", lastRunStatus: "no_credits" }),

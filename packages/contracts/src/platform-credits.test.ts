@@ -132,31 +132,17 @@ describe("planPlatformSpend", () => {
 });
 
 describe("the price of an action", () => {
-  it("prices every lookup kind in whole credits, and a free photo at nothing", () => {
+  it("charges 0 platform credits for all non-discovery actions (credits apply only to discovery)", () => {
     for (const credits of Object.values(PLATFORM_ACTION_CREDITS)) {
       expect(Number.isInteger(credits)).toBe(true);
-      expect(credits).toBeGreaterThanOrEqual(0);
+      expect(credits).toBe(0);
     }
-    expect(PLATFORM_ACTION_CREDITS["enrich.person"]).toBeGreaterThan(0);
-    expect(PLATFORM_ACTION_CREDITS["enrich.email"]).toBeGreaterThan(
-      PLATFORM_ACTION_CREDITS["enrich.person"],
-    );
-  });
-
-  it("prices a person found for a buying committee by what was found, up to the ceiling", () => {
-    // The profile is what costs (a manager or director found by LinkedIn), the e-mail and the phone are small.
-    expect(COMMITTEE_MEMBER_CREDITS).toEqual({ profile: 5, email: 2, phone: 2 });
-    expect(committeeMemberCredits({})).toBe(5);
-    expect(committeeMemberCredits({ email: true })).toBe(7);
-    expect(committeeMemberCredits({ email: true, phone: true })).toBe(9);
-    expect(committeeMemberCredits({ email: true, phone: true })).toBe(COMMITTEE_MEMBER_MAX_CREDITS);
-    expect(committeeCreditsCeiling(3)).toBe(27);
-    expect(PLATFORM_ACTION_CREDITS["enrich.committee_member"]).toBe(COMMITTEE_MEMBER_MAX_CREDITS);
-    expect(PLATFORM_ACTION_CREDITS["enrich.person"]).toBe(2);
-    expect(PLATFORM_ACTION_CREDITS["enrich.company"]).toBe(2);
-    expect(PLATFORM_ACTION_CREDITS["enrich.email"]).toBe(3);
-    expect(PLATFORM_ACTION_CREDITS["signal.probe"]).toBe(3);
-    expect(PLATFORM_ACTION_CREDITS["signal.source"]).toBe(0);
+    expect(COMMITTEE_MEMBER_CREDITS).toEqual({ profile: 0, email: 0, phone: 0 });
+    expect(COMMITTEE_MEMBER_MAX_CREDITS).toBe(0);
+    expect(committeeMemberCredits({})).toBe(0);
+    expect(committeeMemberCredits({ email: true })).toBe(0);
+    expect(committeeMemberCredits({ email: true, phone: true })).toBe(0);
+    expect(committeeCreditsCeiling(3)).toBe(0);
   });
 
   describe("what a company costs by what the search asks", () => {
@@ -253,24 +239,19 @@ describe("the price of an action", () => {
     expect(discoveryCredits({ requested: 7.9 }).estimate).toBe(7);
   });
 
-  it("lets only the small lookups spend without a cost card", () => {
+  it("only requires a cost card for discovery searches above the threshold", () => {
     for (const action of [
       "enrich.person",
       "enrich.company",
       "enrich.email",
+      "enrich.committee_member",
       "signal.source",
+      "signal.probe",
     ] as const) {
       expect(PLATFORM_ACTION_CREDITS[action], action).toBeLessThanOrEqual(
         SPEND_WITHOUT_CARD_MAX_CREDITS,
       );
     }
-    // What costs more asks first: a committee person and a search of companies (a hidden-customer test needs a person to approve it anyway).
-    expect(PLATFORM_ACTION_CREDITS["enrich.committee_member"]).toBeGreaterThan(
-      SPEND_WITHOUT_CARD_MAX_CREDITS,
-    );
-    expect(PLATFORM_ACTION_CREDITS["signal.probe"]).toBeLessThanOrEqual(
-      SPEND_WITHOUT_CARD_MAX_CREDITS,
-    );
     expect(discoveryCredits({ requested: 10 }).estimate).toBeGreaterThan(
       SPEND_WITHOUT_CARD_MAX_CREDITS,
     );

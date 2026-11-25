@@ -1,35 +1,34 @@
 /**
- * Platform credits: what the product's own services cost a workspace (data lookups), apart from AI usage. A
- * workspace gets a monthly allowance that resets, and may hold top-ups that do not expire. A spend draws on the
+ * Platform credits: what the product's own services cost a workspace (company discovery only), apart from AI usage.
+ * A workspace gets a monthly allowance that resets, and may hold top-ups that do not expire. A spend draws on the
  * month first and then on top-ups. One credit stands for R$ 0,10 of what the data services cost the product, and
- * the monthly allowance is the real cost budget per workspace (see `provider-budget`). Monitoring (`signal.source`) is free so routines do not burn the allowance;
- * paid prices cover enrichment and discovery. Change a price here and nowhere else.
+ * the monthly allowance is the real cost budget per workspace (see `provider-budget`).
+ *
+ * Area 3 / G28 policy: credits are charged ONLY on company discovery. Committee enrichment, company/person lookups,
+ * signal monitoring and probes run via the user's own connected providers or open-source sources at 0 platform credits.
  */
-/** What one person of a buying committee costs, by what was found about them. Only what is found is charged. */
-export const COMMITTEE_MEMBER_CREDITS = { profile: 5, email: 2, phone: 2 } as const;
+/** Committee enrichment runs on workspace BYOK / connected providers: 0 platform credits. */
+export const COMMITTEE_MEMBER_CREDITS = { profile: 0, email: 0, phone: 0 } as const;
 
-/** The most one person can cost: their profile, their e-mail and their phone. */
+/** The most one person can cost in platform credits (0: BYOK / connected user apps only). */
 export const COMMITTEE_MEMBER_MAX_CREDITS =
   COMMITTEE_MEMBER_CREDITS.profile +
   COMMITTEE_MEMBER_CREDITS.email +
   COMMITTEE_MEMBER_CREDITS.phone;
 
 export const PLATFORM_ACTION_CREDITS = {
-  "enrich.person": 2,
-  "enrich.company": 2,
-  "enrich.email": 3,
-  /**
-   * The ceiling for one person found for an account's buying committee; actual charges come from
-   * `committeeMemberCredits` based on what was found.
-   */
+  "enrich.person": 0,
+  "enrich.company": 0,
+  "enrich.email": 0,
+  /** Committee enrichment spends no platform credits (runs via workspace's own connected providers). */
   "enrich.committee_member": COMMITTEE_MEMBER_MAX_CREDITS,
   /** One source a signal collector checks for one account (a news search, a job board, an ad library). */
   "signal.source": 0,
-  /** One hidden-customer test: the message, the wait for the answer and its scoring. */
-  "signal.probe": 3,
+  /** One hidden-customer test: runs via workspace's own channel at 0 platform credits. */
+  "signal.probe": 0,
 } as const;
 
-/** Credits for one person given what was found: the profile always, the e-mail and the phone when found. */
+/** Credits for one person given what was found (0: committee enrichment uses workspace BYOK apps). */
 export function committeeMemberCredits(found: { email?: boolean; phone?: boolean }): number {
   return (
     COMMITTEE_MEMBER_CREDITS.profile +
@@ -47,8 +46,8 @@ export type PlatformAction = keyof typeof PLATFORM_ACTION_CREDITS;
 
 /**
  * A lookup that costs this many credits or fewer asks for no cost card each time: one person, one company or one
- * e-mail looked up, and the checks of a signal. Anything dearer, such as a search of companies or of a committee, asks
- * first. The limit is stated here so that a price change that crosses it fails a test instead of spending quietly.
+ * e-mail looked up, and the checks of a signal. Anything dearer, such as a search of companies, asks
+ * first unless approval mode is "never ask".
  */
 export const SPEND_WITHOUT_CARD_MAX_CREDITS = 3;
 

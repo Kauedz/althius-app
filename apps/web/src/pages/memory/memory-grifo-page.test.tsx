@@ -79,7 +79,7 @@ vi.mock("../../lib/space-rpc", () => ({
   }),
 }));
 
-import { MemoryGrifoPage } from "./memory-grifo-page";
+import { buildGrillMePrompt, MemoryGrifoPage } from "./memory-grifo-page";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -99,6 +99,11 @@ afterEach(() => {
 });
 
 describe("MemoryGrifoPage", () => {
+  it("includes the complexity matrix in the Grill me prompt with and without a website", () => {
+    expect(buildGrillMePrompt("https://exemplo.com.br")).toContain("Matriz de Complexidade");
+    expect(buildGrillMePrompt("")).toContain("Matriz de Complexidade");
+  });
+
   it("renders real CompanyGraphSection, starts Grill me interview with Orbe, and switches to real workspace memory", async () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     await act(async () => {

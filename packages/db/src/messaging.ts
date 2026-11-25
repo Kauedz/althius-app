@@ -258,22 +258,21 @@ export async function redeemMessagingLinkCode(
       // Single-use: the delete is the claim; a concurrent redemption loses.
       const { count } = await tx.messagingLinkCode.deleteMany({ where: { id: row.id } });
       if (count === 0) return null;
-      // G33: External messaging channels always bind to the workspace's primary orchestrator,
-      // never directly to a specialist bot.
-      const findPrimary = (tx as { bot?: { findFirst?: PrismaClient["bot"]["findFirst"] } }).bot
-        ?.findFirst;
-      const primaryBot =
-        typeof findPrimary === "function"
-          ? await findPrimary({
+      // G33: External messaging channels always bind to the member's primary orchestrator (Orbe).
+      const botDelegate = (tx as { bot?: Pick<PrismaClient["bot"], "findFirst"> }).bot;
+      const userPrimaryBot =
+        typeof botDelegate?.findFirst === "function"
+          ? await botDelegate.findFirst({
               where: {
                 spaceId: row.spaceId,
+                userId: row.userId,
                 spawnKey: PRIMARY_BOT_SPAWN_KEY,
                 archivedAt: null,
               },
               select: { id: true },
             })
           : null;
-      const targetBotId = primaryBot?.id ?? row.botId;
+      const targetBotId = userPrimaryBot?.id ?? row.botId;
 
       const existing = await tx.messagingIdentity.findUnique({
         where: { provider_address: { provider: request.provider, address: request.address } },

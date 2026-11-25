@@ -131,7 +131,14 @@ const api = vi.hoisted(() => ({
   crm: { destinations: vi.fn(), check: vi.fn(), confirm: vi.fn(), import: vi.fn() },
   bots: { list: vi.fn() },
   sequences: { list: vi.fn(), approve: vi.fn() },
-  threads: { send: vi.fn() },
+  threads: {
+    send: vi.fn(),
+    head: vi.fn(async () => ({ threadId: "t-1", cursor: 1 })),
+    get: vi.fn(async () => ({ threadId: "t-1", cursor: 1, messages: [], hasMore: false, activeRun: null })),
+    subscribe: vi.fn(async () => ({
+      [Symbol.asyncIterator]: () => ({ next: () => new Promise(() => {}) }),
+    })),
+  },
   connections: { list: vi.fn(async () => []) },
   senderAccounts: { list: vi.fn(async () => []) },
   bookings: { list: vi.fn(async () => []) },
@@ -475,10 +482,10 @@ describe("AccountPage", () => {
     expect(sent[0].text).toContain("Acme Cargas");
     expect(sent[0].text).not.toContain("committee_find");
     expect(sent[0].text).not.toMatch(/acc-\d|cmw[a-z0-9]+/i);
-    expect(sent[0].agentContext).toContain("committee_find");
+    expect(sent[0].agentContext).toContain("committee_partners");
     expect(sent[0].enrichmentRequest).toMatchObject({
       people: 3,
-      providers: { profiles: "althius", emails: "althius", public: "althius", phones: "althius" },
+      providers: { profiles: "all", emails: "all", public: "althius", phones: "all" },
     });
   });
 
@@ -676,7 +683,7 @@ describe("AccountPage", () => {
     expect(container.querySelector('[data-testid="inbox-no-sender-fallback"]')).toBeNull();
     expect(container.querySelector('[data-testid="inbox-mark-read"]')).toBeNull();
     expect(container.querySelector('[data-testid="inbox-assign-member"]')).toBeNull();
-    const hubLink = container.querySelector<HTMLAnchorElement>('a[href="/app/hub?tab=inbox"]');
-    expect(hubLink?.textContent).toContain("Open in Hub");
+    const memoryLink = container.querySelector<HTMLAnchorElement>('a[href="/app/memoria"]');
+    expect(memoryLink?.textContent).toContain("Abrir caixa de entrada");
   });
 });

@@ -32,6 +32,14 @@ Setor: Indústria de embalagens
 
 ## Fora do alvo
 - Empresas com menos de 10 funcionários
+
+## Processo de compra
+- Etapa: diagnóstico com diretor de suprimentos
+- Etapa: proposta técnica e análise de fornecedores
+
+## Matriz de complexidade
+- Fator: prazo de entrega inferior a 20 dias
+- Fator: aprovação de qualidade em duas plantas
 `;
 
 describe("company-profile", () => {
@@ -44,6 +52,8 @@ describe("company-profile", () => {
       "pains",
       "out_of_target",
       "ideal_companies",
+      "buying_process",
+      "complexity_matrix",
     ]);
   });
 
@@ -85,6 +95,14 @@ describe("company-profile", () => {
     expect(profile.nodes.pains).toEqual([{ text: "Fornecedor atual atrasa entregas" }]);
     expect(profile.nodes.out_of_target).toEqual([
       { text: "Empresas com menos de 10 funcionários" },
+    ]);
+    expect(profile.nodes.buying_process).toEqual([
+      { label: "Etapa", text: "diagnóstico com diretor de suprimentos" },
+      { label: "Etapa", text: "proposta técnica e análise de fornecedores" },
+    ]);
+    expect(profile.nodes.complexity_matrix).toEqual([
+      { label: "Fator", text: "prazo de entrega inferior a 20 dias" },
+      { label: "Fator", text: "aprovação de qualidade em duas plantas" },
     ]);
 
     // 10 (website) + 10 (sector) + 7.5 (product 1/2) + 25 (icp 5/4) + 15 (persona 2/2) + 7.5 (pains 1/2) + 5 (out_of_target 1/2) = 80

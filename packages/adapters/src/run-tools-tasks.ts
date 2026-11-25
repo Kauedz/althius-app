@@ -29,6 +29,7 @@ import {
 } from "./committee-connected-providers.js";
 import { committeeWithPartners, recordPartners } from "./committee-partners.js";
 import { findCommittee } from "./committee-tools.js";
+import { companyPhones } from "./company-phones-tool.js";
 import { companyProfileSet } from "./company-profile-tools.js";
 import {
   desktopProtectionGuardMessage,
@@ -696,8 +697,22 @@ export const taskTools: ToolHandlers = {
       }),
     );
   },
-  async company_phones(_ctx, call) {
-    return call.finish({ error: "Lookup is not set up.", ...NOT_SET_UP });
+  async company_phones(ctx, call) {
+    const kipflow = ctx.deps.secretStore
+      ? new WorkspaceKipflowSettings(ctx.deps.prisma, ctx.deps.secretStore)
+      : undefined;
+    return call.finish(
+      await companyPhones({
+        prisma: ctx.deps.prisma,
+        token: async () => (await kipflow?.resolve(ctx.run.spaceId))?.token,
+        credits: platformCreditsOf(ctx.deps.prisma),
+        context: ctx.context,
+        botId: ctx.bot.id,
+        runId: ctx.runId,
+        effectKey: call.effectKey,
+        args: call.args,
+      }),
+    );
   },
   async signal_add(ctx, call) {
     const { deps, run, bot } = ctx;

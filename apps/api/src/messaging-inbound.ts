@@ -86,18 +86,20 @@ type IdentityRow = {
 /**
  * G33: External messaging channels (WhatsApp/Telegram/etc.) always route exclusively
  * to the workspace's primary orchestrator (`isPrimaryBot`), never directly to a
- * specialist bot. Scoped strictly by `identity.spaceId` for tenant isolation.
+ * specialist bot. Scoped strictly by `identity.spaceId` and `identity.userId` for
+ * tenant and member isolation.
  */
 export async function resolveInboundOrchestratorBotId(
   prisma: Pick<PrismaClient, "bot">,
-  identity: { spaceId: string; botId: string },
+  identity: { spaceId: string; botId: string; userId?: string },
 ): Promise<string> {
   const findFirst = (prisma.bot as { findFirst?: PrismaClient["bot"]["findFirst"] } | undefined)
     ?.findFirst;
-  if (typeof findFirst !== "function") return identity.botId;
+  if (typeof findFirst !== "function" || !identity.userId) return identity.botId;
   const primary = await findFirst({
     where: {
       spaceId: identity.spaceId,
+      userId: identity.userId,
       spawnKey: PRIMARY_BOT_SPAWN_KEY,
       archivedAt: null,
     },

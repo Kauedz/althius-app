@@ -42,6 +42,7 @@ import type {
   PrismaClient,
   TargetAccountSignal as SignalRow,
 } from "./client.js";
+import { isCnpjPlaceholderName, resolveCnpjAccountInfo } from "./cnpj-base.js";
 import { emitFunnelEvent } from "./funnel-events.js";
 import { Prisma } from "./generated/prisma/client.js";
 
@@ -414,6 +415,8 @@ export async function enrichAccount(
   const currentLocation = AccountLocationSchema.safeParse(account.location).data;
   const currentRegistry = CompanyRegistrySchema.safeParse(account.registryData).data;
 
+  const registryCnpj = data.cnpj ? normalizeCnpj(data.cnpj) : null;
+
   const candidateInfo = {
     cnpj: data.cnpj,
     domain: data.domain,
@@ -469,6 +472,23 @@ export async function enrichAccount(
       ...(needCity ? { city: data.city!.trim() } : {}),
       ...(needState ? { state: data.state!.trim().toUpperCase() } : {}),
     };
+  }
+
+  if (registryCnpj && isCnpjPlaceholderName(account.name)) {
+    const info = await resolveCnpjAccountInfo(
+      prisma as Partial<Pick<PrismaClient, "$queryRaw">>,
+      registryCnpj,
+    );
+    if (info) {
+      updates.name = info.name;
+      if (!updates.location && (!currentLocation?.city || !currentLocation?.state)) {
+        updates.location = {
+          ...(currentLocation ?? { country: "BR", source: "registry" }),
+          ...(!currentLocation?.city ? { city: info.location.city } : {}),
+          ...(!currentLocation?.state ? { state: info.location.state } : {}),
+        };
+      }
+    }
   }
 
   if (Object.keys(updates).length > 0) {
@@ -709,14 +729,26 @@ export async function createAccountWithDomain(
   }
   const assignedUserId =
     data.assignedUserId !== undefined ? data.assignedUserId : (data.createdByUserId ?? null);
+  let resolvedName = data.name;
+  let resolvedLocation = data.location;
+  if (cnpj && isCnpjPlaceholderName(resolvedName)) {
+    const info = await resolveCnpjAccountInfo(
+      prisma as Partial<Pick<PrismaClient, "$queryRaw">>,
+      cnpj,
+    );
+    if (info) {
+      resolvedName = info.name;
+      if (!resolvedLocation) resolvedLocation = info.location;
+    }
+  }
   try {
     return await prisma.targetAccount.create({
       data: {
         spaceId: data.spaceId,
-        name: data.name,
+        name: resolvedName,
         domain,
         legalIdentifier: cnpj,
-        ...(data.location ? { location: data.location as Prisma.InputJsonValue } : {}),
+        ...(resolvedLocation ? { location: resolvedLocation as Prisma.InputJsonValue } : {}),
         ...(data.registryData ? { registryData: data.registryData as Prisma.InputJsonValue } : {}),
         segment: data.segment ?? null,
         fit: data.fit ?? null,
@@ -901,13 +933,21 @@ export async function createAccount(
     if (!cnpj) return { ok: false, error: "Enter a valid CNPJ." };
   }
 
-  const nameNorm = normalizeCompanyName(input.name);
+  let resolvedName = input.name;
+  if (cnpj && isCnpjPlaceholderName(resolvedName)) {
+    const info = await resolveCnpjAccountInfo(
+      prisma as Partial<Pick<PrismaClient, "$queryRaw">>,
+      cnpj,
+    );
+    if (info) resolvedName = info.name;
+  }
+  const nameNorm = normalizeCompanyName(resolvedName);
 
   // 1. Search for existing account by domain, CNPJ, or name
   const orConditions: Prisma.TargetAccountWhereInput[] = [];
   if (domain) orConditions.push({ domain });
   if (cnpj) orConditions.push({ legalIdentifier: cnpj });
-  orConditions.push({ name: { equals: input.name.trim(), mode: "insensitive" } });
+  orConditions.push({ name: { equals: resolvedName.trim(), mode: "insensitive" } });
 
   const existingByKeys = await prisma.targetAccount.findFirst({
     where: {
@@ -968,7 +1008,7 @@ export async function createAccount(
     createdRow = await prisma.targetAccount.create({
       data: {
         spaceId,
-        name: input.name,
+        name: resolvedName,
         domain,
         segment: input.segment ?? null,
         fit: input.fit ?? null,

@@ -166,12 +166,15 @@ export type WebColorTokens = ColorTokens & {
   graphOut: string;
   graphPains: string;
   graphIdeal: string;
+  graphBuyingProcess: string;
+  graphComplexity: string;
   stageDiscovery: string;
   stageHot: string;
   stageFit: string;
   stageReachingOut: string;
   stageReplied: string;
   stageMeeting: string;
+  stageNoShow: string;
   /** Floating surface for popovers, menus and dialogs. */
   panel: string;
   /** Subtle elevated fill for active nav/sidebar items. */
@@ -236,12 +239,15 @@ export const webDarkOverrides = {
   graphOut: "#D1D5DB",
   graphPains: "#FB7185",
   graphIdeal: "#FBBF24",
+  graphBuyingProcess: "#38BDF8",
+  graphComplexity: "#F472B6",
   stageDiscovery: "#9CA3AF",
   stageHot: "#FB923C",
   stageFit: "#2DD4BF",
   stageReachingOut: "#FBBF24",
   stageReplied: "#60A5FA",
   stageMeeting: "#A78BFA",
+  stageNoShow: "#F472B6",
   stageInCrm: "#34D399",
   stageDiscarded: "#F87171",
   stageWon: "#4ADE80",
@@ -300,12 +306,15 @@ export const webLightOverrides = {
   graphOut: "#4B5563",
   graphPains: "#9F1239",
   graphIdeal: "#B45309",
+  graphBuyingProcess: "#0284C7",
+  graphComplexity: "#DB2777",
   stageDiscovery: "#6B7280",
   stageHot: "#EA580C",
   stageFit: "#0D9488",
   stageReachingOut: "#D97706",
   stageReplied: "#2563EB",
   stageMeeting: "#7C3AED",
+  stageNoShow: "#DB2777",
   stageInCrm: "#059669",
   stageDiscarded: "#DC2626",
   stageWon: "#16A34A",

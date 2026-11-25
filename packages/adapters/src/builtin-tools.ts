@@ -9,6 +9,7 @@ import {
   BotSecretName,
   botSecretDestinationSchema,
   COMMITTEE_ROLES,
+  COMPANY_PHONES_MAX,
   CRM_NAME_MAX_LENGTH,
   FLEET_TOOL_NAMES,
   GenerateSecretInput,
@@ -1537,6 +1538,11 @@ export const builtinAgentTools: ConnectorTool[] = [
           type: "integer",
           description: "Exact number of companies to find (e.g. 5, 10, 20).",
         },
+        query: {
+          type: "string",
+          description:
+            "Free-text niche or activity to look for when no CNAE or segment fits, such as 'importadoras' or 'clinicas odontologicas'. It is searched on the open web and every company is confirmed in the Federal Revenue data. Always pass the person's niche words here instead of leaving the search empty.",
+        },
         roles: {
           type: "array",
           items: { type: "string" },
@@ -1827,6 +1833,29 @@ export const builtinAgentTools: ConnectorTool[] = [
       type: "object",
       properties: {
         accountId: { type: "string", description: "Account id." },
+      },
+      required: ["accountId"],
+    },
+  },
+  {
+    name: "company_phones",
+    description:
+      "Look up the company's own phone numbers by its CNPJ and record them on the account as its company contact, mobile and WhatsApp first. Call it only when the person asks for the company's phones: each number uses paid credits, a lookup that finds none is given back, the same kind is not paid for again within a month, and a run makes only a few lookups. Save the CNPJ with account_update first when a public registry match leaves no doubt; never guess one. The free registry phone is not this lookup.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        accountId: { type: "string", description: "Account id." },
+        count: {
+          type: "integer",
+          minimum: 1,
+          maximum: COMPANY_PHONES_MAX,
+          description: `How many phones to look up (default 1, at most ${COMPANY_PHONES_MAX}).`,
+        },
+        type: {
+          type: "string",
+          enum: ["mobile", "landline"],
+          description: "Which kind of phone to look up. Leave it out for either.",
+        },
       },
       required: ["accountId"],
     },

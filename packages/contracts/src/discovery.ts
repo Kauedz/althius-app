@@ -95,7 +95,8 @@ export type PorteSimplesValidationResult =
         | "mei_requires_simples"
         | "mei_size_conflict"
         | "demais_excludes_simples"
-        | "demais_excludes_mei";
+        | "demais_excludes_mei"
+        | "cnae_prohibited_for_mei";
       message: string;
       guidance: string;
     };
@@ -277,6 +278,7 @@ export type DiscoveryFunnel = z.infer<typeof DiscoveryFunnelSchema>;
 
 /** The step or source filter that lost the most companies in a search that showed none. */
 export type DiscoveryFunnelLoss =
+  | "source_error"
   | "no_postings"
   | "date"
   | "place"
@@ -313,7 +315,12 @@ const LEFT_LOSS_REASONS = new Set<string>([
 
 /** Names the biggest loss so an empty search can say what stopped the companies, not just that none came. */
 export function biggestFunnelLoss(funnel: DiscoveryFunnel): DiscoveryFunnelLoss {
-  if (funnel.scraped === 0) return "no_postings";
+  if (funnel.scraped === 0) {
+    if (funnel.actors.length > 0 && funnel.actors.every((actor) => actor.status === "error")) {
+      return "source_error";
+    }
+    return "no_postings";
+  }
   const [biggestLeft] = (Object.entries(funnel.left) as [string, number][])
     .filter(([, count]) => count > 0)
     .sort(([a, countA], [b, countB]) => countB - countA || a.localeCompare(b));

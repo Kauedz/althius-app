@@ -68,6 +68,8 @@ export type DiscoverySearchInput = {
   /** The model's plan for the roles; checked here, and dropped for the dictionary when it does not hold. */
   rolePlan?: unknown;
   signal?: string;
+  /** Free-text niche or activity (e.g. "importadoras"), answered by open web search confirmed in the Receita base. */
+  query?: string;
   segment?: string;
   cnaes?: string[];
   cnaeScope?: "any" | "primary";
@@ -114,9 +116,11 @@ export function criteriaFromSearchInput(input: DiscoverySearchInput): DiscoveryC
   const sizes = rawSizes?.map((s) => s.toLowerCase() as CompanySizeCode);
   const capitalMin = input.capitalMin;
   const capitalMax = input.capitalMax;
+  const query = input.query?.trim();
   return {
     country: "BR",
     ...(signal ? { signal } : {}),
+    ...(query ? { query } : {}),
     ...(roles?.length ? { jobRoles: roles } : {}),
     ...(postedWithin ? { postedWithin } : {}),
     ...(rolePlan ? { rolePlan } : {}),
@@ -168,6 +172,7 @@ export function searchInputFromCriteria(
     ...(criteria.postedWithin ? { postedWithin: criteria.postedWithin } : {}),
     ...(criteria.rolePlan ? { rolePlan: criteria.rolePlan } : {}),
     ...(criteria.signal ? { signal: criteria.signal } : {}),
+    ...(criteria.query ? { query: criteria.query } : {}),
     ...(criteria.segment ? { segment: criteria.segment } : {}),
     ...(criteria.cnaes?.length ? { cnaes: criteria.cnaes } : {}),
     ...(criteria.cnaeScope ? { cnaeScope: criteria.cnaeScope } : {}),

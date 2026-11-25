@@ -416,6 +416,18 @@ msgstr "{botLabel}은(는) 이미 {takenApp}에서 대화 중입니다. 다른 �
 msgid "{botName}’s computer"
 msgstr "{botName}의 컴퓨터"
 
+#: src/pages/accounts/committee-search.tsx
+msgid "{byokDisplayName} API key"
+msgstr ""
+
+#: src/pages/accounts/committee-search.tsx
+msgid "{byokDisplayName} password"
+msgstr ""
+
+#: src/pages/accounts/committee-search.tsx
+msgid "{byokDisplayName} username"
+msgstr ""
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "{charged} credits"
 msgstr ""
@@ -1030,6 +1042,10 @@ msgstr ""
 
 #: src/pages/published-forms-section.tsx
 msgid "Abrir"
+msgstr ""
+
+#: src/pages/accounts/account-page.tsx
+msgid "Abrir caixa de entrada"
 msgstr ""
 
 #: src/pages/accounts/account-committee.tsx
@@ -3672,7 +3688,7 @@ msgid "Connect a personal WhatsApp number, not a business one, so the company do
 msgstr ""
 
 #: src/pages/accounts/committee-search.tsx
-msgid "Connect a provider (Apollo, Clay, Hunter, Lusha, Tomba or your Treg.to API key) to enrich the buying committee on your own account."
+msgid "Connect a provider (Apollo, Clay, Hunter, Lusha, Tomba or your Treg.to, Kipflow, Speedio or Driva.io credentials) to enrich the buying committee on your own account."
 msgstr ""
 
 #: src/pages/approvals/approvals-page.tsx
@@ -3772,6 +3788,10 @@ msgstr ""
 
 #: src/pages/accounts/committee-search.tsx
 msgid "Connect with API key"
+msgstr ""
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Connect with credentials"
 msgstr ""
 
 #: src/pages/marketing/campaigns-tab.tsx
@@ -6087,6 +6107,10 @@ msgstr ""
 msgid "Estimated yearly revenue"
 msgstr ""
 
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Etapas e critérios do primeiro contato até a decisão de compra."
+msgstr ""
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Event"
 msgstr ""
@@ -6324,6 +6348,10 @@ msgstr "실패했을 때 처리"
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Fast replies"
+msgstr ""
+
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Fatores que facilitam ou dificultam fechar o negócio."
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -8336,6 +8364,10 @@ msgstr ""
 msgid "Matched in the registry"
 msgstr ""
 
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Matriz de complexidade"
+msgstr ""
+
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
 msgid "Max"
@@ -10156,10 +10188,6 @@ msgstr "전체 창으로 열기"
 msgid "Open in Google Maps"
 msgstr ""
 
-#: src/pages/accounts/account-page.tsx
-msgid "Open in Hub"
-msgstr ""
-
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Open in Telegram"
 msgstr ""
@@ -10859,6 +10887,10 @@ msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Problems faced before buying."
+msgstr ""
+
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Processo de compra"
 msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -14676,10 +14708,6 @@ msgstr ""
 msgid "Tree branch"
 msgstr ""
 
-#: src/pages/accounts/committee-search.tsx
-msgid "Treg.to API key"
-msgstr ""
-
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Trial"
 msgstr ""
@@ -14763,6 +14791,10 @@ msgstr "답변을 입력하세요"
 
 #: src/pages/signals/signal-dialog.tsx
 msgid "Types"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "um erro na fonte"
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx

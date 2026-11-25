@@ -1,8 +1,9 @@
-import { ATTACHMENT_MAX_COUNT } from "@althius/contracts";
+import { ATTACHMENT_MAX_COUNT, PRIMARY_BOT_SPAWN_KEY } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { MessagingInboundDeps } from "./messaging-inbound.js";
 import {
   createMessagingInboundHandler,
+  resolveInboundOrchestratorBotId,
   teamChatSenderCanWakeMessageRoutines,
   wakeMessageRoutines,
 } from "./messaging-inbound.js";
@@ -330,6 +331,57 @@ const groupEvent = {
   participants: ["+15551111111", "+15552222222"],
   content: "hi group",
 };
+
+describe("resolveInboundOrchestratorBotId", () => {
+  it("uses the sender's own primary orchestrator", async () => {
+    const findFirst = vi.fn(async ({ where }: { where: { userId?: string } }) =>
+      where.userId === "user-1" ? { id: "bot-orb-user-1" } : null,
+    );
+    const prisma = { bot: { findFirst } } as never;
+
+    await expect(
+      resolveInboundOrchestratorBotId(prisma, {
+        spaceId: "ws-1",
+        botId: "bot-1",
+        userId: "user-1",
+      }),
+    ).resolves.toBe("bot-orb-user-1");
+    expect(findFirst).toHaveBeenCalledWith({
+      where: {
+        spaceId: "ws-1",
+        userId: "user-1",
+        spawnKey: PRIMARY_BOT_SPAWN_KEY,
+        archivedAt: null,
+      },
+      select: { id: true },
+    });
+  });
+
+  it("does not use another member's primary orchestrator", async () => {
+    const findFirst = vi.fn(async ({ where }: { where: { userId?: string } }) =>
+      where.userId === "user-2" ? { id: "bot-orb-user-2" } : null,
+    );
+    const prisma = { bot: { findFirst } } as never;
+
+    await expect(
+      resolveInboundOrchestratorBotId(prisma, {
+        spaceId: "ws-1",
+        botId: "bot-1",
+        userId: "user-1",
+      }),
+    ).resolves.toBe("bot-1");
+  });
+
+  it("keeps the identity's bot when no user is available", async () => {
+    const findFirst = vi.fn(async () => ({ id: "bot-orb-other" }));
+    const prisma = { bot: { findFirst } } as never;
+
+    await expect(
+      resolveInboundOrchestratorBotId(prisma, { spaceId: "ws-1", botId: "bot-1" }),
+    ).resolves.toBe("bot-1");
+    expect(findFirst).not.toHaveBeenCalled();
+  });
+});
 
 describe("createMessagingInboundHandler DM routing", () => {
   it("delivers a known sender's message into their bot's existing thread", async () => {

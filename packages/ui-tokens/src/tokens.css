@@ -55,6 +55,8 @@
   --graph-out: #d1d5db;
   --graph-pains: #fb7185;
   --graph-ideal: #fbbf24;
+  --graph-buying-process: #38bdf8;
+  --graph-complexity: #f472b6;
   --stage-discovery: #9ca3af;
   --stage-hot: #fb923c;
   --stage-fit: #2dd4bf;
@@ -125,6 +127,8 @@
   --graph-out: #4b5563;
   --graph-pains: #9f1239;
   --graph-ideal: #b45309;
+  --graph-buying-process: #0284c7;
+  --graph-complexity: #db2777;
   --stage-discovery: #6b7280;
   --stage-hot: #ea580c;
   --stage-fit: #0d9488;

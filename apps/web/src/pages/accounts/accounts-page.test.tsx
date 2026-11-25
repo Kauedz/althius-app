@@ -179,7 +179,7 @@ describe("AccountsPage", () => {
     await mount();
     await click(buttonByText("Kanban"));
     expect(search).toContain("view=kanban");
-    expect(document.body.querySelectorAll("section[aria-label]")).toHaveLength(9);
+    expect(document.body.querySelectorAll("section[aria-label]")).toHaveLength(10);
     expect(document.body.querySelector("table")).toBeNull();
     await click(buttonByText("Table"));
     expect(search).not.toContain("view=");

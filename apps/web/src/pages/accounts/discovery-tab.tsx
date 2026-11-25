@@ -119,6 +119,8 @@ function FunnelPanel({ funnel }: { funnel: DiscoveryFunnel }) {
   };
   const lossName = (loss: ReturnType<typeof biggestFunnelLoss>) => {
     switch (loss) {
+      case "source_error":
+        return t`um erro na fonte`;
       case "no_postings":
         return t`the sources listed no postings`;
       case "date":

@@ -12,6 +12,8 @@ export const GRAPH_CATEGORIES = [
   "pains",
   "out_of_target",
   "ideal_companies",
+  "buying_process",
+  "complexity_matrix",
   "sector",
   "website",
 ] as const;
@@ -27,6 +29,8 @@ export const CATEGORY_COLOR_CLASS: Record<GraphNodeCategory, string> = {
   out_of_target: "text-graph-out",
   pains: "text-graph-pains",
   ideal_companies: "text-graph-ideal",
+  buying_process: "text-graph-buying-process",
+  complexity_matrix: "text-graph-complexity",
 };
 
 export const GRAPH_CENTER_ID = "center";

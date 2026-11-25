@@ -43,6 +43,18 @@ export interface CommitteeConnector {
   authKind?: "oauth" | "api_key";
 }
 
+export type ByokCommitteeProviderId = "treg" | "kipflow" | "speedio" | "driva";
+
+export type ByokCommitteeProviderInput =
+  | { provider: "treg" | "kipflow" | "driva"; token: string }
+  | { provider: "speedio"; username: string; password: string };
+
+const BYOK_PROVIDER_IDS = new Set<string>(["treg", "kipflow", "speedio", "driva"]);
+
+function isByokProvider(id: string): id is ByokCommitteeProviderId {
+  return BYOK_PROVIDER_IDS.has(id);
+}
+
 const MAX_PEOPLE = 10;
 export const DEFAULT_PEOPLE = 3;
 const PEOPLE_OPTIONS = Array.from({ length: MAX_PEOPLE }, (_, index) => index + 1);
@@ -145,8 +157,8 @@ function useMethodText() {
 
 /**
  * Asks a bot to find the people of the account's buying committee using the workspace's own connected providers
- * (Apollo, Clay, Hunter, Lusha, Tomba via Composio, or Treg.to via workspace API key). Never uses operator treg.to
- * or spends platform credits automatically.
+ * (Apollo, Clay, Hunter, Lusha, Tomba via Composio, or Treg.to, Kipflow, Speedio and Driva.io via workspace BYOK
+ * credentials). Never uses operator treg.to or spends platform credits automatically.
  */
 export function CommitteeSearch({
   account,
@@ -157,6 +169,7 @@ export function CommitteeSearch({
   onAsk,
   onConnect,
   onSaveTregKey,
+  onSaveByokProvider,
 }: {
   account: AccountDetail;
   contacts: Contact[];
@@ -173,6 +186,8 @@ export function CommitteeSearch({
   onConnect?: (id: string, signal: AbortSignal) => Promise<"connected" | "pending" | "aborted">;
   /** Saves the workspace's own Treg.to API key (never logged or echoed back). */
   onSaveTregKey?: (token: string) => Promise<void>;
+  /** Saves workspace-scoped BYOK credentials for Treg.to, Kipflow, Speedio, or Driva.io. */
+  onSaveByokProvider?: (input: ByokCommitteeProviderInput) => Promise<void>;
 }) {
   const { t } = useLingui();
   const methodText = useMethodText();
@@ -187,9 +202,11 @@ export function CommitteeSearch({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [connecting, setConnecting] = useState<string | null>(null);
-  const [tregOpen, setTregOpen] = useState(false);
-  const [tregToken, setTregToken] = useState("");
-  const [tregSaving, setTregSaving] = useState(false);
+  const [byokOpen, setByokOpen] = useState<ByokCommitteeProviderId | null>(null);
+  const [byokToken, setByokToken] = useState("");
+  const [byokUsername, setByokUsername] = useState("");
+  const [byokPassword, setByokPassword] = useState("");
+  const [byokSaving, setByokSaving] = useState(false);
   const connectAbort = useRef<AbortController | null>(null);
   const lastChoice = useRef<Partial<Record<CommitteeMethodId, CommitteeChoice>>>({});
   // Leaving the screen ends the wait for an authorization nobody is looking at.
@@ -237,9 +254,23 @@ export function CommitteeSearch({
     return provider === "althius" ? "Receita" : (appNames[provider] ?? provider);
   }
 
+  function canSaveByok(provider: ByokCommitteeProviderId): boolean {
+    return Boolean(onSaveByokProvider || (provider === "treg" && onSaveTregKey));
+  }
+
+  function closeByokForm() {
+    setByokOpen(null);
+    setByokToken("");
+    setByokUsername("");
+    setByokPassword("");
+  }
+
   async function connectApp(id: string) {
-    if (id === "treg") {
-      setTregOpen(true);
+    if (isByokProvider(id)) {
+      setByokToken("");
+      setByokUsername("");
+      setByokPassword("");
+      setByokOpen(id);
       return;
     }
     if (!onConnect) return;
@@ -257,19 +288,32 @@ export function CommitteeSearch({
     }
   }
 
-  async function saveTreg() {
-    const clean = tregToken.trim();
-    if (!clean || !onSaveTregKey) return;
-    setTregSaving(true);
+  async function saveByok() {
+    if (!byokOpen) return;
+    setByokSaving(true);
     setFailed(false);
     try {
-      await onSaveTregKey(clean);
-      setTregToken("");
-      setTregOpen(false);
+      if (byokOpen === "speedio") {
+        const username = byokUsername.trim();
+        const password = byokPassword.trim();
+        if (!username || !password || !onSaveByokProvider) return;
+        await onSaveByokProvider({ provider: "speedio", username, password });
+      } else {
+        const clean = byokToken.trim();
+        if (!clean) return;
+        if (onSaveByokProvider) {
+          await onSaveByokProvider({ provider: byokOpen, token: clean });
+        } else if (byokOpen === "treg" && onSaveTregKey) {
+          await onSaveTregKey(clean);
+        } else {
+          return;
+        }
+      }
+      closeByokForm();
     } catch {
       setFailed(true);
     } finally {
-      setTregSaving(false);
+      setByokSaving(false);
     }
   }
 
@@ -300,6 +344,12 @@ export function CommitteeSearch({
     }
   }
 
+  const byokDisplayName = byokOpen ? (appNames[byokOpen] ?? byokOpen) : "";
+  const canSubmitByok =
+    byokOpen === "speedio"
+      ? Boolean(byokUsername.trim() && byokPassword.trim())
+      : Boolean(byokToken.trim());
+
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
       <ChipGroup
@@ -315,8 +365,8 @@ export function CommitteeSearch({
       {!hasAnyCommitteeConnector ? (
         <p className="text-xs text-muted-foreground" data-testid="committee-no-connectors">
           <Trans>
-            Connect a provider (Apollo, Clay, Hunter, Lusha, Tomba or your Treg.to API key) to
-            enrich the buying committee on your own account.
+            Connect a provider (Apollo, Clay, Hunter, Lusha, Tomba or your Treg.to, Kipflow, Speedio
+            or Driva.io credentials) to enrich the buying committee on your own account.
           </Trans>
         </p>
       ) : null}
@@ -327,8 +377,9 @@ export function CommitteeSearch({
             const missing = choice !== "all" && choice !== "althius" && !connected.has(choice);
             const name = providerName(choice);
             const title = methodText(method.id).title;
+            const choiceIsByok = isByokProvider(choice);
             const canConnectMissing =
-              missing && (choice === "treg" ? Boolean(onSaveTregKey) : Boolean(onConnect));
+              missing && (choiceIsByok ? canSaveByok(choice) : Boolean(onConnect));
             return (
               <li
                 key={method.id}
@@ -351,7 +402,9 @@ export function CommitteeSearch({
                       >
                         {connecting === choice ? (
                           <Trans>Connecting…</Trans>
-                        ) : choice === "treg" ? (
+                        ) : choice === "speedio" ? (
+                          <Trans>Connect with credentials</Trans>
+                        ) : choiceIsByok ? (
                           <Trans>Connect with API key</Trans>
                         ) : (
                           t`Connect ${name}`
@@ -378,35 +431,55 @@ export function CommitteeSearch({
           })}
         </ul>
       ) : null}
-      {tregOpen && onSaveTregKey ? (
+      {byokOpen && canSaveByok(byokOpen) ? (
         <div
           className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/40 p-2.5"
-          data-testid="treg-api-key-form"
+          data-testid={byokOpen === "treg" ? "treg-api-key-form" : `byok-credentials-form-${byokOpen}`}
         >
-          <Input
-            type="password"
-            autoComplete="off"
-            value={tregToken}
-            onChange={(event) => setTregToken(event.target.value)}
-            placeholder={t`Treg.to API key`}
-            aria-label={t`Treg.to API key`}
-            className="min-w-48 flex-1"
-          />
+          {byokOpen === "speedio" ? (
+            <>
+              <Input
+                type="text"
+                autoComplete="off"
+                value={byokUsername}
+                onChange={(event) => setByokUsername(event.target.value)}
+                placeholder={t`${byokDisplayName} username`}
+                aria-label={t`${byokDisplayName} username`}
+                className="min-w-40 flex-1"
+              />
+              <Input
+                type="password"
+                autoComplete="off"
+                value={byokPassword}
+                onChange={(event) => setByokPassword(event.target.value)}
+                placeholder={t`${byokDisplayName} password`}
+                aria-label={t`${byokDisplayName} password`}
+                className="min-w-40 flex-1"
+              />
+            </>
+          ) : (
+            <Input
+              type="password"
+              autoComplete="off"
+              value={byokToken}
+              onChange={(event) => setByokToken(event.target.value)}
+              placeholder={t`${byokDisplayName} API key`}
+              aria-label={t`${byokDisplayName} API key`}
+              className="min-w-48 flex-1"
+            />
+          )}
           <Button
             size="sm"
-            disabled={tregSaving || !tregToken.trim()}
-            onClick={() => void saveTreg()}
+            disabled={byokSaving || !canSubmitByok}
+            onClick={() => void saveByok()}
           >
-            {tregSaving ? <Trans>Verifying…</Trans> : <Trans>Save key</Trans>}
+            {byokSaving ? <Trans>Verifying…</Trans> : <Trans>Save key</Trans>}
           </Button>
           <Button
             size="sm"
             variant="ghost"
-            disabled={tregSaving}
-            onClick={() => {
-              setTregOpen(false);
-              setTregToken("");
-            }}
+            disabled={byokSaving}
+            onClick={closeByokForm}
           >
             <Trans>Cancel</Trans>
           </Button>

@@ -92,6 +92,14 @@ Setor: Indústria de embalagens
 
 ## Fora do alvo
 - Empresas com menos de 10 funcionários
+
+## Processo de compra
+- Etapa: diagnóstico com diretor de suprimentos
+- Etapa: proposta técnica e análise de fornecedores
+
+## Matriz de complexidade
+- Fator: prazo de entrega inferior a 20 dias
+- Fator: aprovação de qualidade em duas plantas
 `;
 
 let container: HTMLDivElement;
@@ -258,6 +266,12 @@ describe("CompanyGraph & CompanyGraphSection", () => {
     expect(container.querySelector('[data-testid="graph-category-count-icp"]')?.textContent).toBe(
       "0",
     );
+    expect(
+      container.querySelector('[data-testid="graph-category-count-buying_process"]')?.textContent,
+    ).toBe("0");
+    expect(
+      container.querySelector('[data-testid="graph-category-count-complexity_matrix"]')?.textContent,
+    ).toBe("0");
     expect(container.querySelector('[data-testid="graph-category-count-sector"]')).toBeNull();
     expect(container.querySelector('[data-testid="graph-category-count-website"]')).toBeNull();
     expect(container.querySelector('[data-testid="onboarding-badge"]')?.textContent).toContain(
@@ -292,6 +306,12 @@ describe("CompanyGraph & CompanyGraphSection", () => {
     );
     expect(
       container.querySelector('[data-testid="graph-category-count-persona"]')?.textContent,
+    ).toBe("2");
+    expect(
+      container.querySelector('[data-testid="graph-category-count-buying_process"]')?.textContent,
+    ).toBe("2");
+    expect(
+      container.querySelector('[data-testid="graph-category-count-complexity_matrix"]')?.textContent,
     ).toBe("2");
     expect(container.querySelector('[data-testid="onboarding-badge"]')?.textContent).toContain(
       "Onboarding 80%",
@@ -339,6 +359,27 @@ describe("CompanyGraph & CompanyGraphSection", () => {
     expect(
       panel.querySelector('button[aria-label^="Edit"], button[aria-label^="Delete"]'),
     ).toBeNull();
+  });
+
+  it("renders the buying process and complexity matrix as editable graph categories", async () => {
+    const profile = parseCompanyProfile(EXAMPLE_MD);
+    await renderWithProviders(<CompanyGraph profile={profile} onSaveProfile={vi.fn(async () => true)} />);
+
+    const categories = [
+      { id: "buying_process", label: "Processo de compra", item: "diagnóstico com diretor" },
+      { id: "complexity_matrix", label: "Matriz de complexidade", item: "aprovação de qualidade" },
+    ] as const;
+    for (const category of categories) {
+      const button = container.querySelector<HTMLButtonElement>(
+        `[data-testid="graph-category-${category.id}"]`,
+      )!;
+      expect(button).not.toBeNull();
+      await act(async () => button.click());
+      const panel = container.querySelector('[data-testid="company-graph-panel"]')!;
+      expect(panel.textContent).toContain(category.label);
+      expect(panel.textContent).toContain(category.item);
+      expect(panel.querySelector(`input[aria-label="${category.label}"]`)).not.toBeNull();
+    }
   });
 
   it("hides the onboarding badge when progress reaches 100%", async () => {
