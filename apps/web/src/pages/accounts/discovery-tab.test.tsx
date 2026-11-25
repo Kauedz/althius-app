@@ -269,9 +269,7 @@ const saveSearch = async () => {
 };
 /** Opens the search at the top of the filters and starts it. */
 const startSearch = async () => {
-  await act(async () =>
-    container.querySelector<HTMLElement>('button[aria-label="Start search"]')?.click(),
-  );
+  await act(async () => button("Search companies")?.click());
   await act(async () => button("Start search", document.body)?.click());
 };
 /** Opens Customize filters and explicitly delegates the search to a bot beside the map. */
@@ -1288,5 +1286,108 @@ describe("searching by signal", () => {
     await mount("abertura-de-vagas");
     expect(selectedValue("Signal")).toBe("abertura-de-vagas");
     expect(container.textContent).toContain("Roles to look for");
+  });
+});
+
+describe("direct niche search and empty-result feedback", () => {
+  it("runs a direct search from the free-text niche bar without requiring a CNAE code", async () => {
+    await mount();
+    await typeInto("Search niche or activity", "importadoras");
+    await startSearch();
+    expect(api.discovery.createRound).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "importadoras",
+        criteria: expect.objectContaining({ query: "importadoras", country: "BR" }),
+      }),
+    );
+    expect(api.discovery.runRound).toHaveBeenCalledWith({
+      id: "round-created",
+      credits: expect.any(Number),
+    });
+  });
+
+  it("shows a clear diagnostic notice and one-click filter loosening button when an active search finds nothing", async () => {
+    api.discovery.list.mockResolvedValue([]);
+    api.discovery.rounds.mockResolvedValue([
+      {
+        id: "round-empty",
+        name: "Importadoras SP",
+        criteria: { country: "BR", query: "importadoras", state: "SP", hasWebsite: true },
+        frequency: "manual",
+        maxResults: 10,
+        enabled: true,
+        nextRunAt: null,
+        lastRunAt: "2026-11-25T10:00:00.000Z",
+        lastRunStatus: "empty",
+        lastRunFound: 0,
+        lastRunStats: {
+          returned: 12,
+          named: 12,
+          inPlace: 0,
+          added: 0,
+          left: { no_site: 9 },
+        },
+        runRequested: false,
+      },
+    ]);
+    await mount();
+    await openSaved();
+    await act(async () => {
+      [...document.body.querySelectorAll("button")]
+        .find((item) => item.textContent?.includes("Importadoras SP"))
+        ?.click();
+    });
+    const notice = container.querySelector('[data-testid="discovery-empty-notice"]');
+    expect(notice?.textContent).toContain("Nothing found");
+    const loosenButton = button("Include companies without a website", notice!);
+    expect(loosenButton).toBeDefined();
+    await act(async () => loosenButton?.click());
+    expect(api.discovery.createRound).toHaveBeenCalledWith(
+      expect.objectContaining({
+        criteria: expect.not.objectContaining({ hasWebsite: true }),
+      }),
+    );
+    expect(api.discovery.runRound).toHaveBeenCalled();
+  });
+
+  it("keeps candidates delivered by the active round visible even when an open-source fallback omitted the paid signal", async () => {
+    api.discovery.list.mockResolvedValue([
+      candidate({
+        id: "fallback-1",
+        name: "Fallback Logística",
+        roundId: "round-ads",
+        reason: "Anúncios SP",
+        evidence: undefined,
+        location: { city: "São Paulo", state: "SP", country: "BR", source: "registry" },
+        legalIdentifier: "11222333000181",
+        profile: {
+          cnae: { code: "4930202", description: "Transporte rodoviário de carga" },
+        },
+      }),
+    ]);
+    api.discovery.rounds.mockResolvedValue([
+      {
+        id: "round-ads",
+        name: "Anúncios SP",
+        criteria: { country: "BR", signal: "anuncios-meta", cnaes: ["4930202"], state: "SP" },
+        frequency: "manual",
+        maxResults: 10,
+        enabled: true,
+        nextRunAt: null,
+        lastRunAt: "2026-11-25T10:00:00.000Z",
+        lastRunStatus: "ok",
+        lastRunFound: 1,
+        lastRunStats: { returned: 1, named: 1, inPlace: 1, added: 1 },
+        runRequested: false,
+      },
+    ]);
+    await mount();
+    await openSaved();
+    await act(async () => {
+      [...document.body.querySelectorAll("button")]
+        .find((item) => item.textContent?.includes("Anúncios SP"))
+        ?.click();
+    });
+    expect(panel()?.textContent).toContain("Fallback Logística");
   });
 });

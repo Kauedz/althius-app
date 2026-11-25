@@ -30,6 +30,7 @@ export const POSTED_WITHIN_DAYS: Record<PostedWithin, number> = {
 export const DiscoverySearchRequestSchema = z.object({
   version: z.literal(DISCOVERY_SEARCH_REQUEST_VERSION),
   exactCount: z.number().int().positive(),
+  query: z.string().trim().max(300).optional(),
   segmentId: z.string().optional(),
   segmentLabel: z.string().optional(),
   signalId: z.string().optional(),
@@ -82,6 +83,7 @@ export type FiltersToSearchRequestOptions = {
 };
 
 export type GenericFiltersInput = {
+  query?: string | undefined;
   segment?: string | undefined;
   signal?: string | undefined;
   roles?: string[] | undefined;
@@ -115,10 +117,12 @@ export function filtersToSearchRequest(
     filters.simples === "yes" ? "yes" : filters.simples === "no" ? "no" : undefined;
   const mei: YesNoAny | undefined =
     filters.mei === "yes" ? "yes" : filters.mei === "no" ? "no" : undefined;
+  const trimmedQuery = filters.query?.trim();
 
   return {
     version: DISCOVERY_SEARCH_REQUEST_VERSION,
     exactCount: options?.exactCount ?? 10,
+    ...(trimmedQuery ? { query: trimmedQuery.slice(0, 300) } : {}),
     ...(filters.segment ? { segmentId: filters.segment } : {}),
     ...(options?.segmentLabel ? { segmentLabel: options.segmentLabel } : {}),
     ...(filters.signal ? { signalId: filters.signal } : {}),
@@ -172,6 +176,8 @@ export function discoverySearchSummary(req: DiscoverySearchRequest): string {
 
   if (req.segmentLabel) {
     parts.push(req.segmentLabel);
+  } else if (req.query) {
+    parts.push(req.query);
   }
 
   if (req.jobRoles?.length) {

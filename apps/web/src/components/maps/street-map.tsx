@@ -220,11 +220,12 @@ export function StreetMap({
 
   // The map is made once; the style follows the app's appearance.
   useEffect(() => {
-    if (!box.current) return;
+    const containerEl = box.current;
+    if (!containerEl) return;
     let created: MapLibre;
     try {
       created = new MapLibre({
-        container: box.current,
+        container: containerEl,
         style: STYLES[theme],
         bounds: BRAZIL,
         attributionControl: false,
@@ -235,20 +236,54 @@ export function StreetMap({
       setUnavailable(true);
       return;
     }
+    let styleLoaded = false;
+    let tornDown = false;
+    let observer: ResizeObserver | undefined;
+    const teardown = () => {
+      if (tornDown) return;
+      tornDown = true;
+      observer?.disconnect();
+      for (const marker of markers.current.values()) marker.remove();
+      markers.current.clear();
+      try {
+        created.remove();
+      } catch {
+        // Ignore cleanup errors when WebGL/style failed to initialize or already tore down.
+      }
+      map.current = null;
+    };
+    const failToFallback = () => {
+      teardown();
+      setUnavailable(true);
+    };
     created.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
     // Each style, the first and one swapped in for the dark or light appearance, is written in Portuguese, and the dark
     // one is lifted so it can be read.
     created.on("style.load", () => {
+      styleLoaded = true;
       writeInPortuguese(created);
       if (themeNow.current === "dark") toneDark(created);
     });
+    created.on("load", () => {
+      styleLoaded = true;
+    });
+    created.on("error", () => {
+      // If the remote style/tiles fail before the map ever loads, fall back instead of leaving a blank canvas.
+      if (!styleLoaded) failToFallback();
+    });
+    created.on("webglcontextlost", failToFallback);
     map.current = created;
-    return () => {
-      for (const marker of markers.current.values()) marker.remove();
-      markers.current.clear();
-      created.remove();
-      map.current = null;
-    };
+
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(() => {
+        if (!tornDown && typeof created.resize === "function") {
+          created.resize();
+        }
+      });
+      observer.observe(containerEl);
+    }
+
+    return teardown;
   }, []);
 
   const applied = useRef(theme);
@@ -323,9 +358,13 @@ export function StreetMap({
   return (
     <section ref={box} aria-label={label} className={cn("size-full overflow-hidden", className)}>
       {unavailable ? (
-        <div className="flex size-full items-center justify-center p-6 text-center text-sm text-muted-foreground">
-          {fallback}
-        </div>
+        typeof fallback === "string" ? (
+          <div className="flex size-full items-center justify-center p-6 text-center text-sm text-muted-foreground">
+            {fallback}
+          </div>
+        ) : (
+          <div className="size-full">{fallback}</div>
+        )
       ) : null}
     </section>
   );

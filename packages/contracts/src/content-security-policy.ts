@@ -66,6 +66,8 @@ const APP_DIRECTIVES: Record<string, string[]> = {
   // Voice replies and video attachments play from object URLs.
   "media-src": ["'self'", "blob:"],
   "connect-src": ["'self'", MAP_TILES],
+  // MapLibre GL JS spawns web workers from same-origin or bundled blob URLs.
+  "worker-src": ["'self'", "blob:"],
   // The /novnc screen proxy, the HTML viewer shell and PDF object URLs.
   "frame-src": ["'self'", "blob:"],
   "object-src": ["'none'"],

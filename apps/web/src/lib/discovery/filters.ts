@@ -23,7 +23,9 @@ export type Choice = "" | "yes" | "no";
  * CNPJ the registry confirmed, so what is shown always matches what was asked.
  */
 export type DiscoveryFilters = {
-  /** A segment from an older search; new searches describe the companies by CNAE. */
+  /** Free-text niche or activity query (e.g. "importadoras", "clínicas odontológicas"). */
+  query: string;
+  /** A segment from an older search; new searches describe the companies by CNAE or free-text query. */
   segment: DiscoverySegmentId | "";
   signal: string;
   roles: string[];
@@ -52,6 +54,7 @@ export type DiscoveryFilters = {
 };
 
 export const NO_FILTERS: DiscoveryFilters = {
+  query: "",
   segment: "",
   signal: "",
   roles: [],
@@ -89,15 +92,16 @@ export function anyFilter(filters: DiscoveryFilters): boolean {
 }
 
 /**
- * Whether the choices say what companies to look for: a CNAE, a segment, or a signal (a signal of job postings with the
- * roles it looks for, one of ads with the activity it advertises).
+ * Whether the choices say what companies to look for: a free-text niche/activity query, a CNAE, a segment,
+ * or a signal (a signal of job postings with the roles it looks for, one of ads with the activity it advertises).
  */
 export function describesSearch(filters: DiscoveryFilters): boolean {
   const recipe = filters.signal ? SIGNAL_DISCOVERY_RECIPES[filters.signal] : undefined;
   return (
+    filters.query.trim().length >= 2 ||
     filters.cnaes.length > 0 ||
     Boolean(segmentById(filters.segment)) ||
-    // Ads are found by the activity, which a CNAE or a segment gives: the signal alone says nothing,
+    // Ads are found by the activity, which a CNAE, segment, or query gives: the signal alone says nothing,
     // and a dear search over every company must not start from it.
     (recipe !== undefined &&
       recipe.source !== "ads" &&
@@ -118,11 +122,13 @@ export function criteriaOf(filters: DiscoveryFilters): CreateRoundInput["criteri
   const segment = segmentById(filters.segment);
   const simples = choice(filters.simples);
   const mei = choice(filters.mei);
+  const trimmedQuery = filters.query.trim();
   const jobsSignal = Boolean(
     filters.signal && SIGNAL_DISCOVERY_RECIPES[filters.signal]?.source === "jobs",
   );
   return {
     ...(segment ? criteriaForSegment(segment.id) : {}),
+    ...(trimmedQuery ? { query: trimmedQuery.slice(0, 300) } : {}),
     ...(filters.signal ? { signal: filters.signal, jobRoles: filters.roles } : {}),
     ...(jobsSignal && filters.postedWithin ? { postedWithin: filters.postedWithin } : {}),
     ...list("cnaes", filters.cnaes),
@@ -165,8 +171,10 @@ function sizesWithMei(criteria: Round["criteria"]): CompanySize[] {
 
 /** A saved search's criteria back as choices, so opening it shows what it looks for. */
 export function filtersOf(criteria: Round["criteria"]): DiscoveryFilters {
+  const segment = segmentById(criteria.segment);
   return {
-    segment: (segmentById(criteria.segment)?.id ?? "") as DiscoverySegmentId | "",
+    query: segment ? "" : (criteria.query ?? ""),
+    segment: (segment?.id ?? "") as DiscoverySegmentId | "",
     signal: criteria.signal ?? "",
     roles: criteria.jobRoles ?? [],
     postedWithin: criteria.postedWithin ?? "",

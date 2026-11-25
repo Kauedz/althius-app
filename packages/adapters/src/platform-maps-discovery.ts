@@ -11,7 +11,12 @@ import {
 import { CNAE_SUBCLASSES, cnaeByCode } from "@althius/contracts/cnae-catalog";
 import { activityByCode } from "@althius/contracts/cnae-synonyms";
 import type { CnpjBaseResult, PrismaClient } from "@althius/db";
-import { cnpjCandidatesForPlaces, cnpjNameIndexReady, knownCnpjRoots } from "@althius/db";
+import {
+  cnpjCandidatesForPlaces,
+  cnpjEstablishmentsByCnpjs,
+  cnpjNameIndexReady,
+  knownCnpjRoots,
+} from "@althius/db";
 import { getLogger } from "@althius/logging";
 import { runApifyActor } from "./apify-client.js";
 import { companyOfBase, foldKey } from "./cnpj-base.js";
@@ -423,7 +428,8 @@ export function matchOf(
   place: FoundCompany,
   row: CnpjBaseResult,
 ): { score: number; method?: MatchMethod } {
-  if (place.cnpj && row.cnpj === place.cnpj) {
+  const placeCnpj = place.cnpj?.replace(/\D/g, "");
+  if (placeCnpj && row.cnpj === placeCnpj) {
     return { score: 10, method: "cnpj" };
   }
   const phone = registryPhone(place.profile?.phone);
@@ -808,25 +814,49 @@ export async function confirmInRegistry(
   const cnaes = subclassesOf(criteria.cnaes ?? []);
   // With no activity chosen, names are looked up only once their trigram indexes are built.
   const nameIndexed = cnaes.length === 0 && (await cnpjNameIndexReady(prisma));
-  const rows = await cnpjCandidatesForPlaces(prisma, {
-    ...(city.state ? { state: city.state } : {}),
-    ...(city.name ? { cityKey: foldKey(city.name) } : {}),
-    cnaes,
-    anyCnae: criteria.cnaeScope !== "primary",
-    phones: listed.flatMap((place) => phoneVariants(registryPhone(place.profile?.phone))),
-    // ILIKE ignores case: each pattern once.
-    namePatterns: [...new Set(listed.flatMap((place) => namePatterns(place.name)))],
-    nameIndexed,
-    postalCodes: listed
-      .map((place) => place.location?.postalCode)
-      .filter((code): code is string => Boolean(code)),
-    limit: 2000,
-  }).catch((error) => {
-    getLogger().warn("discovery registry match failed", {
-      name: error instanceof Error ? error.name : "unknown",
-    });
-    return [] as CnpjBaseResult[];
-  });
+  const extractedCnpjs = [
+    ...new Set(
+      listed
+        .map((place) => place.cnpj?.replace(/\D/g, ""))
+        .filter((cnpj): cnpj is string => Boolean(cnpj && cnpj.length === 14)),
+    ),
+  ];
+  const [byCnpj, byPlace] = await Promise.all([
+    extractedCnpjs.length > 0
+      ? cnpjEstablishmentsByCnpjs(prisma, extractedCnpjs).catch((error) => {
+          getLogger().warn("discovery exact cnpj match failed", {
+            name: error instanceof Error ? error.name : "unknown",
+          });
+          return [] as CnpjBaseResult[];
+        })
+      : Promise.resolve([] as CnpjBaseResult[]),
+    cnpjCandidatesForPlaces(prisma, {
+      ...(city.state ? { state: city.state } : {}),
+      ...(city.name ? { cityKey: foldKey(city.name) } : {}),
+      cnaes,
+      anyCnae: criteria.cnaeScope !== "primary",
+      phones: listed.flatMap((place) => phoneVariants(registryPhone(place.profile?.phone))),
+      // ILIKE ignores case: each pattern once.
+      namePatterns: [...new Set(listed.flatMap((place) => namePatterns(place.name)))],
+      nameIndexed,
+      postalCodes: listed
+        .map((place) => place.location?.postalCode)
+        .filter((code): code is string => Boolean(code)),
+      limit: 2000,
+    }).catch((error) => {
+      getLogger().warn("discovery registry match failed", {
+        name: error instanceof Error ? error.name : "unknown",
+      });
+      return [] as CnpjBaseResult[];
+    }),
+  ]);
+  const seenRowCnpjs = new Set<string>();
+  const rows: CnpjBaseResult[] = [];
+  for (const row of [...byCnpj, ...byPlace]) {
+    if (seenRowCnpjs.has(row.cnpj)) continue;
+    seenRowCnpjs.add(row.cnpj);
+    rows.push(row);
+  }
   const kept: FoundCompany[] = [];
   for (const place of listed) {
     const best = rows

@@ -600,6 +600,10 @@ msgstr "de {fromName} a {toName}"
 msgid "{header}, column {index}"
 msgstr "{header}, coluna {index}"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "{hiddenCount} companies are hidden by your current filters."
+msgstr "{hiddenCount} empresas estão ocultas pelos filtros atuais."
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "{hours} h"
 msgstr "{hours} h"
@@ -941,6 +945,10 @@ msgstr "@{0}"
 #: src/pages/automations/automations-calendar.tsx
 msgid "+{0} more"
 msgstr "+{0} mais"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "1 company is hidden by your current filters."
+msgstr "1 empresa está oculta pelos filtros atuais."
 
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "1 interaction"
@@ -1357,6 +1365,10 @@ msgstr "Adicionar créditos"
 #: src/pages/AdminCredits.tsx
 msgid "Add credits to {0}"
 msgstr "Adicionar créditos a {0}"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Add credits to run new company searches."
+msgstr "Adicione créditos para rodar novas buscas de empresas."
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Add custom"
@@ -3147,6 +3159,7 @@ msgid "Clear filter {label}"
 msgstr "Limpar filtro {label}"
 
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/sequences/sequences-page.tsx
 #: src/pages/sequences/sequences-table.tsx
@@ -3160,6 +3173,10 @@ msgstr "Limpar busca"
 #: src/pages/accounts/accounts-page.tsx
 msgid "Clear search and filters"
 msgstr "Limpar busca e filtros"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Clear search query"
+msgstr "Limpar busca"
 
 #: src/pages/shell/dialogs.tsx
 msgid "Clearing…"
@@ -6090,12 +6107,14 @@ msgstr "Especialista em"
 msgid "Estimate based on configured rates ({0} UTC). Actual invoices come from your provider."
 msgstr "Estimativa com base nas taxas configuradas ({0} UTC). A fatura real vem do provedor."
 
-#. placeholder {0}: discoveryCredits({ requested: exactCount, criteria: criteriaOf(filters) }).estimate
 #. placeholder {0}: discoveryCredits({ requested: maxResults, criteria: criteriaOf(filters) }).estimate
 #: src/pages/accounts/save-search-dialog.tsx
-#: src/pages/accounts/search-launcher.tsx
 msgid "Estimate: {0} credits, only for companies delivered."
 msgstr "Estimativa: {0} créditos, só das empresas entregues."
+
+#: src/pages/accounts/search-launcher.tsx
+msgid "Estimate: {estimate} credits, only for companies delivered."
+msgstr "Estimativa: {estimate} créditos, só das empresas entregues."
 
 #. placeholder {0}: formatUsd(data.creditBudget.estimatedSpentUsd)
 #. placeholder {1}: formatUsd(data.creditBudget.budgetUsd)
@@ -6471,6 +6490,7 @@ msgid "Filtered out"
 msgstr "Ignorado por filtro"
 
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/activity-drawer.tsx
@@ -9381,6 +9401,10 @@ msgstr "Próximo: passo {0}"
 msgid "Next: step {0} {1}"
 msgstr "Próximo: passo {0} {1}"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Niche or activity (e.g. importers, dental clinics)"
+msgstr "Nicho ou atividade (ex.: importadoras, clínicas odontológicas)"
+
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "No"
@@ -9472,6 +9496,10 @@ msgstr "Nenhum ponto disponível para o gráfico."
 #: src/pages/shell/discovery-results-card.tsx
 msgid "No companies found."
 msgstr "Nenhuma empresa encontrada."
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "No companies match these filters"
+msgstr "Nenhuma empresa corresponde a estes filtros"
 
 #: src/pages/accounts/company-panel.tsx
 msgid "No companies to review"
@@ -12499,6 +12527,10 @@ msgstr "Buscar cidades"
 msgid "Search CNAE"
 msgstr "Buscar CNAE"
 
+#: src/pages/accounts/search-launcher.tsx
+msgid "Search companies"
+msgstr "Buscar empresas"
+
 #: src/pages/accounts/accounts-page.tsx
 msgid "Search contacts"
 msgstr "Buscar contatos"
@@ -12524,6 +12556,10 @@ msgstr "Buscar na memória"
 #: src/pages/shell/chat-model-picker.tsx
 msgid "Search models"
 msgstr "Pesquisar modelos"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Search niche or activity"
+msgstr "Buscar nicho ou atividade"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Search old chats"
@@ -14272,10 +14308,6 @@ msgstr "Este bot é executado neste computador, não em um desktop Linux. Shell 
 msgid "This browser can't detect when you stop talking. Use Chrome, the desktop app, or hold-to-talk in the composer."
 msgstr "Este navegador não detecta quando você para de falar. Use o Chrome, o app de desktop ou o segurar para falar no campo de mensagem."
 
-#: src/pages/accounts/discovery-map.tsx
-msgid "This browser can't show the map. The companies are all in the list."
-msgstr "Este navegador não consegue mostrar o mapa. Todas as empresas estão na lista."
-
 #: src/lib/dictation.ts
 msgid "This browser has no on-device dictation. Connect a voice provider with transcription, or use Chrome / the desktop app."
 msgstr "Este navegador não tem ditado no dispositivo. Conecte um provedor de voz com transcrição ou use o Chrome ou o app de desktop."
@@ -14607,6 +14639,10 @@ msgstr "Hoje excluído (dados parciais)"
 msgid "Toggle {0}"
 msgstr "Alternar {0}"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Toggle filters"
+msgstr "Alternar filtros"
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Tokens"
 msgstr "Tokens"
@@ -14768,6 +14804,10 @@ msgstr "Transforma notas ou transcrição em ata, tarefas e follow-up."
 #: src/components/VaultSettings.tsx
 msgid "Type"
 msgstr "Tipo"
+
+#: src/pages/accounts/search-launcher.tsx
+msgid "Type a niche or choose an activity or signal to start searching."
+msgstr "Digite um nicho ou escolha uma atividade ou sinal para iniciar a busca."
 
 #: src/docs/DocsPortal.tsx
 msgid "Type a word, such as “sequence” or “credits”."

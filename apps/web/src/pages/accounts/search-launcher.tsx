@@ -1,48 +1,53 @@
 import { discoveryCredits } from "@althius/contracts";
-import { Button, Popover, PopoverContent, PopoverTrigger } from "@althius/ui-web";
+import { Button, Popover, PopoverContent, PopoverTrigger, Spinner } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Play, Search } from "lucide-react";
 import { useState } from "react";
-import { IconTooltip } from "../../components/IconTooltip";
-import {
-  criteriaOf,
-  type DiscoveryFilters,
-  describesSearch,
-  validateDiscoveryFilters,
-} from "../../lib/discovery/filters";
+import type { DiscoveryFilters } from "../../lib/discovery/filters";
+import { criteriaOf, describesSearch, validateDiscoveryFilters } from "../../lib/discovery/filters";
 
 const EXACT_COUNTS = [5, 10, 20];
 
 /**
- * The search button at the top of Discovery filters: runs directly in the Discovery interface
- * without opening a bot drawer. Bot-assisted search lives inside "Customize filters" when the
- * person writes a custom company profile prompt.
+ * Primary Discovery search trigger in the top bar: opens a compact count & credit confirmation
+ * popover and runs directly in Discovery without forcing a bot chat handoff.
  */
 export function SearchLauncher({
   filters,
   exactCount,
   onExactCountChange,
   onStartDirect,
+  waiting = false,
 }: {
   filters: DiscoveryFilters;
   exactCount: number;
   onExactCountChange: (count: number) => void;
   onStartDirect: () => void;
+  waiting?: boolean;
 }) {
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const canSearch = describesSearch(filters);
   const validation = validateDiscoveryFilters(filters);
   const canStart = canSearch && validation.valid;
+  const estimate = discoveryCredits({
+    requested: exactCount,
+    criteria: criteriaOf(filters),
+  }).estimate;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <IconTooltip label={t`Start search`}>
-        <PopoverTrigger render={<Button size="icon-sm" aria-label={t`Start search`} />}>
-          <Search aria-hidden="true" />
-        </PopoverTrigger>
-      </IconTooltip>
-      <PopoverContent align="start" className="w-72 gap-3 p-3">
+      <PopoverTrigger
+        render={<Button size="sm" className="shrink-0 gap-1.5 rounded-full px-3.5" />}
+      >
+        {waiting ? (
+          <Spinner aria-hidden="true" className="size-3.5" />
+        ) : (
+          <Search aria-hidden="true" className="size-3.5" />
+        )}
+        <Trans>Search companies</Trans>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-72 gap-3 p-3">
         <span className="text-xs font-medium text-muted-foreground">{t`Exact company count`}</span>
         <div className="flex gap-1.5">
           {EXACT_COUNTS.map((count) => (
@@ -61,8 +66,13 @@ export function SearchLauncher({
           key={exactCount}
           className="text-xs text-muted-foreground tabular-nums animate-in fade-in-0 zoom-in-95 duration-200 motion-reduce:animate-none"
         >
-          {t`Estimate: ${discoveryCredits({ requested: exactCount, criteria: criteriaOf(filters) }).estimate} credits, only for companies delivered.`}
+          {t`Estimate: ${estimate} credits, only for companies delivered.`}
         </span>
+        {!canSearch ? (
+          <p className="text-xs leading-snug text-muted-foreground">
+            <Trans>Type a niche or choose an activity or signal to start searching.</Trans>
+          </p>
+        ) : null}
         {!validation.valid ? (
           <p role="alert" className="text-xs leading-snug text-destructive">
             {validation.message}
@@ -70,7 +80,7 @@ export function SearchLauncher({
         ) : null}
         <Button
           size="sm"
-          disabled={!canStart}
+          disabled={!canStart || waiting}
           onClick={() => {
             onStartDirect();
             setOpen(false);
