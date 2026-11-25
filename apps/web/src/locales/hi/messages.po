@@ -80,6 +80,12 @@ msgstr ""
 msgid "{0, plural, one {Waiting for sign-in — the link expires in about # minute.} other {Waiting for sign-in — the link expires in about # minutes.}}"
 msgstr ""
 
+#. placeholder {0}: selected.name
+#. placeholder {1}: selectedAccounts.length
+#: src/pages/signals/signals-page.tsx
+msgid "{0} · {1} accounts"
+msgstr ""
+
 #. placeholder {0}: roleLabel(invitation.role, t)
 #. placeholder {1}: invitation.inviterName
 #: src/pages/SpaceMembersSection.tsx
@@ -1171,6 +1177,10 @@ msgstr ""
 msgid "Accounts that cooled off: stalled negotiations, no replies, or rejected proposals."
 msgstr ""
 
+#: src/pages/signals/signal-dialog.tsx
+msgid "Accounts to monitor"
+msgstr ""
+
 #: src/pages/sequences/step-preview.tsx
 msgid "Aceitar"
 msgstr ""
@@ -1574,6 +1584,7 @@ msgid "All {credit} goes to model usage."
 msgstr "पूरे {credit} मॉडल उपयोग में जाते हैं।"
 
 #: src/pages/accounts/interactions-inbox.tsx
+#: src/pages/signals/signal-dialog.tsx
 msgid "All accounts"
 msgstr ""
 
@@ -2974,6 +2985,10 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Check buying signals"
+msgstr ""
+
+#: src/pages/signals/signals-page.tsx
+msgid "Check each selected account on the web and collect evidence for this signal (add its LinkedIn, Instagram or Facebook when you know them). Record only what really shows this signal since the last run, and tell me how many you recorded."
 msgstr ""
 
 #: src/pages/RoutineEditor.tsx
@@ -6430,6 +6445,10 @@ msgstr ""
 msgid "Filter {label}"
 msgstr ""
 
+#: src/pages/signals/signal-dialog.tsx
+msgid "Filter accounts"
+msgstr ""
+
 #: src/lib/signals/upcoming-signals.ts
 msgid "Filter and prospect by the company's tax profile."
 msgstr ""
@@ -8900,6 +8919,12 @@ msgstr ""
 msgid "Monitor this buying signal for the accounts in my account list: {0}. {1}"
 msgstr ""
 
+#. placeholder {0}: loc.name
+#. placeholder {1}: loc.description
+#: src/pages/signals/signals-page.tsx
+msgid "Monitor this buying signal for the selected accounts ({accountNames}): {0}. {1}"
+msgstr ""
+
 #: src/pages/signals/signal-dialog.tsx
 #: src/pages/signals/signals-hero.tsx
 msgid "Monitoring"
@@ -9582,6 +9607,10 @@ msgstr "अब सक्रिय नहीं"
 #: src/pages/PluginsOverlay.tsx
 msgid "No managed app catalog is configured on this deployment."
 msgstr "इस डिप्लॉयमेंट पर कोई प्रबंधित ऐप कैटलॉग कॉन्फ़िगर नहीं है।"
+
+#: src/pages/signals/signal-dialog.tsx
+msgid "No matching accounts"
+msgstr ""
 
 #: src/pages/Artifacts.tsx
 msgid "No matching artifacts on this page."
@@ -12598,6 +12627,10 @@ msgstr ""
 msgid "Search the web"
 msgstr ""
 
+#: src/pages/signals/signals-page.tsx
+msgid "Search the web for each selected account, check whether the signal happened since the last run, and record each new one with a short phrase and its source. Skip what is already recorded, and tell me how many you recorded."
+msgstr ""
+
 #. placeholder {0}: filters.query.trim()
 #: src/pages/ActivityList.tsx
 msgid "Search: {0}"
@@ -12774,6 +12807,10 @@ msgstr "एक बॉट चुनें"
 
 #: src/pages/hub/agenda-tab.tsx
 msgid "Select a contact"
+msgstr ""
+
+#: src/pages/signals/signal-dialog.tsx
+msgid "Select accounts"
 msgstr ""
 
 #: src/components/ColumnFilterHeader.tsx
@@ -13515,6 +13552,10 @@ msgstr "यह उत्तर बोलकर सुनाएं"
 #: src/components/call/CallCard.tsx
 msgid "Speaking"
 msgstr "बोल रहा है"
+
+#: src/pages/signals/signal-dialog.tsx
+msgid "Specific accounts"
+msgstr ""
 
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Speech model"

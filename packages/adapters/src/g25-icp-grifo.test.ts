@@ -24,11 +24,14 @@ function makeMemoryStore() {
       if (req.path) {
         const doc = map.get(req.path);
         return {
-          documents: doc ? [{ path: req.path, content: doc.content, revision: doc.revision }] : [],
+          documents: doc
+            ? [{ id: req.path, path: req.path, content: doc.content, revision: doc.revision }]
+            : [],
         };
       }
       return {
         documents: [...map.entries()].map(([path, doc]) => ({
+          id: path,
           path,
           content: doc.content,
           revision: doc.revision,
@@ -47,7 +50,7 @@ function makeMemoryStore() {
           throw new Error("MEMORY_REVISION_CONFLICT");
         }
         map.set(req.path, { content: req.content, revision: rev + 1 });
-        return { revision: rev + 1 };
+        return { id: req.path, path: req.path, content: req.content, revision: rev + 1 };
       },
     ),
     seed(spaceId: string, path: string, content: string) {
@@ -169,7 +172,7 @@ describe("G25 — Grifo de ICP e Memória por tópicos sob demanda", () => {
       ICP_GRIFO_PATH,
     ]);
     // Index contains only lightweight metadata, not full contents
-    expect((listed.topics[0] as Record<string, unknown>).content).toBeUndefined();
+    expect((listed.topics[0] as unknown as Record<string, unknown>).content).toBeUndefined();
 
     // Load a single topic on demand
     const loaded = await memoryTopicRead({

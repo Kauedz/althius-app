@@ -30,6 +30,7 @@ import { isRetryableError, retryDelayMs } from "@althius/core";
 import { fetchFresh } from "@althius/core/query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import type { RunnerBot } from "../discovery/use-discovery";
 import { INBOX_ENABLED } from "../features";
 import { useSpaceQueries } from "../query";
 import { rpc, withSpaceHeaders } from "../rpc";
@@ -127,7 +128,7 @@ export function useAccount(id: string): {
 
 /** The bots that can be asked about an account, and the two ways to act on it: ask a bot, or mark it In CRM. */
 export function useAccountActions(accountId: string): {
-  bots: { id: string; name: string }[];
+  bots: RunnerBot[];
   ask(
     botId: string,
     text: string,
@@ -140,7 +141,12 @@ export function useAccountActions(accountId: string): {
   const queryClient = useQueryClient();
   const bots = useQuery(queries.bots.list.queryOptions());
   return {
-    bots: (bots.data ?? []).map(({ id, name }) => ({ id, name })),
+    bots: (bots.data ?? []).map(({ id, name, color, avatarSet }) => ({
+      id,
+      name,
+      color,
+      ...(avatarSet ? { avatarSet } : {}),
+    })),
     async ask(botId, text, agentContext, enrichmentRequest) {
       await rpc.threads.send({
         botId,

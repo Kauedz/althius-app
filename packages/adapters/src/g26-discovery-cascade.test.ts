@@ -305,7 +305,7 @@ describe("G26 — Regras porte × Simples Nacional e cascata de descoberta", () 
       routed: { search: vi.fn(async () => []) },
       mapsFirst: {
         search: vi.fn(async (_criteria, _limit, _onCost, onStats) => {
-          onStats?.({ listed: 1, left: { not_in_registry: 2 } });
+          onStats?.({ returned: 1, named: 1, inPlace: 1, left: { not_in_registry: 2 } });
           return [{ name: "Web Co", cnpj: "11222333000181", domain: "web.com.br" }];
         }),
       },
@@ -337,7 +337,7 @@ describe("G26 — Regras porte × Simples Nacional e cascata de descoberta", () 
 
     expect(found.map((c) => c.cnpj)).toEqual(["11222333000181", "99888777000111"]);
     expect(streamed.map((c) => c.cnpj)).toEqual(["99888777000111"]);
-    expect(reportedStats?.listed).toBe(2);
+    expect(reportedStats?.returned).toBe(2);
   });
 
   it("withRegistryFallback recovers transparently from internet/Apify errors when Receita covers the criteria", async () => {
@@ -352,7 +352,7 @@ describe("G26 — Regras porte × Simples Nacional e cascata de descoberta", () 
       registryBase: {
         covers: vi.fn(async () => true),
         search: vi.fn(async (_criteria, _limit, _onCost, onStats) => {
-          onStats?.({ listed: 1, left: {} });
+          onStats?.({ returned: 1, named: 1, inPlace: 1, left: {} });
           return [{ name: "Local Receita Co", cnpj: "55444333000122" }];
         }),
       },
@@ -370,6 +370,6 @@ describe("G26 — Regras porte × Simples Nacional e cascata de descoberta", () 
 
     expect(found).toHaveLength(1);
     expect(found[0]?.name).toBe("Local Receita Co");
-    expect(reportedStats?.listed).toBe(1);
+    expect(reportedStats?.returned).toBe(1);
   });
 });

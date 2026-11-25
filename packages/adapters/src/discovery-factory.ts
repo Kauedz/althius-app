@@ -123,7 +123,9 @@ export function withRegistryFallback(deps: {
       } else if (internetStats) {
         onStats?.({
           ...internetStats,
-          listed: internetStats.listed + extra.length,
+          returned: internetStats.returned + extra.length,
+          named: internetStats.named + extra.length,
+          inPlace: internetStats.inPlace + extra.length,
         });
       } else if (registryStats) {
         onStats?.(registryStats);

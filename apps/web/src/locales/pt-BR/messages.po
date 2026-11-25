@@ -80,6 +80,12 @@ msgstr "{0, plural, one {Aguardando o login — o código expira em cerca de # m
 msgid "{0, plural, one {Waiting for sign-in — the link expires in about # minute.} other {Waiting for sign-in — the link expires in about # minutes.}}"
 msgstr "{0, plural, one {Aguardando o login — o link expira em cerca de # minuto.} other {Aguardando o login — o link expira em cerca de # minutos.}}"
 
+#. placeholder {0}: selected.name
+#. placeholder {1}: selectedAccounts.length
+#: src/pages/signals/signals-page.tsx
+msgid "{0} · {1} accounts"
+msgstr "{0} · {1} contas"
+
 #. placeholder {0}: roleLabel(invitation.role, t)
 #. placeholder {1}: invitation.inviterName
 #: src/pages/SpaceMembersSection.tsx
@@ -1171,6 +1177,10 @@ msgstr "Empresas fora do perfil de cliente ideal."
 msgid "Accounts that cooled off: stalled negotiations, no replies, or rejected proposals."
 msgstr "Contas que esfriaram: negociação parada, sem resposta ou proposta recusada."
 
+#: src/pages/signals/signal-dialog.tsx
+msgid "Accounts to monitor"
+msgstr "Contas para monitorar"
+
 #: src/pages/sequences/step-preview.tsx
 msgid "Aceitar"
 msgstr "Aceitar"
@@ -1574,6 +1584,7 @@ msgid "All {credit} goes to model usage."
 msgstr "Todos os {credit} vão para o uso de modelos."
 
 #: src/pages/accounts/interactions-inbox.tsx
+#: src/pages/signals/signal-dialog.tsx
 msgid "All accounts"
 msgstr "Todas as contas"
 
@@ -2975,6 +2986,10 @@ msgstr "Verificar de novo"
 #: src/lib/builtin-tool-text.ts
 msgid "Check buying signals"
 msgstr "Checar sinais de compra"
+
+#: src/pages/signals/signals-page.tsx
+msgid "Check each selected account on the web and collect evidence for this signal (add its LinkedIn, Instagram or Facebook when you know them). Record only what really shows this signal since the last run, and tell me how many you recorded."
+msgstr "Pesquise cada conta selecionada na internet e colete evidências desse sinal (inclua LinkedIn, Instagram ou Facebook quando souber). Registre apenas o que realmente comprova o sinal desde a última execução e me diga quantos você registrou."
 
 #: src/pages/RoutineEditor.tsx
 msgid "Check every"
@@ -6430,6 +6445,10 @@ msgstr "Preencha antes as variáveis que faltam"
 msgid "Filter {label}"
 msgstr "Filtrar {label}"
 
+#: src/pages/signals/signal-dialog.tsx
+msgid "Filter accounts"
+msgstr "Filtrar contas"
+
 #: src/lib/signals/upcoming-signals.ts
 msgid "Filter and prospect by the company's tax profile."
 msgstr "Filtre e prospecte pelo perfil tributário da empresa."
@@ -8900,6 +8919,12 @@ msgstr "Monitorar"
 msgid "Monitor this buying signal for the accounts in my account list: {0}. {1}"
 msgstr "Monitore este sinal de compra para as contas da minha lista: {0}. {1}"
 
+#. placeholder {0}: loc.name
+#. placeholder {1}: loc.description
+#: src/pages/signals/signals-page.tsx
+msgid "Monitor this buying signal for the selected accounts ({accountNames}): {0}. {1}"
+msgstr "Monitore este sinal de compra nas contas selecionadas ({accountNames}): {0}. {1}"
+
 #: src/pages/signals/signal-dialog.tsx
 #: src/pages/signals/signals-hero.tsx
 msgid "Monitoring"
@@ -9582,6 +9607,10 @@ msgstr "Não está mais ativo"
 #: src/pages/PluginsOverlay.tsx
 msgid "No managed app catalog is configured on this deployment."
 msgstr "Nenhum catálogo de aplicativos gerenciados está configurado nesta implantação."
+
+#: src/pages/signals/signal-dialog.tsx
+msgid "No matching accounts"
+msgstr "Nenhuma conta encontrada"
 
 #: src/pages/Artifacts.tsx
 msgid "No matching artifacts on this page."
@@ -12598,6 +12627,10 @@ msgstr "Pesquisar na central de ajuda"
 msgid "Search the web"
 msgstr "Pesquisar na web"
 
+#: src/pages/signals/signals-page.tsx
+msgid "Search the web for each selected account, check whether the signal happened since the last run, and record each new one with a short phrase and its source. Skip what is already recorded, and tell me how many you recorded."
+msgstr "Pesquise cada conta selecionada na internet, verifique se o sinal aconteceu desde a última execução e registre cada novidade com uma frase curta e sua fonte. Pule o que já estiver registrado e me diga quantos você registrou."
+
 #. placeholder {0}: filters.query.trim()
 #: src/pages/ActivityList.tsx
 msgid "Search: {0}"
@@ -12775,6 +12808,10 @@ msgstr "Selecione um bot"
 #: src/pages/hub/agenda-tab.tsx
 msgid "Select a contact"
 msgstr "Selecionar contato"
+
+#: src/pages/signals/signal-dialog.tsx
+msgid "Select accounts"
+msgstr "Selecionar contas"
 
 #: src/components/ColumnFilterHeader.tsx
 #: src/pages/accounts/accounts-table.tsx
@@ -13515,6 +13552,10 @@ msgstr "Fale esta resposta"
 #: src/components/call/CallCard.tsx
 msgid "Speaking"
 msgstr "Falando"
+
+#: src/pages/signals/signal-dialog.tsx
+msgid "Specific accounts"
+msgstr "Contas específicas"
 
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Speech model"

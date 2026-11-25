@@ -194,7 +194,7 @@ describe("G29 — Classificação determinística e fallback LLM de personas", (
       where: { accountId: "acc-g29", spaceId: "space-g29" },
     });
     const byName = Object.fromEntries(
-      saved.map((r) => [r.name, toContactDto(r as never).committeeRole]),
+      saved.map((r: { name: string }) => [r.name, toContactDto(r as never).committeeRole]),
     );
     expect(byName).toEqual({
       "Carlos Auxiliar": "other",

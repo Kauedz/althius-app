@@ -465,7 +465,10 @@ describe("G28 item 3 — Workspace BYOK connectors (Kipflow, Speedio, Driva.io)"
       };
       const credits = {
         organizationOf: vi.fn(async () => "org_br"),
-        spend: vi.fn(async () => ({ ok: false as const, reason: "insufficient_balance" as const })),
+        spend: vi.fn(async () => ({
+          ok: false as const,
+          balance: { monthlyRemaining: 0, topup: 0, total: 0 },
+        })),
         refund: vi.fn(async () => {}),
         recordCost: vi.fn(async () => {}),
       };

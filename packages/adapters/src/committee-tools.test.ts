@@ -11,7 +11,7 @@ function credits(options: { ok?: boolean } = {}) {
     organizationOf: vi.fn(async () => "org_1"),
     spend: vi.fn(async () =>
       options.ok === false
-        ? { ok: false as const, reason: "insufficient_balance" as const }
+        ? { ok: false as const, balance: { monthlyRemaining: 0, topup: 0, total: 0 } }
         : { ok: true as const, entryId: "e1" },
     ),
     refund: vi.fn(async () => {}),

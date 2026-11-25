@@ -708,4 +708,57 @@ describe("SignalsPage", () => {
       "Simple",
     );
   });
+
+  it("lets the person select specific accounts from their account list to monitor in a bot routine", async () => {
+    api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
+    api.bots.list.mockResolvedValue([
+      { id: "b-1", name: "Orbe" },
+      { id: "b-2", name: "Radar" },
+    ]);
+    api.accounts.list.mockResolvedValue([
+      account("a-1", "Acme Logística", null, 0),
+      account("a-2", "Beta Indústria", null, 0),
+    ]);
+    await mount();
+    await open(container.querySelector('article[aria-label="Job openings"]'));
+    const opened = dialog();
+    if (!opened) throw new Error("dialog missing");
+
+    // Pick a specific bot and switch from "All accounts" to "Specific accounts"
+    const pickOption = async (label: string, optionText: string) => {
+      const trigger = opened.querySelector<HTMLElement>(`[aria-label="${label}"]`);
+      expect(trigger).not.toBeNull();
+      await act(async () => trigger?.click());
+      const option = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find(
+        (el) => el.textContent?.trim() === optionText,
+      );
+      expect(option).not.toBeUndefined();
+      await act(async () => option?.click());
+    };
+
+    await pickOption("Bot", "Radar");
+    await pickOption("Accounts to monitor", "Specific accounts");
+
+    // Monitor stays disabled until at least one account is ticked
+    expect(button(opened, "Monitor")?.hasAttribute("disabled")).toBe(true);
+    const acmeCheckbox = opened.querySelector<HTMLElement>("#monitor-account-a-1");
+    expect(acmeCheckbox).not.toBeNull();
+    await act(async () => acmeCheckbox?.click());
+    expect(button(opened, "Monitor")?.hasAttribute("disabled")).toBe(false);
+
+    await act(async () => button(opened, "Monitor")?.click());
+    expect(api.routines.create).toHaveBeenCalledTimes(1);
+    const sent = api.routines.create.mock.calls[0]?.[0] as {
+      botId: string;
+      name: string;
+      prompt: string;
+      agentContext?: string;
+    };
+    expect(sent.botId).toBe("b-2");
+    expect(sent.name).toBe("Signal · Vagas · Acme Logística");
+    expect(sent.prompt).toContain("Acme Logística");
+    expect(sent.prompt).not.toContain("a-1");
+    expect(sent.agentContext).toContain('"a-1"');
+    expect(sent.agentContext).not.toContain('"a-2"');
+  });
 });

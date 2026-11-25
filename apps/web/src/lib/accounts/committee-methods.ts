@@ -96,7 +96,10 @@ export function chosenCommitteeProviders(
     if (choice === "all") out[method.id] = available.slice();
     else if (choice === "none") out[method.id] = [];
     else if (choice === "althius") out[method.id] = method.id === "public" ? ["althius"] : [];
-    else out[method.id] = available.includes(choice) ? [choice] : [];
+    else {
+      const picked = available.find((provider) => provider === choice);
+      out[method.id] = picked ? [picked] : [];
+    }
   }
   return out;
 }

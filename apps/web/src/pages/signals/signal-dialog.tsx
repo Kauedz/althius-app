@@ -13,6 +13,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Input,
   NativeSelect,
   NativeSelectOption,
 } from "@althius/ui-web";
@@ -22,30 +23,39 @@ import { Link } from "react-router-dom";
 import { useLocalizedSignals } from "../../lib/signals/localized-signals";
 import type { SignalScheduleId } from "../../lib/signals/use-signal-monitors";
 import { SIGNAL_SCHEDULES } from "../../lib/signals/use-signal-monitors";
+import type { MonitorTargetAccount } from "../../lib/signals/use-signal-overview";
 import { HiddenCustomerPanel } from "./hidden-customer-panel";
 import { ApifyConnection, CollectorBadges, CollectorSources } from "./signal-collector";
 
 type Bot = { id: string; name: string };
+type AccountScope = "all" | "selected";
 
 function useScheduleLabels(): Record<SignalScheduleId, string> {
   const { t } = useLingui();
   return { "business-days": t`Every business day`, weekly: t`Every week` };
 }
 
-/** The schedule, the bot and, for a signal with kinds, which of them to watch. Remounted for each signal, so it starts clean. */
+/** The schedule, bot, target accounts, and signal kinds to watch. Remounted for each signal, so it starts clean. */
 function MonitorForm({
   type,
   bots,
+  accounts,
+  allowAccountScope,
+  allowAllAccounts,
   onAdd,
   onClose,
 }: {
   type: SignalType;
   bots: Bot[];
+  accounts: MonitorTargetAccount[];
+  allowAccountScope: boolean;
+  allowAllAccounts: boolean;
   onAdd: (
     botId: string,
     type: SignalType,
     schedule: SignalScheduleId,
     kindIds: string[],
+    selectedAccounts: MonitorTargetAccount[],
   ) => Promise<void>;
   onClose: () => void;
 }) {
@@ -56,6 +66,11 @@ function MonitorForm({
   // Every kind starts picked; unticking narrows the signal. All picked is the whole signal.
   const [picked, setPicked] = useState(() => new Set(type.kinds.map((kind) => kind.id)));
   const [schedule, setSchedule] = useState<SignalScheduleId>("business-days");
+  const [accountScope, setAccountScope] = useState<AccountScope>(
+    allowAllAccounts ? "all" : "selected",
+  );
+  const [accountQuery, setAccountQuery] = useState("");
+  const [pickedAccountIds, setPickedAccountIds] = useState<Set<string>>(() => new Set());
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const chosen = botId || bots[0]?.id;
@@ -65,13 +80,27 @@ function MonitorForm({
     picked.size === type.kinds.length
       ? []
       : type.kinds.flatMap((kind) => (picked.has(kind.id) ? [kind.id] : []));
+  const canScopeAccounts = allowAccountScope && accounts.length > 0;
+  const usingSpecificAccounts =
+    canScopeAccounts && (!allowAllAccounts || accountScope === "selected");
+  const normalizedQuery = accountQuery.trim().toLowerCase();
+  const visibleAccounts = normalizedQuery
+    ? accounts.filter(
+        (item) =>
+          item.name.toLowerCase().includes(normalizedQuery) ||
+          (item.domain?.toLowerCase().includes(normalizedQuery) ?? false),
+      )
+    : accounts;
+  const selectedAccounts = usingSpecificAccounts
+    ? accounts.filter((item) => pickedAccountIds.has(item.id))
+    : [];
 
   async function add() {
-    if (!chosen || busy) return;
+    if (!chosen || busy || (usingSpecificAccounts && selectedAccounts.length === 0)) return;
     setBusy(true);
     setFailed(false);
     try {
-      await onAdd(chosen, type, schedule, kindIds);
+      await onAdd(chosen, type, schedule, kindIds, selectedAccounts);
       onClose();
     } catch {
       setFailed(true);
@@ -83,13 +112,13 @@ function MonitorForm({
   return (
     <>
       {hasKinds ? (
-        <fieldset className="flex max-h-48 flex-col gap-2 overflow-y-auto">
+        <fieldset className="flex max-h-48 flex-col gap-2 overflow-y-auto p-1">
           <legend className="mb-1 text-xs text-muted-foreground">{t`Types`}</legend>
           {type.kinds.map((kind) => (
             <label
               key={kind.id}
               htmlFor={`kind-${kind.id}`}
-              className="flex cursor-pointer items-center gap-2 text-sm"
+              className="flex min-w-0 cursor-pointer items-center gap-2 text-sm"
             >
               <Checkbox
                 id={`kind-${kind.id}`}
@@ -133,7 +162,66 @@ function MonitorForm({
             ))}
           </NativeSelect>
         ) : null}
+        {canScopeAccounts && allowAllAccounts ? (
+          <NativeSelect
+            aria-label={t`Accounts to monitor`}
+            value={accountScope}
+            onChange={(event) => setAccountScope(event.target.value as AccountScope)}
+          >
+            <NativeSelectOption value="all">{t`All accounts`}</NativeSelectOption>
+            <NativeSelectOption value="selected">{t`Specific accounts`}</NativeSelectOption>
+          </NativeSelect>
+        ) : null}
       </div>
+      {usingSpecificAccounts ? (
+        <fieldset
+          data-testid="monitor-account-picker"
+          className="flex flex-col gap-2 rounded-lg border border-border p-2.5"
+        >
+          <legend className="px-1 text-xs text-muted-foreground">{t`Select accounts`}</legend>
+          {accounts.length > 5 ? (
+            <Input
+              value={accountQuery}
+              onChange={(event) => setAccountQuery(event.target.value)}
+              aria-label={t`Filter accounts`}
+              placeholder={t`Filter accounts`}
+              className="h-8 text-xs"
+            />
+          ) : null}
+          <div className="flex max-h-40 flex-col gap-1.5 overflow-y-auto p-1">
+            {visibleAccounts.length > 0 ? (
+              visibleAccounts.map((item) => (
+                <label
+                  key={item.id}
+                  htmlFor={`monitor-account-${item.id}`}
+                  className="flex min-w-0 cursor-pointer items-center gap-2 text-sm"
+                >
+                  <Checkbox
+                    id={`monitor-account-${item.id}`}
+                    checked={pickedAccountIds.has(item.id)}
+                    onCheckedChange={(on) =>
+                      setPickedAccountIds((current) => {
+                        const next = new Set(current);
+                        if (on) next.add(item.id);
+                        else next.delete(item.id);
+                        return next;
+                      })
+                    }
+                  />
+                  <span className="truncate">{item.name}</span>
+                  {item.domain ? (
+                    <span className="truncate text-xs text-muted-foreground">{item.domain}</span>
+                  ) : null}
+                </label>
+              ))
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                <Trans>No matching accounts</Trans>
+              </p>
+            )}
+          </div>
+        </fieldset>
+      ) : null}
       {failed ? (
         <p role="alert" className="text-[13px] text-destructive">
           <Trans>Couldn't do it. Try again.</Trans>
@@ -143,7 +231,14 @@ function MonitorForm({
         <Button variant="outline" onClick={onClose}>
           <Trans>Cancel</Trans>
         </Button>
-        <Button disabled={busy || (hasKinds && picked.size === 0)} onClick={() => void add()}>
+        <Button
+          disabled={
+            busy ||
+            (hasKinds && picked.size === 0) ||
+            (usingSpecificAccounts && selectedAccounts.length === 0)
+          }
+          onClick={() => void add()}
+        >
           <Trans>Monitor</Trans>
         </Button>
       </DialogFooter>
@@ -195,7 +290,9 @@ function ActivationBlock({
 export function SignalDialog({
   type,
   bots,
+  accounts = [],
   monitored,
+  hasSpecificMonitors = false,
   connected,
   canManage,
   apifyAvailable,
@@ -206,7 +303,10 @@ export function SignalDialog({
 }: {
   type: SignalType | null;
   bots: Bot[];
+  accounts?: MonitorTargetAccount[];
   monitored: boolean;
+  /** True when account-scoped monitors already exist for this signal, preventing overlapping all-account routines. */
+  hasSpecificMonitors?: boolean;
   connected: ReadonlySet<SignalConnectorId>;
   canManage: boolean;
   /** Composio is set up here, so Apify can be connected. */
@@ -216,6 +316,7 @@ export function SignalDialog({
     type: SignalType,
     schedule: SignalScheduleId,
     kindIds: string[],
+    selectedAccounts: MonitorTargetAccount[],
   ) => Promise<void>;
   onConnectApify: (signal: AbortSignal) => Promise<"connected" | "pending" | "aborted">;
   /** Runs the signal's monitor now; absent when it has none. */
@@ -244,7 +345,11 @@ export function SignalDialog({
       }}
     >
       {type && collector ? (
-        <DialogContent className={probe ? "max-h-[85vh] overflow-y-auto sm:max-w-xl" : undefined}>
+        <DialogContent
+          className={
+            probe ? "max-h-[85vh] overflow-y-auto sm:max-w-xl" : "max-h-[85vh] overflow-y-auto"
+          }
+        >
           <DialogHeader>
             <DialogTitle>{localized?.name ?? type.name}</DialogTitle>
             <DialogDescription>{localized?.description ?? type.description}</DialogDescription>
@@ -261,7 +366,7 @@ export function SignalDialog({
               />
             ) : null}
           </div>
-          {probe ? <HiddenCustomerPanel onDraftNow={monitored ? onDraftNow : undefined} /> : null}
+          {probe ? <HiddenCustomerPanel onDraftNow={onDraftNow} /> : null}
           {monitored ? (
             <p className="text-sm text-muted-foreground">
               <Trans>Monitoring</Trans>
@@ -269,7 +374,16 @@ export function SignalDialog({
           ) : block ? (
             <ActivationBlock block={block} canManage={canManage} onClose={onClose} />
           ) : (
-            <MonitorForm key={type.id} type={type} bots={bots} onAdd={onAdd} onClose={onClose} />
+            <MonitorForm
+              key={type.id}
+              type={type}
+              bots={bots}
+              accounts={accounts}
+              allowAccountScope={collector.kind !== "active-probe"}
+              allowAllAccounts={!hasSpecificMonitors}
+              onAdd={onAdd}
+              onClose={onClose}
+            />
           )}
           {discovery ? (
             <Link

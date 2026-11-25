@@ -709,7 +709,7 @@ export function DiscoveryTab({
             onRun={(targetRound) => {
               setRoundId(targetRound.id);
               setFilters(filtersOf(targetRound.criteria));
-              void startDirectSearch(targetRound);
+              void startDirectSearch({ targetRound });
             }}
             onSave={describesSearch(filters) ? () => setSaveOpen(true) : undefined}
           />
