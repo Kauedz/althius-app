@@ -61,6 +61,9 @@ export type DiscoverySearchDeps = {
 export type DiscoverySearchInput = {
   spaceId: string;
   exactCount: number;
+  /** Optional member & bot attribution preserved in the shared workspace credit ledger (G34). */
+  userId?: string;
+  botId?: string;
   /** One search asked once, such as a background job's run and call: a retry holds the same credits, not new ones. */
   idempotencyKey?: string;
   roles?: string[];
@@ -401,6 +404,8 @@ export async function discoverySearch(
       requested: target,
       criteria,
       source: `discovery_search:${input.spaceId}:${input.idempotencyKey ?? now.toISOString()}`,
+      ...(input.userId ? { userId: input.userId } : {}),
+      ...(input.botId ? { botId: input.botId } : {}),
     });
     if (!reserved.ok) {
       return {

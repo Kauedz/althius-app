@@ -3,6 +3,7 @@ import type {
   AccountPendingSuggestion,
   CommitteeEnrichmentRequest,
 } from "@althius/contracts";
+import { DEFAULT_BOT_AVATAR_COLOR } from "@althius/core";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@althius/ui-web";
 import { Trans } from "@lingui/react/macro";
 import { ArrowUpRight, ChevronLeft, Zap } from "lucide-react";
@@ -22,6 +23,7 @@ import { useWorkspaceOwnership } from "../../lib/accounts/use-ownership";
 import { useContactWatching } from "../../lib/accounts/use-reply-notices";
 import { authClient } from "../../lib/auth";
 import { useCrm } from "../../lib/crm/use-crm";
+import type { RunnerBot } from "../../lib/discovery/use-discovery";
 import { INBOX_ENABLED } from "../../lib/features";
 import { rpc } from "../../lib/rpc";
 import { useGmailConnected } from "../../lib/sequences/use-sender-accounts";
@@ -145,7 +147,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
   const activeTab = parseTab(params.get("tab"), Boolean(focusContact));
   const [pendingSuggestions, setPendingSuggestions] = useState<AccountPendingSuggestion[]>([]);
   const [committeeDock, setCommitteeDock] = useState<{
-    bot: { id: string; name: string; color?: string | null; avatarSet?: string | null };
+    bot: RunnerBot;
     sinceSeq: number;
     minimized: boolean;
   } | null>(null);
@@ -229,7 +231,11 @@ export function AccountPage({ accountId }: { accountId: string }) {
     enrichmentRequest?: CommitteeEnrichmentRequest,
   ) => {
     await actions.ask(botId, text, agentContext, enrichmentRequest);
-    const chosen = actions.bots.find((item) => item.id === botId) ?? { id: botId, name: "Bot" };
+    const chosen = actions.bots.find((item) => item.id === botId) ?? {
+      id: botId,
+      name: "Bot",
+      color: DEFAULT_BOT_AVATAR_COLOR,
+    };
     setCommitteeDock({ bot: chosen, sinceSeq: 0, minimized: false });
   };
 

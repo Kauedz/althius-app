@@ -485,4 +485,56 @@ describe("what a map search lists and costs", () => {
       ),
     ).toBeGreaterThanOrEqual(1);
   });
+
+  it("confirms web companies by their extracted CNPJ directly in the local Receita DB even with no CNAE or phone", async () => {
+    const queries: string[] = [];
+    const targetRow = row({
+      cnpj: "44555666000199",
+      root: "44555666",
+      tradeName: "IMPORTA FACIL",
+      legalName: "IMPORTA FACIL COMERCIO EXTERIOR LTDA",
+      phone: "1130001111",
+    });
+    const web: MapSource = async () => [
+      {
+        name: "Importa Fácil",
+        domain: "importafacil.com.br",
+        cnpj: "44.555.666/0001-99",
+        city: "São Paulo",
+        state: "SP",
+        country: "BR",
+        location: { city: "São Paulo", state: "SP" },
+      },
+    ];
+    const prisma = {
+      $queryRaw: async (strings: ReadonlyArray<string>) => {
+        const sql = strings.join("?");
+        queries.push(sql);
+        // Trigram index check returns not ready (0), exact CNPJ lookup returns targetRow
+        if (sql.includes("pg_class")) return [{ ready: 0 }];
+        if (sql.includes('e."cnpj" = ANY')) return [targetRow];
+        return [];
+      },
+      $executeRaw: async () => 0,
+      discoveryCandidate: { findMany: async () => [] },
+      discoveryExclusion: { findMany: async () => [] },
+      targetAccount: { findMany: async () => [] },
+    };
+    const provider = new MapsFirstDiscovery({
+      prisma: prisma as never,
+      map: async () => [],
+      web,
+    });
+    const found = await provider.search(
+      { country: "BR", query: "importadoras", state: "SP", cities: ["São Paulo"] },
+      5,
+      undefined,
+      undefined,
+      { spaceId: "ws", target: 5 },
+    );
+    expect(queries.some((sql) => sql.includes('e."cnpj" = ANY'))).toBe(true);
+    expect(found).toHaveLength(1);
+    expect(found[0]?.cnpj).toBe("44555666000199");
+    expect(found[0]?.domain).toBe("importafacil.com.br");
+  });
 });

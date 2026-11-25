@@ -80,6 +80,12 @@ msgstr "{0, plural, one {Aguardando o login — o código expira em cerca de # m
 msgid "{0, plural, one {Waiting for sign-in — the link expires in about # minute.} other {Waiting for sign-in — the link expires in about # minutes.}}"
 msgstr "{0, plural, one {Aguardando o login — o link expira em cerca de # minuto.} other {Aguardando o login — o link expira em cerca de # minutos.}}"
 
+#. placeholder {0}: selected.name
+#. placeholder {1}: selectedAccounts.length
+#: src/pages/signals/signals-page.tsx
+msgid "{0} · {1} accounts"
+msgstr "{0} · {1} contas"
+
 #. placeholder {0}: roleLabel(invitation.role, t)
 #. placeholder {1}: invitation.inviterName
 #: src/pages/SpaceMembersSection.tsx
@@ -600,6 +606,10 @@ msgstr "de {fromName} a {toName}"
 msgid "{header}, column {index}"
 msgstr "{header}, coluna {index}"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "{hiddenCount} companies are hidden by your current filters."
+msgstr "{hiddenCount} empresas estão ocultas pelos filtros atuais."
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "{hours} h"
 msgstr "{hours} h"
@@ -942,6 +952,10 @@ msgstr "@{0}"
 msgid "+{0} more"
 msgstr "+{0} mais"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "1 company is hidden by your current filters."
+msgstr "1 empresa está oculta pelos filtros atuais."
+
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "1 interaction"
 msgstr "1 interação"
@@ -1163,6 +1177,10 @@ msgstr "Empresas fora do perfil de cliente ideal."
 msgid "Accounts that cooled off: stalled negotiations, no replies, or rejected proposals."
 msgstr "Contas que esfriaram: negociação parada, sem resposta ou proposta recusada."
 
+#: src/pages/signals/signal-dialog.tsx
+msgid "Accounts to monitor"
+msgstr "Contas para monitorar"
+
 #: src/pages/sequences/step-preview.tsx
 msgid "Aceitar"
 msgstr "Aceitar"
@@ -1357,6 +1375,10 @@ msgstr "Adicionar créditos"
 #: src/pages/AdminCredits.tsx
 msgid "Add credits to {0}"
 msgstr "Adicionar créditos a {0}"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Add credits to run new company searches."
+msgstr "Adicione créditos para rodar novas buscas de empresas."
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Add custom"
@@ -1562,6 +1584,7 @@ msgid "All {credit} goes to model usage."
 msgstr "Todos os {credit} vão para o uso de modelos."
 
 #: src/pages/accounts/interactions-inbox.tsx
+#: src/pages/signals/signal-dialog.tsx
 msgid "All accounts"
 msgstr "Todas as contas"
 
@@ -2964,6 +2987,10 @@ msgstr "Verificar de novo"
 msgid "Check buying signals"
 msgstr "Checar sinais de compra"
 
+#: src/pages/signals/signals-page.tsx
+msgid "Check each selected account on the web and collect evidence for this signal (add its LinkedIn, Instagram or Facebook when you know them). Record only what really shows this signal since the last run, and tell me how many you recorded."
+msgstr "Pesquise cada conta selecionada na internet e colete evidências desse sinal (inclua LinkedIn, Instagram ou Facebook quando souber). Registre apenas o que realmente comprova o sinal desde a última execução e me diga quantos você registrou."
+
 #: src/pages/RoutineEditor.tsx
 msgid "Check every"
 msgstr "Verificar a cada"
@@ -3147,6 +3174,7 @@ msgid "Clear filter {label}"
 msgstr "Limpar filtro {label}"
 
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/sequences/sequences-page.tsx
 #: src/pages/sequences/sequences-table.tsx
@@ -3160,6 +3188,10 @@ msgstr "Limpar busca"
 #: src/pages/accounts/accounts-page.tsx
 msgid "Clear search and filters"
 msgstr "Limpar busca e filtros"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Clear search query"
+msgstr "Limpar busca"
 
 #: src/pages/shell/dialogs.tsx
 msgid "Clearing…"
@@ -6090,12 +6122,14 @@ msgstr "Especialista em"
 msgid "Estimate based on configured rates ({0} UTC). Actual invoices come from your provider."
 msgstr "Estimativa com base nas taxas configuradas ({0} UTC). A fatura real vem do provedor."
 
-#. placeholder {0}: discoveryCredits({ requested: exactCount, criteria: criteriaOf(filters) }).estimate
 #. placeholder {0}: discoveryCredits({ requested: maxResults, criteria: criteriaOf(filters) }).estimate
 #: src/pages/accounts/save-search-dialog.tsx
-#: src/pages/accounts/search-launcher.tsx
 msgid "Estimate: {0} credits, only for companies delivered."
 msgstr "Estimativa: {0} créditos, só das empresas entregues."
+
+#: src/pages/accounts/search-launcher.tsx
+msgid "Estimate: {estimate} credits, only for companies delivered."
+msgstr "Estimativa: {estimate} créditos, só das empresas entregues."
 
 #. placeholder {0}: formatUsd(data.creditBudget.estimatedSpentUsd)
 #. placeholder {1}: formatUsd(data.creditBudget.budgetUsd)
@@ -6411,6 +6445,10 @@ msgstr "Preencha antes as variáveis que faltam"
 msgid "Filter {label}"
 msgstr "Filtrar {label}"
 
+#: src/pages/signals/signal-dialog.tsx
+msgid "Filter accounts"
+msgstr "Filtrar contas"
+
 #: src/lib/signals/upcoming-signals.ts
 msgid "Filter and prospect by the company's tax profile."
 msgstr "Filtre e prospecte pelo perfil tributário da empresa."
@@ -6471,6 +6509,7 @@ msgid "Filtered out"
 msgstr "Ignorado por filtro"
 
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/activity-drawer.tsx
@@ -8880,6 +8919,12 @@ msgstr "Monitorar"
 msgid "Monitor this buying signal for the accounts in my account list: {0}. {1}"
 msgstr "Monitore este sinal de compra para as contas da minha lista: {0}. {1}"
 
+#. placeholder {0}: loc.name
+#. placeholder {1}: loc.description
+#: src/pages/signals/signals-page.tsx
+msgid "Monitor this buying signal for the selected accounts ({accountNames}): {0}. {1}"
+msgstr "Monitore este sinal de compra nas contas selecionadas ({accountNames}): {0}. {1}"
+
 #: src/pages/signals/signal-dialog.tsx
 #: src/pages/signals/signals-hero.tsx
 msgid "Monitoring"
@@ -9381,6 +9426,10 @@ msgstr "Próximo: passo {0}"
 msgid "Next: step {0} {1}"
 msgstr "Próximo: passo {0} {1}"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Niche or activity (e.g. importers, dental clinics)"
+msgstr "Nicho ou atividade (ex.: importadoras, clínicas odontológicas)"
+
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "No"
@@ -9473,6 +9522,10 @@ msgstr "Nenhum ponto disponível para o gráfico."
 msgid "No companies found."
 msgstr "Nenhuma empresa encontrada."
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "No companies match these filters"
+msgstr "Nenhuma empresa corresponde a estes filtros"
+
 #: src/pages/accounts/company-panel.tsx
 msgid "No companies to review"
 msgstr "Nenhuma empresa para revisar"
@@ -9554,6 +9607,10 @@ msgstr "Não está mais ativo"
 #: src/pages/PluginsOverlay.tsx
 msgid "No managed app catalog is configured on this deployment."
 msgstr "Nenhum catálogo de aplicativos gerenciados está configurado nesta implantação."
+
+#: src/pages/signals/signal-dialog.tsx
+msgid "No matching accounts"
+msgstr "Nenhuma conta encontrada"
 
 #: src/pages/Artifacts.tsx
 msgid "No matching artifacts on this page."
@@ -12499,6 +12556,10 @@ msgstr "Buscar cidades"
 msgid "Search CNAE"
 msgstr "Buscar CNAE"
 
+#: src/pages/accounts/search-launcher.tsx
+msgid "Search companies"
+msgstr "Buscar empresas"
+
 #: src/pages/accounts/accounts-page.tsx
 msgid "Search contacts"
 msgstr "Buscar contatos"
@@ -12524,6 +12585,10 @@ msgstr "Buscar na memória"
 #: src/pages/shell/chat-model-picker.tsx
 msgid "Search models"
 msgstr "Pesquisar modelos"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Search niche or activity"
+msgstr "Buscar nicho ou atividade"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Search old chats"
@@ -12561,6 +12626,10 @@ msgstr "Pesquisar na central de ajuda"
 #: src/lib/builtin-tool-text.ts
 msgid "Search the web"
 msgstr "Pesquisar na web"
+
+#: src/pages/signals/signals-page.tsx
+msgid "Search the web for each selected account, check whether the signal happened since the last run, and record each new one with a short phrase and its source. Skip what is already recorded, and tell me how many you recorded."
+msgstr "Pesquise cada conta selecionada na internet, verifique se o sinal aconteceu desde a última execução e registre cada novidade com uma frase curta e sua fonte. Pule o que já estiver registrado e me diga quantos você registrou."
 
 #. placeholder {0}: filters.query.trim()
 #: src/pages/ActivityList.tsx
@@ -12739,6 +12808,10 @@ msgstr "Selecione um bot"
 #: src/pages/hub/agenda-tab.tsx
 msgid "Select a contact"
 msgstr "Selecionar contato"
+
+#: src/pages/signals/signal-dialog.tsx
+msgid "Select accounts"
+msgstr "Selecionar contas"
 
 #: src/components/ColumnFilterHeader.tsx
 #: src/pages/accounts/accounts-table.tsx
@@ -13479,6 +13552,10 @@ msgstr "Fale esta resposta"
 #: src/components/call/CallCard.tsx
 msgid "Speaking"
 msgstr "Falando"
+
+#: src/pages/signals/signal-dialog.tsx
+msgid "Specific accounts"
+msgstr "Contas específicas"
 
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Speech model"
@@ -14272,10 +14349,6 @@ msgstr "Este bot é executado neste computador, não em um desktop Linux. Shell 
 msgid "This browser can't detect when you stop talking. Use Chrome, the desktop app, or hold-to-talk in the composer."
 msgstr "Este navegador não detecta quando você para de falar. Use o Chrome, o app de desktop ou o segurar para falar no campo de mensagem."
 
-#: src/pages/accounts/discovery-map.tsx
-msgid "This browser can't show the map. The companies are all in the list."
-msgstr "Este navegador não consegue mostrar o mapa. Todas as empresas estão na lista."
-
 #: src/lib/dictation.ts
 msgid "This browser has no on-device dictation. Connect a voice provider with transcription, or use Chrome / the desktop app."
 msgstr "Este navegador não tem ditado no dispositivo. Conecte um provedor de voz com transcrição ou use o Chrome ou o app de desktop."
@@ -14607,6 +14680,10 @@ msgstr "Hoje excluído (dados parciais)"
 msgid "Toggle {0}"
 msgstr "Alternar {0}"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Toggle filters"
+msgstr "Alternar filtros"
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Tokens"
 msgstr "Tokens"
@@ -14768,6 +14845,10 @@ msgstr "Transforma notas ou transcrição em ata, tarefas e follow-up."
 #: src/components/VaultSettings.tsx
 msgid "Type"
 msgstr "Tipo"
+
+#: src/pages/accounts/search-launcher.tsx
+msgid "Type a niche or choose an activity or signal to start searching."
+msgstr "Digite um nicho ou escolha uma atividade ou sinal para iniciar a busca."
 
 #: src/docs/DocsPortal.tsx
 msgid "Type a word, such as “sequence” or “credits”."

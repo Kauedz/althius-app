@@ -35,6 +35,7 @@ function buildInboundDeps(options: {
   const sendUserMessage = vi.fn(async () => ({
     messageId: "msg-1",
     runId: "run-1",
+    taskId: "task-1",
     seq: 1,
   }));
   const enqueue = vi.fn(async () => undefined);
@@ -96,7 +97,7 @@ function buildInboundDeps(options: {
       findMany: vi.fn(async () => []),
     },
     user: {
-      findUnique: vi.fn(async () => ({ id: "user-1", name: "Kauê" })),
+      findUnique: vi.fn(async () => ({ id: "user-1", name: "Alex" })),
     },
     messagingOutbound: {
       deleteMany: vi.fn(async () => ({ count: 0 })),
@@ -136,14 +137,17 @@ describe("G33 — WhatsApp/Telegram entram exclusivamente pelo orquestrador prin
 
     const handler = createMessagingInboundHandler(deps);
     await handler({
+      type: "message",
       provider: "whatsapp",
       handle: "wa-1",
       threadId: "wa:dm:1",
       from: "+5511999990000",
+      fromLabel: null,
+      channelName: null,
+      mediaUrl: null,
       isDirect: true,
       participants: ["+5511999990000"],
       content: "Busque 10 empresas de logística em SP",
-      receivedAt: new Date(),
     });
 
     expect(sendUserMessage).toHaveBeenCalledTimes(1);
@@ -175,14 +179,17 @@ describe("G33 — WhatsApp/Telegram entram exclusivamente pelo orquestrador prin
 
     const handler = createMessagingInboundHandler(deps);
     await handler({
+      type: "message",
       provider: "telegram",
       handle: "tg-1",
       threadId: "tg:dm:42",
       from: "tg-user-42",
+      fromLabel: null,
+      channelName: null,
+      mediaUrl: null,
       isDirect: true,
       participants: ["tg-user-42"],
       content: "Qual o status do pipeline hoje?",
-      receivedAt: new Date(),
     });
 
     expect(sendUserMessage).toHaveBeenCalledWith(
@@ -213,15 +220,17 @@ describe("G33 — WhatsApp/Telegram entram exclusivamente pelo orquestrador prin
 
     const handler = createMessagingInboundHandler(deps);
     await handler({
+      type: "message",
       provider: "whatsapp",
       handle: "wa-grp-1",
       threadId: "whatsapp:group-1",
       channelName: "Comercial",
       from: "+5511999990000",
+      fromLabel: null,
+      mediaUrl: null,
       isDirect: false,
       participants: ["+5511999990000"],
       content: "Orbe, prepara a cadência da Acme",
-      receivedAt: new Date(),
     });
 
     expect(sendUserMessage).toHaveBeenCalledWith(

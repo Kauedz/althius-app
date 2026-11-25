@@ -53,6 +53,13 @@ describe("the choices as a search", () => {
     expect(describesSearch(choose({ signal: "abertura-de-vagas", roles: ["Comprador"] }))).toBe(
       true,
     );
+    expect(describesSearch(choose({ query: "importadoras" }))).toBe(true);
+    expect(describesSearch(choose({ query: "a" }))).toBe(false);
+    expect(criteriaOf(choose({ query: "  importadoras  " }))).toEqual({
+      query: "importadoras",
+      country: "BR",
+    });
+    expect(filtersOf({ query: "importadoras", country: "BR" }).query).toBe("importadoras");
   });
 
   it("turns every choice into the criteria of the search, and back again", () => {

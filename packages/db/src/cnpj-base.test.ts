@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { cnpjCandidatesForPlaces, cnpjNameIndexReady } from "./cnpj-base.js";
+import {
+  cnpjCandidatesForPlaces,
+  cnpjNameIndexReady,
+  resolveCnpjAccountInfo,
+  searchCnpjBase,
+} from "./cnpj-base.js";
 
 /** The text of a tagged raw query, with the nested fragments written out, so a test can read what would be asked. */
 function textOf(strings: ReadonlyArray<string>, values: unknown[]): string {
@@ -122,5 +127,66 @@ describe("candidates for a long list of names", () => {
     const namePatterns = Array.from({ length: 25 }, (_, i) => `%loja${i}%`);
     const found = await cnpjCandidatesForPlaces(db, { ...lookup, nameIndexed: true, namePatterns });
     expect(found).toHaveLength(2);
+  });
+});
+
+describe("resolveCnpjAccountInfo", () => {
+  it("falls back to legalName when tradeName is a placeholder such as *** or SEM NOME", async () => {
+    const { db } = fakeDb(() => [
+      {
+        cnpj: "11222333000181",
+        tradeName: "***",
+        legalName: "ACME IMPORTADORA DE ALIMENTOS LTDA",
+        street: "AV PAULISTA",
+        number: "1000",
+        district: "BELA VISTA",
+        postalCode: "01310100",
+        state: "SP",
+        cityName: "SAO PAULO",
+        emailDomain: "acme.com.br",
+      },
+    ]);
+    const info = await resolveCnpjAccountInfo(db, "11.222.333/0001-81");
+    expect(info?.name).toBe("Acme Importadora de Alimentos LTDA");
+    expect(info?.legalName).toBe("ACME IMPORTADORA DE ALIMENTOS LTDA");
+  });
+
+  it("returns null when both tradeName and legalName are placeholders", async () => {
+    const { db } = fakeDb(() => [
+      {
+        cnpj: "11222333000181",
+        tradeName: "SEM NOME",
+        legalName: "CNPJ 11222333000181",
+        street: null,
+        number: null,
+        district: null,
+        postalCode: null,
+        state: "SP",
+        cityName: "SAO PAULO",
+        emailDomain: null,
+      },
+    ]);
+    expect(await resolveCnpjAccountInfo(db, "11222333000181")).toBeNull();
+  });
+});
+
+describe("searchCnpjBase hasPhone filter", () => {
+  it("filters establishments with a non-empty phone when hasPhone is true", async () => {
+    const { db, asked } = fakeDb(() => []);
+    await searchCnpjBase(db, {
+      cnaes: ["4930202"],
+      anyCnae: true,
+      state: "SP",
+      cityKeys: [],
+      excludeCityKeys: [],
+      districtKeys: [],
+      excludeDistrictKeys: [],
+      sizes: [],
+      hasPhone: true,
+      knownRoots: [],
+      limit: 10,
+    });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain(`e."phone" IS NOT NULL`);
   });
 });

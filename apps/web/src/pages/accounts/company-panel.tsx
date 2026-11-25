@@ -263,6 +263,14 @@ function CompanyDetail({
   );
 }
 
+export type CompanyPanelEmptyState = {
+  title: string;
+  description?: string | undefined;
+  actionLabel?: string | undefined;
+  onAction?: (() => void) | undefined;
+  problem?: boolean | undefined;
+};
+
 /**
  * The companies found, floating over the map: grouped by niche, each with its logo, rating and place. Several can be
  * ticked to send or dismiss together; one opened shows all that is known of it and what to do with it.
@@ -283,6 +291,8 @@ export function CompanyPanel({
   onHover,
   onLocate,
   onMinimize,
+  emptyState,
+  notice,
   className,
 }: {
   candidates: Candidate[];
@@ -302,6 +312,10 @@ export function CompanyPanel({
   onLocate: (id: string, postalCode: string) => Promise<void>;
   /** Folds the list into a corner of the map, to see the map whole. */
   onMinimize?: (() => void) | undefined;
+  /** Context-aware empty state when a search returned nothing or filters hid existing candidates. */
+  emptyState?: CompanyPanelEmptyState | undefined;
+  /** Compact inline notice shown above the list when an active round hit an error. */
+  notice?: { text: string; problem?: boolean } | undefined;
   className?: string;
 }) {
   const { t } = useLingui();
@@ -371,12 +385,63 @@ export function CompanyPanel({
           </IconTooltip>
         ) : null}
       </div>
+      {notice && count > 0 ? (
+        <div
+          role={notice.problem ? "alert" : "status"}
+          data-testid="discovery-panel-notice"
+          className={cn(
+            "border-b border-border/60 px-3 py-2 text-xs leading-snug",
+            notice.problem
+              ? "bg-destructive/10 text-destructive"
+              : "bg-muted/40 text-muted-foreground",
+          )}
+        >
+          {notice.text}
+        </div>
+      ) : null}
       {count === 0 ? (
-        <EmptyState
-          className="py-10"
-          icon={<Building2 aria-hidden="true" />}
-          title={<Trans>No companies to review</Trans>}
-        />
+        emptyState ? (
+          <div
+            role={emptyState.problem ? "alert" : "status"}
+            className="flex flex-1 flex-col justify-center"
+          >
+            <EmptyState
+              testId="discovery-empty-notice"
+              className="py-10"
+              icon={
+                <Building2
+                  aria-hidden="true"
+                  className={emptyState.problem ? "text-destructive" : undefined}
+                />
+              }
+              title={
+                <span className={emptyState.problem ? "text-destructive" : undefined}>
+                  {emptyState.title}
+                </span>
+              }
+              description={emptyState.description}
+              action={
+                emptyState.actionLabel && emptyState.onAction ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="rounded-full"
+                    onClick={emptyState.onAction}
+                  >
+                    {emptyState.actionLabel}
+                  </Button>
+                ) : undefined
+              }
+            />
+          </div>
+        ) : (
+          <EmptyState
+            className="py-10"
+            icon={<Building2 aria-hidden="true" />}
+            title={<Trans>No companies to review</Trans>}
+          />
+        )
       ) : (
         <div className="rk-scroll min-h-0 flex-1 overflow-auto px-1.5 py-1.5">
           {ordered.map(([niche, members]) => (

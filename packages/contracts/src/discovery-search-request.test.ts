@@ -111,6 +111,20 @@ describe("discovery-search-request", () => {
     expect(discoverySearchSummary(reqWithPostedWithin)).toBe(
       "Search: 10 companies · SP · SDR job openings · posted within 48h",
     );
+
+    const reqWithQuery = filtersToSearchRequest(
+      {
+        query: "importadoras de alimentos",
+        state: "SP",
+      },
+      { exactCount: 10 },
+    );
+    expect(DiscoverySearchRequestSchema.parse(reqWithQuery).query).toBe(
+      "importadoras de alimentos",
+    );
+    expect(discoverySearchSummary(reqWithQuery)).toBe(
+      "Search: 10 companies · SP · importadoras de alimentos",
+    );
   });
 
   it("produces hidden agentContext instructions with JSON and constraints", () => {

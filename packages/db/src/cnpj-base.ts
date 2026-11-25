@@ -173,6 +173,8 @@ export type CnpjBaseQuery = {
   headOffice?: boolean | undefined;
   openedFrom?: string | undefined;
   openedTo?: string | undefined;
+  /** Only establishments with a phone registered in Federal Revenue. */
+  hasPhone?: boolean | undefined;
   /** Only branches in another state than their company's head office: a company reaching a new state. */
   otherStateThanHeadOffice?: boolean | undefined;
   /** CNPJ roots the workspace already has, as candidates, accounts or exclusions. */
@@ -259,6 +261,9 @@ export async function searchCnpjBase(db: Db, query: CnpjBaseQuery): Promise<Cnpj
     where.push(Prisma.sql`c."simples" IS NOT DISTINCT FROM ${query.simples}`);
   }
   if (query.headOffice !== undefined) where.push(Prisma.sql`e."headOffice" = ${query.headOffice}`);
+  if (query.hasPhone === true) {
+    where.push(Prisma.sql`e."phone" IS NOT NULL AND e."phone" <> ''`);
+  }
   if (query.openedFrom) where.push(Prisma.sql`e."openedAt" >= ${query.openedFrom}`);
   if (query.openedTo) where.push(Prisma.sql`e."openedAt" <= ${query.openedTo}`);
   if (query.knownRoots.length > 0) {
@@ -649,13 +654,52 @@ export async function sweepCnpjBase(
 }
 
 const CNPJ_PLACEHOLDER_NAME = /^(?:cnpj\s*)[\d./-]{8,20}$|^[\d./-]{8,20}$/i;
-const KEEP_UPPER_WORDS = new Set(["LTDA", "ME", "EPP", "EIRELI", "SA", "S/A", "S.A.", "S.A", "BR", "TI", "SP", "RJ", "MG", "RS", "PR", "SC", "DF", "II", "III"]);
+const PLACEHOLDER_COMPANY_NAMES = new Set([
+  "***",
+  "**",
+  "*",
+  "-",
+  "--",
+  "---",
+  "N/A",
+  "NA",
+  "NONE",
+  "NULL",
+  "SEM NOME",
+  "SEM NOME FANTASIA",
+  "NAO INFORMADO",
+  "INFORMACAO NAO DISPONIVEL",
+]);
+const KEEP_UPPER_WORDS = new Set([
+  "LTDA",
+  "ME",
+  "EPP",
+  "EIRELI",
+  "SA",
+  "S/A",
+  "S.A.",
+  "S.A",
+  "BR",
+  "TI",
+  "SP",
+  "RJ",
+  "MG",
+  "RS",
+  "PR",
+  "SC",
+  "DF",
+  "II",
+  "III",
+]);
 const LOWER_CONNECTORS = new Set(["DE", "DA", "DO", "DAS", "DOS", "E", "EM", "COM", "PARA", "POR"]);
 
-/** Whether an account name is only a raw/placeholder CNPJ string rather than a real company name. */
+/** Whether an account name is empty, a Federal Revenue placeholder (***, SEM NOME), or only a raw CNPJ string. */
 export function isCnpjPlaceholderName(name: string | null | undefined): boolean {
   const trimmed = (name ?? "").trim();
-  return !trimmed || CNPJ_PLACEHOLDER_NAME.test(trimmed);
+  if (!trimmed) return true;
+  if (CNPJ_PLACEHOLDER_NAME.test(trimmed)) return true;
+  const folded = trimmed.toLocaleUpperCase("pt-BR").normalize("NFD").replace(/\p{M}/gu, "");
+  return PLACEHOLDER_COMPANY_NAMES.has(folded);
 }
 
 function titleCaseRegistryName(raw: string): string {
@@ -702,13 +746,15 @@ export async function resolveCnpjAccountInfo(
     const rows = await cnpjEstablishmentsByCnpjs(db as ReadDb, [digits]);
     const row = rows[0];
     if (!row) return null;
-    const rawName = (row.tradeName?.trim() || row.legalName?.trim() || "").trim();
+    const tradeName = !isCnpjPlaceholderName(row.tradeName) ? row.tradeName?.trim() : "";
+    const legalName = !isCnpjPlaceholderName(row.legalName) ? row.legalName?.trim() : "";
+    const rawName = (tradeName || legalName || "").trim();
     if (!rawName) return null;
     const streetParts = [row.street?.trim(), row.number?.trim()].filter(Boolean).join(", ");
     const addressParts = [streetParts, row.district?.trim()].filter(Boolean).join(" - ");
     return {
       name: titleCaseRegistryName(rawName),
-      legalName: row.legalName?.trim() || null,
+      legalName: legalName || null,
       domain: row.emailDomain?.trim() || null,
       location: {
         country: "BR",

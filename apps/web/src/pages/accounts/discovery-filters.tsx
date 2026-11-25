@@ -784,7 +784,6 @@ export function DiscoveryFiltersPanel({
   onChange,
   branchCounts,
   layout = "rail",
-  toolbar,
   children,
 }: {
   filters: DiscoveryFilters;
@@ -792,8 +791,6 @@ export function DiscoveryFiltersPanel({
   /** How many of the companies found are head offices and how many are branches. */
   branchCounts?: { matriz: number; filial: number };
   layout?: FiltersLayout;
-  /** The actions beside the title in the narrow column. */
-  toolbar?: ReactNode;
   /** What the narrow column shows between its title and the rows. */
   children?: ReactNode;
 }) {
@@ -970,7 +967,6 @@ export function DiscoveryFiltersPanel({
               <Trans>Clear</Trans>
             </Button>
           ) : null}
-          <div className="ml-auto flex items-center gap-1">{toolbar}</div>
         </div>
       ) : null}
       {layout === "rail" ? children : null}

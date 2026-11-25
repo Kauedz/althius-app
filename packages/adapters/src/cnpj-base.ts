@@ -9,7 +9,7 @@ import type {
   CnpjEstablishmentRow,
   PrismaClient,
 } from "@althius/db";
-import { cnpjBaseStates, knownCnpjRoots, searchCnpjBase } from "@althius/db";
+import { cnpjBaseStates, isCnpjPlaceholderName, knownCnpjRoots, searchCnpjBase } from "@althius/db";
 import type { DiscoveryProvider, FoundCompany } from "./discovery-provider.js";
 
 /** A field list from one line of the Federal Revenue's files: semicolons outside quotes, quotes taken off. */
@@ -201,36 +201,9 @@ const titled = (value: string | null | undefined) =>
 
 const SIZES: Record<string, CompanySize> = { "01": "me", "03": "epp", "05": "demais" };
 
-const NAME_PLACEHOLDERS = new Set([
-  "***",
-  "**",
-  "-",
-  "--",
-  "---",
-  "N/A",
-  "NA",
-  "NONE",
-  "NULL",
-  "SEM NOME",
-  "SEM NOME FANTASIA",
-  "NAO INFORMADO",
-  "INFORMACAO NAO DISPONIVEL",
-]);
-
-function isPlaceholderName(value: string | null | undefined): boolean {
-  const raw = (value ?? "").trim();
-  if (!raw) return true;
-  const folded = raw
-    .toLocaleUpperCase("pt-BR")
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
-  if (NAME_PLACEHOLDERS.has(folded)) return true;
-  return /^(?:CNPJ\s*)?[\d./-]{8,20}$/i.test(raw);
-}
-
 function registryName(...values: Array<string | null | undefined>): string | undefined {
   for (const value of values) {
-    if (isPlaceholderName(value)) continue;
+    if (isCnpjPlaceholderName(value)) continue;
     return titled(value);
   }
   return undefined;
@@ -408,6 +381,7 @@ export class RegistryBaseDiscovery implements DiscoveryProvider {
       mei: defaultNoMei,
       simples: criteria.simples,
       headOffice: branch === "matriz" ? true : branch === "filial" ? false : undefined,
+      ...(criteria.hasPhone ? { hasPhone: true } : {}),
       openedFrom,
       otherStateThanHeadOffice: recipe?.otherStateThanHeadOffice,
       openedTo: criteria.openedTo,

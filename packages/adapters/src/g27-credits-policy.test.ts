@@ -13,7 +13,10 @@ function creditMeter(options: { ok?: boolean } = {}) {
     organizationOf: vi.fn(async () => "org_g27"),
     spend: vi.fn(async () => {
       if (options.ok === false) {
-        return { ok: false as const, reason: "insufficient_balance" as const };
+        return {
+          ok: false as const,
+          balance: { monthlyRemaining: 0, topup: 0, total: 0 },
+        };
       }
       seq += 1;
       return { ok: true as const, entryId: `entry_${seq}` };
@@ -184,9 +187,9 @@ describe("G27 — Credits charged ONLY on company discovery, never on buying-com
         botId: "bot_1",
         idempotencyKey: "fx_g27_discovery",
         segment: "Logística",
-        city: "São Paulo",
+        cities: ["São Paulo"],
         state: "SP",
-        target: 5,
+        exactCount: 5,
       },
     );
 

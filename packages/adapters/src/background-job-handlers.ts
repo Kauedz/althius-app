@@ -147,7 +147,14 @@ export function createBackgroundJobHandlers(deps: {
       if (!deps.discovery?.provider) return;
       const row = await deps.prisma.run.findUnique({
         where: { id: payload.runId },
-        select: { id: true, spaceId: true, threadId: true, botId: true, trigger: true },
+        select: {
+          id: true,
+          spaceId: true,
+          threadId: true,
+          botId: true,
+          userId: true,
+          trigger: true,
+        },
       });
       if (!row) return;
       // The answer is the search's mark of done: a retry that finds it stops, so neither the search nor its credits
@@ -163,6 +170,8 @@ export function createBackgroundJobHandlers(deps: {
         {
           ...payload.args,
           spaceId: row.spaceId,
+          userId: row.userId ?? undefined,
+          botId: row.botId,
           exactCount: Number(payload.args.exactCount ?? 10),
           idempotencyKey: `${payload.runId}:${payload.callId}`,
         },

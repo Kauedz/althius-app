@@ -66,6 +66,10 @@ const fake = vi.hoisted(() => {
     }
     addControl() {}
     remove() {}
+    resizes = 0;
+    resize() {
+      this.resizes += 1;
+    }
     setStyle(style: string) {
       this.styles.push(style);
     }
@@ -293,5 +297,40 @@ describe("the street map", () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(fake.maps[0]?.styles.at(-1)).toBe("https://tiles.openfreemap.org/styles/positron");
+  });
+
+  it("falls back when the map reports an error before its style ever loads", async () => {
+    await act(async () =>
+      root.render(<StreetMap pins={pins} label="Map" fallback="Interactive Brazil fallback" />),
+    );
+    const map = fake.maps[0]!;
+    await act(async () => {
+      map.handlers.get("error")?.();
+    });
+    expect(container.querySelector('section[aria-label="Map"]')?.textContent).toBe(
+      "Interactive Brazil fallback",
+    );
+  });
+
+  it("resizes the map when its container changes size", async () => {
+    let observedCallback: (() => void) | undefined;
+    const originalResizeObserver = globalThis.ResizeObserver;
+    class FakeResizeObserver {
+      constructor(callback: () => void) {
+        observedCallback = callback;
+      }
+      observe() {}
+      disconnect() {}
+    }
+    globalThis.ResizeObserver = FakeResizeObserver as unknown as typeof ResizeObserver;
+    try {
+      await act(async () => root.render(<StreetMap pins={pins} label="Map" />));
+      const map = fake.maps[0]!;
+      expect(observedCallback).toBeDefined();
+      observedCallback?.();
+      expect(map.resizes).toBeGreaterThanOrEqual(1);
+    } finally {
+      globalThis.ResizeObserver = originalResizeObserver;
+    }
   });
 });

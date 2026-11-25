@@ -527,7 +527,7 @@ function AccountsPageContent() {
       ) : null}
 
       {tab === "discovery" ? (
-        <div className="rk-scroll min-h-0 flex-1 overflow-y-auto pr-1">
+        <div className="rk-scroll flex min-h-0 flex-1 flex-col overflow-y-auto pr-1">
           <DiscoveryTab
             onOpenAccount={(id) => navigate(`/app/contas/${id}`)}
             onOpenBot={(id) => navigate(`/app/${id}`)}

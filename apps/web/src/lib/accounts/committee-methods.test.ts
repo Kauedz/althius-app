@@ -10,63 +10,63 @@ import {
 } from "./committee-methods";
 
 describe("committee methods and who serves them", () => {
-  it("gives each method the providers the product decided", () => {
+  it("gives each method the BYOK providers decided by G28 and keeps public records free", () => {
     expect(Object.fromEntries(COMMITTEE_METHODS.map((m) => [m.id, m.providers]))).toEqual({
-      profiles: ["althius", "apollo", "clay"],
-      emails: ["althius", "apollo", "clay", "hunter"],
+      profiles: ["apollo", "clay", "lusha", "tomba", "treg", "kipflow", "speedio", "driva"],
+      emails: ["apollo", "clay", "hunter", "lusha", "tomba", "treg", "kipflow", "speedio", "driva"],
       public: ["althius"],
-      phones: ["althius", "apollo", "clay"],
+      phones: ["apollo", "clay", "lusha", "tomba", "treg", "speedio", "driva"],
     });
     expect(COMMITTEE_METHODS.map((m) => m.combine)).toEqual([true, true, false, true]);
   });
 
-  it("uses Althius Intelligence by default, until the person chooses otherwise", () => {
+  it("never falls back to operator Althius intelligence outside public records when no BYOK apps are connected", () => {
     expect(chosenCommitteeProviders({}, new Set())).toEqual({
-      profiles: ["althius"],
-      emails: ["althius"],
-      public: ["althius"],
-      phones: ["althius"],
-    });
-  });
-
-  it("uses one chosen provider in one method and leaves the others alone", () => {
-    const providers = { emails: "hunter" as const };
-    expect(chosenCommitteeProviders(providers, new Set(["hunter"]))).toEqual({
-      profiles: ["althius"],
-      emails: ["hunter"],
-      public: ["althius"],
-      phones: ["althius"],
-    });
-    expect(chosenCommitteeProviders(providers, new Set())).toEqual({
-      profiles: ["althius"],
+      profiles: [],
       emails: [],
       public: ["althius"],
-      phones: ["althius"],
+      phones: [],
     });
   });
 
-  it("combines Althius with every connected app when the person asks for all", () => {
+  it("uses one chosen connected provider in one method and leaves the others on connected providers", () => {
+    const providers = { emails: "hunter" as const };
+    expect(chosenCommitteeProviders(providers, new Set(["hunter", "kipflow"]))).toEqual({
+      profiles: ["kipflow"],
+      emails: ["hunter"],
+      public: ["althius"],
+      phones: [],
+    });
+    expect(chosenCommitteeProviders(providers, new Set())).toEqual({
+      profiles: [],
+      emails: [],
+      public: ["althius"],
+      phones: [],
+    });
+  });
+
+  it("combines every connected BYOK app when the person asks for all", () => {
     expect(
       chosenCommitteeProviders(
-        { profiles: "all", emails: "all" },
-        new Set(["apollo", "clay", "hunter"]),
+        { profiles: "all", emails: "all", phones: "all" },
+        new Set(["apollo", "clay", "hunter", "speedio"]),
       ),
     ).toEqual({
-      profiles: ["althius", "apollo", "clay"],
-      emails: ["althius", "apollo", "clay", "hunter"],
+      profiles: ["apollo", "clay", "speedio"],
+      emails: ["apollo", "clay", "hunter", "speedio"],
       public: ["althius"],
-      phones: ["althius"],
+      phones: ["apollo", "clay", "speedio"],
     });
   });
 
   it("skips a capability when the person chooses none, and never uses an unconnected app", () => {
     expect(chosenCommitteeProviders({ public: "none" }, new Set())).toEqual({
-      profiles: ["althius"],
-      emails: ["althius"],
+      profiles: [],
+      emails: [],
       public: [],
-      phones: ["althius"],
+      phones: [],
     });
-    expect(chosenCommitteeProviders({ phones: "hunter" }, new Set()).phones).toEqual([]);
+    expect(chosenCommitteeProviders({ phones: "hunter" }, new Set(["hunter"])).phones).toEqual([]);
   });
 
   it("stores choices per space and ignores bad stored data", () => {

@@ -6,9 +6,12 @@ import { ApifySettings } from "./apify-settings.js";
 import { RegistryBaseDiscovery } from "./cnpj-base.js";
 import { BrasilApiRegistry, FallbackRegistry, ReceitaWsRegistry } from "./company-registry.js";
 import { routeDiscovery } from "./composio-apify-discovery.js";
-import { type CascadeDeps, WebSearchCnpjFinder } from "./discovery-cascade.js";
-import { type DiscoveryProvider, RoutedDiscovery } from "./discovery-provider.js";
-import { type EnrichmentCredits, platformCreditsOf } from "./enrichment-credits.js";
+import type { CascadeDeps } from "./discovery-cascade.js";
+import { WebSearchCnpjFinder } from "./discovery-cascade.js";
+import type { DiscoveryProvider, FoundCompany, SearchStats } from "./discovery-provider.js";
+import { RoutedDiscovery } from "./discovery-provider.js";
+import type { EnrichmentCredits } from "./enrichment-credits.js";
+import { platformCreditsOf } from "./enrichment-credits.js";
 import { EnrichmentSettings } from "./enrichment-settings.js";
 import { createFirecrawlExtractor } from "./firecrawl-client.js";
 import { defaultPostalCodes } from "./geocoder.js";
@@ -37,6 +40,100 @@ export type CreateDiscoveryDependenciesOptions = {
   prisma: PrismaClient;
   secrets?: SecretStore | undefined;
 };
+
+/**
+ * Wraps internet-first discovery (SearXNG + Firecrawl -> Receita -> Apify Map fallback) so that
+ * when the web/map stage fails or returns fewer companies than requested and local Receita covers
+ * the criteria (with no map-only rating/review threshold), the remaining companies are completed
+ * transparently from the local Federal Revenue database.
+ */
+export function withRegistryFallback(deps: {
+  routed: DiscoveryProvider;
+  mapsFirst: DiscoveryProvider;
+  registryBase: Pick<RegistryBaseDiscovery, "covers" | "search">;
+}): DiscoveryProvider {
+  const { routed, mapsFirst, registryBase } = deps;
+  return {
+    async search(criteria, limit, onCost, onStats, scope) {
+      const internetFirst =
+        (needsMap(criteria) || Boolean(criteria.hasPhone) || describedOnly(criteria)) &&
+        !criteria.signal;
+      if (!internetFirst) {
+        return routed.search(criteria, limit, onCost, onStats, scope);
+      }
+      const needsMapOnlyMetric =
+        criteria.minRating !== undefined || criteria.minReviews !== undefined;
+      let internetStats: SearchStats | undefined;
+      let fromInternet: FoundCompany[] = [];
+      try {
+        fromInternet = await mapsFirst.search(
+          criteria,
+          limit,
+          onCost,
+          (stats) => {
+            internetStats = stats;
+          },
+          scope,
+        );
+      } catch (error) {
+        if (needsMapOnlyMetric || !(await registryBase.covers(criteria))) {
+          throw error;
+        }
+        getLogger().warn("discovery internet stage failed, falling back to local Receita base", {
+          name: error instanceof Error ? error.name : "unknown",
+        });
+      }
+      const target = scope?.target ?? limit;
+      if (
+        fromInternet.length >= target ||
+        needsMapOnlyMetric ||
+        !(await registryBase.covers(criteria))
+      ) {
+        if (internetStats) onStats?.(internetStats);
+        return fromInternet;
+      }
+      const remaining = Math.max(1, target - fromInternet.length);
+      const seenRoots = new Set(
+        fromInternet.map((company) => company.cnpj?.slice(0, 8)).filter(Boolean),
+      );
+      let registryStats: SearchStats | undefined;
+      const rawExtra = await registryBase.search(
+        criteria,
+        criteria.hasWebsite ? remaining * 4 : remaining * 2,
+        onCost,
+        (stats) => {
+          registryStats = stats;
+        },
+        scope,
+      );
+      const extra = rawExtra
+        .filter((company) => {
+          const root = company.cnpj?.slice(0, 8);
+          if (root && seenRoots.has(root)) return false;
+          if (criteria.hasWebsite && !company.domain) return false;
+          if (root) seenRoots.add(root);
+          return true;
+        })
+        .slice(0, remaining);
+      if (extra.length > 0 && scope?.onFound) {
+        await scope.onFound(extra);
+      }
+      if (fromInternet.length === 0 && registryStats) {
+        onStats?.(registryStats);
+      } else if (internetStats) {
+        onStats?.({
+          ...internetStats,
+          returned: internetStats.returned + extra.length,
+          named: internetStats.named + extra.length,
+          inPlace: internetStats.inPlace + extra.length,
+        });
+      } else if (registryStats) {
+        onStats?.(registryStats);
+      }
+      return [...fromInternet, ...extra];
+    },
+  };
+}
 
 export function createDiscoveryDependencies(
   options: CreateDiscoveryDependenciesOptions,
@@ -105,16 +202,11 @@ export function createDiscoveryDependencies(
     bndes: new BndesDiscovery({ prisma }),
     ads: withOpenSourceFallback(new PlatformAdsDiscovery({ prisma, token: platformKey })),
   });
-  const provider: DiscoveryProvider = {
-    // Internet-first (SearXNG + Firecrawl -> Receita local DB -> Apify Map fallback) runs when the
-    // search asks for website/phone/rating or describes a niche in words; other criteria route via
-    // local Receita DB, public signals (PNCP/BNDES), or jobs/ads sources.
-    search: (criteria, limit, onCost, onStats, scope) =>
-      (needsMap(criteria) || Boolean(criteria.hasPhone) || describedOnly(criteria)) &&
-      !criteria.signal
-        ? mapsFirst.search(criteria, limit, onCost, onStats, scope)
-        : routed.search(criteria, limit, onCost, onStats, scope),
-  };
+  const provider = withRegistryFallback({
+    routed,
+    mapsFirst,
+    registryBase,
+  });
 
   const cascade: CascadeDeps = {
     cnpj: new WebSearchCnpjFinder({

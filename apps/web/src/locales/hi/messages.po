@@ -80,6 +80,12 @@ msgstr ""
 msgid "{0, plural, one {Waiting for sign-in — the link expires in about # minute.} other {Waiting for sign-in — the link expires in about # minutes.}}"
 msgstr ""
 
+#. placeholder {0}: selected.name
+#. placeholder {1}: selectedAccounts.length
+#: src/pages/signals/signals-page.tsx
+msgid "{0} · {1} accounts"
+msgstr ""
+
 #. placeholder {0}: roleLabel(invitation.role, t)
 #. placeholder {1}: invitation.inviterName
 #: src/pages/SpaceMembersSection.tsx
@@ -600,6 +606,10 @@ msgstr "{fromName} से {toName}"
 msgid "{header}, column {index}"
 msgstr "{header}, स्तंभ {index}"
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "{hiddenCount} companies are hidden by your current filters."
+msgstr ""
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "{hours} h"
 msgstr ""
@@ -942,6 +952,10 @@ msgstr "@{0}"
 msgid "+{0} more"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "1 company is hidden by your current filters."
+msgstr ""
+
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "1 interaction"
 msgstr ""
@@ -1163,6 +1177,10 @@ msgstr ""
 msgid "Accounts that cooled off: stalled negotiations, no replies, or rejected proposals."
 msgstr ""
 
+#: src/pages/signals/signal-dialog.tsx
+msgid "Accounts to monitor"
+msgstr ""
+
 #: src/pages/sequences/step-preview.tsx
 msgid "Aceitar"
 msgstr ""
@@ -1356,6 +1374,10 @@ msgstr ""
 #. placeholder {0}: row.name
 #: src/pages/AdminCredits.tsx
 msgid "Add credits to {0}"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Add credits to run new company searches."
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -1562,6 +1584,7 @@ msgid "All {credit} goes to model usage."
 msgstr "पूरे {credit} मॉडल उपयोग में जाते हैं।"
 
 #: src/pages/accounts/interactions-inbox.tsx
+#: src/pages/signals/signal-dialog.tsx
 msgid "All accounts"
 msgstr ""
 
@@ -2964,6 +2987,10 @@ msgstr ""
 msgid "Check buying signals"
 msgstr ""
 
+#: src/pages/signals/signals-page.tsx
+msgid "Check each selected account on the web and collect evidence for this signal (add its LinkedIn, Instagram or Facebook when you know them). Record only what really shows this signal since the last run, and tell me how many you recorded."
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "Check every"
 msgstr "जाँच का अंतराल"
@@ -3147,6 +3174,7 @@ msgid "Clear filter {label}"
 msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/sequences/sequences-page.tsx
 #: src/pages/sequences/sequences-table.tsx
@@ -3159,6 +3187,10 @@ msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "Clear search and filters"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Clear search query"
 msgstr ""
 
 #: src/pages/shell/dialogs.tsx
@@ -6090,11 +6122,13 @@ msgstr ""
 msgid "Estimate based on configured rates ({0} UTC). Actual invoices come from your provider."
 msgstr ""
 
-#. placeholder {0}: discoveryCredits({ requested: exactCount, criteria: criteriaOf(filters) }).estimate
 #. placeholder {0}: discoveryCredits({ requested: maxResults, criteria: criteriaOf(filters) }).estimate
 #: src/pages/accounts/save-search-dialog.tsx
-#: src/pages/accounts/search-launcher.tsx
 msgid "Estimate: {0} credits, only for companies delivered."
+msgstr ""
+
+#: src/pages/accounts/search-launcher.tsx
+msgid "Estimate: {estimate} credits, only for companies delivered."
 msgstr ""
 
 #. placeholder {0}: formatUsd(data.creditBudget.estimatedSpentUsd)
@@ -6411,6 +6445,10 @@ msgstr ""
 msgid "Filter {label}"
 msgstr ""
 
+#: src/pages/signals/signal-dialog.tsx
+msgid "Filter accounts"
+msgstr ""
+
 #: src/lib/signals/upcoming-signals.ts
 msgid "Filter and prospect by the company's tax profile."
 msgstr ""
@@ -6471,6 +6509,7 @@ msgid "Filtered out"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/activity-drawer.tsx
@@ -8880,6 +8919,12 @@ msgstr ""
 msgid "Monitor this buying signal for the accounts in my account list: {0}. {1}"
 msgstr ""
 
+#. placeholder {0}: loc.name
+#. placeholder {1}: loc.description
+#: src/pages/signals/signals-page.tsx
+msgid "Monitor this buying signal for the selected accounts ({accountNames}): {0}. {1}"
+msgstr ""
+
 #: src/pages/signals/signal-dialog.tsx
 #: src/pages/signals/signals-hero.tsx
 msgid "Monitoring"
@@ -9381,6 +9426,10 @@ msgstr ""
 msgid "Next: step {0} {1}"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Niche or activity (e.g. importers, dental clinics)"
+msgstr ""
+
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "No"
@@ -9473,6 +9522,10 @@ msgstr ""
 msgid "No companies found."
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "No companies match these filters"
+msgstr ""
+
 #: src/pages/accounts/company-panel.tsx
 msgid "No companies to review"
 msgstr ""
@@ -9554,6 +9607,10 @@ msgstr "अब सक्रिय नहीं"
 #: src/pages/PluginsOverlay.tsx
 msgid "No managed app catalog is configured on this deployment."
 msgstr "इस डिप्लॉयमेंट पर कोई प्रबंधित ऐप कैटलॉग कॉन्फ़िगर नहीं है।"
+
+#: src/pages/signals/signal-dialog.tsx
+msgid "No matching accounts"
+msgstr ""
 
 #: src/pages/Artifacts.tsx
 msgid "No matching artifacts on this page."
@@ -12499,6 +12556,10 @@ msgstr ""
 msgid "Search CNAE"
 msgstr ""
 
+#: src/pages/accounts/search-launcher.tsx
+msgid "Search companies"
+msgstr ""
+
 #: src/pages/accounts/accounts-page.tsx
 msgid "Search contacts"
 msgstr ""
@@ -12523,6 +12584,10 @@ msgstr ""
 #: src/pages/model-settings/role-model-picker.tsx
 #: src/pages/shell/chat-model-picker.tsx
 msgid "Search models"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Search niche or activity"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -12560,6 +12625,10 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Search the web"
+msgstr ""
+
+#: src/pages/signals/signals-page.tsx
+msgid "Search the web for each selected account, check whether the signal happened since the last run, and record each new one with a short phrase and its source. Skip what is already recorded, and tell me how many you recorded."
 msgstr ""
 
 #. placeholder {0}: filters.query.trim()
@@ -12738,6 +12807,10 @@ msgstr "एक बॉट चुनें"
 
 #: src/pages/hub/agenda-tab.tsx
 msgid "Select a contact"
+msgstr ""
+
+#: src/pages/signals/signal-dialog.tsx
+msgid "Select accounts"
 msgstr ""
 
 #: src/components/ColumnFilterHeader.tsx
@@ -13479,6 +13552,10 @@ msgstr "यह उत्तर बोलकर सुनाएं"
 #: src/components/call/CallCard.tsx
 msgid "Speaking"
 msgstr "बोल रहा है"
+
+#: src/pages/signals/signal-dialog.tsx
+msgid "Specific accounts"
+msgstr ""
 
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Speech model"
@@ -14272,10 +14349,6 @@ msgstr "यह बॉट इसी कंप्यूटर पर चलता 
 msgid "This browser can't detect when you stop talking. Use Chrome, the desktop app, or hold-to-talk in the composer."
 msgstr ""
 
-#: src/pages/accounts/discovery-map.tsx
-msgid "This browser can't show the map. The companies are all in the list."
-msgstr ""
-
 #: src/lib/dictation.ts
 msgid "This browser has no on-device dictation. Connect a voice provider with transcription, or use Chrome / the desktop app."
 msgstr ""
@@ -14607,6 +14680,10 @@ msgstr ""
 msgid "Toggle {0}"
 msgstr ""
 
+#: src/pages/accounts/discovery-tab.tsx
+msgid "Toggle filters"
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Tokens"
 msgstr "टोकन"
@@ -14767,6 +14844,10 @@ msgstr ""
 #: src/components/approval-ask-text.ts
 #: src/components/VaultSettings.tsx
 msgid "Type"
+msgstr ""
+
+#: src/pages/accounts/search-launcher.tsx
+msgid "Type a niche or choose an activity or signal to start searching."
 msgstr ""
 
 #: src/docs/DocsPortal.tsx

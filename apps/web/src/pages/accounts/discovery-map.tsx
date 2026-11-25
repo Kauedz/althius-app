@@ -2,11 +2,14 @@ import type { Candidate } from "@althius/contracts";
 import { Button } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
-import { StreetMap, type StreetPin, type StreetPinHover } from "../../components/maps/street-map";
+import { BrazilMap } from "../../components/maps/brazil-map";
+import type { StreetPin, StreetPinHover } from "../../components/maps/street-map";
+import { StreetMap } from "../../components/maps/street-map";
 import { CompanyMark } from "./account-parts";
 import { CandidateWhy } from "./candidate-evidence";
 import { addressOf, Rating } from "./candidate-facts";
-import { type CandidateActions, DecisionButtons } from "./company-panel";
+import type { CandidateActions } from "./company-panel";
+import { DecisionButtons } from "./company-panel";
 
 /** How long the card stays once the pointer leaves the pin, so it can be reached. */
 const LINGER_MS = 250;
@@ -100,6 +103,8 @@ export function DiscoveryMap({
 }) {
   const { t } = useLingui();
   const [hover, setHover] = useState<StreetPinHover | undefined>(undefined);
+  const outerRef = useRef<HTMLDivElement>(null);
+  const fallbackWrapRef = useRef<HTMLDivElement>(null);
   const leaving = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const stay = () => clearTimeout(leaving.current);
   const leave = () => {
@@ -112,22 +117,53 @@ export function DiscoveryMap({
   useEffect(() => stay, []);
   const company = candidates.find((candidate) => candidate.id === hover?.id);
 
+  const handlePinHover = (next: StreetPinHover | undefined) => {
+    if (!next) return leave();
+    stay();
+    setHover(next);
+    onHover(next.id);
+  };
+
+  const handleFallbackPinHover = (next: StreetPinHover | undefined) => {
+    if (!next) return leave();
+    const outer = outerRef.current?.getBoundingClientRect();
+    const svg = fallbackWrapRef.current?.querySelector("svg")?.getBoundingClientRect();
+    if (outer && svg) {
+      handlePinHover({
+        id: next.id,
+        x: next.x + (svg.left - outer.left),
+        y: next.y + (svg.top - outer.top),
+      });
+      return;
+    }
+    handlePinHover(next);
+  };
+
   return (
-    <div className="relative size-full">
+    <div ref={outerRef} className="relative size-full bg-muted/30">
       <StreetMap
         pins={pins}
         active={active}
         focus={focus}
         inset={inset}
         label={t`Map of the companies found`}
-        onPinHover={(next) => {
-          if (!next) return leave();
-          stay();
-          setHover(next);
-          onHover(next.id);
-        }}
+        onPinHover={handlePinHover}
         onPinClick={onOpen}
-        fallback={t`This browser can't show the map. The companies are all in the list.`}
+        fallback={
+          <div
+            ref={fallbackWrapRef}
+            style={inset > 0 ? { paddingLeft: inset + 24 } : undefined}
+            className="flex size-full items-center justify-center bg-muted/20 p-6"
+          >
+            <BrazilMap
+              pins={pins}
+              onPinHover={handleFallbackPinHover}
+              onPinClick={onOpen}
+              label={t`Map of the companies found`}
+              className="max-h-full w-full max-w-2xl"
+            />
+          </div>
+        }
       />
       {hover && company ? (
         <PinCard
