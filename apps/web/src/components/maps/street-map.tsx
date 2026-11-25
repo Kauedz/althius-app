@@ -236,6 +236,7 @@ export function StreetMap({
       setUnavailable(true);
       return;
     }
+    let styleLoaded = false;
     let tornDown = false;
     let observer: ResizeObserver | undefined;
     const teardown = () => {
@@ -259,11 +260,17 @@ export function StreetMap({
     // Each style, the first and one swapped in for the dark or light appearance, is written in Portuguese, and the dark
     // one is lifted so it can be read.
     created.on("style.load", () => {
+      styleLoaded = true;
       writeInPortuguese(created);
       if (themeNow.current === "dark") toneDark(created);
     });
-    // MapLibre reports tile failures without a source ID; any map error can otherwise leave pins on a blank canvas.
-    created.on("error", failToFallback);
+    created.on("load", () => {
+      styleLoaded = true;
+    });
+    created.on("error", () => {
+      // Tile errors can happen after the style is ready; keep MapLibre interactive in that case.
+      if (!styleLoaded) failToFallback();
+    });
     created.on("webglcontextlost", failToFallback);
     map.current = created;
 
