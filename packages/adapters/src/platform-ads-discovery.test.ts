@@ -128,7 +128,7 @@ describe("companies running ads, through the platform's ads search", () => {
     expect(fetcher).toHaveBeenCalledOnce();
     const [requestUrl, requestInit] = fetcher.mock.calls[0] as [string, { body: string }];
     expect(requestUrl).toContain("curious_coder~facebook-ads-library-scraper");
-    expect(requestUrl).toContain("build=nBL14crQOGdlaI8bp");
+    expect(requestUrl).toContain("build=2.7.29");
     const body = JSON.parse(String(requestInit.body));
     expect(body).toMatchObject({
       scrapeAdDetails: false,
