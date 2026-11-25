@@ -211,13 +211,14 @@ describe("the street map", () => {
     expect(container.textContent).toBe("Map unavailable");
   });
 
-  it("keeps the map after a tile error once the style has loaded", async () => {
+  it("falls back when tiles fail after the style has loaded", async () => {
     await act(async () =>
       root.render(<StreetMap pins={pins} label="Map" fallback="Map unavailable" />),
     );
+    act(() => fake.maps[0]?.handlers.get("style.load")?.());
     act(() => fake.maps[0]?.handlers.get("load")?.());
     act(() => fake.maps[0]?.handlers.get("error")?.());
-    expect(container.textContent).toBe("");
+    expect(container.textContent).toBe("Map unavailable");
   });
 
   it("grows only the drawing of the active pin, never the element the map moves, so the pin stays put", async () => {
