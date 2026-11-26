@@ -8,7 +8,7 @@
 import { parseArgs } from "node:util";
 import { repairReceitaReviewCandidates } from "@althius/adapters";
 import { loadRootEnv } from "@althius/core/node/load-root-env";
-import { createDb } from "@althius/db";
+import { createDb, runAsSystem } from "@althius/db";
 
 loadRootEnv();
 
@@ -20,9 +20,11 @@ const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is required");
 const { prisma, pool } = createDb(url);
 try {
-  const changed = await repairReceitaReviewCandidates(prisma, {
-    ...(values.space ? { spaceId: values.space } : {}),
-  });
+  const changed = await runAsSystem("repair wrongly reviewed Receita matches", () =>
+    repairReceitaReviewCandidates(prisma, {
+      ...(values.space ? { spaceId: values.space } : {}),
+    }),
+  );
   process.stdout.write(`restored ${changed} companies to Qualificadas\n`);
 } finally {
   await prisma.$disconnect();
