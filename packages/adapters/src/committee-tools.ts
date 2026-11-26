@@ -524,6 +524,7 @@ async function completeContacts(
   const cnpj = account.legalIdentifier ?? undefined;
   const people: Array<{ name: string; email?: string; phone?: string; contactId: string }> = [];
   const reported: Array<{ profile: SourceOrigin; email?: SourceOrigin; phone?: SourceOrigin }> = [];
+  const missed: Array<{ name: string; message: string }> = [];
   // G27: Committee enrichment never debits Althius platform credits; provider costs are tracked for audit only.
   const creditsSpent = 0;
   let providerCostMicros = 0;
@@ -559,7 +560,11 @@ async function completeContacts(
     providerCostMicros += cost;
     const email = found.email;
     const phone = found.phone;
-    if (!email && !phone) continue;
+    if (!email && !phone) {
+      // Nothing came back: the screen says where it looked, and nothing is charged.
+      missed.push({ name: row.name, message: notFoundMessage([...emailSources, ...phoneSources]) });
+      continue;
+    }
 
     const recorded = await attempt(() =>
       addContactToAccount(input.prisma, {
@@ -606,8 +611,32 @@ async function completeContacts(
     ...(rows.length < contactIds.length
       ? { unknownContacts: contactIds.length - rows.length }
       : {}),
-    next: "The details found are already saved on those people. Tell the person in one sentence who now has an e-mail or a phone and who still has none.",
+    ...(missed.length > 0 ? { notFoundPeople: missed } : {}),
+    next: "The details found are already saved on those people. Tell the person in one sentence who now has an e-mail or a phone and who still has none; for those, say the notFoundPeople message as written (for example \"Não encontrado no Apollo\"). Nothing was charged for them.",
   };
+}
+
+const PROVIDER_LABELS: Record<string, string> = {
+  apollo: "Apollo",
+  clay: "Clay",
+  hunter: "Hunter",
+  lusha: "Lusha",
+  tomba: "Tomba",
+  treg: "Treg",
+  kipflow: "Kipflow",
+  speedio: "Speedio",
+  driva: "Driva",
+};
+
+/** "Não encontrado no Apollo" / "Não encontrado no Apollo, Hunter": the providers asked, in the order asked. */
+export function notFoundMessage(sources: readonly SourceOrigin[]): string {
+  const names: string[] = [];
+  for (const source of sources) {
+    const app = (source as { app?: string }).app;
+    const label = app ? (PROVIDER_LABELS[app] ?? app) : undefined;
+    if (label && !names.includes(label)) names.push(label);
+  }
+  return names.length > 0 ? `Não encontrado no ${names.join(", ")}` : "Não encontrado";
 }
 
 /**

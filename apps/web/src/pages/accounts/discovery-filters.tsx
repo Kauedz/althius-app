@@ -971,7 +971,7 @@ export function DiscoveryFiltersPanel({
       ) : null}
       {layout === "rail" ? children : null}
       <div className={cn("flex flex-col", layout === "dialog" ? "gap-6" : "gap-1")}>
-        <FilterGroup title={t`Company`} layout={layout}>
+        <FilterGroup title={t`Cadastrais`} layout={layout}>
           <FilterRow
             title={t`Activity`}
             layout={layout}
@@ -990,6 +990,94 @@ export function DiscoveryFiltersPanel({
               idPrefix={idOf("")}
             />
           </FilterRow>
+          <FilterRow
+            title={t`Location`}
+            layout={layout}
+            chips={placeChips}
+            onClear={() => set({ state: "", cities: [] })}
+          >
+            <div className="relative">
+              <MapPin
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <NativeSelect
+                aria-label={t`State`}
+                className="w-full [&_button]:pl-8"
+                value={filters.state}
+                onChange={(event) => set({ state: event.target.value, cities: [] })}
+              >
+                <NativeSelectOption value="">{t`All of Brazil`}</NativeSelectOption>
+                {BRAZIL_STATES.map((item) => (
+                  <NativeSelectOption key={item.code} value={item.code}>
+                    {item.name}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </div>
+            <CityPicker
+              cities={cities}
+              chosen={filters.cities}
+              onChange={(next) => set({ cities: next })}
+              idPrefix={idOf("")}
+            />
+          </FilterRow>
+          <FilterRow
+            title={t`Leave out`}
+            layout={layout}
+            chips={leftOutChips}
+            onClear={() => set({ excludeCities: [] })}
+          >
+            <MultiSelectInput
+              label={t`Cities to leave out`}
+              values={filters.excludeCities}
+              onChange={(excludeCities) => set({ excludeCities })}
+              suggestions={cities}
+            />
+          </FilterRow>
+          <FilterRow
+            title={t`Opened`}
+            layout={layout}
+            chips={yearChips}
+            onClear={() => set({ openedFrom: "", openedTo: "" })}
+          >
+            <RangeField
+              label={t`Opening years`}
+              text={yearsText}
+              min={FIRST_OPENING_YEAR}
+              max={now}
+              value={years}
+              onChange={(next) => set(datesOfYears(next, now))}
+            />
+          </FilterRow>
+          <FilterRow
+            title={t`Head office or branch`}
+            layout={layout}
+            chips={branchChips}
+            onClear={() => set({ branch: "" })}
+          >
+            <div className="flex flex-col gap-2">
+              <CountTick
+                id={idOf("branch-matriz")}
+                checked={filters.branch === "matriz"}
+                count={branchCounts?.matriz}
+                onChange={(on) => set({ branch: on ? "matriz" : "" })}
+              >
+                <Trans>Head offices only</Trans>
+              </CountTick>
+              <CountTick
+                id={idOf("branch-filial")}
+                checked={filters.branch === "filial"}
+                count={branchCounts?.filial}
+                onChange={(on) => set({ branch: on ? "filial" : "" })}
+              >
+                <Trans>Branches only</Trans>
+              </CountTick>
+            </div>
+          </FilterRow>
+        </FilterGroup>
+
+        <FilterGroup title={t`Sinais`} layout={layout}>
           <FilterRow
             title={t`Signal`}
             layout={layout}
@@ -1111,6 +1199,67 @@ export function DiscoveryFiltersPanel({
               </fieldset>
             ) : null}
           </FilterRow>
+        </FilterGroup>
+
+        <FilterGroup title={t`Presença digital`} layout={layout} defaultOpen={false}>
+          <FilterRow
+            title={t`Contact`}
+            layout={layout}
+            chips={contactChips}
+            onClear={() => set({ hasWebsite: false, hasPhone: false })}
+          >
+            <SwitchRow
+              id={idOf("has-website")}
+              checked={filters.hasWebsite}
+              onChange={(on) => set({ hasWebsite: on })}
+            >
+              <Trans>Has a site</Trans>
+            </SwitchRow>
+            <SwitchRow
+              id={idOf("has-phone")}
+              checked={filters.hasPhone}
+              onChange={(on) => set({ hasPhone: on })}
+            >
+              <Trans>Has a phone</Trans>
+            </SwitchRow>
+          </FilterRow>
+        </FilterGroup>
+
+        <FilterGroup title={t`Reputação`} layout={layout} defaultOpen={false}>
+          <FilterRow
+            title={t`Least rating`}
+            layout={layout}
+            chips={ratingChips}
+            onClear={() => set({ minRating: undefined })}
+          >
+            <NativeSelect
+              aria-label={t`Least rating`}
+              className="w-full"
+              value={filters.minRating?.toString() ?? ""}
+              onChange={(event) =>
+                set({ minRating: event.target.value ? Number(event.target.value) : undefined })
+              }
+            >
+              <NativeSelectOption value="">{t`Any rating`}</NativeSelectOption>
+              {RATINGS.map((rating) => (
+                <NativeSelectOption key={rating} value={String(rating)}>
+                  {t`${rating} stars or more`}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </FilterRow>
+        </FilterGroup>
+
+        <FilterGroup title={t`Eventos oficiais`} layout={layout} defaultOpen={false}>
+          <p className="px-3 py-2.5 text-[12.5px] text-muted-foreground">
+            <Trans>
+              Contrato público assinado e BNDES ou FINEP contratado entram aqui assim que a fonte
+              oficial estiver ligada. Licitação sozinha não qualifica.
+            </Trans>
+          </p>
+        </FilterGroup>
+
+        <FilterGroup title={t`Faturamento estimado (estimado)`} layout={layout} defaultOpen={false}>
           <FilterRow
             title={t`Estimated yearly revenue`}
             layout={layout}
@@ -1172,140 +1321,6 @@ export function DiscoveryFiltersPanel({
                 set({ simples, sizes: sizesOfRange(range), mei: "" });
               }}
             />
-          </FilterRow>
-          <FilterRow
-            title={t`Opened`}
-            layout={layout}
-            chips={yearChips}
-            onClear={() => set({ openedFrom: "", openedTo: "" })}
-          >
-            <RangeField
-              label={t`Opening years`}
-              text={yearsText}
-              min={FIRST_OPENING_YEAR}
-              max={now}
-              value={years}
-              onChange={(next) => set(datesOfYears(next, now))}
-            />
-          </FilterRow>
-          <FilterRow
-            title={t`Head office or branch`}
-            layout={layout}
-            chips={branchChips}
-            onClear={() => set({ branch: "" })}
-          >
-            <div className="flex flex-col gap-2">
-              <CountTick
-                id={idOf("branch-matriz")}
-                checked={filters.branch === "matriz"}
-                count={branchCounts?.matriz}
-                onChange={(on) => set({ branch: on ? "matriz" : "" })}
-              >
-                <Trans>Head offices only</Trans>
-              </CountTick>
-              <CountTick
-                id={idOf("branch-filial")}
-                checked={filters.branch === "filial"}
-                count={branchCounts?.filial}
-                onChange={(on) => set({ branch: on ? "filial" : "" })}
-              >
-                <Trans>Branches only</Trans>
-              </CountTick>
-            </div>
-          </FilterRow>
-        </FilterGroup>
-
-        <FilterGroup title={t`Where`} layout={layout}>
-          <FilterRow
-            title={t`Location`}
-            layout={layout}
-            chips={placeChips}
-            onClear={() => set({ state: "", cities: [] })}
-          >
-            <div className="relative">
-              <MapPin
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <NativeSelect
-                aria-label={t`State`}
-                className="w-full [&_button]:pl-8"
-                value={filters.state}
-                onChange={(event) => set({ state: event.target.value, cities: [] })}
-              >
-                <NativeSelectOption value="">{t`All of Brazil`}</NativeSelectOption>
-                {BRAZIL_STATES.map((item) => (
-                  <NativeSelectOption key={item.code} value={item.code}>
-                    {item.name}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </div>
-            <CityPicker
-              cities={cities}
-              chosen={filters.cities}
-              onChange={(next) => set({ cities: next })}
-              idPrefix={idOf("")}
-            />
-          </FilterRow>
-          <FilterRow
-            title={t`Leave out`}
-            layout={layout}
-            chips={leftOutChips}
-            onClear={() => set({ excludeCities: [] })}
-          >
-            <MultiSelectInput
-              label={t`Cities to leave out`}
-              values={filters.excludeCities}
-              onChange={(excludeCities) => set({ excludeCities })}
-              suggestions={cities}
-            />
-          </FilterRow>
-        </FilterGroup>
-
-        <FilterGroup title={t`On the map`} layout={layout} defaultOpen={false}>
-          <FilterRow
-            title={t`Least rating`}
-            layout={layout}
-            chips={ratingChips}
-            onClear={() => set({ minRating: undefined })}
-          >
-            <NativeSelect
-              aria-label={t`Least rating`}
-              className="w-full"
-              value={filters.minRating?.toString() ?? ""}
-              onChange={(event) =>
-                set({ minRating: event.target.value ? Number(event.target.value) : undefined })
-              }
-            >
-              <NativeSelectOption value="">{t`Any rating`}</NativeSelectOption>
-              {RATINGS.map((rating) => (
-                <NativeSelectOption key={rating} value={String(rating)}>
-                  {t`${rating} stars or more`}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </FilterRow>
-          <FilterRow
-            title={t`Contact`}
-            layout={layout}
-            chips={contactChips}
-            onClear={() => set({ hasWebsite: false, hasPhone: false })}
-          >
-            <SwitchRow
-              id={idOf("has-website")}
-              checked={filters.hasWebsite}
-              onChange={(on) => set({ hasWebsite: on })}
-            >
-              <Trans>Has a site</Trans>
-            </SwitchRow>
-            <SwitchRow
-              id={idOf("has-phone")}
-              checked={filters.hasPhone}
-              onChange={(on) => set({ hasPhone: on })}
-            >
-              <Trans>Has a phone</Trans>
-            </SwitchRow>
           </FilterRow>
         </FilterGroup>
       </div>
