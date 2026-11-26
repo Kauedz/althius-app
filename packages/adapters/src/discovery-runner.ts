@@ -8,6 +8,7 @@ import type {
 import {
   applyDiscoveryDefaults,
   brlCentsToMicros,
+  CandidateProfileSchema,
   DEFAULT_PROVIDER_COST_CAP_BRL_CENTS,
   DiscoveryCriteriaSchema,
   evaluateDiscoveryCondition,
@@ -29,7 +30,7 @@ import { getLogger } from "@althius/logging";
 import type { CompanyRegistryProvider } from "./company-registry.js";
 import { isDisconnectedError } from "./composio-apify-discovery.js";
 import type { CnpjFinder } from "./discovery-cascade.js";
-import { enrichAll } from "./discovery-cascade.js";
+import { enrichAll, type ReceitaLookupMemo } from "./discovery-cascade.js";
 import type { DiscoveryReservation } from "./discovery-credits.js";
 import { reserveDiscoveryCredits, settleDiscoveryCredits } from "./discovery-credits.js";
 import { verifyDiscoveryRequirements } from "./discovery-verifiers.js";
@@ -213,6 +214,7 @@ export async function runRound(
   if (!spent.ok) return done("no_credits");
   if ("reservation" in spent) held = spent.reservation;
   const heldEntryId = held?.entryId ?? null;
+  await requalifyOpenCandidates(deps.prisma, round.spaceId).catch(() => 0);
 
   /** What the platform's own paid services billed, by service, apart from the data service's lookups. */
   const providerMicros: Partial<Record<DataProvider, number>> = {};
@@ -228,6 +230,8 @@ export async function runRound(
     lastChange = at;
     await deps.onChange?.(round.spaceId);
   };
+
+  const receitaMemo: ReceitaLookupMemo = { cnpj: new Map(), registry: new Map() };
 
   const isUnconfirmed = (company: FoundCompany) => {
     const tier = company.profile?.match?.tier;
@@ -250,6 +254,7 @@ export async function runRound(
       deps.cascade && criteria.country === "BR" && ordered.length > 0
         ? await enrichAll(ordered, {
             ...deps.cascade,
+            memo: receitaMemo,
             onCost: (micros) => {
               cost += micros;
             },
@@ -508,4 +513,51 @@ export function createDiscoveryRunner(deps: DiscoveryRunnerDeps) {
     }
     return runs;
   };
+}
+
+/** Downgrades open rows under always-on trust rules only: staffing agencies to rejected, unconfirmed CNPJs to review. Never promotes. */
+export async function requalifyOpenCandidates(
+  prisma: PrismaClient,
+  spaceId: string,
+): Promise<number> {
+  const rows = await prisma.discoveryCandidate.findMany({
+    where: { spaceId, status: "new" },
+    select: {
+      id: true,
+      name: true,
+      domain: true,
+      legalIdentifier: true,
+      location: true,
+      profile: true,
+    },
+  });
+  let changed = 0;
+  for (const row of rows) {
+    const profile = CandidateProfileSchema.safeParse(row.profile).data ?? {};
+    const location = (row.location ?? {}) as { city?: string; state?: string; country?: string };
+    const requirements = verifyDiscoveryRequirements(
+      {
+        name: row.name,
+        ...(row.legalIdentifier ? { cnpj: row.legalIdentifier } : {}),
+        ...(row.domain ? { domain: row.domain } : {}),
+        ...(location.city ? { city: location.city } : {}),
+        ...(location.state ? { state: location.state } : {}),
+        ...(location.country ? { country: location.country } : {}),
+        profile,
+      },
+      {},
+    );
+    const next = evaluateDiscoveryCondition({ requirements, allSignalsRequired: false });
+    const current = profile.qualification?.bucket ?? "qualified";
+    if (next === "qualified") continue;
+    if (current === "rejected") continue;
+    if (current === "review" && next !== "rejected") continue;
+    if (current === next) continue;
+    await prisma.discoveryCandidate.updateMany({
+      where: { id: row.id, spaceId, status: "new" },
+      data: { profile: { ...profile, qualification: { bucket: next, requirements } } },
+    });
+    changed += 1;
+  }
+  return changed;
 }

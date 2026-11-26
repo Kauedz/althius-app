@@ -8,7 +8,7 @@ type Db = Parameters<typeof cnpjCandidatesForPlaces>[0];
 /** What a company is told by in the registry: its name and the place it is in, and what else the account knows. */
 export type CnpjPlace = {
   name: string;
-  /** The city and state are what the lookup is narrowed to: without them nothing is looked up. */
+  /** The state is required. The city narrows the lookup when known; without a city, only a unique name in that state matches. */
   city?: string | undefined;
   state?: string | undefined;
   postalCode?: string | undefined;
@@ -45,13 +45,13 @@ const ROW_LIMIT = 200;
 export async function findCnpjLocally(db: Db, place: CnpjPlace): Promise<LocalCnpjMatch | null> {
   const state = place.state?.trim().toUpperCase();
   const city = place.city?.trim();
-  if (state?.length !== 2 || !city) return null;
+  if (state?.length !== 2) return null;
   const patterns = namePatterns(place.name);
   if (patterns.length === 0) return null;
   if (!(await cnpjNameIndexReady(db))) return null;
   const rows: CnpjBaseResult[] = await cnpjCandidatesForPlaces(db, {
     state,
-    cityKey: foldKey(city),
+    ...(city ? { cityKey: foldKey(city) } : {}),
     cnaes: [],
     anyCnae: true,
     phones: [],

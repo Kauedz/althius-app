@@ -117,6 +117,8 @@ export type SearchStats = {
   matchedMedium?: number;
   matchedLow?: number;
   fromCache?: number;
+  /** Stable code for why a source returned nothing, so the screen can say so. */
+  sourceFailure?: string;
 };
 
 /** The most cities (or neighborhoods) one search looks in. */

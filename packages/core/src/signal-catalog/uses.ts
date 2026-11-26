@@ -76,6 +76,8 @@ export const SIGNAL_DISCOVERY_RECIPES: Record<string, SignalDiscoveryRecipe> = {
   "financiamento-bndes-finep": { source: "bndes", withinDays: 365 },
   // Companies with ads running now on Meta (Facebook and Instagram) for the activity searched.
   "anuncios-meta": { source: "ads" },
+  "anuncios-google": { source: "ads" },
+  "anuncios-linkedin": { source: "ads" },
 };
 
 /** What leads the signal suggestion when a workspace prospects one segment: its niches and, in order, its signals. */

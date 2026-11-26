@@ -100,6 +100,14 @@ describe("finding the CNPJ in the registry's data kept in the database", () => {
     expect(queryRaw).not.toHaveBeenCalled();
   });
 
+  it("finds a unique name in the state when the city is not yet known", async () => {
+    const { db, queryRaw } = database([row({ legalName: "ACME CARGAS PESADAS LTDA" })]);
+    await expect(
+      findCnpjLocally(db, { name: "Acme Cargas Pesadas", state: "SP" }),
+    ).resolves.toMatchObject({ cnpj: expect.any(String) });
+    expect(queryRaw).toHaveBeenCalled();
+  });
+
   it("looks up nothing while the name indexes are not built, since that would read the whole table", async () => {
     const { db, queryRaw } = database([row({ legalName: "ACME CARGAS PESADAS LTDA" })], false);
     expect(await findCnpjLocally(db, place)).toBeNull();

@@ -582,5 +582,11 @@
   "Rename section": "Renomear seção",
   "Could not rename section": "Não foi possível renomear a seção",
   "{count, plural, one {# message with {peer}} other {# messages with {peer}}}": "{count, plural, one {# mensagem com {peer}} other {# mensagens com {peer}}}",
-  "The computer refused the screen connection.": "O computador recusou a conexão da tela."
+  "The computer refused the screen connection.": "O computador recusou a conexão da tela.",
+  "The Meta Ad Library could not be read from this server. Add an official Ad Library API token to find companies running ads.": "A Biblioteca de Anúncios da Meta não pôde ser lida neste servidor. Adicione um token oficial da Ad Library API para encontrar empresas anunciando.",
+  "No companies running Meta ads were found for these filters.": "Nenhuma empresa anunciando na Meta foi encontrada com estes filtros.",
+  "The Google Ads Transparency Center could not be read from this server.": "A Central de Transparência de Anúncios do Google não pôde ser lida neste servidor.",
+  "LinkedIn ads discovery is not available yet.": "A descoberta de anúncios no LinkedIn ainda não está disponível.",
+  "This signal has no search source in this deployment.": "Este sinal não tem fonte de busca nesta implantação.",
+  "The job listings source is not set up in this deployment.": "A fonte de vagas não está configurada nesta implantação."
 }

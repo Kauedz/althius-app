@@ -114,6 +114,25 @@ export function useRoundLabels() {
     }
     return null;
   };
+  const sourceFailureLabel = (code: string): string => {
+    switch (code) {
+      case "meta_ad_library_blocked":
+        return t`The Meta Ad Library could not be read from this server. Add an official Ad Library API token to find companies running ads.`;
+      case "meta_ad_library_empty":
+        return t`No companies running Meta ads were found for these filters.`;
+      case "google_ads_transparency_unavailable":
+        return t`The Google Ads Transparency Center could not be read from this server.`;
+      case "linkedin_ads_unavailable":
+        return t`LinkedIn ads discovery is not available yet.`;
+      case "signal_source_missing":
+        return t`This signal has no search source in this deployment.`;
+      case "jobs_source_missing":
+        return t`The job listings source is not set up in this deployment.`;
+      default:
+        return t`Nothing found with these filters in the chosen place`;
+    }
+  };
+
   const status = (round: Round): { text: string; problem: boolean } | null => {
     if (round.runRequested) {
       return { text: running(round), problem: false };
@@ -145,6 +164,9 @@ export function useRoundLabels() {
               spent,
             problem: false,
           };
+        }
+        if (seen?.sourceFailure) {
+          return { text: sourceFailureLabel(seen.sourceFailure), problem: true };
         }
         // Nothing new, but the run found companies the workspace already had: they were moved to this search.
         if (seen?.known && seen.known > 0) {

@@ -1,16 +1,21 @@
 import { Button, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { X } from "lucide-react";
-import { useState } from "react";
+import { forwardRef, useImperativeHandle, useState } from "react";
+
+export type DiscoveryQueryChipsHandle = {
+  /** Commits the typed draft (Enter/comma/Buscar). Does not create a chip per keystroke. */
+  commitDraft: () => string;
+};
 
 /** Turns a free-text query into editable chips (comma or Enter), and back into the query string. */
-export function DiscoveryQueryChips({
-  query,
-  onChange,
-}: {
-  query: string;
-  onChange: (query: string) => void;
-}) {
+export const DiscoveryQueryChips = forwardRef<
+  DiscoveryQueryChipsHandle,
+  {
+    query: string;
+    onChange: (query: string) => void;
+  }
+>(function DiscoveryQueryChips({ query, onChange }, ref) {
   const { t } = useLingui();
   const chips = query
     .split(",")
@@ -22,16 +27,24 @@ export function DiscoveryQueryChips({
     return [...nextChips, nextDraft.trim()].filter(Boolean).join(", ");
   }
 
-  function commit(value: string) {
+  function commit(value: string): string {
     const next = value.trim();
-    if (!next) return;
+    if (!next) {
+      const committed = chips.join(", ");
+      setDraft("");
+      return committed;
+    }
     const unique = [...chips];
     if (!unique.some((item) => item.toLocaleLowerCase("pt-BR") === next.toLocaleLowerCase("pt-BR"))) {
       unique.push(next);
     }
-    onChange(queryOf(unique, ""));
+    const committed = queryOf(unique, "");
+    onChange(committed);
     setDraft("");
+    return committed;
   }
+
+  useImperativeHandle(ref, () => ({ commitDraft: () => commit(draft) }), [draft, chips, onChange]);
 
   function remove(index: number) {
     onChange(chips.filter((_, i) => i !== index).join(", "));
@@ -75,7 +88,6 @@ export function DiscoveryQueryChips({
             return;
           }
           setDraft(value);
-          onChange(queryOf(chips, value));
         }}
         onKeyDown={(event) => {
           if (event.key === "Enter") {
@@ -99,11 +111,14 @@ export function DiscoveryQueryChips({
           size="xs"
           variant="ghost"
           className="rounded-full"
-          onClick={() => onChange("")}
+          onClick={() => {
+            setDraft("");
+            onChange("");
+          }}
         >
           <Trans>Clear</Trans>
         </Button>
       ) : null}
     </div>
   );
-}
+});

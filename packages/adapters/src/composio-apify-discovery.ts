@@ -344,12 +344,16 @@ export function routeDiscovery(providers: {
       // somewhere the person did not choose.
       const recipe = criteria.signal ? SIGNAL_DISCOVERY_RECIPES[criteria.signal] : undefined;
       if (criteria.signal && !recipe) {
+        onStats?.({ returned: 0, named: 0, inPlace: 0, sourceFailure: "signal_source_missing" });
         return [];
       }
       if (recipe?.source === "jobs") {
         // Self-hosted SearXNG + Firecrawl only. Do not fall back to Treg or Apify, and do not
         // silently broaden a hiring search to the registry or an unverified source.
-        if (!providers.apifyJobs) return [];
+        if (!providers.apifyJobs) {
+          onStats?.({ returned: 0, named: 0, inPlace: 0, sourceFailure: "jobs_source_missing" });
+          return [];
+        }
         return providers.apifyJobs.search(criteria, limit, onCost, onStats, scope);
       }
       const bySource =
@@ -363,7 +367,16 @@ export function routeDiscovery(providers: {
                 ? providers.ads
                 : null;
       if (bySource !== null) {
-        return bySource ? bySource.search(criteria, limit, onCost, onStats, scope) : [];
+        if (!bySource) {
+          onStats?.({
+            returned: 0,
+            named: 0,
+            inPlace: 0,
+            sourceFailure: `${recipe?.source ?? "signal"}_source_missing`,
+          });
+          return [];
+        }
+        return bySource.search(criteria, limit, onCost, onStats, scope);
       }
       // A search by CNAE that chose no source (a bot's, or one saved before the base held its state) is answered by
       // the base wherever it can be: the map finds only the companies that happen to be on it.

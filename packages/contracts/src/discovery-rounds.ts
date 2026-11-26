@@ -192,6 +192,8 @@ export const RoundStatsSchema = z.object({
   requested: z.number().int().nonnegative().optional(),
   /** How many qualified companies the hold can still pay for. */
   reserved: z.number().int().nonnegative().optional(),
+  /** Why a source returned nothing, so an empty run can explain itself. */
+  sourceFailure: z.string().max(80).optional(),
 });
 export type RoundStats = z.infer<typeof RoundStatsSchema>;
 

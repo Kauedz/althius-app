@@ -32,10 +32,11 @@ import {
   type JobPostingFields,
 } from "./job-posting-extract.js";
 import {
-  collectJobBoardListings,
   hydrateJobBoardListings,
+  streamJobBoardListings,
   stripRepeatedTemplateCnpjs,
   listingToFoundCompany,
+  type JobBoardListing,
   type ListingFetch,
 } from "./job-board-listings.js";
 
@@ -303,8 +304,8 @@ function queryForBoard(board: SignalBoard, subject: string, place: string): stri
     const query = [subject, '"vaga de emprego"', '"trabalhe conosco"', place].filter(Boolean).join(" ");
     return query || undefined;
   }
-  if (board.id === "ads-web") {
-    const query = [subject, '("biblioteca de anúncios" OR "ads library" OR anúncios)', place]
+  if (board.id === "ads-web" || board.id === "meta" || board.id === "google") {
+    const query = [subject, board.site, '("biblioteca de anúncios" OR "ads library" OR anúncios)', place]
       .filter(Boolean)
       .join(" ");
     return query || undefined;
@@ -605,6 +606,10 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
 
     const qualifiedCount = () => found.filter(looksQualified).length;
 
+    const receitaByName = new Map<string, Promise<SignalRegistryMatch | null>>();
+    const receitaByDomain = new Map<string, Promise<SignalRegistryMatch[]>>();
+    const nameKey = (company: FoundCompany) =>
+      `${company.name.trim().toLowerCase()}|${(company.city ?? "").trim().toLowerCase()}|${(company.state ?? "").trim().toUpperCase()}`;
     const withHighMatch = (company: FoundCompany, match: SignalRegistryMatch): FoundCompany => ({
       ...company,
       cnpj: match.cnpj,
@@ -627,20 +632,31 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
         ...companyDomainsFromJobUrl(pageUrl),
       ].filter((item, index, all): item is string => Boolean(item) && all.indexOf(item) === index);
       for (const domain of domains) {
-        const rows = await lookup.byDomain(domain).catch(() => []);
+        let pending = receitaByDomain.get(domain);
+        if (!pending) {
+          pending = lookup.byDomain(domain).catch(() => []);
+          receitaByDomain.set(domain, pending);
+        }
+        const rows = await pending;
         const match = pickUniqueMatch(rows, current);
         if (match) return withHighMatch(current, match);
       }
       if (current.city && current.state) {
-        const match = await lookup
-          .byNamePlace({
-            name: current.name,
-            city: current.city,
-            state: current.state,
-            ...(current.domain ? { domain: current.domain } : {}),
-            ...(current.profile?.phone ? { phone: current.profile.phone } : {}),
-          })
-          .catch(() => null);
+        const key = nameKey(current);
+        let pending = receitaByName.get(key);
+        if (!pending) {
+          pending = lookup
+            .byNamePlace({
+              name: current.name,
+              city: current.city,
+              state: current.state,
+              ...(current.domain ? { domain: current.domain } : {}),
+              ...(current.profile?.phone ? { phone: current.profile.phone } : {}),
+            })
+            .catch(() => null);
+          receitaByName.set(key, pending);
+        }
+        const match = await pending;
         if (match) return withHighMatch(current, match);
       }
       return current;
@@ -748,7 +764,59 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
         ? BRAZIL_STATES.find((item) => item.code === criteria.state.trim().toUpperCase())
         : undefined;
       const listingFetch = this.deps.listingFetch && this.deps.listingFetch !== "none" && this.deps.listingFetch !== "default" ? this.deps.listingFetch : undefined;
-      const listings = await collectJobBoardListings({
+      let acceptedTotal = 0;
+      let listedTotal = 0;
+      const hydrateLater: JobBoardListing[] = [];
+      let batchGate = Promise.resolve();
+      const locked = async (work: () => Promise<"continue" | "stop">) => {
+        const previous = batchGate;
+        let release: () => void = () => undefined;
+        batchGate = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        await previous;
+        try {
+          return await work();
+        } finally {
+          release();
+        }
+      };
+
+      const deliverAccepted = async (fresh: FoundCompany[]): Promise<"continue" | "stop"> => {
+        if (fresh.length === 0) return delivered >= target || qualifiedCount() >= target ? "stop" : "continue";
+        acceptedTotal += fresh.length;
+        if (scope?.onFound) {
+          const count = await scope.onFound(fresh);
+          if (typeof count === "number") delivered = Math.max(delivered, count);
+        }
+        return delivered >= target || qualifiedCount() >= target ? "stop" : "continue";
+      };
+
+      const considerListings = async (rows: JobBoardListing[]): Promise<"continue" | "stop"> => {
+        if (delivered >= target || qualifiedCount() >= target || remaining() < 1_500) return "stop";
+        listedTotal += rows.length;
+        const matched: FoundCompany[] = [];
+        const attachedRows = await Promise.all(
+          rows.map(async (item) => {
+            const company = listingToFoundCompany(item, signalId);
+            if (!company) return { item, attached: undefined };
+            return { item, attached: await attachRegistry(company, item.url) };
+          }),
+        );
+        for (const { item, attached } of attachedRows) {
+          if (!attached) continue;
+          if (looksQualified(attached)) {
+            returned += 1;
+            const accepted = await acceptCompany(attached, item.url);
+            if (accepted) matched.push(accepted);
+          } else if (item.source !== "gupy") {
+            hydrateLater.push(item);
+          }
+        }
+        return deliverAccepted(matched);
+      };
+
+      await streamJobBoardListings({
         roles: jobRoleQueryVariants(criteria),
         place: {
           ...(criteria.city ? { city: criteria.city } : {}),
@@ -759,24 +827,28 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
         now: new Date(now()),
         ...(listingFetch ? { fetch: listingFetch } : {}),
         signal: AbortSignal.timeout(Math.max(1_000, remaining())),
-        deadlineMs: Math.min(18_000, Math.max(1_000, remaining() - 8_000)),
+        deadlineMs: Math.min(20_000, Math.max(1_000, remaining() - 6_000)),
         maxListings: Math.max(target * 5, 28),
-        concurrency: 4,
+        concurrency: 6,
         acceptCompany: (name) => !isExcludedStaffingCompany({ name }, criteria),
+        onBatch: (rows) => locked(() => considerListings(rows)),
       });
-      const wave = 6;
-      const pending = listings.slice(0, Math.max(target * 3, 24));
-      let acceptedTotal = 0;
-      for (let offset = 0; offset < pending.length; offset += wave) {
-        if (delivered >= target || qualifiedCount() >= target || remaining() < 2_000) break;
-        const batch = pending.slice(offset, offset + wave);
+
+      // Catho/InfoJobs pages without a Receita hit yet: hydrate leftover job pages, then try again.
+      while (
+        hydrateLater.length > 0 &&
+        delivered < target &&
+        qualifiedCount() < target &&
+        remaining() > 2_000
+      ) {
+        const wave = hydrateLater.splice(0, 8);
         const hydrated = stripRepeatedTemplateCnpjs(
-          await hydrateJobBoardListings(batch, {
+          await hydrateJobBoardListings(wave, {
             ...(listingFetch ? { fetch: listingFetch } : {}),
             signal: AbortSignal.timeout(Math.max(1_000, remaining())),
-            deadlineMs: Math.min(12_000, Math.max(1_000, remaining() - 4_000)),
-            limit: batch.length,
-            concurrency: 4,
+            deadlineMs: Math.min(8_000, Math.max(1_000, remaining() - 2_000)),
+            limit: wave.length,
+            concurrency: 6,
           }),
         );
         const fresh: FoundCompany[] = [];
@@ -784,21 +856,18 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
           if (delivered >= target || qualifiedCount() >= target) break;
           const company = listingToFoundCompany(item, signalId);
           if (!company) continue;
-          returned += 1;
           const accepted = await acceptCompany(company, item.url);
-          if (accepted) fresh.push(accepted);
+          if (accepted && looksQualified(accepted)) fresh.push(accepted);
         }
-        acceptedTotal += fresh.length;
-        if (fresh.length > 0 && scope?.onFound) {
-          const count = await scope.onFound(fresh);
-          if (typeof count === "number") delivered = Math.max(delivered, count);
-        }
+        if ((await deliverAccepted(fresh)) === "stop") break;
       }
+
       getLogger().info("discovery board listings", {
-        listed: listings.length,
+        listed: listedTotal,
         accepted: acceptedTotal,
         qualified: qualifiedCount(),
         delivered,
+        skippedVagasIndeed: "vps-cloudflare-403",
       });
     }
 

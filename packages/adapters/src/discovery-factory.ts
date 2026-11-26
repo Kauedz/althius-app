@@ -20,6 +20,7 @@ import {
 } from "./platform-maps-discovery.js";
 import { lookupByEmailDomain } from "./domain-owner.js";
 import { findCnpjLocally } from "./local-cnpj-finder.js";
+import { MetaAdLibraryDiscovery } from "./meta-ad-library.js";
 import {
   SearxngFirecrawlDiscovery,
   type SignalRegistryLookup,
@@ -238,10 +239,9 @@ export function createDiscoveryDependencies(
     });
   const ads =
     webSearch &&
-    new SearxngFirecrawlDiscovery({
+    new MetaAdLibraryDiscovery({
       search: webSearch.primary,
       extractor: pageExtractor,
-      kind: "ads",
       registry: registryLookup,
     });
   const registryBase = new RegistryBaseDiscovery({ prisma });

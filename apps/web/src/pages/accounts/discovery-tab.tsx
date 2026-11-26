@@ -59,7 +59,7 @@ import { LgpdDialog } from "./lgpd-dialog";
 import { SaveSearchDialog } from "./save-search-dialog";
 import { ActiveSearch, SavedSearches, useRoundLabels } from "./saved-searches";
 import { DiscoveryProgress, DiscoveryResultTabs } from "./discovery-progress";
-import { DiscoveryQueryChips } from "./discovery-query-chips";
+import { DiscoveryQueryChips, type DiscoveryQueryChipsHandle } from "./discovery-query-chips";
 import { SearchLauncher } from "./search-launcher";
 import { usePins } from "./use-pins";
 
@@ -332,6 +332,8 @@ export function DiscoveryTab({
     else toast.success(status.text);
   }, [round, roundLabels]);
 
+  const chipsRef = useRef<DiscoveryQueryChipsHandle>(null);
+
   async function startDirectSearch(options?: {
     targetRound?: Round | null;
     proceedDespiteImplausible?: boolean;
@@ -339,7 +341,13 @@ export function DiscoveryTab({
   }) {
     const targetRound = options?.targetRound;
     const proceedDespiteImplausible = options?.proceedDespiteImplausible ?? false;
-    const overrideFilters = options?.overrideFilters;
+    let overrideFilters = options?.overrideFilters;
+    if (!overrideFilters && !targetRound) {
+      const committed = chipsRef.current?.commitDraft();
+      if (committed !== undefined && committed !== filters.query) {
+        overrideFilters = { ...filters, query: committed };
+      }
+    }
     const roundToUse = overrideFilters ? null : (targetRound ?? round);
     const searchFilters =
       overrideFilters ?? (targetRound ? filtersOf(targetRound.criteria) : filters);
@@ -526,7 +534,11 @@ export function DiscoveryTab({
     })
     .sort(byRankedScore);
   const reviewCandidates = shown.filter((candidate) => isReviewCandidate(candidate.profile));
-  const qualifiedCandidates = shown.filter((candidate) => !isReviewCandidate(candidate.profile));
+  const qualifiedCandidates = shown.filter(
+    (candidate) =>
+      !isReviewCandidate(candidate.profile) &&
+      candidate.profile?.qualification?.bucket !== "rejected",
+  );
   const visible = resultTab === "review" ? reviewCandidates : qualifiedCandidates;
   const stats = round?.lastRunStats;
   const analyzedCount = stats?.analyzed ?? shown.length;
@@ -681,6 +693,7 @@ export function DiscoveryTab({
           className="relative min-w-[14rem] flex-1"
         >
           <DiscoveryQueryChips
+            ref={chipsRef}
             query={filters.query}
             onChange={(query) => changeFilters({ ...filters, query })}
           />
@@ -816,7 +829,7 @@ export function DiscoveryTab({
       <div
         className={cn(
           "flex min-h-0 flex-1 flex-col gap-4 lg:grid lg:grid-rows-[minmax(0,1fr)]",
-          filtersRailOpen ? "lg:grid-cols-[17rem_minmax(0,1fr)]" : "lg:grid-cols-1",
+          filtersRailOpen ? "lg:grid-cols-[minmax(20rem,22.5rem)_minmax(0,1fr)]" : "lg:grid-cols-1",
         )}
       >
         {/* The column scrolls up and down only; its padding keeps the fields' focus ring from being cut at its edges. */}

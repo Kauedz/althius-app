@@ -1,4 +1,4 @@
-import { POSTED_WITHIN_DAYS, type PostedWithin } from "@althius/contracts";
+import { BRAZIL_STATES, POSTED_WITHIN_DAYS, type PostedWithin } from "@althius/contracts";
 import type { FoundCompany } from "./discovery-provider.js";
 import { formatCnpj, isBoardTemplateCnpj, stripRepeatedTemplateCnpjs } from "./hiring-company-cnpj.js";
 import { extractJobPostingsFromText, isRejectedCompanyName } from "./job-posting-extract.js";
@@ -8,7 +8,7 @@ import { fetchSafeWebText } from "./web-ssrf.js";
 export const JOB_BOARD_LISTING_USER_AGENT =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
-export type JobBoardListingSource = "catho" | "infojobs";
+export type JobBoardListingSource = "catho" | "infojobs" | "gupy";
 
 export type JobBoardListing = {
   url: string;
@@ -206,9 +206,116 @@ function firstMatch(html: string, pattern: RegExp): string | undefined {
 }
 
 function cleanCompany(name: string): string | undefined {
-  const trimmed = name.replace(/\s+/g, " ").trim();
+  const trimmed = stripInfoJobsBadge(
+    name
+      .replace(/\s+/g, " ")
+      .replace(/^(oportunidades|carreiras|portal de vagas(?: externas)?|vagas)(?:\s+(?:da|do|de|em))?\s+/i, "")
+      .replace(/\s*[-–—]\s*(portal de vagas|vagas externas|carreiras).*$/i, "")
+      .trim(),
+  );
   if (!trimmed || CONFIDENTIAL_COMPANY.test(trimmed) || isRejectedCompanyName(trimmed)) return undefined;
   return trimmed;
+}
+
+/** InfoJobs concatenates the verified-company badge into the company link text. */
+function stripInfoJobsBadge(name: string): string {
+  return name
+    .replace(/\s*este selo indica que a empresa foi verificada pelo infojobs\.?.*$/i, "")
+    .replace(/\s*saiba o que isso significa\.?.*$/i, "")
+    .trim();
+}
+
+function stateCodeOf(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  if (/^[A-Za-z]{2}$/.test(trimmed)) return trimmed.toUpperCase();
+  const folded = trimmed
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase();
+  return BRAZIL_STATES.find(
+    (item) => item.name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase() === folded,
+  )?.code;
+}
+
+export function gupyListingUrl(role: string, place: ListingPlace, offset = 0, limit = 20): string | undefined {
+  const jobName = role.trim();
+  if (!jobName) return undefined;
+  const query = new URLSearchParams({ jobName, limit: String(Math.max(1, limit)), offset: String(Math.max(0, offset)) });
+  const stateName = place.stateName?.trim() || BRAZIL_STATES.find((item) => item.code === place.state?.trim().toUpperCase())?.name;
+  if (stateName) query.set("state", stateName);
+  if (place.city?.trim()) query.set("city", place.city.trim());
+  return `https://portal.gupy.io/api/job-search/jobs?${query.toString()}`;
+}
+
+export function parseGupyListing(
+  body: string,
+  options: { now?: Date; defaultState?: string } = {},
+): JobBoardListing[] {
+  let parsed: { data?: unknown };
+  try {
+    parsed = JSON.parse(body) as { data?: unknown };
+  } catch {
+    return [];
+  }
+  const rows = Array.isArray(parsed.data) ? parsed.data : [];
+  const listings: JobBoardListing[] = [];
+  for (const item of rows) {
+    if (!item || typeof item !== "object") continue;
+    const job = item as Record<string, unknown>;
+    const title = typeof job.name === "string" ? job.name.trim() : "";
+    const company = typeof job.careerPageName === "string" ? cleanCompany(job.careerPageName) : undefined;
+    const url = typeof job.jobUrl === "string" ? job.jobUrl.trim() : "";
+    if (!title || !company || !url) continue;
+    const publishedRaw = typeof job.publishedDate === "string" ? job.publishedDate : undefined;
+    const published = publishedRaw ? new Date(publishedRaw) : undefined;
+    const city = typeof job.city === "string" && job.city.trim() ? job.city.trim() : undefined;
+    const state = stateCodeOf(typeof job.state === "string" ? job.state : undefined) || options.defaultState;
+    listings.push({
+      url,
+      title,
+      company,
+      ...(city ? { city } : {}),
+      ...(state ? { state } : {}),
+      ...(published && !Number.isNaN(published.getTime()) ? { publishedAt: published.toISOString() } : {}),
+      source: "gupy",
+    });
+  }
+  return listings;
+}
+
+export type BoardListingRequest = { source: JobBoardListingSource; url: string };
+
+/** Gupy JSON first (fast, already has company/date), then Catho/InfoJobs HTML, extra pages last. */
+export function boardListingRequests(roles: readonly string[], place: ListingPlace): BoardListingRequest[] {
+  const wanted = roles.filter(Boolean).slice(0, 5);
+  const jobs: BoardListingRequest[] = [];
+  for (const role of wanted.slice(0, 3)) {
+    const url = gupyListingUrl(role, place, 0, 20);
+    if (url) jobs.push({ source: "gupy", url });
+  }
+  for (const role of wanted.slice(0, 3)) {
+    const url = cathoListingUrls(role, place, 1)[0];
+    if (url) jobs.push({ source: "catho", url });
+  }
+  for (const role of wanted.slice(0, 2)) {
+    for (const url of infoJobsListingUrls(role, place, 1)) jobs.push({ source: "infojobs", url });
+  }
+  for (const role of wanted.slice(0, 2)) {
+    const second = cathoListingUrls(role, place, 2)[1];
+    if (second) jobs.push({ source: "catho", url: second });
+  }
+  return jobs;
+}
+
+export function parseListingPage(
+  source: JobBoardListingSource,
+  body: string,
+  options: { now?: Date; defaultState?: string } = {},
+): JobBoardListing[] {
+  if (source === "gupy") return parseGupyListing(body, options);
+  if (source === "catho") return parseCathoListing(body, options);
+  return parseInfoJobsListing(body, options);
 }
 
 export function parseCathoListing(html: string, options: { now?: Date; origin?: string; defaultState?: string } = {}): JobBoardListing[] {
@@ -347,7 +454,7 @@ async function defaultFetch(url: string, options: { signal?: AbortSignal }) {
       timeoutMs: 12_000,
       maxBytes: 512 * 1024,
       userAgent: JOB_BOARD_LISTING_USER_AGENT,
-      headers: { "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8", Accept: "text/html,application/xhtml+xml" },
+      headers: { "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8", Accept: "application/json,text/html,application/xhtml+xml" },
       truncate: true,
     });
     return { status: response.status, body: response.body };
@@ -444,24 +551,128 @@ export async function collectJobBoardListings(input: {
     out.push(row);
   };
 
-  const roles = input.roles.filter(Boolean).slice(0, 5);
-  const jobs: Array<{ source: JobBoardListingSource; url: string }> = [];
-  for (const role of roles) {
-    for (const url of cathoListingUrls(role, input.place, 2)) jobs.push({ source: "catho", url });
-    for (const url of infoJobsListingUrls(role, input.place, 1)) jobs.push({ source: "infojobs", url });
-  }
-
-  await mapPool(jobs, input.concurrency ?? 4, async (job) => {
-    if (out.length >= cap || remaining() < 800) return;
-    const page = await fetchPage(job.url, { signal: input.signal ?? AbortSignal.timeout(Math.max(1_000, remaining())) });
-    if (!page || page.status >= 400 || !page.body) return;
-    const rows =
-      job.source === "catho"
-        ? parseCathoListing(page.body, { now, defaultState: input.place.state })
-        : parseInfoJobsListing(page.body, { now, defaultState: input.place.state });
-    for (const row of rows) push(row);
+  const jobs = boardListingRequests(input.roles, input.place);
+  await streamListingPages({
+    jobs,
+    fetchPage,
+    now,
+    place: input.place,
+    signal: input.signal,
+    remaining,
+    concurrency: input.concurrency ?? 6,
+    shouldStop: () => out.length >= cap || remaining() < 800,
+    onRows: (rows) => {
+      for (const row of rows) push(row);
+    },
   });
   return out.slice(0, cap);
+}
+
+async function streamListingPages(input: {
+  jobs: BoardListingRequest[];
+  fetchPage: ListingFetch;
+  now: Date;
+  place: ListingPlace;
+  signal?: AbortSignal;
+  remaining: () => number;
+  concurrency: number;
+  shouldStop: () => boolean;
+  onRows: (rows: JobBoardListing[]) => Promise<void> | void;
+}): Promise<void> {
+  let stop = input.shouldStop();
+  let next = 0;
+  const run = async () => {
+    while (next < input.jobs.length && !stop && !input.shouldStop()) {
+      const job = input.jobs[next]!;
+      next += 1;
+      const page = await input.fetchPage(job.url, {
+        signal: input.signal ?? AbortSignal.timeout(Math.max(800, input.remaining())),
+      });
+      if (stop || input.shouldStop()) {
+        stop = true;
+        return;
+      }
+      if (!page || page.status >= 400 || !page.body) continue;
+      const rows = parseListingPage(job.source, page.body, { now: input.now, defaultState: input.place.state });
+      if (rows.length > 0) await input.onRows(rows);
+      if (input.shouldStop()) stop = true;
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(input.concurrency, input.jobs.length || 1)) }, run));
+}
+
+/**
+ * Fetches listing pages with bounded concurrency and hands each parsed batch to `onBatch`
+ * as it arrives, so hydration and Receita can start before the full board sweep finishes.
+ * `onBatch` may return `"stop"` to cancel further page starts (in-flight pages still settle).
+ */
+export async function streamJobBoardListings(
+  input: {
+    roles: readonly string[];
+    place: ListingPlace;
+    postedWithin?: PostedWithin;
+    now?: Date;
+    fetch?: ListingFetch;
+    signal?: AbortSignal;
+    deadlineMs?: number;
+    maxListings?: number;
+    concurrency?: number;
+    acceptCompany?: (name: string) => boolean;
+    onBatch: (rows: JobBoardListing[]) => Promise<"continue" | "stop"> | "continue" | "stop";
+  },
+): Promise<JobBoardListing[]> {
+  const fetchPage = input.fetch ?? defaultFetch;
+  const now = input.now ?? new Date();
+  const started = Date.now();
+  const deadline = started + (input.deadlineMs ?? 20_000);
+  const cap = input.maxListings ?? 40;
+  const remaining = () => deadline - Date.now();
+  const out: JobBoardListing[] = [];
+  const seen = new Set<string>();
+  let stop = false;
+
+  const take = (row: JobBoardListing): JobBoardListing | undefined => {
+    if (seen.has(row.url) || seen.has(row.company.toLowerCase())) return undefined;
+    if (input.acceptCompany && !input.acceptCompany(row.company)) return undefined;
+    if (input.place.state && row.state?.toUpperCase() !== input.place.state.toUpperCase()) {
+      return undefined;
+    }
+    if (input.place.city && row.city?.trim().toLocaleLowerCase("pt-BR") !== input.place.city.trim().toLocaleLowerCase("pt-BR")) {
+      return undefined;
+    }
+    if (input.postedWithin && row.publishedAt) {
+      const published = new Date(row.publishedAt);
+      if (!Number.isNaN(published.getTime()) && !isWithinPostedWindow(published, input.postedWithin, now)) {
+        return undefined;
+      }
+    }
+    seen.add(row.url);
+    seen.add(row.company.toLowerCase());
+    out.push(row);
+    return row;
+  };
+
+  await streamListingPages({
+    jobs: boardListingRequests(input.roles, input.place),
+    fetchPage,
+    now,
+    place: input.place,
+    signal: input.signal,
+    remaining,
+    concurrency: input.concurrency ?? 6,
+    shouldStop: () => stop || out.length >= cap || remaining() < 800,
+    onRows: async (rows) => {
+      const fresh: JobBoardListing[] = [];
+      for (const row of rows) {
+        const kept = take(row);
+        if (kept) fresh.push(kept);
+      }
+      if (fresh.length === 0) return;
+      const decision = await input.onBatch(fresh);
+      if (decision === "stop") stop = true;
+    },
+  });
+  return out;
 }
 
 export { stripRepeatedTemplateCnpjs } from "./hiring-company-cnpj.js";

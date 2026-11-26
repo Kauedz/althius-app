@@ -16235,3 +16235,27 @@ msgstr "Aumentar zoom"
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Zoom out"
 msgstr "Diminuir zoom"
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "The Meta Ad Library could not be read from this server. Add an official Ad Library API token to find companies running ads."
+msgstr "A Biblioteca de Anúncios da Meta não pôde ser lida neste servidor. Adicione um token oficial da Ad Library API para encontrar empresas anunciando."
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "No companies running Meta ads were found for these filters."
+msgstr "Nenhuma empresa anunciando na Meta foi encontrada com estes filtros."
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "The Google Ads Transparency Center could not be read from this server."
+msgstr "A Central de Transparência de Anúncios do Google não pôde ser lida neste servidor."
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "LinkedIn ads discovery is not available yet."
+msgstr "A descoberta de anúncios no LinkedIn ainda não está disponível."
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "This signal has no search source in this deployment."
+msgstr "Este sinal não tem fonte de busca nesta implantação."
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "The job listings source is not set up in this deployment."
+msgstr "A fonte de vagas não está configurada nesta implantação."
