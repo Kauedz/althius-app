@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { isRejectedCompanyName } from "./job-posting-extract.js";
 import {
+  boardListingRequests,
   cathoListingUrls,
   hydrateJobBoardListings,
   hydrateListingFromJobPage,
   infoJobsListingUrls,
+  linkedInGuestListingUrls,
   listingToFoundCompany,
   parseCathoListing,
   parseInfoJobsListing,
+  parseLinkedInListing,
   parseRelativeJobDate,
   stripRepeatedTemplateCnpjs,
 } from "./job-board-listings.js";
@@ -76,7 +79,59 @@ const INFOJOBS_CARD = `
 </div>
 `;
 
+const LINKEDIN_CARD = `
+<div class="base-card base-search-card job-search-card" data-entity-urn="urn:li:jobPosting:4123456789">
+  <a href="https://br.linkedin.com/jobs/view/analista-comercial-at-acme-4123456789?position=1" class="base-card__full-link"></a>
+  <h3 class="base-search-card__title">Analista Comercial</h3>
+  <h4 class="base-search-card__subtitle">
+    <a href="https://www.linkedin.com/company/acme-ltda?trk=public_jobs">Acme Ltda</a>
+  </h4>
+  <span class="job-search-card__location">São Paulo, São Paulo, Brazil</span>
+  <time class="job-search-card__listdate" datetime="2026-11-24">2 days ago</time>
+</div>
+<div class="base-card base-search-card job-search-card" data-entity-urn="urn:li:jobPosting:4123456790">
+  <a href="https://www.linkedin.com/jobs/view/vaga-confidencial-4123456790" class="base-card__full-link"></a>
+  <h3 class="base-search-card__title">Vendedor</h3>
+  <h4 class="base-search-card__subtitle">Empresa Confidencial</h4>
+  <span class="job-search-card__location">Campinas, São Paulo, Brazil</span>
+</div>
+`;
+
 describe("job board listings", () => {
+  it("builds LinkedIn guest URLs with keywords, place and a 7-day window", () => {
+    const urls = linkedInGuestListingUrls("vendedor", { state: "SP", stateName: "São Paulo", city: "São Paulo" }, { postedWithin: "7d", pages: 2 });
+    expect(urls[0]).toContain("https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?");
+    expect(urls[0]).toContain("keywords=vendedor");
+    expect(urls[0]).toContain("f_TPR=r604800");
+    expect(urls[0]).toContain("start=0");
+    expect(new URL(urls[0]!).searchParams.get("location")).toBe("São Paulo, São Paulo, Brazil");
+    expect(urls[1]).toContain("start=25");
+  });
+
+  it("parses LinkedIn guest cards for company, date, place and company page, and skips confidential names", () => {
+    const rows = parseLinkedInListing(LINKEDIN_CARD, { defaultState: "SP" });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      title: "Analista Comercial",
+      company: "Acme Ltda",
+      city: "São Paulo",
+      state: "SP",
+      source: "linkedin",
+      companyPage: "https://www.linkedin.com/company/acme-ltda",
+    });
+    expect(rows[0]!.url).toContain("/jobs/view/analista-comercial-at-acme-4123456789");
+    expect(rows[0]!.publishedAt?.slice(0, 10)).toBe("2026-11-24");
+  });
+
+  it("puts LinkedIn guest pages after Gupy and before Catho", () => {
+    const jobs = boardListingRequests(["vendedor"], { state: "SP", stateName: "São Paulo" }, { postedWithin: "24h" });
+    const sources = jobs.map((item) => item.source);
+    expect(sources.indexOf("gupy")).toBeGreaterThanOrEqual(0);
+    expect(sources.indexOf("linkedin")).toBeGreaterThan(sources.indexOf("gupy"));
+    expect(sources.filter((item) => item === "linkedin").length).toBe(2);
+    expect(jobs.find((item) => item.source === "linkedin")?.url).toContain("f_TPR=r86400");
+  });
+
   it("builds Catho and InfoJobs URLs for SP sales searches", () => {
     const catho = cathoListingUrls("vendas", { state: "SP", stateName: "São Paulo" }, 2);
     expect(catho[0]).toContain("https://www.catho.com.br/vagas/vendas/sao-paulo-sp/");

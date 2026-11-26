@@ -8,7 +8,7 @@ import { fetchSafeWebText } from "./web-ssrf.js";
 export const JOB_BOARD_LISTING_USER_AGENT =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
-export type JobBoardListingSource = "catho" | "infojobs" | "gupy";
+export type JobBoardListingSource = "catho" | "infojobs" | "gupy" | "linkedin";
 
 export type JobBoardListing = {
   url: string;
@@ -18,6 +18,8 @@ export type JobBoardListing = {
   state?: string;
   publishedAt?: string;
   cnpj?: string;
+  /** Public LinkedIn company page, when the guest listing includes one. */
+  companyPage?: string;
   source: JobBoardListingSource;
 };
 
@@ -286,13 +288,141 @@ export function parseGupyListing(
 
 export type BoardListingRequest = { source: JobBoardListingSource; url: string };
 
-/** Gupy JSON first (fast, already has company/date), then Catho/InfoJobs HTML, extra pages last. */
-export function boardListingRequests(roles: readonly string[], place: ListingPlace): BoardListingRequest[] {
+
+/** Public LinkedIn guest search: company, date and company page, no login. */
+export function linkedInTimeRange(postedWithin?: PostedWithin): string {
+  switch (postedWithin) {
+    case "24h":
+      return "r86400";
+    case "48h":
+      return "r172800";
+    case "3d":
+      return "r259200";
+    case "7d":
+      return "r604800";
+    case "30d":
+      return "r2592000";
+    default:
+      return "r604800";
+  }
+}
+
+export function linkedInGuestListingUrls(
+  role: string,
+  place: ListingPlace,
+  options: { postedWithin?: PostedWithin; pages?: number } = {},
+): string[] {
+  const keywords = role.trim();
+  if (!keywords) return [];
+  const stateName =
+    place.stateName?.trim() ||
+    BRAZIL_STATES.find((item) => item.code === place.state?.trim().toUpperCase())?.name;
+  const location = [place.city?.trim(), stateName, "Brazil"].filter(Boolean).join(", ");
+  const pages = Math.max(1, options.pages ?? 2);
+  const urls: string[] = [];
+  for (let page = 0; page < pages; page += 1) {
+    const query = new URLSearchParams({
+      keywords,
+      location,
+      f_TPR: linkedInTimeRange(options.postedWithin),
+      start: String(page * 25),
+    });
+    urls.push(
+      `https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?${query.toString()}`,
+    );
+  }
+  return urls;
+}
+
+function parseLinkedInLocation(
+  text: string | undefined,
+  defaultState?: string,
+): { city?: string; state?: string } {
+  const raw = text?.replace(/\s+/g, " ").trim();
+  if (!raw) return defaultState ? { state: defaultState } : {};
+  const parts = raw.split(",").map((item) => item.trim()).filter(Boolean);
+  const withoutCountry = parts.filter((item) => !/^(brazil|brasil)$/i.test(item));
+  let state: string | undefined;
+  let city: string | undefined;
+  if (withoutCountry.length >= 2) {
+    state = stateCodeOf(withoutCountry[withoutCountry.length - 1]!) ?? defaultState;
+    city = withoutCountry[0];
+  } else if (withoutCountry.length === 1) {
+    const only = withoutCountry[0]!;
+    state = stateCodeOf(only) ?? defaultState;
+    if (!stateCodeOf(only)) city = only;
+  }
+  return { ...(city ? { city } : {}), ...(state ? { state } : {}) };
+}
+
+export function parseLinkedInListing(
+  html: string,
+  options: { now?: Date; defaultState?: string } = {},
+): JobBoardListing[] {
+  const listings: JobBoardListing[] = [];
+  const seen = new Set<string>();
+  const cards = html.split(/(?=data-entity-urn="urn:li:jobPosting:)/i);
+  for (const card of cards) {
+    const id = firstMatch(card, /data-entity-urn="urn:li:jobPosting:(\d+)"/i);
+    if (!id) continue;
+    const title = stripTags(
+      firstMatch(card, /class="[^"]*base-search-card__title[^"]*"[^>]*>([\s\S]*?)<\//i) ||
+        firstMatch(card, /<h3[^>]*>([\s\S]*?)<\/h3>/i) ||
+        "",
+    );
+    const company = cleanCompany(
+      firstMatch(card, /href="https?:\/\/(?:www\.)?linkedin\.com\/company\/[^"]*"[^>]*>([\s\S]*?)<\//i) ||
+        firstMatch(card, /class="[^"]*base-search-card__subtitle[^"]*"[^>]*>([\s\S]*?)<\//i) ||
+        "",
+    );
+    const href =
+      firstMatch(card, /href="(https?:\/\/[^"]*\/jobs\/view\/[^"]*)"/i) ||
+      firstMatch(card, /href="(\/jobs\/view\/[^"]*)"/i);
+    const url = href
+      ? (href.startsWith("http") ? href : `https://www.linkedin.com${href}`).split("?")[0]!
+      : `https://www.linkedin.com/jobs/view/${id}`;
+    if (!title || !company || seen.has(url) || seen.has(company.toLowerCase())) continue;
+    const companyPage = firstMatch(
+      card,
+      /href="(https?:\/\/(?:www\.)?linkedin\.com\/company\/[^"?]+)/i,
+    );
+    const place = parseLinkedInLocation(
+      firstMatch(card, /class="[^"]*job-search-card__location[^"]*"[^>]*>([\s\S]*?)<\//i),
+      options.defaultState,
+    );
+    const datetime = firstMatch(card, /<time[^>]*datetime="([^"]+)"/i);
+    const published = datetime ? new Date(datetime) : undefined;
+    seen.add(url);
+    seen.add(company.toLowerCase());
+    listings.push({
+      url,
+      title,
+      company,
+      ...place,
+      ...(published && !Number.isNaN(published.getTime()) ? { publishedAt: published.toISOString() } : {}),
+      ...(companyPage ? { companyPage: companyPage.split("?")[0] } : {}),
+      source: "linkedin",
+    });
+  }
+  return listings;
+}
+
+/** Gupy JSON first (fast, already has company/date), then LinkedIn guest HTML, then Catho/InfoJobs. */
+export function boardListingRequests(
+  roles: readonly string[],
+  place: ListingPlace,
+  options: { postedWithin?: PostedWithin } = {},
+): BoardListingRequest[] {
   const wanted = roles.filter(Boolean).slice(0, 5);
   const jobs: BoardListingRequest[] = [];
   for (const role of wanted.slice(0, 3)) {
     const url = gupyListingUrl(role, place, 0, 20);
     if (url) jobs.push({ source: "gupy", url });
+  }
+  for (const role of wanted.slice(0, 3)) {
+    for (const url of linkedInGuestListingUrls(role, place, { postedWithin: options.postedWithin, pages: 2 })) {
+      jobs.push({ source: "linkedin", url });
+    }
   }
   for (const role of wanted.slice(0, 3)) {
     const url = cathoListingUrls(role, place, 1)[0];
@@ -314,6 +444,7 @@ export function parseListingPage(
   options: { now?: Date; defaultState?: string } = {},
 ): JobBoardListing[] {
   if (source === "gupy") return parseGupyListing(body, options);
+  if (source === "linkedin") return parseLinkedInListing(body, options);
   if (source === "catho") return parseCathoListing(body, options);
   return parseInfoJobsListing(body, options);
 }
@@ -551,7 +682,7 @@ export async function collectJobBoardListings(input: {
     out.push(row);
   };
 
-  const jobs = boardListingRequests(input.roles, input.place);
+  const jobs = boardListingRequests(input.roles, input.place, { postedWithin: input.postedWithin });
   await streamListingPages({
     jobs,
     fetchPage,
@@ -653,7 +784,7 @@ export async function streamJobBoardListings(
   };
 
   await streamListingPages({
-    jobs: boardListingRequests(input.roles, input.place),
+    jobs: boardListingRequests(input.roles, input.place, { postedWithin: input.postedWithin }),
     fetchPage,
     now,
     place: input.place,
