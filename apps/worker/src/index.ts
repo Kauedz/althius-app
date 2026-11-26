@@ -119,6 +119,8 @@ import {
   sandboxProviderOptionsFromEnv,
   shutdownPiTelemetry,
   telegramFromVault,
+  withWorkspaceTelegramBots,
+  WorkspaceTelegramSettings,
   telegramSettings,
   UserDevices,
   userDeviceForwardSecret,
@@ -269,10 +271,12 @@ async function main() {
       : deploymentMessaging({
           initial: platformsOf(messagingEnv),
           build: async () =>
-            platformsOf({
-              ...messagingEnv,
-              ...(await telegramFromVault(telegramKey, messagingEnv)),
-            }),
+            platformsOf(
+              await withWorkspaceTelegramBots(
+                { ...messagingEnv, ...(await telegramFromVault(telegramKey, messagingEnv)) },
+                new WorkspaceTelegramSettings(prisma, secrets),
+              ),
+            ),
           extra: () => whatsappLineSurfaces({ prisma, client: lineClient }),
         });
   void legacyMessaging?.reload();

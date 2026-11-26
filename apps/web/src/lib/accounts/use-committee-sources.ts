@@ -9,7 +9,7 @@ import { COMMITTEE_APP_PROVIDERS } from "./committee-methods";
 
 const TERM: LgpdKind = "committee_enrichment";
 
-const BYOK_PROVIDERS = new Set(["treg", "kipflow", "speedio", "driva"]);
+const BYOK_PROVIDERS = new Set(["treg", "kipflow", "speedio", "driva", "lusha", "tomba"]);
 
 /**
  * The providers a workspace may connect for buying-committee search (Composio OAuth + workspace BYOK API keys for
@@ -40,11 +40,14 @@ export function useCommitteeSources(): {
   /** Saves workspace-scoped BYOK credentials for Treg.to, Kipflow, Speedio, or Driva.io. */
   saveByokProvider(
     input:
-      | { provider: "treg" | "kipflow" | "driva"; token: string }
-      | { provider: "speedio"; username: string; password: string },
+      | { provider: "treg" | "kipflow" | "driva" | "lusha"; token: string }
+      | { provider: "speedio"; username: string; password: string }
+      | { provider: "tomba"; token: string; secret: string },
   ): Promise<void>;
   /** Removes workspace-scoped BYOK credentials for a provider. */
-  removeByokProvider(provider: "treg" | "kipflow" | "speedio" | "driva"): Promise<void>;
+  removeByokProvider(
+    provider: "treg" | "kipflow" | "speedio" | "driva" | "lusha" | "tomba",
+  ): Promise<void>;
 } {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
@@ -72,6 +75,8 @@ export function useCommitteeSources(): {
   if (byokStatus.data?.kipflow) connected.add("kipflow");
   if (byokStatus.data?.speedio) connected.add("speedio");
   if (byokStatus.data?.driva) connected.add("driva");
+  if (byokStatus.data && "lusha" in byokStatus.data && byokStatus.data.lusha) connected.add("lusha");
+  if (byokStatus.data && "tomba" in byokStatus.data && byokStatus.data.tomba) connected.add("tomba");
   return {
     connectors: COMMITTEE_APP_PROVIDERS.map((id) => ({
       id,

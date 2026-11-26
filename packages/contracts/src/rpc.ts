@@ -1188,6 +1188,9 @@ export const appContract = {
         kipflow: z.boolean(),
         speedio: z.boolean(),
         driva: z.boolean(),
+        /** Direct connections with the workspace's own keys (not through Composio). */
+        lusha: z.boolean().optional(),
+        tomba: z.boolean().optional(),
       }),
     ),
     saveWorkspaceCommitteeProvider: oc
@@ -1201,11 +1204,19 @@ export const appContract = {
             password: z.string().trim().min(1).max(500),
           }),
           z.object({ provider: z.literal("driva"), token: z.string().trim().min(1).max(500) }),
+          z.object({ provider: z.literal("lusha"), token: z.string().trim().min(1).max(500) }),
+          z.object({
+            provider: z.literal("tomba"),
+            token: z.string().trim().min(1).max(500),
+            secret: z.string().trim().min(1).max(500),
+          }),
         ]),
       )
       .output(z.object({ ok: z.literal(true) })),
     removeWorkspaceCommitteeProvider: oc
-      .input(z.object({ provider: z.enum(["treg", "kipflow", "speedio", "driva"]) }))
+      .input(
+        z.object({ provider: z.enum(["treg", "kipflow", "speedio", "driva", "lusha", "tomba"]) }),
+      )
       .output(z.object({ ok: z.literal(true) })),
   },
   /** Who may create an account, kept by an admin in the app on top of the environment's list. */
@@ -1765,6 +1776,24 @@ export const appContract = {
     /** The deployment's Telegram bot: its token is saved by an admin, checked with Telegram, never read back. */
     telegramSetup: {
       get: oc.output(z.object({ canConfigure: z.boolean(), configured: z.boolean() })),
+      save: oc
+        .input(z.object({ token: z.string().trim().min(1).max(200) }))
+        .output(z.object({ ok: z.literal(true) })),
+      remove: oc.output(z.object({ ok: z.literal(true) })),
+    },
+    /**
+     * The workspace's own Telegram bot: the Dono (or an admin) pastes its token in a secret field; it is checked with
+     * Telegram, kept in the vault, and never read back.
+     */
+    workspaceTelegram: {
+      get: oc.output(
+        z.object({
+          canConfigure: z.boolean(),
+          configured: z.boolean(),
+          provider: z.string(),
+          username: z.string().optional(),
+        }),
+      ),
       save: oc
         .input(z.object({ token: z.string().trim().min(1).max(200) }))
         .output(z.object({ ok: z.literal(true) })),

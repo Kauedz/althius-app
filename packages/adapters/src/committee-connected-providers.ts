@@ -16,6 +16,11 @@ import {
   type WorkspaceSpeedioSettings,
 } from "./workspace-br-committee-connectors.js";
 import {
+  createWorkspaceLushaCommitteeSource,
+  createWorkspaceTombaCommitteeSource,
+  type WorkspaceDirectKeys,
+} from "./workspace-direct-committee-connectors.js";
+import {
   createWorkspaceTregCommitteeSource,
   type WorkspaceTregSettings,
 } from "./workspace-treg-connector.js";
@@ -691,6 +696,8 @@ export async function connectedCommitteeSources(deps: {
   workspaceKipflow?: Pick<WorkspaceKipflowSettings, "configured" | "resolve"> | undefined;
   workspaceSpeedio?: Pick<WorkspaceSpeedioSettings, "configured" | "resolve"> | undefined;
   workspaceDriva?: Pick<WorkspaceDrivaSettings, "configured" | "resolve"> | undefined;
+  /** The workspace's own Lusha / Tomba keys: they take the place of the same app through Composio. */
+  workspaceDirect?: Pick<WorkspaceDirectKeys, "configured" | "resolve"> | undefined;
   fetcher?: typeof fetch;
 }): Promise<Map<ConnectedCommitteeApp, ConnectedCommitteeSource>> {
   const sources = new Map<ConnectedCommitteeApp, ConnectedCommitteeSource>();
@@ -771,6 +778,27 @@ export async function connectedCommitteeSources(deps: {
       createWorkspaceDrivaCommitteeSource({
         spaceId: deps.spaceId,
         settings: deps.workspaceDriva,
+        ...(deps.fetcher ? { fetcher: deps.fetcher } : {}),
+      }),
+    );
+  }
+  const direct = deps.workspaceDirect;
+  if (direct && (await direct.configured("lusha", deps.spaceId).catch(() => false))) {
+    sources.set(
+      "lusha",
+      createWorkspaceLushaCommitteeSource({
+        spaceId: deps.spaceId,
+        keys: direct,
+        ...(deps.fetcher ? { fetcher: deps.fetcher } : {}),
+      }),
+    );
+  }
+  if (direct && (await direct.configured("tomba", deps.spaceId).catch(() => false))) {
+    sources.set(
+      "tomba",
+      createWorkspaceTombaCommitteeSource({
+        spaceId: deps.spaceId,
+        keys: direct,
         ...(deps.fetcher ? { fetcher: deps.fetcher } : {}),
       }),
     );

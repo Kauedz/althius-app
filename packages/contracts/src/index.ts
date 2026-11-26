@@ -91,6 +91,7 @@ export * from "./signal-connectors.js";
 export * from "./signal-probes.js";
 export * from "./space-knowledge.js";
 export * from "./space-members.js";
+export * from "./workspace-telegram.js";
 export * from "./team-map.js";
 export * from "./terminal.js";
 export * from "./user-devices.js";

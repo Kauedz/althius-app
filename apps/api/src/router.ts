@@ -40,6 +40,8 @@ import type {
   WorkspaceDrivaSettings,
   WorkspaceKipflowSettings,
   WorkspaceSpeedioSettings,
+  WorkspaceDirectKeys,
+  WorkspaceTelegramSettings,
   WorkspaceTregSettings,
 } from "@althius/adapters";
 import type { Auth } from "@althius/auth";
@@ -125,6 +127,13 @@ export interface RouterDeps {
   workspaceKipflow?: Pick<WorkspaceKipflowSettings, "configured" | "save" | "remove">;
   workspaceSpeedio?: Pick<WorkspaceSpeedioSettings, "configured" | "save" | "remove">;
   workspaceDriva?: Pick<WorkspaceDrivaSettings, "configured" | "save" | "remove">;
+  /** Direct Lusha / Tomba connections with the workspace's own keys. */
+  workspaceDirect?: Pick<WorkspaceDirectKeys, "configured" | "save" | "remove">;
+  /** Each workspace's own Telegram bot, saved by its Dono; saving or removing it reloads the platforms. */
+  workspaceTelegram?: Pick<
+    WorkspaceTelegramSettings,
+    "configured" | "save" | "remove" | "username" | "spaceIdForProvider"
+  >;
   /** Builds the messaging platforms again, in this process and the others, after their set-up changed. */
   reloadMessaging?: () => Promise<void>;
   /** The deployment's Telegram bot, saved by an admin in the app; saving or removing it reloads the platforms. */

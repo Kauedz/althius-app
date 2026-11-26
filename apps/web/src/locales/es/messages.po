@@ -2882,6 +2882,10 @@ msgstr ""
 msgid "Capital >= {0}"
 msgstr ""
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Capital social e Simples"
+msgstr ""
+
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Caption"
 msgstr ""
@@ -3016,6 +3020,10 @@ msgstr "Chats"
 
 #: src/pages/shell/command-palette.tsx
 msgid "Chats and runs"
+msgstr ""
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Chave de API do Tomba"
 msgstr ""
 
 #: src/components/ComputersUnavailableHint.tsx
@@ -3663,6 +3671,19 @@ msgstr ""
 
 #: src/pages/sequences/sequences-table.tsx
 msgid "Conditional branches"
+msgstr ""
+
+#. placeholder {0}: data.username
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Conectado como @{0}. Vincule abaixo com um código."
+msgstr ""
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Conectado. Vincule abaixo com um código."
+msgstr ""
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Conectar"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -5531,6 +5552,10 @@ msgstr ""
 msgid "Descobrir"
 msgstr ""
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Desconectar"
+msgstr ""
+
 #: src/pages/accounts/discovery-profile.tsx
 msgid "Describe the company profile you're looking for"
 msgstr ""
@@ -6188,6 +6213,10 @@ msgstr ""
 msgid "Especialista em"
 msgstr ""
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "estimado"
+msgstr ""
+
 #. placeholder {0}: data.monthKey
 #: src/pages/AdminComputerCostCard.tsx
 msgid "Estimate based on configured rates ({0} UTC). Actual invoices come from your provider."
@@ -6465,7 +6494,7 @@ msgid "Fatores que facilitam ou dificultam fechar o negócio."
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
-msgid "Faturamento estimado (estimado)"
+msgid "Faturamento estimado"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -9229,6 +9258,10 @@ msgstr ""
 msgid "Name your Bot"
 msgstr "Ponle nombre a tu bot"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Não foi possível desconectar"
+msgstr ""
+
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "Não foi possível falar com o Orbe"
 msgstr ""
@@ -10145,6 +10178,10 @@ msgstr ""
 
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "O comitê de cada conta é montado a partir destas personas. Quem não se encaixa entra como Outros."
+msgstr ""
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "O Telegram não aceitou este token"
 msgstr ""
 
 #: src/pages/McpOAuthCallback.tsx
@@ -12977,6 +13014,10 @@ msgstr ""
 msgid "Segments (optional, comma-separated)"
 msgstr ""
 
+#: src/pages/accounts/committee-search.tsx
+msgid "Segredo do Tomba"
+msgstr ""
+
 #. placeholder {0}: account.name
 #. placeholder {0}: candidate.name
 #. placeholder {0}: contact.name
@@ -14200,6 +14241,10 @@ msgstr ""
 msgid "Telegram did not accept this token"
 msgstr ""
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Telegram do espaço"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Temporary helper"
 msgstr ""
@@ -14880,6 +14925,14 @@ msgstr ""
 msgid "Toggle filters"
 msgstr ""
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Token do @BotFather"
+msgstr ""
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Token do bot do Telegram"
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Tokens"
 msgstr "Tokens"
@@ -15368,6 +15421,10 @@ msgstr "Usa letras minúsculas, números e _ (sin espacios)."
 #: src/components/ModelCredits.tsx
 msgid "Use my subscription or API key"
 msgstr "Usar mi suscripción o clave de API"
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Use o bot do próprio espaço: crie um no @BotFather e cole o token. Ele fica no cofre e ninguém consegue ver depois."
+msgstr ""
 
 #: src/components/teach/TeachRecordingChrome.tsx
 msgid "Use Protected input for passwords."

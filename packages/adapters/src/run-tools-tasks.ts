@@ -91,6 +91,7 @@ import {
   WorkspaceKipflowSettings,
   WorkspaceSpeedioSettings,
 } from "./workspace-br-committee-connectors.js";
+import { WorkspaceDirectKeys } from "./workspace-direct-committee-connectors.js";
 import { WorkspaceTregSettings } from "./workspace-treg-connector.js";
 
 /** The task catalog, scratchpad, ticket board, schedules and skills. */
@@ -644,6 +645,9 @@ export const taskTools: ToolHandlers = {
     const workspaceDriva = ctx.deps.secretStore
       ? new WorkspaceDrivaSettings(ctx.deps.prisma, ctx.deps.secretStore)
       : undefined;
+    const workspaceDirect = ctx.deps.secretStore
+      ? new WorkspaceDirectKeys(ctx.deps.prisma, ctx.deps.secretStore)
+      : undefined;
     const connected = await connectedCommitteeSources({
       prisma: ctx.deps.prisma,
       composio,
@@ -653,6 +657,7 @@ export const taskTools: ToolHandlers = {
       workspaceKipflow,
       workspaceSpeedio,
       workspaceDriva,
+      workspaceDirect,
     }).catch(() => undefined);
     const reconnect = await committeeAppsToReconnect({
       prisma: ctx.deps.prisma,

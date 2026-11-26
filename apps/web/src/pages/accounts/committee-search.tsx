@@ -43,13 +43,21 @@ export interface CommitteeConnector {
   authKind?: "oauth" | "api_key";
 }
 
-export type ByokCommitteeProviderId = "treg" | "kipflow" | "speedio" | "driva";
+export type ByokCommitteeProviderId =
+  | "treg"
+  | "kipflow"
+  | "speedio"
+  | "driva"
+  | "lusha"
+  | "tomba";
 
 export type ByokCommitteeProviderInput =
-  | { provider: "treg" | "kipflow" | "driva"; token: string }
-  | { provider: "speedio"; username: string; password: string };
+  | { provider: "treg" | "kipflow" | "driva" | "lusha"; token: string }
+  | { provider: "speedio"; username: string; password: string }
+  | { provider: "tomba"; token: string; secret: string };
 
-const BYOK_PROVIDER_IDS = new Set<string>(["treg", "kipflow", "speedio", "driva"]);
+// Lusha and Tomba connect directly with the workspace's own keys, in a secret field.
+const BYOK_PROVIDER_IDS = new Set<string>(["treg", "kipflow", "speedio", "driva", "lusha", "tomba"]);
 
 function isByokProvider(id: string): id is ByokCommitteeProviderId {
   return BYOK_PROVIDER_IDS.has(id);
@@ -293,11 +301,15 @@ export function CommitteeSearch({
     setByokSaving(true);
     setFailed(false);
     try {
-      if (byokOpen === "speedio") {
+      if (byokOpen === "speedio" || byokOpen === "tomba") {
         const username = byokUsername.trim();
         const password = byokPassword.trim();
         if (!username || !password || !onSaveByokProvider) return;
-        await onSaveByokProvider({ provider: "speedio", username, password });
+        await onSaveByokProvider(
+          byokOpen === "speedio"
+            ? { provider: "speedio", username, password }
+            : { provider: "tomba", token: username, secret: password },
+        );
       } else {
         const clean = byokToken.trim();
         if (!clean) return;
@@ -346,7 +358,7 @@ export function CommitteeSearch({
 
   const byokDisplayName = byokOpen ? (appNames[byokOpen] ?? byokOpen) : "";
   const canSubmitByok =
-    byokOpen === "speedio"
+    byokOpen === "speedio" || byokOpen === "tomba"
       ? Boolean(byokUsername.trim() && byokPassword.trim())
       : Boolean(byokToken.trim());
 
@@ -436,7 +448,28 @@ export function CommitteeSearch({
           className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/40 p-2.5"
           data-testid={byokOpen === "treg" ? "treg-api-key-form" : `byok-credentials-form-${byokOpen}`}
         >
-          {byokOpen === "speedio" ? (
+          {byokOpen === "tomba" ? (
+            <>
+              <Input
+                type="password"
+                autoComplete="off"
+                value={byokUsername}
+                onChange={(event) => setByokUsername(event.target.value)}
+                placeholder={t`Chave de API do Tomba`}
+                aria-label={t`Chave de API do Tomba`}
+                className="min-w-40 flex-1"
+              />
+              <Input
+                type="password"
+                autoComplete="off"
+                value={byokPassword}
+                onChange={(event) => setByokPassword(event.target.value)}
+                placeholder={t`Segredo do Tomba`}
+                aria-label={t`Segredo do Tomba`}
+                className="min-w-40 flex-1"
+              />
+            </>
+          ) : byokOpen === "speedio" ? (
             <>
               <Input
                 type="text"

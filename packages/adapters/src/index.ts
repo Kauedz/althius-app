@@ -268,6 +268,8 @@ export * from "./task-catalog.js";
 export * from "./teaching-session.js";
 export * from "./team-chat-messaging.js";
 export * from "./telegram-settings.js";
+export * from "./workspace-telegram-settings.js";
+export * from "./workspace-direct-committee-connectors.js";
 export * from "./test-runtime.js";
 export * from "./third-party-connector-emulator.js";
 export * from "./ticket-changes.js";

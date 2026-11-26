@@ -486,19 +486,33 @@ const Chevron = ({ className }: { className?: string }) => (
 /** A group of rows under a title that folds them away; in the dialog it stays open, its rows side by side. */
 function FilterGroup({
   title,
+  badge,
   layout,
   defaultOpen = true,
   children,
 }: {
   title: string;
+  /** A small tag beside the title, e.g. "estimado" for figures that are inferred, not official. */
+  badge?: string;
   layout: FiltersLayout;
   defaultOpen?: boolean;
   children: ReactNode;
 }) {
+  const tag = badge ? (
+    <span
+      data-testid="filter-group-badge"
+      className="ms-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-px text-[11px] font-normal text-amber-700 dark:text-amber-300"
+    >
+      {badge}
+    </span>
+  ) : null;
   if (layout === "dialog") {
     return (
       <section aria-label={title} className="flex flex-col gap-2">
-        <h3 className="text-[13px] font-medium">{title}</h3>
+        <h3 className="text-[13px] font-medium">
+          {title}
+          {tag}
+        </h3>
         {/* Equal-height cards in a two-column grid; an odd last card spans the row instead of floating alone. */}
         <div className="grid items-stretch gap-3 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
           {children}
@@ -511,6 +525,7 @@ function FilterGroup({
       <CollapsibleTrigger className="group/group flex h-[30px] w-full cursor-pointer items-center gap-1.5 rounded-[6px] px-1 text-start text-[13px] leading-[18px] font-medium text-muted-foreground outline-none transition-colors duration-[120ms] hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
         <Chevron className="-rotate-90 transition-transform duration-200 group-data-panel-open/group:rotate-0 motion-reduce:transition-none" />
         {title}
+        {tag}
       </CollapsibleTrigger>
       <CollapsibleContent hiddenUntilFound>
         {/* One card per group with hairline rows (OpenMausBot SettingsPrimitives SIMPLE_CARD + Row). */}
@@ -878,7 +893,7 @@ export function DiscoveryFiltersPanel({
       : []),
   ];
   const capitalOption = CAPITAL_OPTIONS.find((item) => item.value === filters.capitalMin);
-  const revenueChips: RowChip[] = [
+  const revenueRangeChips: RowChip[] = [
     ...(filters.sizes.length > 0
       ? [
           {
@@ -887,6 +902,8 @@ export function DiscoveryFiltersPanel({
           },
         ]
       : []),
+  ];
+  const capitalChips: RowChip[] = [
     ...(filters.capitalMin !== undefined
       ? [
           {
@@ -899,6 +916,7 @@ export function DiscoveryFiltersPanel({
       : []),
     ...(simplesText ? [{ label: simplesText, onRemove: () => set({ simples: "", mei: "" }) }] : []),
   ];
+  const revenueChips: RowChip[] = [...revenueRangeChips, ...capitalChips];
   const yearChips: RowChip[] =
     filters.openedFrom || filters.openedTo
       ? [{ label: yearsText, onRemove: () => set({ openedFrom: "", openedTo: "" }) }]
@@ -1074,6 +1092,44 @@ export function DiscoveryFiltersPanel({
                 <Trans>Branches only</Trans>
               </CountTick>
             </div>
+          </FilterRow>
+          <FilterRow
+            title={t`Capital social e Simples`}
+            layout={layout}
+            chips={capitalChips}
+            onClear={() => set({ capitalMin: undefined, capitalMax: undefined, simples: "", mei: "" })}
+          >
+            <NativeSelect
+              aria-label={t`Minimum share capital`}
+              className="w-full"
+              value={filters.capitalMin?.toString() ?? ""}
+              onChange={(event) =>
+                set({
+                  capitalMin: event.target.value ? Number(event.target.value) : undefined,
+                  capitalMax: undefined,
+                })
+              }
+            >
+              <NativeSelectOption value="">{t`Share capital: any`}</NativeSelectOption>
+              {CAPITAL_OPTIONS.map((item) => (
+                <NativeSelectOption key={item.value} value={String(item.value)}>
+                  {t`Capital ${item.label}`}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <ChoiceSelect
+              label={t`Simples Nacional`}
+              any={t`Simples Nacional: any`}
+              value={filters.simples}
+              yes={t`Opted for Simples`}
+              no={t`Not in Simples`}
+              noDisabled={!allowed.no}
+              yesDisabled={!allowed.yes}
+              onChange={(simples) => {
+                const range = fitRangeToSimples(revenue, simples);
+                set({ simples, sizes: sizesOfRange(range), mei: "" });
+              }}
+            />
           </FilterRow>
         </FilterGroup>
 
@@ -1259,20 +1315,17 @@ export function DiscoveryFiltersPanel({
           </p>
         </FilterGroup>
 
-        <FilterGroup title={t`Faturamento estimado (estimado)`} layout={layout} defaultOpen={false}>
+        <FilterGroup
+          title={t`Faturamento estimado`}
+          badge={t`estimado`}
+          layout={layout}
+          defaultOpen={false}
+        >
           <FilterRow
             title={t`Estimated yearly revenue`}
             layout={layout}
-            chips={revenueChips}
-            onClear={() =>
-              set({
-                sizes: [],
-                capitalMin: undefined,
-                capitalMax: undefined,
-                simples: "",
-                mei: "",
-              })
-            }
+            chips={revenueRangeChips}
+            onClear={() => set({ sizes: [], mei: "" })}
           >
             <RangeField
               label={t`Estimated yearly revenue`}
@@ -1288,37 +1341,6 @@ export function DiscoveryFiltersPanel({
               onChange={(next) => {
                 const moved = moveRange(next, filters.simples);
                 set({ sizes: sizesOfRange(moved.range), simples: moved.simples, mei: "" });
-              }}
-            />
-            <NativeSelect
-              aria-label={t`Minimum share capital`}
-              className="w-full"
-              value={filters.capitalMin?.toString() ?? ""}
-              onChange={(event) =>
-                set({
-                  capitalMin: event.target.value ? Number(event.target.value) : undefined,
-                  capitalMax: undefined,
-                })
-              }
-            >
-              <NativeSelectOption value="">{t`Share capital: any`}</NativeSelectOption>
-              {CAPITAL_OPTIONS.map((item) => (
-                <NativeSelectOption key={item.value} value={String(item.value)}>
-                  {t`Capital ${item.label}`}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-            <ChoiceSelect
-              label={t`Simples Nacional`}
-              any={t`Simples Nacional: any`}
-              value={filters.simples}
-              yes={t`Opted for Simples`}
-              no={t`Not in Simples`}
-              noDisabled={!allowed.no}
-              yesDisabled={!allowed.yes}
-              onChange={(simples) => {
-                const range = fitRangeToSimples(revenue, simples);
-                set({ simples, sizes: sizesOfRange(range), mei: "" });
               }}
             />
           </FilterRow>

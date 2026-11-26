@@ -2882,6 +2882,10 @@ msgstr "Capital social {0}"
 msgid "Capital >= {0}"
 msgstr "Capital social >= {0}"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Capital social e Simples"
+msgstr "Capital social e Simples"
+
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Caption"
 msgstr "Legenda"
@@ -3017,6 +3021,10 @@ msgstr "Conversas"
 #: src/pages/shell/command-palette.tsx
 msgid "Chats and runs"
 msgstr "Conversas e execuções"
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Chave de API do Tomba"
+msgstr "Chave de API do Tomba"
 
 #: src/components/ComputersUnavailableHint.tsx
 #: src/pages/HostComputerPrompt.tsx
@@ -3664,6 +3672,19 @@ msgstr "Condição"
 #: src/pages/sequences/sequences-table.tsx
 msgid "Conditional branches"
 msgstr "Ramificações condicionais"
+
+#. placeholder {0}: data.username
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Conectado como @{0}. Vincule abaixo com um código."
+msgstr "Conectado como @{0}. Vincule abaixo com um código."
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Conectado. Vincule abaixo com um código."
+msgstr "Conectado. Vincule abaixo com um código."
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Conectar"
+msgstr "Conectar"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Configure a plugin catalog on the server to connect apps."
@@ -5531,6 +5552,10 @@ msgstr "Descartar"
 msgid "Descobrir"
 msgstr "Descobrir"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Desconectar"
+msgstr "Desconectar"
+
 #: src/pages/accounts/discovery-profile.tsx
 msgid "Describe the company profile you're looking for"
 msgstr "Descreva o perfil de empresa que você procura"
@@ -6188,6 +6213,10 @@ msgstr "Escreva uma mensagem..."
 msgid "Especialista em"
 msgstr "Especialista em"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "estimado"
+msgstr "estimado"
+
 #. placeholder {0}: data.monthKey
 #: src/pages/AdminComputerCostCard.tsx
 msgid "Estimate based on configured rates ({0} UTC). Actual invoices come from your provider."
@@ -6465,8 +6494,8 @@ msgid "Fatores que facilitam ou dificultam fechar o negócio."
 msgstr "Fatores que facilitam ou dificultam fechar o negócio."
 
 #: src/pages/accounts/discovery-filters.tsx
-msgid "Faturamento estimado (estimado)"
-msgstr "Faturamento estimado (estimado)"
+msgid "Faturamento estimado"
+msgstr "Faturamento estimado"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Featured"
@@ -9229,6 +9258,10 @@ msgstr "Nome longo demais"
 msgid "Name your Bot"
 msgstr "Dê um nome ao seu bot"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Não foi possível desconectar"
+msgstr "Não foi possível desconectar"
+
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "Não foi possível falar com o Orbe"
 msgstr "Não foi possível falar com o Orbe"
@@ -10146,6 +10179,10 @@ msgstr "Número"
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "O comitê de cada conta é montado a partir destas personas. Quem não se encaixa entra como Outros."
 msgstr "O comitê de cada conta é montado a partir destas personas. Quem não se encaixa entra como Outros."
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "O Telegram não aceitou este token"
+msgstr "O Telegram não aceitou este token"
 
 #: src/pages/McpOAuthCallback.tsx
 msgid "OAuth authorization was cancelled."
@@ -12977,6 +13014,10 @@ msgstr "Segmento: {0}"
 msgid "Segments (optional, comma-separated)"
 msgstr "Segmentos (opcional, separados por vírgula)"
 
+#: src/pages/accounts/committee-search.tsx
+msgid "Segredo do Tomba"
+msgstr "Segredo do Tomba"
+
 #. placeholder {0}: account.name
 #. placeholder {0}: candidate.name
 #. placeholder {0}: contact.name
@@ -14200,6 +14241,10 @@ msgstr "Token do bot do Telegram"
 msgid "Telegram did not accept this token"
 msgstr "O Telegram não aceitou este token"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Telegram do espaço"
+msgstr "Telegram do espaço"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Temporary helper"
 msgstr "Ajudante temporário"
@@ -14880,6 +14925,14 @@ msgstr "Alternar {0}"
 msgid "Toggle filters"
 msgstr "Alternar filtros"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Token do @BotFather"
+msgstr "Token do @BotFather"
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Token do bot do Telegram"
+msgstr "Token do bot do Telegram"
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Tokens"
 msgstr "Tokens"
@@ -15368,6 +15421,10 @@ msgstr "Use letras minúsculas, números e _ (sem espaços)."
 #: src/components/ModelCredits.tsx
 msgid "Use my subscription or API key"
 msgstr "Usar minha assinatura ou chave de API"
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Use o bot do próprio espaço: crie um no @BotFather e cole o token. Ele fica no cofre e ninguém consegue ver depois."
+msgstr "Use o bot do próprio espaço: crie um no @BotFather e cole o token. Ele fica no cofre e ninguém consegue ver depois."
 
 #: src/components/teach/TeachRecordingChrome.tsx
 msgid "Use Protected input for passwords."

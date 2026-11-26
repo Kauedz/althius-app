@@ -247,7 +247,7 @@ describe("CommitteeSearch (G28)", () => {
     expect(container.querySelector('[data-testid="committee-no-connectors"]')).not.toBeNull();
   });
 
-  it("connects OAuth apps (e.g., Clay / Tomba) from their own authorization", async () => {
+  it("connects OAuth apps (e.g., Clay) from their own authorization", async () => {
     let finish: (result: "connected") => void = () => {};
     const onConnect = vi.fn(
       () =>
@@ -256,13 +256,37 @@ describe("CommitteeSearch (G28)", () => {
         }),
     );
     render({ onConnect });
-    await click(chip("emails", "Tomba"));
-    const connect = button("Connect Tomba");
+    await click(chip("emails", "Clay"));
+    const connect = button("Connect Clay");
     await click(connect);
-    expect(onConnect).toHaveBeenCalledWith("tomba", expect.any(AbortSignal));
+    expect(onConnect).toHaveBeenCalledWith("clay", expect.any(AbortSignal));
     expect(connect?.textContent).toBe("Connecting\u2026");
     await act(async () => finish("connected"));
-    expect(connect?.textContent).toBe("Connect Tomba");
+    expect(connect?.textContent).toBe("Connect Clay");
+  });
+
+  it("connects Tomba directly with the workspace's own key and secret", async () => {
+    const onSaveByokProvider = vi.fn(async () => {});
+    render({ onSaveByokProvider });
+    await click(chip("emails", "Tomba"));
+    await click(button("Connect with API key"));
+    const inputs = [
+      ...container.querySelectorAll<HTMLInputElement>('input[type="password"]'),
+    ];
+    expect(inputs).toHaveLength(2);
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    await act(async () => {
+      setter.call(inputs[0], "key-1");
+      inputs[0]!.dispatchEvent(new Event("input", { bubbles: true }));
+      setter.call(inputs[1], "secret-1");
+      inputs[1]!.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await click(button("Save key"));
+    expect(onSaveByokProvider).toHaveBeenCalledWith({
+      provider: "tomba",
+      token: "key-1",
+      secret: "secret-1",
+    });
   });
 
   it("connects Treg.to using an inline API key form (G28 #2)", async () => {

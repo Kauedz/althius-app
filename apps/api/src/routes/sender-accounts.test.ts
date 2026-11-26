@@ -29,23 +29,23 @@ function setup() {
 }
 
 describe("workspace BYOK setup", () => {
-  it("allows only admins to save or remove workspace credentials", async () => {
+  it("allows only the space's Dono or an admin to save or remove workspace credentials", async () => {
     const { client, saveTreg, removeTreg, saveKipflow, removeKipflow } = setup();
     const member = client("member-1");
 
     await expect(member.enrichmentSetup.saveWorkspaceTreg({ token: "token-1" })).rejects.toThrow(
-      /Admins only/,
+      /Só o Dono/,
     );
-    await expect(member.enrichmentSetup.removeWorkspaceTreg()).rejects.toThrow(/Admins only/);
+    await expect(member.enrichmentSetup.removeWorkspaceTreg()).rejects.toThrow(/Só o Dono/);
     await expect(
       member.enrichmentSetup.saveWorkspaceCommitteeProvider({
         provider: "kipflow",
         token: "token-1",
       }),
-    ).rejects.toThrow(/Admins only/);
+    ).rejects.toThrow(/Só o Dono/);
     await expect(
       member.enrichmentSetup.removeWorkspaceCommitteeProvider({ provider: "kipflow" }),
-    ).rejects.toThrow(/Admins only/);
+    ).rejects.toThrow(/Só o Dono/);
 
     expect(saveTreg).not.toHaveBeenCalled();
     expect(removeTreg).not.toHaveBeenCalled();

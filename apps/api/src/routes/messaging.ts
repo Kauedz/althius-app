@@ -1,6 +1,11 @@
 import { messagingDeliverJob } from "@althius/adapter-kit";
 import { MATRIX_LINE_USER } from "@althius/adapters";
-import { BOT_ALREADY_LINKED, isPrimaryBot } from "@althius/contracts";
+import {
+  BOT_ALREADY_LINKED,
+  isPrimaryBot,
+  isWorkspaceTelegramProvider,
+  workspaceTelegramProvider,
+} from "@althius/contracts";
 import { displayName } from "@althius/core";
 import type { PrismaClient } from "@althius/db";
 import {
@@ -13,7 +18,7 @@ import {
 } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import { ORPCError } from "@orpc/server";
-import { isAdmin } from "../admins.js";
+import { canManageSpaceConnections, isAdmin } from "../admins.js";
 import type { RouterContext } from "./context.js";
 import { isUniqueViolation } from "./shared.js";
 
@@ -83,6 +88,53 @@ export function messagingRoutes(ctx: RouterContext) {
           return { ok: true as const };
         }),
       },
+      workspaceTelegram: {
+        get: authed.messaging.workspaceTelegram.get.handler(async ({ context }) => {
+          const spaceId = context.actor.spaceId;
+          const configured = (await deps.workspaceTelegram?.configured(spaceId)) ?? false;
+          const username = configured
+            ? await deps.workspaceTelegram?.username(spaceId).catch(() => undefined)
+            : undefined;
+          return {
+            canConfigure:
+              Boolean(deps.workspaceTelegram) &&
+              (await canManageSpaceConnections(deps, context.actor)),
+            configured,
+            provider: workspaceTelegramProvider(spaceId),
+            ...(username ? { username } : {}),
+          };
+        }),
+        save: authed.messaging.workspaceTelegram.save.handler(async ({ context, input }) => {
+          if (!deps.workspaceTelegram || !(await canManageSpaceConnections(deps, context.actor))) {
+            throw new ORPCError("FORBIDDEN", {
+              message: "Só o Dono do espaço conecta o bot do Telegram.",
+            });
+          }
+          try {
+            await deps.workspaceTelegram.save(context.actor.spaceId, input, {
+              operationId: "messaging.workspaceTelegram.save",
+              traceId: "messaging.workspaceTelegram.save",
+              spaceId: context.actor.spaceId,
+              userId: context.actor.userId,
+              signal: context.signal ?? new AbortController().signal,
+            });
+          } catch {
+            throw new ORPCError("BAD_REQUEST", { message: "O Telegram não aceitou este token" });
+          }
+          await deps.reloadMessaging?.();
+          return { ok: true as const };
+        }),
+        remove: authed.messaging.workspaceTelegram.remove.handler(async ({ context }) => {
+          if (!deps.workspaceTelegram || !(await canManageSpaceConnections(deps, context.actor))) {
+            throw new ORPCError("FORBIDDEN", {
+              message: "Só o Dono do espaço conecta o bot do Telegram.",
+            });
+          }
+          await deps.workspaceTelegram.remove(context.actor.spaceId);
+          await deps.reloadMessaging?.();
+          return { ok: true as const };
+        }),
+      },
       whatsappLine: {
         get: authed.messaging.whatsappLine.get.handler(async ({ context }) => ({
           canConfigure:
@@ -114,8 +166,19 @@ export function messagingRoutes(ctx: RouterContext) {
         );
         return {
           enabled: deps.messaging?.enabled ?? false,
-          providers: deps.messaging?.providers ?? [],
-          addresses: deps.messaging?.addresses ?? {},
+          // Another workspace's own Telegram bot is not this person's to link.
+          providers: (deps.messaging?.providers ?? []).filter(
+            (provider) =>
+              !isWorkspaceTelegramProvider(provider) ||
+              provider === workspaceTelegramProvider(context.actor.spaceId),
+          ),
+          addresses: Object.fromEntries(
+            Object.entries(deps.messaging?.addresses ?? {}).filter(
+              ([provider]) =>
+                !isWorkspaceTelegramProvider(provider) ||
+                provider === workspaceTelegramProvider(context.actor.spaceId),
+            ),
+          ),
           openSignup: deps.messaging?.openSignup ?? false,
           identities: await Promise.all(
             identities.map((identity) => messagingIdentityDto(deps.prisma, identity)),

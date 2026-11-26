@@ -15,6 +15,10 @@ Cada mensageiro é ligado a **um bot**: quando você escreve no Telegram, é com
 3. Toque em **Conectar**. Se o Telegram recusar, aparece *"O Telegram não aceitou este token"*.
 4. Em **Vincular mensagens diretas**, o app gera um **código**. Envie o código para o bot no Telegram **em até 10 minutos** (ou escaneie o QR code). Aparece *"Vinculado. Agora é só conversar com …"*.
 
+### Telegram do próprio espaço
+
+O Dono do espaço pode usar um bot do Telegram só do espaço: crie o bot no **@BotFather**, abra **Mensageiros → Telegram do espaço**, cole o token e toque em **Conectar**. O token fica guardado no cofre e ninguém consegue vê-lo depois. Em seguida, o bot aparece na lista como **Telegram do espaço** e cada pessoa vincula a conversa com um código, como acima. Só pessoas deste espaço conseguem se vincular a ele.
+
 ## WhatsApp
 
 1. Em **Mensageiros → WhatsApp**, toque em **Conectar**.

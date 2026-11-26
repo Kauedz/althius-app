@@ -37,7 +37,7 @@ import {
   updateCompany,
 } from "@althius/db";
 import { ORPCError } from "@orpc/server";
-import { isAdmin } from "../admins.js";
+import { canManageSpaceConnections, isAdmin } from "../admins.js";
 import {
   grantCreditsAsAdmin,
   listCreditsAsAdmin,
@@ -50,6 +50,15 @@ import {
   OrganizationDeletionError,
 } from "../organization-deletion.js";
 import type { RouterContext } from "./context.js";
+
+/** The Dono or an admin of the space connects its own providers (with the workspace's own keys). */
+async function requireSpaceConnectionsAccess(
+  deps: Parameters<typeof isAdmin>[0],
+  actor: { userId: string; spaceId: string },
+) {
+  if (!(await canManageSpaceConnections(deps, actor)))
+    throw new ORPCError("FORBIDDEN", { message: "Só o Dono do espaço conecta os provedores." });
+}
 
 async function requireAdminAccess(deps: Parameters<typeof isAdmin>[0], userId: string) {
   if (!(await isAdmin(deps, userId))) throw new ORPCError("FORBIDDEN", { message: "Admins only" });
@@ -372,7 +381,7 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       ),
       saveWorkspaceTreg: authed.enrichmentSetup.saveWorkspaceTreg.handler(
         async ({ context, input }) => {
-          await requireAdminAccess(deps, context.actor.userId);
+          await requireSpaceConnectionsAccess(deps, context.actor);
           if (!deps.workspaceTreg) {
             throw refuse("Workspace Treg.to connector is not available");
           }
@@ -392,7 +401,7 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       ),
       removeWorkspaceTreg: authed.enrichmentSetup.removeWorkspaceTreg.handler(
         async ({ context }) => {
-          await requireAdminAccess(deps, context.actor.userId);
+          await requireSpaceConnectionsAccess(deps, context.actor);
           if (!deps.workspaceTreg) {
             throw refuse("Workspace Treg.to connector is not available");
           }
@@ -407,17 +416,19 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       workspaceCommitteeProvidersStatus:
         authed.enrichmentSetup.workspaceCommitteeProvidersStatus.handler(async ({ context }) => {
           const spaceId = context.actor.spaceId;
-          const [treg, kipflow, speedio, driva] = await Promise.all([
+          const [treg, kipflow, speedio, driva, lusha, tomba] = await Promise.all([
             deps.workspaceTreg?.configured(spaceId) ?? false,
             deps.workspaceKipflow?.configured(spaceId) ?? false,
             deps.workspaceSpeedio?.configured(spaceId) ?? false,
             deps.workspaceDriva?.configured(spaceId) ?? false,
+            deps.workspaceDirect?.configured("lusha", spaceId) ?? false,
+            deps.workspaceDirect?.configured("tomba", spaceId) ?? false,
           ]);
-          return { treg, kipflow, speedio, driva };
+          return { treg, kipflow, speedio, driva, lusha, tomba };
         }),
       saveWorkspaceCommitteeProvider: authed.enrichmentSetup.saveWorkspaceCommitteeProvider.handler(
         async ({ context, input }) => {
-          await requireAdminAccess(deps, context.actor.userId);
+          await requireSpaceConnectionsAccess(deps, context.actor);
           const adapterContext = {
             operationId: "enrichmentSetup.saveWorkspaceCommitteeProvider",
             traceId: "enrichmentSetup.saveWorkspaceCommitteeProvider",
@@ -449,6 +460,18 @@ export function senderAccountsRoutes(ctx: RouterContext) {
                 { username: input.username, password: input.password },
                 adapterContext,
               );
+            } else if (input.provider === "lusha" || input.provider === "tomba") {
+              if (!deps.workspaceDirect)
+                throw refuse("Workspace direct connector is not available");
+              await deps.workspaceDirect.save(
+                input.provider,
+                context.actor.spaceId,
+                {
+                  token: input.token,
+                  ...(input.provider === "tomba" ? { secret: input.secret } : {}),
+                },
+                adapterContext,
+              );
             } else {
               if (!deps.workspaceDriva)
                 throw refuse("Workspace Driva.io connector is not available");
@@ -468,10 +491,12 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       removeWorkspaceCommitteeProvider:
         authed.enrichmentSetup.removeWorkspaceCommitteeProvider.handler(
           async ({ context, input }) => {
-            await requireAdminAccess(deps, context.actor.userId);
+            await requireSpaceConnectionsAccess(deps, context.actor);
             const spaceId = context.actor.spaceId;
             try {
-              if (input.provider === "treg") await deps.workspaceTreg?.remove(spaceId);
+              if (input.provider === "lusha" || input.provider === "tomba")
+                await deps.workspaceDirect?.remove(input.provider, spaceId);
+              else if (input.provider === "treg") await deps.workspaceTreg?.remove(spaceId);
               else if (input.provider === "kipflow") await deps.workspaceKipflow?.remove(spaceId);
               else if (input.provider === "speedio") await deps.workspaceSpeedio?.remove(spaceId);
               else await deps.workspaceDriva?.remove(spaceId);

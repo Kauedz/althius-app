@@ -277,7 +277,9 @@ export function MessagingSettingsPanel() {
   const linkApp = linkRequest ? providerLabel(linkRequest.provider) : "";
   const linkAddress = linkRequest ? status?.addresses?.[linkRequest.provider] : undefined;
   const botUsername =
-    linkRequest?.provider === "telegram" && linkAddress ? linkAddress.replace(/^@/, "") : undefined;
+    linkRequest?.provider.startsWith("telegram") && linkAddress
+      ? linkAddress.replace(/^@/, "")
+      : undefined;
   const telegramDeepLink =
     botUsername && linkCode ? `https://t.me/${botUsername}?start=${linkCode}` : null;
   // WhatsApp opens on the line's chat with the code already typed.
@@ -307,7 +309,9 @@ export function MessagingSettingsPanel() {
     setJustLinked(null);
     setIsLinking(true);
     // Telegram opens on its own: the window is taken on the click and pointed at the link once it exists.
-    const telegramAddress = provider === "telegram" ? status?.addresses?.telegram : undefined;
+    const telegramAddress = provider.startsWith("telegram")
+      ? status?.addresses?.[provider]
+      : undefined;
     const popup = telegramAddress ? window.open("about:blank", "althius-telegram-link") : null;
     if (popup) popup.opener = null;
     void act(async () => {
@@ -534,6 +538,8 @@ export function MessagingSettingsPanel() {
           ) : null}
         </SettingsGroup>
       ) : null}
+
+      <WorkspaceTelegramSetup onChanged={() => void refresh()} />
 
       <section>
         {memberLink || !botPicker ? null : <div className="mb-3">{botPicker}</div>}
@@ -879,5 +885,122 @@ export function MessagingSettingsPanel() {
         </section>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * The workspace's own Telegram bot: the Dono pastes the token from @BotFather in a secret field. It is checked with
+ * Telegram, kept in the vault and never shown again. Once saved, the bot shows up below as "Telegram do espaço" to
+ * link with a code, like the other chat apps.
+ */
+function WorkspaceTelegramSetup({ onChanged }: { onChanged: () => void }) {
+  const { t } = useLingui();
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: ["messaging", "workspace-telegram"],
+    queryFn: () => rpc.messaging.workspaceTelegram.get(),
+  });
+  const [token, setToken] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const data = query.data;
+  if (!data || (!data.canConfigure && !data.configured)) return null;
+
+  async function run(action: () => Promise<unknown>, failure: string) {
+    setBusy(true);
+    setFailed(null);
+    try {
+      await action();
+      setToken("");
+      await queryClient.invalidateQueries({ queryKey: ["messaging", "workspace-telegram"] });
+      onChanged();
+    } catch {
+      setFailed(failure);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="mb-6" data-testid="workspace-telegram">
+      <SettingsGroup>
+        <SettingsRow
+          label={
+            <>
+              <p>
+                <Trans>Telegram do espaço</Trans>
+              </p>
+              <p className="mt-0.5 text-[13px] text-muted-foreground">
+                {data.configured ? (
+                  data.username ? (
+                    t`Conectado como @${data.username}. Vincule abaixo com um código.`
+                  ) : (
+                    <Trans>Conectado. Vincule abaixo com um código.</Trans>
+                  )
+                ) : (
+                  <Trans>
+                    Use o bot do próprio espaço: crie um no @BotFather e cole o token. Ele fica no cofre e
+                    ninguém consegue ver depois.
+                  </Trans>
+                )}
+              </p>
+            </>
+          }
+          control={
+            data.configured && data.canConfigure ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={busy}
+                onClick={() =>
+                  void run(
+                    () => rpc.messaging.workspaceTelegram.remove(),
+                    t`Não foi possível desconectar`,
+                  )
+                }
+              >
+                <Trans>Desconectar</Trans>
+              </Button>
+            ) : undefined
+          }
+        />
+      </SettingsGroup>
+      {!data.configured && data.canConfigure ? (
+        <form
+          className="mt-3 flex flex-col gap-2"
+          data-testid="workspace-telegram-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void run(
+              () => rpc.messaging.workspaceTelegram.save({ token: token.trim() }),
+              t`O Telegram não aceitou este token`,
+            );
+          }}
+        >
+          <Input
+            type="password"
+            autoComplete="off"
+            aria-label={t`Token do bot do Telegram`}
+            placeholder={t`Token do @BotFather`}
+            value={token}
+            onChange={(event) => setToken(event.target.value)}
+          />
+          <div>
+            <Button type="submit" size="sm" disabled={busy || !token.trim()}>
+              <Trans>Conectar</Trans>
+            </Button>
+          </div>
+          {failed ? (
+            <p role="alert" className="text-[13px] text-destructive">
+              {failed}
+            </p>
+          ) : null}
+        </form>
+      ) : failed ? (
+        <p role="alert" className="mt-2 text-[13px] text-destructive">
+          {failed}
+        </p>
+      ) : null}
+    </section>
   );
 }
