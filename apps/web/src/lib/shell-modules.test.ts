@@ -9,17 +9,17 @@ import {
 } from "./shell-modules";
 
 describe("shell modules", () => {
-  it("lists the five work modules in menu order (accounts, memory, sequences, signals, approvals)", () => {
+  it("lists the five work modules in menu order (memory, accounts, sequences, signals, approvals)", () => {
     expect(SHELL_MODULES.map((module) => module.id)).toEqual([
-      "accounts",
       "memory",
+      "accounts",
       "sequences",
       "signals",
       "approvals",
     ]);
     expect(visibleShellModules(false).map((module) => module.id)).toEqual([
-      "accounts",
       "memory",
+      "accounts",
       "sequences",
       "signals",
       "approvals",
@@ -28,8 +28,8 @@ describe("shell modules", () => {
 
   it("removes Hub and Marketing from the sidebar regardless of marketing flag (G25)", () => {
     expect(visibleShellModules(true).map((module) => module.id)).toEqual([
-      "accounts",
       "memory",
+      "accounts",
       "sequences",
       "signals",
       "approvals",

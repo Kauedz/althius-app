@@ -685,6 +685,8 @@ model SpaceMember {
   userId           String
   member           Member                 @relation(fields: [organizationId, userId], references: [organizationId, userId], onDelete: Cascade)
   role             String                 @default("member")
+  /// Monthly cap on Althius credits for this member, set by the Dono; null uses the role default.
+  creditLimit      Int?
   createdAt        DateTime
   modelPreferences SpaceModelPreference[]
   voicePreferences SpaceVoicePreference[]

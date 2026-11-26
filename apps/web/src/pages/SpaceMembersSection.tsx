@@ -29,11 +29,13 @@ export function roleLabel(
 ): string {
   switch (role) {
     case "owner":
-      return t`Owner`;
+      return t`Dono`;
     case "admin":
-      return t`Admin`;
+      return t`Administrador`;
     case "member":
-      return t`Member`;
+      return t`Editor`;
+    case "viewer":
+      return t`Leitor`;
   }
 }
 
@@ -103,6 +105,37 @@ export function SpaceMembersSection() {
     }
   }
 
+  async function changeRole(userId: string, role: SpaceMemberRole) {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await rpc.spaces.members.setRole({ userId, role });
+      await refresh();
+    } catch (err) {
+      setError(errorText(err, t`Não foi possível mudar o papel`));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveCreditLimit(userId: string, raw: string) {
+    if (busy) return;
+    const trimmed = raw.trim();
+    const creditLimit = trimmed === "" ? null : Number.parseInt(trimmed, 10);
+    if (creditLimit != null && (!Number.isFinite(creditLimit) || creditLimit < 0)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await rpc.spaces.members.setCreditLimit({ userId, creditLimit });
+      await refresh();
+    } catch (err) {
+      setError(errorText(err, t`Não foi possível salvar o limite`));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function removeMember(userId: string) {
     if (busy) return;
     setBusy(true);
@@ -125,7 +158,9 @@ export function SpaceMembersSection() {
         </SettingsSectionHeading>
         <p className="mt-1 text-[13px] text-muted-foreground">
           <Trans>
-            People who can work in this workspace. Owners and admins manage the member list.
+            Dono faz tudo e define o limite de crédito de cada um. Editor edita memória, ICP, personas e
+            contas e roda buscas dentro do limite (100 créditos por mês, se o Dono não mudar). Leitor vê e
+            conversa com o bot, sem editar.
           </Trans>
         </p>
         <p className="mt-1 text-[12.5px] text-muted-foreground" data-testid="space-members-seats">
@@ -177,13 +212,42 @@ export function SpaceMembersSection() {
                   ) : null}
                 </p>
                 <p className="truncate text-[12.5px] text-muted-foreground">{member.email}</p>
+                {data.yourRole === "owner" && member.role !== "owner" ? (
+                  <MemberCreditLimit
+                    key={`${member.userId}-${member.creditLimit ?? "d"}`}
+                    role={member.role}
+                    creditLimit={member.creditLimit ?? null}
+                    used={member.creditsUsedThisMonth ?? 0}
+                    busy={busy}
+                    onSave={(value) => void saveCreditLimit(member.userId, value)}
+                  />
+                ) : null}
               </div>
               <div className="flex items-center gap-2">
                 {data.canManage && !member.isYou && canRemove(data.yourRole, member.role) ? (
                   <>
-                    <span className="text-[13px] capitalize text-muted-foreground">
-                      {roleLabel(member.role, t)}
-                    </span>
+                    {data.yourRole === "owner" ? (
+                      <select
+                        aria-label={t`Papel`}
+                        className="h-8 rounded-md border border-border bg-background px-2 text-[13px]"
+                        value={member.role}
+                        disabled={busy}
+                        onChange={(event) =>
+                          void changeRole(member.userId, event.target.value as SpaceMemberRole)
+                        }
+                      >
+                        <option value="owner">{roleLabel("owner", t)}</option>
+                        {member.role === "admin" ? (
+                          <option value="admin">{roleLabel("admin", t)}</option>
+                        ) : null}
+                        <option value="member">{roleLabel("member", t)}</option>
+                        <option value="viewer">{roleLabel("viewer", t)}</option>
+                      </select>
+                    ) : (
+                      <span className="text-[13px] capitalize text-muted-foreground">
+                        {roleLabel(member.role, t)}
+                      </span>
+                    )}
                     <Button
                       variant="ghost"
                       size="sm"
@@ -324,5 +388,50 @@ function PendingInvitationRow({
         ) : null}
       </div>
     </li>
+  );
+}
+
+function MemberCreditLimit({
+  role,
+  creditLimit,
+  used,
+  busy,
+  onSave,
+}: {
+  role: SpaceMemberRole;
+  creditLimit: number | null;
+  used: number;
+  busy: boolean;
+  onSave: (value: string) => void;
+}) {
+  const { t } = useLingui();
+  const [value, setValue] = useState(creditLimit == null ? "" : String(creditLimit));
+  const fallback = role === "admin" ? t`sem limite` : "100";
+  const dirty = value !== (creditLimit == null ? "" : String(creditLimit));
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 text-[12.5px] text-muted-foreground">
+      <span>
+        <Trans>Limite mensal de créditos</Trans>
+      </span>
+      <Input
+        type="number"
+        min={0}
+        inputMode="numeric"
+        aria-label={t`Limite mensal de créditos`}
+        value={value}
+        placeholder={fallback}
+        disabled={busy}
+        onChange={(event) => setValue(event.target.value)}
+        className="h-7 w-20"
+      />
+      {dirty ? (
+        <Button size="sm" variant="secondary" disabled={busy} onClick={() => onSave(value)}>
+          <Trans>Salvar</Trans>
+        </Button>
+      ) : null}
+      <span>
+        <Trans>Usou {used} este mês</Trans>
+      </span>
+    </div>
   );
 }

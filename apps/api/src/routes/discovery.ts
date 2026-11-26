@@ -28,6 +28,7 @@ import {
   listExclusionRows,
   listRoundRows,
   locateCandidate,
+  memberCreditAllowance,
   recordLgpdAcceptance,
   requestRoundRun,
   restoreExclusion,
@@ -196,6 +197,25 @@ export function discoveryRoutes(ctx: RouterContext) {
         }).estimate;
         // The person confirmed a cost on the screen: a run is never asked for at another one.
         if (input.credits !== cost) throw refuse(`A run costs ${cost} credits.`);
+        // A member's own monthly cap (Editor 100 by default, set by the Dono): above it the person confirms.
+        if (cost > 0 && !input.confirmOverLimit && deps.prisma.platformCreditEntry) {
+          const allowance = await memberCreditAllowance(deps.prisma, {
+            spaceId: context.actor.spaceId,
+            userId: context.actor.userId,
+          }).catch(() => null);
+          if (allowance?.remaining != null && cost > allowance.remaining) {
+            throw new ORPCError("PRECONDITION_FAILED", {
+              message: `Esta busca pode usar até ${cost} créditos e você tem ${allowance.remaining} de ${allowance.limit} no seu limite do mês. Confirme para passar do limite.`,
+              data: {
+                code: "member_credit_limit",
+                limit: allowance.limit,
+                used: allowance.used,
+                remaining: allowance.remaining,
+                cost,
+              },
+            });
+          }
+        }
         const row = await requestRoundRun(deps.prisma, context.actor.spaceId, input.id);
         if (!row) throw refuse("Round not found.");
         const anyDeps = deps as unknown as {

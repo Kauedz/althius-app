@@ -8,9 +8,11 @@ import { useNavigate } from "react-router-dom";
 import { useSpaceQueries } from "../../lib/query";
 import { useSpaceRpc } from "../../lib/space-rpc";
 import { CompanyGraphSection, findPrimaryBotId } from "../company-graph";
-import { SpaceMemorySection } from "../KnowledgeSection";
+import { SpaceKnowledgeSection, SpaceMemorySection } from "../KnowledgeSection";
+import { IcpTab, PersonasTab } from "./memory-icp-tabs";
 
-type MemorySubTab = "graph" | "memory";
+/** Abas da Memória (spec 25/11): Empresa, ICP, Personas, Anotações compartilhadas e Arquivos. */
+type MemorySubTab = "graph" | "icp" | "personas" | "memory" | "files";
 
 const NO_DOCS: Array<{
   id: string;
@@ -116,33 +118,32 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pb-10">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
-        <div className="flex gap-2" role="tablist" aria-label={t`Memory sections`}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={subTab === "graph"}
-            onClick={() => setSubTab("graph")}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-              subTab === "graph"
-                ? "bg-primary/15 text-foreground"
-                : "text-muted-foreground hover:bg-foreground/[0.05]"
-            }`}
-          >
-            <Trans>Company graph</Trans>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={subTab === "memory"}
-            onClick={() => setSubTab("memory")}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-              subTab === "memory"
-                ? "bg-primary/15 text-foreground"
-                : "text-muted-foreground hover:bg-foreground/[0.05]"
-            }`}
-          >
-            <Trans>Workspace memory</Trans> ({docs.length})
-          </button>
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label={t`Seções da memória`}>
+          {(
+            [
+              ["graph", t`Empresa`],
+              ["icp", t`ICP`],
+              ["personas", t`Personas`],
+              ["memory", t`Anotações compartilhadas`],
+              ["files", t`Arquivos`],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              data-testid={`memory-tab-${id}`}
+              aria-selected={subTab === id}
+              onClick={() => setSubTab(id)}
+              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                subTab === id
+                  ? "bg-primary/15 text-foreground"
+                  : "text-muted-foreground hover:bg-foreground/[0.05]"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -199,10 +200,10 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
                 </h3>
                 <button
                   type="button"
-                  onClick={() => setSubTab("memory")}
+                  onClick={() => setSubTab("icp")}
                   className="text-xs font-medium text-primary hover:underline"
                 >
-                  <Trans>View in workspace memory</Trans>
+                  <Trans>Abrir ICP</Trans>
                 </button>
               </div>
               <dl className="grid gap-3 md:grid-cols-2">
@@ -216,6 +217,12 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
             </section>
           ) : null}
         </div>
+      ) : subTab === "icp" ? (
+        <IcpTab />
+      ) : subTab === "personas" ? (
+        <PersonasTab />
+      ) : subTab === "files" ? (
+        <SpaceKnowledgeSection />
       ) : (
         <SpaceMemorySection />
       )}

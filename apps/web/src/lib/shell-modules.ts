@@ -34,8 +34,9 @@ export const MARKETING_SHELL_MODULE = {
  * Memory + ICP Grifo added).
  */
 export const SHELL_MODULES = [
-  { id: "accounts", kind: "page", path: "/app/contas" },
+  // Memória comes first: the ICP is built there with the bot (spec 25/11).
   { id: "memory", kind: "page", path: "/app/memoria" },
+  { id: "accounts", kind: "page", path: "/app/contas" },
   { id: "sequences", kind: "page", path: "/app/sequencias" },
   { id: "signals", kind: "page", path: "/app/sinais" },
   { id: "approvals", kind: "page", path: "/app/aprovacoes" },

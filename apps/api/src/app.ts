@@ -136,9 +136,11 @@ import {
   AGENDA_FEATURE_ENABLED,
   ASSISTANT_MCP_PATH,
   isLocalhostOrLoopbackIp,
+  isViewerRole,
   PLUGIN_SUBMISSIONS_PATH,
   SERVER_BUILD_HEADER,
   setBrlPerUsd,
+  viewerMayCallRpc,
 } from "@althius/contracts";
 import { encryptionKeyWarning, signupPolicyFromEnv } from "@althius/core";
 import { signArtifactDownloadUrl } from "@althius/core/node/artifact-url";
@@ -1210,6 +1212,29 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     const actor = session?.actor ?? null;
     if (actor) {
       enrichLogContext({ "user.id": actor.userId, "space.id": actor.spaceId });
+      // Leitor: reads and chats with the bot, never changes the workspace.
+      const rpcPath = new URL(c.req.url).pathname.replace(/^\/rpc\/?/, "").split("/").filter(Boolean);
+      if (!viewerMayCallRpc(rpcPath)) {
+        const membership = await prisma.spaceMember
+          .findUnique({
+            where: { spaceId_userId: { spaceId: actor.spaceId, userId: actor.userId } },
+            select: { role: true },
+          })
+          .catch(() => null);
+        if (isViewerRole(membership?.role)) {
+          return c.json(
+            {
+              json: {
+                defined: false,
+                code: "FORBIDDEN",
+                status: 403,
+                message: "Leitores podem ver e conversar com o bot, mas não editar.",
+              },
+            },
+            403,
+          );
+        }
+      }
     }
     const { matched, response } = await rpc.handle(c.req.raw, {
       prefix: "/rpc",

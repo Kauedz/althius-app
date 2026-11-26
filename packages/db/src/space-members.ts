@@ -2,7 +2,71 @@ import { randomBytes } from "node:crypto";
 import type { PrismaClient } from "./client.js";
 import { removePersonFromSpaceGroups } from "./groups.js";
 
-export type ManageableSpaceRole = "owner" | "admin" | "member";
+import { effectiveMemberCreditLimit } from "@althius/contracts";
+
+export type ManageableSpaceRole = "owner" | "admin" | "member" | "viewer";
+
+function firstRole(role: string): ManageableSpaceRole {
+  const roles = rolesOf(role);
+  for (const r of ["owner", "admin", "member", "viewer"] as const) if (roles.includes(r)) return r;
+  return "member";
+}
+
+function startOfMonth(now = new Date()): Date {
+  return new Date(now.getFullYear(), now.getMonth(), 1);
+}
+
+/** Net Althius credits a member spent this month in this space (spends minus refunds tied to them). */
+export async function memberCreditsUsedThisMonth(
+  prisma: Pick<PrismaClient, "platformCreditEntry">,
+  input: { spaceId: string; userId: string },
+): Promise<number> {
+  const rows = await prisma.platformCreditEntry.groupBy({
+    by: ["kind"],
+    where: {
+      spaceId: input.spaceId,
+      userId: input.userId,
+      kind: { in: ["spend", "refund"] },
+      createdAt: { gte: startOfMonth() },
+    },
+    _sum: { credits: true },
+  });
+  const net = rows.reduce((sum, row) => sum + (row._sum.credits ?? 0), 0);
+  return Math.max(0, -net);
+}
+
+/** Where a member stands against their monthly cap, for a spend about to happen. */
+export async function memberCreditAllowance(
+  prisma: Pick<PrismaClient, "spaceMember" | "platformCreditEntry">,
+  input: { spaceId: string; userId: string },
+): Promise<{ limit: number | null; used: number; remaining: number | null; role: ManageableSpaceRole }> {
+  const member = await prisma.spaceMember.findUnique({
+    where: { spaceId_userId: { spaceId: input.spaceId, userId: input.userId } },
+    select: { role: true, creditLimit: true },
+  });
+  const role = member ? firstRole(member.role) : "member";
+  const limit = member ? effectiveMemberCreditLimit(member.role, member.creditLimit) : null;
+  const used = limit == null ? 0 : await memberCreditsUsedThisMonth(prisma, input);
+  return { limit, used, remaining: limit == null ? null : Math.max(0, limit - used), role };
+}
+
+export async function setSpaceMemberCreditLimit(
+  prisma: PrismaClient,
+  input: { spaceId: string; actorUserId: string; userId: string; creditLimit: number | null },
+): Promise<void> {
+  const manager = await requireSpaceManager(prisma, {
+    spaceId: input.spaceId,
+    userId: input.actorUserId,
+  });
+  if (!manager.isOwner) {
+    throw new SpaceMembersError("Só o Dono define o limite de crédito dos membros.", "forbidden");
+  }
+  const updated = await prisma.spaceMember.updateMany({
+    where: { spaceId: input.spaceId, userId: input.userId },
+    data: { creditLimit: input.creditLimit },
+  });
+  if (updated.count === 0) throw new SpaceMembersError("Member not found.", "not_found");
+}
 
 function newId(): string {
   return randomBytes(16).toString("hex");
@@ -84,7 +148,7 @@ export async function loadSpaceMembersView(
   const organizationId = membership.organizationId;
   const combined = `${membership.role},${membership.member.role}`;
   const canManage = hasManageRole(combined);
-  const yourRole = (rolesOf(membership.role)[0] ?? "member") as ManageableSpaceRole;
+  const yourRole = firstRole(membership.role);
 
   const [members, invitations, billing] = await Promise.all([
     prisma.spaceMember.findMany({
@@ -93,6 +157,7 @@ export async function loadSpaceMembersView(
       select: {
         userId: true,
         role: true,
+        creditLimit: true,
         createdAt: true,
         member: { select: { user: { select: { email: true, name: true } } } },
       },
@@ -125,14 +190,25 @@ export async function loadSpaceMembersView(
   ]);
 
   const used = members.length + invitations.length;
+  const monthUse = canManage
+    ? await Promise.all(
+        members.map((row) =>
+          memberCreditsUsedThisMonth(prisma, { spaceId: input.spaceId, userId: row.userId }).catch(
+            () => 0,
+          ),
+        ),
+      )
+    : members.map(() => 0);
   return {
-    members: members.map((row) => ({
+    members: members.map((row, index) => ({
       userId: row.userId,
       email: row.member.user.email,
       name: row.member.user.name,
-      role: (rolesOf(row.role)[0] ?? "member") as ManageableSpaceRole,
+      role: firstRole(row.role),
       joinedAt: row.createdAt.toISOString(),
       isYou: row.userId === input.userId,
+      creditLimit: row.creditLimit ?? null,
+      creditsUsedThisMonth: monthUse[index] ?? 0,
     })),
     invitations: invitations.map((row) => ({
       id: row.id,

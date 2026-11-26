@@ -1,0 +1,389 @@
+import {
+  emptyIcpGrifo,
+  GRIFO_PERSONA_KEYS,
+  type GrifoPersonaKey,
+  type GrifoPersonaProfile,
+  ICP_GRIFO_PATH,
+  type IcpGrifo,
+  parseIcpGrifo,
+  writeIcpGrifo,
+} from "@althius/contracts";
+import { Button, Input, Textarea, toast } from "@althius/ui-web";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { MessageCircle, Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useSpaceQueries } from "../../lib/query";
+import { useSpaceRpc } from "../../lib/space-rpc";
+import { findPrimaryBotId } from "../company-graph";
+
+type MemoryDoc = { id: string; path: string; content: string; revision: number };
+
+const UF_BY_NAME: Record<string, string> = {
+  acre: "AC", alagoas: "AL", amapa: "AP", amazonas: "AM", bahia: "BA", ceara: "CE",
+  "distrito federal": "DF", "espirito santo": "ES", goias: "GO", maranhao: "MA",
+  "mato grosso do sul": "MS", "mato grosso": "MT", "minas gerais": "MG", para: "PA",
+  paraiba: "PB", parana: "PR", pernambuco: "PE", piaui: "PI", "rio de janeiro": "RJ",
+  "rio grande do norte": "RN", "rio grande do sul": "RS", rondonia: "RO", roraima: "RR",
+  "santa catarina": "SC", "sao paulo": "SP", sergipe: "SE", tocantins: "TO",
+};
+const UFS = new Set(Object.values(UF_BY_NAME));
+
+function fold(value: string): string {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+/** The state (UF) an ICP region names, if exactly one is clear: "SP", "São Paulo", "interior de SP". */
+export function stateFromRegion(region: string): string | undefined {
+  const tokens = region.match(/\b[A-Z]{2}\b/g)?.filter((token) => UFS.has(token)) ?? [];
+  if (tokens.length === 1) return tokens[0];
+  const folded = fold(region);
+  const named = Object.entries(UF_BY_NAME)
+    .sort((a, b) => b[0].length - a[0].length)
+    .filter(([name]) => new RegExp(`\\b${name}\\b`).test(folded));
+  return named.length >= 1 ? named[0]?.[1] : undefined;
+}
+
+/** The discovery URL "Buscar pelo ICP" opens: free text from the segment, the UF from the region. */
+export function discoveryUrlFromIcp(grifo: IcpGrifo): string {
+  const params = new URLSearchParams({ tab: "discovery" });
+  const segment = grifo.organizacaoAlvo.segmentoIndustria.trim();
+  const sells = grifo.organizacaoAlvo.tipoEmpresa.trim();
+  const query = segment || sells;
+  if (query) params.set("q", query.split(/\n/)[0]?.slice(0, 160) ?? query);
+  const uf = stateFromRegion(grifo.organizacaoAlvo.regiaoAtuacao);
+  if (uf) params.set("state", uf);
+  return `/app/contas?${params.toString()}`;
+}
+
+export function buildIcpInterviewPrompt(): string {
+  return (
+    "Vamos montar o ICP juntos. Faça de 6 a 8 perguntas curtas, uma por vez, sobre: segmento/indústria, " +
+    "região de atuação, número de colaboradores, faturamento, dores da empresa-alvo, cargo do comprador e papel dele na compra. " +
+    `A cada resposta, salve o campo correspondente em ${ICP_GRIFO_PATH} (formulário ICP da Memória), ` +
+    "para eu ver o formulário preenchendo ao vivo. No final, confira o que ficou salvo e me mostre um resumo curto."
+  );
+}
+
+/** Reads and writes the ICP document; polls while open so what the bot saves shows up live. */
+function useIcpDocument() {
+  const queries = useSpaceQueries();
+  const rpc = useSpaceRpc();
+  const queryClient = useQueryClient();
+  const list = queries.memory.list.queryOptions({ input: { scope: "user" } });
+  const listQuery = useQuery({ ...list, refetchOnMount: "always", refetchInterval: 4000 });
+  const doc = ((listQuery.data ?? []) as MemoryDoc[]).find((d) => d.path === ICP_GRIFO_PATH);
+  const grifo = useMemo(() => (doc ? parseIcpGrifo(doc.content) : emptyIcpGrifo()), [doc]);
+  async function save(next: IcpGrifo) {
+    const content = writeIcpGrifo(next);
+    if (doc) await rpc.memory.update({ documentId: doc.id, content });
+    else await rpc.memory.save({ scope: "user", path: ICP_GRIFO_PATH, content });
+    await queryClient.invalidateQueries({ queryKey: list.queryKey });
+  }
+  return { grifo, revision: doc?.revision ?? 0, save, loading: listQuery.isPending };
+}
+
+function useStartBotConversation() {
+  const queries = useSpaceQueries();
+  const rpc = useSpaceRpc();
+  const navigate = useNavigate();
+  const { t } = useLingui();
+  const bots = useQuery(queries.bots.list.queryOptions()).data ?? [];
+  const [busy, setBusy] = useState(false);
+  async function start(text: string, stay = false) {
+    const botId = findPrimaryBotId(bots);
+    if (!botId) {
+      toast.error(t`Nenhum bot disponível para conversar`);
+      return null;
+    }
+    setBusy(true);
+    try {
+      await rpc.threads.send({ botId, text, clientNonce: crypto.randomUUID() });
+      if (!stay) navigate(`/app/${botId}`);
+      return botId;
+    } catch {
+      toast.error(t`Não foi possível falar com o Orbe`);
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { start, busy };
+}
+
+type OrgField = keyof IcpGrifo["organizacaoAlvo"];
+type BuyerField = keyof IcpGrifo["perfilConsumidor"];
+
+const ORG_FORM: ReadonlyArray<readonly [OrgField, string, boolean]> = [
+  ["segmentoIndustria", "Segmento / indústria", false],
+  ["regiaoAtuacao", "Região de atuação", false],
+  ["numeroColaboradores", "Número de colaboradores", false],
+  ["receitaAnual", "Faturamento anual", false],
+  ["tipoEmpresa", "Tipo de empresa", false],
+  ["doresEmpresa", "Dores da empresa-alvo", true],
+  ["caracteristicasSucesso", "O que os melhores clientes têm em comum", true],
+];
+const BUYER_FORM: ReadonlyArray<readonly [BuyerField, string, boolean]> = [
+  ["cargoFuncao", "Cargo do comprador", false],
+  ["papelProcessoCompra", "Papel na compra", false],
+  ["maioresDesafios", "Maiores desafios", true],
+];
+
+/** Aba ICP: a form the bot fills live in the conversation, and the person can edit directly. */
+export function IcpTab() {
+  const { t } = useLingui();
+  const navigate = useNavigate();
+  const { grifo, revision, save, loading } = useIcpDocument();
+  const bot = useStartBotConversation();
+  const [draft, setDraft] = useState<IcpGrifo>(grifo);
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const lastRevision = useRef(revision);
+  // What the bot saves replaces the form, unless the person is in the middle of editing.
+  useEffect(() => {
+    if (revision !== lastRevision.current || !dirty) {
+      lastRevision.current = revision;
+      if (!dirty) setDraft(grifo);
+    }
+  }, [grifo, revision, dirty]);
+
+  function setOrg(field: OrgField, value: string) {
+    setDraft((d) => ({ ...d, organizacaoAlvo: { ...d.organizacaoAlvo, [field]: value } }));
+    setDirty(true);
+  }
+  function setBuyer(field: BuyerField, value: string) {
+    setDraft((d) => ({ ...d, perfilConsumidor: { ...d.perfilConsumidor, [field]: value } }));
+    setDirty(true);
+  }
+  async function onSave() {
+    setSaving(true);
+    try {
+      await save(draft);
+      setDirty(false);
+      toast.success(t`ICP salvo`);
+    } catch {
+      toast.error(t`Não foi possível salvar o ICP`);
+    } finally {
+      setSaving(false);
+    }
+  }
+  const filled = [...ORG_FORM.map(([f]) => draft.organizacaoAlvo[f]), ...BUYER_FORM.map(([f]) => draft.perfilConsumidor[f])].filter(
+    (v) => v.trim().length > 0,
+  ).length;
+  const total = ORG_FORM.length + BUYER_FORM.length;
+
+  return (
+    <div className="flex flex-col gap-4" data-testid="memory-icp-tab">
+      <div className="ui-card flex flex-wrap items-center justify-between gap-3 p-4">
+        <div className="min-w-0 space-y-1">
+          <h2 className="text-sm font-semibold text-foreground">
+            <Trans>Perfil de cliente ideal (ICP)</Trans>
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            <Trans>
+              Converse com o Orbe (6 a 8 perguntas) e veja o formulário se preencher ao vivo, ou edite
+              direto aqui. {filled} de {total} campos preenchidos.
+            </Trans>
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={bot.busy}
+            onClick={() => void bot.start(buildIcpInterviewPrompt())}
+          >
+            <MessageCircle aria-hidden="true" className="size-3.5" />
+            <Trans>Montar com o Orbe</Trans>
+          </Button>
+          <Button
+            size="sm"
+            data-testid="memory-icp-search"
+            onClick={() => navigate(discoveryUrlFromIcp(draft))}
+          >
+            <Search aria-hidden="true" className="size-3.5" />
+            <Trans>Buscar pelo ICP</Trans>
+          </Button>
+        </div>
+      </div>
+      {loading ? null : (
+        <div className="grid gap-4 md:grid-cols-2">
+          <section className="ui-card flex flex-col gap-3 p-4">
+            <h3 className="text-sm font-semibold text-foreground">
+              <Trans>Empresa-alvo</Trans>
+            </h3>
+            {ORG_FORM.map(([field, label, long]) => (
+              <IcpField
+                key={field}
+                label={label}
+                long={long}
+                value={draft.organizacaoAlvo[field]}
+                onChange={(value) => setOrg(field, value)}
+              />
+            ))}
+          </section>
+          <section className="ui-card flex flex-col gap-3 p-4">
+            <h3 className="text-sm font-semibold text-foreground">
+              <Trans>Comprador</Trans>
+            </h3>
+            {BUYER_FORM.map(([field, label, long]) => (
+              <IcpField
+                key={field}
+                label={label}
+                long={long}
+                value={draft.perfilConsumidor[field]}
+                onChange={(value) => setBuyer(field, value)}
+              />
+            ))}
+          </section>
+        </div>
+      )}
+      {dirty ? (
+        <div className="flex justify-end gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setDraft(grifo);
+              setDirty(false);
+            }}
+          >
+            <Trans>Descartar</Trans>
+          </Button>
+          <Button size="sm" disabled={saving} onClick={() => void onSave()}>
+            <Trans>Salvar ICP</Trans>
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function IcpField({
+  label,
+  value,
+  long,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  long: boolean;
+  onChange: (value: string) => void;
+}) {
+  const filled = value.trim().length > 0;
+  return (
+    <label className="flex flex-col gap-1 text-[12.5px] text-muted-foreground">
+      <span className="flex items-center gap-1.5">
+        <span
+          aria-hidden="true"
+          className={`inline-block size-1.5 rounded-full ${filled ? "bg-emerald-500" : "bg-amber-500"}`}
+        />
+        {label}
+      </span>
+      {long ? (
+        <Textarea rows={3} value={value} onChange={(event) => onChange(event.target.value)} />
+      ) : (
+        <Input value={value} onChange={(event) => onChange(event.target.value)} />
+      )}
+    </label>
+  );
+}
+
+const PERSONA_TITLES: Record<GrifoPersonaKey, string> = {
+  champion: "Champion",
+  decision_maker: "Decisor",
+  influencer: "Influenciador",
+};
+const PERSONA_FORM: ReadonlyArray<readonly [keyof GrifoPersonaProfile, string, boolean]> = [
+  ["cargoFuncao", "Cargo / função", false],
+  ["papelProcessoCompra", "Papel na compra", false],
+  ["maioresDesafios", "Maiores desafios", true],
+  ["objecoes", "Objeções", true],
+];
+
+/** Aba Personas: Champion, Decisor e Influenciador; the committee search reads these. */
+export function PersonasTab() {
+  const { t } = useLingui();
+  const { grifo, save, loading } = useIcpDocument();
+  const [editing, setEditing] = useState<GrifoPersonaKey | null>(null);
+  const [draft, setDraft] = useState<GrifoPersonaProfile | null>(null);
+  const [saving, setSaving] = useState(false);
+  async function onSave() {
+    if (!editing || !draft) return;
+    setSaving(true);
+    try {
+      await save({ ...grifo, personas: { ...grifo.personas, [editing]: draft } });
+      setEditing(null);
+      toast.success(t`Persona salva`);
+    } catch {
+      toast.error(t`Não foi possível salvar a persona`);
+    } finally {
+      setSaving(false);
+    }
+  }
+  if (loading) return null;
+  return (
+    <div className="flex flex-col gap-3" data-testid="memory-personas-tab">
+      <p className="text-xs text-muted-foreground">
+        <Trans>
+          O comitê de cada conta é montado a partir destas personas. Quem não se encaixa entra como
+          Outros.
+        </Trans>
+      </p>
+      <div className="grid gap-4 md:grid-cols-3">
+        {GRIFO_PERSONA_KEYS.map((key) => {
+          const persona = grifo.personas[key];
+          const isEditing = editing === key && draft;
+          return (
+            <section key={key} className="ui-card flex flex-col gap-2 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-foreground">{PERSONA_TITLES[key]}</h3>
+                {isEditing ? null : (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setEditing(key);
+                      setDraft(persona);
+                    }}
+                  >
+                    <Trans>Editar</Trans>
+                  </Button>
+                )}
+              </div>
+              {PERSONA_FORM.map(([field, label, long]) =>
+                isEditing ? (
+                  <IcpField
+                    key={field}
+                    label={label}
+                    long={long}
+                    value={draft[field]}
+                    onChange={(value) => setDraft((d) => (d ? { ...d, [field]: value } : d))}
+                  />
+                ) : (
+                  <div key={field} className="text-[12.5px]">
+                    <p className="text-muted-foreground">{label}</p>
+                    <p className="whitespace-pre-wrap text-foreground">
+                      {persona[field].trim() || <span className="text-amber-600">{t`Falta preencher`}</span>}
+                    </p>
+                  </div>
+                ),
+              )}
+              {isEditing ? (
+                <div className="flex justify-end gap-2 pt-1">
+                  <Button variant="ghost" size="sm" onClick={() => setEditing(null)}>
+                    <Trans>Cancelar</Trans>
+                  </Button>
+                  <Button size="sm" disabled={saving} onClick={() => void onSave()}>
+                    <Trans>Salvar</Trans>
+                  </Button>
+                </div>
+              ) : null}
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

@@ -254,7 +254,8 @@ export function CompanyGraph({
             {layout.categories.map((cat, index) => {
               const catLabel = labels[cat.id];
               const isSelected = selectedCategory === cat.id;
-              const accessibleLabel = cat.isList ? `${catLabel} ${cat.count}` : catLabel;
+              const complete = !cat.isList || cat.count > 0;
+              const accessibleLabel = complete ? catLabel : `${catLabel} (${t`falta preencher`})`;
 
               return (
                 <Fragment key={cat.id}>
@@ -279,14 +280,15 @@ export function CompanyGraph({
                       seed={cat.id}
                     />
                     <span>{catLabel}</span>
-                    {cat.isList ? (
-                      <sup
-                        data-testid={`graph-category-count-${cat.id}`}
-                        className="ms-0.5 text-[10px] font-normal text-muted-foreground tabular-nums"
-                      >
-                        {cat.count}
-                      </sup>
-                    ) : null}
+                    <span
+                      aria-hidden="true"
+                      data-testid={`graph-category-status-${cat.id}`}
+                      title={complete ? t`Completo` : t`Falta preencher`}
+                      className={cn(
+                        "ms-0.5 inline-block size-1.5 rounded-full",
+                        complete ? "bg-emerald-500" : "bg-amber-500",
+                      )}
+                    />
                   </button>
 
                   {(leavesByCategory.get(cat.id) ?? []).map((leaf) => (

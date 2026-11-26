@@ -20,6 +20,9 @@ export const GRAPH_CATEGORIES = [
 
 export type GraphNodeCategory = (typeof GRAPH_CATEGORIES)[number];
 
+/** The four clusters the clean graph shows around the company (spec 25/11): Produto, Dores, ICP, Personas. */
+export const PRIMARY_GRAPH_CATEGORIES = ["product", "pains", "icp", "persona"] as const satisfies readonly GraphNodeCategory[];
+
 export const CATEGORY_COLOR_CLASS: Record<GraphNodeCategory, string> = {
   icp: "text-graph-icp",
   persona: "text-graph-persona",
@@ -150,7 +153,7 @@ function groupHeight(count: number): number {
 }
 
 export function computeCompanyGraphLayout(profile: CompanyProfile): CompanyGraphLayout {
-  const groups = GRAPH_CATEGORIES.map((id) => {
+  const groups = PRIMARY_GRAPH_CATEGORIES.map((id) => {
     const isList = isListCategory(id);
     const items = isList ? (profile.nodes[id] ?? []) : [];
     return { id, isList, items, height: groupHeight(items.length) };

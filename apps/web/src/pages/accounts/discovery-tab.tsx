@@ -228,6 +228,7 @@ export function DiscoveryTab({
   initialSignal,
   initialCnaes,
   initialState,
+  initialQuery,
 }: {
   onOpenAccount: (accountId: string) => void;
   /** Goes to the whole chat with the bot a search was handed to. */
@@ -236,6 +237,8 @@ export function DiscoveryTab({
   /** The activities and the state to start from, as the onboarding chose them. */
   initialCnaes?: string[] | undefined;
   initialState?: string | undefined;
+  /** Free text from outside, e.g. "Buscar pelo ICP" on the Memória page. */
+  initialQuery?: string | undefined;
 }) {
   const { t, i18n } = useLingui();
   const rounds = useRounds();
@@ -280,6 +283,7 @@ export function DiscoveryTab({
     ...(initialSignal ? { signal: initialSignal } : {}),
     ...(initialCnaes && initialCnaes.length > 0 ? { cnaes: initialCnaes.slice(0, 10) } : {}),
     ...(initialState ? { state: initialState } : {}),
+    ...(initialQuery ? { query: initialQuery.slice(0, 200) } : {}),
   }));
   const [roundId, setRoundId] = useState<string | null>(null);
   // Read from the list, so its last run and whether it waits to run stay current.

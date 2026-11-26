@@ -549,6 +549,9 @@ export const appContract = {
         .input(z.object({ userId: Id, role: SpaceMemberRoleSchema }))
         .output(SpaceMemberSummarySchema),
       remove: oc.input(z.object({ userId: Id })).output(z.object({ ok: z.literal(true) })),
+      setCreditLimit: oc
+        .input(z.object({ userId: Id, creditLimit: z.number().int().nonnegative().max(1_000_000).nullable() }))
+        .output(z.object({ ok: z.literal(true) })),
       acceptInvitation: oc
         .input(z.object({ invitationId: Id }))
         .output(z.object({ ok: z.literal(true), spaceId: Id })),
@@ -1398,7 +1401,14 @@ export const appContract = {
     createRound: oc.input(CreateRoundInput).output(RoundSchema),
     /** Runs a search now; `credits` is what the person confirmed it costs, refused unless it is the real cost. */
     runRound: oc
-      .input(z.object({ id: Id, credits: z.number().int().nonnegative() }))
+      .input(
+        z.object({
+          id: Id,
+          credits: z.number().int().nonnegative(),
+          /** The person confirmed spending above their monthly member limit. */
+          confirmOverLimit: z.boolean().optional(),
+        }),
+      )
       .output(RoundSchema),
     updateRound: oc.input(UpdateRoundInput).output(RoundSchema),
     deleteRound: oc.input(RoundIdInput).output(z.object({ ok: z.literal(true) })),
