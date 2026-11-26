@@ -48,6 +48,7 @@ vi.mock("../company-graph", () => ({
 
 vi.mock("../KnowledgeSection", () => ({
   SpaceMemorySection: () => <div data-testid="mock-space-memory">Real Workspace Memory</div>,
+  SpaceKnowledgeSection: () => <div data-testid="mock-space-files">Arquivos</div>,
 }));
 
 vi.mock("../../lib/query", () => ({
@@ -148,9 +149,16 @@ describe("MemoryGrifoPage", () => {
     );
     expect(navigateSpy).toHaveBeenCalledWith("/app/orbe");
 
-    // Switch to Workspace memory tab -> renders real SpaceMemorySection
+    // The five tabs of Memória; "Anotações compartilhadas" renders the real SpaceMemorySection
+    expect([...container.querySelectorAll('[role="tab"]')].map((b) => b.textContent)).toEqual([
+      "Empresa",
+      "ICP",
+      "Personas",
+      "Anotações compartilhadas",
+      "Arquivos",
+    ]);
     const memoryTab = [...container.querySelectorAll('[role="tab"]')].find((b) =>
-      b.textContent?.includes("Workspace memory"),
+      b.textContent?.includes("Anotações compartilhadas"),
     );
     await act(async () => {
       (memoryTab as HTMLButtonElement | undefined)?.click();

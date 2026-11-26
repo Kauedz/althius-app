@@ -455,7 +455,7 @@ describe("CompanyGraph & CompanyGraphSection", () => {
     expect(panel.textContent).toContain("Document changed. Reopen to edit the latest version.");
   });
 
-  it("hides editing controls for member role", async () => {
+  it("hides editing controls for a Leitor (viewer)", async () => {
     const existingDoc = {
       id: "doc-company",
       path: "vault/company.md",
@@ -467,7 +467,7 @@ describe("CompanyGraph & CompanyGraphSection", () => {
     };
     memoryApi.list.mockResolvedValue([existingDoc] as never);
 
-    await renderWithProviders(<CompanyGraphSection viewerRole="member" />);
+    await renderWithProviders(<CompanyGraphSection viewerRole="viewer" />);
 
     const productBtn = container.querySelector<HTMLButtonElement>(
       '[data-testid="graph-category-product"]',

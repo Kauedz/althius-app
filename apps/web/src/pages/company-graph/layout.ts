@@ -6,10 +6,11 @@ import type { CompanyListNode, CompanyProfile, CompanyProfileItem } from "@althi
 import { COMPANY_LIST_NODES } from "@althius/contracts";
 
 export const GRAPH_CATEGORIES = [
-  "icp",
-  "persona",
+  // The four main clusters first (Produto, Dores, ICP, Personas); the rest follow.
   "product",
   "pains",
+  "icp",
+  "persona",
   "out_of_target",
   "ideal_companies",
   "buying_process",
@@ -153,7 +154,7 @@ function groupHeight(count: number): number {
 }
 
 export function computeCompanyGraphLayout(profile: CompanyProfile): CompanyGraphLayout {
-  const groups = PRIMARY_GRAPH_CATEGORIES.map((id) => {
+  const groups = GRAPH_CATEGORIES.map((id) => {
     const isList = isListCategory(id);
     const items = isList ? (profile.nodes[id] ?? []) : [];
     return { id, isList, items, height: groupHeight(items.length) };

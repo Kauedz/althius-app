@@ -255,7 +255,7 @@ export function CompanyGraph({
               const catLabel = labels[cat.id];
               const isSelected = selectedCategory === cat.id;
               const complete = !cat.isList || cat.count > 0;
-              const accessibleLabel = complete ? catLabel : `${catLabel} (${t`falta preencher`})`;
+              const accessibleLabel = cat.isList ? `${catLabel} ${cat.count}` : catLabel;
 
               return (
                 <Fragment key={cat.id}>
@@ -280,6 +280,12 @@ export function CompanyGraph({
                       seed={cat.id}
                     />
                     <span>{catLabel}</span>
+                    {cat.isList ? (
+                      // No loose numbers on the graph: the count stays for screen readers only.
+                      <span data-testid={`graph-category-count-${cat.id}`} className="sr-only">
+                        {cat.count}
+                      </span>
+                    ) : null}
                     <span
                       aria-hidden="true"
                       data-testid={`graph-category-status-${cat.id}`}
@@ -417,7 +423,7 @@ export function CompanyGraphSection({
   onClose,
 }: {
   workspaceName?: string;
-  viewerRole?: "owner" | "admin" | "member";
+  viewerRole?: "owner" | "admin" | "member" | "viewer";
   onContinue?: () => void;
   onClose?: () => void;
 } = {}) {
@@ -443,10 +449,10 @@ export function CompanyGraphSection({
   const isSpaceOwner = Boolean(meQuery.data?.isSpaceOwner);
   const cachedMembers = queries.spaces?.members?.list?.queryKey
     ? queryClient.getQueryData<{
-        yourRole?: "owner" | "admin" | "member";
+        yourRole?: "owner" | "admin" | "member" | "viewer";
       }>(queries.spaces.members.list.queryKey())
     : undefined;
-  const effectiveRole: "owner" | "admin" | "member" =
+  const effectiveRole: "owner" | "admin" | "member" | "viewer" =
     viewerRole ?? (isSpaceOwner ? "owner" : (cachedMembers?.yourRole ?? "member"));
   const canEdit = canEditSpaceMemoryPath(COMPANY_PROFILE_PATH, effectiveRole);
   const readOnlyError = t`Only space owners and admins can edit this document`;

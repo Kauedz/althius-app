@@ -58,8 +58,11 @@ describe("space knowledge catalog", () => {
 
     expect(canEditSpaceMemoryPath("vault/icp.md", "owner")).toBe(true);
     expect(canEditSpaceMemoryPath("vault/icp.md", "admin")).toBe(true);
-    expect(canEditSpaceMemoryPath("vault/icp.md", "member")).toBe(false);
-    expect(canEditSpaceMemoryPath("proposals/icp.md", "member")).toBe(false);
+    // Editor (member) edits ICP, personas and the shared memory; a Leitor (viewer) only reads.
+    expect(canEditSpaceMemoryPath("vault/icp.md", "member")).toBe(true);
+    expect(canEditSpaceMemoryPath("proposals/icp.md", "member")).toBe(true);
+    expect(canEditSpaceMemoryPath("vault/icp.md", "viewer")).toBe(false);
+    expect(canEditSpaceMemoryPath("notes/personal.md", "viewer")).toBe(false);
 
     // Case studies are editable by the whole team (owner, admin, member)
     expect(canEditSpaceMemoryPath("vault/cases.md", "member")).toBe(true);

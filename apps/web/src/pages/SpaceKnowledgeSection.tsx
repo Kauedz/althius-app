@@ -27,7 +27,7 @@ const fieldClass = "mt-2.5 w-full font-mono text-[13px] leading-relaxed";
 export function SpaceKnowledgeSection({
   viewerRole,
 }: {
-  viewerRole?: "owner" | "admin" | "member";
+  viewerRole?: "owner" | "admin" | "member" | "viewer";
 } = {}) {
   const { t, i18n } = useLingui();
   const rpc = useSpaceRpc();
@@ -40,10 +40,10 @@ export function SpaceKnowledgeSection({
 
   const cachedMembers = queries.spaces?.members?.list?.queryKey
     ? queryClient.getQueryData<{
-        yourRole?: "owner" | "admin" | "member";
+        yourRole?: "owner" | "admin" | "member" | "viewer";
       }>(queries.spaces.members.list.queryKey())
     : undefined;
-  const effectiveRole: "owner" | "admin" | "member" =
+  const effectiveRole: "owner" | "admin" | "member" | "viewer" =
     viewerRole ?? cachedMembers?.yourRole ?? "owner";
   const readOnlyError = t`Only space owners and admins can edit this document`;
 
@@ -496,7 +496,7 @@ function PendingKnowledgeProposals({
   rpc: ReturnType<typeof useSpaceRpc>;
   t: (parts: TemplateStringsArray) => string;
   locale: string;
-  viewerRole: "owner" | "admin" | "member";
+  viewerRole: "owner" | "admin" | "member" | "viewer";
 }) {
   const proposals = docs.filter(
     (doc) => isKnowledgeProposalPath(doc.path) && canEditSpaceMemoryPath(doc.path, viewerRole),

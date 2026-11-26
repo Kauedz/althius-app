@@ -9166,16 +9166,17 @@ describe("memory documents", () => {
     );
   });
 
-  it("blocks a member from editing vault/icp.md while allowing vault/cases.md", async () => {
+  it("lets an Editor edit vault/icp.md and blocks a Leitor (viewer) from editing memory", async () => {
     const memoryDocument = {
       findFirst: vi.fn(async () => null),
     };
+    let role = "viewer";
     const spaceMember = {
-      findFirst: vi.fn(async () => ({ role: "member" })),
+      findFirst: vi.fn(async () => ({ role })),
     };
     const memory = {
       commit: vi.fn(async (req: { path: string; content: string }) => ({
-        id: "doc-cases",
+        id: "doc",
         path: req.path,
         revision: 1,
         content: req.content,
@@ -9190,26 +9191,17 @@ describe("memory documents", () => {
       { context: { actor } as never },
     );
 
-    await expect(
-      client.memory.save({
-        scope: "user",
-        path: "vault/icp.md",
-        content: "# ICP",
-      }),
-    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    for (const path of ["vault/icp.md", "vault/cases.md"]) {
+      await expect(
+        client.memory.save({ scope: "user", path, content: "# x" }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    }
     expect(memory.commit).not.toHaveBeenCalled();
 
+    role = "member";
     await expect(
-      client.memory.save({
-        scope: "user",
-        path: "vault/cases.md",
-        content: "# Case 1",
-      }),
-    ).resolves.toMatchObject({
-      id: "doc-cases",
-      path: "vault/cases.md",
-      content: "# Case 1",
-    });
+      client.memory.save({ scope: "user", path: "vault/icp.md", content: "# ICP" }),
+    ).resolves.toMatchObject({ path: "vault/icp.md", content: "# ICP" });
     expect(memory.commit).toHaveBeenCalledOnce();
   });
 });
