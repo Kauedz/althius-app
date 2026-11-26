@@ -1,4 +1,5 @@
 import type { Candidate, DiscoveryFunnel, Round } from "@althius/contracts";
+import { applyDiscoveryDefaults, isReviewCandidate } from "@althius/contracts";
 import {
   biggestFunnelLoss,
   discoveryCredits,
@@ -16,7 +17,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  Input,
   RadioGroup,
   RadioGroupItem,
   Spinner,
@@ -24,7 +24,7 @@ import {
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import { Bot, List, PanelLeft, Search, SlidersHorizontal, X } from "lucide-react";
+import { Bot, List, Map as MapIcon, PanelLeft, SlidersHorizontal } from "lucide-react";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
 import { preconnectMapHost } from "../../components/maps/map-host";
@@ -58,6 +58,8 @@ import { ExclusionsSheet } from "./exclusions-sheet";
 import { LgpdDialog } from "./lgpd-dialog";
 import { SaveSearchDialog } from "./save-search-dialog";
 import { ActiveSearch, SavedSearches, useRoundLabels } from "./saved-searches";
+import { DiscoveryProgress, DiscoveryResultTabs } from "./discovery-progress";
+import { DiscoveryQueryChips } from "./discovery-query-chips";
 import { SearchLauncher } from "./search-launcher";
 import { usePins } from "./use-pins";
 
@@ -251,6 +253,9 @@ export function DiscoveryTab({
   const [customizeBotId, setCustomizeBotId] = useState<string | null>(null);
   // The companies can fold into a corner so the map shows whole; opening one brings them back.
   const [listMinimized, setListMinimized] = useState(false);
+  const [showMap, setShowMap] = useState(false);
+  const [resultTab, setResultTab] = useState<"qualified" | "review">("qualified");
+  const [phraseNow, setPhraseNow] = useState(() => Date.now());
   // While a search runs, its companies show as they are confirmed; when it finishes, the rest are read in.
   const waiting = rounds.rounds.some((round) => round.runRequested) || startingDirect || botWorking;
   const discovery = useDiscovery({ live: waiting });
@@ -265,6 +270,11 @@ export function DiscoveryTab({
     if (wasWaiting.current && !waiting) void discovery.reload();
     wasWaiting.current = waiting;
   }, [waiting, discovery.reload]);
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setInterval(() => setPhraseNow(Date.now()), 3200);
+    return () => window.clearInterval(timer);
+  }, [waiting]);
   const [filters, setFilters] = useState<DiscoveryFilters>(() => ({
     ...NO_FILTERS,
     ...(initialSignal ? { signal: initialSignal } : {}),
@@ -346,7 +356,7 @@ export function DiscoveryTab({
     }
     setBlockedCheck(null);
 
-    const criteria = roundToUse ? roundToUse.criteria : criteriaOf(searchFilters);
+    const criteria = applyDiscoveryDefaults(roundToUse ? roundToUse.criteria : criteriaOf(searchFilters));
     const maxResults = roundToUse?.maxResults ?? exactCount;
     const cost = discoveryCredits({ requested: maxResults, criteria }).estimate;
     setStartingDirect(true);
@@ -511,6 +521,14 @@ export function DiscoveryTab({
       return fits(candidate, filters);
     })
     .sort(byRankedScore);
+  const reviewCandidates = shown.filter((candidate) => isReviewCandidate(candidate.profile));
+  const qualifiedCandidates = shown.filter((candidate) => !isReviewCandidate(candidate.profile));
+  const visible = resultTab === "review" ? reviewCandidates : qualifiedCandidates;
+  const stats = round?.lastRunStats;
+  const analyzedCount = stats?.analyzed ?? shown.length;
+  const approvedCount = stats?.added ?? qualifiedCandidates.length;
+  const rejectedCount = stats?.rejected ?? 0;
+  const pendingCount = stats?.review ?? reviewCandidates.length;
   // How many of the companies found are head offices and how many branches, whatever the choice on that is.
   const branchCounts = (() => {
     const counts = { matriz: 0, filial: 0 };
@@ -629,7 +647,9 @@ export function DiscoveryTab({
   const actionsOf = (candidate: Candidate): CandidateActions => ({
     busy,
     failed: failed.has(candidate.id),
-    onSend: () => ask([candidate.id]),
+    onSend: isReviewCandidate(candidate.profile)
+      ? () => void act([candidate.id], async (id) => { await discovery.includeReview(id); })
+      : () => ask([candidate.id]),
     onDismiss: () => void act([candidate.id], (id) => discovery.dismiss(id)),
     onExclude: () => void act([candidate.id], (id) => discovery.exclude(id)),
   });
@@ -656,27 +676,10 @@ export function DiscoveryTab({
           }}
           className="relative min-w-[14rem] flex-1"
         >
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          <DiscoveryQueryChips
+            query={filters.query}
+            onChange={(query) => changeFilters({ ...filters, query })}
           />
-          <Input
-            value={filters.query}
-            onChange={(event) => changeFilters({ ...filters, query: event.target.value })}
-            aria-label={t`Search niche or activity`}
-            placeholder={t`Niche or activity (e.g. importers, dental clinics)`}
-            className="h-9 rounded-full pr-8 pl-9 text-sm"
-          />
-          {filters.query ? (
-            <button
-              type="button"
-              aria-label={t`Clear search query`}
-              onClick={() => changeFilters({ ...filters, query: "" })}
-              className="absolute top-1/2 right-2.5 grid size-5 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              <X aria-hidden="true" className="size-3.5" />
-            </button>
-          ) : null}
         </form>
         <div className="flex flex-wrap items-center gap-1.5">
           <Button
@@ -689,7 +692,7 @@ export function DiscoveryTab({
             className="hidden shrink-0 gap-1.5 rounded-full lg:inline-flex"
           >
             <PanelLeft aria-hidden="true" className="size-3.5" />
-            <Trans>Filters</Trans>
+            <Trans>Mais filtros</Trans>
           </Button>
           <SearchLauncher
             filters={filters}
@@ -713,11 +716,11 @@ export function DiscoveryTab({
             }}
             onSave={describesSearch(filters) ? () => setSaveOpen(true) : undefined}
           />
-          <IconTooltip label={t`Customize filters`}>
+          <IconTooltip label={t`Mais filtros`}>
             <Button
               size="icon-sm"
               variant="outline"
-              aria-label={t`Customize filters`}
+              aria-label={t`Mais filtros`}
               onClick={() => setFiltersOpen(true)}
               className="relative"
             >
@@ -731,6 +734,36 @@ export function DiscoveryTab({
               ) : null}
             </Button>
           </IconTooltip>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <DiscoveryProgress
+          round={round}
+          waiting={waiting}
+          nowMs={phraseNow}
+          analyzed={analyzedCount}
+          approved={approvedCount}
+          rejected={rejectedCount}
+          pending={pendingCount}
+        />
+        <div className="flex flex-wrap items-center gap-1.5">
+          <DiscoveryResultTabs
+            tab={resultTab}
+            onChange={setResultTab}
+            approved={qualifiedCandidates.length}
+            pending={reviewCandidates.length}
+          />
+          <Button
+            type="button"
+            size="sm"
+            variant={showMap ? "secondary" : "outline"}
+            className="rounded-full"
+            onClick={() => setShowMap((open) => !open)}
+          >
+            <MapIcon aria-hidden="true" className="size-3.5" />
+            <Trans>Ver no mapa</Trans>
+          </Button>
         </div>
       </div>
 
@@ -830,8 +863,9 @@ export function DiscoveryTab({
         <section className="ui-card relative flex min-h-[26rem] flex-1 flex-col overflow-hidden rounded-[14px] lg:block lg:min-h-[32rem]">
           <div className="relative h-80 shrink-0 lg:absolute lg:inset-0 lg:h-full">
             <Suspense fallback={<div aria-hidden="true" className="size-full bg-muted" />}>
-              <DiscoveryMap
-                candidates={shown}
+              <div className={showMap ? "size-full" : "hidden size-full"}>
+                <DiscoveryMap
+                candidates={visible}
                 pins={pins}
                 active={activeId ?? openId ?? undefined}
                 focus={openId ?? undefined}
@@ -840,6 +874,7 @@ export function DiscoveryTab({
                 onOpen={setOpenId}
                 onHover={setActiveId}
               />
+              </div>
             </Suspense>
           </div>
           {waiting && !dock && (listFolded || count > 0) ? (
@@ -867,8 +902,9 @@ export function DiscoveryTab({
             className={cn(
               "t-panel-reveal border-t border-border bg-background lg:absolute lg:bg-panel lg:shadow-[0_0_0_0.5px_color-mix(in_oklab,var(--foreground)_14%,transparent),0_12px_32px_-12px_rgb(0_0_0/0.35)] lg:top-3 lg:bottom-3 lg:left-3 lg:w-[22rem] lg:rounded-[12px] lg:border-0",
               listFolded && "hidden",
+              !showMap && "lg:static lg:inset-auto lg:h-full lg:w-full lg:rounded-none lg:shadow-none",
             )}
-            candidates={discovery.loading ? [] : shown}
+            candidates={discovery.loading ? [] : visible}
             pinned={pinned}
             picked={picked}
             active={activeId}
@@ -885,7 +921,7 @@ export function DiscoveryTab({
                 return next;
               })
             }
-            onPickAll={(on) => setPicked(on ? new Set(shown.map((item) => item.id)) : new Set())}
+            onPickAll={(on) => setPicked(on ? new Set(visible.map((item) => item.id)) : new Set())}
             onSendPicked={() => ask([...picked])}
             onDismissPicked={() => void act([...picked], (id) => discovery.dismiss(id))}
             onOpen={setOpenId}
@@ -914,7 +950,7 @@ export function DiscoveryTab({
           data-testid="discovery-customize"
         >
           <DialogHeader>
-            <DialogTitle>{t`Customize filters`}</DialogTitle>
+            <DialogTitle>{t`Mais filtros`}</DialogTitle>
           </DialogHeader>
           <DiscoveryProfileCard
             prompt={customProfile}

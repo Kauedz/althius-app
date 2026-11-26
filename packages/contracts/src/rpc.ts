@@ -1384,6 +1384,10 @@ export const appContract = {
     /** Needs the data-responsibility term accepted for `discovery_send`. */
     send: oc.input(CandidateIdInput).output(z.object({ accountId: Id })),
     dismiss: oc.input(CandidateIdInput).output(z.object({ ok: z.literal(true) })),
+    /** Charges one credit and moves a "Para revisar" company into the qualified set. */
+    includeReview: oc
+      .input(CandidateIdInput)
+      .output(z.object({ ok: z.literal(true), charged: z.number().int().nonnegative() })),
     exclude: oc.input(CandidateIdInput).output(z.object({ ok: z.literal(true) })),
     exclusions: oc.output(z.array(ExclusionSchema)),
     /** The states the Federal Revenue's imported data covers; "*" when it covers all of Brazil. */

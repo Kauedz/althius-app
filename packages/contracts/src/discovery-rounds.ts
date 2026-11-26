@@ -99,6 +99,8 @@ export const DiscoveryCriteriaSchema = z
     minReviews: z.number().int().nonnegative().optional(),
     hasWebsite: z.boolean().optional(),
     hasPhone: z.boolean().optional(),
+    /** When true, every selected signal must be confirmed. The default is any one signal. */
+    allSignalsRequired: z.boolean().optional(),
     /** Only the cities named: a short run never widens to the neighbor cities of the same metropolitan region. */
     strictPlace: z.boolean().optional(),
     /** Where to look: the operator data service, or the workspace Apify connected in Composio. */
@@ -176,6 +178,20 @@ export const RoundStatsSchema = z.object({
   matchedMedium: z.number().int().nonnegative().optional(),
   matchedLow: z.number().int().nonnegative().optional(),
   fromCache: z.number().int().nonnegative().optional(),
+  /** Companies the engine looked at in this run (qualified, review, rejected or skipped). */
+  analyzed: z.number().int().nonnegative().optional(),
+  /** Companies left in "Para revisar" (não verificado leftovers, or an unconfirmed match). */
+  review: z.number().int().nonnegative().optional(),
+  rejected: z.number().int().nonnegative().optional(),
+  skipped: z.number().int().nonnegative().optional(),
+  /** Planner execution case: A, B, C or D. Not a result bucket. */
+  executionCase: z.enum(["A", "B", "C", "D"]).optional(),
+  /** The hold covered fewer companies than asked, because credits ran short. */
+  creditsLimited: z.boolean().optional(),
+  /** How many qualified companies were asked for, before any credit cap. */
+  requested: z.number().int().nonnegative().optional(),
+  /** How many qualified companies the hold can still pay for. */
+  reserved: z.number().int().nonnegative().optional(),
 });
 export type RoundStats = z.infer<typeof RoundStatsSchema>;
 

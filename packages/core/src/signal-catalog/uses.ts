@@ -62,7 +62,7 @@ export const SIGNAL_DISCOVERY_RECIPES: Record<string, SignalDiscoveryRecipe> = {
   // A company hiring for several roles at once is growing a team.
   "crescimento-de-equipes": { source: "jobs", minPostings: 3 },
   // The Federal Revenue's own data: what it records is the signal itself.
-  "nova-empresa-aberta": { source: "registry", openedWithinDays: 90 },
+  "nova-empresa-aberta": { source: "registry", openedWithinDays: 2 },
   "nova-filial-ou-sede": { source: "registry", openedWithinDays: 180, branch: "filial" },
   "expansao-geografica": {
     source: "registry",

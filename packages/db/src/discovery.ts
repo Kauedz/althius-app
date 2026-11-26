@@ -162,6 +162,13 @@ export async function addCandidate(
 
     const existing = await prisma.discoveryCandidate.findFirst({ where: { spaceId, OR: keys } });
     if (existing) {
+      if (existing.status === "dismissed") {
+        const decided = existing.decidedAt ?? existing.updatedAt;
+        const ageMs = Date.now() - decided.getTime();
+        if (ageMs <= 90 * 24 * 60 * 60 * 1000) {
+          return { result: "dismissed_recent", candidate: null };
+        }
+      }
       const inRound = await tagRound(prisma, spaceId, keys, input.roundId);
       return {
         result: "exists",

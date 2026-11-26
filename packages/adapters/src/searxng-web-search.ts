@@ -1,3 +1,4 @@
+import { MAX_INVESTIGATION_PAGES_PER_SEARCH } from "@althius/contracts";
 import type {
   AdapterContext,
   WebSearchHit,
@@ -86,7 +87,7 @@ export class SearxngWebSearchProvider implements WebSearchProvider {
     const query = request.query.trim();
     if (!query) throw new WebSearchError("query is required", undefined, "invalid_request");
     const maxResults = Math.min(
-      SEARXNG_MAX_RESULTS,
+      Math.min(SEARXNG_MAX_RESULTS, MAX_INVESTIGATION_PAGES_PER_SEARCH),
       Math.max(1, Math.floor(request.maxResults ?? SEARXNG_MAX_RESULTS)),
     );
     const endpoint = new URL(`${this.baseUrl}/search`);

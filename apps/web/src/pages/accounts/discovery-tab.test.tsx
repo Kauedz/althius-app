@@ -269,13 +269,19 @@ const saveSearch = async () => {
 };
 /** Opens the search at the top of the filters and starts it. */
 const startSearch = async () => {
-  await act(async () => button("Search companies")?.click());
-  await act(async () => button("Start search", document.body)?.click());
+  await act(async () => (button("Search companies") ?? button("Buscar"))?.click());
+  await act(async () => (button("Start search", document.body) ?? document.body.querySelector<HTMLElement>('[data-testid="discovery-confirm-search"]'))?.click());
 };
+async function openMap() {
+  await act(async () => button("Ver no mapa")?.click());
+}
+
+
 /** Opens Customize filters and explicitly delegates the search to a bot beside the map. */
 const startSearchWithBot = async () => {
   await act(async () =>
-    container.querySelector<HTMLElement>('button[aria-label="Customize filters"]')?.click(),
+    (container.querySelector<HTMLElement>('button[aria-label="Customize filters"]') ??
+      container.querySelector<HTMLElement>('button[aria-label="Mais filtros"]'))?.click(),
   );
   await act(async () => button("Run with bot", document.body)?.click());
 };
@@ -427,6 +433,7 @@ describe("the companies found", () => {
   it("says there is nothing to review when the list is empty, with the map still there", async () => {
     api.discovery.list.mockResolvedValue([]);
     await mount();
+    await openMap();
     expect(container.textContent).toContain("No companies to review");
     expect(
       container.querySelector('section[aria-label="Map of the companies found"]'),
@@ -569,6 +576,7 @@ describe("the map of the companies found", () => {
       candidate({ id: "c2", name: "Sem Lugar", domain: "sem.example", location: null }),
     ]);
     await mount();
+    await openMap();
     expect(pin("Acme Cargas")).not.toBeNull();
     expect(pin("Sem Lugar")).toBeNull();
     // Never left out: it stays on the list, marked as not on the map.
@@ -578,6 +586,7 @@ describe("the map of the companies found", () => {
 
   it("shows the company and what to do with it when the pointer is over its pin", async () => {
     await mount();
+    await openMap();
     await act(async () => pin("Acme Cargas")?.dispatchEvent(new MouseEvent("mouseenter")));
     const card = container.querySelector<HTMLElement>('[role="dialog"][aria-label="Acme Cargas"]');
     expect(card?.textContent).toContain("Av. Recife, 100 · Recife - PE");
@@ -588,6 +597,7 @@ describe("the map of the companies found", () => {
 
   it("opens the company on a click", async () => {
     await mount();
+    await openMap();
     await act(async () => pin("Acme Cargas")?.click());
     expect(container.querySelector("h2")?.textContent).toBe("Acme Cargas");
   });
@@ -601,6 +611,7 @@ describe("the map of the companies found", () => {
     vi.stubGlobal("matchMedia", wideScreen);
     try {
       await mount();
+    await openMap();
       await click('[aria-label="Minimize"]');
       expect(panel()?.className).toContain("hidden");
       await act(async () => button("1 company")?.click());
@@ -618,6 +629,7 @@ describe("the map of the companies found", () => {
     api.discovery.list.mockResolvedValue([candidate({ location: null })]);
     api.discovery.locate.mockResolvedValue({});
     await mount();
+    await openMap();
     await open("Acme Cargas");
     await typeInto("CEP of Acme Cargas", "50000-000");
     await act(async () => button("Add CEP")?.click());
@@ -628,6 +640,7 @@ describe("the map of the companies found", () => {
     api.discovery.list.mockResolvedValue([candidate({ location: null })]);
     api.discovery.locate.mockRejectedValue(new Error("No address found"));
     await mount();
+    await openMap();
     await open("Acme Cargas");
     await typeInto("CEP of Acme Cargas", "00000000");
     await act(async () => button("Add CEP")?.click());
@@ -1025,7 +1038,7 @@ describe("the saved searches", () => {
     api.discovery.rounds.mockResolvedValue([round()]);
     await mount();
     await choose("Logística PE");
-    await act(async () => button("Start search")?.click());
+    await act(async () => (button("Start search") ?? document.body.querySelector<HTMLElement>('[data-testid="discovery-confirm-search"]'))?.click());
     expect(api.discovery.runRound).toHaveBeenCalledWith(expect.objectContaining({ id: "round-1" }));
     expect(api.threads.send).not.toHaveBeenCalled();
     expect(onOpenBot).not.toHaveBeenCalled();

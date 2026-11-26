@@ -25,6 +25,8 @@ export interface DiscoveryData {
   /** Sends the company to Accounts; the term must have been accepted first. Resolves with the new account's id. */
   send(id: string): Promise<string>;
   dismiss(id: string): Promise<void>;
+  /** Charges one credit and moves a Para revisar company into the qualified set. */
+  includeReview(id: string): Promise<void>;
   exclude(id: string): Promise<void>;
   restoreExclusion(id: string): Promise<void>;
   /** Fills in the address of a company from its CEP. */
@@ -80,6 +82,10 @@ export function useDiscovery(options: { live?: boolean } = {}): DiscoveryData {
       const { accountId } = await rpc.discovery.send({ id });
       await refresh();
       return accountId;
+    },
+    async includeReview(id) {
+      await rpc.discovery.includeReview({ id });
+      await refresh();
     },
     async dismiss(id) {
       await rpc.discovery.dismiss({ id });

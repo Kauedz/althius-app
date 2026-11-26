@@ -250,6 +250,23 @@ export const CandidateProfileSchema = z.object({
     })
     .optional(),
   searchScore: z.number().min(0).max(1).optional(),
+  /** How the engine classified this company, with the per-filter states. Absent on older rows. */
+  qualification: z
+    .object({
+      bucket: z.enum(["qualified", "review", "rejected", "skipped"]).optional(),
+      requirements: z
+        .array(
+          z.object({
+            id: z.string().max(80),
+            group: z.enum(["cadastrais", "presenca", "reputacao", "sinais", "eventos"]),
+            state: z.enum(["confirmado", "reprovado", "nao_verificado"]),
+            reason: z.string().max(80).optional(),
+          }),
+        )
+        .max(40)
+        .optional(),
+    })
+    .optional(),
 });
 export type CandidateProfile = z.infer<typeof CandidateProfileSchema>;
 
@@ -406,7 +423,7 @@ export type AddCandidateInput = z.infer<typeof AddCandidateInput>;
 
 /** Why a proposal did not become a new candidate. */
 export const AddCandidateResultSchema = z.object({
-  result: z.enum(["added", "exists", "in_accounts", "excluded"]),
+  result: z.enum(["added", "exists", "in_accounts", "excluded", "dismissed_recent"]),
   /** The company is already an account and the signal was added to it. */
   signalAdded: z.boolean().optional(),
   candidate: CandidateSchema.nullable(),

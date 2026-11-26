@@ -3,6 +3,8 @@ import {
   candidateOfRegistry,
   defaultPostalCodes,
   FallbackRegistry,
+  includeReviewCandidate,
+  platformCreditsOf,
   ReceitaWsRegistry,
 } from "@althius/adapters";
 import {
@@ -113,6 +115,19 @@ export function discoveryRoutes(ctx: RouterContext) {
         if (!result.ok) throw refuse(result.error);
         await deps.accountEvents.notify(spaceId);
         return result.value;
+      }),
+      includeReview: authed.discovery.includeReview.handler(async ({ context, input }) => {
+        const result = await includeReviewCandidate(
+          deps.prisma,
+          platformCreditsOf(deps.prisma),
+          {
+            spaceId: context.actor.spaceId,
+            userId: context.actor.userId,
+            candidateId: input.id,
+          },
+        );
+        if (!result.ok) throw refuse(result.error);
+        return { ok: true as const, charged: result.charged };
       }),
       dismiss: authed.discovery.dismiss.handler(async ({ context, input }) => {
         const result = await dismissCandidate(

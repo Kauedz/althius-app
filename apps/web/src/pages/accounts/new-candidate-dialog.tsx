@@ -27,7 +27,7 @@ export function NewCandidateDialog({
   const [cnpj, setCnpj] = useState("");
   const [segment, setSegment] = useState("");
   const [saving, setSaving] = useState(false);
-  const [note, setNote] = useState<"exists" | "in_accounts" | "excluded" | "failed" | null>(null);
+  const [note, setNote] = useState<"exists" | "in_accounts" | "excluded" | "dismissed_recent" | "failed" | null>(null);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -104,6 +104,11 @@ export function NewCandidateDialog({
           {note === "excluded" ? (
             <p role="alert" className="text-[13px] text-muted-foreground">
               <Trans>This company was excluded. Allow it again first.</Trans>
+            </p>
+          ) : null}
+          {note === "dismissed_recent" ? (
+            <p role="alert" className="text-[13px] text-muted-foreground">
+              <Trans>This company was dismissed in the last 90 days.</Trans>
             </p>
           ) : null}
           {note === "failed" ? (

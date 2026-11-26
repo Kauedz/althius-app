@@ -1,3 +1,4 @@
+import { MAX_INVESTIGATION_PAGES_PER_SEARCH } from "@althius/contracts";
 import { createHash, randomUUID } from "node:crypto";
 import type { AdapterContext, WebSearchHit, WebSearchProvider } from "@althius/adapter-kit";
 import type { SignalSourceId } from "@althius/core/signal-catalog";
@@ -108,7 +109,7 @@ export class SearxngFirecrawlSignalCollector implements SignalCollectorProvider 
     this.timeoutMs = options.timeoutMs ?? SIGNAL_SEARCH_TIMEOUT_MS;
     this.maxExtractedPages = Math.max(
       0,
-      Math.min(5, options.maxExtractedPages ?? MAX_SIGNAL_EXTRACTED_PAGES),
+      Math.min(MAX_INVESTIGATION_PAGES_PER_SEARCH, options.maxExtractedPages ?? MAX_SIGNAL_EXTRACTED_PAGES),
     );
   }
 

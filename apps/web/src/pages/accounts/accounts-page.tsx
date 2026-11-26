@@ -76,7 +76,7 @@ function AccountsPageContent() {
   const [params, setParams] = useSearchParams();
   const tabParam = params.get("tab");
   const tab: Tab =
-    tabParam === "contacts" ? "contacts" : tabParam === "discovery" ? "discovery" : "accounts";
+    tabParam === "contacts" ? "contacts" : tabParam === "accounts" ? "accounts" : "discovery";
   const navigate = useNavigate();
   const addCandidate = useAddCandidate();
   const [showArchived, setShowArchived] = useState(false);
@@ -159,17 +159,17 @@ function AccountsPageContent() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs
           value={tab}
-          onValueChange={(next) => setParam("tab", next === "accounts" ? null : next)}
+          onValueChange={(next) => setParam("tab", next === "discovery" ? null : next)}
         >
           <TabsList variant="line">
+            <TabsTrigger value="discovery">
+              <Trans>Descobrir</Trans>
+            </TabsTrigger>
             <TabsTrigger value="accounts">
-              <Trans>Accounts</Trans>
+              <Trans>Minhas contas</Trans>
             </TabsTrigger>
             <TabsTrigger value="contacts">
-              <Trans>Contacts</Trans>
-            </TabsTrigger>
-            <TabsTrigger value="discovery">
-              <Trans>Discovery</Trans>
+              <Trans>Contatos</Trans>
             </TabsTrigger>
           </TabsList>
         </Tabs>

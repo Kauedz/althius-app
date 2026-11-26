@@ -6,9 +6,14 @@ import type {
   RoundStats,
 } from "@althius/contracts";
 import {
+  applyDiscoveryDefaults,
   brlCentsToMicros,
   DEFAULT_PROVIDER_COST_CAP_BRL_CENTS,
   DiscoveryCriteriaSchema,
+  evaluateDiscoveryCondition,
+  planDiscoverySearch,
+  type ExecutionCase,
+  type ResultBucket,
 } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import {
@@ -26,6 +31,7 @@ import type { CnpjFinder } from "./discovery-cascade.js";
 import { enrichAll } from "./discovery-cascade.js";
 import type { DiscoveryReservation } from "./discovery-credits.js";
 import { reserveDiscoveryCredits, settleDiscoveryCredits } from "./discovery-credits.js";
+import { verifyDiscoveryRequirements } from "./discovery-verifiers.js";
 import {
   emptyDiscoveryFunnel,
   finishDiscoveryFunnel,
@@ -106,6 +112,13 @@ export async function runRound(
       >
     | undefined;
   let cost = 0;
+  let added = 0;
+  let known = 0;
+  let confirmed = 0;
+  let reviewAdded = 0;
+  let rejected = 0;
+  let skipped = 0;
+  let plan = planDiscoverySearch({});
   const funnel = emptyDiscoveryFunnel();
   const actor: DiscoveryFunnelActor = {
     name: deps.provider.name ?? "Source 1",
@@ -115,7 +128,7 @@ export async function runRound(
   const searchStartedAt = Date.now();
   // What was held for the companies asked for; settled once, by what the run delivered.
   let held: DiscoveryReservation | undefined;
-  const done = async (status: RoundRunStatus, found = 0, known = 0): Promise<RoundRun> => {
+  const done = async (status: RoundRunStatus, found = 0, knownCount = 0): Promise<RoundRun> => {
     const credits = held
       ? await settleDiscoveryCredits(deps.credits, held, found).catch(() => undefined)
       : undefined;
@@ -135,10 +148,18 @@ export async function runRound(
           ...(stats ?? { returned: 0, named: 0, inPlace: 0 }),
           added: found,
           funnel,
-          ...(known ? { known } : {}),
+          ...(knownCount ? { known: knownCount } : {}),
           ...(credits
             ? { creditsCharged: credits.charged, creditsRefunded: credits.refunded }
             : {}),
+          analyzed: added + known + reviewAdded + rejected + skipped || stats?.returned || 0,
+          review: reviewAdded,
+          rejected,
+          skipped,
+          executionCase: plan.case as ExecutionCase,
+          ...(held?.limited ? { creditsLimited: true } : {}),
+          requested: held?.asked ?? round.maxResults,
+          reserved: held?.requested ?? round.maxResults,
         },
       },
       now,
@@ -147,14 +168,15 @@ export async function runRound(
       roundId: round.id,
       status,
       found,
-      ...(known ? { known } : {}),
+      ...(knownCount ? { known: knownCount } : {}),
       ...(credits ? { credits } : {}),
     };
   };
 
   const parsed = DiscoveryCriteriaSchema.safeParse(round.criteria);
   if (!parsed.success) return done("error");
-  const criteria: DiscoveryCriteria = parsed.data;
+  const criteria: DiscoveryCriteria = applyDiscoveryDefaults(parsed.data);
+  plan = planDiscoverySearch(criteria);
 
   // Every search runs on the platform's own intelligence, so every one is paid in credits, by the companies delivered.
   const spent = await reserveDiscoveryCredits(deps.credits, {
@@ -174,10 +196,8 @@ export async function runRound(
 
   /** What the platform's own paid services billed, by service, apart from the data service's lookups. */
   const providerMicros: Partial<Record<DataProvider, number>> = {};
-  let added = 0;
   // Companies already in the workspace that this run found again: their rows now carry this run, so the chat shows them.
-  let known = 0;
-  let confirmed = 0;
+  const payableTarget = held?.requested ?? round.maxResults;
   const handed = new Set<string>();
   const keyOf = (company: FoundCompany) =>
     company.cnpj ?? `${company.name.toLowerCase()}|${company.domain ?? ""}`;
@@ -218,20 +238,31 @@ export async function runRound(
     const fitting = enriched.filter((company) => fitsRegistry(company, criteria));
     confirmed += fitting.filter((c) => !isUnconfirmed(c)).length;
     let delivered = 0;
-    const maxUnconfirmed = Math.min(10, round.maxResults);
+    const maxReview = Math.min(10, payableTarget);
     for (const company of fitting) {
-      const unconfirmed = isUnconfirmed(company);
-      if (!unconfirmed && added + known >= round.maxResults) continue;
-      if (unconfirmed && unconfirmedAdded >= maxUnconfirmed) continue;
+      const requirements = verifyDiscoveryRequirements(company, criteria);
+      let bucket: ResultBucket = evaluateDiscoveryCondition({
+        requirements,
+        allSignalsRequired: criteria.allSignalsRequired === true,
+      });
+      const unconfirmed = isUnconfirmed(company) || isSizeUnconfirmed(company, criteria);
+      if (unconfirmed && bucket === "qualified") bucket = "review";
+      if (bucket === "rejected") {
+        rejected += 1;
+        continue;
+      }
+      const review = bucket === "review" || unconfirmed;
+      if (!review && added + known >= payableTarget) continue;
+      if (review && reviewAdded >= maxReview) continue;
+      const qualifiedProfile = {
+        ...(company.profile ?? {}),
+        ...(isSizeUnconfirmed(company, criteria) ? { sizeUnconfirmed: true } : {}),
+        qualification: { bucket: review ? ("review" as const) : ("qualified" as const), requirements },
+      };
       const result = await addCandidate(
         deps.prisma,
         round.spaceId,
-        candidateOf(
-          isSizeUnconfirmed(company, criteria)
-            ? { ...company, profile: { ...(company.profile ?? {}), sizeUnconfirmed: true } }
-            : company,
-          round,
-        ),
+        candidateOf({ ...company, profile: qualifiedProfile }, round),
         {
           source: "round",
           createdByBotId: round.createdByBotId,
@@ -239,8 +270,13 @@ export async function runRound(
         },
       );
       if ("error" in result) continue;
-      if (unconfirmed) {
-        if (result.result === "added") unconfirmedAdded += 1;
+      if (result.result === "excluded" || result.result === "in_accounts" || result.result === "dismissed_recent") {
+        skipped += 1;
+        continue;
+      }
+      if (review) {
+        if (result.result === "added") reviewAdded += 1;
+        else continue;
       } else {
         if (result.result === "added") added += 1;
         else if (result.inRound) known += 1;
@@ -310,7 +346,7 @@ export async function runRound(
   try {
     companies = await deps.provider.search(
       criteria,
-      round.maxResults,
+      payableTarget,
       (micros) => {
         cost += micros;
       },
@@ -321,7 +357,7 @@ export async function runRound(
       {
         spaceId: round.spaceId,
         roundId: round.id,
-        target: round.maxResults,
+        target: payableTarget,
         maxSpendBrlMicros,
         ...(ceiling ? { ceiling } : {}),
         onProviderCost: (provider, micros) => {
