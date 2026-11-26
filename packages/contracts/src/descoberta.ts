@@ -141,7 +141,12 @@ export const DescobertaCompanySchema = z.object({
   longitude: z.number().nullable(),
   geoPrecision: GeoPrecisionSchema,
   employeeBand: z
-    .object({ min: z.number(), max: z.number(), label: z.string(), source: z.literal("estimate-porte") })
+    .object({
+      min: z.number(),
+      max: z.number(),
+      label: z.string(),
+      source: z.literal("estimate-porte"),
+    })
     .optional(),
   simplesAnnex: z.number().int().min(1).max(5).optional(),
   debtTotal: z.number().optional(),
@@ -212,6 +217,75 @@ export const DescobertaRadarOutput = z.object({
   countIsExact: z.boolean(),
   nearest: z.array(DescobertaCompanySchema.extend({ distanceKm: z.number().nonnegative() })),
   geoPrecision: GeoPrecisionSchema,
+});
+
+/** A driving route as `[longitude, latitude]` pairs, and how far from it a company may be. */
+export const DescobertaCorridorInput = z.object({
+  filters: CompanyBaseFilterSchema.optional(),
+  path: z
+    .array(z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]))
+    .min(2)
+    .max(5000),
+  corridorKm: z.number().min(0.1).max(5).default(1.5),
+  limit: z.number().int().min(1).max(500).default(200),
+});
+
+export const DescobertaCorridorOutput = z.object({
+  /** Nearest to the route first. */
+  items: z.array(DescobertaCompanySchema.extend({ distanceToRouteKm: z.number().nonnegative() })),
+  /** More companies lie in the corridor than `limit`. */
+  truncated: z.boolean(),
+  geoPrecision: GeoPrecisionSchema,
+});
+
+/** Companies a workspace may add to its Descoberta list each month (America/Sao_Paulo calendar month). */
+export const DESCOBERTA_MONTHLY_LIST_QUOTA = 1000;
+
+const cnpj14 = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/\D/g, ""))
+  .pipe(z.string().regex(/^\d{14}$/));
+
+export const DescobertaAddToListSource = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("radar"),
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
+    radiusKm: z.number().positive().max(50),
+    filters: CompanyBaseFilterSchema.optional(),
+  }),
+  z.object({
+    kind: z.literal("cnpjs"),
+    cnpjs: z.array(cnpj14).min(1).max(DESCOBERTA_MONTHLY_LIST_QUOTA),
+  }),
+]);
+
+export const DescobertaAddToListInput = z.object({
+  source: DescobertaAddToListSource,
+  /** At most this many companies; the server also stops at the remaining monthly quota. */
+  max: z.number().int().min(1).max(DESCOBERTA_MONTHLY_LIST_QUOTA),
+});
+
+export const DescobertaListQuotaOutput = z.object({
+  monthlyQuota: z.number().int().nonnegative(),
+  used: z.number().int().nonnegative(),
+  remaining: z.number().int().nonnegative(),
+  /** ISO instant when the quota starts again. */
+  resetsAt: z.string(),
+});
+
+export const DescobertaAddToListOutput = z.object({
+  /** Companies the source offered, up to `max`. */
+  requested: z.number().int().nonnegative(),
+  added: z.number().int().nonnegative(),
+  /** Already in the list, already accounts, excluded, dismissed recently, or failed. */
+  skipped: z.number().int().nonnegative(),
+  /** Left out because the monthly quota ran out. */
+  overQuota: z.number().int().nonnegative(),
+  remainingQuota: z.number().int().nonnegative(),
+  monthlyQuota: z.number().int().nonnegative(),
+  resetsAt: z.string(),
 });
 
 export const DescobertaGeoCoverageOutput = z.object({
@@ -310,12 +384,7 @@ export function gridCellDegrees(zoom: number): number {
 }
 
 /** Great-circle distance in kilometres (WGS84 sphere, 6371 km). */
-export function haversineKm(
-  lat1: number,
-  lng1: number,
-  lat2: number,
-  lng2: number,
-): number {
+export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const dLat = toRad(lat2 - lat1);
   const dLng = toRad(lng2 - lng1);
@@ -338,8 +407,14 @@ export function descobertaCatalog(
   datasets: z.infer<typeof DescobertaDatasetSchema>[] = [],
 ): z.infer<typeof DescobertaCatalogOutput> {
   const receita = "Receita Federal";
-  const states = BRAZIL_STATES.map((item) => ({ value: item.code, label: `${item.name} (${item.code})` }));
-  const divisions = Object.entries(CNAE_DIVISION_NAMES).map(([value, label]) => ({ value, label: `${value} — ${label}` }));
+  const states = BRAZIL_STATES.map((item) => ({
+    value: item.code,
+    label: `${item.name} (${item.code})`,
+  }));
+  const divisions = Object.entries(CNAE_DIVISION_NAMES).map(([value, label]) => ({
+    value,
+    label: `${value} — ${label}`,
+  }));
   return {
     datasets,
     groups: [
@@ -349,7 +424,8 @@ export function descobertaCatalog(
         source: receita,
         fields: [
           field("cnaes", "cnae_multi", "CNAE", receita, {
-            description: "Subclass or a prefix (division/group/class). Expanded to subclasses on the server.",
+            description:
+              "Subclass or a prefix (division/group/class). Expanded to subclasses on the server.",
             optionsField: "cnaes",
             options: divisions,
           }),
@@ -376,7 +452,8 @@ export function descobertaCatalog(
           field("excludeDistricts", "district_multi", "Exclude neighborhoods", receita),
           field("postalCodes", "cep_list", "CEP", receita),
           field("radiusFromCnpj", "text", "Radius from a CNPJ", receita, {
-            description: "14-digit CNPJ whose point (CEP centroid, else municipality) is the centre.",
+            description:
+              "14-digit CNPJ whose point (CEP centroid, else municipality) is the centre.",
           }),
           field("radiusKm", "number", "Radius (km)", receita, { min: 0, max: 1000 }),
         ],

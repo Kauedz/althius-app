@@ -14,15 +14,15 @@ import {
   CANDIDATE_STATUSES,
   CandidateProfileSchema,
   CompanyRegistrySchema,
-  mergeCandidateProfiles,
-  sanitizeCandidateProfile,
   cnpjRootOf,
   EvidenceSchema,
   LGPD_ACCEPTANCE_FRESH_MS,
+  mergeCandidateProfiles,
   mergeLocation,
   normalizeCnpj,
   normalizeDomain,
   normalizePostalCode,
+  sanitizeCandidateProfile,
   splitCityPlace,
   TAX_REGIMES,
 } from "@althius/contracts";
@@ -119,7 +119,7 @@ export async function addCandidate(
   prisma: Db,
   spaceId: string,
   input: AddCandidateInput,
-  creator: Creator & { source: "bot" | "manual" | "round" },
+  creator: Creator & { source: "bot" | "manual" | "round" | "descoberta" },
 ): Promise<AddCandidateResult | { error: string }> {
   if (input.domain && !normalizeDomain(input.domain)) {
     return { error: "domain must look like acme.com." };
@@ -299,11 +299,15 @@ async function requalifyExisting(
       data.legalIdentifier = ids.legalIdentifier;
       if (ids.cnpjRoot) data.cnpjRoot = ids.cnpjRoot;
     }
-    if (input.profile) data.profile = mergeCandidateProfiles(existing.profile, input.profile) ?? sanitizeCandidateProfile(input.profile);
+    if (input.profile)
+      data.profile =
+        mergeCandidateProfiles(existing.profile, input.profile) ??
+        sanitizeCandidateProfile(input.profile);
     if (input.evidence) data.evidence = input.evidence;
-    if (input.location) data.location = existing.location
-      ? { ...(existing.location as object), ...input.location }
-      : input.location;
+    if (input.location)
+      data.location = existing.location
+        ? { ...(existing.location as object), ...input.location }
+        : input.location;
     if (input.domain && !existing.domain) data.domain = ids.domain;
   }
   if (Object.keys(data).length === 0) return existing;
@@ -316,7 +320,12 @@ async function requalifyExisting(
   } catch {
     // A late unique conflict on cnpjRoot must not hide that the company already exists.
     if (input.roundId && data.roundId) {
-      await tagRound(prisma, spaceId, either(existing.domain ?? null, existing.cnpjRoot ?? null), input.roundId);
+      await tagRound(
+        prisma,
+        spaceId,
+        either(existing.domain ?? null, existing.cnpjRoot ?? null),
+        input.roundId,
+      );
     }
     return { ...existing, ...(input.roundId ? { roundId: input.roundId } : {}) };
   }

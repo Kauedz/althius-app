@@ -24,6 +24,9 @@ Procedures:
 | Map points | `POST /rpc/descoberta/mapPoints` |
 | Radar | `POST /rpc/descoberta/radar` |
 | Geo coverage | `POST /rpc/descoberta/geoCoverage` |
+| Route corridor | `POST /rpc/descoberta/corridor` |
+| List quota | `POST /rpc/descoberta/listQuota` |
+| Add to list | `POST /rpc/descoberta/addToList` |
 
 The TypeScript types live in `@althius/contracts` (`CompanyBaseFilterSchema`, `Descoberta*Input` / `*Output`). Prefer generating the client from `appContract` rather than hand-writing paths.
 
@@ -220,6 +223,34 @@ Output:
 `count` is every matching company inside the radius, not only `nearest`. If the count times out, `count` is at least `nearest.length` and `countIsExact` is `false`. Distance uses a spherical haversine (6371 km). A company without a point is not counted.
 
 The same radius can also be asked as a list filter: `radiusFromCnpj` + `radiusKm` on `filters` (centre = that CNPJ's point).
+
+## Route corridor — `descoberta/corridor`
+
+Input: `filters`, `path` (`[longitude, latitude]` pairs, 2–5000, e.g. the OSRM geometry), `corridorKm` (0.1–5, default 1.5), `limit` (1–500, default 200).
+
+Output: `{ "items": [ /* search items + distanceToRouteKm */ ], "truncated": false, "geoPrecision": "cep" }`
+
+Nearest to the route first. Rows are narrowed by one padded box per stretch of the route and ranked by distance to the route, so a long route is not limited to the newest companies in its bounding box. `truncated` is true when more companies lie in the corridor than `limit`, or when ranking took longer than 20 s (then `items` is empty: narrow the filters).
+
+## List quota — `descoberta/listQuota`
+
+Input: none. Output: `{ "monthlyQuota": 1000, "used": 12, "remaining": 988, "resetsAt": "2026-12-01T03:00:00.000Z" }`.
+
+The quota counts companies added to the Descoberta list (discovery candidates with `source: "descoberta"`) in the current America/Sao_Paulo calendar month. It is separate from platform (AI) credits.
+
+## Add to list — `descoberta/addToList`
+
+Input:
+
+```json
+{ "source": { "kind": "radar", "latitude": -23.55, "longitude": -46.63, "radiusKm": 5, "filters": { "cnaes": ["6920601"] } }, "max": 100 }
+```
+
+or `{ "source": { "kind": "cnpjs", "cnpjs": ["11222333000181"] }, "max": 1 }` (14-digit CNPJs, up to 1000).
+
+Output: `{ "requested", "added", "skipped", "overQuota", "remainingQuota", "monthlyQuota", "resetsAt" }`.
+
+Companies come from the preloaded base (radar: the nearest `max` in the radius). Each joins the list as a discovery candidate unless it is already there, already an account, excluded, or dismissed in the last 90 days (`skipped`). The server stops at the remaining monthly quota (`overQuota`) and runs one addition at a time per workspace. No outside registry lookups and no platform credits.
 
 ## Geo coverage — `descoberta/geoCoverage`
 

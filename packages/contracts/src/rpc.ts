@@ -135,6 +135,25 @@ import {
   UpdateAccountNoteInput,
 } from "./crm.js";
 import {
+  DescobertaAddToListInput,
+  DescobertaAddToListOutput,
+  DescobertaCatalogOutput,
+  DescobertaCorridorInput,
+  DescobertaCorridorOutput,
+  DescobertaGeoCoverageOutput,
+  DescobertaListQuotaOutput,
+  DescobertaMapAggregatesInput,
+  DescobertaMapAggregatesOutput,
+  DescobertaMapPointsInput,
+  DescobertaMapPointsOutput,
+  DescobertaOptionsInput,
+  DescobertaOptionsOutput,
+  DescobertaRadarInput,
+  DescobertaRadarOutput,
+  DescobertaSearchInput,
+  DescobertaSearchOutput,
+} from "./descoberta.js";
+import {
   AcceptLgpdInput,
   AddCandidateInput,
   AddCandidateResultSchema,
@@ -152,20 +171,6 @@ import {
   RoundSchema,
   UpdateRoundInput,
 } from "./discovery-rounds.js";
-import {
-  DescobertaCatalogOutput,
-  DescobertaGeoCoverageOutput,
-  DescobertaMapAggregatesInput,
-  DescobertaMapAggregatesOutput,
-  DescobertaMapPointsInput,
-  DescobertaMapPointsOutput,
-  DescobertaOptionsInput,
-  DescobertaOptionsOutput,
-  DescobertaRadarInput,
-  DescobertaRadarOutput,
-  DescobertaSearchInput,
-  DescobertaSearchOutput,
-} from "./descoberta.js";
 import {
   AccountItemSchema,
   ActionApprovalRuleSchema,
@@ -564,7 +569,12 @@ export const appContract = {
         .output(SpaceMemberSummarySchema),
       remove: oc.input(z.object({ userId: Id })).output(z.object({ ok: z.literal(true) })),
       setCreditLimit: oc
-        .input(z.object({ userId: Id, creditLimit: z.number().int().nonnegative().max(1_000_000).nullable() }))
+        .input(
+          z.object({
+            userId: Id,
+            creditLimit: z.number().int().nonnegative().max(1_000_000).nullable(),
+          }),
+        )
         .output(z.object({ ok: z.literal(true) })),
       acceptInvitation: oc
         .input(z.object({ invitationId: Id }))
@@ -1327,12 +1337,7 @@ export const appContract = {
         warning: z.boolean(),
         providers: z.array(
           z.object({
-            id: z.enum([
-              "apify",
-              "meta_ad_library",
-              "firecrawl",
-              "searxng",
-            ]),
+            id: z.enum(["apify", "meta_ad_library", "firecrawl", "searxng"]),
             name: z.string(),
             configured: z.boolean(),
             status: z.enum([
@@ -1361,7 +1366,6 @@ export const appContract = {
       }),
     ),
   },
-
 
   /** Shared Meta Ad Library advertiser index, for the operator console. Admin-only. */
   metaAdLibraryIndex: {
@@ -1519,8 +1523,17 @@ export const appContract = {
     mapPoints: oc.input(DescobertaMapPointsInput).output(DescobertaMapPointsOutput),
     radar: oc.input(DescobertaRadarInput).output(DescobertaRadarOutput),
     geoCoverage: oc.output(DescobertaGeoCoverageOutput),
+    /** Companies within `corridorKm` of a driving route, nearest first. */
+    corridor: oc.input(DescobertaCorridorInput).output(DescobertaCorridorOutput),
+    /** This month's Descoberta list quota for the workspace. */
+    listQuota: oc.output(DescobertaListQuotaOutput),
+    /**
+     * Adds companies from the preloaded base to the workspace's Descoberta list (discovery candidates).
+     * Stops at the monthly list quota, which is counted and enforced here, not in the browser.
+     */
+    addToList: oc.input(DescobertaAddToListInput).output(DescobertaAddToListOutput),
   },
-    /** The CRMs connected in Composio, and sending accounts to one of them. */
+  /** The CRMs connected in Composio, and sending accounts to one of them. */
   crm: {
     destinations: oc.output(z.array(CrmDestinationSchema)),
     send: oc.input(SendToCrmInput).output(SendToCrmResultSchema),

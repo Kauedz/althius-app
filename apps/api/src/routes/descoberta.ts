@@ -1,14 +1,20 @@
 import { companyBaseQueryOf } from "@althius/adapters";
+import type { AddCandidateInput, DescobertaCompany } from "@althius/contracts";
 import {
+  DESCOBERTA_MONTHLY_LIST_QUOTA,
   descobertaCatalog,
   descobertaCnaeOptions,
   gridCellDegrees,
 } from "@althius/contracts";
 import {
+  addCandidate,
   bestGeoPrecision,
+  corridorCompanies,
   countDescoberta,
+  countDescobertaListAdds,
   decodeSearchCursor,
   descobertaGeoCoverage,
+  knownCnpjRoots,
   listCitiesByState,
   listDescobertaDatasets,
   listNatureCodes,
@@ -18,11 +24,63 @@ import {
   mapCountByState,
   mapPoints,
   radarCompanies,
+  saoPauloMonthWindow,
   searchDescoberta,
-  knownCnpjRoots,
 } from "@althius/db";
 import { ORPCError } from "@orpc/server";
 import type { RouterContext } from "./context.js";
+
+/** What a company from the preloaded base becomes when it joins the Descoberta list. */
+export function candidateOfBaseCompany(company: DescobertaCompany): AddCandidateInput {
+  const name = (company.tradeName?.trim() || company.legalName?.trim() || company.cnpj).slice(
+    0,
+    200,
+  );
+  const website = company.website?.trim();
+  let domain: string | undefined;
+  if (website) {
+    try {
+      domain = new URL(website.includes("://") ? website : `https://${website}`).hostname.replace(
+        /^www\./,
+        "",
+      );
+    } catch {
+      domain = undefined;
+    }
+  }
+  return {
+    name,
+    cnpj: company.cnpj,
+    ...(domain ? { domain } : {}),
+    ...(company.cnaeText ? { segment: company.cnaeText.slice(0, 120) } : {}),
+    location: {
+      ...(company.street ? { street: company.street } : {}),
+      ...(company.number ? { number: company.number } : {}),
+      ...(company.district ? { district: company.district } : {}),
+      ...(company.postalCode ? { postalCode: company.postalCode } : {}),
+      city: company.city,
+      state: company.state,
+      country: "BR",
+      ...(company.latitude !== null && company.longitude !== null
+        ? { latitude: company.latitude, longitude: company.longitude }
+        : {}),
+    },
+  };
+}
+
+/** One list addition at a time per workspace, so two tabs cannot both spend the last of the quota. */
+const listLocks = new Map<string, Promise<unknown>>();
+function withListLock<T>(spaceId: string, run: () => Promise<T>): Promise<T> {
+  const previous = listLocks.get(spaceId) ?? Promise.resolve();
+  const next = previous.catch(() => undefined).then(run);
+  listLocks.set(spaceId, next);
+  void next
+    .finally(() => {
+      if (listLocks.get(spaceId) === next) listLocks.delete(spaceId);
+    })
+    .catch(() => undefined);
+  return next;
+}
 
 export function descobertaRoutes(ctx: RouterContext) {
   const { deps, authed } = ctx;
@@ -46,13 +104,23 @@ export function descobertaRoutes(ctx: RouterContext) {
 
       options: authed.descoberta.options.handler(async ({ input }) => {
         if (input.field === "cnaes") {
-          return { field: "cnaes" as const, options: descobertaCnaeOptions(input.query, input.limit) };
+          return {
+            field: "cnaes" as const,
+            options: descobertaCnaeOptions(input.query, input.limit),
+          };
         }
         if (input.field === "cities") {
           if (!input.state) {
-            throw new ORPCError("BAD_REQUEST", { message: "Choose a state to list municipalities." });
+            throw new ORPCError("BAD_REQUEST", {
+              message: "Choose a state to list municipalities.",
+            });
           }
-          const options = await listCitiesByState(deps.prisma, input.state, input.query, input.limit);
+          const options = await listCitiesByState(
+            deps.prisma,
+            input.state,
+            input.query,
+            input.limit,
+          );
           return { field: "cities" as const, options };
         }
         if (input.field === "legalNatures") {
@@ -108,7 +176,9 @@ export function descobertaRoutes(ctx: RouterContext) {
           };
         }
         if (!input.bbox) {
-          throw new ORPCError("BAD_REQUEST", { message: "A bounding box is required for the grid." });
+          throw new ORPCError("BAD_REQUEST", {
+            message: "A bounding box is required for the grid.",
+          });
         }
         const cellDegrees = gridCellDegrees(input.zoom ?? 8);
         const rows = await mapCountByGrid(deps.prisma, query, input.bbox, cellDegrees);
@@ -146,7 +216,104 @@ export function descobertaRoutes(ctx: RouterContext) {
         return { ...result, geoPrecision };
       }),
 
-      geoCoverage: authed.descoberta.geoCoverage.handler(async () => descobertaGeoCoverage(deps.prisma)),
+      geoCoverage: authed.descoberta.geoCoverage.handler(async () =>
+        descobertaGeoCoverage(deps.prisma),
+      ),
+
+      corridor: authed.descoberta.corridor.handler(async ({ context, input }) => {
+        const query = await queryOf(input.filters, input.limit, context.actor.spaceId);
+        const geoPrecision = await bestGeoPrecision(deps.prisma);
+        try {
+          const result = await corridorCompanies(deps.prisma, query, input.path, input.corridorKm);
+          return { ...result, geoPrecision };
+        } catch {
+          // Too many companies along the way to rank in time: say so instead of failing the route.
+          return { items: [], truncated: true, geoPrecision };
+        }
+      }),
+
+      listQuota: authed.descoberta.listQuota.handler(async ({ context }) => {
+        const { start, next } = saoPauloMonthWindow();
+        const used = await countDescobertaListAdds(deps.prisma, context.actor.spaceId, start);
+        return {
+          monthlyQuota: DESCOBERTA_MONTHLY_LIST_QUOTA,
+          used,
+          remaining: Math.max(0, DESCOBERTA_MONTHLY_LIST_QUOTA - used),
+          resetsAt: next.toISOString(),
+        };
+      }),
+
+      addToList: authed.descoberta.addToList.handler(async ({ context, input }) => {
+        const { spaceId, userId } = context.actor;
+        return withListLock(spaceId, async () => {
+          const { start, next } = saoPauloMonthWindow();
+          const used = await countDescobertaListAdds(deps.prisma, spaceId, start);
+          let remaining = Math.max(0, DESCOBERTA_MONTHLY_LIST_QUOTA - used);
+          const source = input.source;
+          let companies: DescobertaCompany[];
+          if (source.kind === "radar") {
+            const query = await queryOf(source.filters, input.max, spaceId);
+            const result = await radarCompanies(deps.prisma, query, {
+              latitude: source.latitude,
+              longitude: source.longitude,
+              radiusKm: source.radiusKm,
+            });
+            companies = result.nearest;
+          } else {
+            const cnpjs = [...new Set(source.cnpjs)].slice(0, input.max);
+            const query = await queryOf({ cnpjs }, cnpjs.length, spaceId);
+            const page = await searchDescoberta(deps.prisma, query);
+            const byCnpj = new Map(page.items.map((item) => [item.cnpj, item]));
+            companies = cnpjs.flatMap((cnpj) => {
+              const found = byCnpj.get(cnpj);
+              return found ? [found] : [];
+            });
+          }
+          const offered = companies.slice(0, input.max);
+          let added = 0;
+          let skipped = 0;
+          let overQuota = 0;
+          for (const company of offered) {
+            if (remaining <= 0) {
+              overQuota += 1;
+              continue;
+            }
+            try {
+              const result = await addCandidate(
+                deps.prisma,
+                spaceId,
+                candidateOfBaseCompany(company),
+                {
+                  source: "descoberta",
+                  createdByUserId: userId,
+                },
+              );
+              if (!("error" in result) && result.result === "added") {
+                added += 1;
+                remaining -= 1;
+              } else {
+                skipped += 1;
+              }
+            } catch {
+              skipped += 1;
+            }
+          }
+          if (source.kind === "cnpjs")
+            skipped += Math.min(input.max, source.cnpjs.length) - offered.length;
+          return {
+            requested: Math.max(
+              offered.length,
+              source.kind === "cnpjs" ? Math.min(input.max, new Set(source.cnpjs).size) : 0,
+            ),
+            added,
+            skipped: Math.max(0, skipped),
+            overQuota,
+            remainingQuota: remaining,
+            monthlyQuota: DESCOBERTA_MONTHLY_LIST_QUOTA,
+            resetsAt: next.toISOString(),
+          };
+        });
+      }),
     },
   };
 }

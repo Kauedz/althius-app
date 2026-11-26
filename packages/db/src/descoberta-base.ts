@@ -1,13 +1,8 @@
+import type { BBox, CompanyBaseFilter, DescobertaCompany, GeoPrecision } from "@althius/contracts";
 import { employeeBandOf, simplesAnnexOf } from "@althius/contracts";
 import { cnaeByCode } from "@althius/contracts/cnae-catalog";
-import type {
-  BBox,
-  CompanyBaseFilter,
-  DescobertaCompany,
-  GeoPrecision,
-} from "@althius/contracts";
-import { Prisma, type PrismaClient } from "./generated/prisma/client.js";
 import { buildCnpjBaseWhere, type CnpjBaseQuery, latestFinishedCnpjImport } from "./cnpj-base.js";
+import { Prisma, type PrismaClient } from "./generated/prisma/client.js";
 
 type Db = Pick<PrismaClient, "$executeRaw" | "$queryRaw">;
 type ReadDb = Pick<PrismaClient, "$queryRaw">;
@@ -121,7 +116,8 @@ function bboxWhere(bbox: BBox): Prisma.Sql {
 export function companyToDto(row: DescobertaRow): DescobertaCompany {
   const band = employeeBandOf(row.size, row.mei, row.mainCnae);
   const annex = simplesAnnexOf(row.mainCnae);
-  const listed = (value: string | null | undefined) => (value && value.length > 0 ? value : undefined);
+  const listed = (value: string | null | undefined) =>
+    value && value.length > 0 ? value : undefined;
   return {
     cnpj: row.cnpj,
     root: row.root,
@@ -172,7 +168,11 @@ function companyJoinOf(needsCompanyJoin: boolean): Prisma.Sql {
     : Prisma.sql`LEFT JOIN "cnpj_companies" c ON c."root" = e."root"`;
 }
 
-async function withTimeout<T>(db: ReadDb, timeoutMs: number, read: (tx: ReadDb) => Promise<T>): Promise<T> {
+async function withTimeout<T>(
+  db: ReadDb,
+  timeoutMs: number,
+  read: (tx: ReadDb) => Promise<T>,
+): Promise<T> {
   const transactional = db as ReadDb & {
     $transaction?: (
       run: (tx: ReadDb) => Promise<T>,
@@ -182,7 +182,8 @@ async function withTimeout<T>(db: ReadDb, timeoutMs: number, read: (tx: ReadDb) 
   if (typeof transactional.$transaction !== "function") return read(db);
   return transactional.$transaction(
     async (tx) => {
-      await (tx as Db).$queryRaw`SELECT set_config('statement_timeout', ${String(timeoutMs)}, true)`;
+      await (tx as Db)
+        .$queryRaw`SELECT set_config('statement_timeout', ${String(timeoutMs)}, true)`;
       return read(tx);
     },
     { timeout: timeoutMs + 5_000, maxWait: 10_000 },
@@ -218,12 +219,16 @@ export async function countDescoberta(
 ): Promise<{ total: number; exact: boolean }> {
   const { where, needsCompanyJoin } = buildCnpjBaseWhere(query);
   try {
-    const rows = await withTimeout(db, timeoutMs, (tx) => tx.$queryRaw<{ total: bigint }[]>`
+    const rows = await withTimeout(
+      db,
+      timeoutMs,
+      (tx) => tx.$queryRaw<{ total: bigint }[]>`
       SELECT COUNT(*)::bigint AS total
       FROM "cnpj_establishments" e
       JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
       ${companyJoinOf(needsCompanyJoin)}
-      WHERE ${where}`);
+      WHERE ${where}`,
+    );
     return { total: Number(rows[0]?.total ?? 0), exact: true };
   } catch {
     return { total: 0, exact: false };
@@ -246,7 +251,14 @@ export async function mapCountByMunicipality(db: ReadDb, query: CnpjBaseQuery, b
   const { where, needsCompanyJoin } = buildCnpjBaseWhere(query);
   const bounded = bbox ? Prisma.sql`${where} AND ${bboxWhere(bbox)}` : where;
   return db.$queryRaw<
-    { state: string; cityCode: string; city: string; latitude: number | null; longitude: number | null; count: bigint }[]
+    {
+      state: string;
+      cityCode: string;
+      city: string;
+      latitude: number | null;
+      longitude: number | null;
+      count: bigint;
+    }[]
   >`
     SELECT e."state" AS state, e."cityCode" AS "cityCode", ci."name" AS city,
       MIN(${POINT_LAT}) AS latitude, MIN(${POINT_LNG}) AS longitude, COUNT(*)::bigint AS count
@@ -300,7 +312,11 @@ export async function radarCompanies(
   query: CnpjBaseQuery,
   origin: { latitude: number; longitude: number; radiusKm: number },
   timeoutMs = 15_000,
-): Promise<{ count: number; countIsExact: boolean; nearest: Array<DescobertaCompany & { distanceKm: number }> }> {
+): Promise<{
+  count: number;
+  countIsExact: boolean;
+  nearest: Array<DescobertaCompany & { distanceKm: number }>;
+}> {
   const { where, needsCompanyJoin } = buildCnpjBaseWhere({
     ...query,
     radiusLat: origin.latitude,
@@ -322,13 +338,17 @@ export async function radarCompanies(
   let countIsExact = nearest.length < query.limit;
   if (!countIsExact) {
     try {
-      const rows = await withTimeout(db, timeoutMs, (tx) => tx.$queryRaw<{ total: bigint }[]>`
+      const rows = await withTimeout(
+        db,
+        timeoutMs,
+        (tx) => tx.$queryRaw<{ total: bigint }[]>`
         SELECT COUNT(*)::bigint AS total
         FROM "cnpj_establishments" e
         JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
         ${companyJoinOf(needsCompanyJoin)}
         ${GEO_JOINS}
-        WHERE ${where}`);
+        WHERE ${where}`,
+      );
       count = Number(rows[0]?.total ?? nearest.length);
       countIsExact = true;
     } catch {
@@ -363,7 +383,8 @@ export async function descobertaGeoCoverage(db: ReadDb) {
   const cityGeoRows = Number(cityRows[0]?.n ?? 0);
   const cepGeoRows = Number(cepRows[0]?.n ?? 0);
   const establishments = last?.rows ?? Number(tuples[0]?.n ?? 0);
-  const currentPrecision: GeoPrecision = cepGeoRows > 0 ? "cep" : cityGeoRows > 0 ? "municipality" : "none";
+  const currentPrecision: GeoPrecision =
+    cepGeoRows > 0 ? "cep" : cityGeoRows > 0 ? "municipality" : "none";
   const empty = {
     establishments,
     withCep: 0,
@@ -378,14 +399,19 @@ export async function descobertaGeoCoverage(db: ReadDb) {
     exact: false,
   };
   try {
-    const rows = await withTimeout(db, 45_000, (tx) => tx.$queryRaw<{
-      withCep: bigint;
-      missingCep: bigint;
-      distinctCep: bigint;
-      withCityGeo: bigint;
-      withCepCentroid: bigint;
-      placeable: bigint;
-    }[]>`
+    const rows = await withTimeout(
+      db,
+      45_000,
+      (tx) => tx.$queryRaw<
+        {
+          withCep: bigint;
+          missingCep: bigint;
+          distinctCep: bigint;
+          withCityGeo: bigint;
+          withCepCentroid: bigint;
+          placeable: bigint;
+        }[]
+      >`
       SELECT
         COUNT(*) FILTER (WHERE e."postalCode" IS NOT NULL AND length(e."postalCode") = 8) AS "withCep",
         COUNT(*) FILTER (WHERE e."postalCode" IS NULL OR e."postalCode" = '') AS "missingCep",
@@ -395,7 +421,8 @@ export async function descobertaGeoCoverage(db: ReadDb) {
         COUNT(*) FILTER (WHERE cep."lat" IS NOT NULL OR geo."lat" IS NOT NULL) AS placeable
       FROM "cnpj_establishments" e
       LEFT JOIN "cnpj_city_geo" geo ON geo."code" = e."cityCode"
-      LEFT JOIN "cep_geo" cep ON cep."cep" = e."postalCode"`);
+      LEFT JOIN "cep_geo" cep ON cep."cep" = e."postalCode"`,
+    );
     const row = rows[0];
     if (!row) return empty;
     return {
@@ -418,7 +445,15 @@ export async function descobertaGeoCoverage(db: ReadDb) {
 
 export async function listDescobertaDatasets(db: ReadDb) {
   const [imports, last] = await Promise.all([
-    db.$queryRaw<{ dataset: string; period: string; rows: number; finishedAt: Date | null; notes: string | null }[]>`
+    db.$queryRaw<
+      {
+        dataset: string;
+        period: string;
+        rows: number;
+        finishedAt: Date | null;
+        notes: string | null;
+      }[]
+    >`
       SELECT DISTINCT ON ("dataset") "dataset", "period", "rows", "finishedAt", "notes"
       FROM "public_dataset_imports"
       ORDER BY "dataset", "startedAt" DESC`,
@@ -437,7 +472,10 @@ export async function listDescobertaDatasets(db: ReadDb) {
       period: last.month,
       rows: last.rows,
       finishedAt: last.finishedAt ? last.finishedAt.toISOString() : null,
-      notes: last.states.includes("*") || last.states.length === 0 ? "all Brazil" : last.states.join(","),
+      notes:
+        last.states.includes("*") || last.states.length === 0
+          ? "all Brazil"
+          : last.states.join(","),
     });
   }
   return datasets;
@@ -500,7 +538,14 @@ export async function listPartnerQualifications(db: ReadDb, query?: string, limi
 /** Upserts a batch of CEP centroids. */
 export async function upsertCepGeo(
   db: Db,
-  rows: { cep: string; lat: number; lng: number; city: string | null; state: string | null; source: string }[],
+  rows: {
+    cep: string;
+    lat: number;
+    lng: number;
+    city: string | null;
+    state: string | null;
+    source: string;
+  }[],
 ) {
   if (rows.length === 0) return 0;
   const column = <T, K extends keyof T>(items: T[], key: K) => items.map((item) => item[key]);
@@ -518,3 +563,158 @@ export async function upsertCepGeo(
 }
 
 export type { CompanyBaseFilter };
+
+function kmBetween(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+/** Distance in km from a point to a `[lng, lat]` polyline, on a local equirectangular projection. */
+export function distanceToPathKm(
+  lat: number,
+  lng: number,
+  path: readonly [number, number][],
+): number {
+  const kx = 111.32 * Math.cos((lat * Math.PI) / 180);
+  const ky = 110.57;
+  let best = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < path.length - 1; i += 1) {
+    const [aLng, aLat] = path[i]!;
+    const [bLng, bLat] = path[i + 1]!;
+    const ax = (aLng - lng) * kx;
+    const ay = (aLat - lat) * ky;
+    const bx = (bLng - lng) * kx;
+    const by = (bLat - lat) * ky;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len2 = dx * dx + dy * dy;
+    const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2));
+    const px = ax + t * dx;
+    const py = ay + t * dy;
+    best = Math.min(best, Math.sqrt(px * px + py * py));
+  }
+  return path.length === 1 ? kmBetween(lat, lng, path[0]![1], path[0]![0]) : best;
+}
+
+/** Points along a `[lng, lat]` path no more than `spacingKm` apart, at most `maxVertices`. */
+export function densifyPath(
+  path: readonly [number, number][],
+  spacingKm: number,
+  maxVertices = 600,
+): { vertices: [number, number][]; spacingKm: number } {
+  let total = 0;
+  for (let i = 0; i < path.length - 1; i += 1) {
+    total += kmBetween(path[i]![1], path[i]![0], path[i + 1]![1], path[i + 1]![0]);
+  }
+  const spacing = Math.max(spacingKm, total / Math.max(1, maxVertices - path.length));
+  const vertices: [number, number][] = [];
+  for (let i = 0; i < path.length - 1; i += 1) {
+    const [aLng, aLat] = path[i]!;
+    const [bLng, bLat] = path[i + 1]!;
+    const steps = Math.max(1, Math.ceil(kmBetween(aLat, aLng, bLat, bLng) / spacing));
+    for (let s = 0; s < steps; s += 1) {
+      vertices.push([aLng + ((bLng - aLng) * s) / steps, aLat + ((bLat - aLat) * s) / steps]);
+    }
+  }
+  vertices.push(path[path.length - 1]!);
+  return { vertices, spacingKm: spacing };
+}
+
+/**
+ * Companies within `corridorKm` of a driving route, nearest first. Rows are narrowed by one padded box per
+ * stretch of the route, ranked by distance to the nearest densified vertex, then measured exactly.
+ */
+export async function corridorCompanies(
+  db: ReadDb,
+  query: CnpjBaseQuery,
+  path: readonly [number, number][],
+  corridorKm: number,
+  timeoutMs = 20_000,
+): Promise<{
+  items: Array<DescobertaCompany & { distanceToRouteKm: number }>;
+  truncated: boolean;
+}> {
+  if (path.length < 2) return { items: [], truncated: false };
+  const { vertices, spacingKm } = densifyPath(path, corridorKm / 2);
+  const reach = Math.sqrt(corridorKm ** 2 + (spacingKm / 2) ** 2);
+  const boxes: Prisma.Sql[] = [];
+  const chunk = 25;
+  for (let i = 0; i < vertices.length; i += chunk - 1) {
+    const part = vertices.slice(i, i + chunk);
+    if (part.length === 0) continue;
+    const lats = part.map(([, lat]) => lat);
+    const lngs = part.map(([lng]) => lng);
+    const midLat = (Math.min(...lats) + Math.max(...lats)) / 2;
+    const padLat = reach / 110.57;
+    const padLng = reach / (111.32 * Math.max(0.05, Math.cos((midLat * Math.PI) / 180)));
+    boxes.push(Prisma.sql`(${POINT_LAT} BETWEEN ${Math.min(...lats) - padLat} AND ${Math.max(...lats) + padLat}
+      AND ${POINT_LNG} BETWEEN ${Math.min(...lngs) - padLng} AND ${Math.max(...lngs) + padLng})`);
+  }
+  const values = Prisma.join(
+    vertices.map(([lng, lat]) => Prisma.sql`(${lat}::float8, ${lng}::float8)`),
+  );
+  const { where, needsCompanyJoin } = buildCnpjBaseWhere(query);
+  const fetch = query.limit + 1;
+  // Bounded: a corridor through a dense city with no filters can touch millions of rows.
+  const rows = await withTimeout(
+    db,
+    timeoutMs,
+    (tx) => tx.$queryRaw<(DescobertaRow & { approxKm: number })[]>`
+    SELECT * FROM (
+      SELECT ${RESULT_COLUMNS},
+        sqrt((SELECT MIN(
+          power(110.57 * (v.lat - ${POINT_LAT}), 2) +
+          power(111.32 * cos(radians(v.lat)) * (v.lng - ${POINT_LNG}), 2)
+        ) FROM (VALUES ${values}) AS v(lat, lng))) AS "approxKm"
+      ${RESULT_JOINS(needsCompanyJoin)}
+      WHERE ${where} AND ${POINT_LAT} IS NOT NULL AND (${Prisma.join(boxes, " OR ")})
+    ) s
+    WHERE s."approxKm" <= ${reach}
+    ORDER BY s."approxKm" ASC, s."cnpj"
+    LIMIT ${fetch}`,
+  );
+  const measured = rows
+    .filter((row) => row.latitude !== null && row.longitude !== null)
+    .map((row) => ({
+      row,
+      distance: distanceToPathKm(Number(row.latitude), Number(row.longitude), path),
+    }))
+    .filter((entry) => entry.distance <= corridorKm)
+    .sort((a, b) => a.distance - b.distance);
+  return {
+    items: measured
+      .slice(0, query.limit)
+      .map(({ row, distance }) => ({
+        ...companyToDto(row),
+        distanceToRouteKm: Math.round(distance * 1000) / 1000,
+      })),
+    truncated: rows.length > query.limit,
+  };
+}
+
+/** The start of the current America/Sao_Paulo calendar month (UTC-3, no daylight time) and the next one. */
+export function saoPauloMonthWindow(now = new Date()): { start: Date; next: Date } {
+  const local = new Date(now.getTime() - 3 * 60 * 60 * 1000);
+  const year = local.getUTCFullYear();
+  const month = local.getUTCMonth();
+  return {
+    start: new Date(Date.UTC(year, month, 1, 3, 0, 0)),
+    next: new Date(Date.UTC(year, month + 1, 1, 3, 0, 0)),
+  };
+}
+
+/** How many companies the workspace added to its Descoberta list since `since`. */
+export async function countDescobertaListAdds(
+  prisma: Pick<PrismaClient, "discoveryCandidate">,
+  spaceId: string,
+  since: Date,
+): Promise<number> {
+  return prisma.discoveryCandidate.count({
+    where: { spaceId, source: "descoberta", createdAt: { gte: since } },
+  });
+}

@@ -1,13 +1,13 @@
 import * as z from "zod";
 import { AccountLocationInput, AccountLocationSchema } from "./account-location.js";
-import { Id } from "./ids.js";
 import { mergeCaveats } from "./discovery-pipeline.js";
+import { Id } from "./ids.js";
 
 export const CANDIDATE_STATUSES = ["new", "sent", "dismissed", "excluded"] as const;
 export const CandidateStatusSchema = z.enum(CANDIDATE_STATUSES);
 export type CandidateStatus = z.infer<typeof CandidateStatusSchema>;
 
-export const CANDIDATE_SOURCES = ["bot", "manual", "round"] as const;
+export const CANDIDATE_SOURCES = ["bot", "manual", "round", "descoberta"] as const;
 
 /** How a Brazilian company pays its taxes. */
 export const TAX_REGIMES = ["simples", "presumido", "real"] as const;
@@ -326,8 +326,10 @@ function clip(value: unknown, max: number): string | undefined {
 export function sanitizeCandidateProfile(value: unknown): CandidateProfile | undefined {
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
   const raw = value as Record<string, unknown>;
-  const cnaeRaw = raw.cnae && typeof raw.cnae === "object" ? (raw.cnae as Record<string, unknown>) : undefined;
-  const matchRaw = raw.match && typeof raw.match === "object" ? (raw.match as Record<string, unknown>) : undefined;
+  const cnaeRaw =
+    raw.cnae && typeof raw.cnae === "object" ? (raw.cnae as Record<string, unknown>) : undefined;
+  const matchRaw =
+    raw.match && typeof raw.match === "object" ? (raw.match as Record<string, unknown>) : undefined;
   const secondary = Array.isArray(raw.secondaryCnaes)
     ? raw.secondaryCnaes.slice(0, 100).flatMap((item) => {
         if (!item || typeof item !== "object") return [];
@@ -347,14 +349,18 @@ export function sanitizeCandidateProfile(value: unknown): CandidateProfile | und
     ...(clip(raw.openedAt, 40) ? { openedAt: clip(raw.openedAt, 40) } : {}),
     ...(clip(raw.registryStatus, 60) ? { registryStatus: clip(raw.registryStatus, 60) } : {}),
     ...(cnaeRaw && clip(cnaeRaw.code, 10)
-      ? { cnae: { code: clip(cnaeRaw.code, 10), description: clip(cnaeRaw.description, 300) ?? "" } }
+      ? {
+          cnae: { code: clip(cnaeRaw.code, 10), description: clip(cnaeRaw.description, 300) ?? "" },
+        }
       : {}),
     ...(secondary && secondary.length > 0 ? { secondaryCnaes: secondary } : {}),
     ...(matchRaw && (tier === "high" || tier === "medium" || tier === "low" || tier === "none")
       ? {
           match: {
             method: clip(matchRaw.method, 40) ?? "registry",
-            confidence: Number.isFinite(confidence) ? Math.max(0, Math.min(100, Math.round(confidence))) : 0,
+            confidence: Number.isFinite(confidence)
+              ? Math.max(0, Math.min(100, Math.round(confidence)))
+              : 0,
             tier,
             ...(clip(matchRaw.note, 40) ? { note: clip(matchRaw.note, 40) } : {}),
           },
@@ -382,7 +388,10 @@ export function sanitizeCandidateProfile(value: unknown): CandidateProfile | und
 /**
  * Combines two profiles without dropping a Receita confirmation the current row already had.
  */
-export function mergeCandidateProfiles(current: unknown, incoming: unknown): CandidateProfile | undefined {
+export function mergeCandidateProfiles(
+  current: unknown,
+  incoming: unknown,
+): CandidateProfile | undefined {
   const a = sanitizeCandidateProfile(current) ?? {};
   const b = sanitizeCandidateProfile(incoming) ?? {};
   const keepHigh = a.match?.tier === "high" && b.match?.tier !== "high";
@@ -394,7 +403,6 @@ export function mergeCandidateProfiles(current: unknown, incoming: unknown): Can
     caveats: mergeCaveats(a.caveats, b.caveats),
   });
 }
-
 
 export const DiscoveryFunnelActorSchema = z.object({
   name: z.string().max(80),
