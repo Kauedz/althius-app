@@ -14,6 +14,8 @@ import {
   CANDIDATE_STATUSES,
   CandidateProfileSchema,
   CompanyRegistrySchema,
+  mergeCandidateProfiles,
+  sanitizeCandidateProfile,
   cnpjRootOf,
   EvidenceSchema,
   LGPD_ACCEPTANCE_FRESH_MS,
@@ -244,7 +246,7 @@ export async function addCandidate(
         taxRegime: input.taxRegime ?? null,
         location: location ?? undefined,
         evidence: input.evidence ?? undefined,
-        profile: input.profile ?? undefined,
+        profile: sanitizeCandidateProfile(input.profile) ?? undefined,
         source: creator.source,
         createdByBotId: creator.createdByBotId ?? null,
         createdByUserId: creator.createdByUserId ?? null,
@@ -284,7 +286,7 @@ async function requalifyExisting(
       data.legalIdentifier = ids.legalIdentifier;
       if (ids.cnpjRoot) data.cnpjRoot = ids.cnpjRoot;
     }
-    if (input.profile) data.profile = input.profile;
+    if (input.profile) data.profile = mergeCandidateProfiles(existing.profile, input.profile) ?? sanitizeCandidateProfile(input.profile);
     if (input.evidence) data.evidence = input.evidence;
     if (input.location) data.location = existing.location
       ? { ...(existing.location as object), ...input.location }

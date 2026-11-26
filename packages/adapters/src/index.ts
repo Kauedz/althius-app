@@ -105,6 +105,7 @@ export * from "./discovery-factory.js";
 export * from "./discovery-match.js";
 export * from "./discovery-provider.js";
 export * from "./discovery-runner.js";
+export * from "./receita-review-repair.js";
 export * from "./discovery-include-review.js";
 export * from "./discovery-search-tool.js";
 export * from "./docker-sandbox.js";

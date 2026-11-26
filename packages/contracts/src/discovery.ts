@@ -270,6 +270,103 @@ export const CandidateProfileSchema = z.object({
 });
 export type CandidateProfile = z.infer<typeof CandidateProfileSchema>;
 
+/** Whether a stored profile still carries a Receita confirmation for this CNPJ. */
+export function receitaMatchPersisted(
+  profile: CandidateProfile | null | undefined,
+  cnpj?: string | null,
+): boolean {
+  const digits = (cnpj ?? "").replace(/\D/g, "");
+  if (digits.length !== 14 || !profile) return false;
+  return Boolean(profile.registryStatus || profile.match?.tier === "high");
+}
+
+/** The match object written when the local Federal Revenue base confirms a CNPJ. */
+export function highReceitaMatch(): NonNullable<CandidateProfile["match"]> {
+  return { method: "registry", confidence: 90, tier: "high" };
+}
+
+function clip(value: unknown, max: number): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed ? trimmed.slice(0, max) : undefined;
+}
+
+/**
+ * Makes a candidate profile safe to store: trims fields to the schema, keeps a Receita confirmation
+ * when one is present, and never throws. Invalid leftover keys are dropped instead of failing the write.
+ */
+export function sanitizeCandidateProfile(value: unknown): CandidateProfile | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const raw = value as Record<string, unknown>;
+  const cnaeRaw = raw.cnae && typeof raw.cnae === "object" ? (raw.cnae as Record<string, unknown>) : undefined;
+  const matchRaw = raw.match && typeof raw.match === "object" ? (raw.match as Record<string, unknown>) : undefined;
+  const secondary = Array.isArray(raw.secondaryCnaes)
+    ? raw.secondaryCnaes.slice(0, 100).flatMap((item) => {
+        if (!item || typeof item !== "object") return [];
+        const row = item as Record<string, unknown>;
+        const code = clip(row.code, 10);
+        const description = clip(row.description, 300) ?? "";
+        return code ? [{ code, description }] : [];
+      })
+    : undefined;
+  const confidence = Number(matchRaw?.confidence);
+  const tier = matchRaw?.tier;
+  const cleaned: Record<string, unknown> = {
+    ...raw,
+    ...(clip(raw.phone, 40) ? { phone: clip(raw.phone, 40) } : { phone: undefined }),
+    ...(clip(raw.category, 120) ? { category: clip(raw.category, 120) } : {}),
+    ...(clip(raw.instagram, 200) ? { instagram: clip(raw.instagram, 200) } : {}),
+    ...(clip(raw.openedAt, 40) ? { openedAt: clip(raw.openedAt, 40) } : {}),
+    ...(clip(raw.registryStatus, 60) ? { registryStatus: clip(raw.registryStatus, 60) } : {}),
+    ...(cnaeRaw && clip(cnaeRaw.code, 10)
+      ? { cnae: { code: clip(cnaeRaw.code, 10), description: clip(cnaeRaw.description, 300) ?? "" } }
+      : {}),
+    ...(secondary && secondary.length > 0 ? { secondaryCnaes: secondary } : {}),
+    ...(matchRaw && (tier === "high" || tier === "medium" || tier === "low" || tier === "none")
+      ? {
+          match: {
+            method: clip(matchRaw.method, 40) ?? "registry",
+            confidence: Number.isFinite(confidence) ? Math.max(0, Math.min(100, Math.round(confidence))) : 0,
+            tier,
+            ...(clip(matchRaw.note, 40) ? { note: clip(matchRaw.note, 40) } : {}),
+          },
+        }
+      : {}),
+  };
+  if (typeof raw.capital === "string" && raw.capital.trim()) {
+    const capital = Number(raw.capital);
+    if (Number.isFinite(capital) && capital >= 0) cleaned.capital = capital;
+    else delete cleaned.capital;
+  }
+  const parsed = CandidateProfileSchema.safeParse(cleaned);
+  if (parsed.success) return parsed.data;
+  const fallback: Record<string, unknown> = {};
+  for (const [key, field] of Object.entries(cleaned)) {
+    const one = CandidateProfileSchema.partial().safeParse({ [key]: field });
+    if (one.success && one.data[key as keyof CandidateProfile] !== undefined) {
+      fallback[key] = one.data[key as keyof CandidateProfile];
+    }
+  }
+  const again = CandidateProfileSchema.safeParse(fallback);
+  return again.success ? again.data : undefined;
+}
+
+/**
+ * Combines two profiles without dropping a Receita confirmation the current row already had.
+ */
+export function mergeCandidateProfiles(current: unknown, incoming: unknown): CandidateProfile | undefined {
+  const a = sanitizeCandidateProfile(current) ?? {};
+  const b = sanitizeCandidateProfile(incoming) ?? {};
+  const keepHigh = a.match?.tier === "high" && b.match?.tier !== "high";
+  return sanitizeCandidateProfile({
+    ...a,
+    ...b,
+    ...(a.registryStatus && !b.registryStatus ? { registryStatus: a.registryStatus } : {}),
+    match: keepHigh ? a.match : (b.match ?? a.match),
+  });
+}
+
+
 export const DiscoveryFunnelActorSchema = z.object({
   name: z.string().max(80),
   status: z.enum(["ok", "empty", "error", "skipped"]),

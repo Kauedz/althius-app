@@ -164,6 +164,7 @@ describe("a company of the base", () => {
         openedAt: "2015-03-02",
         branch: "matriz",
         registryStatus: "ATIVA",
+        match: { method: "registry", confidence: 90, tier: "high" },
       },
     });
   });

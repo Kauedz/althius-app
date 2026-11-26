@@ -178,6 +178,7 @@ describe("a company read straight from its CNPJ", () => {
         branch: "matriz",
         secondaryCnaes: [{ code: "4930202", description: "Transporte rodoviário de carga" }],
         registryStatus: "ATIVA",
+        match: { method: "registry", confidence: 90, tier: "high" },
       },
     });
   });

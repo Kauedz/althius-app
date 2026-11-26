@@ -6,6 +6,7 @@ import { costMicrosOf, stateCodeOf } from "./discovery-provider.js";
 import type { CostReport } from "./enrichment.js";
 import { isBoardTemplateCnpj } from "./hiring-company-cnpj.js";
 import type { PostalCodeProvider } from "./postal-code.js";
+import { highReceitaMatch } from "@althius/contracts";
 
 /** Finds the CNPJ of a company from what the map knows of it. Null when none is found; failures throw. */
 export interface CnpjFinder {
@@ -194,7 +195,7 @@ function registryProfile(registry: CompanyRegistry): Partial<CandidateProfile> {
   const size = sizeOf(registry);
   return {
     ...(registry.cnaeCode
-      ? { cnae: { code: registry.cnaeCode, description: registry.mainActivity ?? "" } }
+      ? { cnae: { code: registry.cnaeCode.slice(0, 10), description: (registry.mainActivity ?? "").slice(0, 300) } }
       : {}),
     ...(size ? { size, estimatedAnnualRevenue: estimatedAnnualRevenueForSize(size) } : {}),
     ...(registry.simples !== undefined ? { simples: registry.simples } : {}),
@@ -206,7 +207,8 @@ function registryProfile(registry: CompanyRegistry): Partial<CandidateProfile> {
     ...(registry.secondaryCnaes?.length
       ? { secondaryCnaes: registry.secondaryCnaes.slice(0, 100) }
       : {}),
-    registryStatus: registry.status,
+    registryStatus: (registry.status ?? "ATIVA").slice(0, 60),
+    match: highReceitaMatch(),
   };
 }
 

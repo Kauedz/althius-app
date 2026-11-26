@@ -11,6 +11,7 @@ import type {
 } from "@althius/db";
 import { cnpjBaseStates, isCnpjPlaceholderName, knownCnpjRoots, searchCnpjBase } from "@althius/db";
 import type { DiscoveryProvider, FoundCompany } from "./discovery-provider.js";
+import { highReceitaMatch } from "@althius/contracts";
 
 /** A field list from one line of the Federal Revenue's files: semicolons outside quotes, quotes taken off. */
 export function csvFields(line: string): string[] {
@@ -279,6 +280,7 @@ export function companyOfBase(row: CnpjBaseResult, signal?: string): FoundCompan
       ...(row.openedAt ? { openedAt: row.openedAt } : {}),
       branch: row.headOffice ? "matriz" : "filial",
       registryStatus: "ATIVA",
+      match: highReceitaMatch(),
     },
   };
 }

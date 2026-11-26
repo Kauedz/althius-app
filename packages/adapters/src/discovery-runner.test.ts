@@ -34,7 +34,13 @@ function database(rounds: unknown[] = [roundRow()]) {
     targetAccount: { findFirst: vi.fn(async () => null) },
     discoveryCandidate: {
       findFirst: vi.fn(async (): Promise<unknown> => null),
-      updateMany: vi.fn(async (_args: unknown) => ({ count: 0 })),
+      findMany: vi.fn(async () => created.map((row, index) => ({ id: `cand-${index + 1}`, status: "new", spaceId: "ws", ...row }))),
+      updateMany: vi.fn(async ({ where, data }: { where: Record<string, unknown>; data: Record<string, unknown> }) => {
+        const id = where.id;
+        const row = created.find((item, index) => (id ? `cand-${index + 1}` === id : false));
+        if (row && data.profile) row.profile = data.profile;
+        return { count: row ? 1 : 0 };
+      }),
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
         created.push(data);
         return { id: `cand-${created.length}`, createdAt: NOW, status: "new", ...data };
@@ -71,12 +77,18 @@ const provider = (result: FoundCompany[] | Error, cost = 0): DiscoveryProvider =
   }),
 });
 
+const receitaOk = {
+  country: "BR",
+  profile: { registryStatus: "ATIVA", match: { method: "registry" as const, confidence: 90, tier: "high" as const } },
+};
 const acme = {
   name: "Acme Cargas",
   domain: "acme.example",
   industry: "Logística",
   city: "Recife",
   state: "PE",
+  cnpj: "11222333000181",
+  ...receitaOk,
 };
 const deps = (db: ReturnType<typeof database>, p: DiscoveryProvider, c = credits()) => ({
   prisma: db.prisma,
@@ -90,7 +102,7 @@ describe("running a round", () => {
     const db = database();
     const c = credits();
     const search = provider(
-      [acme, { name: "Beta", domain: "beta.example", city: "Recife", state: "PE" }],
+      [acme, { name: "Beta", domain: "beta.example", city: "Recife", state: "PE", cnpj: "22333444000192", ...receitaOk }],
       1500,
     );
     const [run] = await createDiscoveryRunner(deps(db, search, c))();
@@ -173,7 +185,7 @@ describe("running a round", () => {
     const [run] = await createDiscoveryRunner(
       deps(
         db,
-        provider([acme, { name: "Beta", domain: "beta.example", city: "Recife", state: "PE" }]),
+        provider([acme, { name: "Beta", domain: "beta.example", city: "Recife", state: "PE", cnpj: "22333444000192", ...receitaOk }]),
         c,
       ),
     )();
@@ -272,6 +284,7 @@ describe("running a round", () => {
       roundId: "round-1",
       status: "ok",
       found: 0,
+      known: 1,
       credits: { charged: 0, refunded: 10 },
     });
     expect(c.refund).toHaveBeenCalledWith("entry-1");
@@ -297,7 +310,7 @@ describe("running a round", () => {
     });
     expect(db.created).toHaveLength(0);
     expect(db.candidate.updateMany).toHaveBeenCalledWith({
-      where: { spaceId: "ws", OR: [{ domain: "acme.example" }] },
+      where: { id: "known", spaceId: "ws" },
       data: { roundId: "round-1" },
     });
     expect(db.finished[0]?.lastRunStats).toMatchObject({ added: 0, known: 1 });
@@ -438,7 +451,6 @@ describe("running a round", () => {
         },
       }),
     ]);
-    const beta = { name: "Beta Transportes", domain: "beta.example", city: "Recife", state: "PE" };
     const registry = (legalName: string, size: string) => ({
       legalName,
       status: "ATIVA",
@@ -462,7 +474,9 @@ describe("running a round", () => {
         ),
       },
     };
-    const [run] = await createDiscoveryRunner({ ...deps(db, provider([acme, beta])), cascade })();
+    const unconfirmed = { name: "Acme Cargas", domain: "acme.example", industry: "Logística", city: "Recife", state: "PE" };
+    const betaUnconfirmed = { name: "Beta Transportes", domain: "beta.example", city: "Recife", state: "PE" };
+    const [run] = await createDiscoveryRunner({ ...deps(db, provider([unconfirmed, betaUnconfirmed])), cascade })();
     expect(run).toMatchObject({ status: "ok", found: 1 });
     expect(db.created).toHaveLength(1);
     expect(db.finished[0]).toMatchObject({
@@ -573,8 +587,8 @@ describe("running a round", () => {
   it("hands each step's companies over as they are confirmed, says what it is doing, and never passes the number asked", async () => {
     const db = database([roundRow({ maxResults: 2 })]);
     const onChange = vi.fn(async () => {});
-    const beta = { ...acme, name: "Beta", domain: "beta.example" };
-    const gama = { ...acme, name: "Gama", domain: "gama.example" };
+    const beta = { ...acme, name: "Beta", domain: "beta.example", cnpj: "22333444000192" };
+    const gama = { ...acme, name: "Gama", domain: "gama.example", cnpj: "33444555000103" };
     const answers: (number | undefined)[] = [];
     const search: DiscoveryProvider = {
       search: vi.fn(async (_criteria, _limit, _onCost, onStats, scope) => {
@@ -610,5 +624,75 @@ describe("running a round", () => {
     };
     const [run] = await createDiscoveryRunner(deps(db, search, c))();
     expect(run).toMatchObject({ status: "ok", found: 1, credits: { charged: 1, refunded: 9 } });
+  });
+});
+
+describe("Receita match persistence", () => {
+  it("stores registryStatus and a high-tier match and charges only when that confirmation is persisted", async () => {
+    const db = database();
+    const company = {
+      name: "Escritorio Contabil Aurora",
+      cnpj: "12345678000190",
+      city: "São Paulo",
+      state: "SP",
+      country: "BR",
+      evidence: { typeId: "abertura-de-vagas", source: "gupy", phrase: "Analista" },
+      profile: { registryStatus: "ATIVA", match: { method: "registry", confidence: 90, tier: "high" as const } },
+    };
+    const run = await runRound(
+      { prisma: db.prisma, provider: provider([company]), credits: credits() },
+      roundRow({ criteria: { query: "contador", signal: "abertura-de-vagas", state: "SP", country: "BR" } }),
+      NOW,
+    );
+    expect(db.created[0]?.profile).toMatchObject({
+      registryStatus: "ATIVA",
+      match: { tier: "high" },
+      qualification: { bucket: "qualified" },
+    });
+    expect(run).toMatchObject({ status: "ok", credits: { charged: 1 } });
+  });
+
+  it("does not charge when a CNPJ is present but the Receita confirmation cannot be stored", async () => {
+    const db = database();
+    const company = {
+      name: "Empresa Sem Confirmacao",
+      cnpj: "12345678000190",
+      city: "São Paulo",
+      state: "SP",
+      country: "BR",
+      evidence: { typeId: "abertura-de-vagas", source: "gupy", phrase: "Vendedor" },
+    };
+    const run = await runRound(
+      { prisma: db.prisma, provider: provider([company]), credits: credits() },
+      roundRow({ criteria: { query: "vendedor", signal: "abertura-de-vagas", state: "SP", country: "BR" } }),
+      NOW,
+    );
+    expect(db.created[0]?.profile?.qualification?.bucket).toBe("review");
+    expect(run?.credits).toEqual({ charged: 0, refunded: 10 });
+  });
+
+  it("does not let requalify drop a stored Receita match or move the company to review", async () => {
+    const { requalifyOpenCandidates } = await import("./discovery-runner.js");
+    const row = {
+      id: "cand-1",
+      name: "Escritorio Contabil Aurora",
+      legalIdentifier: "12345678000190",
+      location: { city: "São Paulo", state: "SP", country: "BR" },
+      profile: {
+        registryStatus: "ATIVA",
+        match: { method: "registry", confidence: 90, tier: "high" },
+        cnae: { code: "6920601", description: "x".repeat(400) },
+        qualification: { bucket: "qualified", requirements: [{ id: "cnpj", group: "cadastrais", state: "confirmado" }] },
+      },
+    };
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const prisma = {
+      discoveryCandidate: {
+        findMany: vi.fn(async () => [row]),
+        updateMany,
+      },
+    };
+    await requalifyOpenCandidates(prisma as never, "ws");
+    expect(updateMany).not.toHaveBeenCalled();
   });
 });

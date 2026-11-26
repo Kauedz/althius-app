@@ -13,6 +13,8 @@ import {
   DiscoveryCriteriaSchema,
   evaluateDiscoveryCondition,
   planDiscoverySearch,
+  receitaMatchPersisted,
+  sanitizeCandidateProfile,
   type ExecutionCase,
   type ResultBucket,
 } from "@althius/contracts";
@@ -28,6 +30,7 @@ import {
 } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import type { CompanyRegistryProvider } from "./company-registry.js";
+import { repairReceitaReviewCandidates } from "./receita-review-repair.js";
 import { isDisconnectedError } from "./composio-apify-discovery.js";
 import type { CnpjFinder } from "./discovery-cascade.js";
 import { enrichAll, type ReceitaLookupMemo } from "./discovery-cascade.js";
@@ -233,6 +236,7 @@ export async function runRound(
   if (!spent.ok) return done("no_credits");
   if ("reservation" in spent) held = spent.reservation;
   const heldEntryId = held?.entryId ?? null;
+  await repairReceitaReviewCandidates(deps.prisma, { spaceId: round.spaceId }).catch(() => 0);
   await requalifyOpenCandidates(deps.prisma, round.spaceId).catch(() => 0);
 
   /** What the platform's own paid services billed, by service, apart from the data service's lookups. */
@@ -298,15 +302,27 @@ export async function runRound(
       const review = bucket === "review" || unconfirmed;
       if (!review && added + known >= payableTarget) continue;
       if (review && reviewAdded >= maxReview) continue;
-      const qualifiedProfile = {
+      let persistableReview = review;
+      const qualifiedProfile = sanitizeCandidateProfile({
         ...(company.profile ?? {}),
         ...(isSizeUnconfirmed(company, criteria) ? { sizeUnconfirmed: true } : {}),
         qualification: { bucket: review ? ("review" as const) : ("qualified" as const), requirements },
-      };
+      });
+      // Never charge a qualified slot unless the Receita confirmation will actually be stored.
+      if (!persistableReview && !receitaMatchPersisted(qualifiedProfile, company.cnpj)) {
+        persistableReview = true;
+      }
+      const storedProfile = sanitizeCandidateProfile({
+        ...(qualifiedProfile ?? company.profile ?? {}),
+        qualification: {
+          bucket: persistableReview ? ("review" as const) : ("qualified" as const),
+          requirements,
+        },
+      });
       const result = await addCandidate(
         deps.prisma,
         round.spaceId,
-        candidateOf({ ...company, profile: qualifiedProfile }, round),
+        candidateOf({ ...company, profile: storedProfile }, round),
         {
           source: "round",
           createdByBotId: round.createdByBotId,
@@ -318,7 +334,11 @@ export async function runRound(
         skipped += 1;
         continue;
       }
-      if (review) {
+      const storedOk = receitaMatchPersisted(
+        sanitizeCandidateProfile(result.candidate?.profile) ?? storedProfile,
+        company.cnpj ?? result.candidate?.legalIdentifier,
+      );
+      if (persistableReview || !storedOk) {
         if (result.result === "added") reviewAdded += 1;
         else continue;
       } else {
@@ -561,7 +581,7 @@ export function createDiscoveryRunner(deps: DiscoveryRunnerDeps) {
   };
 }
 
-/** Downgrades open rows under always-on trust rules only: staffing agencies to rejected, unconfirmed CNPJs to review. Never promotes. */
+/** Downgrades open rows under always-on trust rules only: staffing agencies to rejected, unconfirmed CNPJs to review. Never promotes. Never drops a persisted Receita match. */
 export async function requalifyOpenCandidates(
   prisma: PrismaClient,
   spaceId: string,
@@ -579,7 +599,7 @@ export async function requalifyOpenCandidates(
   });
   let changed = 0;
   for (const row of rows) {
-    const profile = CandidateProfileSchema.safeParse(row.profile).data ?? {};
+    const profile = sanitizeCandidateProfile(row.profile) ?? CandidateProfileSchema.safeParse(row.profile).data ?? {};
     const location = (row.location ?? {}) as { city?: string; state?: string; country?: string };
     const requirements = verifyDiscoveryRequirements(
       {
@@ -593,15 +613,24 @@ export async function requalifyOpenCandidates(
       },
       {},
     );
-    const next = evaluateDiscoveryCondition({ requirements, allSignalsRequired: false });
+    let next = evaluateDiscoveryCondition({ requirements, allSignalsRequired: false });
     const current = profile.qualification?.bucket ?? "qualified";
-    if (next === "qualified") continue;
+    // A correctly charged company with a stored Receita match must not be moved to Para revisar.
+    if (receitaMatchPersisted(profile, row.legalIdentifier) && next !== "rejected") {
+      if (current === "qualified") continue;
+      next = "qualified";
+    }
+    if (next === "qualified" && current === "qualified") continue;
     if (current === "rejected") continue;
-    if (current === "review" && next !== "rejected") continue;
+    if (current === "review" && next !== "rejected" && next !== "qualified") continue;
     if (current === next) continue;
+    const nextProfile = sanitizeCandidateProfile({
+      ...profile,
+      qualification: { bucket: next, requirements },
+    }) ?? { ...profile, qualification: { bucket: next, requirements } };
     await prisma.discoveryCandidate.updateMany({
       where: { id: row.id, spaceId, status: "new" },
-      data: { profile: { ...profile, qualification: { bucket: next, requirements } } },
+      data: { profile: nextProfile },
     });
     changed += 1;
   }
