@@ -52,3 +52,15 @@ describe("creating a round", () => {
     ).toBe(false);
   });
 });
+
+describe("CNAE codes", () => {
+  it("normalizes a formatted CNAE such as 6920-6/01 to digits", () => {
+    expect(DiscoveryCriteriaSchema.parse({ query: "contabilidade", cnaes: ["6920-6/01"] }).cnaes).toEqual([
+      "6920601",
+    ]);
+    expect(
+      DiscoveryCriteriaSchema.parse({ query: "contabilidade", cnaes: [" 4120 ", "47.1-3/01"] }).cnaes,
+    ).toEqual(["4120", "471301"]);
+    expect(DiscoveryCriteriaSchema.safeParse({ query: "x", cnaes: ["abc"] }).success).toBe(false);
+  });
+});

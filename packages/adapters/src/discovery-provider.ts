@@ -675,11 +675,15 @@ export function fitsProfile(company: FoundCompany, criteria: DiscoveryCriteria):
   const regimes = criteria.taxRegimes ?? [];
   if (regimes.length > 0 && taxRegime !== undefined && !regimes.includes(taxRegime)) return false;
   const profile = company.profile ?? {};
-  if (criteria.minRating !== undefined && (profile.rating ?? 0) < criteria.minRating) return false;
-  if (criteria.minReviews !== undefined && (profile.reviews ?? 0) < criteria.minReviews)
+  // Missing rating, reviews, site or phone is not a miss: the runner keeps the company in review.
+  if (criteria.minRating !== undefined && profile.rating !== undefined && profile.rating < criteria.minRating)
     return false;
-  if (criteria.hasWebsite && !company.domain) return false;
-  if (criteria.hasPhone && !profile.phone) return false;
+  if (
+    criteria.minReviews !== undefined &&
+    profile.reviews !== undefined &&
+    profile.reviews < criteria.minReviews
+  )
+    return false;
   return true;
 }
 
@@ -774,22 +778,16 @@ export function cascadePreRegistryReason(
   if (!isVaga && hasKnownPlace && !inPlace(company, criteria)) {
     return "place";
   }
-  // Step (d): Google rating check
-  if (
-    criteria.minRating !== undefined &&
-    (profile.rating === undefined || profile.rating < criteria.minRating)
-  ) {
+  // Step (d): only drop a proven low rating or review count. Missing data continues to Receita / review.
+  if (criteria.minRating !== undefined && profile.rating !== undefined && profile.rating < criteria.minRating) {
     return "rating";
   }
   if (
     criteria.minReviews !== undefined &&
-    (profile.reviews === undefined || profile.reviews < criteria.minReviews)
+    profile.reviews !== undefined &&
+    profile.reviews < criteria.minReviews
   ) {
     return "reviews";
-  }
-  // Step (e): general contact check (phone cannot come from map after this step; website may still come from registry email)
-  if (criteria.hasPhone && !profile.phone) {
-    return "no_site";
   }
   return null;
 }
@@ -804,32 +802,25 @@ export function registryRejectionReason(
   const profile = company.profile ?? {};
   const sizes = criteria.sizes ?? [];
   const effectiveCnaes = criteria.cnaes?.length ? criteria.cnaes : segmentCnaes(criteria.segment);
-  const asksOtherRegistry =
-    sizes.length > 0 ||
-    criteria.capitalMin !== undefined ||
-    criteria.capitalMax !== undefined ||
-    effectiveCnaes.length > 0 ||
-    criteria.branch !== undefined ||
-    criteria.openedFrom !== undefined ||
-    criteria.openedTo !== undefined ||
-    criteria.simples !== undefined ||
-    criteria.mei !== undefined;
-  if (asksOtherRegistry && !company.cnpj) return "not_in_registry";
+  // Missing registry, rating or site data is not a miss: only a proven contradiction drops the company.
   if (
     sizes.length > 0 &&
-    !(profile.size && sizes.some((size) => size.toLowerCase() === profile.size?.toLowerCase()))
+    profile.size &&
+    !sizes.some((size) => size.toLowerCase() === profile.size?.toLowerCase())
   ) {
     return "size";
   }
   if (
     criteria.capitalMin !== undefined &&
-    (profile.capital === undefined || profile.capital < criteria.capitalMin)
+    profile.capital !== undefined &&
+    profile.capital < criteria.capitalMin
   ) {
     return "size";
   }
   if (
     criteria.capitalMax !== undefined &&
-    (profile.capital === undefined || profile.capital > criteria.capitalMax)
+    profile.capital !== undefined &&
+    profile.capital > criteria.capitalMax
   ) {
     return "size";
   }
@@ -843,37 +834,45 @@ export function registryRejectionReason(
       .filter((code): code is string => Boolean(code))
       .map((code) => code.replace(/\D/g, ""));
     const wantedCnaes = effectiveCnaes.map((c) => c.replace(/\D/g, "")).filter(Boolean);
-    if (!wantedCnaes.some((wanted) => codes.some((code) => code.startsWith(wanted)))) {
+    if (
+      codes.length > 0 &&
+      !wantedCnaes.some((wanted) => codes.some((code) => code.startsWith(wanted)))
+    ) {
       return "activity";
     }
   }
-  if (criteria.branch && profile.branch !== criteria.branch) return "branch";
-  if (criteria.openedFrom && !(profile.openedAt && profile.openedAt >= criteria.openedFrom)) {
+  if (criteria.branch && profile.branch && profile.branch !== criteria.branch) return "branch";
+  if (criteria.openedFrom && profile.openedAt && profile.openedAt < criteria.openedFrom) {
     return "opened";
   }
-  if (criteria.openedTo && !(profile.openedAt && profile.openedAt <= criteria.openedTo)) {
+  if (criteria.openedTo && profile.openedAt && profile.openedAt > criteria.openedTo) {
     return "opened";
   }
-  if (criteria.simples !== undefined && profile.simples !== criteria.simples) return "simples";
-  if (criteria.mei !== undefined && profile.mei !== criteria.mei) return "mei";
-  if (
-    criteria.minRating !== undefined &&
-    (profile.rating === undefined || profile.rating < criteria.minRating)
-  ) {
+  if (criteria.simples !== undefined && profile.simples !== undefined && profile.simples !== criteria.simples) {
+    return "simples";
+  }
+  if (criteria.mei !== undefined && profile.mei !== undefined && profile.mei !== criteria.mei) {
+    return "mei";
+  }
+  if (criteria.minRating !== undefined && profile.rating !== undefined && profile.rating < criteria.minRating) {
     return "rating";
   }
   if (
     criteria.minReviews !== undefined &&
-    (profile.reviews === undefined || profile.reviews < criteria.minReviews)
+    profile.reviews !== undefined &&
+    profile.reviews < criteria.minReviews
   ) {
     return "reviews";
   }
-  if (criteria.hasWebsite && !company.domain) return "no_site";
-  if (criteria.hasPhone && !profile.phone) return "no_site";
-  if (!inPlace(company, criteria)) return "place";
   const location = company.location ?? {};
   const city = location.city ?? company.city;
-  if (criteria.districts?.length && !among(location.district, criteria.districts)) return "place";
+  const hasKnownPlace = Boolean(
+    location.city || location.state || company.city || company.state || company.country,
+  );
+  if (hasKnownPlace && !inPlace(company, criteria)) return "place";
+  if (criteria.districts?.length && location.district && !among(location.district, criteria.districts)) {
+    return "place";
+  }
   if (among(city, criteria.excludeCities) || among(company.city, criteria.excludeCities)) {
     return "place";
   }

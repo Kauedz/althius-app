@@ -63,7 +63,10 @@ function dayOf(value: string | undefined): string | undefined {
 function cnaeMatches(code: string | undefined, wanted: readonly string[]): boolean {
   if (!code) return false;
   const digits = code.replace(/\D/g, "");
-  return wanted.some((item) => digits.startsWith(item) || item.startsWith(digits));
+  return wanted.some((item) => {
+    const needle = item.replace(/\D/g, "");
+    return Boolean(needle) && (digits.startsWith(needle) || needle.startsWith(digits));
+  });
 }
 
 function placeMatches(company: VerifiableCompany, criteria: DiscoveryCriteria): boolean {

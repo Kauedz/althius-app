@@ -272,12 +272,28 @@ export const CandidateProfileSchema = z.object({
   caveats: z
     .array(
       z.object({
-        code: z.enum(["revenue_porte_estimado", "few_reviews", "possible_successor_cnpj"]),
+        code: z.enum([
+          "revenue_porte_estimado",
+          "few_reviews",
+          "possible_successor_cnpj",
+          "unverified_abertura",
+          "unverified_rating",
+          "unverified_reviews",
+          "unverified_website",
+          "unverified_phone",
+          "unverified_mei",
+          "unverified_cnae",
+          "unverified_size",
+          "unverified_capital",
+          "unverified_simples",
+          "unverified_branch",
+          "unverified_cnpj",
+        ]),
         message: z.string().max(300),
         source: z.string().max(60).optional(),
       }),
     )
-    .max(10)
+    .max(20)
     .optional(),
 });
 export type CandidateProfile = z.infer<typeof CandidateProfileSchema>;

@@ -69,9 +69,15 @@ export const DiscoveryCriteriaSchema = z
     /** Minimum and maximum share capital (capital social) in reais. */
     capitalMin: z.number().nonnegative().optional(),
     capitalMax: z.number().nonnegative().optional(),
-    /** CNAE codes or their first digits, such as "4120" for building construction. */
+    /** CNAE codes or their first digits, such as "4120" or the formatted "6920-6/01". */
     cnaes: z
-      .array(z.string().regex(/^\d{2,7}$/))
+      .array(
+        z
+          .string()
+          .trim()
+          .transform((value) => value.replace(/\D/g, ""))
+          .pipe(z.string().regex(/^\d{2,7}$/)),
+      )
       .max(25)
       .optional(),
     /** Whether the CNAE must be the company's main activity, or may be one of its secondary ones. */

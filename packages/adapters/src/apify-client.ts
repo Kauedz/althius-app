@@ -109,7 +109,11 @@ export async function runApifyActor(input: {
         response.status,
       );
     }
-    getLogger().warn("apify run failed", { actor: input.actorId, status: response.status });
+    getLogger().warn("apify run failed", {
+      actor: input.actorId,
+      status: response.status,
+      errorType: body?.error?.type,
+    });
     throw new EnrichmentCallError(
       "unavailable",
       `The data run answered ${response.status}.`,

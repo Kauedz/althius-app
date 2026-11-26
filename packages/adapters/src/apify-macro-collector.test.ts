@@ -9,7 +9,7 @@ import {
   searchWithSourceChain,
   withApifyMacroFallback,
 } from "./apify-macro-collector.js";
-import { ADS_ACTOR, LINKEDIN_ADS_ACTOR } from "./platform-ads-discovery.js";
+import { ADS_ACTOR, FALLBACK_ADS_ACTOR, LINKEDIN_ADS_ACTOR } from "./platform-ads-discovery.js";
 import { APIFY_BASE_URL } from "./apify-client.js";
 
 const criteria: DiscoveryCriteria = DiscoveryCriteriaSchema.parse({
@@ -135,14 +135,22 @@ describe("createTokenApifyMacro ads", () => {
       expect(url).toContain(`acts/${encodeURIComponent(ADS_ACTOR)}/run-sync-get-dataset-items`);
       expect(init?.method).toBe("POST");
       const body = JSON.parse(String(init?.body ?? "{}")) as {
+        urls?: Array<{ url?: string }>;
         startUrls?: Array<{ url?: string }>;
-        activeStatus?: string;
+        count?: number;
+        scrapeAdDetails?: boolean;
+        "scrapePageAds.activeStatus"?: string;
+        "scrapePageAds.countryCode"?: string;
       };
-      expect(body.activeStatus).toBe("active");
-      expect(body.startUrls?.[0]?.url).toContain("facebook.com/ads/library");
-      expect(body.startUrls?.[0]?.url).toContain("country=BR");
-      expect(body.startUrls?.[0]?.url).toContain("active_status=active");
-      expect(body.startUrls?.[0]?.url).toContain("contabilidade");
+      expect(body.startUrls).toBeUndefined();
+      expect(body.count).toBe(10);
+      expect(body.scrapeAdDetails).toBe(false);
+      expect(body["scrapePageAds.activeStatus"]).toBe("active");
+      expect(body["scrapePageAds.countryCode"]).toBe("BR");
+      expect(body.urls?.[0]?.url).toContain("facebook.com/ads/library");
+      expect(body.urls?.[0]?.url).toContain("country=BR");
+      expect(body.urls?.[0]?.url).toContain("active_status=active");
+      expect(body.urls?.[0]?.url).toContain("contabilidade");
       return new Response(
         JSON.stringify([
           {
@@ -300,5 +308,107 @@ describe("createTokenApifyMacro ads", () => {
       "linkedin-ads",
     );
     expect(registry.byDomain).toHaveBeenCalledWith("auroracontabil.com.br");
+  });
+});
+
+describe("createTokenApifyMacro Meta actor fallback and jobs match", () => {
+  const limitsOk = async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("/users/me/limits")) {
+      return new Response(
+        JSON.stringify({ data: { current: { monthlyUsageUsd: 0.2 }, maxMonthlyUsageUsd: 5 } }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    }
+    return undefined;
+  };
+
+  it("retries a 400 from curious_coder with the apify facebook-ads-scraper fallback", async () => {
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const limited = await limitsOk(input);
+      if (limited) return limited;
+      if (url.includes(`acts/${encodeURIComponent(ADS_ACTOR)}/run-sync-get-dataset-items`)) {
+        const body = JSON.parse(String(init?.body ?? "{}")) as { urls?: unknown; startUrls?: unknown };
+        expect(body.urls).toBeDefined();
+        expect(body.startUrls).toBeUndefined();
+        return new Response(JSON.stringify({ error: { type: "invalid-input", message: "Field startUrls is not expected" } }), {
+          status: 400,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      expect(url).toContain(`acts/${encodeURIComponent(FALLBACK_ADS_ACTOR)}/run-sync-get-dataset-items`);
+      const body = JSON.parse(String(init?.body ?? "{}")) as { startUrls?: Array<{ url?: string }> };
+      expect(body.startUrls?.[0]?.url).toContain("facebook.com/ads/library");
+      return new Response(
+        JSON.stringify([
+          {
+            snapshot: { page_name: "Yellow Contabilidade", title: "Abertura de empresa" },
+            ad_archive_id: "222",
+          },
+        ]),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
+    const provider = createTokenApifyMacro({
+      token: async () => "apify-secret",
+      kind: "ads",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    const found = await provider.search(
+      { query: "contabilidade", signal: "anuncios-meta", country: "BR" },
+      5,
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]?.name).toBe("Yellow Contabilidade");
+    const actorUrls = fetchImpl.mock.calls.map((call) => String(call[0])).filter((url) =>
+      url.includes("run-sync-get-dataset-items"),
+    );
+    expect(actorUrls).toHaveLength(2);
+  });
+
+  it("matches a Gupy job to Receita by website or legal name", async () => {
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+      const limited = await limitsOk(input);
+      if (limited) return limited;
+      return new Response(
+        JSON.stringify([
+          {
+            companyName: "Grupo Itavema",
+            title: "Analista fiscal",
+            website: "https://www.itavema.com.br",
+            city: "São Paulo",
+            state: "SP",
+          },
+        ]),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
+    const registry = {
+      byDomain: vi.fn(async () => [
+        {
+          cnpj: "11222333000181",
+          legalName: "ITAVEMA VEICULOS LTDA",
+          city: "São Paulo",
+          state: "SP",
+        },
+      ]),
+      byNamePlace: vi.fn(async () => null),
+    };
+    const provider = createTokenApifyMacro({
+      token: async () => "apify-secret",
+      kind: "jobs",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      registry,
+    });
+    const found = await provider.search(
+      { query: "analista", signal: "abertura-de-vagas", jobRoles: ["Analista fiscal"], country: "BR" },
+      3,
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]?.cnpj).toBe("11222333000181");
+    expect(found[0]?.domain).toBe("itavema.com.br");
+    expect(found[0]?.profile?.match?.tier).toBe("high");
+    expect(registry.byDomain).toHaveBeenCalledWith("itavema.com.br");
   });
 });

@@ -83,6 +83,36 @@ export function adsInput(
   };
 }
 
+/** Secondary Meta Ads Library actor, used when the curious_coder input is rejected. */
+export const FALLBACK_ADS_ACTOR = "apify~facebook-ads-scraper";
+
+function adLibraryQueries(words: string | readonly string[]): string[] {
+  return [
+    ...new Set((typeof words === "string" ? [words] : words).map((w) => w.trim()).filter(Boolean)),
+  ].slice(0, MAX_AD_URLS);
+}
+
+/**
+ * Input for curious_coder~facebook-ads-library-scraper.
+ * That actor expects `urls` / `count` / `scrapeAdDetails` / dotted scrapePageAds fields,
+ * not the legacy startUrls/resultsLimit shape of apify~facebook-ads-scraper.
+ */
+export function curiousCoderAdsInput(
+  words: string | readonly string[],
+  limit: number,
+  country = "BR",
+): Record<string, unknown> {
+  const queries = adLibraryQueries(words);
+  const perUrl = Math.max(10, Math.ceil(limit / Math.max(1, queries.length)));
+  return {
+    urls: queries.map((query) => ({ url: adsLibraryUrl(query) })),
+    count: queries.length <= 1 ? limit : perUrl,
+    scrapeAdDetails: false,
+    "scrapePageAds.activeStatus": "active",
+    "scrapePageAds.countryCode": country,
+  };
+}
+
 /** LinkedIn Ad Library actor input: search URLs, a small results cap, and no per-ad detail page. */
 export function linkedInAdsInput(
   words: string | readonly string[],

@@ -169,7 +169,6 @@ export function withRegistryFallback(deps: {
         .filter((company) => {
           const root = company.cnpj?.slice(0, 8);
           if (root && seenRoots.has(root)) return false;
-          if (criteria.hasWebsite && !company.domain) return false;
           if (root) seenRoots.add(root);
           return true;
         })
@@ -253,7 +252,7 @@ export function createDiscoveryDependencies(
   const registryBase = new RegistryBaseDiscovery({ prisma });
   const resolveApifyToken = async () =>
     secrets ? new ApifySettings(prisma, secrets).resolve() : undefined;
-  const apifyJobsMacro = createTokenApifyMacro({ token: resolveApifyToken, kind: "jobs" });
+  const apifyJobsMacro = createTokenApifyMacro({ token: resolveApifyToken, kind: "jobs", registry: registryLookup });
   const apifyAdsMacro = createTokenApifyMacro({ token: resolveApifyToken, kind: "ads", registry: registryLookup });
   const apifyMapsMacro = createTokenApifyMacro({ token: resolveApifyToken, kind: "maps" });
   const mapsWithMacro = withApifyMacroFallback({

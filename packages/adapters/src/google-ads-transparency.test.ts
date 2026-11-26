@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   advertisersFromSearchSuggestions,
+  clearGoogleAdsTransparencyCache,
   cnpjDigitsOf,
   detailsFromAdvertiserLookup,
   GOOGLE_ADS_ADVERTISER_URL,
@@ -11,6 +12,10 @@ import {
   mergeGoogleAdvertiser,
   searchGoogleAdsSuggestions,
 } from "./google-ads-transparency.js";
+
+beforeEach(() => {
+  clearGoogleAdsTransparencyCache();
+});
 
 describe("Google Ads Transparency SearchSuggestions", () => {
   it("encodes the public unauthenticated body without a region field", () => {
@@ -124,5 +129,73 @@ describe("Google Ads Transparency GetAdvertiserById", () => {
     );
     expect(merged.legalName).toBe("BL CONTABILIDADE LTDA");
     expect(merged.name).toBe("BL CONTABILIDADE LTDA");
+  });
+});
+
+describe("Google Ads Transparency backoff and cache", () => {
+  it("retries a 429, honors Retry-After, and caches a successful suggestions reply", async () => {
+    const delay = vi.fn(async () => {});
+    const fetchImpl = vi.fn(async () => {
+      if (fetchImpl.mock.calls.length === 1) {
+        return {
+          ok: false,
+          status: 429,
+          headers: { get: (name: string) => (name.toLowerCase() === "retry-after" ? "1" : null) },
+          text: async () => "rate limited",
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => null },
+        text: async () => `)]}'\n{"1":[{"1":"Valorix","3":"BR"}]}`,
+      };
+    }) as unknown as typeof fetch;
+    const rows = await searchGoogleAdsSuggestions({
+      keyword: "contabilidade",
+      country: "BR",
+      fetchImpl,
+      delay,
+    });
+    expect(rows.map((row) => row.name)).toEqual(["Valorix"]);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(delay).toHaveBeenCalledWith(1000);
+
+    const again = await searchGoogleAdsSuggestions({
+      keyword: "contabilidade",
+      country: "BR",
+      fetchImpl,
+      delay,
+    });
+    expect(again.map((row) => row.name)).toEqual(["Valorix"]);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it("caches a 429 after retries so the next call does not hit the network", async () => {
+    const delay = vi.fn(async () => {});
+    const fetchImpl = vi.fn(async () => ({
+      ok: false,
+      status: 429,
+      headers: { get: () => null },
+      text: async () => "rate limited",
+    })) as unknown as typeof fetch;
+    await expect(
+      searchGoogleAdsSuggestions({
+        keyword: "escritorio",
+        country: "BR",
+        fetchImpl,
+        delay,
+      }),
+    ).rejects.toThrow(/google_ads_transparency_429/);
+    expect(fetchImpl).toHaveBeenCalledTimes(4);
+    await expect(
+      searchGoogleAdsSuggestions({
+        keyword: "escritorio",
+        country: "BR",
+        fetchImpl,
+        delay,
+      }),
+    ).rejects.toThrow(/google_ads_transparency_429/);
+    expect(fetchImpl).toHaveBeenCalledTimes(4);
   });
 });

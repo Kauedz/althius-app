@@ -492,7 +492,7 @@ describe("running a round", () => {
     });
   });
 
-  it("drops a company without CNPJ in a search with sizes and refunds its hold", async () => {
+  it("keeps a company whose size is unconfirmed as review and refunds the qualified hold", async () => {
     const db = database([
       roundRow({
         criteria: {
@@ -511,7 +511,14 @@ describe("running a round", () => {
     const c = credits();
     const [run] = await createDiscoveryRunner({ ...deps(db, provider([acme]), c), cascade })();
     expect(run).toMatchObject({ status: "ok", found: 0 });
-    expect(db.created).toHaveLength(0);
+    expect(db.created).toHaveLength(1);
+    const profile = db.created[0]?.profile as {
+      qualification?: { bucket?: string };
+      sizeUnconfirmed?: boolean;
+      caveats?: Array<{ code?: string; message?: string }>;
+    };
+    expect(profile.qualification?.bucket).toBe("review");
+    expect(profile.sizeUnconfirmed).toBe(true);
     expect(c.refund).toHaveBeenCalledOnce();
   });
 
@@ -581,7 +588,14 @@ describe("running a round", () => {
       cascade: cascadeNoContact,
     })();
     expect(runFiltered).toMatchObject({ found: 0 });
-    expect(db.created).toHaveLength(0);
+    expect(db.created).toHaveLength(1);
+    const profile = db.created[0]?.profile as {
+      qualification?: { bucket?: string };
+      caveats?: Array<{ code?: string; message?: string }>;
+    };
+    expect(profile.qualification?.bucket).toBe("review");
+    expect(profile.caveats?.some((note) => /Site não encontrado/i.test(note.message))).toBe(true);
+    expect(profile.caveats?.some((note) => /Telefone não encontrado/i.test(note.message))).toBe(true);
   });
 
   it("hands each step's companies over as they are confirmed, says what it is doing, and never passes the number asked", async () => {

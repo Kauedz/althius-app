@@ -16,6 +16,8 @@ import {
   receitaMatchPersisted,
   sanitizeCandidateProfile,
   caveatsForCompany,
+  caveatsForUnverifiedRequirements,
+  UNVERIFIED_CNPJ_CAVEAT,
   failedReceitaBulkCuts,
   isCadastralRequirement,
   mergeCaveats,
@@ -346,6 +348,19 @@ export async function runRound(
         };
       }
       const requirements = verifyDiscoveryRequirements(next, criteria);
+      const unverifiedNotes = [
+        ...caveatsForUnverifiedRequirements(requirements),
+        ...(!next.cnpj ? [UNVERIFIED_CNPJ_CAVEAT] : []),
+      ];
+      if (unverifiedNotes.length > 0) {
+        next = {
+          ...next,
+          profile: {
+            ...(next.profile ?? {}),
+            caveats: mergeCaveats(next.profile?.caveats, unverifiedNotes),
+          },
+        };
+      }
       let bucket: ResultBucket = evaluateDiscoveryCondition({
         requirements,
         allSignalsRequired: criteria.allSignalsRequired === true,

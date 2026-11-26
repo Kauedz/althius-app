@@ -28,6 +28,18 @@ export const CANDIDATE_CAVEAT_CODES = [
   "revenue_porte_estimado",
   "few_reviews",
   "possible_successor_cnpj",
+  "unverified_abertura",
+  "unverified_rating",
+  "unverified_reviews",
+  "unverified_website",
+  "unverified_phone",
+  "unverified_mei",
+  "unverified_cnae",
+  "unverified_size",
+  "unverified_capital",
+  "unverified_simples",
+  "unverified_branch",
+  "unverified_cnpj",
 ] as const;
 export type CandidateCaveatCode = (typeof CANDIDATE_CAVEAT_CODES)[number];
 
@@ -153,3 +165,84 @@ export function mergeCaveats(
   }
   return byCode.size > 0 ? [...byCode.values()] : undefined;
 }
+
+
+const UNVERIFIED_CAVEATS: Partial<Record<string, CandidateCaveat>> = {
+  abertura: {
+    code: "unverified_abertura",
+    message: "Data de abertura não encontrada; mantida para revisar.",
+    source: "receita",
+  },
+  nota: {
+    code: "unverified_rating",
+    message: "Nota do Google não encontrada; mantida para revisar.",
+    source: "google_maps",
+  },
+  avaliacoes: {
+    code: "unverified_reviews",
+    message: "Número de avaliações não encontrado; mantida para revisar.",
+    source: "google_maps",
+  },
+  site: {
+    code: "unverified_website",
+    message: "Site não encontrado; mantida para revisar.",
+    source: "presenca",
+  },
+  telefone: {
+    code: "unverified_phone",
+    message: "Telefone não encontrado; mantida para revisar.",
+    source: "presenca",
+  },
+  mei: {
+    code: "unverified_mei",
+    message: "Situação MEI não confirmada; mantida para revisar.",
+    source: "receita",
+  },
+  cnae: {
+    code: "unverified_cnae",
+    message: "CNAE não confirmado; mantida para revisar.",
+    source: "receita",
+  },
+  porte: {
+    code: "unverified_size",
+    message: "Porte não confirmado; mantida para revisar.",
+    source: "receita",
+  },
+  capital: {
+    code: "unverified_capital",
+    message: "Capital social não confirmado; mantida para revisar.",
+    source: "receita",
+  },
+  simples: {
+    code: "unverified_simples",
+    message: "Opção pelo Simples não confirmada; mantida para revisar.",
+    source: "receita",
+  },
+  tipo: {
+    code: "unverified_branch",
+    message: "Matriz ou filial não confirmada; mantida para revisar.",
+    source: "receita",
+  },
+};
+
+/** Review caveats for filters that could not be verified. Missing data is not treated as a miss. */
+export function caveatsForUnverifiedRequirements(
+  requirements: readonly RequirementResult[],
+): CandidateCaveat[] {
+  const notes: CandidateCaveat[] = [];
+  const seen = new Set<string>();
+  for (const item of requirements) {
+    if (item.state !== "nao_verificado") continue;
+    const note = UNVERIFIED_CAVEATS[item.id];
+    if (!note || seen.has(note.code)) continue;
+    seen.add(note.code);
+    notes.push(note);
+  }
+  return notes;
+}
+
+export const UNVERIFIED_CNPJ_CAVEAT: CandidateCaveat = {
+  code: "unverified_cnpj",
+  message: "CNPJ não confirmado na Receita; mantida para revisar.",
+  source: "receita",
+};

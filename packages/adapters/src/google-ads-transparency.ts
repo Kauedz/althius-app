@@ -221,22 +221,113 @@ function transparencyHeaders(advertiserId?: string): Record<string, string> {
   };
 }
 
+export const GOOGLE_ADS_CACHE_TTL_MS = 30 * 60 * 1000;
+const GOOGLE_ADS_NEGATIVE_TTL_MS = 60 * 1000;
+const GOOGLE_ADS_MAX_ATTEMPTS = 4;
+
+type CacheEntry<T> = { expiresAt: number; value?: T; error?: string };
+const suggestionsCache = new Map<string, CacheEntry<GoogleAdsAdvertiser[]>>();
+const advertiserCache = new Map<string, CacheEntry<GoogleAdsAdvertiser | undefined>>();
+
+export function clearGoogleAdsTransparencyCache(): void {
+  suggestionsCache.clear();
+  advertiserCache.clear();
+}
+
+function readCache<T>(cache: Map<string, CacheEntry<T>>, key: string, now: number): CacheEntry<T> | undefined {
+  const entry = cache.get(key);
+  if (!entry) return undefined;
+  if (entry.expiresAt <= now) {
+    cache.delete(key);
+    return undefined;
+  }
+  return entry;
+}
+
+function writeCache<T>(
+  cache: Map<string, CacheEntry<T>>,
+  key: string,
+  now: number,
+  ttlMs: number,
+  value?: T,
+  error?: string,
+): void {
+  cache.set(key, { expiresAt: now + ttlMs, ...(error ? { error } : { value }) });
+}
+
+function retryAfterMs(response: { headers?: { get?(name: string): string | null } }, attempt: number): number {
+  const raw = response.headers?.get?.("retry-after");
+  if (raw) {
+    const seconds = Number(raw);
+    if (Number.isFinite(seconds) && seconds >= 0) return Math.min(8_000, Math.max(200, seconds * 1000));
+  }
+  return Math.min(8_000, 400 * 2 ** attempt);
+}
+
+const defaultDelay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+type TransparencyResponse = {
+  ok: boolean;
+  status?: number;
+  headers?: { get?(name: string): string | null };
+  text: () => Promise<string>;
+};
+
+async function fetchTransparencyWithBackoff(input: {
+  fetchImpl: typeof fetch;
+  url: string;
+  init: RequestInit;
+  delay?: (ms: number) => Promise<void>;
+}): Promise<TransparencyResponse> {
+  const delay = input.delay ?? defaultDelay;
+  let last: TransparencyResponse | undefined;
+  for (let attempt = 0; attempt < GOOGLE_ADS_MAX_ATTEMPTS; attempt += 1) {
+    const response = (await input.fetchImpl(input.url, input.init)) as TransparencyResponse;
+    last = response;
+    if (response.ok) return response;
+    const status = response.status;
+    if (status !== 429 && status !== 503) return response;
+    if (attempt + 1 >= GOOGLE_ADS_MAX_ATTEMPTS) return response;
+    await delay(retryAfterMs(response, attempt));
+  }
+  return last ?? { ok: false, status: 429, text: async () => "" };
+}
+
 export async function searchGoogleAdsSuggestions(input: {
   keyword: string;
   country?: string;
   count?: number;
   fetchImpl?: typeof fetch;
   signal?: AbortSignal;
+  delay?: (ms: number) => Promise<void>;
+  now?: () => number;
 }): Promise<GoogleAdsAdvertiser[]> {
   const fetchImpl = input.fetchImpl ?? fetch;
-  const response = await fetchImpl(GOOGLE_ADS_SUGGESTIONS_URL, {
-    method: "POST",
-    headers: transparencyHeaders(),
-    body: googleAdsSuggestionsBody(input.keyword, input.count ?? 15),
-    signal: input.signal,
+  const now = (input.now ?? Date.now)();
+  const count = input.count ?? 15;
+  const country = input.country ?? "BR";
+  const cacheKey = `${country}:${input.keyword}:${count}`;
+  const cached = readCache(suggestionsCache, cacheKey, now);
+  if (cached?.error) throw new Error(cached.error);
+  if (cached && "value" in cached) return cached.value ?? [];
+
+  const response = await fetchTransparencyWithBackoff({
+    fetchImpl,
+    url: GOOGLE_ADS_SUGGESTIONS_URL,
+    init: {
+      method: "POST",
+      headers: transparencyHeaders(),
+      body: googleAdsSuggestionsBody(input.keyword, count),
+      signal: input.signal,
+    },
+    ...(input.delay ? { delay: input.delay } : {}),
   });
   if (!response.ok) {
-    throw new Error(`google_ads_transparency_${response.status}`);
+    const error = `google_ads_transparency_${response.status ?? "error"}`;
+    if (response.status === 429 || response.status === 503) {
+      writeCache(suggestionsCache, cacheKey, now, GOOGLE_ADS_NEGATIVE_TTL_MS, undefined, error);
+    }
+    throw new Error(error);
   }
   const text = await response.text();
   let payload: unknown = text;
@@ -245,7 +336,9 @@ export async function searchGoogleAdsSuggestions(input: {
   } catch {
     throw new Error("google_ads_transparency_invalid");
   }
-  return advertisersFromSearchSuggestions(payload, input.country ?? "BR");
+  const rows = advertisersFromSearchSuggestions(payload, country);
+  writeCache(suggestionsCache, cacheKey, now, GOOGLE_ADS_CACHE_TTL_MS, rows);
+  return rows;
 }
 
 /** Looks up the verified legal name / CNPJ / website for one Transparency advertiser id. */
@@ -253,20 +346,38 @@ export async function lookupGoogleAdvertiserById(input: {
   advertiserId: string;
   fetchImpl?: typeof fetch;
   signal?: AbortSignal;
+  delay?: (ms: number) => Promise<void>;
+  now?: () => number;
 }): Promise<GoogleAdsAdvertiser | undefined> {
   const advertiserId = input.advertiserId.trim();
   if (!isGoogleAdvertiserId(advertiserId)) return undefined;
   const fetchImpl = input.fetchImpl ?? fetch;
-  const response = await fetchImpl(GOOGLE_ADS_ADVERTISER_URL, {
-    method: "POST",
-    headers: transparencyHeaders(advertiserId),
-    body: googleAdsAdvertiserBody(advertiserId),
-    signal: input.signal,
+  const now = (input.now ?? Date.now)();
+  const cached = readCache(advertiserCache, advertiserId, now);
+  if (cached) return cached.value;
+
+  const response = await fetchTransparencyWithBackoff({
+    fetchImpl,
+    url: GOOGLE_ADS_ADVERTISER_URL,
+    init: {
+      method: "POST",
+      headers: transparencyHeaders(advertiserId),
+      body: googleAdsAdvertiserBody(advertiserId),
+      signal: input.signal,
+    },
+    ...(input.delay ? { delay: input.delay } : {}),
   });
-  if (!response.ok) return undefined;
+  if (!response.ok) {
+    if (response.status === 429 || response.status === 503) {
+      writeCache(advertiserCache, advertiserId, now, GOOGLE_ADS_NEGATIVE_TTL_MS, undefined);
+    }
+    return undefined;
+  }
   const text = await response.text();
   try {
-    return detailsFromAdvertiserLookup(parseRpcPayload(text), advertiserId);
+    const details = detailsFromAdvertiserLookup(parseRpcPayload(text), advertiserId);
+    writeCache(advertiserCache, advertiserId, now, GOOGLE_ADS_CACHE_TTL_MS, details);
+    return details;
   } catch {
     return undefined;
   }

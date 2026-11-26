@@ -14,7 +14,18 @@ import {
   gupyDiscoveryInput,
 } from "./composio-apify-discovery.js";
 import { companyOf } from "./discovery-provider.js";
-import { ADS_ACTOR, adsInput, adsQueriesOf, companyOfLinkedInAd, companyOfMetaAd, LINKEDIN_ADS_ACTOR, linkedInAdsInput } from "./platform-ads-discovery.js";
+import { getLogger } from "@althius/logging";
+import {
+  ADS_ACTOR,
+  adsInput,
+  adsQueriesOf,
+  companyOfLinkedInAd,
+  companyOfMetaAd,
+  curiousCoderAdsInput,
+  FALLBACK_ADS_ACTOR,
+  LINKEDIN_ADS_ACTOR,
+  linkedInAdsInput,
+} from "./platform-ads-discovery.js";
 import { DEFAULT_APIFY_ACTOR_GUPY } from "./composio-apify-collector.js";
 import type { SignalRegistryLookup } from "./searxng-firecrawl-discovery.js";
 
@@ -235,29 +246,50 @@ export function createTokenApifyMacro(deps: {
         return [];
       }
       const linkedInAds = deps.kind === "ads" && criteria.signal === "anuncios-linkedin";
+      const metaAds = deps.kind === "ads" && !linkedInAds;
       const actorId =
         deps.kind === "jobs"
           ? DEFAULT_APIFY_ACTOR_GUPY
           : linkedInAds
             ? LINKEDIN_ADS_ACTOR
-            : deps.kind === "ads"
+            : metaAds
               ? ADS_ACTOR
               : DEFAULT_APIFY_ACTOR_COMPANIES;
+      const queries = adsQueriesOf(criteria);
+      const country = criteria.country ?? "BR";
       const input =
         deps.kind === "jobs"
           ? gupyDiscoveryInput((criteria.jobRoles ?? [criteria.query ?? "vaga"]).filter(Boolean)[0] ?? "vaga", limit)
           : linkedInAds
-            ? linkedInAdsInput(adsQueriesOf(criteria), limit, criteria.country ?? "BR")
-            : deps.kind === "ads"
-              ? adsInput(adsQueriesOf(criteria), limit)
+            ? linkedInAdsInput(queries, limit, country)
+            : metaAds
+              ? curiousCoderAdsInput(queries, limit, country)
               : apifyCompaniesInput(criteria, criteria.city, limit);
-      const rows = await runApifyActor({
-        token,
-        actorId,
-        input,
-        timeoutSeconds: APIFY_DEFAULT_TIMEOUT_SECONDS,
-        fetcher: fetchImpl,
-      });
+      let rows: unknown[];
+      try {
+        rows = await runApifyActor({
+          token,
+          actorId,
+          input,
+          timeoutSeconds: APIFY_DEFAULT_TIMEOUT_SECONDS,
+          fetcher: fetchImpl,
+        });
+      } catch (error) {
+        const status = error instanceof EnrichmentCallError ? error.status : undefined;
+        if (!metaAds || (status !== 400 && status !== 404)) throw error;
+        getLogger().warn("apify meta actor rejected input, trying fallback", {
+          actor: ADS_ACTOR,
+          status,
+          fallback: FALLBACK_ADS_ACTOR,
+        });
+        rows = await runApifyActor({
+          token,
+          actorId: FALLBACK_ADS_ACTOR,
+          input: adsInput(queries, limit),
+          timeoutSeconds: APIFY_DEFAULT_TIMEOUT_SECONDS,
+          fetcher: fetchImpl,
+        });
+      }
       const mapped = rows
         .map((row) =>
           deps.kind === "jobs"
@@ -269,8 +301,9 @@ export function createTokenApifyMacro(deps: {
                 : companyOf(row),
         )
         .filter((company): company is FoundCompany => company !== null);
+      const shouldMatchRegistry = Boolean(deps.registry) && (deps.kind === "ads" || deps.kind === "jobs");
       const named = (
-        deps.kind === "ads" && deps.registry
+        shouldMatchRegistry
           ? await Promise.all(mapped.map((company) => enrichWithRegistry(company, deps.registry)))
           : mapped
       ).slice(0, limit);
