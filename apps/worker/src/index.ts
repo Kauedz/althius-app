@@ -64,6 +64,7 @@ import {
   createBackgroundJobHandlers,
   createCloudAgentConnection,
   createCnpjBaseUpdater,
+  createMetaAdLibraryIndexer,
   createConnectorStack,
   createDeadJobPruner,
   createIdleComputerSweeper,
@@ -747,6 +748,10 @@ async function main() {
     },
     // The CNPJ base follows the Federal Revenue's monthly publication, once it has been imported by hand.
     reconcileCnpjBase: createCnpjBaseUpdater({ prisma }),
+    reconcileMetaAdLibraryIndex: createMetaAdLibraryIndexer({
+      prisma,
+      token: () => new ApifySettings(prisma, secrets).resolve(),
+    }),
     reconcileMarketing: async () => {
       if (process.env.MARKETING_POST_PUBLISHING_ENABLED === "true") {
         try {

@@ -48,6 +48,7 @@ export * from "./marketing.js";
 export * from "./matrix-chats.js";
 export * from "./matrix-portals.js";
 export * from "./memory-config.js";
+export * from "./meta-ad-library-index.js";
 export * from "./messages.js";
 export * from "./messaging.js";
 export * from "./model-credentials.js";

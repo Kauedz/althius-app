@@ -617,5 +617,19 @@
   "Last 30 days": "Últimos 30 dias",
   "Last 60 days": "Últimos 60 dias",
   "Last 90 days": "Últimos 90 dias",
-  "Opened in the last": "Aberta nos últimos"
+  "Opened in the last": "Aberta nos últimos",
+  "Meta Ad Library index": "Índice da Biblioteca de Anúncios da Meta",
+  "Nightly pull of active ads in Brazil, used by Discovery to match advertisers without a live scrape.": "Coleta noturna de anúncios ativos no Brasil, usada pela Descoberta para cruzar anunciantes sem uma raspagem ao vivo.",
+  "Update index": "Atualizar índice",
+  "Updating": "Atualizando",
+  "Ready": "Pronto",
+  "Needs update": "Precisa atualizar",
+  "Not built": "Ainda não gerado",
+  "Could not read the Meta Ad Library index.": "Não foi possível ler o índice da Biblioteca de Anúncios da Meta.",
+  "Loading index status…": "Carregando o estado do índice…",
+  "Pages": "Páginas",
+  "Ads seen": "Anúncios vistos",
+  "Last finished": "Última conclusão",
+  "Never": "Nunca",
+  "Could not start the index update.": "Não foi possível iniciar a atualização do índice."
 }

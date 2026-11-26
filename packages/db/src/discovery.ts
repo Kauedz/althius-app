@@ -162,16 +162,27 @@ export async function addCandidate(
       };
     }
 
-    const existing = await prisma.discoveryCandidate.findFirst({ where: { spaceId, OR: keys } });
-    if (existing) {
-      if (existing.status === "dismissed") {
-        const decided = existing.decidedAt ?? existing.updatedAt;
-        if (decided && Date.now() - decided.getTime() <= 90 * 24 * 60 * 60 * 1000) {
-          return { result: "dismissed_recent", candidate: null };
-        }
+    const dismissed = await prisma.discoveryCandidate.findFirst({
+      where: { spaceId, OR: keys, status: "dismissed" },
+      orderBy: [{ decidedAt: "desc" }, { updatedAt: "desc" }],
+    });
+    if (dismissed) {
+      const decided = dismissed.decidedAt ?? dismissed.updatedAt;
+      if (decided && Date.now() - decided.getTime() <= 90 * 24 * 60 * 60 * 1000) {
+        return { result: "dismissed_recent", candidate: null };
       }
+    }
+
+    const existing = await prisma.discoveryCandidate.findFirst({
+      where: {
+        spaceId,
+        OR: keys,
+        ...(input.roundId ? { roundId: input.roundId } : {}),
+      },
+    });
+    if (existing) {
       const refreshed = await requalifyExisting(prisma, spaceId, existing, input);
-      const inRound = Boolean(input.roundId) && (refreshed.roundId === input.roundId || (await tagRound(prisma, spaceId, keys, input.roundId)));
+      const inRound = Boolean(input.roundId) && refreshed.roundId === input.roundId;
       return {
         result: "exists",
         candidate: toCandidateDto(refreshed),
@@ -202,7 +213,7 @@ export async function addCandidate(
       };
     }
     const existingByName = await prisma.discoveryCandidate.findFirst({
-      where: { spaceId, name: cleanName },
+      where: { spaceId, name: cleanName, ...(input.roundId ? { roundId: input.roundId } : {}) },
     });
     if (existingByName) {
       const refreshed = await requalifyExisting(prisma, spaceId, existingByName, input);
@@ -257,7 +268,9 @@ export async function addCandidate(
     if (!isUniqueViolation(error)) throw error;
     // Two proposals at once for the same company: the second reads the first.
     const inRound = await tagRound(prisma, spaceId, keys, input.roundId);
-    const winner = await prisma.discoveryCandidate.findFirst({ where: { spaceId, OR: keys } });
+    const winner = await prisma.discoveryCandidate.findFirst({
+      where: { spaceId, OR: keys, ...(input.roundId ? { roundId: input.roundId } : {}) },
+    });
     return {
       result: "exists",
       candidate: winner ? toCandidateDto(winner) : null,
@@ -267,8 +280,8 @@ export async function addCandidate(
 }
 
 /**
- * A search that finds a company the workspace already has moves that company's row to the search, so the run shows it
- * once, with the status it already had. No new row is made, and the status is not touched.
+ * A search keeps its own rows. A company already found in another search is added again for this
+ * search, so one run cannot take results from another. Workspace exclusions and accounts still apply.
  */
 
 /** Updates a still-open candidate with this search\'s qualification, CNPJ and evidence. Sent or dismissed rows only move rounds. */
@@ -279,7 +292,7 @@ async function requalifyExisting(
   input: AddCandidateInput & { roundId?: string | null },
 ): Promise<CandidateRow> {
   const data: Record<string, unknown> = {};
-  if (input.roundId) data.roundId = input.roundId;
+  if (input.roundId && !existing.roundId) data.roundId = input.roundId;
   if (existing.status === "new") {
     const ids = identifiersOf(input);
     if (ids.legalIdentifier && !existing.legalIdentifier) {
@@ -317,7 +330,10 @@ async function tagRound(
 ): Promise<boolean> {
   if (!roundId || keys.length === 0) return false;
   const { count } = await prisma.discoveryCandidate.updateMany({
-    where: { spaceId, OR: keys },
+    where: {
+      spaceId,
+      AND: [{ OR: keys }, { OR: [{ roundId }, { roundId: null }] }],
+    },
     data: { roundId },
   });
   return count > 0;

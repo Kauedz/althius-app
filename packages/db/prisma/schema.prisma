@@ -3170,8 +3170,8 @@ model DiscoveryCandidate {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  @@unique([spaceId, domain])
-  @@unique([spaceId, cnpjRoot])
+  @@unique([spaceId, roundId, domain])
+  @@unique([spaceId, roundId, cnpjRoot])
   @@index([spaceId, status, createdAt])
   @@index([spaceId, roundId])
   @@map("discovery_candidates")
@@ -3411,6 +3411,51 @@ model DiscoveryScrapeRun {
   @@index([expiresAt])
   @@map("discovery_scrape_runs")
 }
+
+/// One build of the shared Meta Ad Library advertiser index (public ads; no workspace row).
+model MetaAdLibraryIndexRun {
+  id          String    @id
+  segment     String
+  country     String    @default("BR")
+  /// queued | running | succeeded | failed | partial
+  status      String
+  keywords    String[]  @default([])
+  adsSeen     Int       @default(0)
+  pagesSeen   Int       @default(0)
+  costMicros  Int       @default(0)
+  triggeredBy String?
+  error       String?
+  startedAt   DateTime  @default(now())
+  heartbeatAt DateTime  @default(now())
+  finishedAt  DateTime?
+
+  @@index([segment, startedAt])
+  @@index([status, heartbeatAt])
+  @@map("meta_ad_library_index_runs")
+}
+
+/// An advertiser page seen in the Meta Ad Library for a Discovery segment, deduped by page.
+model MetaAdLibraryAdvertiser {
+  id           String   @id
+  segment      String
+  country      String   @default("BR")
+  /// pageId when Meta gave one, otherwise name:<folded page name>.
+  pageKey      String
+  pageId       String?
+  pageName     String
+  pageUrl      String?
+  domains      String[] @default([])
+  adLibraryUrl String?
+  adCount      Int      @default(0)
+  lastKeyword  String?
+  firstSeenAt  DateTime @default(now())
+  lastSeenAt   DateTime @updatedAt
+
+  @@unique([segment, country, pageKey])
+  @@index([segment, country])
+  @@map("meta_ad_library_advertisers")
+}
+
 
 /// Shared company-level cache of scraped entities and their Federal Revenue CNPJ match (no personal data stored).
 model DiscoveryEntity {

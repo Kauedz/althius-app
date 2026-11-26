@@ -281,6 +281,33 @@ describe("createRegistryFirstAdsDiscovery", () => {
     expect(found[0]?.cnpj).toBe("43489296000169");
   });
 
+
+  it("joins a fresh segment index without a live pull", async () => {
+    const registrySearch = vi.fn(async () => [valorix] satisfies FoundCompany[]);
+    const pullSegmentAds = vi.fn(async () => ({ advertisers: [], costUsd: 0, complete: true }));
+    const provider = createRegistryFirstAdsDiscovery({
+      registryBase: { covers: async () => true, search: registrySearch },
+      keywordAds: { search: async () => [] } as DiscoveryProvider,
+      pullSegmentAds,
+      index: {
+        load: async () => ({
+          fresh: true,
+          advertisers: [
+            {
+              name: "Valorix Contabilidade Online",
+              pageId: "1",
+              domains: ["vallorcont.com.br"],
+              adLibraryUrl: "https://www.facebook.com/ads/library/?id=27558326500495522",
+            },
+          ],
+        }),
+      },
+    });
+    const found = await provider.search({ ...accounting, state: "PR" }, 5);
+    expect(found[0]?.cnpj).toBe("43489296000169");
+    expect(pullSegmentAds).not.toHaveBeenCalled();
+  });
+
   it("does not fall back to the keyword actor when the Receita pool has no Meta match", async () => {
     const registrySearch = vi.fn(async () => [
       { name: "Alguma Contabilidade", cnpj: "11222333000181", state: "PR", country: "BR" },

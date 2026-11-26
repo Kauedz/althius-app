@@ -1348,6 +1348,28 @@ export const appContract = {
     ),
   },
 
+
+  /** Shared Meta Ad Library advertiser index, for the operator console. Admin-only. */
+  metaAdLibraryIndex: {
+    status: oc.output(
+      z.object({
+        segment: z.string(),
+        country: z.string(),
+        pages: z.number(),
+        ads: z.number(),
+        status: z.string(),
+        fresh: z.boolean(),
+        lastFinishedAt: z.string().nullable(),
+        lastCostMicros: z.number(),
+        running: z.boolean(),
+        queued: z.boolean(),
+      }),
+    ),
+    request: oc
+      .input(z.object({ segment: z.string().trim().min(1).max(80).optional() }))
+      .output(z.object({ id: z.string() })),
+  },
+
   /** Platform operator provisioning for tenant companies. */
   companiesAdmin: {
     create: oc

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { DiscoveryCriteria } from "@althius/contracts";
 import { normalizeDomain, segmentCnaes } from "@althius/contracts";
-import { findCachedScrapeRun, saveScrapeRunCache, type PrismaClient } from "@althius/db";
+import { findCachedScrapeRun, loadMetaAdSegmentIndex, saveScrapeRunCache, type PrismaClient } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import {
   APIFY_DEFAULT_TIMEOUT_SECONDS,
@@ -508,12 +508,47 @@ export function searchDeadlineAt(scope?: Pick<SearchScope, "deadlineMs">, now = 
   return raw > 1_000_000_000_000 ? raw : now + raw;
 }
 
+
+export type SegmentIndexStore = {
+  load(
+    segment: string,
+    country: string,
+  ): Promise<{ advertisers: SegmentAdvertiser[]; fresh: boolean } | null>;
+};
+
+/** Maps the persisted Meta Ad Library index into the join shape used at search time. */
+export function createPrismaSegmentIndex(
+  prisma: Pick<PrismaClient, "metaAdLibraryAdvertiser" | "metaAdLibraryIndexRun"> | { metaAdLibraryAdvertiser?: PrismaClient["metaAdLibraryAdvertiser"]; metaAdLibraryIndexRun?: PrismaClient["metaAdLibraryIndexRun"] },
+): SegmentIndexStore {
+  return {
+    async load(segment, country) {
+      if (!prisma.metaAdLibraryAdvertiser || !prisma.metaAdLibraryIndexRun) return null;
+      const loaded = await loadMetaAdSegmentIndex(
+        { metaAdLibraryAdvertiser: prisma.metaAdLibraryAdvertiser, metaAdLibraryIndexRun: prisma.metaAdLibraryIndexRun },
+        segment,
+        country,
+      );
+      return {
+        fresh: loaded.fresh,
+        advertisers: loaded.advertisers.map((item) => ({
+          name: item.pageName,
+          ...(item.pageId ? { pageId: item.pageId } : {}),
+          ...(item.pageUrl ? { pageUrl: item.pageUrl } : {}),
+          domains: item.domains,
+          ...(item.adLibraryUrl ? { adLibraryUrl: item.adLibraryUrl } : {}),
+        })),
+      };
+    },
+  };
+}
+
 export function createRegistryFirstAdsDiscovery(deps: {
   registryBase: Pick<RegistryBaseDiscovery, "covers" | "search">;
   keywordAds: DiscoveryProvider;
   token?: () => Promise<string | undefined>;
   fetchImpl?: typeof fetch;
   cache?: SegmentAdsCache;
+  index?: SegmentIndexStore;
   pullSegmentAds?: SegmentAdsPull;
 }): DiscoveryProvider {
   const fetchImpl = deps.fetchImpl ?? fetch;
@@ -576,7 +611,18 @@ export function createRegistryFirstAdsDiscovery(deps: {
       const missing: string[] = [];
       let fromCache = true;
       let spentUsd = 0;
+      const segment = looksLikeAccountingQuery(criteria) ? "contabilidade" : undefined;
+      let fromIndex = false;
+      if (segment && deps.index) {
+        const loaded = await deps.index.load(segment, country).catch(() => null);
+        if (loaded && loaded.advertisers.length > 0) {
+          advertisers = loaded.advertisers;
+          fromIndex = true;
+          fromCache = loaded.fresh;
+        }
+      }
 
+      if (!(fromIndex && fromCache)) {
       for (const keyword of keywords) {
         const queryHash = segmentAdsQueryHash({
           country,
@@ -676,6 +722,7 @@ export function createRegistryFirstAdsDiscovery(deps: {
           }
         }
       }
+      }
 
       advertisers = dedupeAdvertisersByPage(advertisers);
 
@@ -711,7 +758,7 @@ export function createRegistryFirstAdsDiscovery(deps: {
         .sort((a, b) => adsCheckPriority(b) - adsCheckPriority(a))
         .slice(0, NAME_CHECK_CAP);
 
-      if (matched.length < limit && remaining.length > 0 && remainingMs() > 8_000 && spentUsd < REGISTRY_FIRST_ADS_MAX_USD) {
+      if (!(fromIndex && fromCache) && matched.length < limit && remaining.length > 0 && remainingMs() > 8_000 && spentUsd < REGISTRY_FIRST_ADS_MAX_USD) {
         const fromApify = await presenceViaApify({
           token: deps.token,
           fetchImpl,
@@ -732,6 +779,7 @@ export function createRegistryFirstAdsDiscovery(deps: {
         pool: pool.length,
         advertisers: advertisers.length,
         fromCache,
+        fromIndex,
         matched: matched.length,
         unmatched: unmatched.length,
         cnaes,

@@ -45,6 +45,10 @@ import {
   setCostCapAsAdmin,
 } from "../credits-admin.js";
 import { listApiBalancesAsAdmin } from "../api-balances.js";
+import {
+  getMetaAdLibraryIndexStatusAsAdmin,
+  requestMetaAdLibraryIndexAsAdmin,
+} from "../meta-ad-library-index-admin.js";
 import { deliverEmail, emailDelivers, emailMode } from "../invite-delivery.js";
 import {
   deleteOrganizationWithAccounts,
@@ -574,6 +578,14 @@ export function senderAccountsRoutes(ctx: RouterContext) {
     apiBalances: {
       list: authed.apiBalances.list.handler(({ context }) =>
         listApiBalancesAsAdmin(deps, context.actor.userId),
+      ),
+    },
+    metaAdLibraryIndex: {
+      status: authed.metaAdLibraryIndex.status.handler(({ context }) =>
+        getMetaAdLibraryIndexStatusAsAdmin(deps, context.actor.userId),
+      ),
+      request: authed.metaAdLibraryIndex.request.handler(({ context, input }) =>
+        requestMetaAdLibraryIndexAsAdmin(deps, context.actor.userId, input.segment),
       ),
     },
     creditsAdmin: {
