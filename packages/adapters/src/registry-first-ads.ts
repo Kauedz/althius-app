@@ -1,14 +1,14 @@
 import { createHash } from "node:crypto";
 import type { DiscoveryCriteria } from "@althius/contracts";
 import { normalizeDomain, segmentCnaes } from "@althius/contracts";
-import { findCachedScrapeRun, loadMetaAdSegmentIndex, saveScrapeRunCache, type PrismaClient } from "@althius/db";
+import { findCachedScrapeRun, loadMetaAdSegmentIndex, loadReceitaPoolCache, receitaPoolCacheKey, saveReceitaPoolCache, saveScrapeRunCache, type PrismaClient } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import {
   APIFY_DEFAULT_TIMEOUT_SECONDS,
   runApifyActor,
   runApifyActorCollect,
 } from "./apify-client.js";
-import type { RegistryBaseDiscovery } from "./cnpj-base.js";
+import { lookupReceitaByDistinctiveToken, type RegistryBaseDiscovery } from "./cnpj-base.js";
 import type {
   DiscoveryProvider,
   FoundCompany,
@@ -106,15 +106,53 @@ export function segmentKeywordsForAds(criteria: DiscoveryCriteria): string[] {
   return words.slice(0, 6);
 }
 
+/** Brand tokens of a page or company name, after stripping generic accounting words and accents. */
+export function brandTokens(value: string): string[] {
+  const stripped = value
+    .replace(GENERIC_NAME_PARTS, " ")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^a-zA-Z0-9]+/g, " ")
+    .trim();
+  const tokens = stripped
+    .split(/\s+/)
+    .map((token) => foldName(token))
+    .filter((token) => token.length >= 4);
+  return [...new Set(tokens)];
+}
+
+/** The registrable label of a domain (contabilissimo.com.br and contabilissimo.com share "contabilissimo"). */
+export function registrableLabel(domain: string): string | undefined {
+  const host = normalizeJoinDomain(domain) ?? domain.toLowerCase().replace(/^www\./, "");
+  if (!host) return undefined;
+  const label = host.replace(/\.(com\.br|net\.br|org\.br|adv\.br|com|net|org|br)$/i, "");
+  if (!label || label.includes(".") || label.length < 5) return undefined;
+  return foldName(label);
+}
+
+/** Exact host, or the same registrable label (so a Receita e-mail domain .com joins an ad link .com.br). */
+export function domainsRelated(left: string, right: string): boolean {
+  const a = normalizeJoinDomain(left);
+  const b = normalizeJoinDomain(right);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const la = registrableLabel(a);
+  const lb = registrableLabel(b);
+  return Boolean(la && lb && la === lb);
+}
+
 export function advertiserMatchesCompany(advertiserName: string, companyNames: readonly string[]): boolean {
   const ad = foldName(advertiserName);
   if (ad.length < 4) return false;
+  const adTokens = brandTokens(advertiserName);
   for (const raw of companyNames) {
     const name = foldName(raw);
     if (!name || name.length < 4) continue;
     if (ad === name) return true;
-    if (ad.length >= 5 && name.includes(ad)) return true;
-    if (name.length >= 5 && ad.includes(name)) return true;
+    // Brand tokens must match as whole tokens. Substring of the folded full name is too loose
+    // (Alldax would join Dax Contabilidade because "daxcontabilidade" sits inside "alldaxcontabilidade").
+    const nameTokens = brandTokens(raw);
+    if (adTokens.some((token) => nameTokens.includes(token))) return true;
   }
   return false;
 }
@@ -429,16 +467,34 @@ function namesAndDomains(company: FoundCompany): string[] {
   return namesOf(company).concat(company.domain ? [company.domain] : []);
 }
 
-function domainIndexOf(pool: readonly FoundCompany[]): Map<string, FoundCompany[]> {
-  const index = new Map<string, FoundCompany[]>();
+function domainIndexOf(pool: readonly FoundCompany[]): {
+  exact: Map<string, FoundCompany[]>;
+  labels: Map<string, FoundCompany[]>;
+} {
+  const exact = new Map<string, FoundCompany[]>();
+  const labels = new Map<string, FoundCompany[]>();
+  const add = (map: Map<string, FoundCompany[]>, key: string, company: FoundCompany) => {
+    const list = map.get(key) ?? [];
+    list.push(company);
+    map.set(key, list);
+  };
   for (const company of pool) {
     const domain = company.domain ? normalizeJoinDomain(company.domain) : undefined;
     if (!domain) continue;
-    const list = index.get(domain) ?? [];
-    list.push(company);
-    index.set(domain, list);
+    add(exact, domain, company);
+    const label = registrableLabel(domain);
+    if (label) add(labels, label, company);
   }
-  return index;
+  return { exact, labels };
+}
+
+function advertiserDomains(advertiser: SegmentAdvertiser): string[] {
+  const out: string[] = [];
+  for (const raw of [...advertiser.domains, advertiser.pageUrl ?? ""]) {
+    const domain = normalizeJoinDomain(raw);
+    if (domain && !out.includes(domain)) out.push(domain);
+  }
+  return out;
 }
 
 /**
@@ -447,18 +503,23 @@ function domainIndexOf(pool: readonly FoundCompany[]): Map<string, FoundCompany[
 export function joinAdvertiserToPool(
   advertiser: SegmentAdvertiser,
   pool: readonly FoundCompany[],
-  domainIndex: Map<string, FoundCompany[]>,
+  domainIndex: { exact: Map<string, FoundCompany[]>; labels: Map<string, FoundCompany[]> } | Map<string, FoundCompany[]>,
   claimed: Set<string>,
   country: string,
 ): FoundCompany | undefined {
+  const index = "exact" in domainIndex
+    ? domainIndex
+    : { exact: domainIndex as Map<string, FoundCompany[]>, labels: new Map<string, FoundCompany[]>() };
   const claimKey = (company: FoundCompany) => company.cnpj ?? `name:${foldName(company.name)}`;
-  for (const raw of advertiser.domains) {
-    const domain = normalizeJoinDomain(raw);
-    if (!domain) continue;
-    const firms = domainIndex.get(domain) ?? [];
-    const firm = firms.find((item) => !claimed.has(claimKey(item)));
-    if (firm) {
-      return withAdEvidence(firm, libraryUrlOf(advertiser, country), advertiser.phrase);
+  const pick = (firms: FoundCompany[]) => firms.find((item) => !claimed.has(claimKey(item)));
+  for (const domain of advertiserDomains(advertiser)) {
+    const firm = pick(index.exact.get(domain) ?? []);
+    if (firm) return withAdEvidence(firm, libraryUrlOf(advertiser, country), advertiser.phrase);
+    const label = registrableLabel(domain);
+    // A shared registrable label is enough only when it points to a single unclaimed firm.
+    const labelled = label ? (index.labels.get(label) ?? []).filter((item) => !claimed.has(claimKey(item))) : [];
+    if (labelled.length === 1) {
+      return withAdEvidence(labelled[0]!, libraryUrlOf(advertiser, country), advertiser.phrase);
     }
   }
   for (const firm of pool) {
@@ -549,6 +610,16 @@ export function createRegistryFirstAdsDiscovery(deps: {
   fetchImpl?: typeof fetch;
   cache?: SegmentAdsCache;
   index?: SegmentIndexStore;
+  poolCache?: {
+    load<T>(key: string): Promise<T[] | null>;
+    save<T>(key: string, items: T[], meta?: { segment?: string; state?: string }): Promise<void>;
+  };
+  lookupByName?: (input: {
+    token: string;
+    cnaes: string[];
+    state?: string;
+    limit?: number;
+  }) => Promise<FoundCompany[]>;
   pullSegmentAds?: SegmentAdsPull;
 }): DiscoveryProvider {
   const fetchImpl = deps.fetchImpl ?? fetch;
@@ -574,16 +645,19 @@ export function createRegistryFirstAdsDiscovery(deps: {
         cnaes,
       };
       let registryStats: SearchStats | undefined;
-      const withDomainScope = { ...(scope ?? { spaceId: "" }), hasEmailDomain: true } as RegistryScope;
-      let pool = await deps.registryBase.search(
-        registryCriteria,
-        poolSize,
-        onCost,
-        (stats) => {
-          registryStats = stats;
-        },
-        withDomainScope,
-      );
+      const poolKey = receitaPoolCacheKey({
+        cnaes,
+        state: criteria.state,
+        country: criteria.country,
+        mei: criteria.mei,
+        openedFrom: criteria.openedFrom,
+        openedTo: criteria.openedTo,
+        branch: criteria.branch,
+        limit: poolSize,
+      });
+      const poolStarted = Date.now();
+      let pool: FoundCompany[] = (deps.poolCache ? await deps.poolCache.load<FoundCompany>(poolKey) : null) ?? [];
+      let fromPoolCache = pool.length > 0;
       if (pool.length === 0) {
         pool = await deps.registryBase.search(
           registryCriteria,
@@ -594,7 +668,13 @@ export function createRegistryFirstAdsDiscovery(deps: {
           },
           scope,
         );
+        if (deps.poolCache && pool.length > 0) {
+          await deps.poolCache.save(poolKey, pool, { segment: "contabilidade", state: criteria.state });
+        }
+      } else {
+        registryStats = { returned: pool.length, named: pool.length, inPlace: pool.length };
       }
+      const poolMs = Date.now() - poolStarted;
 
       if (pool.length === 0) {
         getLogger().info("registry-first ads empty receita pool, using keyword path", {
@@ -748,6 +828,46 @@ export function createRegistryFirstAdsDiscovery(deps: {
           unmatched.push(review);
         }
       }
+      const reverseStarted = Date.now();
+      const lookup = deps.lookupByName ?? (async () => []);
+      if (unmatched.length > 0) {
+        const still: FoundCompany[] = [];
+        for (const review of unmatched) {
+          const token = distinctiveAdsToken({ name: review.name, domains: review.domain ? [review.domain] : [] } as FoundCompany)
+            ?? brandTokens(review.name)[0];
+          if (!token || remainingMs() < 4_000) {
+            still.push(review);
+            continue;
+          }
+          const hits = await lookup({
+            token,
+            cnaes,
+            ...(criteria.state ? { state: criteria.state } : {}),
+            limit: 8,
+          }).catch(() => []);
+          const fits = hits.filter(
+            (firm) =>
+              !claimed.has(firm.cnpj ?? `name:${foldName(firm.name)}`) &&
+              (advertiserMatchesCompany(review.name, namesOf(firm)) ||
+                (review.domain && firm.domain && domainsRelated(review.domain, firm.domain))),
+          );
+          // Accept only a unique confident token/domain match, so a short token cannot attach the wrong firm.
+          if (fits.length === 1) {
+            const joined = withAdEvidence(fits[0]!, review.evidence?.url ?? libraryUrlOf({
+              name: review.name,
+              domains: review.domain ? [review.domain] : [],
+              adLibraryUrl: review.evidence?.url,
+            }, country));
+            if (remember(joined)) await scope?.onFound?.([joined]).catch(() => undefined);
+          } else {
+            still.push(review);
+          }
+        }
+        unmatched.length = 0;
+        unmatched.push(...still);
+      }
+      const reverseMs = Date.now() - reverseStarted;
+
       for (const company of unmatched) {
         await scope?.onFound?.([company]).catch(() => undefined);
       }
@@ -780,6 +900,9 @@ export function createRegistryFirstAdsDiscovery(deps: {
         advertisers: advertisers.length,
         fromCache,
         fromIndex,
+        fromPoolCache,
+        poolMs,
+        reverseMs,
         matched: matched.length,
         unmatched: unmatched.length,
         cnaes,

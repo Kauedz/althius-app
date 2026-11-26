@@ -9,7 +9,7 @@ import type {
   CnpjEstablishmentRow,
   PrismaClient,
 } from "@althius/db";
-import { cnpjBaseStates, isCnpjPlaceholderName, knownCnpjRoots, searchCnpjBase } from "@althius/db";
+import { cnpjBaseStates, cnpjCandidatesForPlaces, isCnpjPlaceholderName, knownCnpjRoots, searchCnpjBase } from "@althius/db";
 import type { DiscoveryProvider, FoundCompany } from "./discovery-provider.js";
 import { highReceitaMatch } from "@althius/contracts";
 
@@ -399,3 +399,23 @@ export class RegistryBaseDiscovery implements DiscoveryProvider {
     return rows.map((row) => companyOfBase(row, recipe ? criteria.signal : undefined));
   }
 }
+
+/** Reverse lookup: Receita establishments whose fantasia or razão contains a distinctive brand token, in the CNAE family. */
+export async function lookupReceitaByDistinctiveToken(
+  prisma: PrismaClient,
+  input: { token: string; cnaes: string[]; state?: string; limit?: number },
+): Promise<FoundCompany[]> {
+  const token = input.token.replace(/[^a-z0-9]/gi, "");
+  if (token.length < 4) return [];
+  const rows = await cnpjCandidatesForPlaces(prisma, {
+    ...(input.state ? { state: input.state } : {}),
+    cnaes: input.cnaes,
+    anyCnae: true,
+    phones: [],
+    namePatterns: [`%${token}%`],
+    nameIndexed: true,
+    limit: input.limit ?? 8,
+  });
+  return rows.map((row) => companyOfBase(row));
+}
+

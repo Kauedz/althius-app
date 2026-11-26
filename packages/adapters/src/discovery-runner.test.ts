@@ -290,31 +290,33 @@ describe("running a round", () => {
     expect(c.refund).toHaveBeenCalledWith("entry-1");
   });
 
-  it("moves a company the workspace already had to this run, without a new row, and counts it as known", async () => {
+  it("does not move another search's dismissed row into this run", async () => {
     const db = database();
-    db.candidate.findFirst = vi.fn(async () => ({
-      id: "known",
-      createdAt: NOW,
-      status: "dismissed",
-      roundId: "round-old",
-    }));
-    db.candidate.updateMany = vi.fn(async (_args: unknown) => ({ count: 1 }));
-    const onChange = vi.fn(async () => {});
-    const [run] = await createDiscoveryRunner({ ...deps(db, provider([acme])), onChange })();
+    db.candidate.findFirst = vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
+      if (where.status === "dismissed") {
+        return {
+          id: "known",
+          createdAt: NOW,
+          status: "dismissed",
+          roundId: "round-old",
+          decidedAt: NOW,
+          updatedAt: NOW,
+        };
+      }
+      return null;
+    });
+    db.candidate.updateMany = vi.fn(async () => ({ count: 0 }));
+    const [run] = await createDiscoveryRunner(deps(db, provider([acme])))();
     expect(run).toEqual({
       roundId: "round-1",
       status: "ok",
       found: 0,
-      known: 1,
       credits: { charged: 0, refunded: 10 },
     });
     expect(db.created).toHaveLength(0);
-    expect(db.candidate.updateMany).toHaveBeenCalledWith({
-      where: { id: "known", spaceId: "ws" },
-      data: { roundId: "round-1" },
-    });
-    expect(db.finished[0]?.lastRunStats).toMatchObject({ added: 0, known: 1 });
-    expect(onChange).toHaveBeenCalledWith("ws");
+    expect(db.candidate.updateMany).not.toHaveBeenCalledWith(
+      expect.objectContaining({ data: { roundId: "round-1" } }),
+    );
   });
 
   it("does not search at all when the workspace is out of credits", async () => {
@@ -710,6 +712,37 @@ describe("Receita match persistence", () => {
     expect(updateMany).not.toHaveBeenCalled();
   });
 });
+
+
+  it("does not let a later search's requalify change another search's buckets", async () => {
+    const { requalifyOpenCandidates } = await import("./discovery-runner.js");
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const earlier = {
+      id: "cand-pr",
+      roundId: "round-pr",
+      name: "Virtue Contadores",
+      legalIdentifier: "30201935000369",
+      location: { state: "PR", country: "BR" },
+      profile: {
+        registryStatus: "ATIVA",
+        match: { method: "registry", confidence: 90, tier: "high" },
+        qualification: { bucket: "qualified", requirements: [{ id: "cnpj", group: "cadastrais", state: "confirmado" }] },
+      },
+    };
+    const findMany = vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
+      if (where.roundId && where.roundId !== "round-br") return [];
+      return [];
+    });
+    const prisma = {
+      discoveryCandidate: { findMany, updateMany },
+      discoveryRound: { findMany: vi.fn(async () => []) },
+    };
+    const changed = await requalifyOpenCandidates(prisma as never, "ws", { roundId: "round-br" });
+    expect(changed).toBe(0);
+    expect(updateMany).not.toHaveBeenCalled();
+    expect(findMany.mock.calls[0]?.[0]?.where).toMatchObject({ spaceId: "ws", status: "new", roundId: "round-br" });
+    void earlier;
+  });
 
   it("moves a Qualificada that still has unverified required filters back to review", async () => {
     const { requalifyOpenCandidates } = await import("./discovery-runner.js");

@@ -6,10 +6,12 @@ import {
   adsCheckPriority,
   advertiserMatchesCompany,
   advertiserOfMetaAd,
+  brandTokens,
   cadastralCnaesForAds,
   createRegistryFirstAdsDiscovery,
   dedupeAdvertisersByPage,
   distinctiveAdsToken,
+  domainsRelated,
   hasCadastralAdsCut,
   joinAdvertiserToPool,
   namesOf,
@@ -80,6 +82,13 @@ describe("cadastral ads cut", () => {
   it("matches an advertiser to the legal or trade name", () => {
     expect(advertiserMatchesCompany("Yellow Contabilidade", ["YELLOW CONTABILIDADE LTDA", "Yellow"])).toBe(true);
     expect(advertiserMatchesCompany("Contabilizei", ["YELLOW CONTABILIDADE LTDA"])).toBe(false);
+  });
+
+  it("matches brand tokens after stripping generic words, and does not join Alldax to Dax", () => {
+    expect(advertiserMatchesCompany("Alldax Contabilidade", ["ALLDAX CONSULTORIA E CONTABILIDADE S/S LTDA", "ALLDAX CONSULTORIA E CONTABILIDADE"])).toBe(true);
+    expect(advertiserMatchesCompany("Alldax Contabilidade", ["DAX CONTABILIDADE", "Dax Contabilidade"])).toBe(false);
+    expect(advertiserMatchesCompany("Caran Contabilidade", ["CARAN CONTABILIDADE LTDA", "CARAN CONTABILIDADE"])).toBe(true);
+    expect(advertiserMatchesCompany("Contabilíssimo", ["CONTABILISSIMO - LTDA", "CONTABILISSIMO"])).toBe(true);
   });
 });
 
@@ -337,5 +346,101 @@ describe("ads name priority", () => {
     );
     expect(advertiserMatchesCompany("Valorix Contabilidade Online", namesOf(valorix))).toBe(true);
     expect(advertiserMatchesCompany("Contatise", ["CONTATISE CONSULTORIA E CONTABILIDADE LTDA", "CONTATISE CONSULTORIA"])).toBe(true);
+  });
+});
+
+describe("related domains and pool join", () => {
+  it("treats contabilissimo.com and contabilissimo.com.br as the same firm", () => {
+    expect(domainsRelated("contabilissimo.com.br", "contabilissimo.com")).toBe(true);
+    expect(domainsRelated("carancontabilidade.com.br", "carancontabilidade.com.br")).toBe(true);
+    expect(domainsRelated("vallorcont.com.br", "contatise.com.br")).toBe(false);
+  });
+
+  it("joins Contabilíssimo, Alldax and Caran from the index to the Receita pool", () => {
+    const contabilissimo = {
+      name: "CONTABILISSIMO",
+      tradeName: "CONTABILISSIMO",
+      legalName: "CONTABILISSIMO - LTDA",
+      cnpj: "36023678000137",
+      domain: "contabilissimo.com",
+      state: "SP",
+    };
+    const alldax = {
+      name: "ALLDAX CONSULTORIA E CONTABILIDADE",
+      tradeName: "ALLDAX CONSULTORIA E CONTABILIDADE",
+      legalName: "ALLDAX CONSULTORIA E CONTABILIDADE S/S LTDA",
+      cnpj: "41246946000110",
+      domain: "alldax.com",
+      state: "DF",
+    };
+    const caran = {
+      name: "CARAN CONTABILIDADE",
+      tradeName: "CARAN CONTABILIDADE",
+      legalName: "CARAN CONTABILIDADE LTDA",
+      cnpj: "48951224000105",
+      domain: "carancontabilidade.com.br",
+      state: "RS",
+    };
+    const dax = {
+      name: "Dax Contabilidade",
+      tradeName: "DAX CONTABILIDADE",
+      cnpj: "61856178000123",
+      domain: "daxcontabilidade.com.br",
+      state: "SP",
+    };
+    const pool = [contabilissimo, alldax, caran, dax];
+    const domainIndex = {
+      exact: new Map([
+        ["contabilissimo.com", [contabilissimo]],
+        ["alldax.com", [alldax]],
+        ["carancontabilidade.com.br", [caran]],
+        ["daxcontabilidade.com.br", [dax]],
+      ]),
+      labels: new Map([
+        ["contabilissimo", [contabilissimo]],
+        ["alldax", [alldax]],
+        ["carancontabilidade", [caran]],
+        ["daxcontabilidade", [dax]],
+      ]),
+    };
+    // domainIndexOf shape is used internally; call join with a reconstructed index by using the exported function
+    // against a real index built from the pool via the same helper if exported. Here we use joinAdvertiserToPool
+    // with a Map-like object — the function now expects { exact, labels }.
+    const claimed = new Set<string>();
+    const one = joinAdvertiserToPool(
+      { name: "Contabilíssimo", domains: ["contabilissimo.com.br"], adLibraryUrl: "https://www.facebook.com/ads/library/?id=1" },
+      pool,
+      domainIndex as never,
+      claimed,
+      "BR",
+    );
+    expect(one?.cnpj).toBe("36023678000137");
+    claimed.add(one!.cnpj!);
+    const two = joinAdvertiserToPool(
+      { name: "Alldax Contabilidade", domains: [], pageId: "137049248552369" },
+      pool,
+      domainIndex as never,
+      claimed,
+      "BR",
+    );
+    expect(two?.cnpj).toBe("41246946000110");
+    claimed.add(two!.cnpj!);
+    const three = joinAdvertiserToPool(
+      { name: "Caran Contabilidade", domains: ["carancontabilidade.com.br"] },
+      pool,
+      domainIndex as never,
+      claimed,
+      "BR",
+    );
+    expect(three?.cnpj).toBe("48951224000105");
+    const notDax = joinAdvertiserToPool(
+      { name: "Alldax Contabilidade", domains: [] },
+      [dax],
+      { exact: new Map([["daxcontabilidade.com.br", [dax]]]), labels: new Map([["daxcontabilidade", [dax]]]) } as never,
+      new Set(),
+      "BR",
+    );
+    expect(notDax).toBeUndefined();
+    expect(brandTokens("Alldax Contabilidade")).toEqual(["alldax"]);
   });
 });

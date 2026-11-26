@@ -24,6 +24,8 @@ import {
 import { lookupByEmailDomain } from "./domain-owner.js";
 import { findCnpjLocally } from "./local-cnpj-finder.js";
 import { MetaAdLibraryDiscovery } from "./meta-ad-library.js";
+import { loadReceitaPoolCache, saveReceitaPoolCache } from "@althius/db";
+import { lookupReceitaByDistinctiveToken } from "./cnpj-base.js";
 import { createPrismaSegmentAdsCache, createPrismaSegmentIndex, createRegistryFirstAdsDiscovery } from "./registry-first-ads.js";
 import {
   SearxngFirecrawlDiscovery,
@@ -300,6 +302,11 @@ export function createDiscoveryDependencies(
         token: resolveApifyToken,
         cache: createPrismaSegmentAdsCache(prisma),
         index: createPrismaSegmentIndex(prisma),
+        poolCache: {
+          load: (key) => loadReceitaPoolCache(prisma, key),
+          save: (key, items, meta) => saveReceitaPoolCache(prisma, { key, items, ...meta }),
+        },
+        lookupByName: (input) => lookupReceitaByDistinctiveToken(prisma, input),
       })
     : undefined;
   const routed = routeDiscovery({

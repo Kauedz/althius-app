@@ -3424,6 +3424,8 @@ model MetaAdLibraryIndexRun {
   pagesSeen   Int       @default(0)
   costMicros  Int       @default(0)
   triggeredBy String?
+  /// Keywords already stored for this (or the previous partial) build, so a resume does not re-pull them.
+  completedKeywords String[] @default([])
   error       String?
   startedAt   DateTime  @default(now())
   heartbeatAt DateTime  @default(now())
@@ -3455,6 +3457,22 @@ model MetaAdLibraryAdvertiser {
   @@index([segment, country])
   @@map("meta_ad_library_advertisers")
 }
+
+/// Cached Receita CNPJ pool for a Discovery cut (CNAE + UF / national), shared across searches.
+model ReceitaPoolCache {
+  id        String   @id
+  cacheKey  String   @unique
+  segment   String?
+  state     String?
+  itemCount Int      @default(0)
+  itemsJson Json
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([expiresAt])
+  @@map("receita_pool_cache")
+}
+
 
 
 /// Shared company-level cache of scraped entities and their Federal Revenue CNPJ match (no personal data stored).

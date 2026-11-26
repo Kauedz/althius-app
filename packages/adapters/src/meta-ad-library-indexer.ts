@@ -69,6 +69,7 @@ export async function buildMetaAdLibraryIndex(input: {
   country?: string;
   keywords?: string[];
   adsPerTerm?: number;
+  alreadyCompleted?: string[];
   maxChargeUsd?: number;
   triggeredBy?: string;
   fetchImpl?: typeof fetch;
@@ -98,6 +99,7 @@ export async function buildMetaAdLibraryIndex(input: {
   let adsSeen = 0;
   let spentUsd = 0;
   let lastError: string | undefined;
+  const completed: string[] = [...(input.alreadyCompleted ?? [])];
 
   try {
     for (const keyword of keywords) {
@@ -124,10 +126,12 @@ export async function buildMetaAdLibraryIndex(input: {
         advertisers: advertisers.map(toIndexAdvertiser),
       });
       const { pages } = await countPages(input.prisma, segment, country);
+      completed.push(keyword);
       await heartbeatMetaAdIndexRun(input.prisma, runId, {
         adsSeen,
         pagesSeen: pages,
         costMicros: Math.round(spentUsd * 1_000_000),
+        completedKeywords: completed,
       });
       log.info("meta ad index term stored", {
         segment,
@@ -149,6 +153,7 @@ export async function buildMetaAdLibraryIndex(input: {
       adsSeen,
       pagesSeen: pages,
       costMicros: Math.round(spentUsd * 1_000_000),
+      completedKeywords: completed,
       error: status === "succeeded" ? undefined : lastError,
     });
     return { adsSeen, pagesSeen: pages, costUsd: spentUsd, status };
@@ -160,6 +165,7 @@ export async function buildMetaAdLibraryIndex(input: {
       adsSeen,
       pagesSeen: pages,
       costMicros: Math.round(spentUsd * 1_000_000),
+      completedKeywords: completed,
       error: message,
     });
     log.error("meta ad index build failed", error);
@@ -182,7 +188,7 @@ export function createMetaAdLibraryIndexer(deps: {
   fetchImpl?: typeof fetch;
   now?: () => number;
   maxChargeUsd?: number;
-}): (options?: { force?: boolean; segment?: string }) => Promise<void> {
+}): (options?: { force?: boolean; segment?: string; deeperOnline?: boolean }) => Promise<void> {
   const now = deps.now ?? Date.now;
   const log = (message: string) => getLogger().info(`meta ad index: ${message}`);
   let running = false;
@@ -196,7 +202,11 @@ export function createMetaAdLibraryIndexer(deps: {
     const last = await latestSuccessfulMetaAdIndexRun(deps.prisma, segment);
     const stale = !metaAdIndexIsFresh(last?.finishedAt ?? null, new Date(now()));
     const pages = await deps.prisma.metaAdLibraryAdvertiser.count({ where: { segment, country: "BR" } });
-    if (!options?.force && !queued && pages > 0 && !stale) return;
+    const planned = defaultSegmentKeywords(segment);
+    const alreadyCompleted: string[] = Array.isArray(last?.completedKeywords) ? [...last.completedKeywords] : [];
+    const missing = planned.filter((keyword) => !alreadyCompleted.includes(keyword));
+    const deeperOnline = Boolean(options?.deeperOnline && alreadyCompleted.includes("contabilidade online"));
+    if (!options?.force && !queued && pages > 0 && !stale && missing.length === 0 && !deeperOnline) return;
 
     const token = await deps.token().catch(() => undefined);
     if (!token) {
@@ -235,11 +245,18 @@ export function createMetaAdLibraryIndexer(deps: {
 
     running = true;
     log(`building ${segment}${queued ? " (queued)" : stale || pages === 0 ? " (stale or missing)" : ""}`);
+    const keywords = [
+      ...missing,
+      ...(deeperOnline ? ["contabilidade online"] : []),
+    ];
     void buildMetaAdLibraryIndex({
       prisma: deps.prisma,
       token,
       segment,
-      triggeredBy: queued ? "manual" : options?.force ? "manual" : "schedule",
+      keywords: keywords.length > 0 ? keywords : planned,
+      alreadyCompleted,
+      adsPerTerm: deeperOnline && missing.length === 0 ? 1_500 : META_AD_INDEX_ADS_PER_TERM,
+      triggeredBy: queued ? "manual" : options?.force || deeperOnline ? "manual" : "schedule",
       maxChargeUsd: deps.maxChargeUsd,
       fetchImpl: deps.fetchImpl,
       runId,

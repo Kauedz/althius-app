@@ -252,7 +252,7 @@ export async function runRound(
   if ("reservation" in spent) held = spent.reservation;
   const heldEntryId = held?.entryId ?? null;
   await repairReceitaReviewCandidates(deps.prisma, { spaceId: round.spaceId }).catch(() => 0);
-  await requalifyOpenCandidates(deps.prisma, round.spaceId).catch(() => 0);
+  await requalifyOpenCandidates(deps.prisma, round.spaceId, { roundId: round.id }).catch(() => 0);
 
   /** What the platform's own paid services billed, by service, apart from the data service's lookups. */
   const providerMicros: Partial<Record<DataProvider, number>> = {};
@@ -663,9 +663,10 @@ export function createDiscoveryRunner(deps: DiscoveryRunnerDeps) {
 export async function requalifyOpenCandidates(
   prisma: PrismaClient,
   spaceId: string,
+  options: { roundId?: string } = {},
 ): Promise<number> {
   const rows = await prisma.discoveryCandidate.findMany({
-    where: { spaceId, status: "new" },
+    where: { spaceId, status: "new", ...(options.roundId ? { roundId: options.roundId } : {}) },
     select: {
       id: true,
       roundId: true,

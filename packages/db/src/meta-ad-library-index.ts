@@ -97,7 +97,7 @@ export async function startMetaAdIndexRun(
 export async function heartbeatMetaAdIndexRun(
   db: Db,
   id: string,
-  data: { adsSeen?: number; pagesSeen?: number; costMicros?: number; keywords?: string[] },
+  data: { adsSeen?: number; pagesSeen?: number; costMicros?: number; keywords?: string[]; completedKeywords?: string[] },
 ) {
   await db.metaAdLibraryIndexRun.updateMany({
     where: { id, status: "running" },
@@ -108,7 +108,7 @@ export async function heartbeatMetaAdIndexRun(
 export async function finishMetaAdIndexRun(
   db: Db,
   id: string,
-  input: { status: "succeeded" | "failed" | "partial"; adsSeen: number; pagesSeen: number; costMicros: number; error?: string },
+  input: { status: "succeeded" | "failed" | "partial"; adsSeen: number; pagesSeen: number; costMicros: number; error?: string; completedKeywords?: string[] },
 ) {
   await db.metaAdLibraryIndexRun.updateMany({
     where: { id },
@@ -118,6 +118,7 @@ export async function finishMetaAdIndexRun(
       pagesSeen: input.pagesSeen,
       costMicros: input.costMicros,
       error: input.error ?? null,
+      ...(input.completedKeywords ? { completedKeywords: input.completedKeywords } : {}),
       finishedAt: new Date(),
       heartbeatAt: new Date(),
     },
