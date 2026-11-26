@@ -133,6 +133,12 @@ msgstr "{0} campaigns"
 msgid "{0} chart"
 msgstr "{0} chart"
 
+#. placeholder {0}: bulkParsed.cnpjs.length
+#. placeholder {1}: bulkParsed.names.length
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "{0} CNPJs · {1} nomes reconhecidos"
+msgstr "{0} CNPJs · {1} nomes reconhecidos"
+
 #. placeholder {0}: round.maxResults
 #: src/pages/accounts/saved-searches.tsx
 msgid "{0} companies"
@@ -186,6 +192,21 @@ msgstr "{0} created"
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} default"
 msgstr "{0} default"
+
+#. placeholder {0}: formatCompactCount(total, locale)
+#: src/features/descoberta/descoberta-table.tsx
+msgid "{0} empresas encontradas"
+msgstr "{0} empresas encontradas"
+
+#. placeholder {0}: createdAccountIds.length
+#: src/features/descoberta/descoberta-page.tsx
+msgid "{0} empresas enviadas para Minhas Contas."
+msgstr "{0} empresas enviadas para Minhas Contas."
+
+#. placeholder {0}: items.length
+#: src/features/descoberta/descoberta-table.tsx
+msgid "{0} empresas nesta página"
+msgstr "{0} empresas nesta página"
 
 #. placeholder {0}: result.failed
 #: src/pages/accounts/crm-import-dialog.tsx
@@ -243,6 +264,11 @@ msgstr "{0} items."
 msgid "{0} KB"
 msgstr "{0} KB"
 
+#. placeholder {0}: filters.radiusKm
+#: src/pages/accounts/discovery-filters.tsx
+msgid "{0} km from a CNPJ"
+msgstr ""
+
 #. placeholder {0}: result.possible
 #: src/pages/accounts/crm-import-dialog.tsx
 msgid "{0} left out, same name"
@@ -269,6 +295,11 @@ msgstr "{0} messages"
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "{0} min"
 msgstr "{0} min"
+
+#. placeholder {0}: entry.label
+#: src/features/descoberta/descoberta-table.tsx
+msgid "{0} não identificado"
+msgstr "{0} não identificado"
 
 #. placeholder {0}: result.created
 #: src/pages/accounts/crm-import-dialog.tsx
@@ -331,6 +362,11 @@ msgstr "{0} screen"
 msgid "{0} seats"
 msgstr "{0} seats"
 
+#. placeholder {0}: selectedRows.length
+#: src/features/descoberta/descoberta-table.tsx
+msgid "{0} selecionadas"
+msgstr "{0} selecionadas"
+
 #. placeholder {0}: picked.size
 #: src/pages/accounts/company-panel.tsx
 msgid "{0} selected"
@@ -345,6 +381,11 @@ msgstr "{0} sequence"
 #: src/pages/sequences/sequences-page.tsx
 msgid "{0} sequences"
 msgstr "{0} sequences"
+
+#. placeholder {0}: selected.length
+#: src/pages/accounts/signal-picker.tsx
+msgid "{0} signals"
+msgstr "{0} signals"
 
 #. placeholder {0}: steps.length
 #: src/pages/sequences/sequence-page.tsx
@@ -384,6 +425,12 @@ msgstr "{0} wants to connect"
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} will still respond to direct mentions."
 msgstr "{0} will still respond to direct mentions."
+
+#. placeholder {0}: entry.label
+#. placeholder {1}: entry.url
+#: src/features/descoberta/descoberta-table.tsx
+msgid "{0}: {1} · Fonte: Site / Enriquecimento web"
+msgstr "{0}: {1} · Fonte: Site / Enriquecimento web"
 
 #. placeholder {0}: schedule.dailyLimit
 #: src/pages/sequences/sequence-schedule-card.tsx
@@ -590,9 +637,18 @@ msgstr "{days} business days"
 msgid "{days} days ago"
 msgstr "{days} days ago"
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "{days}d"
+msgstr "{days}d"
+
 #: src/lib/relative-time.ts
 msgid "{days}d ago"
 msgstr "{days}d ago"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "{excludedCount} empresas adicionadas à lista de exclusão."
+msgstr "{excludedCount} empresas adicionadas à lista de exclusão."
 
 #: src/components/markdown-copy.tsx
 msgid "{from}–{to} of {total} rows"
@@ -884,6 +940,11 @@ msgstr "{size} B"
 msgid "{skillCount, plural, one {# skill} other {# skills}}"
 msgstr "{skillCount, plural, one {# skill} other {# skills}}"
 
+#. placeholder {0}: formatCompactCount(total, locale)
+#: src/features/descoberta/descoberta-table.tsx
+msgid "{startItem}–{endItem} de {0}"
+msgstr "{startItem}–{endItem} de {0}"
+
 #: src/pages/sequences/sequence-row.tsx
 msgid "{steps} step"
 msgstr "{steps} step"
@@ -952,6 +1013,10 @@ msgstr "@{0}"
 msgid "+{0} more"
 msgstr "+{0} more"
 
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "> 4,8M"
+msgstr "> 4,8M"
+
 #: src/pages/accounts/discovery-tab.tsx
 msgid "1 company is hidden by your current filters."
 msgstr "1 company is hidden by your current filters."
@@ -980,6 +1045,10 @@ msgstr "1 space"
 msgid "1 step"
 msgstr "1 step"
 
+#: src/features/descoberta/filter-primitives.tsx
+msgid "1. Seções"
+msgstr "1. Seções"
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "24h"
 msgstr "24h"
@@ -1000,6 +1069,10 @@ msgstr "48h"
 msgid "7 days"
 msgstr "7 days"
 
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "A base pré-carregada da Receita mantém os estabelecimentos ativos."
+msgstr "A base pré-carregada da Receita mantém os estabelecimentos ativos."
+
 #: src/pages/shell/message-cards.tsx
 msgid "A bit of everything"
 msgstr "A bit of everything"
@@ -1011,6 +1084,10 @@ msgstr "A change in the rules that affects your accounts."
 #: src/pages/RoutineEditor.tsx
 msgid "A command's output"
 msgstr "A command's output"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "A lista oficial do MDIC de importadores e exportadores foi descontinuada em 2023 por sigilo fiscal."
+msgstr "A lista oficial do MDIC de importadores e exportadores foi descontinuada em 2023 por sigilo fiscal."
 
 #: src/lib/signals/localized-signals.ts
 msgid "A mystery lead reaches out to the company and evaluates response quality."
@@ -1046,6 +1123,14 @@ msgstr "A subscription credential is stored securely."
 msgid "A video has to be the only media in a post."
 msgstr "A video has to be the only media in a post."
 
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Abertura a partir de"
+msgstr "Abertura a partir de"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Abertura até"
+msgstr "Abertura até"
+
 #: src/components/InfoTooltip.tsx
 msgid "About {label}"
 msgstr "About {label}"
@@ -1065,6 +1150,15 @@ msgstr "Abrir caixa de entrada"
 #: src/pages/memory/memory-grifo-page.tsx
 msgid "Abrir ICP"
 msgstr "Abrir ICP"
+
+#. placeholder {0}: node.codeDisplay
+#: src/features/descoberta/filter-primitives.tsx
+msgid "Abrir nível de {0}"
+msgstr "Abrir nível de {0}"
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Abrir no Google Maps"
+msgstr "Abrir no Google Maps"
 
 #: src/pages/accounts/account-committee.tsx
 msgid "Accept"
@@ -1188,6 +1282,10 @@ msgstr "Accounts to monitor"
 msgid "Aceitar"
 msgstr "Aceitar"
 
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Ações"
+msgstr "Ações"
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Action"
 msgstr "Action"
@@ -1232,9 +1330,14 @@ msgid "Active"
 msgstr "Active"
 
 #: src/lib/signals/localized-signals.ts
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/signals/signal-collector.tsx
 msgid "Active debt"
 msgstr "Active debt"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Active debt: any"
+msgstr ""
 
 #: src/pages/signals/my-signals.tsx
 msgid "Active signals"
@@ -1500,6 +1603,14 @@ msgstr "Adds a company to the accounts. If it is already there, it fills the emp
 msgid "Adds a person to the buying committee of an account."
 msgstr "Adds a person to the buying committee of an account."
 
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Adicionar"
+msgstr "Adicionar"
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Adicionar etiqueta / lista"
+msgstr "Adicionar etiqueta / lista"
+
 #: src/pages/AdminCredits.tsx
 msgid "Adjust credits and limit"
 msgstr "Adjust credits and limit"
@@ -1515,6 +1626,10 @@ msgstr "Ads"
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Ads dashboard disabled."
 msgstr "Ads dashboard disabled."
+
+#: src/pages/MetaAdLibraryIndexPanel.tsx
+msgid "Ads seen"
+msgstr "Ads seen"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Ads the company is running, in the channels you select."
@@ -1575,6 +1690,10 @@ msgstr "Agents:"
 msgid "Agree"
 msgstr "Agree"
 
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Ajuste os filtros para visualizar a distribuição por estado."
+msgstr "Ajuste os filtros para visualizar a distribuição por estado."
+
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/committee-search.tsx
 #: src/pages/accounts/interactions-inbox.tsx
@@ -1617,6 +1736,10 @@ msgstr "All day"
 #: src/pages/accounts/discovery-filters.tsx
 msgid "All of Brazil"
 msgstr "All of Brazil"
+
+#: src/pages/accounts/signal-picker.tsx
+msgid "All of these"
+msgstr "All of these"
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "All owners"
@@ -1747,6 +1870,10 @@ msgstr "Always open {site}"
 msgid "Always suggest"
 msgstr "Always suggest"
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Ambos (importa e exporta)"
+msgstr "Ambos (importa e exporta)"
+
 #: src/lib/voice-description.ts
 msgid "American English"
 msgstr "American English"
@@ -1783,6 +1910,30 @@ msgstr "Analyze our Meta, Google, and LinkedIn Ads campaigns for the last {range
 msgid "Analyzing job posts…"
 msgstr "Analyzing job posts…"
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Anexo I — Comércio"
+msgstr "Anexo I — Comércio"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Anexo II — Indústria"
+msgstr "Anexo II — Indústria"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Anexo III — Serviços"
+msgstr "Anexo III — Serviços"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Anexo IV — Construção, vigilância e limpeza"
+msgstr "Anexo IV — Construção, vigilância e limpeza"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Anexo V — Serviços intelectuais"
+msgstr "Anexo V — Serviços intelectuais"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Annex {annex}"
+msgstr ""
+
 #: src/lib/signals/localized-signals.ts
 msgid "Announced investment"
 msgstr "Announced investment"
@@ -1798,6 +1949,14 @@ msgstr "Announcements"
 #: src/pages/memory/memory-grifo-page.tsx
 msgid "Annual revenue"
 msgstr "Annual revenue"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Ano (ex: 2023)"
+msgstr "Ano (ex: 2023)"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Ano de referência Comex"
+msgstr "Ano de referência Comex"
 
 #: src/pages/memory/memory-grifo-page.tsx
 msgid "Anotações compartilhadas"
@@ -1848,6 +2007,10 @@ msgstr "Answered"
 msgid "Answered: {answer}"
 msgstr "Answered: {answer}"
 
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Anterior"
+msgstr "Anterior"
+
 #: src/pages/Onboarding.tsx
 msgid "Anthropic API"
 msgstr "Anthropic API"
@@ -1856,6 +2019,14 @@ msgstr "Anthropic API"
 msgid "Any contact"
 msgstr "Any contact"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Any kind of debt"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Any legal nature"
+msgstr ""
+
 #: src/pages/Paywall.tsx
 msgid "Any model, with your own key"
 msgstr "Any model, with your own key"
@@ -1863,6 +2034,10 @@ msgstr "Any model, with your own key"
 #: src/lib/signals/localized-signals.ts
 msgid "Any news"
 msgstr "Any news"
+
+#: src/pages/accounts/signal-picker.tsx
+msgid "Any of these"
+msgstr "Any of these"
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Any rating"
@@ -1876,13 +2051,25 @@ msgstr "Any reply from this account pauses the whole sequence for human review."
 msgid "Any revenue"
 msgstr "Any revenue"
 
-#: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/signal-picker.tsx
 msgid "Any signal"
 msgstr "Any signal"
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Any year"
 msgstr "Any year"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Apenas empresas com site"
+msgstr "Apenas empresas com site"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Apenas MEI"
+msgstr "Apenas MEI"
+
+#: src/pages/ApiBalancesPanel.tsx
+msgid "API balances"
+msgstr "API balances"
 
 #: src/components/AskCard.tsx
 #: src/lib/localized-provider-hint.ts
@@ -2140,6 +2327,18 @@ msgstr "At least one ad connection needs re-authorization."
 msgid "Até {estimate} créditos, só empresas qualificadas. Se os créditos não cobrirem o total, a busca usa o que houver e para quando acabarem."
 msgstr "Até {estimate} créditos, só empresas qualificadas. Se os créditos não cobrirem o total, a busca usa o que houver e para quando acabarem."
 
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Ativa · Privada · Matriz"
+msgstr "Ativa · Privada · Matriz"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Ativa (02)"
+msgstr "Ativa (02)"
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Atividades"
+msgstr "Atividades"
+
 #: src/pages/published-forms-section.tsx
 msgid "Ativo"
 msgstr "Ativo"
@@ -2314,9 +2513,29 @@ msgstr "Backup password"
 msgid "Backup password (12+ characters)"
 msgstr "Backup password (12+ characters)"
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Bairro"
+msgstr "Bairro"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Bairros"
+msgstr "Bairros"
+
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Base de dados"
+msgstr "Base de dados"
+
 #: src/pages/memory-providers/ConnectionModeFields.tsx
 msgid "Base URL"
 msgstr "Base URL"
+
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Base: Empresas do Brasil (Receita)"
+msgstr "Base: Empresas do Brasil (Receita)"
+
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Base: Inéditas no workspace"
+msgstr "Base: Inéditas no workspace"
 
 #: src/components/VaultSettings.tsx
 msgid "Basic auth"
@@ -2352,6 +2571,7 @@ msgstr "Beta"
 msgid "Biggest loss: {0}."
 msgstr "Biggest loss: {0}."
 
+#: src/pages/ApiBalancesPanel.tsx
 #: src/pages/settings-nav.ts
 msgid "Billing"
 msgstr "Billing"
@@ -2526,6 +2746,10 @@ msgid "Branch"
 msgstr "Branch"
 
 #: src/pages/accounts/discovery-filters.tsx
+msgid "Branch count"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Branches only"
 msgstr "Branches only"
 
@@ -2576,13 +2800,53 @@ msgstr "Builds an outreach sequence (email, WhatsApp, LinkedIn) that only starts
 msgid "Built-in"
 msgstr "Built-in"
 
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Busca em massa (lista de CNPJs ou nomes)"
+msgstr "Busca em massa (lista de CNPJs ou nomes)"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Busca em massa de CNPJs ou nomes"
+msgstr "Busca em massa de CNPJs ou nomes"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Busca por sinais"
+msgstr "Busca por sinais"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Busca por sinais iniciada em segundo plano."
+msgstr "Busca por sinais iniciada em segundo plano."
+
 #: src/pages/accounts/search-launcher.tsx
 msgid "Buscar"
 msgstr "Buscar"
 
+#: src/features/descoberta/filter-primitives.tsx
+msgid "Buscar CNAE ({idPrefix})"
+msgstr "Buscar CNAE ({idPrefix})"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Buscar empresas com este sinal"
+msgstr "Buscar empresas com este sinal"
+
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Buscar filtro"
+msgstr "Buscar filtro"
+
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Buscar filtro…"
+msgstr "Buscar filtro…"
+
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "Buscar pelo ICP"
 msgstr "Buscar pelo ICP"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Buscar segmento"
+msgstr "Buscar segmento"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Buscar segmento…"
+msgstr "Buscar segmento…"
 
 #: src/pages/marketing/engagement-tab.tsx
 msgid "Business account"
@@ -2631,6 +2895,10 @@ msgstr "Cadastrais"
 #: src/pages/sequences/step-preview.tsx
 msgid "Caixa de entrada"
 msgstr "Caixa de entrada"
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Calculando distribuição geográfica…"
+msgstr "Calculando distribuição geográfica…"
 
 #: src/pages/automations/AutomationsPage.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -2834,6 +3102,7 @@ msgstr "Cancel the coding agent"
 msgid "Cancel upload of {label}"
 msgstr "Cancel upload of {label}"
 
+#: src/features/descoberta/descoberta-filters-panel.tsx
 #: src/pages/memory/memory-icp-tabs.tsx
 #: src/pages/published-forms-section.tsx
 msgid "Cancelar"
@@ -2882,9 +3151,26 @@ msgstr "Capital {0}"
 msgid "Capital >= {0}"
 msgstr "Capital >= {0}"
 
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Capital social (R$)"
+msgstr "Capital social (R$)"
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Capital social e Simples"
 msgstr "Capital social e Simples"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Capital social máximo"
+msgstr "Capital social máximo"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Capital social mínimo"
+msgstr "Capital social mínimo"
+
+#. placeholder {0}: formatCompactBrl(company.capital, locale)
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Capital social: {0}"
+msgstr "Capital social: {0}"
 
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Caption"
@@ -2898,27 +3184,57 @@ msgstr "Caption is required."
 msgid "Card view"
 msgstr "Card view"
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Cargos das vagas"
+msgstr "Cargos das vagas"
+
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Carousel"
 msgstr "Carousel"
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Carregando empresas…"
+msgstr "Carregando empresas…"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Cases where the company is plaintiff or defendant, in the courts."
 msgstr "Cases where the company is plaintiff or defendant, in the courts."
 
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Catálogo conectado à Receita Federal, PGFN e enriquecimento web."
+msgstr "Catálogo conectado à Receita Federal, PGFN e enriquecimento web."
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Catálogo de Sinais Althius"
+msgstr "Catálogo de Sinais Althius"
+
 #: src/components/approval-ask-text.ts
 msgid "Cc"
 msgstr "Cc"
 
+#: src/features/descoberta/filter-groups-advanced.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/company-panel.tsx
 msgid "CEP"
 msgstr "CEP"
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "CEP de 8 dígitos (ex: 01310-100)"
+msgstr "CEP de 8 dígitos (ex: 01310-100)"
+
 #. placeholder {0}: candidate.name
 #: src/pages/accounts/company-panel.tsx
 msgid "CEP of {0}"
 msgstr "CEP of {0}"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "CEPs"
+msgstr "CEPs"
+
+#. placeholder {0}: formatCompactCount(total, locale)
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Cerca de {0} empresas"
+msgstr "Cerca de {0} empresas"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Certification"
@@ -3182,6 +3498,10 @@ msgstr "City"
 msgid "City joining the national NFS-e"
 msgstr "City joining the national NFS-e"
 
+#: src/features/descoberta/filter-primitives.tsx
+msgid "Classe"
+msgstr "Classe"
+
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Claude Code"
 msgstr "Claude Code"
@@ -3358,16 +3678,32 @@ msgstr "Cloud computer"
 msgid "CNAE {cnaes}"
 msgstr "CNAE {cnaes}"
 
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "CNAE Primário"
+msgstr "CNAE Primário"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "CNAE Secundário"
+msgstr "CNAE Secundário"
+
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 msgid "CNPJ"
 msgstr "CNPJ"
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "CNPJ (14 dígitos)"
+msgstr "CNPJ (14 dígitos)"
+
 #. placeholder {0}: rootLabel(item.cnpjRoot)
 #: src/pages/accounts/exclusions-sheet.tsx
 msgid "CNPJ {0} and branches"
 msgstr "CNPJ {0} and branches"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "CNPJ de referência para raio"
+msgstr "CNPJ de referência para raio"
 
 #: src/components/AskCard.tsx
 #: src/components/ConfirmIdentityDialog.tsx
@@ -3379,6 +3715,10 @@ msgctxt "email sign-in"
 msgid "Code"
 msgstr "Code"
 
+#: src/features/descoberta/filter-primitives.tsx
+msgid "Código ou atividade (5 níveis)…"
+msgstr "Código ou atividade (5 níveis)…"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Coding agent status"
 msgstr "Coding agent status"
@@ -3386,6 +3726,10 @@ msgstr "Coding agent status"
 #: src/lib/builtin-tool-text.ts
 msgid "Coding agents"
 msgstr "Coding agents"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Cole CNPJs (8 ou 14 dígitos) ou nomes, um por linha…"
+msgstr "Cole CNPJs (8 ou 14 dígitos) ou nomes, um por linha…"
 
 #. placeholder {0}: headerName(group)
 #: src/pages/shell/sidebar-roster.tsx
@@ -3419,6 +3763,18 @@ msgstr "column {index}"
 #: src/pages/sequences/step-preview.tsx
 msgid "Com base no seu perfil e conexões"
 msgstr "Com base no seu perfil e conexões"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Com e-mail"
+msgstr "Com e-mail"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Com telefone"
+msgstr "Com telefone"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Comércio Exterior"
+msgstr "Comércio Exterior"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Comfortable"
@@ -3496,6 +3852,10 @@ msgstr "Companies found"
 #: src/lib/signals/upcoming-signals.ts
 msgid "Companies in cities moving to the national NFS-e."
 msgstr "Companies in cities moving to the national NFS-e."
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Companies or CNPJs"
+msgstr ""
 
 #: src/pages/marketing/engagement-tab.tsx
 msgid "Companies that engaged on Instagram"
@@ -3664,6 +4024,10 @@ msgstr "Computers are off on this server. Whoever runs it can turn them on in th
 #: src/components/ComputersUnavailableHint.tsx
 msgid "Computers are set up but not responding. Ask whoever runs this server to check the computer service, then check again."
 msgstr "Computers are set up but not responding. Ask whoever runs this server to check the computer service, then check again."
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Concentração por UF"
+msgstr "Concentração por UF"
 
 #: src/pages/sequences/step-editor.tsx
 msgid "Condition"
@@ -4009,6 +4373,10 @@ msgstr "Contains code to run"
 msgid "Contatos"
 msgstr "Contatos"
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Contatos e Redes Sociais"
+msgstr "Contatos e Redes Sociais"
+
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
 msgid "Context limit"
@@ -4071,6 +4439,10 @@ msgstr "Convite com nota"
 #: src/pages/published-forms-section.tsx
 msgid "Copiado"
 msgstr "Copiado"
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Copiar CNPJ"
+msgstr "Copiar CNPJ"
 
 #: src/pages/published-forms-section.tsx
 msgid "Copiar embed"
@@ -4598,6 +4970,14 @@ msgstr "Could not reach the model server."
 msgid "Could not reach the server"
 msgstr "Could not reach the server"
 
+#: src/pages/ApiBalancesPanel.tsx
+msgid "Could not read API balances"
+msgstr "Could not read API balances"
+
+#: src/pages/MetaAdLibraryIndexPanel.tsx
+msgid "Could not read the Meta Ad Library index."
+msgstr "Could not read the Meta Ad Library index."
+
 #: src/pages/shell/agent-import.tsx
 msgid "Could not read these files"
 msgstr "Could not read these files"
@@ -4821,6 +5201,10 @@ msgstr "Could not start search"
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Could not start teaching"
 msgstr "Could not start teaching"
+
+#: src/pages/MetaAdLibraryIndexPanel.tsx
+msgid "Could not start the index update."
+msgstr "Could not start the index update."
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Could not stop autopilot"
@@ -5310,6 +5694,14 @@ msgstr "Daily performance"
 msgid "Dark"
 msgstr "Dark"
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Dashboard"
+msgstr "Dashboard"
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Dashboard de Descoberta"
+msgstr "Dashboard de Descoberta"
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Data"
 msgstr "Data"
@@ -5317,6 +5709,10 @@ msgstr "Data"
 #: src/pages/AdminCredits.tsx
 msgid "Data cost this month for {name}"
 msgstr "Data cost this month for {name}"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Data de abertura"
+msgstr "Data de abertura"
 
 #: src/pages/AdminCredits.tsx
 msgid "Data limit for {name}, in reais"
@@ -5531,6 +5927,10 @@ msgstr "Deleting…"
 msgid "Deletion code"
 msgstr "Deletion code"
 
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Demais (Médio/Grande)"
+msgstr "Demais (Médio/Grande)"
+
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Demo 30 min"
@@ -5596,6 +5996,10 @@ msgstr "Detailed filters"
 msgid "Details"
 msgstr "Details"
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Deve conter"
+msgstr "Deve conter"
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Developer"
 msgstr "Developer"
@@ -5615,6 +6019,14 @@ msgstr "Dictation failed: {code}"
 #: src/lib/dictation.ts
 msgid "Dictation failed."
 msgstr "Dictation failed."
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Digite o bairro e tecle Enter…"
+msgstr "Digite o bairro e tecle Enter…"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Digite o município e tecle Enter…"
+msgstr "Digite o município e tecle Enter…"
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Direct message via LinkedIn bridge (for existing connections). Connection requests must be sent on LinkedIn."
@@ -5723,9 +6135,30 @@ msgstr "Dismissed"
 msgid "Dismissed. Reconnect anytime from MCP settings."
 msgstr "Dismissed. Reconnect anytime from MCP settings."
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Distance in km from a CNPJ, by municipality (IBGE)"
+msgstr ""
+
 #: src/pages/accounts/account-location.tsx
 msgid "District"
 msgstr "District"
+
+#. placeholder {0}: formatCompactBrl(company.debtTotal, locale)
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Dívida ativa: {0} · Fonte: PGFN"
+msgstr "Dívida ativa: {0} · Fonte: PGFN"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Dívida ativa: qualquer"
+msgstr "Dívida ativa: qualquer"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Dívidas Públicas"
+msgstr "Dívidas Públicas"
+
+#: src/features/descoberta/filter-primitives.tsx
+msgid "Divisão"
+msgstr "Divisão"
 
 #: src/pages/HostComputerPrompt.tsx
 msgid "Docker"
@@ -5739,6 +6172,11 @@ msgstr "Docker limits access to your computer for added security. Using {hostLab
 #: src/pages/KnowledgeSection.tsx
 msgid "Document changed. Reopen to edit the latest version."
 msgstr "Document changed. Reopen to edit the latest version."
+
+#. placeholder {0}: company.emailDomain
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Domínio corporativo (@{0}) · {receitaTooltip}"
+msgstr "Domínio corporativo (@{0}) · {receitaTooltip}"
 
 #: src/pages/accounts/lgpd-dialog.tsx
 msgid "Don't show this again"
@@ -5872,6 +6310,10 @@ msgstr "Duplicate"
 msgid "Duration"
 msgstr "Duration"
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "E"
+msgstr "E"
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "E-mail"
 msgstr "E-mail"
@@ -5991,6 +6433,14 @@ msgstr "Edits a post in the Marketing calendar. Editing an approved post resets 
 msgid "Edits a recipe made by the user."
 msgstr "Edits a recipe made by the user."
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "em breve"
+msgstr "em breve"
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Em Contas"
+msgstr "Em Contas"
+
 #: src/components/approval-ask-text.ts
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/accounts/contact-photo.tsx
@@ -6042,13 +6492,26 @@ msgstr "Email subject"
 msgid "Email verification required"
 msgstr "Email verification required"
 
+#: src/features/descoberta/descoberta-table.tsx
 #: src/pages/memory/memory-grifo-page.tsx
 msgid "Empresa"
 msgstr "Empresa"
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Empresa adicionada em Minhas Contas."
+msgstr "Empresa adicionada em Minhas Contas."
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Empresa enviada para Contas e enriquecimento iniciado."
+msgstr "Empresa enviada para Contas e enriquecimento iniciado."
+
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "Empresa-alvo"
 msgstr "Empresa-alvo"
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Empresas na consulta"
+msgstr "Empresas na consulta"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "empty"
@@ -6132,6 +6595,43 @@ msgstr "Enriching contacts…"
 msgid "Enrichment"
 msgstr "Enrichment"
 
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Enriqueça a empresa para buscar e-mails verificados"
+msgstr "Enriqueça a empresa para buscar e-mails verificados"
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Enriqueça a empresa para revelar telefones e decisores"
+msgstr "Enriqueça a empresa para revelar telefones e decisores"
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Enriqueça para ver"
+msgstr "Enriqueça para ver"
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Enriquecer"
+msgstr "Enriquecer"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Enriquecer {label}: buscar site, telefone, redes sociais e o comitê de compra com contatos verificados."
+msgstr "Enriquecer {label}: buscar site, telefone, redes sociais e o comitê de compra com contatos verificados."
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Enriquecer contatos e dados de {primaryName}"
+msgstr "Enriquecer contatos e dados de {primaryName}"
+
+#. placeholder {0}: createdAccountIds.length
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Enriquecimento iniciado para {0} empresas."
+msgstr "Enriquecimento iniciado para {0} empresas."
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Enriquecimento web"
+msgstr "Enriquecimento web"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Enriquecimento web e Receita Federal"
+msgstr "Enriquecimento web e Receita Federal"
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Enter a name for this trigger."
 msgstr "Enter a name for this trigger."
@@ -6183,6 +6683,10 @@ msgstr "Enter your email"
 msgid "Enter your password"
 msgstr "Enter your password"
 
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Enviar para Minhas Contas"
+msgstr "Enviar para Minhas Contas"
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Environment variables"
 msgstr "Environment variables"
@@ -6190,6 +6694,10 @@ msgstr "Environment variables"
 #: src/pages/shell/import-status.ts
 msgid "Environment variables: {names}"
 msgstr "Environment variables: {names}"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "EPP (360K–4,8M)"
+msgstr "EPP (360K–4,8M)"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "error"
@@ -6213,6 +6721,12 @@ msgstr "Escreva uma mensagem..."
 msgid "Especialista em"
 msgstr "Especialista em"
 
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Estados com empresas"
+msgstr "Estados com empresas"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+#: src/features/descoberta/filter-groups-cadastral.tsx
 #: src/pages/accounts/discovery-filters.tsx
 msgid "estimado"
 msgstr "estimado"
@@ -6227,6 +6741,10 @@ msgstr "Estimate based on configured rates ({0} UTC). Actual invoices come from 
 msgid "Estimate: {0} credits, only for companies delivered."
 msgstr "Estimate: {0} credits, only for companies delivered."
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "estimated"
+msgstr "estimated"
+
 #. placeholder {0}: formatUsd(data.creditBudget.estimatedSpentUsd)
 #. placeholder {1}: formatUsd(data.creditBudget.budgetUsd)
 #: src/pages/AdminComputerCostCard.tsx
@@ -6234,12 +6752,44 @@ msgid "Estimated {0} of {1} credit budget"
 msgstr "Estimated {0} of {1} credit budget"
 
 #: src/pages/accounts/discovery-filters.tsx
+msgid "Estimated from the CNAE. Annex III or V can change with fator R."
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Estimated from the company size in the Federal Revenue"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Estimated staff"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Estimated yearly revenue"
 msgstr "Estimated yearly revenue"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Estimates"
+msgstr ""
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Estimativa (CNAE / Receita Federal)"
+msgstr "Estimativa (CNAE / Receita Federal)"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Estimativa (Receita Federal / IBGE)"
+msgstr "Estimativa (Receita Federal / IBGE)"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Etapas e critérios do primeiro contato até a decisão de compra."
 msgstr "Etapas e critérios do primeiro contato até a decisão de compra."
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Etiqueta \"{trimmed}\" aplicada."
+msgstr "Etiqueta \"{trimmed}\" aplicada."
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Etiquetas"
+msgstr "Etiquetas"
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Event"
@@ -6338,6 +6888,22 @@ msgstr "Everything about using Althius, step by step: from your first bot to seq
 msgid "Everything your bots ran, recent and old. Click a run to open it."
 msgstr "Everything your bots ran, recent and old. Click a run to open it."
 
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Ex: Acme ou 12.345.678/0001-95"
+msgstr "Ex: Acme ou 12.345.678/0001-95"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Ex: empresa.com.br"
+msgstr "Ex: empresa.com.br"
+
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Ex: Indústrias médias no Sul"
+msgstr "Ex: Indústrias médias no Sul"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Ex: SDR, Executivo de Contas…"
+msgstr "Ex: SDR, Executivo de Contas…"
+
 #: src/pages/accounts/search-launcher.tsx
 msgid "Exact company count"
 msgstr "Exact company count"
@@ -6358,6 +6924,35 @@ msgstr "Excluded · {count}"
 #: src/pages/accounts/exclusions-sheet.tsx
 msgid "Excluded companies"
 msgstr "Excluded companies"
+
+#. placeholder {0}: preset.name
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Excluir {0}"
+msgstr "Excluir {0}"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Excluir bairro…"
+msgstr "Excluir bairro…"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Excluir bairros"
+msgstr "Excluir bairros"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Excluir MEI"
+msgstr "Excluir MEI"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Excluir município…"
+msgstr "Excluir município…"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Excluir municípios"
+msgstr "Excluir municípios"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Excluir municípios ou bairros"
+msgstr "Excluir municípios ou bairros"
 
 #: src/pages/shell/message-cards.tsx
 msgid "Expand"
@@ -6387,6 +6982,10 @@ msgstr "expired"
 #: src/pages/accounts/account-signals.tsx
 msgid "Expired"
 msgstr "Expired"
+
+#: src/pages/ApiBalancesPanel.tsx
+msgid "Expires {reset}"
+msgstr "Expires {reset}"
 
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
@@ -6420,6 +7019,18 @@ msgstr "Export selected"
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Export this week's list from the CRM and drop it in the shared folder"
 msgstr "Export this week's list from the CRM and drop it in the shared folder"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Exporta"
+msgstr "Exporta"
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Exportar"
+msgstr "Exportar"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Exporters"
+msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Exports the space's accounts and contacts to CSV or XLSX and attaches the file to the chat."
@@ -6480,6 +7091,14 @@ msgstr "Failed."
 msgid "Failure handling"
 msgstr "Failure handling"
 
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Faixa de Faturamento Anual"
+msgstr "Faixa de Faturamento Anual"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Faixa de Funcionários"
+msgstr "Faixa de Funcionários"
+
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "Falta preencher"
@@ -6497,13 +7116,34 @@ msgstr "Fatores que facilitam ou dificultam fechar o negócio."
 msgid "Faturamento estimado"
 msgstr "Faturamento estimado"
 
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Faturamento máximo (R$)"
+msgstr "Faturamento máximo (R$)"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Faturamento mínimo (R$)"
+msgstr "Faturamento mínimo (R$)"
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Featured"
 msgstr "Featured"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Federal debts"
+msgstr ""
+
 #: src/pages/accounts/account-sidebar.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Federal Revenue"
 msgstr "Federal Revenue"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Federal Revenue — count of branches of the same company"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Federal Revenue — paste CNPJs or names, one per line"
+msgstr ""
 
 #: src/lib/signals/signal-source.ts
 msgid "Federal Revenue data"
@@ -6520,6 +7160,11 @@ msgstr "female"
 #: src/pages/accounts/account-parts.tsx
 msgid "fewer than 3 signals"
 msgstr "fewer than 3 signals"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+#: src/pages/accounts/discovery-filters.tsx
+msgid "FGTS"
+msgstr "FGTS"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Fields that mark a change"
@@ -6545,6 +7190,19 @@ msgstr "Files or folders on the computer"
 #: src/pages/RoutineEditor.tsx
 msgid "Files or folders, one per line"
 msgstr "Files or folders, one per line"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Filiais máximo"
+msgstr "Filiais máximo"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Filiais mínimo"
+msgstr "Filiais mínimo"
+
+#: src/features/descoberta/descoberta-table.tsx
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Filial"
+msgstr "Filial"
 
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Fill in the missing variables first"
@@ -6632,6 +7290,26 @@ msgstr "Filters"
 #: src/pages/accounts/discovery-profile.tsx
 msgid "Filters found in your text. Remove what doesn't fit, then apply."
 msgstr "Filters found in your text. Remove what doesn't fit, then apply."
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Filtrar por domínio"
+msgstr "Filtrar por domínio"
+
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Filtros ({activeCount})"
+msgstr "Filtros ({activeCount})"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Filtros ({activeFilterCount})"
+msgstr "Filtros ({activeFilterCount})"
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Filtros aplicados"
+msgstr "Filtros aplicados"
+
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Filtros básicos"
+msgstr "Filtros básicos"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Finance"
@@ -6806,9 +7484,43 @@ msgstr "followed up"
 msgid "Following"
 msgstr "Following"
 
+#: src/features/descoberta/filter-primitives.tsx
+msgid "Fonte: {source}"
+msgstr "Fonte: {source}"
+
+#: src/features/descoberta/descoberta-filters-panel.tsx
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Fonte: Receita Federal"
+msgstr "Fonte: Receita Federal"
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Fonte: Receita Federal · Base {receitaPeriod}"
+msgstr "Fonte: Receita Federal · Base {receitaPeriod}"
+
+#. placeholder {0}: receitaDataset.period
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Fonte: Receita Federal · Período {0}"
+msgstr "Fonte: Receita Federal · Período {0}"
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Fontes públicas carregadas"
+msgstr "Fontes públicas carregadas"
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "For what happened outside Althius: a call, a meeting, a message from your phone."
 msgstr "For what happened outside Althius: a call, a meeting, a message from your phone."
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Foreign partner"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Foreign partner: any"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Foreign trade"
+msgstr ""
 
 #: src/pages/marketing/engagement-tab.tsx
 msgid "Forget"
@@ -6910,6 +7622,19 @@ msgstr "Full screen"
 #: src/pages/WindowChrome.tsx
 msgid "Fullscreen"
 msgstr "Fullscreen"
+
+#. placeholder {0}: company.employeeBand.label
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Funcionários estimados: {0}"
+msgstr "Funcionários estimados: {0}"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Funcionários máximo"
+msgstr "Funcionários máximo"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Funcionários mínimo"
+msgstr "Funcionários mínimo"
 
 #: src/pages/automations/AutomationsPage.tsx
 msgid "Funnel"
@@ -7109,6 +7834,10 @@ msgstr "Group settings"
 msgid "Group updates"
 msgstr "Group updates"
 
+#: src/features/descoberta/filter-primitives.tsx
+msgid "Grupo"
+msgstr "Grupo"
+
 #: src/pages/hub/agenda-tab.tsx
 msgid "Guest"
 msgstr "Guest"
@@ -7154,6 +7883,10 @@ msgid "Hang up, then enter the code on screen."
 msgstr "Hang up, then enter the code on screen."
 
 #: src/pages/accounts/discovery-filters.tsx
+msgid "Has a foreign partner"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/discovery-profile.tsx
 msgid "Has a phone"
 msgstr "Has a phone"
@@ -7165,6 +7898,10 @@ msgstr "Has a site"
 #: src/pages/accounts/discovery-profile.tsx
 msgid "Has a website"
 msgstr "Has a website"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Has active debt"
+msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
 msgid "Has: {gained}."
@@ -7552,6 +8289,18 @@ msgstr "Import memory"
 msgid "Import memory and context"
 msgstr "Import memory and context"
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Importa"
+msgstr "Importa"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Importers"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Importers and exporters"
+msgstr ""
+
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Impressions"
 msgstr "Impressions"
@@ -7651,6 +8400,10 @@ msgstr "Include handed-off accounts"
 msgid "Incoming call"
 msgstr "Incoming call"
 
+#: src/features/descoberta/filter-primitives.tsx
+msgid "indisponível"
+msgstr "indisponível"
+
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Industry and market segment."
 msgstr "Industry and market segment."
@@ -7662,6 +8415,10 @@ msgstr "Influencer"
 #: src/pages/shell/bot-panel.tsx
 msgid "Inherit default"
 msgstr "Inherit default"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Iniciando busca por sinais…"
+msgstr "Iniciando busca por sinais…"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Input"
@@ -7857,6 +8614,10 @@ msgstr "It will read your accounts, notes and saved searches."
 msgid "Italian"
 msgstr "Italian"
 
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Itens por página"
+msgstr "Itens por página"
+
 #: src/pages/shell/shell-dialogs.tsx
 msgid "Its bots and groups are kept and leave the section."
 msgstr "Its bots and groups are kept and leave the section."
@@ -7864,6 +8625,14 @@ msgstr "Its bots and groups are kept and leave the section."
 #: src/pages/shell/dialogs.tsx
 msgid "Its conversation, files, and routines will be permanently deleted. Bots it created stay in your list."
 msgstr "Its conversation, files, and routines will be permanently deleted. Bots it created stay in your list."
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Já cadastrada em Minhas Contas"
+msgstr "Já cadastrada em Minhas Contas"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Janela de nova empresa"
+msgstr "Janela de nova empresa"
 
 #: src/lib/voice-description.ts
 msgid "Japanese"
@@ -7947,6 +8716,15 @@ msgstr "Kill switch active — automatic sends are paused and new messages go to
 msgid "Kind of address"
 msgstr "Kind of address"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Kind of debt"
+msgstr ""
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+#: src/pages/accounts/discovery-filters.tsx
+msgid "km"
+msgstr "km"
+
 #: src/components/LoginFields.tsx
 #: src/pages/AdminAnnouncements.tsx
 msgid "Label"
@@ -7955,6 +8733,18 @@ msgstr "Label"
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Language"
 msgstr "Language"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Last 30 days"
+msgstr "Last 30 days"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Last 60 days"
+msgstr "Last 60 days"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Last 90 days"
+msgstr "Last 90 days"
 
 #. placeholder {0}: new Date(state.checkedAt).toLocaleString()
 #: src/pages/RoutineEditor.tsx
@@ -7970,6 +8760,10 @@ msgstr "Last check {0}: no changes"
 #: src/pages/accounts/accounts-table.tsx
 msgid "Last contact"
 msgstr "Last contact"
+
+#: src/pages/MetaAdLibraryIndexPanel.tsx
+msgid "Last finished"
+msgstr "Last finished"
 
 #: src/pages/automations/automation-row.tsx
 msgid "Last result"
@@ -8042,6 +8836,10 @@ msgstr "Left out: the other answer was chosen"
 msgid "Legal name"
 msgstr "Legal name"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Legal nature"
+msgstr ""
+
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Let bots use this computer"
 msgstr "Let bots use this computer"
@@ -8062,6 +8860,26 @@ msgstr "Light"
 #: src/pages/SpaceMembersSection.tsx
 msgid "Limite mensal de créditos"
 msgstr "Limite mensal de créditos"
+
+#: src/features/descoberta/filter-primitives.tsx
+msgid "Limpar"
+msgstr "Limpar"
+
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Limpar busca de filtro"
+msgstr "Limpar busca de filtro"
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Limpar filtros"
+msgstr "Limpar filtros"
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Limpar seleção"
+msgstr "Limpar seleção"
+
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Limpar tudo"
+msgstr "Limpar tudo"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Linear issue"
@@ -8111,6 +8929,10 @@ msgstr "LinkedIn accepts MP4 videos only. Remove the MOV file or switch to Insta
 msgid "LinkedIn ads"
 msgstr "LinkedIn ads"
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "LinkedIn ads discovery is not available yet."
+msgstr "LinkedIn ads discovery is not available yet."
+
 #: src/pages/sequences/bridge-connect-dialog.tsx
 msgid "LinkedIn asked for browser verification because this server runs on a cloud IP (locally it asks only for the email code). With linkedin.com signed in on your browser, open DevTools (F12) → Application → Cookies → https://www.linkedin.com and paste li_at and JSESSIONID, or paste Copy as cURL from the Network tab."
 msgstr "LinkedIn asked for browser verification because this server runs on a cloud IP (locally it asks only for the email code). With linkedin.com signed in on your browser, open DevTools (F12) → Application → Cookies → https://www.linkedin.com and paste li_at and JSESSIONID, or paste Copy as cURL from the Network tab."
@@ -8141,6 +8963,10 @@ msgstr "LinkedIn rejected those cookies or they expired. Sign in cleanly and cop
 msgid "LinkedIn type"
 msgstr "LinkedIn type"
 
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Links"
+msgstr "Links"
+
 #: src/pages/automations/AutomationsPage.tsx
 msgid "List"
 msgstr "List"
@@ -8152,6 +8978,23 @@ msgstr "List files"
 #: src/pages/Artifacts.tsx
 msgid "List view"
 msgstr "List view"
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Lista"
+msgstr "Lista"
+
+#: src/features/descoberta/descoberta-page.tsx
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Lista de Empresas"
+msgstr "Lista de Empresas"
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Lista de exclusão"
+msgstr "Lista de exclusão"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Lista de Pessoas"
+msgstr "Lista de Pessoas"
 
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Listen"
@@ -8249,6 +9092,10 @@ msgstr "Loading activities…"
 msgid "Loading activity…"
 msgstr "Loading activity…"
 
+#: src/pages/ApiBalancesPanel.tsx
+msgid "Loading API balances…"
+msgstr "Loading API balances…"
+
 #: src/pages/AdminComputerCostCard.tsx
 msgid "Loading computer usage…"
 msgstr "Loading computer usage…"
@@ -8256,6 +9103,10 @@ msgstr "Loading computer usage…"
 #: src/components/CreditLedgerCard.tsx
 msgid "Loading credit history"
 msgstr "Loading credit history"
+
+#: src/pages/MetaAdLibraryIndexPanel.tsx
+msgid "Loading index status…"
+msgstr "Loading index status…"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Loading integrations…"
@@ -8311,6 +9162,10 @@ msgstr "Local computer access requires the latest desktop app."
 #: src/pages/accounts/call-intelligence.tsx
 msgid "Local Whisper transcription + summary with your connected model"
 msgstr "Local Whisper transcription + summary with your connected model"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Localização"
+msgstr "Localização"
 
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-registry.tsx
@@ -8379,6 +9234,10 @@ msgstr "Low"
 msgid "Low"
 msgstr "Low"
 
+#: src/pages/ApiBalancesPanel.tsx
+msgid "Low balance"
+msgstr "Low balance"
+
 #: src/pages/AdminComputerCostCard.tsx
 msgid "Low estimated credit"
 msgstr "Low estimated credit"
@@ -8406,6 +9265,10 @@ msgstr "Main CNAE"
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Main model"
 msgstr "Main model"
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Mais ações para {primaryName}"
+msgstr "Mais ações para {primaryName}"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Mais filtros"
@@ -8472,6 +9335,10 @@ msgstr "Map of Brazil"
 msgid "Map of the companies found"
 msgstr "Map of the companies found"
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Mapa"
+msgstr "Mapa"
+
 #: src/pages/accounts/account-actions.tsx
 msgid "Mark as in CRM"
 msgstr "Mark as in CRM"
@@ -8528,9 +9395,18 @@ msgstr "Matched companies"
 msgid "Matched in the registry"
 msgstr "Matched in the registry"
 
+#: src/features/descoberta/descoberta-table.tsx
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Matriz"
+msgstr "Matriz"
+
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Matriz de complexidade"
 msgstr "Matriz de complexidade"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Matriz ou Filial"
+msgstr "Matriz ou Filial"
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -8542,9 +9418,26 @@ msgstr "Max"
 msgid "Max"
 msgstr "Max"
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Máx"
+msgstr "Máx"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Máx (ex: 2M)"
+msgstr "Máx (ex: 2M)"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Máx (ex: 3,5M)"
+msgstr "Máx (ex: 3,5M)"
+
 #: src/pages/Artifacts.tsx
 msgid "Maximize"
 msgstr "Maximize"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Maximum branches"
+msgstr ""
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -8556,6 +9449,10 @@ msgstr "Maximum images per request"
 #: src/pages/Onboarding.tsx
 msgid "Maximum output tokens"
 msgstr "Maximum output tokens"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Maximum staff"
+msgstr ""
 
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "MCP endpoint"
@@ -8570,6 +9467,14 @@ msgstr "MCP server"
 #: src/pages/shell/agent-import.tsx
 msgid "MCP servers"
 msgstr "MCP servers"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "MDIC / Siscomex"
+msgstr "MDIC / Siscomex"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "ME (81K–360K)"
+msgstr "ME (81K–360K)"
 
 #: src/lib/signals/localized-signals.ts
 #: src/pages/signals/signal-collector.tsx
@@ -8666,13 +9571,22 @@ msgstr "Meeting scheduled"
 msgid "Meeting scheduled with video link"
 msgstr "Meeting scheduled with video link"
 
+#: src/features/descoberta/filter-groups-cadastral.tsx
 #: src/pages/accounts/candidate-facts.tsx
 msgid "MEI"
 msgstr "MEI"
 
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "MEI (<=81K)"
+msgstr "MEI (<=81K)"
+
 #: src/lib/signals/upcoming-signals.ts
 msgid "MEI and fiscal documents"
 msgstr "MEI and fiscal documents"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "MEI: todos"
+msgstr "MEI: todos"
 
 #: src/lib/signals/upcoming-signals.ts
 msgid "MEIs facing the new fiscal document rules."
@@ -8859,6 +9773,10 @@ msgstr "Messengers"
 msgid "Meta (Facebook and Instagram)"
 msgstr "Meta (Facebook and Instagram)"
 
+#: src/pages/MetaAdLibraryIndexPanel.tsx
+msgid "Meta Ad Library index"
+msgstr "Meta Ad Library index"
+
 #: src/pages/signals/signal-collector.tsx
 msgid "Meta ads"
 msgstr "Meta ads"
@@ -8875,6 +9793,10 @@ msgstr "Metrics are stale; trigger a refresh."
 msgid "Micro (ME)"
 msgstr "Micro (ME)"
 
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Microempresa (ME)"
+msgstr "Microempresa (ME)"
+
 #: src/lib/call-session.ts
 #: src/lib/dictation.ts
 msgid "Microphone failed"
@@ -8883,6 +9805,19 @@ msgstr "Microphone failed"
 #: src/pages/accounts/discovery-profile.tsx
 msgid "Mid or large size"
 msgstr "Mid or large size"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Mín"
+msgstr "Mín"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Mín (ex: 500K)"
+msgstr "Mín (ex: 500K)"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Mín (ex: 50K)"
+msgstr "Mín (ex: 50K)"
 
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "min between sends"
@@ -8920,6 +9855,10 @@ msgstr "Minimize bots"
 msgid "Minimize call"
 msgstr "Minimize call"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Minimum branches"
+msgstr ""
+
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Minimum notice"
@@ -8928,6 +9867,10 @@ msgstr "Minimum notice"
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Minimum share capital"
 msgstr "Minimum share capital"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Minimum staff"
+msgstr ""
 
 #: src/lib/cron.ts
 msgid "minute"
@@ -9126,6 +10069,10 @@ msgstr "More computer actions"
 msgid "More pages"
 msgstr "More pages"
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Mostrar filtros"
+msgstr "Mostrar filtros"
+
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Move down"
@@ -9165,6 +10112,10 @@ msgstr "Moved: the account's weekly sending limit was reached"
 msgid "Moved: this sequence's daily limit was reached"
 msgstr "Moved: this sequence's daily limit was reached"
 
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Mover para lista de exclusão"
+msgstr "Mover para lista de exclusão"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Moves or pins bots and groups in the sidebar."
 msgstr "Moves or pins bots and groups in the sidebar."
@@ -9172,6 +10123,14 @@ msgstr "Moves or pins bots and groups in the sidebar."
 #: src/lib/builtin-tool-text.ts
 msgid "Moves the account to In CRM once it and its contacts are already in your CRM."
 msgstr "Moves the account to In CRM once it and its contacts are already in your CRM."
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Município"
+msgstr "Município"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Municípios"
+msgstr "Municípios"
 
 #: src/components/call/CallCard.tsx
 msgid "Mute"
@@ -9258,6 +10217,22 @@ msgstr "Name too long"
 msgid "Name your Bot"
 msgstr "Name your Bot"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Named companies or CNPJs"
+msgstr ""
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Não foi possível adicionar à lista de exclusão."
+msgstr "Não foi possível adicionar à lista de exclusão."
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Não foi possível carregar a lista de empresas."
+msgstr "Não foi possível carregar a lista de empresas."
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Não foi possível concluir a ação nas empresas selecionadas."
+msgstr "Não foi possível concluir a ação nas empresas selecionadas."
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Não foi possível desconectar"
 msgstr "Não foi possível desconectar"
@@ -9265,6 +10240,10 @@ msgstr "Não foi possível desconectar"
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "Não foi possível falar com o Orbe"
 msgstr "Não foi possível falar com o Orbe"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Não foi possível iniciar a busca por sinais."
+msgstr "Não foi possível iniciar a busca por sinais."
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "Não foi possível mudar o papel"
@@ -9281,6 +10260,26 @@ msgstr "Não foi possível salvar o ICP"
 #: src/pages/SpaceMembersSection.tsx
 msgid "Não foi possível salvar o limite"
 msgstr "Não foi possível salvar o limite"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Não optante"
+msgstr "Não optante"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Não previdenciária"
+msgstr "Não previdenciária"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Natureza da dívida pública"
+msgstr "Natureza da dívida pública"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Natureza jurídica"
+msgstr "Natureza jurídica"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Natureza: todas"
+msgstr "Natureza: todas"
 
 #: src/lib/roster-status.ts
 msgid "Needs an answer"
@@ -9311,6 +10310,10 @@ msgstr "Needs reply"
 msgid "Needs takeover"
 msgstr "Needs takeover"
 
+#: src/pages/MetaAdLibraryIndexPanel.tsx
+msgid "Needs update"
+msgstr "Needs update"
+
 #: src/lib/roster-status.ts
 #: src/pages/shell/computer-overlay.tsx
 #: src/pages/shell/message-view.tsx
@@ -9325,9 +10328,25 @@ msgstr "Needs: {names}"
 msgid "Nenhum bot disponível para conversar"
 msgstr "Nenhum bot disponível para conversar"
 
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Nenhum filtro corresponde à busca."
+msgstr "Nenhum filtro corresponde à busca."
+
 #: src/pages/published-forms-section.tsx
 msgid "Nenhum formulário criado."
 msgstr "Nenhum formulário criado."
+
+#: src/features/descoberta/filter-primitives.tsx
+msgid "Nenhuma atividade encontrada."
+msgstr "Nenhuma atividade encontrada."
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Nenhuma empresa corresponde aos filtros selecionados."
+msgstr "Nenhuma empresa corresponde aos filtros selecionados."
+
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Nenhuma pesquisa recente ainda."
+msgstr "Nenhuma pesquisa recente ainda."
 
 #: src/pages/published-forms-section.tsx
 msgid "Nenhuma submissão ainda."
@@ -9339,6 +10358,7 @@ msgstr "Network"
 
 #: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
+#: src/pages/MetaAdLibraryIndexPanel.tsx
 msgid "Never"
 msgstr "Never"
 
@@ -9385,23 +10405,6 @@ msgstr "New calendar"
 #: src/lib/signals/localized-signals.ts
 msgid "New company opened"
 msgstr "New company opened"
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Last 30 days"
-msgstr "Last 30 days"
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Last 60 days"
-msgstr "Last 60 days"
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Last 90 days"
-msgstr "Last 90 days"
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Opened in the last"
-msgstr "Opened in the last"
-
 
 #: src/pages/accounts/account-contacts.tsx
 #: src/pages/accounts/accounts-page.tsx
@@ -9604,6 +10607,10 @@ msgstr "Next: step {0} {1}"
 msgid "Niche or activity (e.g. importers, dental clinics)"
 msgstr "Niche or activity (e.g. importers, dental clinics)"
 
+#: src/pages/MetaAdLibraryIndexPanel.tsx
+msgid "Nightly pull of active ads in Brazil, used by Discovery to match advertisers without a live scrape."
+msgstr "Nightly pull of active ads in Brazil, used by Discovery to match advertisers without a live scrape."
+
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/sequences/sequence-labels.ts
 msgid "No"
@@ -9612,6 +10619,10 @@ msgstr "No"
 #: src/pages/accounts/accounts-page.tsx
 msgid "No accounts match"
 msgstr "No accounts match"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "No active debt"
+msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "No activity found"
@@ -9700,6 +10711,10 @@ msgstr "No companies found."
 msgid "No companies match these filters"
 msgstr "No companies match these filters"
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "No companies running Meta ads were found for these filters."
+msgstr "No companies running Meta ads were found for these filters."
+
 #: src/pages/accounts/company-panel.tsx
 msgid "No companies to review"
 msgstr "No companies to review"
@@ -9749,6 +10764,10 @@ msgstr "No CRM connected. Connect HubSpot, Pipedrive or Salesforce first."
 #: src/pages/accounts/discovery-profile.tsx
 msgid "No filter could be read from the text. Pick an activity below; the bot still uses your description when it searches."
 msgstr "No filter could be read from the text. Pick an activity below; the bot still uses your description when it searches."
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "No foreign partner"
+msgstr ""
 
 #: src/pages/sequences/sequence-times.ts
 msgid "No free time in the sending window yet"
@@ -9940,6 +10959,10 @@ msgstr "No signals"
 msgid "no signals in the last 30 days"
 msgstr "no signals in the last 30 days"
 
+#: src/pages/accounts/signal-picker.tsx
+msgid "No signals match this search."
+msgstr "No signals match this search."
+
 #: src/pages/signals/my-signals.tsx
 msgid "No signals monitored yet"
 msgstr "No signals monitored yet"
@@ -9993,9 +11016,33 @@ msgstr "No-reply follow-up nudge"
 msgid "No-show"
 msgstr "No-show"
 
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Nome da pesquisa"
+msgstr "Nome da pesquisa"
+
 #: src/pages/published-forms-section.tsx
 msgid "Nome do formulário"
 msgstr "Nome do formulário"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Nome do sócio"
+msgstr "Nome do sócio"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Nome do sócio ou administrador…"
+msgstr "Nome do sócio ou administrador…"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Nome fantasia, razão social ou CNPJ"
+msgstr "Nome fantasia, razão social ou CNPJ"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Nome ou CNPJ"
+msgstr "Nome ou CNPJ"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Non-profits"
+msgstr ""
 
 #: src/lib/ticket-priority.ts
 msgid "Normal"
@@ -10020,6 +11067,10 @@ msgstr "Not a valid skill"
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Not added: {0}"
 msgstr "Not added: {0}"
+
+#: src/pages/MetaAdLibraryIndexPanel.tsx
+msgid "Not built"
+msgstr "Not built"
 
 #: src/components/McpServerHealthLine.tsx
 msgid "Not checked yet"
@@ -10061,7 +11112,7 @@ msgstr "Not in the plugin catalog"
 msgid "Not now"
 msgstr "Not now"
 
-#: src/pages/accounts/company-panel.tsx
+#: src/pages/accounts/accounts-table.tsx
 msgid "Not on the map"
 msgstr "Not on the map"
 
@@ -10181,6 +11232,14 @@ msgstr "Notifications"
 msgid "Notify me when they reply"
 msgstr "Notify me when they reply"
 
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Nova etiqueta ou lista"
+msgstr "Nova etiqueta ou lista"
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Nova lista ou etiqueta…"
+msgstr "Nova lista ou etiqueta…"
+
 #: src/pages/published-forms-section.tsx
 msgid "Novo formulário"
 msgstr "Novo formulário"
@@ -10192,6 +11251,10 @@ msgstr "Now"
 #: src/pages/accounts/account-location.tsx
 msgid "Number"
 msgstr "Number"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Number of branches"
+msgstr ""
 
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "O comitê de cada conta é montado a partir destas personas. Quem não se encaixa entra como Outros."
@@ -10334,6 +11397,10 @@ msgstr "Only the workspace owner can configure external memory."
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Only without active sequence"
 msgstr "Only without active sequence"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Opção pelo MEI"
+msgstr "Opção pelo MEI"
 
 #: src/pages/AdminComputerCostCard.tsx
 msgid "open"
@@ -10496,6 +11563,10 @@ msgstr "OpenClaw or Hermes"
 msgid "Opened"
 msgstr "Opened"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Opened in the last"
+msgstr "Opened in the last"
+
 #: src/pages/sequences/sequence-labels.ts
 msgid "Opened the message?"
 msgstr "Opened the message?"
@@ -10520,9 +11591,22 @@ msgstr "Opens a public page and reads its text."
 msgid "Opens an address in the bot's browser."
 msgstr "Opens an address in the bot's browser."
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Operação de comércio exterior"
+msgstr "Operação de comércio exterior"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Operação: qualquer"
+msgstr "Operação: qualquer"
+
+#: src/components/SidebarFooter.tsx
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Operator"
 msgstr "Operator"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Optante Simples"
+msgstr "Optante Simples"
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Opted for Simples"
@@ -10602,7 +11686,6 @@ msgid "Os créditos acabaram no meio da busca. Entregamos {delivered} empresas q
 msgstr "Os créditos acabaram no meio da busca. Entregamos {delivered} empresas qualificadas de {requested} pedidas. Recarregue créditos para continuar."
 
 #: src/pages/accounts/account-committee.tsx
-#: src/pages/accounts/company-panel.tsx
 msgid "Other"
 msgstr "Other"
 
@@ -10626,6 +11709,14 @@ msgstr "Other shared notes"
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Other sizes"
 msgstr "Other sizes"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Other union debts"
+msgstr ""
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Ou"
+msgstr "Ou"
 
 #: src/pages/accounts/saved-searches.tsx
 msgid "Out of credits"
@@ -10680,13 +11771,31 @@ msgstr "Page not found"
 msgid "PagerDuty incident"
 msgstr "PagerDuty incident"
 
+#: src/pages/MetaAdLibraryIndexPanel.tsx
+msgid "Pages"
+msgstr "Pages"
+
 #: src/pages/PublishedApps.tsx
 msgid "Pages published by your assistants appear here."
 msgstr "Pages published by your assistants appear here."
 
+#. placeholder {0}: pageIndex + 1
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Página {0}"
+msgstr "Página {0}"
+
+#. placeholder {0}: pageIndex + 1
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Página {0} ({startItem}–{endItem})"
+msgstr "Página {0} ({startItem}–{endItem})"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Paid request"
 msgstr "Paid request"
+
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Painel de filtros"
+msgstr "Painel de filtros"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Pains"
@@ -10704,7 +11813,12 @@ msgstr "Papel"
 msgid "para"
 msgstr "para"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Partner name"
+msgstr ""
+
 #: src/pages/accounts/candidate-facts.tsx
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Partners"
 msgstr "Partners"
 
@@ -10864,6 +11978,10 @@ msgstr "People and teams"
 msgid "People movements"
 msgstr "People movements"
 
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Pequeno Porte (EPP)"
+msgstr "Pequeno Porte (EPP)"
+
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "per day"
 msgstr "per day"
@@ -10904,6 +12022,26 @@ msgstr "Personal account"
 #: src/pages/memory/memory-grifo-page.tsx
 msgid "Personas"
 msgstr "Personas"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Pesquisa \"{name}\" salva."
+msgstr "Pesquisa \"{name}\" salva."
+
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Pesquisas recentes"
+msgstr "Pesquisas recentes"
+
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Pesquisas salvas"
+msgstr "Pesquisas salvas"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "PGFN (Dados Abertos)"
+msgstr "PGFN (Dados Abertos)"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "PGFN open data — FGTS, social-security and other union debts"
+msgstr ""
 
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/accounts/candidate-facts.tsx
@@ -10997,6 +12135,18 @@ msgstr "Plugins"
 msgid "Poor service"
 msgstr "Poor service"
 
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Porte"
+msgstr "Porte"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Possui dívida ativa"
+msgstr "Possui dívida ativa"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Possui sócio estrangeiro"
+msgstr "Possui sócio estrangeiro"
+
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Post"
 msgstr "Post"
@@ -11074,6 +12224,10 @@ msgstr "Preparing the sequence…"
 msgid "Presença digital"
 msgstr "Presença digital"
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Previdenciária"
+msgstr "Previdenciária"
+
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
@@ -11132,9 +12286,17 @@ msgstr "Previous week"
 msgid "Priority"
 msgstr "Priority"
 
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Privada"
+msgstr "Privada"
+
 #: src/pages/shell/bot-panel.tsx
 msgid "Private"
 msgstr "Private"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Private companies"
+msgstr ""
 
 #: src/components/ComputerModeCard.tsx
 msgid "Private to you: other people in this space and other spaces cannot see your files, screen or sign-ins."
@@ -11285,6 +12447,14 @@ msgstr "Provider rate limit reached; manual sync waits 1 hour per account."
 msgid "Providers"
 msgstr "Providers"
 
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Próxima"
+msgstr "Próxima"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Public administration"
+msgstr ""
+
 #: src/lib/signals/localized-signals.ts
 msgid "Public contracts"
 msgstr "Public contracts"
@@ -11317,6 +12487,10 @@ msgstr "Public records"
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Public tenders"
 msgstr "Public tenders"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Pública"
+msgstr "Pública"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Publications and content"
@@ -11375,10 +12549,26 @@ msgstr "QR code to open Telegram"
 msgid "QR code to open WhatsApp"
 msgstr "QR code to open WhatsApp"
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Qualificação do sócio"
+msgstr "Qualificação do sócio"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Qualificação: todas"
+msgstr "Qualificação: todas"
+
 #. placeholder {0}: score.quality
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "quality {0}/5"
 msgstr "quality {0}/5"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Quantidade de filiais"
+msgstr "Quantidade de filiais"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Quantidade de sócios"
+msgstr "Quantidade de sócios"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Query table with SQL"
@@ -11386,6 +12576,7 @@ msgstr "Query table with SQL"
 
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
+#: src/pages/MetaAdLibraryIndexPanel.tsx
 msgid "Queued"
 msgstr "Queued"
 
@@ -11397,6 +12588,22 @@ msgstr "Quick conversation to align next steps"
 #: src/pages/accounts/candidate-facts.tsx
 msgid "R$ 360 thousand to R$ 4.8 million a year"
 msgstr "R$ 360 thousand to R$ 4.8 million a year"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Radius"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Radius in km"
+msgstr ""
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Raio (km) a partir de um CNPJ"
+msgstr "Raio (km) a partir de um CNPJ"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Raio em km"
+msgstr "Raio em km"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Re-engage quiet prospects with something new, not a check-in."
@@ -11480,6 +12687,7 @@ msgstr "Reads the elements of the page open in the bot's browser."
 msgid "Reads your accounts, notes, searches and credits. Changes nothing."
 msgstr "Reads your accounts, notes, searches and credits. Changes nothing."
 
+#: src/pages/MetaAdLibraryIndexPanel.tsx
 #: src/pages/shell/import-status.ts
 msgid "Ready"
 msgstr "Ready"
@@ -11513,6 +12721,15 @@ msgstr "Recall only"
 msgid "Recalling the conversation…"
 msgstr "Recalling the conversation…"
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Receita Federal"
+msgstr "Receita Federal"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Receita Federal / IBGE / CEPs"
+msgstr "Receita Federal / IBGE / CEPs"
+
 #: src/pages/ActivityList.tsx
 msgid "Recent"
 msgstr "Recent"
@@ -11525,6 +12742,10 @@ msgstr "Recent executions"
 msgid "Recent sessions"
 msgstr "Recent sessions"
 
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Recentes"
+msgstr "Recentes"
+
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Recipient address"
 msgstr "Recipient address"
@@ -11532,6 +12753,10 @@ msgstr "Recipient address"
 #: src/lib/signals/localized-signals.ts
 msgid "Reclame Aqui"
 msgstr "Reclame Aqui"
+
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Recolher filtros"
+msgstr "Recolher filtros"
 
 #: src/pages/shell/bot-panel.tsx
 msgid "Recomendado: um modelo forte para o Orbe, que coordena tudo e confere o trabalho dos especialistas."
@@ -11651,6 +12876,14 @@ msgstr "Recruiting & HR"
 msgid "Redirect URI"
 msgstr "Redirect URI"
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Reference CNPJ"
+msgstr ""
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Referência da base"
+msgstr "Referência da base"
+
 #. placeholder {0}: post.title || post.caption.slice(0, 40)
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Refine this {platform} post (\"{0}\")."
@@ -11696,6 +12929,10 @@ msgstr "Refund"
 msgid "Refund requests and offset declarations the company filed with the tax authority."
 msgstr "Refund requests and offset declarations the company filed with the tax authority."
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Região"
+msgstr "Região"
+
 #: src/pages/memory/memory-grifo-page.tsx
 msgid "Region"
 msgstr "Region"
@@ -11723,6 +12960,10 @@ msgstr "registry matching"
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Registry status"
 msgstr "Registry status"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Regra de combinação de canais"
+msgstr "Regra de combinação de canais"
 
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/approvals/approvals-page.tsx
@@ -11912,6 +13153,14 @@ msgstr "Removed as a secret"
 #: src/pages/ScratchpadSection.tsx
 msgid "Removed, but list refresh failed"
 msgstr "Removed, but list refresh failed"
+
+#: src/features/descoberta/filter-primitives.tsx
+msgid "Remover {label}"
+msgstr "Remover {label}"
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Remover etiqueta {tag}"
+msgstr "Remover etiqueta {tag}"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Removes a saved credential."
@@ -12149,6 +13398,10 @@ msgstr "Reset view"
 #: src/pages/Auth.tsx
 msgid "Reset your password"
 msgstr "Reset your password"
+
+#: src/pages/ApiBalancesPanel.tsx
+msgid "Resets {reset}"
+msgstr "Resets {reset}"
 
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Resetting…"
@@ -12459,6 +13712,7 @@ msgstr "Sales & CRM"
 msgid "Sales, marketing, and RevOps"
 msgstr "Sales, marketing, and RevOps"
 
+#: src/features/descoberta/descoberta-filters-panel.tsx
 #: src/pages/memory/memory-icp-tabs.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Salvar"
@@ -12467,6 +13721,10 @@ msgstr "Salvar"
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "Salvar ICP"
 msgstr "Salvar ICP"
+
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Salvar pesquisa"
+msgstr "Salvar pesquisa"
 
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -12850,6 +14108,10 @@ msgstr "Search sequences"
 msgid "Search service not set up"
 msgstr "Search service not set up"
 
+#: src/pages/accounts/signal-picker.tsx
+msgid "Search signals"
+msgstr "Search signals"
+
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Search started — companies will appear on the map as they are confirmed."
 msgstr "Search started — companies will appear on the map as they are confirmed."
@@ -12903,6 +14165,10 @@ msgstr "Searching…"
 #: src/pages/AdminCompanies.tsx
 msgid "Seats"
 msgstr "Seats"
+
+#: src/features/descoberta/filter-primitives.tsx
+msgid "Seção"
+msgstr "Seção"
 
 #: src/pages/memory/memory-grifo-page.tsx
 msgid "Seções da memória"
@@ -13027,6 +14293,10 @@ msgstr "Segment / Industry"
 msgid "Segment: {0}"
 msgstr "Segment: {0}"
 
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Segmento"
+msgstr "Segmento"
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Segments (optional, comma-separated)"
 msgstr "Segments (optional, comma-separated)"
@@ -13035,11 +14305,17 @@ msgstr "Segments (optional, comma-separated)"
 msgid "Segredo do Tomba"
 msgstr "Segredo do Tomba"
 
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Selecionar {primaryName}"
+msgstr "Selecionar {primaryName}"
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Selecionar todas da página"
+msgstr "Selecionar todas da página"
+
 #. placeholder {0}: account.name
-#. placeholder {0}: candidate.name
 #. placeholder {0}: contact.name
 #: src/pages/accounts/accounts-table.tsx
-#: src/pages/accounts/company-panel.tsx
 #: src/pages/accounts/contacts-table.tsx
 msgid "Select {0}"
 msgstr "Select {0}"
@@ -13091,9 +14367,21 @@ msgstr "Self-hosted"
 msgid "Self-hosted voice"
 msgstr "Self-hosted voice"
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Sem dívida ativa"
+msgstr "Sem dívida ativa"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Sem fins lucrativos"
+msgstr "Sem fins lucrativos"
+
 #: src/pages/SpaceMembersSection.tsx
 msgid "sem limite"
 msgstr "sem limite"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Sem sócio estrangeiro"
+msgstr "Sem sócio estrangeiro"
 
 #: src/pages/accounts/bot-dock.tsx
 #: src/pages/accounts/saved-searches.tsx
@@ -13559,6 +14847,7 @@ msgid "Sign-in cancelled. Try again."
 msgstr "Sign-in cancelled. Try again."
 
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/signal-picker.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Signal"
 msgstr "Signal"
@@ -13595,10 +14884,19 @@ msgstr "Signals:"
 msgid "Simple: informs and does not move the lead toward a sale"
 msgstr "Simple: informs and does not move the lead toward a sale"
 
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Simples"
+msgstr "Simples"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Simples annex"
+msgstr ""
+
 #: src/lib/signals/upcoming-signals.ts
 msgid "Simples in the IBS/CBS window"
 msgstr "Simples in the IBS/CBS window"
 
+#: src/features/descoberta/filter-groups-cadastral.tsx
 #: src/lib/discovery/tax-regime.ts
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/discovery-filters.tsx
@@ -13613,15 +14911,38 @@ msgstr "Simples Nacional companies that sell B2B and must decide whether to move
 msgid "Simples Nacional: any"
 msgstr "Simples Nacional: any"
 
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Simples: todos"
+msgstr "Simples: todos"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Sinais"
 msgstr "Sinais"
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Sinais ao vivo (anúncios, vagas, licitações, BNDES) rodam em rodada dedicada de prospecção."
+msgstr "Sinais ao vivo (anúncios, vagas, licitações, BNDES) rodam em rodada dedicada de prospecção."
+
 #: src/components/VaultSettings.tsx
+#: src/features/descoberta/descoberta-table.tsx
+#: src/features/descoberta/filter-groups-advanced.tsx
 #: src/pages/accounts/account-site.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 msgid "Site"
 msgstr "Site"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Site/Domínio"
+msgstr "Site/Domínio"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Situação"
+msgstr "Situação"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Situação de dívida ativa"
+msgstr "Situação de dívida ativa"
 
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/discovery-profile.tsx
@@ -13700,6 +15021,30 @@ msgstr "Slide up to lock"
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Small (EPP)"
 msgstr "Small (EPP)"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Social security"
+msgstr ""
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Sócio estrangeiro"
+msgstr "Sócio estrangeiro"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Sócio estrangeiro: todos"
+msgstr "Sócio estrangeiro: todos"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Sócios"
+msgstr "Sócios"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Sócios máximo"
+msgstr "Sócios máximo"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Sócios mínimo"
+msgstr "Sócios mínimo"
 
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Some ad accounts could not be updated on the last pass."
@@ -13995,6 +15340,10 @@ msgstr "Street"
 msgid "subagent"
 msgstr "subagent"
 
+#: src/features/descoberta/filter-primitives.tsx
+msgid "Subclasse"
+msgstr "Subclasse"
+
 #: src/components/approval-ask-text.ts
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/approvals/approvals-page.tsx
@@ -14250,6 +15599,10 @@ msgstr "Teams not enabled"
 msgid "Technology"
 msgstr "Technology"
 
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Telefone / E-mail"
+msgstr "Telefone / E-mail"
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Telegram bot token"
 msgstr "Telegram bot token"
@@ -14413,6 +15766,14 @@ msgstr "The file is empty."
 msgid "The file needs a Company or Name column."
 msgstr "The file needs a Company or Name column."
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "The Google Ads Transparency Center could not be read from this server."
+msgstr "The Google Ads Transparency Center could not be read from this server."
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "The job listings source is not set up in this deployment."
+msgstr "The job listings source is not set up in this deployment."
+
 #: src/pages/accounts/discovery-tab.tsx
 msgid "the MEI filter"
 msgstr "the MEI filter"
@@ -14420,6 +15781,10 @@ msgstr "the MEI filter"
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "The message did not go out. Try again."
 msgstr "The message did not go out. Try again."
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "The Meta Ad Library could not be read from this server. Add an official Ad Library API token to find companies running ads."
+msgstr "The Meta Ad Library could not be read from this server. Add an official Ad Library API token to find companies running ads."
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
@@ -14439,6 +15804,10 @@ msgstr "The model returned an unusable response. Try again."
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "The month's tests are used up."
 msgstr "The month's tests are used up."
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "The official MDIC list of importers and exporters was discontinued in 2023 (tax secrecy). This filter stays empty until a lawful source is published."
+msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "the person"
@@ -14794,6 +16163,10 @@ msgstr "This server is already connected. Disconnect it first to authorize again
 msgid "This sheet has no rows yet."
 msgstr "This sheet has no rows yet."
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "This signal has no search source in this deployment."
+msgstr "This signal has no search source in this deployment."
+
 #: src/pages/signals/signal-dialog.tsx
 msgid "This signal needs a data source."
 msgstr "This signal needs a data source."
@@ -14868,6 +16241,10 @@ msgstr "Timezone"
 msgid "Timing may differ"
 msgstr "Timing may differ"
 
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Tipo de estabelecimento"
+msgstr "Tipo de estabelecimento"
+
 #: src/components/approval-ask-text.ts
 #: src/pages/AdminAnnouncements.tsx
 #: src/pages/Board.tsx
@@ -14882,6 +16259,7 @@ msgid "Title (optional)"
 msgstr "Title (optional)"
 
 #: src/components/approval-ask-text.ts
+#: src/pages/accounts/discovery-filters.tsx
 #: src/pages/ActivityList.tsx
 msgid "To"
 msgstr "To"
@@ -14950,6 +16328,10 @@ msgstr "Token do @BotFather"
 msgid "Token do bot do Telegram"
 msgstr "Token do bot do Telegram"
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "Token do Meta sem acesso à Biblioteca: conclua a verificação em facebook.com/ads/library/api"
+msgstr "Token do Meta sem acesso à Biblioteca: conclua a verificação em facebook.com/ads/library/api"
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Tokens"
 msgstr "Tokens"
@@ -14995,6 +16377,10 @@ msgstr "Top-up"
 #: src/pages/AdminCredits.tsx
 msgid "Total"
 msgstr "Total"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Total (qualquer natureza)"
+msgstr "Total (qualquer natureza)"
 
 #. placeholder {0}: bucket.currency
 #: src/pages/marketing/campaigns-tab.tsx
@@ -15058,6 +16444,10 @@ msgstr "Trial"
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Trial ends {day}"
 msgstr "Trial ends {day}"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Tributação"
+msgstr "Tributação"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Triggers a manual ad metrics refresh for connected ad accounts (limited to once per hour)."
@@ -15139,6 +16529,14 @@ msgstr "Type your answer"
 #: src/pages/signals/signal-dialog.tsx
 msgid "Types"
 msgstr "Types"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "UF (Estado)"
+msgstr "UF (Estado)"
+
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Último ano"
+msgstr "Último ano"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "um erro na fonte"
@@ -15295,6 +16693,10 @@ msgstr "Update from {name}"
 msgid "Update from {name}: {text}"
 msgstr "Update from {name}: {text}"
 
+#: src/pages/MetaAdLibraryIndexPanel.tsx
+msgid "Update index"
+msgstr "Update index"
+
 #: src/components/AskCard.tsx
 msgid "Update instructions?"
 msgstr "Update instructions?"
@@ -15318,6 +16720,10 @@ msgstr "Updated {updated}"
 msgid "Updates"
 msgstr "Updates"
 
+#: src/pages/MetaAdLibraryIndexPanel.tsx
+msgid "Updating"
+msgstr "Updating"
+
 #. placeholder {0}: update.name
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Updating {0}’s Computer"
@@ -15328,6 +16734,7 @@ msgid "Updating Team Computer"
 msgstr "Updating Team Computer"
 
 #: src/components/ComputerMaintenanceActions.tsx
+#: src/pages/MetaAdLibraryIndexPanel.tsx
 msgid "Updating…"
 msgstr "Updating…"
 
@@ -15367,6 +16774,10 @@ msgstr "US$ 1 in reais"
 #: src/pages/settings-nav.ts
 msgid "Usage"
 msgstr "Usage"
+
+#: src/pages/ApiBalancesPanel.tsx
+msgid "Usage and health of the APIs this deployment uses. Keys are never shown."
+msgstr "Usage and health of the APIs this deployment uses. Keys are never shown."
 
 #. Switches the saved timezone to this device's, e.g. 'Use Pacific/Auckland'
 #. placeholder {0}: deviceTimezone.replaceAll("_", " ")
@@ -15527,6 +16938,14 @@ msgstr "Valid WhatsApp number"
 msgid "Validate WhatsApp"
 msgstr "Validate WhatsApp"
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Valor mínimo (ex: 50K ou 1M)"
+msgstr "Valor mínimo (ex: 50K ou 1M)"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Valor mínimo da dívida (R$)"
+msgstr "Valor mínimo da dívida (R$)"
+
 #: src/components/LoginFields.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/McpServersOverlay.tsx
@@ -15554,6 +16973,10 @@ msgstr "Vehicles registered under the company's CNPJ: how many and of what type.
 #: src/lib/signals/localized-signals.ts
 msgid "Vendor replacement"
 msgstr "Vendor replacement"
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Ver lista de empresas"
+msgstr "Ver lista de empresas"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Ver no mapa"
@@ -15901,6 +17324,10 @@ msgstr "When an inbound reply arrives from an account, suggest updating its stag
 #: src/pages/shell/bot-panel.tsx
 msgid "When it finishes or needs input"
 msgstr "When it finishes or needs input"
+
+#: src/pages/accounts/signal-picker.tsx
+msgid "When several signals are chosen"
+msgstr "When several signals are chosen"
 
 #: src/pages/RoutineEditor.tsx
 msgid "When something changes"
@@ -16252,183 +17679,3 @@ msgstr "Zoom in"
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Zoom out"
 msgstr "Zoom out"
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Private companies"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Public administration"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Non-profits"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Named companies or CNPJs"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Has a foreign partner"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "No foreign partner"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Branch count"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "{0} km from a CNPJ"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Estimated staff"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Annex {annex}"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Has active debt"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "No active debt"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Importers"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Exporters"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Legal nature"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Any legal nature"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Companies or CNPJs"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Federal Revenue — paste CNPJs or names, one per line"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Partner name"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Foreign partner"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Foreign partner: any"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Number of branches"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Federal Revenue — count of branches of the same company"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Minimum branches"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Maximum branches"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Radius"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Distance in km from a CNPJ, by municipality (IBGE)"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Reference CNPJ"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Radius in km"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Estimates"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Estimated from the company size in the Federal Revenue"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Minimum staff"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Maximum staff"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Simples annex"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Estimated from the CNAE. Annex III or V can change with fator R."
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Federal debts"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "PGFN open data — FGTS, social-security and other union debts"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Active debt: any"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Kind of debt"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Any kind of debt"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Social security"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Other union debts"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Foreign trade"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Importers and exporters"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "The official MDIC list of importers and exporters was discontinued in 2023 (tax secrecy). This filter stays empty until a lawful source is published."
-msgstr ""
