@@ -4,7 +4,9 @@ import {
   adsKeywordsOf,
   advertiserFromLibraryHit,
   advertisersFromAdsArchive,
+  advertisersFromLinkedInLibrary,
   advertisersFromPublicLibrary,
+  linkedInAdLibrarySearchUrl,
   looksLikeAccountingQuery,
   metaAdLibraryTokenFromEnv,
   MetaAdLibraryDiscovery,
@@ -21,6 +23,14 @@ describe("Meta Ad Library keywords and URLs", () => {
     expect(words).toContain("contador");
     expect(words).toContain("escritório contábil");
     expect(words.some((word) => /vaga de/i.test(word))).toBe(false);
+  });
+
+  it("builds a LinkedIn Ad Library search URL with keyword, country and a 30-day window", () => {
+    const url = linkedInAdLibrarySearchUrl("contabilidade", "BR");
+    expect(url).toContain("linkedin.com/ad-library/search");
+    expect(new URL(url).searchParams.get("keyword")).toBe("contabilidade");
+    expect(new URL(url).searchParams.get("countries")).toBe("BR");
+    expect(new URL(url).searchParams.get("dateOption")).toBe("last-30-days");
   });
 
   it("builds a public library URL with unordered keyword search in Brazil", () => {
@@ -75,6 +85,38 @@ describe("parsing advertisers", () => {
     expect(row?.name).toBe("Alelo");
     expect(row?.pageId).toBe("295226690505227");
     expect(pageIdFromLibraryUrl(row!.snapshotUrl!)).toBe("295226690505227");
+  });
+
+  it("reads LinkedIn Ad Library advertisers from hits and markdown, and skips generic titles", () => {
+    const rows = advertisersFromLinkedInLibrary({
+      hits: [
+        {
+          title: "Contábil Aurora | Ad Library",
+          url: "https://www.linkedin.com/ad-library/detail/1684326736",
+          snippet: "",
+        },
+        {
+          title: "LinkedIn Ad Library",
+          url: "https://www.linkedin.com/ad-library/search?keyword=contabilidade&countries=BR",
+          snippet: "",
+        },
+        {
+          title: "Ignored",
+          url: "https://www.linkedin.com/ad-library/search?accountOwner=HubSpot&countries=BR",
+          snippet: "",
+        },
+      ],
+      markdown: [
+        "[TotalPass](https://www.linkedin.com/ad-library/detail/111)",
+        "Advertiser: Escola de Negócios Alfa",
+      ].join("\n"),
+    });
+    const names = rows.map((row) => row.name);
+    expect(names).toContain("Contábil Aurora");
+    expect(names).toContain("HubSpot");
+    expect(names).toContain("TotalPass");
+    expect(names).toContain("Escola de Negócios Alfa");
+    expect(names.some((name) => /linkedin ad library/i.test(name))).toBe(false);
   });
 
   it("ignores generic Ad Library titles without an advertiser", () => {
@@ -174,7 +216,8 @@ describe("MetaAdLibraryDiscovery", () => {
   it("does not silently return nothing for LinkedIn or Google ads signals", async () => {
     const linkedIn: Array<{ sourceFailure?: string }> = [];
     const google: Array<{ sourceFailure?: string }> = [];
-    const provider = new MetaAdLibraryDiscovery({ search: { search: vi.fn(async () => []) } });
+    const search = { search: vi.fn(async () => []) };
+    const provider = new MetaAdLibraryDiscovery({ search });
     expect(
       await provider.search(
         { query: "contabilidade", signal: "anuncios-linkedin", country: "BR" },
@@ -184,6 +227,7 @@ describe("MetaAdLibraryDiscovery", () => {
       ),
     ).toEqual([]);
     expect(linkedIn[0]?.sourceFailure).toBe("linkedin_ads_unavailable");
+    expect(search.search).toHaveBeenCalled();
     expect(
       await provider.search(
         { query: "contabilidade", signal: "anuncios-google", country: "BR" },
@@ -193,6 +237,39 @@ describe("MetaAdLibraryDiscovery", () => {
       ),
     ).toEqual([]);
     expect(google[0]?.sourceFailure).toBe("google_ads_transparency_unavailable");
+  });
+
+  it("turns LinkedIn Ad Library search hits into companies and matches Receita", async () => {
+    const search = {
+      search: vi.fn(async () => [
+        {
+          title: "Contábil Aurora | Ad Library",
+          url: "https://www.linkedin.com/ad-library/detail/1684326736",
+          snippet: "Anúncio ativo",
+        },
+      ]),
+    };
+    const registry = {
+      byDomain: vi.fn(async () => []),
+      byNamePlace: vi.fn(async () => ({
+        cnpj: "12345678000190",
+        legalName: "ESCRITORIO CONTABIL AURORA LTDA",
+        city: "São Paulo",
+        state: "SP",
+      })),
+    };
+    const provider = new MetaAdLibraryDiscovery({ search, registry });
+    const stats: Array<{ sourceFailure?: string; returned: number }> = [];
+    const found = await provider.search(
+      { query: "contabilidade", signal: "anuncios-linkedin", state: "SP", country: "BR" },
+      10,
+      undefined,
+      (row) => stats.push(row),
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]?.cnpj).toBe("12345678000190");
+    expect(found[0]?.evidence?.[0]?.source).toBe("linkedin-ads");
+    expect(stats[0]?.sourceFailure).toBeUndefined();
   });
 
   it("never prints a token found in the environment", () => {

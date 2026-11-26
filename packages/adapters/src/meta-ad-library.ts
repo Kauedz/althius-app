@@ -296,8 +296,7 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
       return this.searchGoogleAds(criteria, limit, onStats, scope);
     }
     if (criteria.signal === "anuncios-linkedin") {
-      onStats?.(statsOf([], { sourceFailure: "linkedin_ads_unavailable" }));
-      return [];
+      return this.searchLinkedInAds(criteria, limit, onStats, scope);
     }
     return this.searchMetaAds(criteria, limit, onStats, scope);
   }
@@ -414,6 +413,84 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
     onStats?.(
       statsOf(companies, {
         returned: advertisers.length,
+        ...(Object.keys(left).length > 0 ? { left } : {}),
+        ...(sourceFailure ? { sourceFailure } : {}),
+      }),
+    );
+    return companies;
+  }
+
+  private async searchLinkedInAds(
+    criteria: DiscoveryCriteria,
+    limit: number,
+    onStats?: (stats: SearchStats) => void,
+    scope?: SearchScope,
+  ): Promise<FoundCompany[]> {
+    const keywords = adsKeywordsOf(criteria);
+    const country = (criteria.country ?? "BR").toUpperCase();
+    const hits: WebSearchHit[] = [];
+    if (this.deps.search) {
+      const queries: string[] = [];
+      for (const keyword of keywords) {
+        queries.push(`${keyword} site:linkedin.com/ad-library`);
+        queries.push(
+          `"${keyword}" "Ad Library" LinkedIn ${country === "BR" ? "Brasil" : country}`,
+        );
+      }
+      for (const query of queries.slice(0, 6)) {
+        try {
+          const found = await this.searchWeb(query, scope?.signal);
+          hits.push(...found);
+        } catch {
+          // Recorded as a source failure when nothing usable comes back.
+        }
+        if (hits.length >= limit * 3) break;
+      }
+    }
+    const advertisers = advertisersFromLinkedInLibrary({ hits });
+    if (this.deps.extractor && advertisers.length < limit) {
+      for (const keyword of keywords.slice(0, 2)) {
+        const libraryUrl = linkedInAdLibrarySearchUrl(keyword, country);
+        try {
+          const page = await this.deps.extractor.extract(libraryUrl, { signal: scope?.signal });
+          if (page?.markdown) {
+            advertisers.push(
+              ...advertisersFromLinkedInLibrary({ markdown: page.markdown, pageUrl: libraryUrl }),
+            );
+          }
+        } catch (error) {
+          getLogger().warn("linkedin ad library page extract failed", {
+            name: error instanceof Error ? error.name : "unknown",
+          });
+        }
+      }
+    }
+    const seen = new Set<string>();
+    const unique = advertisers.filter((row) => {
+      const key = fold(row.name);
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    const companies: FoundCompany[] = [];
+    const left: Partial<Record<LeftReason, number>> = {};
+    for (const advertiser of unique) {
+      if (companies.length >= limit) break;
+      const company = await this.companyOf(advertiser, criteria, "anuncios-linkedin", "linkedin-ads");
+      if (!company) {
+        left.no_name = (left.no_name ?? 0) + 1;
+        continue;
+      }
+      if (!inPlace(company, criteria)) {
+        left.not_in_place = (left.not_in_place ?? 0) + 1;
+        continue;
+      }
+      companies.push(company);
+    }
+    const sourceFailure = companies.length > 0 ? undefined : "linkedin_ads_unavailable";
+    onStats?.(
+      statsOf(companies, {
+        returned: unique.length,
         ...(Object.keys(left).length > 0 ? { left } : {}),
         ...(sourceFailure ? { sourceFailure } : {}),
       }),
@@ -599,7 +676,9 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
           phrase:
             source === "google-ads"
               ? "Anúncio na Central de Transparência de Anúncios do Google"
-              : "Anúncio ativo na Biblioteca de Anúncios da Meta",
+              : source === "linkedin-ads"
+                ? "Anúncio na Biblioteca de Anúncios do LinkedIn"
+                : "Anúncio ativo na Biblioteca de Anúncios da Meta",
           ...(startedAt ? { publishedAt: startedAt } : {}),
         },
       ],
@@ -625,6 +704,101 @@ function publicSearchQueries(keywords: string[], country: string): string[] {
     add(`site:facebook.com/ads/library view_all_page_id ${keyword}`);
   }
   return queries.slice(0, 6);
+}
+
+
+/** Public LinkedIn Ad Library search URL for a keyword and country. */
+export function linkedInAdLibrarySearchUrl(keyword: string, country = "BR"): string {
+  const params = new URLSearchParams({
+    keyword,
+    countries: country.toUpperCase(),
+    dateOption: "last-30-days",
+  });
+  return `https://www.linkedin.com/ad-library/search?${params.toString()}`;
+}
+
+const GENERIC_LINKEDIN_AD_NAMES = new Set(
+  [
+    "ad library",
+    "linkedin",
+    "linkedin ad library",
+    "linkedin's ad library",
+    "search ad library",
+    "biblioteca de anuncios",
+    "biblioteca de anúncios",
+    "biblioteca de anúncios do linkedin",
+  ].map((name) => name.toLowerCase()),
+);
+
+function cleanLinkedInAdvertiserName(value: string): string | undefined {
+  const name = value
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\s+[-–—|:]\s+.*(?:ad library|biblioteca de an[uú]ncios).*$/i, "")
+    .replace(/^(?:ads?(?:\s+(?:by|from))?|an[uú]ncios?(?:\s+de)?)\s+/i, "")
+    .trim();
+  if (!name || name.length < 3) return undefined;
+  if (GENERIC_LINKEDIN_AD_NAMES.has(name.toLowerCase())) return undefined;
+  if (/^linkedin(?:\s+ads?)?$/i.test(name)) return undefined;
+  return name;
+}
+
+/**
+ * Advertisers from indexed LinkedIn Ad Library hits and Firecrawl markdown of a library page.
+ */
+export function advertisersFromLinkedInLibrary(input: {
+  hits?: readonly WebSearchHit[];
+  markdown?: string;
+  pageUrl?: string;
+}): MetaAdAdvertiser[] {
+  const byKey = new Map<string, MetaAdAdvertiser>();
+  const add = (name: string | undefined, url?: string) => {
+    const cleaned = name ? cleanLinkedInAdvertiserName(name) : undefined;
+    if (!cleaned) return;
+    const key = fold(cleaned);
+    if (byKey.has(key)) {
+      const existing = byKey.get(key)!;
+      if (!existing.snapshotUrl && url) existing.snapshotUrl = url;
+      return;
+    }
+    byKey.set(key, {
+      name: cleaned,
+      source: "search",
+      ...(url ? { pageUrl: url, snapshotUrl: url } : {}),
+    });
+  };
+  for (const hit of input.hits ?? []) {
+    const url = hit.url ?? "";
+    if (!/linkedin\.com\/ad-library/i.test(url)) continue;
+    let fromQuery: string | undefined;
+    try {
+      fromQuery = new URL(url).searchParams.get("accountOwner") ?? undefined;
+    } catch {
+      fromQuery = undefined;
+    }
+    add(fromQuery || hit.title || "", url);
+  }
+  const markdown = input.markdown ?? "";
+  for (const match of markdown.matchAll(
+    /\[([^\]\n]{3,120})\]\((https?:\/\/[^)\s]*linkedin\.com\/ad-library[^)\s]*)\)/gi,
+  )) {
+    add(match[1], match[2]);
+  }
+  for (const match of markdown.matchAll(
+    /(?:advertiser|anunciante|payer|pago por|paid for by)\s*[:\-]\s*([^\n|]{3,120})/gi,
+  )) {
+    add(match[1], input.pageUrl);
+  }
+  for (const match of markdown.matchAll(
+    /linkedin\.com\/ad-library\/search\?[^\s)"']*accountOwner=([^&\s)"']+)/gi,
+  )) {
+    try {
+      add(decodeURIComponent(match[1].replace(/\+/g, " ")), input.pageUrl);
+    } catch {
+      add(match[1], input.pageUrl);
+    }
+  }
+  return [...byKey.values()];
 }
 
 function advertisersFromGoogleHits(hits: readonly WebSearchHit[]): MetaAdAdvertiser[] {
