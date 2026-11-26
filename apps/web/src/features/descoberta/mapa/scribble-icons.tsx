@@ -1,11 +1,7 @@
-import { type ReactNode, useId } from "react";
-import {
-  Colored,
-  Ink,
-  type Point,
-  ring,
-  tierForSize,
-} from "../../../components/scribble/primitives";
+import type { ReactNode } from "react";
+import { useId } from "react";
+import type { Point } from "../../../components/scribble/primitives";
+import { Colored, Ink, ring, tierForSize } from "../../../components/scribble/primitives";
 
 function ScribbleBox({
   name,

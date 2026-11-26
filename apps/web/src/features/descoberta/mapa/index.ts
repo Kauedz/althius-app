@@ -1,4 +1,5 @@
-export { DescobertaMapaTab, type DescobertaMapaTabProps } from "./DescobertaMapaTab";
+export type { DescobertaMapaTabProps } from "./DescobertaMapaTab";
+export { DescobertaMapaTab } from "./DescobertaMapaTab";
 export { createRpcDescobertaMapAdapter, defaultDescobertaMapAdapter } from "./data-adapter";
 export {
   BRAZIL_BOUNDS,

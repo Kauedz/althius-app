@@ -9,7 +9,8 @@ import { useSpaceQueries } from "../../../lib/query";
 import { rpc } from "../../../lib/rpc";
 import { AnalysisSummaryCard } from "./components/AnalysisSummaryCard";
 import { ChoroplethLegend } from "./components/ChoroplethLegend";
-import { MapCanvas, type MapCanvasHandle } from "./components/MapCanvas";
+import type { MapCanvasHandle } from "./components/MapCanvas";
+import { MapCanvas } from "./components/MapCanvas";
 import { MapRightControls } from "./components/MapRightControls";
 import { PointPopover } from "./components/PointPopover";
 import { RadarPanel } from "./components/RadarPanel";
@@ -25,7 +26,8 @@ import {
   stateCenterLngLat,
   zoomTierFor,
 } from "./geo";
-import { type MapTheme, resolveAlthiusMapPalette } from "./map-styles";
+import type { MapTheme } from "./map-styles";
+import { resolveAlthiusMapPalette } from "./map-styles";
 import {
   companyToRouteStop,
   DEFAULT_CORRIDOR_KM,

@@ -5,22 +5,17 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { BrazilMap, stateCodeOf } from "../../../../components/maps/brazil-map";
+import type { ChoroplethBand } from "../geo";
 import {
   BRAZIL_BOUNDS,
   buildBrazilStateLabelsGeoJson,
   buildBrazilStatesGeoJson,
   buildCircleGeoJson,
-  type ChoroplethBand,
   formatCompactCount,
   stateNameOf,
 } from "../geo";
-import {
-  type AlthiusMapPalette,
-  type MapTheme,
-  resolveMapStyle,
-  toneDarkStreetStyle,
-  writeMapLabelsInPortuguese,
-} from "../map-styles";
+import type { AlthiusMapPalette, MapTheme } from "../map-styles";
+import { resolveMapStyle, toneDarkStreetStyle, writeMapLabelsInPortuguese } from "../map-styles";
 import type {
   CompanyPointGroup,
   ComputedRoute,

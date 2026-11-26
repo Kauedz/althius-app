@@ -1,4 +1,5 @@
-import { type RpcClient, rpc } from "../../../lib/rpc";
+import type { RpcClient } from "../../../lib/rpc";
+import { rpc } from "../../../lib/rpc";
 import type {
   DescobertaMapAdapter,
   DescobertaMapAggregatesInput,

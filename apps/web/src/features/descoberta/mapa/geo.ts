@@ -1,9 +1,6 @@
 import { BRAZIL_STATES, haversineKm } from "@althius/contracts";
-import {
-  BRAZIL_STATE_CENTERS,
-  BRAZIL_STATE_PATHS,
-  type BrazilStateCode,
-} from "../../../lib/maps/brazil-states";
+import type { BrazilStateCode } from "../../../lib/maps/brazil-states";
+import { BRAZIL_STATE_CENTERS, BRAZIL_STATE_PATHS } from "../../../lib/maps/brazil-states";
 import type { BBox, CompanyPointGroup, DescobertaCompany, MapZoomTier } from "./types";
 
 /** Brazil bounding box in WGS84 `[west, south]` to `[east, north]`. */
