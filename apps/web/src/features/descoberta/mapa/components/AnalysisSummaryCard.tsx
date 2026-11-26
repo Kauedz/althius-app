@@ -1,8 +1,8 @@
-import { CNAE_DIVISION_NAMES } from "@althius/contracts";
 import { Badge, Button, CountUp, cn } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useCnaeCatalog } from "../../../../lib/discovery/use-cnae-catalog";
 import { formatCompactCount, stateNameOf } from "../geo";
 import { AnalysisScribbleIcon } from "../scribble-icons";
 import type {
@@ -36,6 +36,7 @@ export function AnalysisSummaryCard({
   onClearDrawnArea?: () => void;
 }) {
   const { t } = useLingui();
+  const cnaeCatalog = useCnaeCatalog();
   const [expanded, setExpanded] = useState(true);
 
   const totalCompanies = useMemo(
@@ -58,6 +59,7 @@ export function AnalysisSummaryCard({
 
   // Derive top segment divisions either from active CNAE filters or from loaded visible points.
   const segments = useMemo(() => {
+    const divisionNames = cnaeCatalog?.CNAE_DIVISION_NAMES;
     const byDivision = new Map<string, { code: string; label: string; count: number }>();
     for (const company of visibleCompanies) {
       const div = company.cnae.slice(0, 2);
@@ -68,7 +70,7 @@ export function AnalysisSummaryCard({
       } else {
         byDivision.set(div, {
           code: div,
-          label: CNAE_DIVISION_NAMES[div] ?? company.cnaeText ?? `CNAE ${div}`,
+          label: divisionNames?.[div] ?? company.cnaeText ?? `CNAE ${div}`,
           count: 1,
         });
       }
@@ -80,11 +82,11 @@ export function AnalysisSummaryCard({
       const div = raw.replace(/\D/g, "").slice(0, 2);
       return {
         code: raw,
-        label: CNAE_DIVISION_NAMES[div] ?? `CNAE ${raw}`,
+        label: divisionNames?.[div] ?? `CNAE ${raw}`,
         count: 0,
       };
     });
-  }, [filters.cnaes, visibleCompanies]);
+  }, [cnaeCatalog, filters.cnaes, visibleCompanies]);
 
   return (
     <section
