@@ -140,7 +140,7 @@ function ListAndTagsMenu({
           className="w-full justify-start gap-2 text-xs font-medium"
         >
           <Send aria-hidden="true" className="size-3.5" />
-          <Trans>Enviar para Minhas Contas</Trans>
+          <Trans>Send to My Accounts</Trans>
         </Button>
         {onAddToList ? (
           <Button
@@ -155,13 +155,13 @@ function ListAndTagsMenu({
             className="w-full justify-start gap-2 text-xs font-medium"
           >
             <ListScribbleIcon size={14} />
-            <Trans>Adicionar à lista da Descoberta</Trans>
+            <Trans>Add to the Descoberta list</Trans>
           </Button>
         ) : null}
 
         <div className="border-t border-border/60 pt-2">
           <span className="px-1 text-[11px] font-medium text-muted-foreground">
-            <Trans>Adicionar etiqueta / lista</Trans>
+            <Trans>Add tag / list</Trans>
           </span>
           {availableTags.length > 0 ? (
             <div className="mt-1.5 flex flex-wrap gap-1">
@@ -185,8 +185,8 @@ function ListAndTagsMenu({
           ) : null}
           <form onSubmit={handleCreate} className="mt-2 flex items-center gap-1">
             <Input
-              aria-label={t`Nova etiqueta ou lista`}
-              placeholder={t`Nova lista ou etiqueta…`}
+              aria-label={t`New tag or list`}
+              placeholder={t`New list or tag…`}
               value={newTag}
               onChange={(event) => setNewTag(event.target.value)}
               className="h-7 flex-1 text-xs"
@@ -276,8 +276,8 @@ export function DescobertaCompaniesTable({
   const selectedRows = items.filter((item) => picked.has(item.cnpj));
 
   const receitaTooltip = receitaPeriod
-    ? t`Fonte: Receita Federal · Base ${receitaPeriod}`
-    : t`Fonte: Receita Federal`;
+    ? t`Source: Federal Revenue · Base ${receitaPeriod}`
+    : t`Source: Federal Revenue`;
 
   function toggleRow(cnpj: string, checked: boolean) {
     const next = new Set(picked);
@@ -299,7 +299,7 @@ export function DescobertaCompaniesTable({
 
   return (
     <section
-      aria-label={t`Lista de Empresas`}
+      aria-label={t`Company list`}
       data-testid="descoberta-companies-section"
       className="ui-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-[14px]"
     >
@@ -310,24 +310,24 @@ export function DescobertaCompaniesTable({
       >
         <div className="flex flex-wrap items-center gap-2.5">
           <Checkbox
-            aria-label={t`Selecionar todas da página`}
+            aria-label={t`Select all on the page`}
             checked={allSelected}
             disabled={items.length === 0}
             onCheckedChange={(on) => toggleAll(Boolean(on))}
           />
           {selectedRows.length > 0 ? (
             <span className="rounded-full bg-primary/12 px-2.5 py-0.5 text-xs font-medium text-primary tabular-nums">
-              {t`${selectedRows.length} selecionadas`}
+              {t`${selectedRows.length} selected`}
             </span>
           ) : (
             <span className="text-xs text-muted-foreground tabular-nums">
               {total !== undefined
                 ? totalIsLowerBound
-                  ? t`${formatCompactCount(total, locale)}+ empresas encontradas`
+                  ? t`${formatCompactCount(total, locale)}+ companies found`
                   : totalIsExact
-                    ? t`${formatCompactCount(total, locale)} empresas encontradas`
-                    : t`Cerca de ${formatCompactCount(total, locale)} empresas`
-                : t`${items.length} empresas nesta página`}
+                    ? t`${formatCompactCount(total, locale)} companies found`
+                    : t`About ${formatCompactCount(total, locale)} companies`
+                : t`${items.length} companies on this page`}
             </span>
           )}
 
@@ -338,16 +338,16 @@ export function DescobertaCompaniesTable({
               variant={selectedRows.length > 0 ? "default" : "outline"}
               disabled={selectedRows.length === 0 || busy}
               onClick={() => onEnrichCompanies(selectedRows)}
-              title={t`Coloca as empresas na fila para buscar site e redes sociais, sem custo. Contatos do comitê de compra: em breve.`}
+              title={t`Queues the companies to look up their website and social profiles, at no cost. Buying committee contacts: coming soon.`}
               data-testid="descoberta-enrich"
               className="h-8 gap-1.5 rounded-full px-3 text-xs"
             >
               <EnrichScribble size={14} />
-              <Trans>Enriquecer</Trans>
+              <Trans>Enrich</Trans>
             </Button>
 
             <ListAndTagsMenu
-              label={t`Lista`}
+              label={t`List`}
               availableTags={availableTags}
               busy={selectedRows.length === 0 || busy}
               onSendToAccounts={() => onSendCompaniesToAccounts(selectedRows)}
@@ -371,7 +371,7 @@ export function DescobertaCompaniesTable({
               className="h-8 gap-1.5 rounded-full px-3 text-xs"
             >
               <Download aria-hidden="true" className="size-3.5" />
-              <Trans>Exportar</Trans>
+              <Trans>Export</Trans>
             </Button>
 
             <Button
@@ -383,7 +383,7 @@ export function DescobertaCompaniesTable({
               className="h-8 gap-1.5 rounded-full px-3 text-xs"
             >
               <Ban aria-hidden="true" className="size-3.5" />
-              <Trans>Lista de exclusão</Trans>
+              <Trans>Exclusion list</Trans>
             </Button>
           </div>
         </div>
@@ -397,7 +397,7 @@ export function DescobertaCompaniesTable({
               onClick={() => onPickedChange(new Set())}
               className="rounded-full text-xs"
             >
-              <Trans>Limpar seleção</Trans>
+              <Trans>Clear selection</Trans>
             </Button>
           ) : null}
           <ExclusionsSheet exclusions={exclusions} onRestore={onRestoreExclusion} />
@@ -407,14 +407,14 @@ export function DescobertaCompaniesTable({
       {/* Table Content */}
       {loading && items.length === 0 ? (
         <div className="flex flex-1 items-center justify-center py-16">
-          <LoadingState label={t`Carregando empresas…`} />
+          <LoadingState label={t`Loading companies…`} />
         </div>
       ) : error ? (
         <div className="flex flex-1 items-center justify-center py-16">
           <EmptyState
             testId="descoberta-list-error"
             icon={<Building2 aria-hidden="true" className="text-destructive" />}
-            title={errorTitle ?? <Trans>Não foi possível carregar a lista de empresas.</Trans>}
+            title={errorTitle ?? <Trans>Could not load the company list.</Trans>}
             {...(errorDetail ? { description: errorDetail } : {})}
           />
         </div>
@@ -422,7 +422,7 @@ export function DescobertaCompaniesTable({
         <div className="flex flex-1 items-center justify-center py-16">
           <EmptyState
             icon={<Building2 aria-hidden="true" />}
-            title={<Trans>Nenhuma empresa corresponde aos filtros selecionados.</Trans>}
+            title={<Trans>No company matches the selected filters.</Trans>}
             action={
               <Button
                 type="button"
@@ -431,7 +431,7 @@ export function DescobertaCompaniesTable({
                 className="rounded-full"
                 onClick={onClearFilters}
               >
-                <Trans>Limpar filtros</Trans>
+                <Trans>Clear filters</Trans>
               </Button>
             }
           />
@@ -442,22 +442,22 @@ export function DescobertaCompaniesTable({
             <TableHeader>
               <TableRow>
                 <TableHead className={cn(FIRST_HEAD, "w-[26%] pl-4")}>
-                  <Trans>Empresa</Trans>
+                  <Trans>Company</Trans>
                 </TableHead>
                 <TableHead className={cn(HEAD, "w-[17%]")}>
-                  <Trans>Ações</Trans>
+                  <Trans>Actions</Trans>
                 </TableHead>
                 <TableHead className={cn(HEAD, "w-[16%]")}>
-                  <Trans>Telefone / E-mail</Trans>
+                  <Trans>Phone / E-mail</Trans>
                 </TableHead>
                 <TableHead className={cn(HEAD, "w-[12%]")}>
                   <Trans>Links</Trans>
                 </TableHead>
                 <TableHead className={cn(HEAD, "w-[16%]")}>
-                  <Trans>Atividades</Trans>
+                  <Trans>Activities</Trans>
                 </TableHead>
                 <TableHead className={cn(HEAD, "w-[13%] pr-4")}>
-                  <Trans>Etiquetas</Trans>
+                  <Trans>Tags</Trans>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -490,7 +490,7 @@ export function DescobertaCompaniesTable({
                   label: string;
                   url: string | null | undefined;
                 }> = [
-                  { kind: "website", label: t`Site`, url: company.website },
+                  { kind: "website", label: t`Website`, url: company.website },
                   { kind: "linkedin", label: "LinkedIn", url: company.linkedin },
                   { kind: "instagram", label: "Instagram", url: company.instagram },
                   { kind: "facebook", label: "Facebook", url: company.facebook },
@@ -500,10 +500,10 @@ export function DescobertaCompaniesTable({
                 const activityTooltip = [
                   `${cnaeFormatted} — ${cnaeTitle}`,
                   company.employeeBand
-                    ? t`Funcionários estimados: ${company.employeeBand.label}`
+                    ? t`Estimated employees: ${company.employeeBand.label}`
                     : null,
                   company.capital !== null
-                    ? t`Capital social: ${formatCompactBrl(company.capital, locale)}`
+                    ? t`Share capital: ${formatCompactBrl(company.capital, locale)}`
                     : null,
                   receitaTooltip,
                 ]
@@ -520,7 +520,7 @@ export function DescobertaCompaniesTable({
                     <TableCell className={cn(FIRST_CELL, "py-2 pl-4")}>
                       <div className="flex min-w-0 items-center gap-2.5">
                         <Checkbox
-                          aria-label={t`Selecionar ${primaryName}`}
+                          aria-label={t`Select ${primaryName}`}
                           checked={isSelected}
                           onCheckedChange={(on) => toggleRow(company.cnpj, Boolean(on))}
                         />
@@ -542,7 +542,7 @@ export function DescobertaCompaniesTable({
                               </span>
                             ) : null}
                             <span className="truncate text-[11px] text-muted-foreground/85 tabular-nums">
-                              {formattedCnpj} · {company.headOffice ? t`Matriz` : t`Filial`} ·{" "}
+                              {formattedCnpj} · {company.headOffice ? t`Head office` : t`Branch`} ·{" "}
                               {company.city}/{company.state}
                             </span>
                           </div>
@@ -553,7 +553,7 @@ export function DescobertaCompaniesTable({
                     {/* 2. Ações (Enriquecer, Lista, …) */}
                     <TableCell className="py-2">
                       <div className="flex items-center gap-1">
-                        <IconTooltip label={t`Enriquecer contatos e dados de ${primaryName}`}>
+                        <IconTooltip label={t`Enrich contacts and data for ${primaryName}`}>
                           <Button
                             type="button"
                             size="xs"
@@ -563,12 +563,12 @@ export function DescobertaCompaniesTable({
                             className="h-7 gap-1 rounded-full px-2.5 text-xs"
                           >
                             <EnrichScribble size={13} />
-                            <Trans>Enriquecer</Trans>
+                            <Trans>Enrich</Trans>
                           </Button>
                         </IconTooltip>
 
                         <ListAndTagsMenu
-                          label={t`Lista`}
+                          label={t`List`}
                           compact
                           availableTags={availableTags}
                           busy={busy}
@@ -586,7 +586,7 @@ export function DescobertaCompaniesTable({
                                 type="button"
                                 size="icon-xs"
                                 variant="ghost"
-                                aria-label={t`Mais ações para ${primaryName}`}
+                                aria-label={t`More actions for ${primaryName}`}
                                 className="rounded-full"
                               />
                             }
@@ -596,11 +596,11 @@ export function DescobertaCompaniesTable({
                           <DropdownMenuContent align="end" className="w-52">
                             <DropdownMenuItem onClick={() => void copyText(formattedCnpj)}>
                               <Copy aria-hidden="true" className="size-3.5" />
-                              <Trans>Copiar CNPJ</Trans>
+                              <Trans>Copy CNPJ</Trans>
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => onSendCompaniesToAccounts([company])}>
                               <Send aria-hidden="true" className="size-3.5" />
-                              <Trans>Enviar para Minhas Contas</Trans>
+                              <Trans>Send to My Accounts</Trans>
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() =>
@@ -612,7 +612,7 @@ export function DescobertaCompaniesTable({
                               }
                             >
                               <ExternalLink aria-hidden="true" className="size-3.5" />
-                              <Trans>Abrir no Google Maps</Trans>
+                              <Trans>Open in Google Maps</Trans>
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
@@ -620,7 +620,7 @@ export function DescobertaCompaniesTable({
                               onClick={() => onExcludeCompanies([company])}
                             >
                               <Ban aria-hidden="true" className="size-3.5" />
-                              <Trans>Mover para lista de exclusão</Trans>
+                              <Trans>Move to exclusion list</Trans>
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -638,7 +638,7 @@ export function DescobertaCompaniesTable({
                           </IconTooltip>
                         ) : (
                           <IconTooltip
-                            label={t`Enriqueça a empresa para revelar telefones e decisores`}
+                            label={t`Enrich the company to reveal phones and decision makers`}
                           >
                             <button
                               type="button"
@@ -646,30 +646,28 @@ export function DescobertaCompaniesTable({
                               onClick={() => onEnrichCompanies([company])}
                               className="inline-flex items-center gap-1 text-left text-[11.5px] text-muted-foreground underline decoration-dotted underline-offset-3 hover:text-foreground"
                             >
-                              <Trans>Enriqueça para ver</Trans>
+                              <Trans>Enrich to see</Trans>
                             </button>
                           </IconTooltip>
                         )}
 
                         {company.emailDomain ? (
                           <IconTooltip
-                            label={t`Domínio corporativo (@${company.emailDomain}) · ${receitaTooltip}`}
+                            label={t`Corporate domain (@${company.emailDomain}) · ${receitaTooltip}`}
                           >
                             <span className="truncate text-[11px] text-muted-foreground">
                               @{company.emailDomain}
                             </span>
                           </IconTooltip>
                         ) : (
-                          <IconTooltip
-                            label={t`Enriqueça a empresa para buscar e-mails verificados`}
-                          >
+                          <IconTooltip label={t`Enrich the company to find verified e-mails`}>
                             <button
                               type="button"
                               disabled={busy}
                               onClick={() => onEnrichCompanies([company])}
                               className="inline-flex items-center gap-1 text-left text-[11px] text-muted-foreground/80 underline decoration-dotted underline-offset-3 hover:text-foreground"
                             >
-                              <Trans>Enriqueça para ver</Trans>
+                              <Trans>Enrich to see</Trans>
                             </button>
                           </IconTooltip>
                         )}
@@ -683,7 +681,7 @@ export function DescobertaCompaniesTable({
                           entry.url ? (
                             <IconTooltip
                               key={entry.kind}
-                              label={t`${entry.label}: ${entry.url} · Fonte: Site / Enriquecimento web`}
+                              label={t`${entry.label}: ${entry.url} · Source: Website / Web enrichment`}
                             >
                               <a
                                 href={entry.url}
@@ -696,13 +694,10 @@ export function DescobertaCompaniesTable({
                               </a>
                             </IconTooltip>
                           ) : (
-                            <IconTooltip
-                              key={entry.kind}
-                              label={t`${entry.label} não identificado`}
-                            >
+                            <IconTooltip key={entry.kind} label={t`${entry.label} not identified`}>
                               <span
                                 role="img"
-                                aria-label={t`${entry.label} não identificado`}
+                                aria-label={t`${entry.label} not identified`}
                                 className="inline-flex size-6 items-center justify-center rounded-md"
                               >
                                 <SocialScribbleIcon kind={entry.kind} active={false} size={15} />
@@ -730,9 +725,9 @@ export function DescobertaCompaniesTable({
                     <TableCell className="py-2 pr-4">
                       <div className="flex flex-wrap items-center gap-1">
                         {inAccounts ? (
-                          <IconTooltip label={t`Já cadastrada em Minhas Contas`}>
+                          <IconTooltip label={t`Already in My Accounts`}>
                             <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
-                              <Trans>Em Contas</Trans>
+                              <Trans>In Accounts</Trans>
                             </Badge>
                           </IconTooltip>
                         ) : null}
@@ -753,7 +748,7 @@ export function DescobertaCompaniesTable({
 
                         {company.debtTotal && company.debtTotal > 0 ? (
                           <IconTooltip
-                            label={t`Dívida ativa: ${formatCompactBrl(company.debtTotal, locale)} · Fonte: PGFN`}
+                            label={t`Tax debt: ${formatCompactBrl(company.debtTotal, locale)} · Source: PGFN`}
                           >
                             <Badge variant="warning" className="h-5 px-1.5 text-[10px]">
                               PGFN
@@ -769,7 +764,7 @@ export function DescobertaCompaniesTable({
                             <span className="truncate">{tag}</span>
                             <button
                               type="button"
-                              aria-label={t`Remover etiqueta ${tag}`}
+                              aria-label={t`Remove tag ${tag}`}
                               onClick={() => onRemoveTagFromCompany(company.cnpj, tag)}
                               className="hover:text-foreground"
                             >
@@ -794,11 +789,11 @@ export function DescobertaCompaniesTable({
       >
         <div className="flex items-center gap-2">
           <label htmlFor="descoberta-page-size" className="text-muted-foreground">
-            <Trans>Itens por página</Trans>
+            <Trans>Items per page</Trans>
           </label>
           <NativeSelect
             id="descoberta-page-size"
-            aria-label={t`Itens por página`}
+            aria-label={t`Items per page`}
             value={String(pageSize)}
             onChange={(event) => onPageSizeChange(Number(event.target.value))}
             className="w-20 text-xs"
@@ -815,9 +810,9 @@ export function DescobertaCompaniesTable({
           <span className="text-muted-foreground tabular-nums">
             {items.length > 0
               ? total !== undefined
-                ? t`${startItem}–${endItem} de ${formatCompactCount(total, locale)}`
-                : t`Página ${pageIndex + 1} (${startItem}–${endItem})`
-              : t`Página ${pageIndex + 1}`}
+                ? t`${startItem}–${endItem} of ${formatCompactCount(total, locale)}`
+                : t`Page ${pageIndex + 1} (${startItem}–${endItem})`
+              : t`Page ${pageIndex + 1}`}
           </span>
 
           <div className="flex items-center gap-1">
@@ -830,7 +825,7 @@ export function DescobertaCompaniesTable({
               className="h-7 gap-1 rounded-full px-2.5"
             >
               <ChevronLeft aria-hidden="true" className="size-3.5" />
-              <Trans>Anterior</Trans>
+              <Trans>Previous</Trans>
             </Button>
             <Button
               type="button"
@@ -840,7 +835,7 @@ export function DescobertaCompaniesTable({
               onClick={onNextPage}
               className="h-7 gap-1 rounded-full px-2.5"
             >
-              <Trans>Próxima</Trans>
+              <Trans>Next</Trans>
               <ChevronRight aria-hidden="true" className="size-3.5" />
             </Button>
           </div>

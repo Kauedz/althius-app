@@ -210,7 +210,7 @@ describe("DescobertaMapaTab", () => {
 
     // Resumos das Análises & Choropleth legend visible at Brazil zoom
     const summary = container.querySelector('[data-testid="map-analysis-summary"]')!;
-    expect(summary.textContent).toContain("Resumos das Análises");
+    expect(summary.textContent).toContain("Analysis summaries");
     expect(summary.textContent).toContain("São Paulo");
     expect(container.querySelector('[data-testid="map-choropleth-legend"]')).not.toBeNull();
 
@@ -222,16 +222,14 @@ describe("DescobertaMapaTab", () => {
     expect(map.flights.length).toBeGreaterThanOrEqual(1);
 
     // Toggle the detailed base style (open OpenFreeMap style, no satellite imagery)
-    const satBtn = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="Mapa detalhado"]',
-    )!;
+    const satBtn = container.querySelector<HTMLButtonElement>('button[aria-label="Detailed map"]')!;
     act(() => satBtn.click());
     expect(map.styles.length).toBe(2);
     // A full style rebuild, so the overlay layers come back on style.load.
     expect(map.styleOptions[0]).toEqual({ diff: false });
 
     // Toggle Fullscreen (CSS fallback in jsdom)
-    const fsBtn = container.querySelector<HTMLButtonElement>('button[aria-label="Tela cheia"]')!;
+    const fsBtn = container.querySelector<HTMLButtonElement>('button[aria-label="Full screen"]')!;
     act(() => fsBtn.click());
     expect(
       container
@@ -286,7 +284,7 @@ describe("DescobertaMapaTab", () => {
     act(() => map.emit("style.load"));
     await flush();
 
-    // Regular click on shared coordinate opens "2 empresas neste ponto" popover
+    // Regular click on shared coordinate opens "2 companies at this point" popover
     fakeMap.nextHits = [
       {
         layer: { id: "descoberta-point-circles" },
@@ -303,7 +301,7 @@ describe("DescobertaMapaTab", () => {
     });
     await flush();
     expect(container.querySelector('[data-testid="map-point-popover"]')?.textContent).toContain(
-      "2 empresas neste ponto",
+      "2 companies at this point",
     );
 
     // Shift+click adds directly to the route planner
@@ -321,9 +319,7 @@ describe("DescobertaMapaTab", () => {
 
     // Draw area tool adds 3 vertices and closes the polygon
     fakeMap.nextHits = [];
-    const drawBtn = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="Desenhar área"]',
-    )!;
+    const drawBtn = container.querySelector<HTMLButtonElement>('button[aria-label="Draw area"]')!;
     act(() => drawBtn.click());
 
     for (const [lng, lat] of [
@@ -340,13 +336,13 @@ describe("DescobertaMapaTab", () => {
       });
     }
     const closeAreaBtn = [...container.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("Fechar área"),
+      b.textContent?.includes("Close area"),
     )!;
     act(() => closeAreaBtn.click());
     await flush();
 
     expect(container.querySelector('[data-testid="map-analysis-summary"]')?.textContent).toContain(
-      "na área desenhada",
+      "in the drawn area",
     );
   });
 
@@ -477,7 +473,7 @@ describe("Descoberta map backend wiring", () => {
       }),
     );
     expect(addSpy.mock.calls[0]![0].max).toBeLessThanOrEqual(250);
-    expect(warning).toHaveBeenCalledWith(expect.stringContaining("3 de 5"));
+    expect(warning).toHaveBeenCalledWith(expect.stringContaining("3 of 5"));
     warning.mockRestore();
   });
 

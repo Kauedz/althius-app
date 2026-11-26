@@ -85,7 +85,7 @@ export function RoutePanel({
 
   return (
     <aside
-      aria-label={t`Rota de visitas`}
+      aria-label={t`Visit route`}
       data-testid="map-route-panel"
       className="menu-surface t-panel-reveal pointer-events-auto flex max-h-[calc(100%-2rem)] w-80 flex-col overflow-hidden rounded-2xl border border-border/70 text-popover-foreground sm:w-[23rem]"
     >
@@ -94,7 +94,7 @@ export function RoutePanel({
           <RouteScribbleIcon size={18} className="text-primary" />
           <div className="flex min-w-0 items-center gap-1.5">
             <h3 className="truncate text-xs font-semibold text-foreground">
-              <Trans>Rota de visitas</Trans>
+              <Trans>Visit route</Trans>
             </h3>
             <ScribbleUnderline className="mt-0.5 w-full text-primary" />
             <Badge variant="neutral" className="tabular-nums">
@@ -111,7 +111,7 @@ export function RoutePanel({
               className="h-6 rounded-full px-2 text-[11px] text-muted-foreground"
               onClick={onClearStops}
             >
-              <Trans>Limpar</Trans>
+              <Trans>Clear</Trans>
             </Button>
           ) : null}
           <Button
@@ -119,7 +119,7 @@ export function RoutePanel({
             size="icon-xs"
             variant="ghost"
             className="rounded-full"
-            aria-label={t`Fechar rota`}
+            aria-label={t`Close route`}
             onClick={onClose}
           >
             <X className="size-3.5" />
@@ -133,7 +133,7 @@ export function RoutePanel({
           {routeLoading ? (
             <span className="inline-flex items-center gap-1.5 text-muted-foreground">
               <Spinner className="size-3.5" aria-hidden="true" />
-              <Trans>Calculando trajeto…</Trans>
+              <Trans>Calculating route…</Trans>
             </span>
           ) : route ? (
             <div
@@ -145,7 +145,7 @@ export function RoutePanel({
               <span>{formatDurationSeconds(route.durationSeconds)}</span>
               {route.source === "straight-line" ? (
                 <Badge variant="outline" className="text-[10px]">
-                  <Trans>estimado</Trans>
+                  <Trans>estimated</Trans>
                 </Badge>
               ) : null}
             </div>
@@ -157,8 +157,7 @@ export function RoutePanel({
         {stops.length === 0 ? (
           <p className="rounded-xl bg-muted/40 px-3 py-3 text-xs leading-relaxed text-muted-foreground">
             <Trans>
-              Clique em empresas no mapa ou use Shift+clique para montar uma rota com até 20
-              paradas.
+              Click companies on the map or use Shift+click to build a route with up to 20 stops.
             </Trans>
           </p>
         ) : (
@@ -220,7 +219,7 @@ export function RoutePanel({
                     variant="ghost"
                     disabled={index === 0}
                     className="size-6 rounded-full"
-                    aria-label={t`Subir parada ${stop.name}`}
+                    aria-label={t`Move stop ${stop.name} up`}
                     onClick={() => onReorder(index, index - 1)}
                   >
                     <ArrowUp className="size-3" />
@@ -231,7 +230,7 @@ export function RoutePanel({
                     variant="ghost"
                     disabled={index === stops.length - 1}
                     className="size-6 rounded-full"
-                    aria-label={t`Descer parada ${stop.name}`}
+                    aria-label={t`Move stop ${stop.name} down`}
                     onClick={() => onReorder(index, index + 1)}
                   >
                     <ArrowDown className="size-3" />
@@ -241,7 +240,7 @@ export function RoutePanel({
                     size="icon-xs"
                     variant="ghost"
                     className="size-6 rounded-full text-muted-foreground hover:text-destructive"
-                    aria-label={t`Remover parada ${stop.name}`}
+                    aria-label={t`Remove stop ${stop.name}`}
                     onClick={() => onRemoveStop(stop.id)}
                   >
                     <Trash2 className="size-3" />
@@ -258,7 +257,7 @@ export function RoutePanel({
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-foreground">
                 <Car className="size-3.5 text-primary" />
-                <Trans>No caminho</Trans>
+                <Trans>Along the way</Trans>
               </span>
               <div className="flex items-center gap-1">
                 {CORRIDOR_OPTIONS_KM.map((km) => (
@@ -287,18 +286,19 @@ export function RoutePanel({
                 className="text-[11px] text-warning"
               >
                 <Trans>
-                  Há mais empresas no trajeto do que as listadas. Estreite o corredor ou os filtros.
+                  There are more companies along the route than listed. Narrow the corridor or the
+                  filters.
                 </Trans>
               </p>
             ) : null}
             {corridorLoading ? (
               <div className="flex items-center gap-2 py-2 text-xs text-muted-foreground">
                 <Spinner className="size-3" aria-hidden="true" />
-                <Trans>Buscando empresas próximas ao trajeto…</Trans>
+                <Trans>Finding companies near the route…</Trans>
               </div>
             ) : corridorCompanies.length === 0 ? (
               <p className="text-[11px] text-muted-foreground">
-                <Trans>Nenhuma outra empresa encontrada neste corredor.</Trans>
+                <Trans>No other company found in this corridor.</Trans>
               </p>
             ) : (
               <ul
@@ -319,7 +319,7 @@ export function RoutePanel({
                         {companyDisplayName(company)}
                       </span>
                       <span className="text-[10px] text-muted-foreground tabular-nums">
-                        {t`a ${formatDistanceKm(company.distanceToRouteKm)} do trajeto`}
+                        {t`${formatDistanceKm(company.distanceToRouteKm)} from the route`}
                       </span>
                     </button>
                     <Button
@@ -331,7 +331,7 @@ export function RoutePanel({
                       onClick={() => onAddCorridorCompany(company)}
                     >
                       <Plus className="size-3" />
-                      <Trans>Parada</Trans>
+                      <Trans>Stop</Trans>
                     </Button>
                   </li>
                 ))}
@@ -354,7 +354,7 @@ export function RoutePanel({
             }}
           >
             <ExternalLink className="size-3.5" />
-            <Trans>Abrir no Google Maps</Trans>
+            <Trans>Open in Google Maps</Trans>
           </Button>
           <Button
             type="button"
@@ -365,7 +365,7 @@ export function RoutePanel({
             onClick={() => void handleCopyLink()}
           >
             {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
-            {copied ? <Trans>Copiado</Trans> : <Trans>Copiar link</Trans>}
+            {copied ? <Trans>Copied</Trans> : <Trans>Copy link</Trans>}
           </Button>
         </div>
       ) : null}

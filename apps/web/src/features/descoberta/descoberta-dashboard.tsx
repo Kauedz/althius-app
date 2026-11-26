@@ -38,27 +38,27 @@ export function DescobertaDashboard({
 
   return (
     <section
-      aria-label={t`Dashboard de Descoberta`}
+      aria-label={t`Descoberta dashboard`}
       data-testid="descoberta-dashboard"
       className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto"
     >
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <KpiTile
-          label={<Trans>Empresas na consulta</Trans>}
+          label={<Trans>Companies in the query</Trans>}
           icon={<Building2 aria-hidden="true" />}
         >
           {formatCompactCount(shownTotal, locale)}
         </KpiTile>
 
-        <KpiTile label={<Trans>Filtros aplicados</Trans>} icon={<Filter aria-hidden="true" />}>
+        <KpiTile label={<Trans>Applied filters</Trans>} icon={<Filter aria-hidden="true" />}>
           {activeFilterCount}
         </KpiTile>
 
-        <KpiTile label={<Trans>Estados com empresas</Trans>} icon={<MapPin aria-hidden="true" />}>
+        <KpiTile label={<Trans>States with companies</Trans>} icon={<MapPin aria-hidden="true" />}>
           {topUfs.length > 0 ? ufBuckets.filter((b) => b.count > 0).length : "—"}
         </KpiTile>
 
-        <KpiTile label={<Trans>Referência da base</Trans>} icon={<Database aria-hidden="true" />}>
+        <KpiTile label={<Trans>Base reference</Trans>} icon={<Database aria-hidden="true" />}>
           {receitaDataset?.period ?? "Receita"}
         </KpiTile>
       </div>
@@ -68,7 +68,7 @@ export function DescobertaDashboard({
           <div className="flex items-center justify-between gap-2">
             <div className="inline-flex flex-col">
               <h2 className="text-sm font-medium text-foreground">
-                <Trans>Concentração por UF</Trans>
+                <Trans>Concentration by state</Trans>
               </h2>
               <ScribbleUnderline className="mt-0.5 w-full" />
             </div>
@@ -79,18 +79,18 @@ export function DescobertaDashboard({
               onClick={onOpenList}
               className="gap-1 rounded-full"
             >
-              <Trans>Ver lista de empresas</Trans>
+              <Trans>View company list</Trans>
               <ArrowRight aria-hidden="true" className="size-3" />
             </Button>
           </div>
 
           {loadingUfs && topUfs.length === 0 ? (
             <p className="py-6 text-xs text-muted-foreground">
-              <Trans>Calculando distribuição geográfica…</Trans>
+              <Trans>Calculating geographic distribution…</Trans>
             </p>
           ) : topUfs.length === 0 ? (
             <p className="py-6 text-xs text-muted-foreground">
-              <Trans>Ajuste os filtros para visualizar a distribuição por estado.</Trans>
+              <Trans>Adjust the filters to see the distribution by state.</Trans>
             </p>
           ) : (
             <ul className="flex flex-col gap-2">
@@ -125,7 +125,7 @@ export function DescobertaDashboard({
         <div className="ui-card flex flex-col gap-3 p-4">
           <div className="inline-flex flex-col self-start">
             <h2 className="text-sm font-medium text-foreground">
-              <Trans>Fontes públicas carregadas</Trans>
+              <Trans>Public sources loaded</Trans>
             </h2>
             <ScribbleUnderline className="mt-0.5 w-full" />
           </div>
@@ -151,7 +151,7 @@ export function DescobertaDashboard({
             </ul>
           ) : (
             <p className="py-4 text-xs text-muted-foreground">
-              <Trans>Catálogo conectado à Receita Federal, PGFN e enriquecimento web.</Trans>
+              <Trans>Catalog connected to the Federal Revenue, PGFN and web enrichment.</Trans>
             </p>
           )}
         </div>

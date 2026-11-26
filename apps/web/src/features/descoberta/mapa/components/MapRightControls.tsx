@@ -75,14 +75,14 @@ export function MapRightControls({
   };
 
   const layerItems: Array<{ key: keyof MapLayerVisibility; label: string }> = [
-    { key: "choropleth", label: t`Mapa por UF` },
+    { key: "choropleth", label: t`Map by state` },
     { key: "clusters", label: t`Clusters` },
-    { key: "points", label: t`Pontos de empresas` },
-    { key: "heatmap", label: t`Mapa de calor` },
-    { key: "radar", label: t`Raio do Radar` },
-    { key: "route", label: t`Trajeto da Rota` },
-    { key: "corridor", label: t`Empresas no trajeto` },
-    { key: "drawnArea", label: t`Área desenhada` },
+    { key: "points", label: t`Company points` },
+    { key: "heatmap", label: t`Heat map` },
+    { key: "radar", label: t`Radar radius` },
+    { key: "route", label: t`Route path` },
+    { key: "corridor", label: t`Companies along the route` },
+    { key: "drawnArea", label: t`Drawn area` },
   ];
 
   const railBtn = (active = false) =>
@@ -94,7 +94,7 @@ export function MapRightControls({
   return (
     <div
       role="toolbar"
-      aria-label={t`Controles do mapa`}
+      aria-label={t`Map controls`}
       data-testid="map-right-controls"
       className="pointer-events-auto flex flex-col items-center gap-2"
     >
@@ -105,9 +105,9 @@ export function MapRightControls({
           size="icon"
           variant="ghost"
           className={railBtn(baseStyle === "detailed")}
-          aria-label={baseStyle === "detailed" ? t`Mapa simples` : t`Mapa detalhado`}
+          aria-label={baseStyle === "detailed" ? t`Simple map` : t`Detailed map`}
           aria-pressed={baseStyle === "detailed"}
-          title={baseStyle === "detailed" ? t`Mapa simples` : t`Mapa detalhado`}
+          title={baseStyle === "detailed" ? t`Simple map` : t`Detailed map`}
           onClick={onToggleBaseStyle}
         >
           {baseStyle === "detailed" ? (
@@ -124,8 +124,8 @@ export function MapRightControls({
           size="icon"
           variant="ghost"
           className={railBtn()}
-          aria-label={t`Aproximar mapa`}
-          title={t`Aproximar (+)`}
+          aria-label={t`Zoom in map`}
+          title={t`Zoom in (+)`}
           onClick={onZoomIn}
         >
           <Plus className="size-4" />
@@ -136,8 +136,8 @@ export function MapRightControls({
           size="icon"
           variant="ghost"
           className={railBtn()}
-          aria-label={t`Afastar mapa`}
-          title={t`Afastar (−)`}
+          aria-label={t`Zoom out map`}
+          title={t`Zoom out (−)`}
           onClick={onZoomOut}
         >
           <Minus className="size-4" />
@@ -151,8 +151,8 @@ export function MapRightControls({
           variant="ghost"
           disabled={locating}
           className={railBtn(locating)}
-          aria-label={t`Minha localização`}
-          title={t`Minha localização`}
+          aria-label={t`My location`}
+          title={t`My location`}
           onClick={onLocateMe}
         >
           <Crosshair className={cn("size-4", locating && "animate-spin")} />
@@ -163,9 +163,9 @@ export function MapRightControls({
           size="icon"
           variant="ghost"
           className={railBtn(isFullscreen)}
-          aria-label={isFullscreen ? t`Sair da tela cheia` : t`Tela cheia`}
+          aria-label={isFullscreen ? t`Exit full screen` : t`Full screen`}
           aria-pressed={isFullscreen}
-          title={isFullscreen ? t`Sair da tela cheia` : t`Tela cheia`}
+          title={isFullscreen ? t`Exit full screen` : t`Full screen`}
           onClick={onToggleFullscreen}
         >
           {isFullscreen ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
@@ -179,9 +179,9 @@ export function MapRightControls({
           size="icon"
           variant="ghost"
           className={railBtn(toolMode === "draw")}
-          aria-label={t`Desenhar área`}
+          aria-label={t`Draw area`}
           aria-pressed={toolMode === "draw"}
-          title={t`Desenhar área`}
+          title={t`Draw area`}
           onClick={() => onSelectToolMode(toolMode === "draw" ? "pan" : "draw")}
         >
           <Pentagon className="size-4" />
@@ -194,7 +194,7 @@ export function MapRightControls({
           className={railBtn(toolMode === "radar" || radarOpen)}
           aria-label={t`Radar`}
           aria-pressed={toolMode === "radar" || radarOpen}
-          title={t`Radar por raio`}
+          title={t`Radius radar`}
           onClick={onToggleRadarPanel}
         >
           <Radar className="size-4" />
@@ -205,9 +205,9 @@ export function MapRightControls({
           size="icon"
           variant="ghost"
           className={railBtn(toolMode === "route" || routeOpen)}
-          aria-label={t`Rota`}
+          aria-label={t`Route`}
           aria-pressed={toolMode === "route" || routeOpen}
-          title={t`Rota de visitas`}
+          title={t`Visit route`}
           onClick={onToggleRoutePanel}
         >
           <Route className="size-4" />
@@ -231,8 +231,8 @@ export function MapRightControls({
                 size="icon"
                 variant="ghost"
                 className={railBtn()}
-                aria-label={t`Camadas`}
-                title={t`Camadas`}
+                aria-label={t`Layers`}
+                title={t`Layers`}
               />
             }
           >
@@ -241,7 +241,7 @@ export function MapRightControls({
           <PopoverContent side="left" align="end" sideOffset={10} className="w-60 rounded-2xl p-3">
             <PopoverHeader className="mb-2">
               <PopoverTitle className="text-xs font-semibold">
-                <Trans>Camadas do mapa</Trans>
+                <Trans>Map layers</Trans>
               </PopoverTitle>
             </PopoverHeader>
             <div className="flex flex-col gap-2">

@@ -94,7 +94,7 @@ export function AnalysisSummaryCard({
 
   return (
     <section
-      aria-label={t`Resumos das Análises`}
+      aria-label={t`Analysis summaries`}
       data-testid="map-analysis-summary"
       className={cn(
         "menu-surface t-panel-reveal pointer-events-auto flex flex-col rounded-2xl border border-border/70 text-popover-foreground transition-all",
@@ -111,16 +111,16 @@ export function AnalysisSummaryCard({
           <AnalysisScribbleIcon size={18} className="text-primary" />
           <div className="flex min-w-0 flex-col">
             <span className="truncate text-xs font-semibold tracking-tight text-foreground">
-              <Trans>Resumos das Análises</Trans>
+              <Trans>Analysis summaries</Trans>
             </span>
             <ScribbleUnderline className="mt-0.5 w-full text-primary" />
             <span className="text-[11px] text-muted-foreground tabular-nums">
               {loading ? (
-                <Trans>Calculando…</Trans>
+                <Trans>Calculating…</Trans>
               ) : (
                 <>
                   <CountUp to={totalCompanies} duration={0.4} separator="." />{" "}
-                  <Trans>empresas na busca</Trans>
+                  <Trans>companies in the search</Trans>
                 </>
               )}
             </span>
@@ -131,7 +131,7 @@ export function AnalysisSummaryCard({
           size="icon-xs"
           variant="ghost"
           className="rounded-full"
-          aria-label={expanded ? t`Recolher resumo` : t`Expandir resumo`}
+          aria-label={expanded ? t`Collapse summary` : t`Expand summary`}
           onClick={() => setExpanded((prev) => !prev)}
         >
           {expanded ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
@@ -144,12 +144,12 @@ export function AnalysisSummaryCard({
             <div className="flex items-center justify-between gap-2 rounded-xl bg-primary/10 px-2.5 py-1.5 text-xs">
               <span className="flex flex-col font-medium text-primary tabular-nums">
                 {drawnAreaTruncated
-                  ? t`${formatCompactCount(drawnAreaCount)}+ na área desenhada`
-                  : t`${formatCompactCount(drawnAreaCount)} na área desenhada`}
+                  ? t`${formatCompactCount(drawnAreaCount)}+ in the drawn area`
+                  : t`${formatCompactCount(drawnAreaCount)} in the drawn area`}
                 {drawnAreaTruncated ? (
                   <span className="font-normal text-[11px] text-muted-foreground">
                     <Trans>
-                      Mostrando só parte da área. Desenhe uma área menor para ver todas.
+                      Showing only part of the area. Draw a smaller area to see them all.
                     </Trans>
                   </span>
                 ) : null}
@@ -162,7 +162,7 @@ export function AnalysisSummaryCard({
                   className="h-6 rounded-full px-2 text-[11px]"
                   onClick={onClearDrawnArea}
                 >
-                  <Trans>Limpar</Trans>
+                  <Trans>Clear</Trans>
                 </Button>
               ) : null}
             </div>
@@ -171,15 +171,15 @@ export function AnalysisSummaryCard({
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-medium text-muted-foreground">
-                <Trans>Por UF</Trans>
+                <Trans>By state</Trans>
               </span>
               <span className="text-[11px] text-muted-foreground tabular-nums">
-                {t`${ufBuckets.length} UFs`}
+                {t`${ufBuckets.length} states`}
               </span>
             </div>
             {topStates.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                <Trans>Nenhuma empresa encontrada com estes filtros.</Trans>
+                <Trans>No company found with these filters.</Trans>
               </p>
             ) : (
               <ul className="flex flex-col gap-1">
@@ -221,7 +221,7 @@ export function AnalysisSummaryCard({
           {segments.length > 0 ? (
             <div className="flex flex-col gap-1.5 border-t border-border/60 pt-2">
               <span className="text-[11px] font-medium text-muted-foreground">
-                <Trans>Segmentos (CNAE)</Trans>
+                <Trans>Segments (CNAE)</Trans>
               </span>
               <div className="flex flex-wrap gap-1">
                 {segments.map((segment) => (
@@ -245,7 +245,7 @@ export function AnalysisSummaryCard({
 
           {geoCoverage && geoCoverage.currentPrecision === "none" ? (
             <p className="rounded-lg bg-warning/10 px-2.5 py-1.5 text-[11px] text-warning">
-              <Trans>Base geográfica ainda carregando; contagens por UF disponíveis.</Trans>
+              <Trans>Geographic base still loading; counts by state are available.</Trans>
             </p>
           ) : null}
         </div>

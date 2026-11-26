@@ -18,12 +18,12 @@ export function ChoroplethLegend({
 
   return (
     <aside
-      aria-label={t`Legenda de empresas por UF`}
+      aria-label={t`Legend of companies by state`}
       data-testid="map-choropleth-legend"
       className="menu-surface t-panel-reveal pointer-events-auto flex flex-col gap-1.5 rounded-2xl border border-border/70 px-3 py-2.5 text-xs text-popover-foreground"
     >
       <span className="text-[11px] font-medium tracking-tight text-muted-foreground">
-        <Trans>Empresas por UF</Trans>
+        <Trans>Companies by state</Trans>
       </span>
       <ul className="flex flex-col gap-1">
         {bands.map((band) => (

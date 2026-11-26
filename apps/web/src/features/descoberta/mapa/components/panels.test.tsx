@@ -96,7 +96,7 @@ describe("RadarPanel", () => {
 
     // Upgrade button invokes onUpgrade
     const upgradeBtn = [...container.querySelectorAll("button")].find((btn) =>
-      btn.textContent?.includes("Fazer upgrade"),
+      btn.textContent?.includes("Upgrade"),
     )!;
     act(() => upgradeBtn.click());
     expect(onUpgrade).toHaveBeenCalledTimes(1);
@@ -203,13 +203,13 @@ describe("RoutePanel", () => {
     );
 
     const moveUp = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="Subir parada Gama Logística"]',
+      'button[aria-label="Move stop Gama Logística up"]',
     )!;
     act(() => moveUp.click());
     expect(onReorder).toHaveBeenCalledWith(1, 0);
 
     const addCorridorBtn = [...container.querySelectorAll("button")].find((btn) =>
-      btn.textContent?.includes("Parada"),
+      btn.textContent?.includes("Stop"),
     )!;
     act(() => addCorridorBtn.click());
     expect(onAddCorridor).toHaveBeenCalledWith(corridor[0]);
@@ -250,7 +250,7 @@ describe("PointPopover", () => {
     );
 
     const dialog = container.querySelector('[data-testid="map-point-popover"]')!;
-    expect(dialog.textContent).toContain("2 empresas neste ponto");
+    expect(dialog.textContent).toContain("2 companies at this point");
     expect(dialog.textContent).toContain("12.345.678/0001-95");
     expect(dialog.textContent).toContain("22.345.678/0001-96");
 

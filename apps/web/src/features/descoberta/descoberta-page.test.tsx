@@ -226,11 +226,11 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
     );
 
     expect(dashboardTab?.textContent).toContain("Dashboard");
-    expect(mapaTab?.textContent).toContain("Mapa");
-    expect(empresasTab?.textContent).toContain("Lista de Empresas");
+    expect(mapaTab?.textContent).toContain("Map");
+    expect(empresasTab?.textContent).toContain("Company list");
     expect(empresasTab?.textContent).toContain("27,3M");
-    expect(pessoasTab?.textContent).toContain("Lista de Pessoas");
-    expect(pessoasTab?.textContent).toContain("em breve");
+    expect(pessoasTab?.textContent).toContain("People list");
+    expect(pessoasTab?.textContent).toContain("coming soon");
     expect(pessoasTab?.disabled || pessoasTab?.getAttribute("aria-disabled") === "true").toBe(true);
 
     // Switch to Mapa tab -> lazy-mounts the map with the shared filters
@@ -262,21 +262,21 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
     });
 
     const panel = container.querySelector('[data-testid="descoberta-filters-panel"]')!;
-    expect(panel.textContent).toContain("Filtros (3)");
+    expect(panel.textContent).toContain("Filters (3)");
 
-    // Toggle "Filtros básicos" off
-    const basicSwitch = container.querySelector<HTMLElement>('[aria-label="Filtros básicos"]')!;
+    // Toggle "Basic filters" off
+    const basicSwitch = container.querySelector<HTMLElement>('[aria-label="Basic filters"]')!;
     await act(async () => basicSwitch.click());
     await settle();
 
-    expect(panel.textContent).toContain("Filtros (0)");
+    expect(panel.textContent).toContain("Filters (0)");
     expect(api.descoberta.search).toHaveBeenLastCalledWith({
       filters: {},
       limit: 50,
     });
 
     // Search filter groups
-    const searchInput = container.querySelector<HTMLInputElement>('[aria-label="Buscar filtro"]')!;
+    const searchInput = container.querySelector<HTMLInputElement>('[aria-label="Search filters"]')!;
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
     await act(async () => {
       setter?.call(searchInput, "pgfn");
@@ -287,12 +287,12 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
 
     // Collapse and reopen filter panel
     await act(async () =>
-      container.querySelector<HTMLElement>('[aria-label="Recolher filtros"]')?.click(),
+      container.querySelector<HTMLElement>('[aria-label="Collapse filters"]')?.click(),
     );
     expect(container.querySelector('[data-testid="descoberta-filters-panel"]')).toBeNull();
 
     await act(async () =>
-      container.querySelector<HTMLElement>('[aria-label="Mostrar filtros"]')?.click(),
+      container.querySelector<HTMLElement>('[aria-label="Show filters"]')?.click(),
     );
     expect(container.querySelector('[data-testid="descoberta-filters-panel"]')).not.toBeNull();
   });
@@ -308,7 +308,7 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
     expect(firstRow.textContent).toContain("Acme Cloud");
     expect(firstRow.textContent).toContain("ACME TECNOLOGIA E SISTEMAS S.A.");
     expect(firstRow.textContent).toContain("12.345.678/0001-95");
-    expect(firstRow.textContent).toContain("Enriqueça para ver");
+    expect(firstRow.textContent).toContain("Enrich to see");
     expect(firstRow.textContent).toContain("6201-5/01");
     expect(firstRow.textContent).toContain("Simples");
 
@@ -361,13 +361,13 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
 
     // Select first row and export CSV
     await act(async () =>
-      container.querySelector<HTMLElement>('[aria-label="Selecionar Acme Cloud"]')?.click(),
+      container.querySelector<HTMLElement>('[aria-label="Select Acme Cloud"]')?.click(),
     );
-    expect(container.textContent).toContain("1 selecionadas");
+    expect(container.textContent).toContain("1 selected");
 
     const bulkBar = container.querySelector('[data-testid="descoberta-bulk-bar"]')!;
     const exportBtn = [...bulkBar.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("Exportar"),
+      b.textContent?.includes("Export"),
     );
     await act(async () => exportBtn?.click());
     expect(csv.downloadCsv).toHaveBeenCalledOnce();
@@ -376,7 +376,7 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
     // Bulk Enriquecer queues the selection on the server once: no account, no chat message per company.
     api.descoberta.enqueueEnrichment.mockResolvedValue({ queued: 1, skipped: 0 });
     const enrichBtn = [...bulkBar.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("Enriquecer"),
+      b.textContent?.includes("Enrich"),
     );
     await act(async () => enrichBtn?.click());
     await settle();
@@ -387,7 +387,7 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
 
     // Cursor pagination: click Próxima
     const nextBtn = [...container.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("Próxima"),
+      b.textContent?.includes("Next"),
     );
     await act(async () => nextBtn?.click());
     await settle();

@@ -101,28 +101,28 @@ export function FilterGroupsAdvanced({
   const newCompanySelected = filters.signals.includes("nova-empresa-aberta");
   const hasLiveSignalSelected = filters.signals.some((id) => LIVE_SIGNAL_IDS.has(id));
 
-  const receitaSource = t`Receita Federal`;
-  const geoSource = t`Receita Federal / IBGE / CEPs`;
-  const pgfnSource = t`PGFN (Dados Abertos)`;
+  const receitaSource = t`Federal Revenue`;
+  const geoSource = t`Federal Revenue / IBGE / CEPs`;
+  const pgfnSource = t`PGFN (Open Data)`;
   const mdicSource = t`MDIC / Siscomex`;
-  const estimateSource = t`Estimativa (CNAE / Receita Federal)`;
-  const digitalSource = t`Enriquecimento web e Receita Federal`;
-  const signalsSource = t`Catálogo de Sinais Althius`;
+  const estimateSource = t`Estimate (CNAE / Federal Revenue)`;
+  const digitalSource = t`Web enrichment and Federal Revenue`;
+  const signalsSource = t`Althius Signal Catalog`;
 
   const socialChannelsList: ReadonlyArray<{ id: SocialChannel; label: string }> = [
     { id: "instagram", label: "Instagram" },
     { id: "facebook", label: "Facebook" },
     { id: "linkedin", label: "LinkedIn" },
-    { id: "website", label: t`Site` },
+    { id: "website", label: t`Website` },
     { id: "x", label: "X" },
   ];
 
   const annexOptions = [
-    { value: 1, label: t`Anexo I — Comércio` },
-    { value: 2, label: t`Anexo II — Indústria` },
-    { value: 3, label: t`Anexo III — Serviços` },
-    { value: 4, label: t`Anexo IV — Construção, vigilância e limpeza` },
-    { value: 5, label: t`Anexo V — Serviços intelectuais` },
+    { value: 1, label: t`Annex I — Commerce` },
+    { value: 2, label: t`Annex II — Industry` },
+    { value: 3, label: t`Annex III — Services` },
+    { value: 4, label: t`Annex IV — Construction, security and cleaning` },
+    { value: 5, label: t`Annex V — Intellectual services` },
   ] as const;
 
   const postedLabels: Record<PostedWithin, string> = {
@@ -138,7 +138,7 @@ export function FilterGroupsAdvanced({
       {show("localizacao") ? (
         <FilterAccordionGroup
           id="localizacao"
-          title={t`Localização`}
+          title={t`Location`}
           source={geoSource}
           forceOpen={forceExpand}
           activeCount={
@@ -169,7 +169,7 @@ export function FilterGroupsAdvanced({
         >
           <div className="flex flex-col gap-1">
             <span className="text-[11px] text-muted-foreground">
-              <Trans>Região</Trans>
+              <Trans>Region</Trans>
             </span>
             <div className="flex flex-wrap gap-1">
               {REGIONS.map((region) => {
@@ -199,7 +199,7 @@ export function FilterGroupsAdvanced({
 
           <div className="flex flex-col gap-1">
             <span className="text-[11px] text-muted-foreground">
-              <Trans>UF (Estado)</Trans>
+              <Trans>State (UF)</Trans>
             </span>
             <div className="grid grid-cols-6 gap-1">
               {BRAZIL_STATES.map((uf) => {
@@ -239,11 +239,11 @@ export function FilterGroupsAdvanced({
 
           <div className="flex flex-col gap-1">
             <span className="text-[11px] text-muted-foreground">
-              <Trans>Município</Trans>
+              <Trans>City</Trans>
             </span>
             <TagMultiInput
-              label={t`Municípios`}
-              placeholder={t`Digite o município e tecle Enter…`}
+              label={t`Cities`}
+              placeholder={t`Type the city and press Enter…`}
               values={filters.cities}
               onChange={(cities) => onChange({ cities })}
               suggestions={citySuggestions}
@@ -252,11 +252,11 @@ export function FilterGroupsAdvanced({
 
           <div className="flex flex-col gap-1">
             <span className="text-[11px] text-muted-foreground">
-              <Trans>Bairro</Trans>
+              <Trans>District</Trans>
             </span>
             <TagMultiInput
-              label={t`Bairros`}
-              placeholder={t`Digite o bairro e tecle Enter…`}
+              label={t`Districts`}
+              placeholder={t`Type the district and press Enter…`}
               values={filters.districts}
               onChange={(districts) => onChange({ districts })}
               maxItems={20}
@@ -269,7 +269,7 @@ export function FilterGroupsAdvanced({
             </span>
             <TagMultiInput
               label={t`CEPs`}
-              placeholder={t`CEP de 8 dígitos (ex: 01310-100)`}
+              placeholder={t`8-digit CEP (e.g. 01310-100)`}
               values={filters.postalCodes.map(formatCepDisplay)}
               normalizeItem={(raw) => {
                 const digits = raw.replace(/\D/g, "");
@@ -286,18 +286,18 @@ export function FilterGroupsAdvanced({
 
           <div className="flex flex-col gap-1">
             <span className="text-[11px] text-muted-foreground">
-              <Trans>Raio (km) a partir de um CNPJ</Trans>
+              <Trans>Radius (km) from a CNPJ</Trans>
             </span>
             <div className="grid grid-cols-[1fr_5.5rem] gap-1.5">
               <Input
-                aria-label={t`CNPJ de referência para raio`}
-                placeholder={t`CNPJ (14 dígitos)`}
+                aria-label={t`Reference CNPJ for the radius`}
+                placeholder={t`CNPJ (14 digits)`}
                 value={filters.radiusFromCnpj}
                 onChange={(event) => onChange({ radiusFromCnpj: event.target.value })}
                 className="h-8 text-xs"
               />
               <Input
-                aria-label={t`Raio em km`}
+                aria-label={t`Radius in km`}
                 placeholder={t`km`}
                 inputMode="numeric"
                 value={filters.radiusKmInput}
@@ -312,21 +312,21 @@ export function FilterGroupsAdvanced({
             onClick={() => setShowExclusionsLoc((open) => !open)}
             className="self-start text-xs text-muted-foreground underline underline-offset-3 hover:text-foreground"
           >
-            <Trans>Excluir municípios ou bairros</Trans>
+            <Trans>Exclude cities or districts</Trans>
           </button>
           {showExclusionsLoc ||
           filters.excludeCities.length > 0 ||
           filters.excludeDistricts.length > 0 ? (
             <div className="flex flex-col gap-2 rounded-lg bg-muted/40 p-2">
               <TagMultiInput
-                label={t`Excluir municípios`}
-                placeholder={t`Excluir município…`}
+                label={t`Exclude cities`}
+                placeholder={t`Exclude city…`}
                 values={filters.excludeCities}
                 onChange={(excludeCities) => onChange({ excludeCities })}
               />
               <TagMultiInput
-                label={t`Excluir bairros`}
-                placeholder={t`Excluir bairro…`}
+                label={t`Exclude districts`}
+                placeholder={t`Exclude district…`}
                 values={filters.excludeDistricts}
                 onChange={(excludeDistricts) => onChange({ excludeDistricts })}
               />
@@ -338,7 +338,7 @@ export function FilterGroupsAdvanced({
       {show("socios") ? (
         <FilterAccordionGroup
           id="socios"
-          title={t`Sócios`}
+          title={t`Partners`}
           source={receitaSource}
           forceOpen={forceExpand}
           activeCount={
@@ -358,20 +358,20 @@ export function FilterGroupsAdvanced({
           }
         >
           <Input
-            aria-label={t`Nome do sócio`}
-            placeholder={t`Nome do sócio ou administrador…`}
+            aria-label={t`Partner name`}
+            placeholder={t`Partner or administrator name…`}
             value={filters.partnerName}
             onChange={(event) => onChange({ partnerName: event.target.value })}
             className="h-8 text-xs"
           />
 
           <NativeSelect
-            aria-label={t`Qualificação do sócio`}
+            aria-label={t`Partner qualification`}
             value={filters.partnerQualification}
             onChange={(event) => onChange({ partnerQualification: event.target.value })}
             className="w-full text-xs"
           >
-            <NativeSelectOption value="">{t`Qualificação: todas`}</NativeSelectOption>
+            <NativeSelectOption value="">{t`Qualification: all`}</NativeSelectOption>
             {(partnerQualQuery.data ?? []).map((opt) => (
               <NativeSelectOption key={opt.value} value={opt.value}>
                 {opt.label}
@@ -381,20 +381,20 @@ export function FilterGroupsAdvanced({
 
           <div className="flex flex-col gap-1">
             <span className="text-[11px] text-muted-foreground">
-              <Trans>Quantidade de sócios</Trans>
+              <Trans>Number of partners</Trans>
             </span>
             <div className="grid grid-cols-2 gap-1.5">
               <Input
-                aria-label={t`Sócios mínimo`}
-                placeholder={t`Mín`}
+                aria-label={t`Minimum partners`}
+                placeholder={t`Min`}
                 inputMode="numeric"
                 value={filters.partnerCountMinInput}
                 onChange={(event) => onChange({ partnerCountMinInput: event.target.value })}
                 className="h-8 text-xs"
               />
               <Input
-                aria-label={t`Sócios máximo`}
-                placeholder={t`Máx`}
+                aria-label={t`Maximum partners`}
+                placeholder={t`Max`}
                 inputMode="numeric"
                 value={filters.partnerCountMaxInput}
                 onChange={(event) => onChange({ partnerCountMaxInput: event.target.value })}
@@ -404,14 +404,14 @@ export function FilterGroupsAdvanced({
           </div>
 
           <NativeSelect
-            aria-label={t`Sócio estrangeiro`}
+            aria-label={t`Foreign partner`}
             value={filters.foreignPartner}
             onChange={(event) => onChange({ foreignPartner: event.target.value as TriBool })}
             className="w-full text-xs"
           >
-            <NativeSelectOption value="">{t`Sócio estrangeiro: todos`}</NativeSelectOption>
-            <NativeSelectOption value="yes">{t`Possui sócio estrangeiro`}</NativeSelectOption>
-            <NativeSelectOption value="no">{t`Sem sócio estrangeiro`}</NativeSelectOption>
+            <NativeSelectOption value="">{t`Foreign partner: all`}</NativeSelectOption>
+            <NativeSelectOption value="yes">{t`Has a foreign partner`}</NativeSelectOption>
+            <NativeSelectOption value="no">{t`No foreign partner`}</NativeSelectOption>
           </NativeSelect>
         </FilterAccordionGroup>
       ) : null}
@@ -419,7 +419,7 @@ export function FilterGroupsAdvanced({
       {show("contatos-redes") ? (
         <FilterAccordionGroup
           id="contatos-redes"
-          title={t`Contatos e Redes Sociais`}
+          title={t`Contacts and Social Media`}
           source={digitalSource}
           forceOpen={forceExpand}
           activeCount={
@@ -437,7 +437,7 @@ export function FilterGroupsAdvanced({
           }
         >
           <ToggleGroup
-            aria-label={t`Regra de combinação de canais`}
+            aria-label={t`Channel matching rule`}
             value={[filters.socialMatchMode]}
             onValueChange={([next]) => {
               if (next === "must_contain" || next === "any" || next === "all") {
@@ -450,19 +450,19 @@ export function FilterGroupsAdvanced({
               value="must_contain"
               className="flex-1 rounded-md px-1.5 py-1 text-[11px] aria-pressed:bg-background aria-pressed:shadow-xs"
             >
-              <Trans>Deve conter</Trans>
+              <Trans>Must contain</Trans>
             </ToggleGroupItem>
             <ToggleGroupItem
               value="any"
               className="flex-1 rounded-md px-1.5 py-1 text-[11px] aria-pressed:bg-background aria-pressed:shadow-xs"
             >
-              <Trans>Ou</Trans>
+              <Trans>Or</Trans>
             </ToggleGroupItem>
             <ToggleGroupItem
               value="all"
               className="flex-1 rounded-md px-1.5 py-1 text-[11px] aria-pressed:bg-background aria-pressed:shadow-xs"
             >
-              <Trans>E</Trans>
+              <Trans>And</Trans>
             </ToggleGroupItem>
           </ToggleGroup>
 
@@ -494,7 +494,7 @@ export function FilterGroupsAdvanced({
                   <span>{channel.label}</span>
                   {soon ? (
                     <Badge variant="neutral" className="h-4 px-1.5 text-[10px] font-normal">
-                      <Trans>em breve</Trans>
+                      <Trans>coming soon</Trans>
                     </Badge>
                   ) : null}
                 </label>
@@ -513,7 +513,7 @@ export function FilterGroupsAdvanced({
                 onCheckedChange={(on) => onChange({ hasPhone: on ? "yes" : "" })}
               />
               <span>
-                <Trans>Com telefone</Trans>
+                <Trans>With phone</Trans>
               </span>
             </label>
             <label
@@ -526,7 +526,7 @@ export function FilterGroupsAdvanced({
                 onCheckedChange={(on) => onChange({ hasEmailDomain: on ? "yes" : "" })}
               />
               <span>
-                <Trans>Com e-mail</Trans>
+                <Trans>With e-mail</Trans>
               </span>
             </label>
           </div>
@@ -536,7 +536,7 @@ export function FilterGroupsAdvanced({
       {show("dividas") ? (
         <FilterAccordionGroup
           id="dividas"
-          title={t`Dívidas Públicas`}
+          title={t`Public Debts`}
           source={pgfnSource}
           forceOpen={forceExpand}
           activeCount={
@@ -547,35 +547,35 @@ export function FilterGroupsAdvanced({
           onClear={() => onChange({ hasDebt: "", debtKind: "", debtMinInput: "" })}
         >
           <NativeSelect
-            aria-label={t`Situação de dívida ativa`}
+            aria-label={t`Tax debt status`}
             value={filters.hasDebt}
             onChange={(event) => onChange({ hasDebt: event.target.value as TriBool })}
             className="w-full text-xs"
           >
-            <NativeSelectOption value="">{t`Dívida ativa: qualquer`}</NativeSelectOption>
-            <NativeSelectOption value="yes">{t`Possui dívida ativa`}</NativeSelectOption>
-            <NativeSelectOption value="no">{t`Sem dívida ativa`}</NativeSelectOption>
+            <NativeSelectOption value="">{t`Tax debt: any`}</NativeSelectOption>
+            <NativeSelectOption value="yes">{t`Has tax debt`}</NativeSelectOption>
+            <NativeSelectOption value="no">{t`No tax debt`}</NativeSelectOption>
           </NativeSelect>
 
           <NativeSelect
-            aria-label={t`Natureza da dívida pública`}
+            aria-label={t`Nature of the public debt`}
             value={filters.debtKind}
             onChange={(event) =>
               onChange({ debtKind: event.target.value as DescobertaUiFilters["debtKind"] })
             }
             className="w-full text-xs"
           >
-            <NativeSelectOption value="">{t`Total (qualquer natureza)`}</NativeSelectOption>
+            <NativeSelectOption value="">{t`Total (any nature)`}</NativeSelectOption>
             <NativeSelectOption value="fgts">{t`FGTS`}</NativeSelectOption>
-            <NativeSelectOption value="previdenciaria">{t`Previdenciária`}</NativeSelectOption>
+            <NativeSelectOption value="previdenciaria">{t`Social security`}</NativeSelectOption>
             <NativeSelectOption value="naoPrevidenciaria">
-              {t`Não previdenciária`}
+              {t`Non-social-security`}
             </NativeSelectOption>
           </NativeSelect>
 
           <Input
-            aria-label={t`Valor mínimo da dívida (R$)`}
-            placeholder={t`Valor mínimo (ex: 50K ou 1M)`}
+            aria-label={t`Minimum debt amount (R$)`}
+            placeholder={t`Minimum amount (e.g. 50K or 1M)`}
             value={filters.debtMinInput}
             onChange={(event) => onChange({ debtMinInput: event.target.value })}
             className="h-8 text-xs"
@@ -586,31 +586,31 @@ export function FilterGroupsAdvanced({
       {show("comex") ? (
         <FilterAccordionGroup
           id="comex"
-          title={t`Comércio Exterior`}
+          title={t`Foreign Trade`}
           source={mdicSource}
-          badge={t`em breve`}
+          badge={t`coming soon`}
           unavailable
-          unavailableReason={t`Em breve. A lista oficial do MDIC de importadores e exportadores foi descontinuada em 2023 por sigilo fiscal, então este filtro ainda não traz empresas.`}
+          unavailableReason={t`Coming soon. The official MDIC list of importers and exporters was discontinued in 2023 for tax secrecy, so this filter does not return companies yet.`}
           forceOpen={forceExpand}
           activeCount={(filters.tradeMode ? 1 : 0) + (filters.tradeYearInput.trim() ? 1 : 0)}
           onClear={() => onChange({ tradeMode: "", tradeYearInput: "" })}
         >
           <NativeSelect
-            aria-label={t`Operação de comércio exterior`}
+            aria-label={t`Foreign trade operation`}
             value={filters.tradeMode}
             disabled
             onChange={(event) => onChange({ tradeMode: event.target.value as TradeMode })}
             className="w-full text-xs"
           >
-            <NativeSelectOption value="">{t`Operação: qualquer`}</NativeSelectOption>
-            <NativeSelectOption value="importer">{t`Importa`}</NativeSelectOption>
-            <NativeSelectOption value="exporter">{t`Exporta`}</NativeSelectOption>
-            <NativeSelectOption value="both">{t`Ambos (importa e exporta)`}</NativeSelectOption>
+            <NativeSelectOption value="">{t`Operation: any`}</NativeSelectOption>
+            <NativeSelectOption value="importer">{t`Imports`}</NativeSelectOption>
+            <NativeSelectOption value="exporter">{t`Exports`}</NativeSelectOption>
+            <NativeSelectOption value="both">{t`Both (imports and exports)`}</NativeSelectOption>
           </NativeSelect>
 
           <Input
-            aria-label={t`Ano de referência Comex`}
-            placeholder={t`Ano (ex: 2023)`}
+            aria-label={t`Foreign trade reference year`}
+            placeholder={t`Year (e.g. 2023)`}
             inputMode="numeric"
             value={filters.tradeYearInput}
             disabled
@@ -623,9 +623,9 @@ export function FilterGroupsAdvanced({
       {show("tributacao") ? (
         <FilterAccordionGroup
           id="tributacao"
-          title={t`Tributação`}
+          title={t`Taxation`}
           source={estimateSource}
-          badge={t`estimado`}
+          badge={t`estimated`}
           forceOpen={forceExpand}
           activeCount={filters.simplesAnnex.length}
           onClear={() => onChange({ simplesAnnex: [] })}
@@ -661,7 +661,7 @@ export function FilterGroupsAdvanced({
       {show("sinais") ? (
         <FilterAccordionGroup
           id="sinais"
-          title={t`Sinais`}
+          title={t`Signals`}
           source={signalsSource}
           forceOpen={forceExpand}
           activeCount={filters.signals.length}
@@ -713,7 +713,7 @@ export function FilterGroupsAdvanced({
           {newCompanySelected ? (
             <div className="flex flex-col gap-1 rounded-lg bg-muted/50 p-2">
               <span className="text-[11px] text-muted-foreground">
-                <Trans>Janela de nova empresa</Trans>
+                <Trans>New company window</Trans>
               </span>
               <div className="flex gap-1">
                 {([30, 60, 90] as const).map((days) => (
@@ -741,11 +741,11 @@ export function FilterGroupsAdvanced({
           {jobsSelected ? (
             <div className="flex flex-col gap-2 rounded-lg bg-muted/50 p-2">
               <span className="text-[11px] text-muted-foreground">
-                <Trans>Cargos das vagas</Trans>
+                <Trans>Job titles</Trans>
               </span>
               <TagMultiInput
-                label={t`Cargos das vagas`}
-                placeholder={t`Ex: SDR, Executivo de Contas…`}
+                label={t`Job titles`}
+                placeholder={t`E.g. SDR, Account Executive…`}
                 values={filters.jobRoles}
                 onChange={(jobRoles) => onChange({ jobRoles })}
                 maxItems={6}
@@ -772,8 +772,8 @@ export function FilterGroupsAdvanced({
             <div className="flex flex-col gap-1.5 rounded-lg border border-border/70 bg-background/70 p-2">
               <p className="text-[11px] text-muted-foreground">
                 <Trans>
-                  Sinais ao vivo (anúncios, vagas, licitações, BNDES) rodam em rodada dedicada de
-                  prospecção.
+                  Live signals (ads, jobs, public tenders, BNDES) run in a dedicated prospecting
+                  round.
                 </Trans>
               </p>
               <Button
@@ -785,9 +785,9 @@ export function FilterGroupsAdvanced({
               >
                 <Play aria-hidden="true" className="size-3" />
                 {runningSignalRound ? (
-                  <Trans>Iniciando busca por sinais…</Trans>
+                  <Trans>Starting signal search…</Trans>
                 ) : (
-                  <Trans>Buscar empresas com este sinal</Trans>
+                  <Trans>Find companies with this signal</Trans>
                 )}
               </Button>
             </div>

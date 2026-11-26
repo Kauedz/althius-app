@@ -73,7 +73,7 @@ export function RadarPanel({
 
   return (
     <aside
-      aria-label={t`Ponto no mapa`}
+      aria-label={t`Point on the map`}
       data-testid="map-radar-panel"
       className="menu-surface t-panel-reveal pointer-events-auto flex max-h-[calc(100%-2rem)] w-80 flex-col overflow-hidden rounded-2xl border border-border/70 text-popover-foreground sm:w-[22rem]"
     >
@@ -82,7 +82,7 @@ export function RadarPanel({
           <RadarScribbleIcon size={18} className="text-primary" />
           <div className="flex min-w-0 flex-col">
             <h3 className="truncate text-xs font-semibold text-foreground">
-              <Trans>Ponto no mapa</Trans>
+              <Trans>Point on the map</Trans>
             </h3>
             <ScribbleUnderline className="mt-0.5 w-full text-primary" />
             {anchor ? (
@@ -91,7 +91,7 @@ export function RadarPanel({
               </span>
             ) : (
               <span className="text-[11px] text-muted-foreground">
-                <Trans>Clique no mapa para definir o centro</Trans>
+                <Trans>Click the map to set the center</Trans>
               </span>
             )}
           </div>
@@ -101,7 +101,7 @@ export function RadarPanel({
           size="icon-xs"
           variant="ghost"
           className="rounded-full"
-          aria-label={t`Fechar radar`}
+          aria-label={t`Close radar`}
           onClick={onClose}
         >
           <X className="size-3.5" />
@@ -112,7 +112,7 @@ export function RadarPanel({
         {/* Location shortcut + radius controls */}
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-medium text-foreground tabular-nums">
-            {t`Raio: ${formatDistanceKm(radiusKm)}`}
+            {t`Radius: ${formatDistanceKm(radiusKm)}`}
           </span>
           <Button
             type="button"
@@ -123,7 +123,7 @@ export function RadarPanel({
             onClick={onUseMyLocation}
           >
             <Crosshair className={cn("size-3", locating && "animate-spin")} />
-            <Trans>Usar minha localização</Trans>
+            <Trans>Use my location</Trans>
           </Button>
         </div>
 
@@ -132,7 +132,7 @@ export function RadarPanel({
           max={25}
           step={0.5}
           value={[radiusKm]}
-          thumbLabels={[t`Raio do radar em quilômetros`]}
+          thumbLabels={[t`Radar radius in kilometers`]}
           onValueChange={(next) => {
             const val = Array.isArray(next) ? next[0] : next;
             if (typeof val === "number" && Number.isFinite(val)) {
@@ -167,7 +167,7 @@ export function RadarPanel({
         {anchor ? (
           <div className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/50 px-3 py-2">
             <span className="text-xs text-muted-foreground">
-              <Trans>Empresas no raio</Trans>
+              <Trans>Companies in the radius</Trans>
             </span>
             {loading ? (
               <Spinner className="size-3.5" aria-hidden="true" />
@@ -185,7 +185,7 @@ export function RadarPanel({
 
         {error ? (
           <p role="alert" className="text-xs text-destructive">
-            <Trans>Não foi possível consultar o radar agora. Tente novamente.</Trans>
+            <Trans>Could not query the radar right now. Try again.</Trans>
           </p>
         ) : null}
 
@@ -194,7 +194,7 @@ export function RadarPanel({
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-medium text-muted-foreground">
-                <Trans>Mais próximas</Trans>
+                <Trans>Nearest</Trans>
               </span>
               <span className="text-[11px] text-muted-foreground tabular-nums">
                 {data.nearest.length}
@@ -202,7 +202,7 @@ export function RadarPanel({
             </div>
             {data.nearest.length === 0 ? (
               <p className="rounded-xl bg-muted/40 px-3 py-2.5 text-xs text-muted-foreground">
-                <Trans>Nenhuma empresa neste raio com os filtros ativos.</Trans>
+                <Trans>No company in this radius with the active filters.</Trans>
               </p>
             ) : (
               <ul className="flex max-h-56 flex-col divide-y divide-border/50 overflow-y-auto rounded-xl border border-border/60">
@@ -234,8 +234,8 @@ export function RadarPanel({
                         variant={inRoute ? "secondary" : "ghost"}
                         disabled={inRoute || routeFull}
                         className="shrink-0 rounded-full"
-                        aria-label={t`Adicionar à rota`}
-                        title={inRoute ? t`Na rota` : t`Adicionar à rota`}
+                        aria-label={t`Add to route`}
+                        title={inRoute ? t`On route` : t`Add to route`}
                         onClick={() => onAddToRoute(company)}
                       >
                         <Route className="size-3" />
@@ -254,8 +254,8 @@ export function RadarPanel({
         <div className="flex items-center justify-between gap-2 text-[11px]">
           <span data-testid="radar-credit-balance" className="text-muted-foreground tabular-nums">
             {quotaLoading
-              ? t`Carregando sua cota do mês…`
-              : t`Você pode adicionar mais ${formattedCredits} empresas este mês`}
+              ? t`Loading your monthly quota…`
+              : t`You can add ${formattedCredits} more companies this month`}
           </span>
           {exceedsCredits ? (
             <button
@@ -263,7 +263,7 @@ export function RadarPanel({
               onClick={onUpgrade}
               className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline"
             >
-              <Trans>Fazer upgrade</Trans>
+              <Trans>Upgrade</Trans>
               <ArrowUpRight className="size-3" />
             </button>
           ) : null}
@@ -279,8 +279,8 @@ export function RadarPanel({
             <div className="flex flex-col gap-1">
               <span>
                 {availableCredits > 0
-                  ? t`Sua cota do mês permite adicionar apenas ${formattedCredits} das ${formatCompactCount(totalInRadius)} empresas encontradas.`
-                  : t`Sua cota deste mês acabou. Faça upgrade para adicionar estas empresas.`}
+                  ? t`Your monthly quota lets you add only ${formattedCredits} of the ${formatCompactCount(totalInRadius)} companies found.`
+                  : t`Your quota for this month is used up. Upgrade to add these companies.`}
               </span>
               <Button
                 type="button"
@@ -289,7 +289,7 @@ export function RadarPanel({
                 className="h-6 w-fit rounded-full border-warning/40 px-2.5 text-[11px] text-foreground"
                 onClick={onUpgrade}
               >
-                <Trans>Aumentar limite do plano</Trans>
+                <Trans>Raise plan limit</Trans>
               </Button>
             </div>
           </div>
@@ -309,9 +309,9 @@ export function RadarPanel({
             <Plus className="size-3.5" />
           )}
           {addableCount > 0 ? (
-            t`Adicionar ${addableCount.toLocaleString("pt-BR")} à lista`
+            t`Add ${addableCount.toLocaleString("pt-BR")} to the list`
           ) : (
-            <Trans>Adicionar à lista</Trans>
+            <Trans>Add to list</Trans>
           )}
         </Button>
       </div>

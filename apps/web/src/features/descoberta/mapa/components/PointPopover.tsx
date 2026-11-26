@@ -39,7 +39,7 @@ export function PointPopover({
     <div
       role="dialog"
       aria-label={
-        isMulti ? t`${companies.length} empresas neste ponto` : companyDisplayName(companies[0]!)
+        isMulti ? t`${companies.length} companies at this point` : companyDisplayName(companies[0]!)
       }
       data-testid="map-point-popover"
       style={{
@@ -54,7 +54,7 @@ export function PointPopover({
           <PinScribbleIcon size={16} className="text-primary" />
           <span className="truncate text-xs font-semibold text-foreground">
             {isMulti
-              ? t`${companies.length} empresas neste ponto`
+              ? t`${companies.length} companies at this point`
               : companyDisplayName(companies[0]!)}
           </span>
         </div>
@@ -63,7 +63,7 @@ export function PointPopover({
           size="icon-xs"
           variant="ghost"
           className="rounded-full"
-          aria-label={t`Fechar`}
+          aria-label={t`Close`}
           onClick={onClose}
         >
           <X className="size-3.5" />
@@ -94,8 +94,8 @@ export function PointPopover({
                   variant={inRoute ? "secondary" : "ghost"}
                   disabled={inRoute || routeFull}
                   className="shrink-0 rounded-full"
-                  aria-label={t`Adicionar à rota`}
-                  title={inRoute ? t`Na rota` : t`Adicionar à rota`}
+                  aria-label={t`Add to route`}
+                  title={inRoute ? t`On route` : t`Add to route`}
                   onClick={() => onAddToRoute(company)}
                 >
                   <Route className="size-3.5" />
@@ -131,7 +131,7 @@ export function PointPopover({
                     onClick={() => onOpenCompany(company)}
                   >
                     <ExternalLink className="size-3" />
-                    <Trans>Ver ficha</Trans>
+                    <Trans>View profile</Trans>
                   </Button>
                 ) : null}
                 <Button
@@ -143,7 +143,7 @@ export function PointPopover({
                   onClick={() => onAddToRoute(company)}
                 >
                   <Route className="size-3" />
-                  {inRoute ? <Trans>Na rota</Trans> : <Trans>Adicionar à rota</Trans>}
+                  {inRoute ? <Trans>On route</Trans> : <Trans>Add to route</Trans>}
                 </Button>
               </div>
             </div>
@@ -171,7 +171,7 @@ export function PointPopover({
           }
         >
           <Radar className="size-3" />
-          <Trans>Radar aqui</Trans>
+          <Trans>Radar here</Trans>
         </Button>
       </div>
     </div>

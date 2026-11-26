@@ -72,7 +72,7 @@ export function FilterAccordionGroup({
             ) : null}
             {unavailable ? (
               <Badge variant="warning" className="h-4 px-1.5 text-[10px] font-normal">
-                <Trans>indisponível</Trans>
+                <Trans>unavailable</Trans>
               </Badge>
             ) : null}
           </span>
@@ -82,10 +82,10 @@ export function FilterAccordionGroup({
           />
         </CollapsibleTrigger>
 
-        <IconTooltip label={t`Fonte: ${source}`}>
+        <IconTooltip label={t`Source: ${source}`}>
           <button
             type="button"
-            aria-label={t`Fonte: ${source}`}
+            aria-label={t`Source: ${source}`}
             className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground/70 hover:text-foreground focus-brand"
           >
             <Database aria-hidden="true" className="size-3" />
@@ -100,7 +100,7 @@ export function FilterAccordionGroup({
             className="h-6 shrink-0 px-1.5 text-[11px]"
             onClick={onClear}
           >
-            <Trans>Limpar</Trans>
+            <Trans>Clear</Trans>
           </Button>
         ) : null}
       </div>
@@ -140,7 +140,7 @@ export function ValueChips({
               type="button"
               size="xs"
               variant="secondary"
-              aria-label={t`Remover ${label}`}
+              aria-label={t`Remove ${label}`}
               onClick={() => onRemove(value)}
               className="h-6 max-w-full gap-1 rounded-full px-2 text-xs font-normal"
             >
@@ -253,11 +253,11 @@ export function FiveLevelCnaePicker({
   const [trail, setTrail] = useState<CnaeNode[]>([]);
 
   const levelLabels: Record<1 | 2 | 3 | 4 | 5, string> = {
-    1: t`Seção`,
-    2: t`Divisão`,
-    3: t`Grupo`,
-    4: t`Classe`,
-    5: t`Subclasse`,
+    1: t`Section`,
+    2: t`Division`,
+    3: t`Group`,
+    4: t`Class`,
+    5: t`Subclass`,
   };
 
   const currentParent = trail.at(-1) ?? null;
@@ -287,8 +287,8 @@ export function FiveLevelCnaePicker({
       />
 
       <Input
-        aria-label={t`Buscar CNAE (${idPrefix})`}
-        placeholder={t`Código ou atividade (5 níveis)…`}
+        aria-label={t`Search CNAE (${idPrefix})`}
+        placeholder={t`Code or activity (5 levels)…`}
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         className="h-8 text-xs"
@@ -304,7 +304,7 @@ export function FiveLevelCnaePicker({
               trail.length === 0 && "bg-muted font-medium text-foreground",
             )}
           >
-            <Trans>1. Seções</Trans>
+            <Trans>1. Sections</Trans>
           </button>
           {trail.map((crumb, idx) => (
             <span key={crumb.id} className="inline-flex items-center gap-1">
@@ -327,7 +327,7 @@ export function FiveLevelCnaePicker({
       <ul className="rk-scroll max-h-48 overflow-y-auto rounded-lg border border-border/70 bg-background/60 p-1">
         {currentNodes.length === 0 ? (
           <li className="px-2.5 py-2 text-xs text-muted-foreground">
-            <Trans>Nenhuma atividade encontrada.</Trans>
+            <Trans>No activity found.</Trans>
           </li>
         ) : (
           currentNodes.map((node) => {
@@ -364,7 +364,7 @@ export function FiveLevelCnaePicker({
                     type="button"
                     size="icon-xs"
                     variant="ghost"
-                    aria-label={t`Abrir nível de ${node.codeDisplay}`}
+                    aria-label={t`Open ${node.codeDisplay} level`}
                     onClick={() => setTrail([...trail, node])}
                     className="mt-0.5 shrink-0"
                   >

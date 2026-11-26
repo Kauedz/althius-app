@@ -119,25 +119,25 @@ export function DescobertaPage({
   const filterResult = useMemo(() => buildCompanyBaseFilter(filters), [filters]);
   const filterFieldLabel = (field: string): string =>
     ({
-      cnaes: t`Atividade (CNAE)`,
-      states: t`Estados`,
-      cities: t`Cidades`,
-      excludeCities: t`Cidades excluídas`,
-      districts: t`Bairros`,
-      excludeDistricts: t`Bairros excluídos`,
+      cnaes: t`Activity (CNAE)`,
+      states: t`States`,
+      cities: t`Cities`,
+      excludeCities: t`Excluded cities`,
+      districts: t`Districts`,
+      excludeDistricts: t`Excluded districts`,
       postalCodes: t`CEPs`,
       cnpjs: t`CNPJs`,
-      names: t`Nomes`,
-      partnerName: t`Nome do sócio`,
-      partnerQualification: t`Qualificação do sócio`,
-      openedFrom: t`Data de abertura`,
-      openedTo: t`Data de abertura`,
-      capitalMin: t`Capital social`,
-      capitalMax: t`Capital social`,
-      domain: t`Domínio`,
-      radiusKm: t`Raio`,
-      radiusFromCnpj: t`CNPJ de referência do raio`,
-      tradeYear: t`Ano de comércio exterior`,
+      names: t`Names`,
+      partnerName: t`Partner name`,
+      partnerQualification: t`Partner qualification`,
+      openedFrom: t`Opening date`,
+      openedTo: t`Opening date`,
+      capitalMin: t`Share capital`,
+      capitalMax: t`Share capital`,
+      domain: t`Domain`,
+      radiusKm: t`Radius`,
+      radiusFromCnpj: t`Radius reference CNPJ`,
+      tradeYear: t`Foreign trade year`,
     })[field] ?? field;
   const filterInvalid = !filterResult.ok;
   // An invalid filter never widens to the whole base: nothing is searched until it is fixed.
@@ -190,16 +190,16 @@ export function DescobertaPage({
     searchQuery.isError && (searchQuery.error as { code?: string } | null)?.code === "TIMEOUT";
   const listError = filterInvalid
     ? {
-        title: t`Alguns filtros não são válidos.`,
-        detail: t`Revise: ${filterResult.fields.map(filterFieldLabel).join(", ")}. Nada foi buscado para não mostrar a base inteira.`,
+        title: t`Some filters are not valid.`,
+        detail: t`Check: ${filterResult.fields.map(filterFieldLabel).join(", ")}. Nothing was searched, so the whole base is not shown.`,
       }
     : searchTimedOut
       ? {
-          title: t`A busca demorou demais.`,
-          detail: t`Adicione um estado, uma cidade ou uma atividade (CNAE) para refinar.`,
+          title: t`The search took too long.`,
+          detail: t`Add a state, a city or an activity (CNAE) to narrow it down.`,
         }
       : searchQuery.isError
-        ? { title: t`Não foi possível carregar a lista de empresas.` }
+        ? { title: t`Could not load the company list.` }
         : undefined;
 
   const receitaDataset = catalogQuery.data?.datasets.find((ds) => ds.dataset === "receita-cnpj");
@@ -255,7 +255,7 @@ export function DescobertaPage({
       setCompanyTagsMap(spaceKey, next);
       return next;
     });
-    toast.success(t`Etiqueta "${trimmed}" aplicada.`);
+    toast.success(t`Tag "${trimmed}" applied.`);
   }
 
   function removeTagFromCompany(cnpj: string, tag: string) {
@@ -273,7 +273,7 @@ export function DescobertaPage({
   async function savePreset(name: string) {
     // Saved only as a filter preset: it does not create a Discovery search (that is "Buscar sinais").
     setSavedPresets(saveFilterPreset(spaceKey, name, filters));
-    toast.success(t`Pesquisa "${name}" salva.`);
+    toast.success(t`Search "${name}" saved.`);
   }
 
   function deletePreset(id: string) {
@@ -323,19 +323,19 @@ export function DescobertaPage({
       if (createdAccountIds.length === 1 && companies.length === 1) {
         toast.success(
           mode === "enrich"
-            ? t`Empresa enviada para Contas e enriquecimento iniciado.`
-            : t`Empresa adicionada em Minhas Contas.`,
+            ? t`Company sent to Accounts and enrichment started.`
+            : t`Company added to My Accounts.`,
         );
         onOpenAccount(createdAccountIds[0]!.accountId);
       } else if (createdAccountIds.length > 0) {
         toast.success(
           mode === "enrich"
-            ? t`Enriquecimento iniciado para ${createdAccountIds.length} empresas.`
-            : t`${createdAccountIds.length} empresas enviadas para Minhas Contas.`,
+            ? t`Enrichment started for ${createdAccountIds.length} companies.`
+            : t`${createdAccountIds.length} companies sent to My Accounts.`,
         );
       }
     } catch {
-      toast.error(t`Não foi possível concluir a ação nas empresas selecionadas.`);
+      toast.error(t`Could not complete the action on the selected companies.`);
     } finally {
       setBusy(false);
     }
@@ -368,11 +368,11 @@ export function DescobertaPage({
       }
       setPicked(new Set());
       if (excludedCount > 0) {
-        toast.success(t`${excludedCount} empresas adicionadas à lista de exclusão.`);
+        toast.success(t`${excludedCount} companies added to the exclusion list.`);
         void searchQuery.refetch();
       }
     } catch {
-      toast.error(t`Não foi possível adicionar à lista de exclusão.`);
+      toast.error(t`Could not add to the exclusion list.`);
     } finally {
       setBusy(false);
     }
@@ -389,19 +389,19 @@ export function DescobertaPage({
       setPicked(new Set());
       if (result.added === result.requested) {
         toast.success(
-          t`${plural(result.added, { one: "# empresa adicionada à lista.", other: "# empresas adicionadas à lista." })}`,
+          t`${plural(result.added, { one: "# company added to the list.", other: "# companies added to the list." })}`,
         );
       } else if (result.overQuota > 0) {
         toast.warning(
-          t`${result.added} de ${result.requested} adicionadas. A cota do mês acabou (${result.monthlyQuota} por mês).`,
+          t`${result.added} of ${result.requested} added. The monthly quota is used up (${result.monthlyQuota} per month).`,
         );
       } else {
         toast.warning(
-          t`${result.added} de ${result.requested} adicionadas. As demais já estavam na lista, já são contas ou foram excluídas.`,
+          t`${result.added} of ${result.requested} added. The rest were already on the list, are already accounts or were excluded.`,
         );
       }
     } catch {
-      toast.error(t`Erro ao adicionar empresas à lista.`);
+      toast.error(t`Error adding companies to the list.`);
     } finally {
       setBusy(false);
     }
@@ -420,15 +420,15 @@ export function DescobertaPage({
       if (result.queued > 0) {
         toast.success(
           t`${plural(result.queued, {
-            one: "# empresa na fila de enriquecimento (site e redes sociais).",
-            other: "# empresas na fila de enriquecimento (site e redes sociais).",
+            one: "# company queued for enrichment (website and social profiles).",
+            other: "# companies queued for enrichment (website and social profiles).",
           })}`,
         );
       } else {
-        toast.info(t`Essas empresas já foram enriquecidas recentemente ou já estão na fila.`);
+        toast.info(t`These companies were enriched recently or are already in the queue.`);
       }
     } catch {
-      toast.error(t`Não foi possível colocar as empresas na fila de enriquecimento.`);
+      toast.error(t`Could not queue the companies for enrichment.`);
     } finally {
       setBusy(false);
     }
@@ -446,7 +446,7 @@ export function DescobertaPage({
     try {
       const criteria = applyDiscoveryDefaults(toRoundCriteria(filters));
       const cost = discoveryCredits({ requested: 10, criteria }).estimate;
-      const summary = summarizeFilters(filters) || t`Busca por sinais`;
+      const summary = summarizeFilters(filters) || t`Signal search`;
       const created = await rounds.create({
         name: summary.slice(0, 80),
         criteria,
@@ -455,9 +455,9 @@ export function DescobertaPage({
         enabled: true,
       });
       await rounds.run(created.id, cost);
-      toast.success(t`Busca por sinais iniciada em segundo plano.`);
+      toast.success(t`Signal search started in the background.`);
     } catch {
-      toast.error(t`Não foi possível iniciar a busca por sinais.`);
+      toast.error(t`Could not start the signal search.`);
     } finally {
       setRunningSignalRound(false);
     }
@@ -477,12 +477,12 @@ export function DescobertaPage({
               size="sm"
               variant="outline"
               onClick={() => setFiltersOpen(true)}
-              aria-label={t`Mostrar filtros`}
+              aria-label={t`Show filters`}
               className="h-8 gap-1.5 rounded-full px-3 text-xs"
             >
               <PanelLeftOpen aria-hidden="true" className="size-3.5" />
               <FilterScribbleIcon size={13} className="text-primary" />
-              <span>{t`Filtros (${activeFilterCount})`}</span>
+              <span>{t`Filters (${activeFilterCount})`}</span>
             </Button>
           ) : null}
 
@@ -502,12 +502,12 @@ export function DescobertaPage({
 
               <TabsTrigger value="mapa" data-testid="descoberta-tab-mapa">
                 <MapIcon aria-hidden="true" className="size-3.5" />
-                <Trans>Mapa</Trans>
+                <Trans>Map</Trans>
               </TabsTrigger>
 
               <TabsTrigger value="empresas" data-testid="descoberta-tab-empresas">
                 <Building2 aria-hidden="true" className="size-3.5" />
-                <Trans>Lista de Empresas</Trans>
+                <Trans>Company list</Trans>
                 {displayTotal !== undefined ? (
                   <Badge
                     variant="secondary"
@@ -526,9 +526,9 @@ export function DescobertaPage({
                 className="gap-1.5"
               >
                 <UsersRound aria-hidden="true" className="size-3.5" />
-                <Trans>Lista de Pessoas</Trans>
+                <Trans>People list</Trans>
                 <Badge variant="neutral" className="h-4 px-1.5 text-[10px] font-normal">
-                  <Trans>em breve</Trans>
+                  <Trans>coming soon</Trans>
                 </Badge>
               </TabsTrigger>
             </TabsList>

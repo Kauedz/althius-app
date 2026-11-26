@@ -105,8 +105,8 @@ export function DescobertaFiltersPanel({
 
   const receitaDataset = catalog?.datasets.find((ds) => ds.dataset === "receita-cnpj");
   const datasetTooltip = receitaDataset?.period
-    ? t`Fonte: Receita Federal · Período ${receitaDataset.period}`
-    : t`Fonte: Receita Federal`;
+    ? t`Source: Federal Revenue · Period ${receitaDataset.period}`
+    : t`Source: Federal Revenue`;
 
   const visibleGroupIds = useMemo<ReadonlySet<string> | null>(() => {
     const needle = fold(filterSearch);
@@ -129,7 +129,7 @@ export function DescobertaFiltersPanel({
 
   return (
     <aside
-      aria-label={t`Painel de filtros`}
+      aria-label={t`Filter panel`}
       data-testid="descoberta-filters-panel"
       className="ui-card flex min-h-0 w-full flex-col overflow-hidden rounded-[14px] lg:w-[300px] lg:shrink-0"
     >
@@ -137,16 +137,16 @@ export function DescobertaFiltersPanel({
       <div className="flex flex-col gap-2.5 border-b border-border/60 p-3">
         <div className="flex items-center gap-1.5">
           <NativeSelect
-            aria-label={t`Base de dados`}
+            aria-label={t`Database`}
             value={filters.base}
             onChange={(event) => onChange({ base: event.target.value as DescobertaBaseId })}
             className="min-w-0 flex-1 text-xs"
           >
             <NativeSelectOption value="receita">
-              {t`Base: Empresas do Brasil (Receita)`}
+              {t`Base: Companies in Brazil (Federal Revenue)`}
             </NativeSelectOption>
             <NativeSelectOption value="ineditas">
-              {t`Base: Inéditas no workspace`}
+              {t`Base: New to the workspace`}
             </NativeSelectOption>
           </NativeSelect>
           <IconTooltip label={datasetTooltip}>
@@ -165,7 +165,7 @@ export function DescobertaFiltersPanel({
           <div className="inline-flex flex-col">
             <span className="flex items-center gap-1.5 text-sm font-medium text-foreground tabular-nums">
               <FilterScribbleIcon size={15} className="text-primary" />
-              {t`Filtros (${activeCount})`}
+              {t`Filters (${activeCount})`}
             </span>
             <ScribbleUnderline className="mt-0.5 w-full" />
           </div>
@@ -179,16 +179,16 @@ export function DescobertaFiltersPanel({
                 onClick={() => onReplaceFilters(EMPTY_DESCOBERTA_FILTERS)}
                 className="h-7 px-2 text-xs"
               >
-                <Trans>Limpar tudo</Trans>
+                <Trans>Clear all</Trans>
               </Button>
             ) : null}
             {onCollapse ? (
-              <IconTooltip label={t`Recolher filtros`}>
+              <IconTooltip label={t`Collapse filters`}>
                 <Button
                   type="button"
                   size="icon-xs"
                   variant="ghost"
-                  aria-label={t`Recolher filtros`}
+                  aria-label={t`Collapse filters`}
                   onClick={onCollapse}
                 >
                   <PanelLeftClose aria-hidden="true" className="size-4" />
@@ -205,8 +205,8 @@ export function DescobertaFiltersPanel({
             className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
           />
           <Input
-            aria-label={t`Buscar filtro`}
-            placeholder={t`Buscar filtro…`}
+            aria-label={t`Search filters`}
+            placeholder={t`Search filters…`}
             value={filterSearch}
             onChange={(event) => setFilterSearch(event.target.value)}
             className="h-8 pr-7 pl-8 text-xs"
@@ -214,7 +214,7 @@ export function DescobertaFiltersPanel({
           {filterSearch ? (
             <button
               type="button"
-              aria-label={t`Limpar busca de filtro`}
+              aria-label={t`Clear filter search`}
               onClick={() => setFilterSearch("")}
               className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
             >
@@ -234,7 +234,7 @@ export function DescobertaFiltersPanel({
           >
             <BookmarkPlus aria-hidden="true" className="size-3" />
             <span className="truncate">
-              <Trans>Salvar pesquisa</Trans>
+              <Trans>Save search</Trans>
             </span>
           </Button>
 
@@ -251,14 +251,14 @@ export function DescobertaFiltersPanel({
             >
               <Clock aria-hidden="true" className="size-3" />
               <span className="truncate">
-                <Trans>Recentes</Trans>
+                <Trans>Recent</Trans>
               </span>
             </PopoverTrigger>
             <PopoverContent align="start" className="w-72 gap-2 p-2.5">
               {savedPresets.length > 0 ? (
                 <div className="flex flex-col gap-1">
                   <span className="px-1.5 text-[11px] font-medium text-muted-foreground">
-                    <Trans>Pesquisas salvas</Trans>
+                    <Trans>Saved searches</Trans>
                   </span>
                   <ul className="flex max-h-40 flex-col gap-0.5 overflow-y-auto">
                     {savedPresets.map((preset) => (
@@ -280,7 +280,7 @@ export function DescobertaFiltersPanel({
                           type="button"
                           size="icon-xs"
                           variant="ghost"
-                          aria-label={t`Excluir ${preset.name}`}
+                          aria-label={t`Exclude ${preset.name}`}
                           onClick={() => onDeletePreset(preset.id)}
                         >
                           <Trash2 aria-hidden="true" className="size-3 text-muted-foreground" />
@@ -293,11 +293,11 @@ export function DescobertaFiltersPanel({
 
               <div className="flex flex-col gap-1">
                 <span className="px-1.5 text-[11px] font-medium text-muted-foreground">
-                  <Trans>Pesquisas recentes</Trans>
+                  <Trans>Recent searches</Trans>
                 </span>
                 {recentSearches.length === 0 ? (
                   <p className="px-1.5 py-2 text-xs text-muted-foreground">
-                    <Trans>Nenhuma pesquisa recente ainda.</Trans>
+                    <Trans>No recent searches yet.</Trans>
                   </p>
                 ) : (
                   <ul className="flex max-h-40 flex-col gap-0.5 overflow-y-auto">
@@ -329,15 +329,15 @@ export function DescobertaFiltersPanel({
             className="flex min-w-0 flex-col cursor-pointer"
           >
             <span className="text-xs font-medium text-foreground">
-              <Trans>Filtros básicos</Trans>
+              <Trans>Basic filters</Trans>
             </span>
             <span className="truncate text-[11px] text-muted-foreground">
-              <Trans>Ativa · Privada · Matriz</Trans>
+              <Trans>Active · Private · Head office</Trans>
             </span>
           </label>
           <Switch
             id="descoberta-basic-filters"
-            aria-label={t`Filtros básicos`}
+            aria-label={t`Basic filters`}
             checked={basicActive}
             onCheckedChange={(on) => onReplaceFilters(withBasicFilters(filters, on))}
           />
@@ -348,7 +348,7 @@ export function DescobertaFiltersPanel({
       <div className="rk-scroll flex min-h-0 flex-1 flex-col overflow-y-auto">
         {visibleGroupIds !== null && visibleGroupIds.size === 0 ? (
           <p className="px-4 py-6 text-center text-xs text-muted-foreground">
-            <Trans>Nenhum filtro corresponde à busca.</Trans>
+            <Trans>No filter matches the search.</Trans>
           </p>
         ) : (
           <>
@@ -375,23 +375,23 @@ export function DescobertaFiltersPanel({
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>
-              <Trans>Salvar pesquisa</Trans>
+              <Trans>Save search</Trans>
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={(event) => void submitSavePreset(event)} className="flex flex-col gap-3">
             <Input
-              aria-label={t`Nome da pesquisa`}
-              placeholder={t`Ex: Indústrias médias no Sul`}
+              aria-label={t`Search name`}
+              placeholder={t`E.g. Mid-size industries in the South`}
               value={presetName}
               onChange={(event) => setPresetName(event.target.value)}
               autoFocus
             />
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setSaveDialogOpen(false)}>
-                <Trans>Cancelar</Trans>
+                <Trans>Cancel</Trans>
               </Button>
               <Button type="submit" disabled={!presetName.trim()}>
-                <Trans>Salvar</Trans>
+                <Trans>Save</Trans>
               </Button>
             </DialogFooter>
           </form>

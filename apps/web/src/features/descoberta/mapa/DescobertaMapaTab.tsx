@@ -446,7 +446,7 @@ export function DescobertaMapaTab({
   const handleLocateMe = useCallback(
     (anchorRadar = false) => {
       if (typeof navigator === "undefined" || !navigator.geolocation) {
-        toast.error(t`Geolocalização não disponível neste navegador.`);
+        toast.error(t`Geolocation is not available in this browser.`);
         return;
       }
       setLocating(true);
@@ -458,12 +458,12 @@ export function DescobertaMapaTab({
           if (anchorRadar || radarOpen) {
             setRadarOpen(true);
             setRouteOpen(false);
-            setRadarAnchor({ latitude, longitude, label: t`Minha localização` });
+            setRadarAnchor({ latitude, longitude, label: t`My location` });
           }
         },
         () => {
           setLocating(false);
-          toast.error(t`Não foi possível obter sua localização.`);
+          toast.error(t`Could not get your location.`);
         },
         { enableHighAccuracy: true, timeout: 10_000 },
       );
@@ -489,7 +489,7 @@ export function DescobertaMapaTab({
       setRouteStops((prev) => {
         if (prev.some((s) => s.cnpj === stop.cnpj)) return prev;
         if (prev.length >= MAX_ROUTE_STOPS) {
-          toast.error(t`Limite de ${MAX_ROUTE_STOPS} paradas atingido na rota.`);
+          toast.error(t`Limit of ${MAX_ROUTE_STOPS} stops reached on the route.`);
           return prev;
         }
         return [...prev, stop];
@@ -525,7 +525,7 @@ export function DescobertaMapaTab({
         const { url } = await rpc.billing.checkout();
         window.location.assign(url);
       } catch {
-        toast.error(t`Não foi possível abrir o plano agora.`);
+        toast.error(t`Could not open the plan right now.`);
       }
     }
   }, [onUpgrade, t]);
@@ -561,16 +561,16 @@ export function DescobertaMapaTab({
           const added = result.added;
           if (added === requested) {
             toast.success(
-              t`${plural(added, { one: "# empresa adicionada à lista.", other: "# empresas adicionadas à lista." })}`,
+              t`${plural(added, { one: "# company added to the list.", other: "# companies added to the list." })}`,
             );
           } else {
             toast.warning(
-              t`${added} de ${requested} adicionadas à lista. As demais já estavam na lista, já são contas, foram excluídas ou passaram da cota do mês.`,
+              t`${added} of ${requested} added to the list. The rest were already on the list, are already accounts, were excluded or went over the monthly quota.`,
             );
           }
         }
       } catch {
-        toast.error(t`Erro ao adicionar empresas à lista.`);
+        toast.error(t`Error adding companies to the list.`);
       } finally {
         setAddingRadar(false);
         void listQuotaQuery.refetch();
@@ -646,7 +646,7 @@ export function DescobertaMapaTab({
         computedRoute={computedRoute}
         corridorCompanies={corridorCompanies}
         drawnArea={drawnArea}
-        ariaLabel={t`Mapa de descoberta de empresas`}
+        ariaLabel={t`Company discovery map`}
         onViewportChange={(next) => {
           setViewport(next);
           // The popover is pinned to a screen point; once the map moves it would point at the wrong place.
@@ -690,14 +690,14 @@ export function DescobertaMapaTab({
             className="menu-surface inline-flex items-center gap-2 rounded-full border border-border/70 px-3 py-1 text-xs text-foreground"
           >
             <Spinner className="size-3" aria-hidden="true" />
-            <Trans>Atualizando mapa…</Trans>
+            <Trans>Updating map…</Trans>
           </div>
         ) : null}
 
         {toolMode === "draw" ? (
           <div className="menu-surface pointer-events-auto flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-xs text-foreground">
             <span>
-              <Trans>Clique para marcar vértices da área</Trans>
+              <Trans>Click to mark the area's vertices</Trans>
             </span>
             {drawnArea.points.length >= 3 ? (
               <Button
@@ -707,7 +707,7 @@ export function DescobertaMapaTab({
                 onClick={handleDrawClose}
               >
                 <Check className="size-3" />
-                <Trans>Fechar área</Trans>
+                <Trans>Close area</Trans>
               </Button>
             ) : null}
             <Button
@@ -715,7 +715,7 @@ export function DescobertaMapaTab({
               size="icon-xs"
               variant="ghost"
               className="size-6 rounded-full"
-              aria-label={t`Cancelar desenho`}
+              aria-label={t`Cancel drawing`}
               onClick={() => {
                 setToolMode("pan");
                 setDrawnArea(EMPTY_DRAWN_AREA);
@@ -729,7 +729,7 @@ export function DescobertaMapaTab({
         {toolMode === "radar" && !radarAnchor ? (
           <div className="menu-surface pointer-events-auto flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-xs text-foreground">
             <span>
-              <Trans>Clique em um ponto no mapa para ativar o Radar</Trans>
+              <Trans>Click a point on the map to turn on the Radar</Trans>
             </span>
           </div>
         ) : null}

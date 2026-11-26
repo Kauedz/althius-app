@@ -56,15 +56,15 @@ export function FilterGroupsCadastral({
     }
   }
 
-  const receitaSource = t`Receita Federal`;
-  const estimateSource = t`Estimativa (Receita Federal / IBGE)`;
-  const siteSource = t`Enriquecimento web`;
+  const receitaSource = t`Federal Revenue`;
+  const estimateSource = t`Estimate (Federal Revenue / IBGE)`;
+  const siteSource = t`Web enrichment`;
 
   const sizeOptions: ReadonlyArray<{ id: CompanySize; label: string }> = [
     { id: "mei", label: t`MEI` },
-    { id: "me", label: t`Microempresa (ME)` },
-    { id: "epp", label: t`Pequeno Porte (EPP)` },
-    { id: "demais", label: t`Demais (Médio/Grande)` },
+    { id: "me", label: t`Microenterprise (ME)` },
+    { id: "epp", label: t`Small business (EPP)` },
+    { id: "demais", label: t`Other (Medium/Large)` },
   ];
 
   const matchingSegments = DISCOVERY_SEGMENTS.filter(
@@ -76,7 +76,7 @@ export function FilterGroupsCadastral({
       {show("nome-cnpj") ? (
         <FilterAccordionGroup
           id="nome-cnpj"
-          title={t`Nome ou CNPJ`}
+          title={t`Name or CNPJ`}
           source={receitaSource}
           forceOpen={forceExpand}
           activeCount={
@@ -105,14 +105,14 @@ export function FilterGroupsCadastral({
             className="flex items-center gap-1.5"
           >
             <Input
-              aria-label={t`Nome fantasia, razão social ou CNPJ`}
-              placeholder={t`Ex: Acme ou 12.345.678/0001-95`}
+              aria-label={t`Trade name, legal name or CNPJ`}
+              placeholder={t`E.g. Acme or 12.345.678/0001-95`}
               value={filters.nameInput}
               onChange={(event) => onChange({ nameInput: event.target.value })}
               className="h-8 flex-1 text-xs"
             />
             <Button type="submit" size="xs" variant="outline" className="h-8 px-2.5">
-              <Trans>Adicionar</Trans>
+              <Trans>Add</Trans>
             </Button>
           </form>
 
@@ -122,20 +122,20 @@ export function FilterGroupsCadastral({
               onClick={() => setBulkOpen((open) => !open || Boolean(filters.bulkText))}
               className="self-start text-xs font-medium text-muted-foreground underline underline-offset-3 hover:text-foreground"
             >
-              <Trans>Busca em massa (lista de CNPJs ou nomes)</Trans>
+              <Trans>Bulk search (list of CNPJs or names)</Trans>
             </button>
             {bulkOpen || filters.bulkText ? (
               <div className="flex flex-col gap-1">
                 <textarea
-                  aria-label={t`Busca em massa de CNPJs ou nomes`}
-                  placeholder={t`Cole CNPJs (8 ou 14 dígitos) ou nomes, um por linha…`}
+                  aria-label={t`Bulk search of CNPJs or names`}
+                  placeholder={t`Paste CNPJs (8 or 14 digits) or names, one per line…`}
                   value={filters.bulkText}
                   onChange={(event) => onChange({ bulkText: event.target.value })}
                   className="min-h-20 w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs outline-none focus-brand"
                 />
                 {bulkParsed.cnpjs.length > 0 || bulkParsed.names.length > 0 ? (
                   <span className="text-[11px] text-muted-foreground tabular-nums">
-                    {t`${bulkParsed.cnpjs.length} CNPJs · ${bulkParsed.names.length} nomes reconhecidos`}
+                    {t`${bulkParsed.cnpjs.length} CNPJs · ${bulkParsed.names.length} names recognized`}
                   </span>
                 ) : null}
               </div>
@@ -147,7 +147,7 @@ export function FilterGroupsCadastral({
       {show("site-dominio") ? (
         <FilterAccordionGroup
           id="site-dominio"
-          title={t`Site/Domínio`}
+          title={t`Website/Domain`}
           source={siteSource}
           forceOpen={forceExpand}
           activeCount={(filters.hasWebsiteOnly ? 1 : 0) + (filters.domainQuery.trim() ? 1 : 0)}
@@ -155,7 +155,7 @@ export function FilterGroupsCadastral({
         >
           <div className="flex items-center justify-between gap-2">
             <label htmlFor="filter-has-website" className="cursor-pointer text-xs">
-              <Trans>Apenas empresas com site</Trans>
+              <Trans>Only companies with a website</Trans>
             </label>
             <Switch
               id="filter-has-website"
@@ -164,8 +164,8 @@ export function FilterGroupsCadastral({
             />
           </div>
           <Input
-            aria-label={t`Filtrar por domínio`}
-            placeholder={t`Ex: empresa.com.br`}
+            aria-label={t`Filter by domain`}
+            placeholder={t`E.g. company.com.br`}
             value={filters.domainQuery}
             onChange={(event) => onChange({ domainQuery: event.target.value })}
             className="h-8 text-xs"
@@ -176,7 +176,7 @@ export function FilterGroupsCadastral({
       {show("situacao") ? (
         <FilterAccordionGroup
           id="situacao"
-          title={t`Situação`}
+          title={t`Status`}
           source={receitaSource}
           forceOpen={forceExpand}
           activeCount={filters.situations.length + (filters.openedFrom || filters.openedTo ? 1 : 0)}
@@ -200,21 +200,21 @@ export function FilterGroupsCadastral({
               }
             />
             <span>
-              <Trans>Ativa (02)</Trans>
+              <Trans>Active (02)</Trans>
             </span>
           </label>
           <p className="text-[11px] text-muted-foreground">
-            <Trans>A base pré-carregada da Receita mantém os estabelecimentos ativos.</Trans>
+            <Trans>The preloaded Federal Revenue base keeps the active establishments.</Trans>
           </p>
 
           <div className="flex flex-col gap-1.5 pt-1">
             <span className="text-[11px] font-medium text-muted-foreground">
-              <Trans>Data de abertura</Trans>
+              <Trans>Opening date</Trans>
             </span>
             <div className="grid grid-cols-2 gap-1.5">
               <Input
                 type="date"
-                aria-label={t`Abertura a partir de`}
+                aria-label={t`Opened from`}
                 value={filters.openedFrom}
                 onChange={(event) =>
                   onChange({ openedFrom: event.target.value, newCompanyDays: null })
@@ -223,7 +223,7 @@ export function FilterGroupsCadastral({
               />
               <Input
                 type="date"
-                aria-label={t`Abertura até`}
+                aria-label={t`Opened until`}
                 value={filters.openedTo}
                 onChange={(event) =>
                   onChange({ openedTo: event.target.value, newCompanyDays: null })
@@ -247,7 +247,7 @@ export function FilterGroupsCadastral({
                     })
                   }
                 >
-                  {days === 365 ? t`Último ano` : t`${days}d`}
+                  {days === 365 ? t`Last year` : t`${days}d`}
                 </Button>
               ))}
             </div>
@@ -258,7 +258,7 @@ export function FilterGroupsCadastral({
       {show("segmento") ? (
         <FilterAccordionGroup
           id="segmento"
-          title={t`Segmento`}
+          title={t`Segment`}
           source={receitaSource}
           forceOpen={forceExpand}
           activeCount={filters.segments.length}
@@ -274,8 +274,8 @@ export function FilterGroupsCadastral({
             }
           />
           <Input
-            aria-label={t`Buscar segmento`}
-            placeholder={t`Buscar segmento…`}
+            aria-label={t`Search segment`}
+            placeholder={t`Search segment…`}
             value={segmentQuery}
             onChange={(event) => setSegmentQuery(event.target.value)}
             className="h-8 text-xs"
@@ -313,7 +313,7 @@ export function FilterGroupsCadastral({
       {show("cnae-primario") ? (
         <FilterAccordionGroup
           id="cnae-primario"
-          title={t`CNAE Primário`}
+          title={t`Primary CNAE`}
           source={receitaSource}
           forceOpen={forceExpand}
           activeCount={filters.primaryCnaes.length}
@@ -330,7 +330,7 @@ export function FilterGroupsCadastral({
       {show("cnae-secundario") ? (
         <FilterAccordionGroup
           id="cnae-secundario"
-          title={t`CNAE Secundário`}
+          title={t`Secondary CNAE`}
           source={receitaSource}
           forceOpen={forceExpand}
           activeCount={filters.secondaryCnaes.length}
@@ -347,9 +347,9 @@ export function FilterGroupsCadastral({
       {show("faturamento") ? (
         <FilterAccordionGroup
           id="faturamento"
-          title={t`Faixa de Faturamento Anual`}
+          title={t`Annual revenue range`}
           source={estimateSource}
-          badge={t`estimado`}
+          badge={t`estimated`}
           forceOpen={forceExpand}
           activeCount={
             (filters.revenueMinInput.trim() ? 1 : 0) + (filters.revenueMaxInput.trim() ? 1 : 0)
@@ -358,15 +358,15 @@ export function FilterGroupsCadastral({
         >
           <div className="grid grid-cols-2 gap-1.5">
             <Input
-              aria-label={t`Faturamento mínimo (R$)`}
-              placeholder={t`Mín (ex: 500K)`}
+              aria-label={t`Minimum revenue (R$)`}
+              placeholder={t`Min (e.g. 500K)`}
               value={filters.revenueMinInput}
               onChange={(event) => onChange({ revenueMinInput: event.target.value })}
               className="h-8 text-xs"
             />
             <Input
-              aria-label={t`Faturamento máximo (R$)`}
-              placeholder={t`Máx (ex: 3,5M)`}
+              aria-label={t`Maximum revenue (R$)`}
+              placeholder={t`Max (e.g. 3.5M)`}
               value={filters.revenueMaxInput}
               onChange={(event) => onChange({ revenueMaxInput: event.target.value })}
               className="h-8 text-xs"
@@ -387,8 +387,8 @@ export function FilterGroupsCadastral({
             {[
               { label: t`MEI (<=81K)`, min: "", max: "81K" },
               { label: t`ME (81K–360K)`, min: "81K", max: "360K" },
-              { label: t`EPP (360K–4,8M)`, min: "360K", max: "4,8M" },
-              { label: t`> 4,8M`, min: "4,8M", max: "" },
+              { label: t`EPP (360K–4.8M)`, min: "360K", max: "4,8M" },
+              { label: t`> 4.8M`, min: "4,8M", max: "" },
             ].map((preset) => (
               <Button
                 key={preset.label}
@@ -410,9 +410,9 @@ export function FilterGroupsCadastral({
       {show("funcionarios") ? (
         <FilterAccordionGroup
           id="funcionarios"
-          title={t`Faixa de Funcionários`}
+          title={t`Employee range`}
           source={estimateSource}
-          badge={t`estimado`}
+          badge={t`estimated`}
           forceOpen={forceExpand}
           activeCount={
             (filters.employeesMinInput.trim() ? 1 : 0) + (filters.employeesMaxInput.trim() ? 1 : 0)
@@ -421,16 +421,16 @@ export function FilterGroupsCadastral({
         >
           <div className="grid grid-cols-2 gap-1.5">
             <Input
-              aria-label={t`Funcionários mínimo`}
-              placeholder={t`Mín`}
+              aria-label={t`Minimum employees`}
+              placeholder={t`Min`}
               inputMode="numeric"
               value={filters.employeesMinInput}
               onChange={(event) => onChange({ employeesMinInput: event.target.value })}
               className="h-8 text-xs"
             />
             <Input
-              aria-label={t`Funcionários máximo`}
-              placeholder={t`Máx`}
+              aria-label={t`Maximum employees`}
+              placeholder={t`Max`}
               inputMode="numeric"
               value={filters.employeesMaxInput}
               onChange={(event) => onChange({ employeesMaxInput: event.target.value })}
@@ -465,7 +465,7 @@ export function FilterGroupsCadastral({
       {show("porte") ? (
         <FilterAccordionGroup
           id="porte"
-          title={t`Porte`}
+          title={t`Size`}
           source={receitaSource}
           forceOpen={forceExpand}
           activeCount={
@@ -516,20 +516,20 @@ export function FilterGroupsCadastral({
 
           <div className="grid grid-cols-2 gap-1.5 pt-1">
             <NativeSelect
-              aria-label={t`Tipo de estabelecimento`}
+              aria-label={t`Establishment type`}
               value={filters.branch}
               onChange={(event) =>
                 onChange({ branch: event.target.value as DescobertaUiFilters["branch"] })
               }
               className="w-full text-xs"
             >
-              <NativeSelectOption value="">{t`Matriz ou Filial`}</NativeSelectOption>
-              <NativeSelectOption value="matriz">{t`Matriz`}</NativeSelectOption>
-              <NativeSelectOption value="filial">{t`Filial`}</NativeSelectOption>
+              <NativeSelectOption value="">{t`Head office or branch`}</NativeSelectOption>
+              <NativeSelectOption value="matriz">{t`Head office`}</NativeSelectOption>
+              <NativeSelectOption value="filial">{t`Branch`}</NativeSelectOption>
             </NativeSelect>
 
             <NativeSelect
-              aria-label={t`Natureza jurídica`}
+              aria-label={t`Legal nature`}
               value={filters.legalNatureKind}
               onChange={(event) =>
                 onChange({
@@ -538,12 +538,10 @@ export function FilterGroupsCadastral({
               }
               className="w-full text-xs"
             >
-              <NativeSelectOption value="">{t`Natureza: todas`}</NativeSelectOption>
-              <NativeSelectOption value="privada">{t`Privada`}</NativeSelectOption>
-              <NativeSelectOption value="publica">{t`Pública`}</NativeSelectOption>
-              <NativeSelectOption value="sem_fins_lucrativos">
-                {t`Sem fins lucrativos`}
-              </NativeSelectOption>
+              <NativeSelectOption value="">{t`Nature: all`}</NativeSelectOption>
+              <NativeSelectOption value="privada">{t`Private`}</NativeSelectOption>
+              <NativeSelectOption value="publica">{t`Public`}</NativeSelectOption>
+              <NativeSelectOption value="sem_fins_lucrativos">{t`Non-profit`}</NativeSelectOption>
             </NativeSelect>
           </div>
 
@@ -554,39 +552,39 @@ export function FilterGroupsCadastral({
               onChange={(event) => onChange({ simples: event.target.value as TriBool })}
               className="w-full text-xs"
             >
-              <NativeSelectOption value="">{t`Simples: todos`}</NativeSelectOption>
-              <NativeSelectOption value="yes">{t`Optante Simples`}</NativeSelectOption>
-              <NativeSelectOption value="no">{t`Não optante`}</NativeSelectOption>
+              <NativeSelectOption value="">{t`Simples: all`}</NativeSelectOption>
+              <NativeSelectOption value="yes">{t`Simples opted in`}</NativeSelectOption>
+              <NativeSelectOption value="no">{t`Not opted in`}</NativeSelectOption>
             </NativeSelect>
 
             <NativeSelect
-              aria-label={t`Opção pelo MEI`}
+              aria-label={t`MEI option`}
               value={filters.mei}
               onChange={(event) => onChange({ mei: event.target.value as TriBool })}
               className="w-full text-xs"
             >
-              <NativeSelectOption value="">{t`MEI: todos`}</NativeSelectOption>
-              <NativeSelectOption value="yes">{t`Apenas MEI`}</NativeSelectOption>
-              <NativeSelectOption value="no">{t`Excluir MEI`}</NativeSelectOption>
+              <NativeSelectOption value="">{t`MEI: all`}</NativeSelectOption>
+              <NativeSelectOption value="yes">{t`MEI only`}</NativeSelectOption>
+              <NativeSelectOption value="no">{t`Exclude MEI`}</NativeSelectOption>
             </NativeSelect>
           </div>
 
           <div className="flex flex-col gap-1">
             <span className="text-[11px] text-muted-foreground">
-              <Trans>Quantidade de filiais</Trans>
+              <Trans>Number of branches</Trans>
             </span>
             <div className="grid grid-cols-2 gap-1.5">
               <Input
-                aria-label={t`Filiais mínimo`}
-                placeholder={t`Mín`}
+                aria-label={t`Minimum branches`}
+                placeholder={t`Min`}
                 inputMode="numeric"
                 value={filters.branchCountMinInput}
                 onChange={(event) => onChange({ branchCountMinInput: event.target.value })}
                 className="h-8 text-xs"
               />
               <Input
-                aria-label={t`Filiais máximo`}
-                placeholder={t`Máx`}
+                aria-label={t`Maximum branches`}
+                placeholder={t`Max`}
                 inputMode="numeric"
                 value={filters.branchCountMaxInput}
                 onChange={(event) => onChange({ branchCountMaxInput: event.target.value })}
@@ -597,19 +595,19 @@ export function FilterGroupsCadastral({
 
           <div className="flex flex-col gap-1">
             <span className="text-[11px] text-muted-foreground">
-              <Trans>Capital social (R$)</Trans>
+              <Trans>Share capital (R$)</Trans>
             </span>
             <div className="grid grid-cols-2 gap-1.5">
               <Input
-                aria-label={t`Capital social mínimo`}
-                placeholder={t`Mín (ex: 50K)`}
+                aria-label={t`Minimum share capital`}
+                placeholder={t`Min (e.g. 50K)`}
                 value={filters.capitalMinInput}
                 onChange={(event) => onChange({ capitalMinInput: event.target.value })}
                 className="h-8 text-xs"
               />
               <Input
-                aria-label={t`Capital social máximo`}
-                placeholder={t`Máx (ex: 2M)`}
+                aria-label={t`Maximum share capital`}
+                placeholder={t`Max (e.g. 2M)`}
                 value={filters.capitalMaxInput}
                 onChange={(event) => onChange({ capitalMaxInput: event.target.value })}
                 className="h-8 text-xs"
