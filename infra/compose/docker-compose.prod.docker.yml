@@ -45,6 +45,7 @@ services:
       dockerfile: infra/compose/Dockerfile
       args:
         GIT_SHA: ${GIT_SHA:-}
+        VITE_OSRM_URL: ${VITE_OSRM_URL:-}
     restart: unless-stopped
     command: ["pnpm", "--filter", "@althius/sandbox-supervisor", "start"]
     init: true
