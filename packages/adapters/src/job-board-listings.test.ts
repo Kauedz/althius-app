@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import { isRejectedCompanyName } from "./job-posting-extract.js";
 import {
   cathoListingUrls,
+  hydrateJobBoardListings,
   hydrateListingFromJobPage,
   infoJobsListingUrls,
   listingToFoundCompany,
   parseCathoListing,
   parseInfoJobsListing,
   parseRelativeJobDate,
+  stripRepeatedTemplateCnpjs,
 } from "./job-board-listings.js";
 
 const NOW = new Date("2026-11-25T15:00:00.000Z");
@@ -113,7 +115,7 @@ describe("job board listings", () => {
     expect(rows[1]?.company).toBe("RHF Talentos Botucatu");
   });
 
-  it("hydrates a job page CNPJ and JSON-LD title", () => {
+  it("hydrates a JobPosting taxID and ignores footer CNPJs", () => {
     const listing = {
       url: "https://www.catho.com.br/vagas/vendas/38710736",
       title: "Vendas",
@@ -122,13 +124,59 @@ describe("job board listings", () => {
       state: "SP",
       source: "catho" as const,
     };
-    const html = `<script type="application/ld+json">{"@context":"https://schema.org/","@type":"JobPosting","title":"Vendas","datePosted":"2026-11-20T23:59:59Z","hiringOrganization":{"@type":"Organization","name":"ECON MAIS DIGITAL"},"jobLocation":{"@type":"Place","address":{"addressLocality":"São Paulo","addressRegion":"SP"}}}</script><p>CNPJ 03.753.088/0001-00</p>`;
-    const hydrated = hydrateListingFromJobPage(listing, html);
-    expect(hydrated.cnpj).toBe("03.753.088/0001-00");
+    const footerOnly = `<script type="application/ld+json">{"@context":"https://schema.org/","@type":"JobPosting","title":"Vendas","datePosted":"2026-11-20T23:59:59Z","hiringOrganization":{"@type":"Organization","name":"ECON MAIS DIGITAL"},"jobLocation":{"@type":"Place","address":{"addressLocality":"São Paulo","addressRegion":"SP"}}}</script><p>CNPJ 03.753.088/0001-00</p>`;
+    expect(hydrateListingFromJobPage(listing, footerOnly).cnpj).toBeUndefined();
+    const withTaxId = `<script type="application/ld+json">{"@context":"https://schema.org/","@type":"JobPosting","title":"Vendas","datePosted":"2026-11-20T23:59:59Z","hiringOrganization":{"@type":"Organization","name":"ECON MAIS DIGITAL","taxID":"36.016.664/0001-96"},"jobLocation":{"@type":"Place","address":{"addressLocality":"São Paulo","addressRegion":"SP"}}}</script><p>CNPJ 03.753.088/0001-00</p>`;
+    const hydrated = hydrateListingFromJobPage(listing, withTaxId);
+    expect(hydrated.cnpj).toBe("36.016.664/0001-96");
     expect(hydrated.publishedAt).toContain("2026-11-20");
     const company = listingToFoundCompany(hydrated, "abertura-de-vagas");
-    expect(company?.cnpj).toBe("03753088000100");
+    expect(company?.cnpj).toBe("36016664000196");
     expect(company?.evidence?.source).toBe("catho");
+  });
+
+  it("stamps Hoje on the São Paulo calendar day after 21:00 BRT", () => {
+    const late = new Date("2026-11-26T01:00:00.000Z");
+    expect(parseRelativeJobDate("Publicada Hoje", late)?.toISOString().slice(0, 10)).toBe("2026-11-25");
+  });
+
+  it("drops a CNPJ that appears on many unrelated listing pages", () => {
+    const shared = "03.753.088/0001-00";
+    const stripped = stripRepeatedTemplateCnpjs([
+      { company: "NEO VIZZION", cnpj: shared, url: "a", title: "Vendas", source: "catho" as const },
+      { company: "ECON MAIS DIGITAL", cnpj: shared, url: "b", title: "Vendas", source: "catho" as const },
+    ]);
+    expect(stripped[0]?.cnpj).toBeUndefined();
+    expect(stripped[1]?.cnpj).toBeUndefined();
+  });
+
+  it("hydrates listings with bounded concurrency", async () => {
+    let peak = 0;
+    let running = 0;
+    const cnpjs = ["11.222.333/0001-81", "22.333.444/0001-81", "33.444.555/0001-81", "44.555.666/0001-81"];
+    const listings = cnpjs.map((cnpj, index) => ({
+      url: `https://www.catho.com.br/vagas/vendas/${index + 1}`,
+      title: "Vendas",
+      company: `Empresa ${index + 1}`,
+      source: "catho" as const,
+    }));
+    const out = await hydrateJobBoardListings(listings, {
+      concurrency: 2,
+      fetch: async (url) => {
+        running += 1;
+        peak = Math.max(peak, running);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        running -= 1;
+        const index = Number(url.slice(-1)) - 1;
+        const cnpj = cnpjs[index]!;
+        return {
+          status: 200,
+          body: `<script type="application/ld+json">{"@type":"JobPosting","title":"Vendas","hiringOrganization":{"name":"Empresa ${index + 1}","taxID":"${cnpj}"}}</script>`,
+        };
+      },
+    });
+    expect(peak).toBeLessThanOrEqual(2);
+    expect(out.every((row) => row.cnpj)).toBe(true);
   });
 
   it("rejects confidential company names", () => {

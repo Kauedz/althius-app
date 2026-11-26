@@ -7,6 +7,7 @@ import {
   SIGNAL_IDS,
 } from "@althius/contracts";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
+import { isExcludedStaffingCompany } from "./staffing-company.js";
 
 /** The facts a verifier can read: a found company, after the cascade, without the rest of the search machinery. */
 export type VerifiableCompany = {
@@ -89,6 +90,25 @@ export function verifyDiscoveryRequirements(
 ): RequirementResult[] {
   const out: RequirementResult[] = [];
   const profile = company.profile ?? {};
+
+  const cnpjDigits = (company.cnpj ?? "").replace(/\D/g, "");
+  const receitaConfirmed = Boolean(profile.registryStatus || profile.match?.tier === "high");
+  if (cnpjDigits.length === 14 && receitaConfirmed) {
+    out.push(result("cnpj", "cadastrais", "confirmado"));
+  } else {
+    out.push(
+      result(
+        "cnpj",
+        "cadastrais",
+        "nao_verificado",
+        cnpjDigits.length === 14 ? "receita_nao_confirmou" : "nao_encontrei",
+      ),
+    );
+  }
+  if (isExcludedStaffingCompany(company, criteria)) {
+    out.push(result("agencia", "cadastrais", "reprovado", "agencia_recrutamento"));
+  }
+
 
   if (criteria.cnaes && criteria.cnaes.length > 0) {
     if (cnaeMatches(profile.cnae?.code, criteria.cnaes)) {

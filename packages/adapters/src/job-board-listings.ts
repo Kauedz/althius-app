@@ -1,5 +1,6 @@
 import { POSTED_WITHIN_DAYS, type PostedWithin } from "@althius/contracts";
 import type { FoundCompany } from "./discovery-provider.js";
+import { formatCnpj, isBoardTemplateCnpj, stripRepeatedTemplateCnpjs } from "./hiring-company-cnpj.js";
 import { extractJobPostingsFromText, isRejectedCompanyName } from "./job-posting-extract.js";
 import { fetchSafeWebText } from "./web-ssrf.js";
 
@@ -31,7 +32,6 @@ export type ListingFetch = (
   options: { signal?: AbortSignal },
 ) => Promise<{ status: number; body: string } | null>;
 
-const CNPJ_RE = /\b(\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2})\b/;
 const CONFIDENTIAL_COMPANY = /confidencial|\*{3,}|n[aã]o informad|sigilosa/i;
 const PT_MONTHS: Record<string, number> = {
   jan: 1,
@@ -126,12 +126,15 @@ export function parseRelativeJobDate(text: string, now: Date): Date | undefined 
     .replace(/\s+/g, " ")
     .trim();
   if (!folded) return undefined;
+  const today = calendarDay(now);
   if (/\bhoje\b/.test(folded) || folded === "publicada hoje") {
-    return atUtcDay(now.getUTCFullYear(), now.getUTCMonth() + 1, now.getUTCDate());
+    return atUtcDay(today.year, today.month, today.day);
   }
   if (/\bontem\b/.test(folded)) {
-    const y = new Date(now.getTime() - 86_400_000);
-    return atUtcDay(y.getUTCFullYear(), y.getUTCMonth() + 1, y.getUTCDate());
+    const y = atUtcDay(today.year, today.month, today.day);
+    if (!y) return undefined;
+    const previous = new Date(y.getTime() - 86_400_000);
+    return atUtcDay(previous.getUTCFullYear(), previous.getUTCMonth() + 1, previous.getUTCDate());
   }
   const iso = folded.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:[ t].*)?$/);
   if (iso) return atUtcDay(Number(iso[1]), Number(iso[2]), Number(iso[3]));
@@ -140,7 +143,7 @@ export function parseRelativeJobDate(text: string, now: Date): Date | undefined 
     const day = Number(dmy[1]);
     const month = Number(dmy[2]);
     const yearRaw = dmy[3];
-    const year = yearRaw ? (yearRaw.length === 2 ? 2000 + Number(yearRaw) : Number(yearRaw)) : now.getUTCFullYear();
+    const year = yearRaw ? (yearRaw.length === 2 ? 2000 + Number(yearRaw) : Number(yearRaw)) : today.year;
     let date = atUtcDay(year, month, day);
     if (date && date.getTime() > now.getTime() + 12 * 86_400_000) {
       date = atUtcDay(year - 1, month, day);
@@ -151,13 +154,24 @@ export function parseRelativeJobDate(text: string, now: Date): Date | undefined 
   if (mon) {
     const month = PT_MONTHS[mon[3]!.normalize("NFD").replace(/\p{M}/gu, "").slice(0, 3)] ?? PT_MONTHS[mon[3]!];
     if (!month) return undefined;
-    let date = atUtcDay(now.getUTCFullYear(), month, Number(mon[1]));
+    let date = atUtcDay(today.year, month, Number(mon[1]));
     if (date && date.getTime() > now.getTime() + 12 * 86_400_000) {
-      date = atUtcDay(now.getUTCFullYear() - 1, month, Number(mon[1]));
+      date = atUtcDay(today.year - 1, month, Number(mon[1]));
     }
     return date;
   }
   return undefined;
+}
+
+function calendarDay(now: Date, timeZone = "America/Sao_Paulo"): { year: number; month: number; day: number } {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const num = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((part) => part.type === type)?.value);
+  return { year: num("year"), month: num("month"), day: num("day") };
 }
 
 function atUtcDay(year: number, month: number, day: number): Date | undefined {
@@ -195,12 +209,6 @@ function cleanCompany(name: string): string | undefined {
   const trimmed = name.replace(/\s+/g, " ").trim();
   if (!trimmed || CONFIDENTIAL_COMPANY.test(trimmed) || isRejectedCompanyName(trimmed)) return undefined;
   return trimmed;
-}
-
-function normalizeCnpj(value: string): string | undefined {
-  const digits = value.replace(/\D/g, "");
-  if (digits.length !== 14) return undefined;
-  return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8, 12)}-${digits.slice(12)}`;
 }
 
 export function parseCathoListing(html: string, options: { now?: Date; origin?: string; defaultState?: string } = {}): JobBoardListing[] {
@@ -288,12 +296,12 @@ function parsePlace(text: string): { city?: string; state?: string } {
   return {};
 }
 
-/** Reads JobPosting JSON-LD and a CNPJ if the job page printed one. */
+/** Reads JobPosting taxID/identifier only. Ignores footer/template CNPJs printed in the page chrome. */
 export function hydrateListingFromJobPage(listing: JobBoardListing, html: string): JobBoardListing {
   const postings = extractJobPostingsFromText(html);
   const posting = postings[0];
-  const cnpjRaw = html.match(CNPJ_RE)?.[1];
-  const cnpj = listing.cnpj || (cnpjRaw ? normalizeCnpj(cnpjRaw) : undefined) || posting?.cnpj;
+  const fromPosting = formatCnpj(listing.cnpj ?? "") ?? formatCnpj(posting?.cnpj ?? "");
+  const cnpj = fromPosting && !isBoardTemplateCnpj(fromPosting) ? fromPosting : undefined;
   const publishedAt = listing.publishedAt || posting?.datePosted;
   const company = listing.company || (posting?.companyName ? cleanCompany(posting.companyName) : undefined);
   const title = posting?.title || listing.title;
@@ -308,6 +316,28 @@ export function hydrateListingFromJobPage(listing: JobBoardListing, html: string
     ...(publishedAt ? { publishedAt } : {}),
     ...(cnpj ? { cnpj } : {}),
   };
+}
+
+async function mapPool<T, R>(
+  items: T[],
+  concurrency: number,
+  worker: (item: T, index: number) => Promise<R>,
+): Promise<PromiseSettledResult<R>[]> {
+  const out: PromiseSettledResult<R>[] = new Array(items.length);
+  let next = 0;
+  const run = async () => {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      try {
+        out[index] = { status: "fulfilled", value: await worker(items[index]!, index) };
+      } catch (reason) {
+        out[index] = { status: "rejected", reason };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(concurrency, items.length || 1)) }, run));
+  return out;
 }
 
 async function defaultFetch(url: string, options: { signal?: AbortSignal }) {
@@ -356,22 +386,29 @@ export function listingToFoundCompany(listing: JobBoardListing, signalId: string
 
 export async function hydrateJobBoardListings(
   listings: JobBoardListing[],
-  options: { fetch?: ListingFetch; signal?: AbortSignal; limit?: number; deadlineMs?: number } = {},
+  options: {
+    fetch?: ListingFetch;
+    signal?: AbortSignal;
+    limit?: number;
+    deadlineMs?: number;
+    concurrency?: number;
+  } = {},
 ): Promise<JobBoardListing[]> {
   const fetchPage = options.fetch ?? defaultFetch;
-  const limit = options.limit ?? 16;
+  const limit = options.limit ?? 24;
   const deadline = Date.now() + (options.deadlineMs ?? 20_000);
   const pending = listings.filter((row) => !row.cnpj).slice(0, limit);
   const updated = listings.slice();
-  for (const row of pending) {
-    if (Date.now() > deadline - 1_000) break;
+  const concurrency = options.concurrency ?? 4;
+  await mapPool(pending, concurrency, async (row) => {
+    if (Date.now() > deadline - 800) return;
     const page = await fetchPage(row.url, { signal: options.signal ?? AbortSignal.timeout(8_000) });
-    if (!page || page.status >= 400 || !page.body) continue;
+    if (!page || page.status >= 400 || !page.body) return;
     const hydrated = hydrateListingFromJobPage(row, page.body);
     const index = updated.findIndex((item) => item.url === row.url);
     if (index >= 0) updated[index] = hydrated;
-  }
-  return updated;
+  });
+  return stripRepeatedTemplateCnpjs(updated);
 }
 
 export async function collectJobBoardListings(input: {
@@ -383,11 +420,13 @@ export async function collectJobBoardListings(input: {
   signal?: AbortSignal;
   deadlineMs?: number;
   maxListings?: number;
+  concurrency?: number;
+  acceptCompany?: (name: string) => boolean;
 }): Promise<JobBoardListing[]> {
   const fetchPage = input.fetch ?? defaultFetch;
   const now = input.now ?? new Date();
   const started = Date.now();
-  const deadline = started + (input.deadlineMs ?? 25_000);
+  const deadline = started + (input.deadlineMs ?? 22_000);
   const cap = input.maxListings ?? 40;
   const remaining = () => deadline - Date.now();
   const out: JobBoardListing[] = [];
@@ -395,6 +434,7 @@ export async function collectJobBoardListings(input: {
 
   const push = (row: JobBoardListing) => {
     if (seen.has(row.url) || seen.has(row.company.toLowerCase())) return;
+    if (input.acceptCompany && !input.acceptCompany(row.company)) return;
     if (input.postedWithin && row.publishedAt) {
       const published = new Date(row.publishedAt);
       if (!Number.isNaN(published.getTime()) && !isWithinPostedWindow(published, input.postedWithin, now)) return;
@@ -405,21 +445,23 @@ export async function collectJobBoardListings(input: {
   };
 
   const roles = input.roles.filter(Boolean).slice(0, 5);
-  const urlGroups: Array<{ source: JobBoardListingSource; urls: string[] }> = [];
+  const jobs: Array<{ source: JobBoardListingSource; url: string }> = [];
   for (const role of roles) {
-    urlGroups.push({ source: "catho", urls: cathoListingUrls(role, input.place, 2) });
-    urlGroups.push({ source: "infojobs", urls: infoJobsListingUrls(role, input.place, 1) });
+    for (const url of cathoListingUrls(role, input.place, 2)) jobs.push({ source: "catho", url });
+    for (const url of infoJobsListingUrls(role, input.place, 1)) jobs.push({ source: "infojobs", url });
   }
 
-  for (const group of urlGroups) {
-    if (out.length >= cap || remaining() < 1_200) break;
-    for (const url of group.urls) {
-      if (out.length >= cap || remaining() < 1_200) break;
-      const page = await fetchPage(url, { signal: input.signal ?? AbortSignal.timeout(Math.max(1_000, remaining())) });
-      if (!page || page.status >= 400 || !page.body) continue;
-      const rows = group.source === "catho" ? parseCathoListing(page.body, { now, defaultState: input.place.state }) : parseInfoJobsListing(page.body, { now, defaultState: input.place.state });
-      for (const row of rows) push(row);
-    }
-  }
+  await mapPool(jobs, input.concurrency ?? 4, async (job) => {
+    if (out.length >= cap || remaining() < 800) return;
+    const page = await fetchPage(job.url, { signal: input.signal ?? AbortSignal.timeout(Math.max(1_000, remaining())) });
+    if (!page || page.status >= 400 || !page.body) return;
+    const rows =
+      job.source === "catho"
+        ? parseCathoListing(page.body, { now, defaultState: input.place.state })
+        : parseInfoJobsListing(page.body, { now, defaultState: input.place.state });
+    for (const row of rows) push(row);
+  });
   return out.slice(0, cap);
 }
+
+export { stripRepeatedTemplateCnpjs } from "./hiring-company-cnpj.js";

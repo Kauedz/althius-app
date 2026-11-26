@@ -4,6 +4,7 @@ import type { CompanyRegistryProvider } from "./company-registry.js";
 import type { FoundCompany } from "./discovery-provider.js";
 import { costMicrosOf, stateCodeOf } from "./discovery-provider.js";
 import type { CostReport } from "./enrichment.js";
+import { isBoardTemplateCnpj } from "./hiring-company-cnpj.js";
 import type { PostalCodeProvider } from "./postal-code.js";
 
 /** Finds the CNPJ of a company from what the map knows of it. Null when none is found; failures throw. */
@@ -290,11 +291,16 @@ async function placeByPostalCode(
   };
 }
 
+function withoutUnconfirmedCnpj(company: FoundCompany): FoundCompany {
+  if (!company.cnpj) return company;
+  const { cnpj: _dropped, ...rest } = company;
+  return rest;
+}
+
 async function confirmByRegistry(company: FoundCompany, deps: CascadeDeps): Promise<FoundCompany> {
   try {
-    const cnpj =
-      company.cnpj ??
-      (await deps.cnpj.find(
+    const findCnpj = () =>
+      deps.cnpj.find(
         {
           name: company.name,
           ...(company.location?.city || company.city
@@ -306,10 +312,21 @@ async function confirmByRegistry(company: FoundCompany, deps: CascadeDeps): Prom
           ...(company.domain ? { domain: company.domain } : {}),
         },
         deps.onCost,
-      ));
-    if (!cnpj) return company;
-    const registry = await deps.registry.lookup(cnpj);
-    if (!registry || !sameCompany(company, registry)) return company;
+      );
+
+    const pageCnpj = company.cnpj && !isBoardTemplateCnpj(company.cnpj) ? company.cnpj : undefined;
+    let cnpj = pageCnpj;
+    let registry = cnpj ? await deps.registry.lookup(cnpj) : null;
+    if (!registry || !sameCompany(company, registry)) {
+      const found = await findCnpj();
+      if (!found) return pageCnpj ? withoutUnconfirmedCnpj(company) : company;
+      cnpj = found;
+      registry = await deps.registry.lookup(cnpj);
+      if (!registry || !sameCompany(company, registry)) {
+        return pageCnpj ? withoutUnconfirmedCnpj(company) : company;
+      }
+    }
+    if (!cnpj || !registry) return company;
     const regProfile = registryProfile(registry);
     const profile = {
       ...regProfile,

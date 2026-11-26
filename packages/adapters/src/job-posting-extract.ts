@@ -164,7 +164,10 @@ function fieldsFromJobPosting(node: Record<string, unknown>): JobPostingFields {
   const title = asString(node.title ?? node.name);
   const place = placeFromLocation(node.jobLocation ?? node.jobLocationType);
   const identifier = asString(asRecord(node.identifier)?.value ?? node.identifier);
-  const cnpj = cnpjsIn(`${companyName ?? ""} ${identifier ?? ""} ${asString(node.description) ?? ""}`)[0];
+  const taxId = asString(
+    org.taxID ?? org.vatID ?? asRecord(org.identifier)?.value ?? node.taxID ?? node.vatID,
+  );
+  const cnpj = cnpjsIn(`${identifier ?? ""} ${taxId ?? ""}`)[0];
   return {
     ...(title ? { title } : {}),
     ...(companyName ? { companyName } : {}),

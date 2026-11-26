@@ -21,6 +21,7 @@ const company = {
     rating: 4.6,
     reviews: 32,
     phone: "1933334444",
+    registryStatus: "ATIVA",
   },
 };
 
@@ -102,3 +103,35 @@ describe("verifyDiscoveryRequirements", () => {
     expect(states.find((item) => item.id === "abertura-de-vagas")?.state).toBe("confirmado");
   });
 
+describe("qualification needs a confident Receita CNPJ match", () => {
+  it("leaves a company without a Receita match as não verificado, not confirmado", () => {
+    const states = verifyDiscoveryRequirements(
+      { ...company, profile: { ...company.profile, registryStatus: undefined, match: undefined } },
+      base,
+    );
+    expect(states.find((item) => item.id === "cnpj")).toEqual(
+      expect.objectContaining({ state: "nao_verificado", reason: "receita_nao_confirmou" }),
+    );
+  });
+
+  it("confirms a 14-digit CNPJ with a high-tier Receita match", () => {
+    const states = verifyDiscoveryRequirements(
+      {
+        ...company,
+        profile: { ...company.profile, registryStatus: undefined, match: { tier: "high" } },
+      },
+      base,
+    );
+    expect(states.find((item) => item.id === "cnpj")?.state).toBe("confirmado");
+  });
+
+  it("reproves a staffing agency unless the filters target recruitment", () => {
+    const agency = { ...company, name: "TOP PEOPLE", profile: { ...company.profile, cnae: { code: "7810500" } } };
+    const states = verifyDiscoveryRequirements(agency, { ...base, cnaes: undefined, jobRoles: ["vendas"] });
+    expect(states.find((item) => item.id === "agencia")).toEqual(
+      expect.objectContaining({ state: "reprovado", reason: "agencia_recrutamento" }),
+    );
+    const wanted = verifyDiscoveryRequirements(agency, { ...base, cnaes: ["7810500"] });
+    expect(wanted.find((item) => item.id === "agencia")).toBeUndefined();
+  });
+});

@@ -17,6 +17,8 @@ import type {
   SearchStats,
 } from "./discovery-provider.js";
 import { inPlace } from "./discovery-provider.js";
+import { isBoardTemplateCnpj } from "./hiring-company-cnpj.js";
+import { isExcludedStaffingCompany } from "./staffing-company.js";
 import type { PageExtractor } from "./firecrawl-client.js";
 import { cnpjsIn } from "./discovery-cascade.js";
 import { extractBrazilianPhone, extractCompanyFactsFromPage } from "./firecrawl-client.js";
@@ -32,6 +34,7 @@ import {
 import {
   collectJobBoardListings,
   hydrateJobBoardListings,
+  stripRepeatedTemplateCnpjs,
   listingToFoundCompany,
   type ListingFetch,
 } from "./job-board-listings.js";
@@ -592,50 +595,55 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
     );
     const target = Math.max(1, scope?.target ?? limit);
     const looksQualified = (company: FoundCompany) =>
-      Boolean(company.cnpj && company.evidence?.publishedAt && (!postedWithin || isWithinPostedWindow(new Date(company.evidence.publishedAt), postedWithin, new Date(now()))));
+      Boolean(
+        company.cnpj &&
+          (company.profile?.match?.tier === "high" || company.profile?.registryStatus) &&
+          company.evidence?.publishedAt &&
+          (!postedWithin ||
+            isWithinPostedWindow(new Date(company.evidence.publishedAt), postedWithin, new Date(now()))),
+      );
 
     const qualifiedCount = () => found.filter(looksQualified).length;
 
+    const withHighMatch = (company: FoundCompany, match: SignalRegistryMatch): FoundCompany => ({
+      ...company,
+      cnpj: match.cnpj,
+      name: match.legalName?.trim() || company.name,
+      ...(match.domain ? { domain: match.domain } : company.domain ? { domain: company.domain } : {}),
+      profile: { ...company.profile, match: { tier: "high" as const } },
+    });
+
     const attachRegistry = async (company: FoundCompany, pageUrl: string): Promise<FoundCompany> => {
       const lookup = this.deps.registry;
-      if (!lookup || company.cnpj) return company;
+      let current = company;
+      if (current.cnpj && isBoardTemplateCnpj(current.cnpj)) {
+        const { cnpj: _dropped, ...rest } = current;
+        current = rest;
+      }
+      if (!lookup) return current;
       const domains = [
-        company.domain,
-        corporateDomainFrom(company.evidence?.url),
+        current.domain,
+        corporateDomainFrom(current.evidence?.url),
         ...companyDomainsFromJobUrl(pageUrl),
       ].filter((item, index, all): item is string => Boolean(item) && all.indexOf(item) === index);
       for (const domain of domains) {
         const rows = await lookup.byDomain(domain).catch(() => []);
-        const match = pickUniqueMatch(rows, company);
-        if (match) {
-          return {
-            ...company,
-            cnpj: match.cnpj,
-            name: match.legalName?.trim() || company.name,
-            ...(match.domain ? { domain: match.domain } : company.domain ? { domain: company.domain } : {}),
-          };
-        }
+        const match = pickUniqueMatch(rows, current);
+        if (match) return withHighMatch(current, match);
       }
-      if (company.city && company.state) {
+      if (current.city && current.state) {
         const match = await lookup
           .byNamePlace({
-            name: company.name,
-            city: company.city,
-            state: company.state,
-            ...(company.domain ? { domain: company.domain } : {}),
-            ...(company.profile?.phone ? { phone: company.profile.phone } : {}),
+            name: current.name,
+            city: current.city,
+            state: current.state,
+            ...(current.domain ? { domain: current.domain } : {}),
+            ...(current.profile?.phone ? { phone: current.profile.phone } : {}),
           })
           .catch(() => null);
-        if (match) {
-          return {
-            ...company,
-            cnpj: match.cnpj,
-            name: match.legalName?.trim() || company.name,
-            ...(match.domain ? { domain: match.domain } : {}),
-          };
-        }
+        if (match) return withHighMatch(current, match);
       }
-      return company;
+      return current;
     };
 
     const acceptCompany = async (
@@ -643,6 +651,10 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
       pageUrl: string,
     ): Promise<FoundCompany | undefined> => {
       let company = raw;
+      if (isExcludedStaffingCompany(company, criteria)) {
+        leave("activity");
+        return undefined;
+      }
       if (this.deps.kind === "jobs" && roles.length > 0 && !jobTitleMatchesRoles(company.evidence?.phrase, roles)) {
         return undefined;
       }
@@ -666,7 +678,9 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
           markdown: extracted.get(pageUrl)!,
           source: "firecrawl",
         });
-        if (facts.cnpjs[0]) company = { ...company, cnpj: facts.cnpjs[0] };
+        if (facts.cnpjs[0] && !isBoardTemplateCnpj(facts.cnpjs[0])) {
+          company = { ...company, cnpj: facts.cnpjs[0] };
+        }
         if (facts.phone) company = { ...company, profile: { ...company.profile, phone: facts.phone } };
       }
       company = await attachRegistry(company, pageUrl);
@@ -745,33 +759,47 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
         now: new Date(now()),
         ...(listingFetch ? { fetch: listingFetch } : {}),
         signal: AbortSignal.timeout(Math.max(1_000, remaining())),
-        deadlineMs: Math.min(28_000, Math.max(1_000, remaining() - 8_000)),
-        maxListings: Math.max(target * 4, 24),
+        deadlineMs: Math.min(18_000, Math.max(1_000, remaining() - 8_000)),
+        maxListings: Math.max(target * 5, 28),
+        concurrency: 4,
+        acceptCompany: (name) => !isExcludedStaffingCompany({ name }, criteria),
       });
-      const hydrated = await hydrateJobBoardListings(listings, {
-        ...(listingFetch ? { fetch: listingFetch } : {}),
-        signal: AbortSignal.timeout(Math.max(1_000, remaining())),
-        deadlineMs: Math.min(20_000, Math.max(1_000, remaining() - 6_000)),
-        limit: Math.max(target + 4, 14),
-      });
-      const fresh: FoundCompany[] = [];
-      for (const item of hydrated) {
-        if (delivered >= target || qualifiedCount() >= target) break;
-        const company = listingToFoundCompany(item, signalId);
-        if (!company) continue;
-        returned += 1;
-        const accepted = await acceptCompany(company, item.url);
-        if (accepted) fresh.push(accepted);
+      const wave = 6;
+      const pending = listings.slice(0, Math.max(target * 3, 24));
+      let acceptedTotal = 0;
+      for (let offset = 0; offset < pending.length; offset += wave) {
+        if (delivered >= target || qualifiedCount() >= target || remaining() < 2_000) break;
+        const batch = pending.slice(offset, offset + wave);
+        const hydrated = stripRepeatedTemplateCnpjs(
+          await hydrateJobBoardListings(batch, {
+            ...(listingFetch ? { fetch: listingFetch } : {}),
+            signal: AbortSignal.timeout(Math.max(1_000, remaining())),
+            deadlineMs: Math.min(12_000, Math.max(1_000, remaining() - 4_000)),
+            limit: batch.length,
+            concurrency: 4,
+          }),
+        );
+        const fresh: FoundCompany[] = [];
+        for (const item of hydrated) {
+          if (delivered >= target || qualifiedCount() >= target) break;
+          const company = listingToFoundCompany(item, signalId);
+          if (!company) continue;
+          returned += 1;
+          const accepted = await acceptCompany(company, item.url);
+          if (accepted) fresh.push(accepted);
+        }
+        acceptedTotal += fresh.length;
+        if (fresh.length > 0 && scope?.onFound) {
+          const count = await scope.onFound(fresh);
+          if (typeof count === "number") delivered = Math.max(delivered, count);
+        }
       }
       getLogger().info("discovery board listings", {
         listed: listings.length,
-        accepted: fresh.length,
+        accepted: acceptedTotal,
         qualified: qualifiedCount(),
+        delivered,
       });
-      if (fresh.length > 0 && scope?.onFound) {
-        const count = await scope.onFound(fresh);
-        if (typeof count === "number") delivered = Math.max(delivered, count);
-      }
     }
 
     const batchSize = this.deps.searchConcurrency ?? SIGNAL_SEARCH_CONCURRENCY;
