@@ -28,7 +28,7 @@ import {
 /** Soft cap for the Apify part of a registry-first Meta search (macro pull + small by-name check). */
 export const REGISTRY_FIRST_ADS_MAX_USD = 0.95;
 /** Ads requested per segment keyword. */
-export const SEGMENT_ADS_PER_TERM = 200;
+export const SEGMENT_ADS_PER_TERM = 250;
 const STATE_POOL_CAP = 2500;
 const NATIONAL_POOL_CAP = 1500;
 const APIFY_NAME_BATCH = 6;
@@ -45,10 +45,10 @@ const GENERIC_NAME_PARTS =
 
 /** CNAE-derived Ad Library keywords for accounting searches. */
 export const ACCOUNTING_SEGMENT_KEYWORDS = [
-  "contabilidade",
   "contabilidade online",
-  "contador",
+  "contabilidade",
   "escritório contábil",
+  "contador",
   "abrir empresa",
   "abrir CNPJ",
 ] as const;
@@ -307,6 +307,7 @@ export function segmentAdsQueryHash(input: {
   return createHash("sha256")
     .update(
       JSON.stringify({
+        v: 2,
         country: input.country.toUpperCase(),
         keywords: [...input.keywords],
         perTerm: input.perTerm,
@@ -570,52 +571,113 @@ export function createRegistryFirstAdsDiscovery(deps: {
 
       const country = criteria.country ?? "BR";
       const keywords = segmentKeywordsForAds(criteria);
-      const queryHash = segmentAdsQueryHash({ country, keywords, perTerm: SEGMENT_ADS_PER_TERM });
-      let advertisers = (await cache.get(queryHash)) ?? [];
-      let fromCache = advertisers.length > 0;
+      const token = deps.token ? await deps.token().catch(() => undefined) : undefined;
+      let advertisers: SegmentAdvertiser[] = [];
+      const missing: string[] = [];
+      let fromCache = true;
       let spentUsd = 0;
 
-      if (!fromCache && remainingMs() > 6_000) {
-        const token = deps.token ? await deps.token().catch(() => undefined) : undefined;
+      for (const keyword of keywords) {
+        const queryHash = segmentAdsQueryHash({
+          country,
+          keywords: [keyword],
+          perTerm: SEGMENT_ADS_PER_TERM,
+        });
+        const cachedItems = (await cache.get(queryHash)) ?? [];
+        if (cachedItems.length > 0) {
+          advertisers.push(...cachedItems);
+        } else {
+          missing.push(keyword);
+          fromCache = false;
+        }
+      }
+
+      if (missing.length > 0 && remainingMs() <= 6_000) {
+        getLogger().warn("registry-first ads skipped segment pull: no time left", {
+          remainingMs: remainingMs(),
+          missing,
+        });
+      }
+
+      if (missing.length > 0 && remainingMs() > 6_000) {
         if (!token && !deps.pullSegmentAds) {
           getLogger().warn("registry-first ads skipped segment pull: no Apify token", {
             remainingMs: remainingMs(),
           });
         }
-        const pullDeadline = Math.max(5_000, remainingMs() - 10_000);
-        const pulled = deps.pullSegmentAds
-          ? await deps.pullSegmentAds({
-              keywords,
+        // One keyword at a time so a 55s round can finish and cache "contabilidade online"
+        // (where Valorix-like firms advertise) instead of burning the count budget on the
+        // first generic term. A later UF search continues with the remaining terms.
+        const leftoverCap = () => Math.max(0.05, MACRO_MAX_USD - spentUsd);
+        if (deps.pullSegmentAds) {
+          const pullDeadline = Math.max(5_000, remainingMs() - 10_000);
+          const pulled = await deps.pullSegmentAds({
+            keywords: missing,
+            perTerm: SEGMENT_ADS_PER_TERM,
+            country,
+            deadlineMs: pullDeadline,
+            maxChargeUsd: leftoverCap(),
+            token,
+          });
+          advertisers.push(...pulled.advertisers);
+          spentUsd += pulled.costUsd;
+          if (pulled.costUsd > 0) onCost?.("apify", Math.round(pulled.costUsd * 1_000_000));
+          if (pulled.complete) {
+            for (const keyword of missing) {
+              const queryHash = segmentAdsQueryHash({
+                country,
+                keywords: [keyword],
+                perTerm: SEGMENT_ADS_PER_TERM,
+              });
+              await cache.set(queryHash, pulled.advertisers, Math.round(pulled.costUsd * 1_000_000));
+            }
+          } else if (pulled.advertisers.length > 0) {
+            for (const keyword of missing) {
+              const queryHash = segmentAdsQueryHash({
+                country,
+                keywords: [keyword],
+                perTerm: SEGMENT_ADS_PER_TERM,
+              });
+              memorySegmentCache.set(queryHash, {
+                items: pulled.advertisers,
+                expiresAt: Date.now() + MEMORY_TTL_MS,
+              });
+            }
+          }
+        } else {
+          for (const keyword of missing) {
+            if (remainingMs() < 12_000 || spentUsd >= MACRO_MAX_USD) break;
+            const queryHash = segmentAdsQueryHash({
+              country,
+              keywords: [keyword],
+              perTerm: SEGMENT_ADS_PER_TERM,
+            });
+            const pullDeadline = Math.max(5_000, remainingMs() - 10_000);
+            const pulled = await defaultPullSegmentAds({
+              keywords: [keyword],
               perTerm: SEGMENT_ADS_PER_TERM,
               country,
               deadlineMs: pullDeadline,
-              maxChargeUsd: MACRO_MAX_USD,
-              token,
-            })
-          : await defaultPullSegmentAds({
-              keywords,
-              perTerm: SEGMENT_ADS_PER_TERM,
-              country,
-              deadlineMs: pullDeadline,
-              maxChargeUsd: MACRO_MAX_USD,
+              maxChargeUsd: leftoverCap(),
               token,
               fetchImpl,
             });
-        advertisers = pulled.advertisers;
-        spentUsd += pulled.costUsd;
-        if (pulled.costUsd > 0) onCost?.("apify", Math.round(pulled.costUsd * 1_000_000));
-        if (advertisers.length > 0 && pulled.complete) {
-          await cache.set(queryHash, advertisers, Math.round(pulled.costUsd * 1_000_000));
-        } else if (advertisers.length > 0) {
-          // Partial pulls stay in process memory so a second UF search in this worker does not re-pay,
-          // but they are not written to the 24h store (a short haul could hide later keywords).
-          memorySegmentCache.set(queryHash, { items: advertisers, expiresAt: Date.now() + MEMORY_TTL_MS });
+            advertisers.push(...pulled.advertisers);
+            spentUsd += pulled.costUsd;
+            if (pulled.costUsd > 0) onCost?.("apify", Math.round(pulled.costUsd * 1_000_000));
+            if (pulled.advertisers.length > 0 && pulled.complete) {
+              await cache.set(queryHash, pulled.advertisers, Math.round(pulled.costUsd * 1_000_000));
+            } else if (pulled.advertisers.length > 0) {
+              memorySegmentCache.set(queryHash, {
+                items: pulled.advertisers,
+                expiresAt: Date.now() + MEMORY_TTL_MS,
+              });
+            }
+          }
         }
-      } else if (!fromCache) {
-        getLogger().warn("registry-first ads skipped segment pull: no time left", {
-          remainingMs: remainingMs(),
-        });
       }
+
+      advertisers = dedupeAdvertisersByPage(advertisers);
 
       const claimed = new Set<string>();
       const matched: FoundCompany[] = [];

@@ -68,10 +68,10 @@ describe("cadastral ads cut", () => {
   it("lists the accounting segment keywords used for the Meta Ad Library pull", () => {
     expect(segmentKeywordsForAds(accounting)).toEqual([...ACCOUNTING_SEGMENT_KEYWORDS]);
     expect(ACCOUNTING_SEGMENT_KEYWORDS).toEqual([
-      "contabilidade",
       "contabilidade online",
-      "contador",
+      "contabilidade",
       "escritório contábil",
+      "contador",
       "abrir empresa",
       "abrir CNPJ",
     ]);
@@ -186,7 +186,7 @@ describe("createRegistryFirstAdsDiscovery", () => {
     expect(pullSegmentAds).toHaveBeenCalled();
     const pulled = pullSegmentAds.mock.calls[0]?.[0];
     expect(pulled?.keywords).toEqual([...ACCOUNTING_SEGMENT_KEYWORDS]);
-    expect(pulled?.perTerm).toBe(200);
+    expect(pulled?.perTerm).toBe(250);
     const registryCriteria = registrySearch.mock.calls[0]?.[0] as DiscoveryCriteria;
     expect(registryCriteria.signal).toBeUndefined();
     expect(registryCriteria.cnaes).toEqual(["6920601", "6920602"]);
