@@ -664,6 +664,19 @@ export function BotSettings({
                     />
                   </div>
                 </div>
+                <p className="py-2 text-[12px] text-muted-foreground" data-testid="model-recommendation">
+                  {(bot as { spawnKey?: string | null }).spawnKey === "onboarding:first" ? (
+                    <Trans>
+                      Recomendado: um modelo forte para o Orbe, que coordena tudo e confere o trabalho dos
+                      especialistas.
+                    </Trans>
+                  ) : (
+                    <Trans>
+                      Recomendado: um modelo mais barato e rápido para especialistas; o Orbe revisa a
+                      resposta final.
+                    </Trans>
+                  )}
+                </p>
                 {thinkingOptions.length ? (
                   <label
                     htmlFor={`${ids}-thinking`}
