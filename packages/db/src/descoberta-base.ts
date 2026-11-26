@@ -296,41 +296,69 @@ export async function countDescoberta(
   }
 }
 
-export async function mapCountByState(db: ReadDb, query: CnpjBaseQuery) {
-  const { where, needsCompanyJoin } = buildCnpjBaseWhere(query);
-  return db.$queryRaw<{ state: string; count: bigint }[]>`
-    SELECT e."state" AS state, COUNT(*)::bigint AS count
-    FROM "cnpj_establishments" e
-    JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
-    ${companyJoinOf(needsCompanyJoin)}
-    WHERE ${where}
-    GROUP BY e."state"
-    ORDER BY count DESC`;
+/** How long a map or dashboard aggregate may take before the caller hears it was too slow. */
+export const DESCOBERTA_AGGREGATE_TIMEOUT_MS = 12_000;
+
+async function aggregate<T>(db: ReadDb, timeoutMs: number, read: (tx: ReadDb) => Promise<T>) {
+  try {
+    return await withTimeout(db, timeoutMs, read);
+  } catch (error) {
+    if (isStatementTimeout(error)) throw new DescobertaTimeoutError();
+    throw error;
+  }
 }
 
-export async function mapCountByMunicipality(db: ReadDb, query: CnpjBaseQuery, bbox?: BBox) {
+export async function mapCountByState(
+  db: ReadDb,
+  query: CnpjBaseQuery,
+  timeoutMs = DESCOBERTA_AGGREGATE_TIMEOUT_MS,
+) {
+  const { where, needsCompanyJoin } = buildCnpjBaseWhere(query);
+  return aggregate(
+    db,
+    timeoutMs,
+    (tx) => tx.$queryRaw<{ state: string; count: bigint }[]>`
+    SELECT e."state" AS state, COUNT(*)::bigint AS count
+    FROM "cnpj_establishments" e
+    ${needsCompanyJoin ? Prisma.sql`JOIN "cnpj_companies" c ON c."root" = e."root"` : Prisma.empty}
+    WHERE ${where}
+    GROUP BY e."state"
+    ORDER BY count DESC`,
+  );
+}
+
+export async function mapCountByMunicipality(
+  db: ReadDb,
+  query: CnpjBaseQuery,
+  bbox?: BBox,
+  timeoutMs = DESCOBERTA_AGGREGATE_TIMEOUT_MS,
+) {
   const { where, needsCompanyJoin } = buildCnpjBaseWhere(query);
   const bounded = bbox ? Prisma.sql`${where} AND ${bboxWhere(bbox)}` : where;
-  return db.$queryRaw<
-    {
-      state: string;
-      cityCode: string;
-      city: string;
-      latitude: number | null;
-      longitude: number | null;
-      count: bigint;
-    }[]
-  >`
+  return aggregate(
+    db,
+    timeoutMs,
+    (tx) => tx.$queryRaw<
+      {
+        state: string;
+        cityCode: string;
+        city: string;
+        latitude: number | null;
+        longitude: number | null;
+        count: bigint;
+      }[]
+    >`
     SELECT e."state" AS state, e."cityCode" AS "cityCode", ci."name" AS city,
       MIN(${POINT_LAT}) AS latitude, MIN(${POINT_LNG}) AS longitude, COUNT(*)::bigint AS count
     FROM "cnpj_establishments" e
     JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
-    ${companyJoinOf(needsCompanyJoin)}
+    ${needsCompanyJoin ? Prisma.sql`JOIN "cnpj_companies" c ON c."root" = e."root"` : Prisma.empty}
     ${GEO_JOINS}
     WHERE ${bounded}
     GROUP BY e."state", e."cityCode", ci."name"
     ORDER BY count DESC
-    LIMIT 4000`;
+    LIMIT 4000`,
+  );
 }
 
 export async function mapCountByGrid(
@@ -338,21 +366,25 @@ export async function mapCountByGrid(
   query: CnpjBaseQuery,
   bbox: BBox,
   cellDegrees: number,
+  timeoutMs = DESCOBERTA_AGGREGATE_TIMEOUT_MS,
 ) {
   const { where, needsCompanyJoin } = buildCnpjBaseWhere(query);
-  return db.$queryRaw<{ latitude: number; longitude: number; count: bigint }[]>`
+  return aggregate(
+    db,
+    timeoutMs,
+    (tx) => tx.$queryRaw<{ latitude: number; longitude: number; count: bigint }[]>`
     SELECT
       (FLOOR(${POINT_LAT} / ${cellDegrees}) * ${cellDegrees} + ${cellDegrees} / 2) AS latitude,
       (FLOOR(${POINT_LNG} / ${cellDegrees}) * ${cellDegrees} + ${cellDegrees} / 2) AS longitude,
       COUNT(*)::bigint AS count
     FROM "cnpj_establishments" e
-    JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
-    ${companyJoinOf(needsCompanyJoin)}
+    ${needsCompanyJoin ? Prisma.sql`JOIN "cnpj_companies" c ON c."root" = e."root"` : Prisma.empty}
     ${GEO_JOINS}
     WHERE ${where} AND ${bboxWhere(bbox)}
     GROUP BY 1, 2
     ORDER BY count DESC
-    LIMIT 4000`;
+    LIMIT 4000`,
+  );
 }
 
 export async function mapPoints(db: ReadDb, query: CnpjBaseQuery, bbox: BBox, timeoutMs = 20_000) {

@@ -33,6 +33,17 @@ import { ORPCError } from "@orpc/server";
 import type { RouterContext } from "./context.js";
 
 /** What a company from the preloaded base becomes when it joins the Descoberta list. */
+
+/** A map or dashboard count that took too long says so in words, instead of failing as a server error. */
+function aggregateTimeout(error: unknown): never {
+  if (error instanceof DescobertaTimeoutError) {
+    throw new ORPCError("TIMEOUT", {
+      message: "This map is taking too long. Add a state, city or activity (CNAE) to narrow it.",
+    });
+  }
+  throw error;
+}
+
 export function candidateOfBaseCompany(company: DescobertaCompany): AddCandidateInput {
   const name = (company.tradeName?.trim() || company.legalName?.trim() || company.cnpj).slice(
     0,
@@ -175,7 +186,7 @@ export function descobertaRoutes(ctx: RouterContext) {
               };
         }
         if (input.level === "uf") {
-          const rows = await mapCountByState(deps.prisma, query);
+          const rows = await mapCountByState(deps.prisma, query).catch(aggregateTimeout);
           return {
             level: "uf" as const,
             geoPrecision,
@@ -183,7 +194,9 @@ export function descobertaRoutes(ctx: RouterContext) {
           };
         }
         if (input.level === "municipality") {
-          const rows = await mapCountByMunicipality(deps.prisma, query, input.bbox);
+          const rows = await mapCountByMunicipality(deps.prisma, query, input.bbox).catch(
+            aggregateTimeout,
+          );
           return {
             level: "municipality" as const,
             geoPrecision,
@@ -203,7 +216,9 @@ export function descobertaRoutes(ctx: RouterContext) {
           });
         }
         const cellDegrees = gridCellDegrees(input.zoom ?? 8);
-        const rows = await mapCountByGrid(deps.prisma, query, input.bbox, cellDegrees);
+        const rows = await mapCountByGrid(deps.prisma, query, input.bbox, cellDegrees).catch(
+          aggregateTimeout,
+        );
         return {
           level: "grid" as const,
           cellDegrees,
