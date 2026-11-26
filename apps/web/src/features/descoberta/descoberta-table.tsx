@@ -40,7 +40,7 @@ import {
   Tag,
   X,
 } from "lucide-react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { useState } from "react";
 import { LoadingState } from "../../components/ai/primitives";
 import { IconTooltip } from "../../components/IconTooltip";
@@ -233,6 +233,8 @@ export function DescobertaCompaniesTable({
   onPrevPage,
   onNextPage,
   onClearFilters,
+  signalHits,
+  signalScanBanner,
 }: {
   items: readonly DescobertaCompany[];
   loading: boolean;
@@ -267,6 +269,10 @@ export function DescobertaCompaniesTable({
   onPrevPage: () => void;
   onNextPage: () => void;
   onClearFilters: () => void;
+  /** CNPJs a signal search over this list has marked so far. */
+  signalHits?: ReadonlySet<string> | undefined;
+  /** Progress of a signal search over the filtered companies, shown above the rows. */
+  signalScanBanner?: ReactNode;
 }) {
   const { t, i18n } = useLingui();
   const locale = i18n.locale || "pt-BR";
@@ -303,6 +309,7 @@ export function DescobertaCompaniesTable({
       data-testid="descoberta-companies-section"
       className="ui-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-[14px]"
     >
+      {signalScanBanner}
       {/* Top Bulk Actions Bar */}
       <div
         data-testid="descoberta-bulk-bar"
@@ -533,8 +540,18 @@ export function DescobertaCompaniesTable({
                           label={`${primaryName} · CNPJ ${formattedCnpj} · ${company.city}/${company.state} · ${receitaTooltip}`}
                         >
                           <div className="flex min-w-0 flex-1 flex-col">
-                            <span className="truncate text-[13px] font-medium text-foreground">
-                              {primaryName}
+                            <span className="flex min-w-0 items-center gap-1.5">
+                              <span className="truncate text-[13px] font-medium text-foreground">
+                                {primaryName}
+                              </span>
+                              {signalHits?.has(company.cnpj) ? (
+                                <Badge
+                                  data-testid="descoberta-signal-hit"
+                                  className="h-4 shrink-0 rounded-full px-1.5 text-[10px]"
+                                >
+                                  <Trans>signal</Trans>
+                                </Badge>
+                              ) : null}
                             </span>
                             {secondaryLegal ? (
                               <span className="truncate text-[11px] text-muted-foreground">

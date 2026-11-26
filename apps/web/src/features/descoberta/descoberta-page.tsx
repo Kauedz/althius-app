@@ -4,6 +4,7 @@ import {
   cnpjRootOf,
   DESCOBERTA_MONTHLY_LIST_QUOTA,
   discoveryCredits,
+  ROUND_MAX_RESULTS,
 } from "@althius/contracts";
 import { Badge, Button, Spinner, Tabs, TabsList, TabsTrigger, toast } from "@althius/ui-web";
 import { plural } from "@lingui/core/macro";
@@ -46,6 +47,22 @@ const DescobertaMapaTab = lazy(() =>
 export type DescobertaSubTab = "dashboard" | "mapa" | "empresas" | "pessoas";
 
 const TERM_REQUIRED = "LGPD_ACCEPTANCE_REQUIRED";
+
+/** Filters wait this long after the last change before they search, so typing does not fire a search per key. */
+const FILTER_DEBOUNCE_MS = 450;
+/** The most filtered companies one signal search checks. */
+export const SIGNAL_SCAN_MAX = 200;
+
+/** The value, once it has stayed the same for `delayMs` (compared by content, not identity). */
+function useDebouncedValue<T>(value: T, delayMs: number): T {
+  const [settled, setSettled] = useState(value);
+  const key = JSON.stringify(value);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettled(value), delayMs);
+    return () => window.clearTimeout(timer);
+  }, [key, delayMs]);
+  return settled;
+}
 
 function summarizeFilters(ui: DescobertaUiFilters): string {
   const parts: string[] = [];
@@ -99,6 +116,8 @@ export function DescobertaPage({
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [runningSignalRound, setRunningSignalRound] = useState(false);
+  // The signal search over the filtered companies: which round, and which CNPJs it checks.
+  const [signalScan, setSignalScan] = useState<{ roundId: string; cnpjs: string[] } | null>(null);
 
   const [recentSearches, setRecentSearches] = useState<SavedDescobertaPreset[]>(() =>
     loadRecentSearches(spaceKey),
@@ -146,19 +165,38 @@ export function DescobertaPage({
     [filterResult],
   );
   const activeFilterCount = useMemo(() => countActiveFilters(filters), [filters]);
+  // Filters apply on their own, a moment after the last change: no button.
+  const searchFilters = useDebouncedValue(apiFilters, FILTER_DEBOUNCE_MS);
 
   const catalogQuery = useDescobertaCatalog();
   const currentCursor = cursors[pageIndex];
   const searchQuery = useDescobertaSearch({
-    filters: apiFilters,
+    filters: searchFilters,
     limit: pageSize,
     cursor: currentCursor,
     enabled: !filterInvalid,
   });
-  const ufQuery = useDescobertaUfAggregates(apiFilters, subTab === "dashboard" && !filterInvalid);
+  const ufQuery = useDescobertaUfAggregates(
+    searchFilters,
+    subTab === "dashboard" && !filterInvalid,
+  );
 
-  const discovery = useDiscovery();
   const rounds = useRounds();
+  const scanRound = signalScan
+    ? rounds.rounds.find((round) => round.id === signalScan.roundId)
+    : undefined;
+  const scanRunning = Boolean(signalScan && (!scanRound || scanRound.runRequested));
+  const discovery = useDiscovery({ live: scanRunning });
+  const signalHits = useMemo(() => {
+    const hits = new Set<string>();
+    if (!signalScan) return hits;
+    const scanned = new Set(signalScan.cnpjs);
+    for (const candidate of discovery.candidates) {
+      const cnpj = candidate.legalIdentifier;
+      if (candidate.roundId === signalScan.roundId && cnpj && scanned.has(cnpj)) hits.add(cnpj);
+    }
+    return hits;
+  }, [discovery.candidates, signalScan]);
   const lgpd = useLgpd("discovery_send");
   const accountsData = useAccounts();
 
@@ -209,7 +247,7 @@ export function DescobertaPage({
     ? undefined
     : searchQuery.data?.total !== undefined
       ? searchQuery.data.total
-      : Object.keys(apiFilters).length === 0
+      : Object.keys(searchFilters).length === 0
         ? receitaDataset?.rows
         : undefined;
 
@@ -440,28 +478,81 @@ export function DescobertaPage({
     downloadCsv(`descoberta-empresas-${new Date().toISOString().slice(0, 10)}.csv`, csv);
   }
 
+  const signalScanCount =
+    filterInvalid || displayTotal === undefined
+      ? undefined
+      : Math.min(displayTotal, SIGNAL_SCAN_MAX);
+
+  /**
+   * Signals are checked only over the companies the cadastral and contact filters left: up to
+   * {@link SIGNAL_SCAN_MAX} of them go to a prospecting round that keeps only those CNPJs, and each
+   * row is marked as the round confirms it.
+   */
   async function handleRunSignalRound() {
-    if (runningSignalRound) return;
+    if (runningSignalRound || filterInvalid) return;
     setRunningSignalRound(true);
     try {
-      const criteria = applyDiscoveryDefaults(toRoundCriteria(filters));
-      const cost = discoveryCredits({ requested: 10, criteria }).estimate;
+      const page = await rpc.descoberta.search({ filters: searchFilters, limit: SIGNAL_SCAN_MAX });
+      const cnpjs = page.items.map((company) => company.cnpj).slice(0, SIGNAL_SCAN_MAX);
+      if (cnpjs.length === 0) {
+        toast.info(t`No companies to check: widen the filters.`);
+        return;
+      }
+      const criteria = { ...applyDiscoveryDefaults(toRoundCriteria(filters)), cnpjs };
+      const cost = discoveryCredits({ requested: ROUND_MAX_RESULTS, criteria }).estimate;
       const summary = summarizeFilters(filters) || t`Signal search`;
       const created = await rounds.create({
-        name: summary.slice(0, 80),
+        name: t`Signals in ${cnpjs.length} companies · ${summary}`.slice(0, 80),
         criteria,
         frequency: "manual",
-        maxResults: 10,
+        maxResults: ROUND_MAX_RESULTS,
         enabled: true,
       });
       await rounds.run(created.id, cost);
-      toast.success(t`Signal search started in the background.`);
+      setSignalScan({ roundId: created.id, cnpjs });
+      void discovery.reload();
     } catch {
       toast.error(t`Could not start the signal search.`);
     } finally {
       setRunningSignalRound(false);
     }
   }
+
+  const signalScanBanner = signalScan ? (
+    <div
+      data-testid="descoberta-signal-progress"
+      className="flex flex-col gap-1.5 border-b border-border/60 bg-primary/5 px-4 py-2"
+    >
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className="flex items-center gap-2">
+          {scanRunning ? <Spinner className="size-3.5" aria-hidden="true" /> : null}
+          {scanRunning
+            ? t`Finding signals in ${signalScan.cnpjs.length} companies… ${signalHits.size} with a signal so far.`
+            : scanRound?.lastRunStatus === "no_credits" || scanRound?.lastRunStatus === "limit"
+              ? t`Your plan credits ran out before the end. ${signalHits.size} of ${signalScan.cnpjs.length} companies with a signal.`
+              : scanRound?.lastRunStatus === "error" || scanRound?.lastRunStatus === "no_key"
+                ? t`The signal search stopped before the end. ${signalHits.size} of ${signalScan.cnpjs.length} companies with a signal.`
+                : t`${signalHits.size} of ${signalScan.cnpjs.length} companies with a signal.`}
+        </span>
+        {!scanRunning ? (
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            className="h-6 rounded-full px-2 text-[11px]"
+            onClick={() => setSignalScan(null)}
+          >
+            <Trans>Clear marks</Trans>
+          </Button>
+        ) : null}
+      </div>
+      {scanRunning ? (
+        <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
+          <div className="h-full w-1/3 animate-pulse rounded-full bg-primary" />
+        </div>
+      ) : null}
+    </div>
+  ) : null;
 
   return (
     <div
@@ -551,6 +642,7 @@ export function DescobertaPage({
             onCollapse={() => setFiltersOpen(false)}
             onRunSignalRound={() => void handleRunSignalRound()}
             runningSignalRound={runningSignalRound}
+            signalScanCount={signalScanCount}
           />
         ) : null}
 
@@ -588,7 +680,7 @@ export function DescobertaPage({
                 </div>
               ) : (
                 <DescobertaMapaTab
-                  filters={apiFilters}
+                  filters={searchFilters}
                   className="min-h-[32rem] flex-1"
                   onOpenCompany={(company) => {
                     replaceFilters({ ...EMPTY_DESCOBERTA_FILTERS, nameInput: company.cnpj });
@@ -648,6 +740,8 @@ export function DescobertaPage({
                 setPicked(new Set());
               }}
               onClearFilters={() => replaceFilters(EMPTY_DESCOBERTA_FILTERS)}
+              signalHits={signalHits}
+              signalScanBanner={signalScanBanner}
             />
           )}
         </div>

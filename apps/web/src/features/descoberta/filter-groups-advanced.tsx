@@ -57,6 +57,7 @@ export function FilterGroupsAdvanced({
   forceExpand,
   onRunSignalRound,
   runningSignalRound = false,
+  signalScanCount,
 }: {
   filters: DescobertaUiFilters;
   onChange: (patch: Partial<DescobertaUiFilters>) => void;
@@ -65,6 +66,8 @@ export function FilterGroupsAdvanced({
   forceExpand: boolean;
   onRunSignalRound?: () => void;
   runningSignalRound?: boolean;
+  /** How many of the filtered companies a signal search would check (capped). */
+  signalScanCount?: number | undefined;
 }) {
   const { t } = useLingui();
   const [showExclusionsLoc, setShowExclusionsLoc] = useState(false);
@@ -768,26 +771,36 @@ export function FilterGroupsAdvanced({
             </div>
           ) : null}
 
-          {hasLiveSignalSelected && onRunSignalRound ? (
-            <div className="flex flex-col gap-1.5 rounded-lg border border-border/70 bg-background/70 p-2">
+          {filters.signals.length > 0 && onRunSignalRound ? (
+            <div
+              data-testid="descoberta-signal-scan"
+              className="flex flex-col gap-1.5 rounded-lg border border-border/70 bg-background/70 p-2"
+            >
               <p className="text-[11px] text-muted-foreground">
-                <Trans>
-                  Live signals (ads, jobs, public tenders, BNDES) run in a dedicated prospecting
-                  round.
-                </Trans>
+                {hasLiveSignalSelected ? (
+                  <Trans>
+                    Signals are checked only on the companies the other filters left, last night's
+                    index first and then live, within your plan credits.
+                  </Trans>
+                ) : (
+                  <Trans>Signals are checked only on the companies the other filters left.</Trans>
+                )}
               </p>
               <Button
                 type="button"
                 size="xs"
-                disabled={runningSignalRound}
+                data-testid="descoberta-signal-scan-run"
+                disabled={runningSignalRound || !signalScanCount}
                 onClick={onRunSignalRound}
                 className="w-full gap-1.5 rounded-full"
               >
                 <Play aria-hidden="true" className="size-3" />
                 {runningSignalRound ? (
                   <Trans>Starting signal search…</Trans>
+                ) : signalScanCount ? (
+                  <Trans>Find signals in {signalScanCount} companies</Trans>
                 ) : (
-                  <Trans>Find companies with this signal</Trans>
+                  <Trans>Narrow the filters to find signals</Trans>
                 )}
               </Button>
             </div>

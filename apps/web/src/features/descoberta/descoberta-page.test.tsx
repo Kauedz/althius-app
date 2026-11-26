@@ -117,12 +117,18 @@ async function settle() {
   });
 }
 
-async function mount() {
+async function settleDebounce() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 520));
+  });
+}
+
+async function mount(props: { initialSignal?: string } = {}) {
   await act(async () => {
     root.render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter>
-          <DescobertaPage onOpenAccount={onOpenAccount} />
+          <DescobertaPage onOpenAccount={onOpenAccount} {...props} />
         </MemoryRouter>
       </QueryClientProvider>,
     );
@@ -268,6 +274,8 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
     const basicSwitch = container.querySelector<HTMLElement>('[aria-label="Basic filters"]')!;
     await act(async () => basicSwitch.click());
     await settle();
+    // Filters apply on their own after a short pause, with no button.
+    await settleDebounce();
 
     expect(panel.textContent).toContain("Filters (0)");
     expect(api.descoberta.search).toHaveBeenLastCalledWith({
@@ -400,5 +408,41 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
       limit: 50,
       cursor: "cursor-page-2",
     });
+  });
+  it("checks signals only over the filtered companies, marking rows as the round confirms them", async () => {
+    api.discovery.createRound.mockResolvedValue({ id: "round-1" });
+    api.discovery.runRound.mockResolvedValue({ ok: true });
+    await mount({ initialSignal: "abertura-de-vagas" });
+
+    const searchInput = container.querySelector<HTMLInputElement>('[aria-label="Search filters"]')!;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    await act(async () => {
+      setter?.call(searchInput, "sinais");
+      searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const run = container.querySelector<HTMLButtonElement>(
+      '[data-testid="descoberta-signal-scan-run"]',
+    )!;
+    expect(run.textContent).toContain("Find signals in 200 companies");
+
+    api.discovery.rounds.mockResolvedValue([
+      { id: "round-1", runRequested: true, lastRunStatus: null },
+    ]);
+    api.discovery.list.mockResolvedValue([
+      { id: "cand-1", legalIdentifier: "12345678000195", roundId: "round-1", status: "new" },
+    ]);
+    await act(async () => run.click());
+    await settle();
+    await settle();
+
+    expect(api.descoberta.search).toHaveBeenLastCalledWith(expect.objectContaining({ limit: 200 }));
+    const created = api.discovery.createRound.mock.calls[0]?.[0];
+    expect(created.criteria.cnpjs).toEqual(["12345678000195", "98765432000188"]);
+    expect(created.maxResults).toBe(25);
+    expect(api.discovery.runRound).toHaveBeenCalledWith(expect.objectContaining({ id: "round-1" }));
+    expect(api.threads.send).not.toHaveBeenCalled();
+    const progress = container.querySelector('[data-testid="descoberta-signal-progress"]');
+    expect(progress?.textContent).toContain("Finding signals in 2 companies");
+    expect(container.querySelectorAll('[data-testid="descoberta-signal-hit"]').length).toBe(1);
   });
 });

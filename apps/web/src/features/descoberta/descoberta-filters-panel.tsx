@@ -81,6 +81,7 @@ export function DescobertaFiltersPanel({
   onCollapse,
   onRunSignalRound,
   runningSignalRound,
+  signalScanCount,
 }: {
   filters: DescobertaUiFilters;
   onChange: (patch: Partial<DescobertaUiFilters>) => void;
@@ -93,6 +94,7 @@ export function DescobertaFiltersPanel({
   onCollapse?: () => void;
   onRunSignalRound?: () => void;
   runningSignalRound?: boolean;
+  signalScanCount?: number | undefined;
 }) {
   const { t } = useLingui();
   const [filterSearch, setFilterSearch] = useState("");
@@ -366,6 +368,7 @@ export function DescobertaFiltersPanel({
               forceExpand={Boolean(filterSearch.trim())}
               onRunSignalRound={onRunSignalRound}
               runningSignalRound={runningSignalRound}
+              signalScanCount={signalScanCount}
             />
           </>
         )}

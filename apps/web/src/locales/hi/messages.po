@@ -344,6 +344,12 @@ msgstr ""
 msgid "{0} of {1} added. The rest were already on the list, are already accounts or were excluded."
 msgstr ""
 
+#. placeholder {0}: signalHits.size
+#. placeholder {1}: signalScan.cnpjs.length
+#: src/features/descoberta/descoberta-page.tsx
+msgid "{0} of {1} companies with a signal."
+msgstr ""
+
 #. placeholder {0}: shownContacts.length
 #. placeholder {1}: data.contacts.length
 #: src/pages/accounts/accounts-page.tsx
@@ -3587,6 +3593,10 @@ msgstr ""
 #: src/pages/sequences/sequences-page.tsx
 #: src/pages/sequences/sequences-table.tsx
 msgid "Clear filters"
+msgstr ""
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Clear marks"
 msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
@@ -7436,10 +7446,6 @@ msgstr ""
 msgid "Find companies"
 msgstr ""
 
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Find companies with this signal"
-msgstr ""
-
 #: src/lib/builtin-tool-text.ts
 msgid "Find company partners"
 msgstr ""
@@ -7461,6 +7467,10 @@ msgstr "मॉडल खोजें"
 msgid "Find new companies with this signal"
 msgstr ""
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Find signals in {signalScanCount} companies"
+msgstr ""
+
 #. placeholder {0}: block.searchRun.name
 #: src/components/AskCard.tsx
 msgid "Find the buying committee of “{0}”?"
@@ -7472,6 +7482,12 @@ msgstr ""
 
 #: src/lib/work-status-label.ts
 msgid "Finding companies…"
+msgstr ""
+
+#. placeholder {0}: signalScan.cnpjs.length
+#. placeholder {1}: signalHits.size
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Finding signals in {0} companies… {1} with a signal so far."
 msgstr ""
 
 #: src/pages/model-settings/compatible-model-fields.tsx
@@ -9135,10 +9151,6 @@ msgstr ""
 msgid "Live"
 msgstr ""
 
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Live signals (ads, jobs, public tenders, BNDES) run in a dedicated prospecting round."
-msgstr ""
-
 #: src/lib/builtin-tool-text.ts
 msgid "Load data file"
 msgstr ""
@@ -10391,6 +10403,10 @@ msgid "Não foi possível salvar o limite"
 msgstr ""
 
 #: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Narrow the filters to find signals"
+msgstr ""
+
+#: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Nature of the public debt"
 msgstr ""
 
@@ -10835,6 +10851,10 @@ msgstr ""
 
 #: src/pages/accounts/saved-searches.tsx
 msgid "No companies running Meta ads were found for these filters."
+msgstr ""
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "No companies to check: widen the filters."
 msgstr ""
 
 #: src/pages/accounts/company-panel.tsx
@@ -15060,6 +15080,10 @@ msgstr "साइन अप करें"
 msgid "Sign-in cancelled. Try again."
 msgstr ""
 
+#: src/features/descoberta/descoberta-table.tsx
+msgid "signal"
+msgstr ""
+
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/signal-picker.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
@@ -15083,10 +15107,6 @@ msgstr ""
 msgid "Signal search"
 msgstr ""
 
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Signal search started in the background."
-msgstr ""
-
 #: src/pages/marketing/engagement-tab.tsx
 msgid "signals"
 msgstr ""
@@ -15097,6 +15117,19 @@ msgstr ""
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Signals"
+msgstr ""
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Signals are checked only on the companies the other filters left, last night's index first and then live, within your plan credits."
+msgstr ""
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Signals are checked only on the companies the other filters left."
+msgstr ""
+
+#. placeholder {0}: cnpjs.length
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Signals in {0} companies · {summary}"
 msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
@@ -16126,6 +16159,12 @@ msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "the shown limit"
+msgstr ""
+
+#. placeholder {0}: signalHits.size
+#. placeholder {1}: signalScan.cnpjs.length
+#: src/features/descoberta/descoberta-page.tsx
+msgid "The signal search stopped before the end. {0} of {1} companies with a signal."
 msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
@@ -17969,6 +18008,12 @@ msgstr "आपका OpenAI"
 #: src/lib/run-error.ts
 msgid "Your OpenRouter"
 msgstr "आपका OpenRouter"
+
+#. placeholder {0}: signalHits.size
+#. placeholder {1}: signalScan.cnpjs.length
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Your plan credits ran out before the end. {0} of {1} companies with a signal."
+msgstr ""
 
 #: src/features/descoberta/mapa/components/RadarPanel.tsx
 msgid "Your quota for this month is used up. Upgrade to add these companies."

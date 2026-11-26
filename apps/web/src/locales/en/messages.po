@@ -344,6 +344,12 @@ msgstr "{0} of {1} added. The monthly quota is used up ({2} per month)."
 msgid "{0} of {1} added. The rest were already on the list, are already accounts or were excluded."
 msgstr "{0} of {1} added. The rest were already on the list, are already accounts or were excluded."
 
+#. placeholder {0}: signalHits.size
+#. placeholder {1}: signalScan.cnpjs.length
+#: src/features/descoberta/descoberta-page.tsx
+msgid "{0} of {1} companies with a signal."
+msgstr "{0} of {1} companies with a signal."
+
 #. placeholder {0}: shownContacts.length
 #. placeholder {1}: data.contacts.length
 #: src/pages/accounts/accounts-page.tsx
@@ -3588,6 +3594,10 @@ msgstr "Clear filter search"
 #: src/pages/sequences/sequences-table.tsx
 msgid "Clear filters"
 msgstr "Clear filters"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Clear marks"
+msgstr "Clear marks"
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Clear search"
@@ -7436,10 +7446,6 @@ msgstr "Find committee"
 msgid "Find companies"
 msgstr "Find companies"
 
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Find companies with this signal"
-msgstr "Find companies with this signal"
-
 #: src/lib/builtin-tool-text.ts
 msgid "Find company partners"
 msgstr "Find company partners"
@@ -7461,6 +7467,10 @@ msgstr "Find models"
 msgid "Find new companies with this signal"
 msgstr "Find new companies with this signal"
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Find signals in {signalScanCount} companies"
+msgstr "Find signals in {signalScanCount} companies"
+
 #. placeholder {0}: block.searchRun.name
 #: src/components/AskCard.tsx
 msgid "Find the buying committee of “{0}”?"
@@ -7473,6 +7483,12 @@ msgstr "Finding companies near the route…"
 #: src/lib/work-status-label.ts
 msgid "Finding companies…"
 msgstr "Finding companies…"
+
+#. placeholder {0}: signalScan.cnpjs.length
+#. placeholder {1}: signalHits.size
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Finding signals in {0} companies… {1} with a signal so far."
+msgstr "Finding signals in {0} companies… {1} with a signal so far."
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -9135,10 +9151,6 @@ msgstr "Litigation or bankruptcy recovery"
 msgid "Live"
 msgstr "Live"
 
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Live signals (ads, jobs, public tenders, BNDES) run in a dedicated prospecting round."
-msgstr "Live signals (ads, jobs, public tenders, BNDES) run in a dedicated prospecting round."
-
 #: src/lib/builtin-tool-text.ts
 msgid "Load data file"
 msgstr "Load data file"
@@ -10391,6 +10403,10 @@ msgid "Não foi possível salvar o limite"
 msgstr "Não foi possível salvar o limite"
 
 #: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Narrow the filters to find signals"
+msgstr "Narrow the filters to find signals"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Nature of the public debt"
 msgstr "Nature of the public debt"
 
@@ -10836,6 +10852,10 @@ msgstr "No companies match these filters"
 #: src/pages/accounts/saved-searches.tsx
 msgid "No companies running Meta ads were found for these filters."
 msgstr "No companies running Meta ads were found for these filters."
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "No companies to check: widen the filters."
+msgstr "No companies to check: widen the filters."
 
 #: src/pages/accounts/company-panel.tsx
 msgid "No companies to review"
@@ -15060,6 +15080,10 @@ msgstr "Sign up"
 msgid "Sign-in cancelled. Try again."
 msgstr "Sign-in cancelled. Try again."
 
+#: src/features/descoberta/descoberta-table.tsx
+msgid "signal"
+msgstr "signal"
+
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/signal-picker.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
@@ -15083,10 +15107,6 @@ msgstr "Signal probe"
 msgid "Signal search"
 msgstr "Signal search"
 
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Signal search started in the background."
-msgstr "Signal search started in the background."
-
 #: src/pages/marketing/engagement-tab.tsx
 msgid "signals"
 msgstr "signals"
@@ -15098,6 +15118,19 @@ msgstr "signals"
 #: src/pages/shell/module-page.tsx
 msgid "Signals"
 msgstr "Signals"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Signals are checked only on the companies the other filters left, last night's index first and then live, within your plan credits."
+msgstr "Signals are checked only on the companies the other filters left, last night's index first and then live, within your plan credits."
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Signals are checked only on the companies the other filters left."
+msgstr "Signals are checked only on the companies the other filters left."
+
+#. placeholder {0}: cnpjs.length
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Signals in {0} companies · {summary}"
+msgstr "Signals in {0} companies · {summary}"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Signals:"
@@ -16127,6 +16160,12 @@ msgstr "The sender account needs attention"
 #: src/pages/accounts/discovery-tab.tsx
 msgid "the shown limit"
 msgstr "the shown limit"
+
+#. placeholder {0}: signalHits.size
+#. placeholder {1}: signalScan.cnpjs.length
+#: src/features/descoberta/descoberta-page.tsx
+msgid "The signal search stopped before the end. {0} of {1} companies with a signal."
+msgstr "The signal search stopped before the end. {0} of {1} companies with a signal."
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "the Simples Nacional filter"
@@ -17969,6 +18008,12 @@ msgstr "Your OpenAI"
 #: src/lib/run-error.ts
 msgid "Your OpenRouter"
 msgstr "Your OpenRouter"
+
+#. placeholder {0}: signalHits.size
+#. placeholder {1}: signalScan.cnpjs.length
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Your plan credits ran out before the end. {0} of {1} companies with a signal."
+msgstr "Your plan credits ran out before the end. {0} of {1} companies with a signal."
 
 #: src/features/descoberta/mapa/components/RadarPanel.tsx
 msgid "Your quota for this month is used up. Upgrade to add these companies."
