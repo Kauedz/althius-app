@@ -1,6 +1,7 @@
 import type { AdapterContext } from "@althius/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
 import {
+  normalizeSearxngResultUrl,
   parseSearxngUrl,
   SEARXNG_DEFAULT_URL,
   SearxngWebSearchProvider,
@@ -14,6 +15,18 @@ const context: AdapterContext = {
   userId: "user",
   signal: new AbortController().signal,
 };
+
+describe("normalizeSearxngResultUrl", () => {
+  it("rewrites Brave /go/v1 redirects that arrive with an empty host", () => {
+    expect(normalizeSearxngResultUrl("http:///go/v1/abcDEF")).toBe(
+      "https://search.brave.com/go/v1/abcDEF",
+    );
+    expect(normalizeSearxngResultUrl("/go/v1/abcDEF")).toBe("https://search.brave.com/go/v1/abcDEF");
+    expect(normalizeSearxngResultUrl("https://www.vagas.com.br/vagas/123")).toBe(
+      "https://www.vagas.com.br/vagas/123",
+    );
+  });
+});
 
 describe("SearXNG web search adapter", () => {
   it("queries GET /search?q=...&format=json&language=pt-BR and returns title, url, snippet and engine", async () => {

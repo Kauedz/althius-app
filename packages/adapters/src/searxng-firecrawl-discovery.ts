@@ -30,7 +30,7 @@ import {
 } from "./job-posting-extract.js";
 
 /** How many SearXNG queries run at once (the service is lightweight). */
-export const SIGNAL_SEARCH_CONCURRENCY = 4;
+export const SIGNAL_SEARCH_CONCURRENCY = 2;
 /** How many Firecrawl/HTTP page reads run at once (protects self-hosted RAM). */
 export const SIGNAL_EXTRACT_CONCURRENCY = 3;
 /** Timeout for one SearXNG query. */

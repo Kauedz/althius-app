@@ -38,8 +38,6 @@ outgoing:
   enable_http2: true
 
 engines:
-  - name: duckduckgo
-    disabled: true
   - name: bing
     disabled: false
   - name: brave
