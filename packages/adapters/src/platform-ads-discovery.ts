@@ -123,6 +123,25 @@ export function curiousCoderAdsInput(
   };
 }
 
+/**
+ * Segment keyword pull: up to eight Ad Library search URLs, a few hundred active ads each.
+ * Unlike curiousCoderAdsInput, this does not slice the keyword list down to four.
+ */
+export function curiousCoderSegmentAdsInput(
+  words: readonly string[],
+  perTerm: number,
+  country = "BR",
+): Record<string, unknown> {
+  const queries = [...new Set(words.map((word) => word.trim()).filter(Boolean))].slice(0, 8);
+  return {
+    urls: queries.map((query) => ({ url: adsLibraryUrl(query) })),
+    count: Math.max(10, perTerm),
+    scrapeAdDetails: false,
+    "scrapePageAds.activeStatus": "active",
+    "scrapePageAds.countryCode": country,
+  };
+}
+
 /** LinkedIn Ad Library actor input: search URLs, a small results cap, and no per-ad detail page. */
 export function linkedInAdsInput(
   words: string | readonly string[],

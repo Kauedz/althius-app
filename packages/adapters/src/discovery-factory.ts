@@ -24,7 +24,7 @@ import {
 import { lookupByEmailDomain } from "./domain-owner.js";
 import { findCnpjLocally } from "./local-cnpj-finder.js";
 import { MetaAdLibraryDiscovery } from "./meta-ad-library.js";
-import { createRegistryFirstAdsDiscovery } from "./registry-first-ads.js";
+import { createPrismaSegmentAdsCache, createRegistryFirstAdsDiscovery } from "./registry-first-ads.js";
 import {
   SearxngFirecrawlDiscovery,
   type SignalRegistryLookup,
@@ -298,7 +298,7 @@ export function createDiscoveryDependencies(
         registryBase,
         keywordAds: adsKeywordPath,
         token: resolveApifyToken,
-        search: webSearch?.primary,
+        cache: createPrismaSegmentAdsCache(prisma),
       })
     : undefined;
   const routed = routeDiscovery({
