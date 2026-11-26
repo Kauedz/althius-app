@@ -55,7 +55,7 @@ describe("buildSignalDiscoveryQueries", () => {
     expect(ids).toEqual(
       expect.arrayContaining(["gupy", "vagas", "infojobs", "indeed", "catho", "solides", "linkedin", "careers"]),
     );
-    expect(queries.some((item) => item.board.id === "gupy" && item.query.includes("gupy.io/job"))).toBe(true);
+    expect(queries.some((item) => item.board.id === "gupy" && item.query.includes("gupy.io") && item.query.includes("vaga de"))).toBe(true);
     expect(queries.some((item) => item.query.match(/vendas/i) && item.query.match(/S[aã]o Paulo|SP/))).toBe(true);
     expect(queries.some((item) => item.query.includes("trabalhe conosco"))).toBe(true);
     expect(queries.every((item) => item.timeRange === "week")).toBe(true);
@@ -157,6 +157,21 @@ describe("JobPosting JSON-LD and company-name guards", () => {
         { signalId: "abertura-de-vagas", source: "gupy" },
       ),
     ).toBeNull();
+  });
+
+  it("rejects real-estate aggregators and 'à venda' listings as companies", () => {
+    expect(
+      parseJobListing(
+        {
+          title: "14.833 imóveis à venda em Itatiba",
+          url: "https://imoveis.trovit.com.br/index/it/itatiba",
+          snippet: "Casas e apartamentos à venda em Itatiba, SP",
+        },
+        { signalId: "abertura-de-vagas", source: "carreiras" },
+      ),
+    ).toBeNull();
+    expect(isRejectedCompanyName("Trovit")).toBe(true);
+    expect(jobPagePriority("https://imoveis.trovit.com.br/index/it/itatiba")).toBe(0);
   });
 
   it("derives Receita lookup domains from a Gupy subdomain and scores job pages", () => {

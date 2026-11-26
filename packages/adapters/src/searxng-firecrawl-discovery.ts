@@ -25,6 +25,7 @@ import {
   corporateDomainFrom,
   extractJobPostingsFromText,
   isRejectedCompanyName,
+  isRejectedJobListing,
   jobPagePriority,
   type JobPostingFields,
 } from "./job-posting-extract.js";
@@ -290,7 +291,7 @@ export function jobRoleQueryVariants(criteria: DiscoveryCriteria): string[] {
 
 function queryForBoard(board: SignalBoard, subject: string, place: string): string | undefined {
   if (board.id === "careers") {
-    const query = [subject, "vagas", '"trabalhe conosco"', place].filter(Boolean).join(" ");
+    const query = [subject, '"vaga de emprego"', '"trabalhe conosco"', place].filter(Boolean).join(" ");
     return query || undefined;
   }
   if (board.id === "ads-web") {
@@ -299,7 +300,9 @@ function queryForBoard(board: SignalBoard, subject: string, place: string): stri
       .join(" ");
     return query || undefined;
   }
-  const query = [board.pathHint || board.site, subject, place].filter(Boolean).join(" ");
+  // Domain keyword + "vaga de", not a path or site: operator: Bing matches these; site: and
+  // slash paths often return nothing or trip upstream engines.
+  const query = [board.site, '"vaga de"', subject, place].filter(Boolean).join(" ");
   return query || undefined;
 }
 
@@ -384,6 +387,7 @@ export function parseJobListing(
 ): FoundCompany | null {
   const text = `${input.title}\n${input.snippet}\n${input.markdown ?? ""}`;
   if (LISTING_TITLE.test(input.title)) return null;
+  if (isRejectedJobListing(`${input.title}\n${input.snippet}`, input.url)) return null;
   const posting: JobPostingFields | undefined = extractJobPostingsFromText(text)[0];
   const title = input.title.trim();
   let phrase = posting?.title || title;
@@ -668,7 +672,7 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
     const extractPending = async () => {
       if (remaining() < 1_000 || extracted.size >= cap) return;
       const pending = [...hitsByUrl.values()]
-        .filter((row) => !extracted.has(row.hit.url) && jobPagePriority(row.hit.url) > 0)
+        .filter((row) => !extracted.has(row.hit.url) && row.score >= 40)
         .sort((a, b) => b.score - a.score)
         .slice(0, cap - extracted.size);
       if (pending.length === 0) return;

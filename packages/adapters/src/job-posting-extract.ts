@@ -15,6 +15,12 @@ export type JobPostingFields = {
 const BOARD_HOST =
   /(^|\.)(linkedin\.com|indeed\.com|indeed\.com\.br|gupy\.io|vagas\.com\.br|infojobs\.com\.br|catho\.com\.br|solides\.com|solides\.com\.br|solides\.jobs|glassdoor\.com|glassdoor\.com\.br)$/i;
 
+const AGGREGATOR_HOST =
+  /(^|\.)(trovit\.com|trovit\.com\.br|imovelweb\.com\.br|zapimoveis\.com\.br|vivareal\.com\.br|olx\.com\.br|chavesnamao\.com\.br|buscaimoveis\.com\.br|dfimoveis\.com\.br|casamineira\.com\.br|mercadolivre\.com\.br)$/i;
+
+const REAL_ESTATE_LISTING =
+  /\b(im[oó]veis|im[oó]vel|apartamentos?|casas? para venda|\u00e0 venda|a venda|aluguel|lan[cç]amento imobili[aá]rio)\b/i;
+
 const REJECTED_COMPANY_NAME =
   /^(linkedin|indeed|infojobs|gupy|vagas|catho|solides|glassdoor|trampos|joinh|empregos?|jobs?|vagas\.com|indeed brasil|catho online)(\.(com|io|jobs)(\.br)?)?$/i;
 
@@ -273,6 +279,7 @@ export function isRejectedCompanyName(name: string): boolean {
   const trimmed = name.replace(/\s+/g, " ").trim();
   if (trimmed.length < 2) return true;
   if (REJECTED_COMPANY_NAME.test(trimmed)) return true;
+  if (/^(trovit|imovelweb|zap im[o\u00f3]veis|viva real|olx|chaves na m[a\u00e3]o)$/i.test(trimmed)) return true;
   if (/\b(vagas de emprego|encontre oportunidades|resultados da busca|job search)\b/i.test(trimmed)) {
     return true;
   }
@@ -306,13 +313,14 @@ function hostOf(url: string): string | undefined {
 export function jobPagePriority(url: string): number {
   const href = url.trim();
   if (!href) return 0;
+  const host = hostOf(href);
+  if (host && AGGREGATOR_HOST.test(host)) return 0;
   if (LISTING_OR_SEARCH_PATH.test(href)) return 0;
   for (const pattern of JOB_PAGE_PATTERNS) {
     if (pattern.test.test(href)) return pattern.score;
   }
-  const host = hostOf(href);
   if (host && BOARD_HOST.test(host)) return 10;
-  return 20;
+  return 0;
 }
 
 const CAREER_SUBDOMAINS = /^(jobs|carreiras|careers|trabalheconosco|vagas|trabalhe-conosco)$/i;
@@ -362,4 +370,11 @@ export function corporateDomainFrom(urlOrHost: string | null | undefined): strin
   const domain = normalizeDomain(urlOrHost) ?? undefined;
   if (!domain || BOARD_HOST.test(domain)) return undefined;
   return domain;
+}
+
+/** True when the page is a real-estate or classifieds listing, not a hiring post. */
+export function isRejectedJobListing(title: string, url = ""): boolean {
+  const host = hostOf(url);
+  if (host && AGGREGATOR_HOST.test(host)) return true;
+  return REAL_ESTATE_LISTING.test(title);
 }
