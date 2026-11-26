@@ -64,6 +64,7 @@ import { contentRoutes } from "./routes/content.js";
 import { createRouterContext } from "./routes/context.js";
 import { crmRoutes } from "./routes/crm.js";
 import { discoveryRoutes } from "./routes/discovery.js";
+import { descobertaRoutes } from "./routes/descoberta.js";
 import { funnelTriggersRoutes } from "./routes/funnel-triggers.js";
 import { marketingRoutes } from "./routes/marketing.js";
 import { mcpRoutes } from "./routes/mcp.js";
@@ -268,6 +269,7 @@ export function createRouter(deps: RouterDeps) {
     ...boardsRoutes(ctx),
     ...targetAccountsRoutes(ctx),
     ...discoveryRoutes(ctx),
+    ...descobertaRoutes(ctx),
     ...crmRoutes(ctx),
     ...accountNoteRoutes(ctx),
     ...approvalsRoutes(ctx),

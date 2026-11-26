@@ -951,6 +951,72 @@ export function DiscoveryFiltersPanel({
       ? [{ label: t`Has a phone`, onRemove: () => set({ hasPhone: false }) }]
       : []),
   ];
+  const natureChips: RowChip[] = filters.legalNatureKind
+    ? [
+        {
+          label:
+            filters.legalNatureKind === "privada"
+              ? t`Private companies`
+              : filters.legalNatureKind === "publica"
+                ? t`Public administration`
+                : t`Non-profits`,
+          onRemove: () => set({ legalNatureKind: "" }),
+        },
+      ]
+    : [];
+  const identifierChips: RowChip[] = filters.identifiers.trim()
+    ? [{ label: t`Named companies or CNPJs`, onRemove: () => set({ identifiers: "" }) }]
+    : [];
+  const partnerChips: RowChip[] = [
+    ...(filters.partnerName.trim()
+      ? [{ label: filters.partnerName.trim(), onRemove: () => set({ partnerName: "" }) }]
+      : []),
+    ...(filters.foreignPartner === "yes"
+      ? [{ label: t`Has a foreign partner`, onRemove: () => set({ foreignPartner: "" }) }]
+      : []),
+    ...(filters.foreignPartner === "no"
+      ? [{ label: t`No foreign partner`, onRemove: () => set({ foreignPartner: "" }) }]
+      : []),
+  ];
+  const branchCountChips: RowChip[] =
+    filters.branchCountMin !== undefined || filters.branchCountMax !== undefined
+      ? [
+          {
+            label: t`Branch count`,
+            onRemove: () => set({ branchCountMin: undefined, branchCountMax: undefined }),
+          },
+        ]
+      : [];
+  const radiusChips: RowChip[] =
+    filters.radiusFromCnpj && filters.radiusKm
+      ? [
+          {
+            label: t`${filters.radiusKm} km from a CNPJ`,
+            onRemove: () => set({ radiusFromCnpj: "", radiusKm: undefined }),
+          },
+        ]
+      : [];
+  const employeeChips: RowChip[] =
+    filters.employeesMin !== undefined || filters.employeesMax !== undefined
+      ? [
+          {
+            label: t`Estimated staff`,
+            onRemove: () => set({ employeesMin: undefined, employeesMax: undefined }),
+          },
+        ]
+      : [];
+  const annexChips: RowChip[] = filters.simplesAnnex.map((annex) => ({
+    label: t`Annex ${annex}`,
+    onRemove: () => set({ simplesAnnex: filters.simplesAnnex.filter((item) => item !== annex) }),
+  }));
+  const debtChips: RowChip[] = [
+    ...(filters.hasDebt === "yes" ? [{ label: t`Has active debt`, onRemove: () => set({ hasDebt: "", debtKind: "" }) }] : []),
+    ...(filters.hasDebt === "no" ? [{ label: t`No active debt`, onRemove: () => set({ hasDebt: "", debtKind: "" }) }] : []),
+  ];
+  const tradeChips: RowChip[] = [
+    ...(filters.importer ? [{ label: t`Importers`, onRemove: () => set({ importer: false }) }] : []),
+    ...(filters.exporter ? [{ label: t`Exporters`, onRemove: () => set({ exporter: false }) }] : []),
+  ];
   const chosen = [
     activityChips,
     signalChips,
@@ -961,6 +1027,15 @@ export function DiscoveryFiltersPanel({
     leftOutChips,
     ratingChips,
     contactChips,
+    natureChips,
+    identifierChips,
+    partnerChips,
+    branchCountChips,
+    radiusChips,
+    employeeChips,
+    annexChips,
+    debtChips,
+    tradeChips,
   ].filter((chips) => chips.length > 0).length;
 
   return (
@@ -1146,6 +1221,257 @@ export function DiscoveryFiltersPanel({
                 set({ simples, sizes: sizesOfRange(range), mei: "" });
               }}
             />
+          </FilterRow>
+          <FilterRow
+            title={t`Legal nature`}
+            layout={layout}
+            chips={natureChips}
+            onClear={() => set({ legalNatureKind: "" })}
+          >
+            <Legend>
+              <Trans>Federal Revenue</Trans>
+            </Legend>
+            <NativeSelect
+              aria-label={t`Legal nature`}
+              className="w-full"
+              value={filters.legalNatureKind}
+              onChange={(event) =>
+                set({
+                  legalNatureKind: event.target.value as DiscoveryFilters["legalNatureKind"],
+                })
+              }
+            >
+              <NativeSelectOption value="">{t`Any legal nature`}</NativeSelectOption>
+              <NativeSelectOption value="privada">{t`Private companies`}</NativeSelectOption>
+              <NativeSelectOption value="publica">{t`Public administration`}</NativeSelectOption>
+              <NativeSelectOption value="sem_fins_lucrativos">{t`Non-profits`}</NativeSelectOption>
+            </NativeSelect>
+          </FilterRow>
+          <FilterRow
+            title={t`Companies or CNPJs`}
+            layout={layout}
+            chips={identifierChips}
+            onClear={() => set({ identifiers: "" })}
+          >
+            <Legend>
+              <Trans>Federal Revenue — paste CNPJs or names, one per line</Trans>
+            </Legend>
+            <textarea
+              aria-label={t`Companies or CNPJs`}
+              className="min-h-24 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+              value={filters.identifiers}
+              onChange={(event) => set({ identifiers: event.target.value })}
+            />
+          </FilterRow>
+          <FilterRow
+            title={t`Partners`}
+            layout={layout}
+            chips={partnerChips}
+            onClear={() =>
+              set({
+                partnerName: "",
+                partnerCountMin: undefined,
+                partnerCountMax: undefined,
+                foreignPartner: "",
+              })
+            }
+          >
+            <Legend>
+              <Trans>Federal Revenue</Trans>
+            </Legend>
+            <Input
+              aria-label={t`Partner name`}
+              placeholder={t`Partner name`}
+              value={filters.partnerName}
+              onChange={(event) => set({ partnerName: event.target.value })}
+            />
+            <ChoiceSelect
+              label={t`Foreign partner`}
+              any={t`Foreign partner: any`}
+              value={filters.foreignPartner}
+              yes={t`Has a foreign partner`}
+              no={t`No foreign partner`}
+              onChange={(foreignPartner) => set({ foreignPartner })}
+            />
+          </FilterRow>
+          <FilterRow
+            title={t`Number of branches`}
+            layout={layout}
+            chips={branchCountChips}
+            onClear={() => set({ branchCountMin: undefined, branchCountMax: undefined })}
+          >
+            <Legend>
+              <Trans>Federal Revenue — count of branches of the same company</Trans>
+            </Legend>
+            <div className="grid grid-cols-2 gap-2">
+              <Input
+                aria-label={t`Minimum branches`}
+                type="number"
+                min={0}
+                placeholder={t`From`}
+                value={filters.branchCountMin ?? ""}
+                onChange={(event) =>
+                  set({
+                    branchCountMin: event.target.value ? Number(event.target.value) : undefined,
+                  })
+                }
+              />
+              <Input
+                aria-label={t`Maximum branches`}
+                type="number"
+                min={0}
+                placeholder={t`To`}
+                value={filters.branchCountMax ?? ""}
+                onChange={(event) =>
+                  set({
+                    branchCountMax: event.target.value ? Number(event.target.value) : undefined,
+                  })
+                }
+              />
+            </div>
+          </FilterRow>
+          <FilterRow
+            title={t`Radius`}
+            layout={layout}
+            chips={radiusChips}
+            onClear={() => set({ radiusFromCnpj: "", radiusKm: undefined })}
+          >
+            <Legend>
+              <Trans>Distance in km from a CNPJ, by municipality (IBGE)</Trans>
+            </Legend>
+            <Input
+              aria-label={t`Reference CNPJ`}
+              placeholder={t`Reference CNPJ`}
+              value={filters.radiusFromCnpj}
+              onChange={(event) => set({ radiusFromCnpj: event.target.value })}
+            />
+            <Input
+              aria-label={t`Radius in km`}
+              type="number"
+              min={1}
+              placeholder={t`km`}
+              value={filters.radiusKm ?? ""}
+              onChange={(event) =>
+                set({ radiusKm: event.target.value ? Number(event.target.value) : undefined })
+              }
+            />
+          </FilterRow>
+        </FilterGroup>
+
+        <FilterGroup title={t`Estimates`} badge={t`estimated`} layout={layout} defaultOpen={false}>
+          <FilterRow
+            title={t`Estimated staff`}
+            layout={layout}
+            chips={employeeChips}
+            onClear={() => set({ employeesMin: undefined, employeesMax: undefined })}
+          >
+            <Legend>
+              <Trans>Estimated from the company size in the Federal Revenue</Trans>
+            </Legend>
+            <div className="grid grid-cols-2 gap-2">
+              <Input
+                aria-label={t`Minimum staff`}
+                type="number"
+                min={0}
+                placeholder={t`From`}
+                value={filters.employeesMin ?? ""}
+                onChange={(event) =>
+                  set({
+                    employeesMin: event.target.value ? Number(event.target.value) : undefined,
+                  })
+                }
+              />
+              <Input
+                aria-label={t`Maximum staff`}
+                type="number"
+                min={0}
+                placeholder={t`To`}
+                value={filters.employeesMax ?? ""}
+                onChange={(event) =>
+                  set({
+                    employeesMax: event.target.value ? Number(event.target.value) : undefined,
+                  })
+                }
+              />
+            </div>
+          </FilterRow>
+          <FilterRow
+            title={t`Simples annex`}
+            layout={layout}
+            chips={annexChips}
+            onClear={() => set({ simplesAnnex: [] })}
+          >
+            <Legend>
+              <Trans>Estimated from the CNAE. Annex III or V can change with fator R.</Trans>
+            </Legend>
+            <div className="flex flex-col gap-2">
+              {([1, 2, 3, 4, 5] as const).map((annex) => (
+                <Tick
+                  key={annex}
+                  id={idOf(`annex-${annex}`)}
+                  checked={filters.simplesAnnex.includes(annex)}
+                  onChange={(on) =>
+                    set({
+                      simplesAnnex: on
+                        ? [...filters.simplesAnnex, annex]
+                        : filters.simplesAnnex.filter((item) => item !== annex),
+                    })
+                  }
+                >
+                  {t`Annex ${annex}`}
+                </Tick>
+              ))}
+            </div>
+          </FilterRow>
+        </FilterGroup>
+
+        <FilterGroup title={t`Active debt`} badge="PGFN" layout={layout} defaultOpen={false}>
+          <FilterRow
+            title={t`Federal debts`}
+            layout={layout}
+            chips={debtChips}
+            onClear={() => set({ hasDebt: "", debtKind: "" })}
+          >
+            <Legend>
+              <Trans>PGFN open data — FGTS, social-security and other union debts</Trans>
+            </Legend>
+            <ChoiceSelect
+              label={t`Active debt`}
+              any={t`Active debt: any`}
+              value={filters.hasDebt}
+              yes={t`Has active debt`}
+              no={t`No active debt`}
+              onChange={(hasDebt) => set({ hasDebt })}
+            />
+            <NativeSelect
+              aria-label={t`Kind of debt`}
+              className="w-full"
+              value={filters.debtKind}
+              onChange={(event) =>
+                set({ debtKind: event.target.value as DiscoveryFilters["debtKind"] })
+              }
+            >
+              <NativeSelectOption value="">{t`Any kind of debt`}</NativeSelectOption>
+              <NativeSelectOption value="fgts">{t`FGTS`}</NativeSelectOption>
+              <NativeSelectOption value="previdenciaria">{t`Social security`}</NativeSelectOption>
+              <NativeSelectOption value="naoPrevidenciaria">{t`Other union debts`}</NativeSelectOption>
+            </NativeSelect>
+          </FilterRow>
+        </FilterGroup>
+
+        <FilterGroup title={t`Foreign trade`} layout={layout} defaultOpen={false}>
+          <FilterRow
+            title={t`Importers and exporters`}
+            layout={layout}
+            chips={tradeChips}
+            onClear={() => set({ importer: false, exporter: false })}
+          >
+            <Legend>
+              <Trans>
+                The official MDIC list of importers and exporters was discontinued in 2023 (tax
+                secrecy). This filter stays empty until a lawful source is published.
+              </Trans>
+            </Legend>
           </FilterRow>
         </FilterGroup>
 

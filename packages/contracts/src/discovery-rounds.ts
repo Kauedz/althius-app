@@ -107,6 +107,44 @@ export const DiscoveryCriteriaSchema = z
     minReviews: z.number().int().nonnegative().optional(),
     hasWebsite: z.boolean().optional(),
     hasPhone: z.boolean().optional(),
+    /** Natureza jurídica group. */
+    legalNatureKind: z.enum(["privada", "publica", "sem_fins_lucrativos"]).optional(),
+    /** Cadastro situations, 02 = ativa. */
+    situations: z.array(z.string().trim().min(1).max(2)).max(6).optional(),
+    /** 8- or 14-digit CNPJs to keep (punctuation is stripped). */
+    cnpjs: z
+      .array(
+        z
+          .string()
+          .trim()
+          .transform((value) => value.replace(/\D/g, ""))
+          .pipe(z.string().regex(/^\d{8}$|^\d{14}$/)),
+      )
+      .max(200)
+      .optional(),
+    /** Company names to keep (legal or trade name). */
+    names: z.array(z.string().trim().min(2).max(120)).max(50).optional(),
+    partnerName: z.string().trim().min(2).max(120).optional(),
+    partnerQualification: z.string().trim().min(1).max(4).optional(),
+    partnerCountMin: z.number().int().nonnegative().optional(),
+    partnerCountMax: z.number().int().nonnegative().optional(),
+    foreignPartner: z.boolean().optional(),
+    branchCountMin: z.number().int().nonnegative().optional(),
+    branchCountMax: z.number().int().nonnegative().optional(),
+    radiusFromCnpj: z
+      .string()
+      .trim()
+      .transform((value) => value.replace(/\D/g, ""))
+      .pipe(z.string().regex(/^\d{14}$/))
+      .optional(),
+    radiusKm: z.number().positive().max(1000).optional(),
+    simplesAnnex: z.array(z.number().int().min(1).max(5)).max(5).optional(),
+    hasDebt: z.boolean().optional(),
+    debtKind: z.enum(["fgts", "previdenciaria", "naoPrevidenciaria"]).optional(),
+    debtMin: z.number().nonnegative().optional(),
+    importer: z.boolean().optional(),
+    exporter: z.boolean().optional(),
+    tradeYear: z.number().int().min(1997).max(2100).optional(),
     /** When true, every selected signal must be confirmed. The default is any one signal. */
     allSignalsRequired: z.boolean().optional(),
     /** Only the cities named: a short run never widens to the neighbor cities of the same metropolitan region. */

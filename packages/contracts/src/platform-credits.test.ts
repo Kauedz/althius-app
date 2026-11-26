@@ -153,11 +153,11 @@ describe("the price of an action", () => {
       expect(discoveryCreditsPerCompany({ cnaes: ["4120400"], taxRegimes: ["simples"] })).toBe(1);
       expect(discoveryCreditsPerCompany(undefined)).toBe(1);
       expect(discoveryCreditsPerCompany({})).toBe(1);
-      // A site, the group's head count, taxation beyond Simples, a map rating or reviews: paid.
+      // Estimated staff from the Federal Revenue's porte is free. A site, taxation beyond Simples, a map rating or reviews: paid.
+      expect(discoveryCreditsPerCompany({ cnaes: ["4120400"], employeesMin: 20 })).toBe(1);
+      expect(discoveryCreditsPerCompany({ cnaes: ["4120400"], employeesMax: 99 })).toBe(1);
       for (const asked of [
         { cnaes: ["4120400"], hasWebsite: true },
-        { cnaes: ["4120400"], employeesMin: 20 },
-        { cnaes: ["4120400"], employeesMax: 99 },
         { cnaes: ["4120400"], taxRegimes: ["real"] },
         { cnaes: ["4120400"], taxRegimes: ["simples", "presumido"] },
         { cnaes: ["4120400"], minRating: 4 },

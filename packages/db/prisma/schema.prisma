@@ -3221,6 +3221,8 @@ model CnpjEstablishment {
   phone          String?
   /// Corporate e-mail domain extracted from Federal Revenue field 27 (webmail excluded).
   emailDomain    String?
+  /// Cadastro situation: 02 ativa. The monthly import only writes active establishments.
+  situation      String   @default("02")
   updatedAt      DateTime @updatedAt
 
   @@index([state, mainCnae])
@@ -3230,6 +3232,7 @@ model CnpjEstablishment {
   @@index([root])
   /// A map place is told by its phone: finding the company behind it is a lookup by phone.
   @@index([phone])
+  @@index([state, cityCode])
   @@map("cnpj_establishments")
 }
 
@@ -4115,4 +4118,169 @@ model InboxThreadState {
   @@index([spaceId, assignedUserId])
   @@index([spaceId, accountId])
   @@map("inbox_thread_states")
+}
+
+
+/// Natureza jurídica of a company (Receita Empresas file, 4-digit code). Side table so the 27M-row companies table is not rewritten.
+model CnpjLegalNature {
+  root      String   @id
+  code      String
+  updatedAt DateTime @updatedAt
+
+  @@index([code])
+  @@map("cnpj_legal_natures")
+}
+
+model CnpjNatureCode {
+  code        String @id
+  description String
+
+  @@map("cnpj_nature_codes")
+}
+
+/// A partner (sócio) of a company in the Federal Revenue's open CNPJ data. Public data, no row security.
+model CnpjPartner {
+  id            BigInt  @id @default(autoincrement())
+  root          String
+  /// 1 pessoa física, 2 pessoa jurídica, 3 estrangeiro, as the registry writes them.
+  kind          String
+  name          String
+  nameKey       String
+  qualification String?
+  country       String?
+  foreign       Boolean @default(false)
+  /// yyyy-mm-dd
+  enteredAt     String?
+
+  @@index([root])
+  @@index([nameKey])
+  @@map("cnpj_partners")
+}
+
+model CnpjPartnerQualification {
+  code        String @id
+  description String
+
+  @@map("cnpj_partner_qualifications")
+}
+
+/// Dívida ativa da União and FGTS, aggregated by CNPJ from the PGFN quarterly open data.
+model PgfnDebt {
+  cnpj              String   @id
+  root              String
+  total             Float    @default(0)
+  fgts              Float    @default(0)
+  previdenciaria    Float    @default(0)
+  naoPrevidenciaria Float    @default(0)
+  period            String
+  updatedAt         DateTime @updatedAt
+
+  @@index([root])
+  @@index([total])
+  @@map("pgfn_debts")
+}
+
+/// Reserved for a lawful company-level importer/exporter list. The official MDIC list was discontinued in 2023.
+model TradeCompany {
+  cnpj      String
+  root      String
+  year      Int
+  importer  Boolean  @default(false)
+  exporter  Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+
+  @@id([cnpj, year])
+  @@index([root])
+  @@map("trade_companies")
+}
+
+/// Official Simples Nacional annex estimated from the CNAE prefix (division or class).
+model SimplesAnnexPrefix {
+  prefix String @id
+  annex  Int
+
+  @@map("simples_annex_prefixes")
+}
+
+/// Coordinates of a Receita municipality code, for a radius search around a CNPJ.
+model CnpjCityGeo {
+  code     String @id
+  state    String
+  ibgeCode String?
+  lat      Float
+  lng      Float
+
+  @@index([state])
+  @@index([lat, lng])
+  @@map("cnpj_city_geo")
+}
+
+/// Centroid of an 8-digit CEP, from a public postal-code coordinate dataset.
+model CepGeo {
+  cep        String   @id
+  lat        Float
+  lng        Float
+  city       String?
+  state      String?
+  source     String
+  importedAt DateTime @default(now())
+
+  @@index([lat, lng])
+  @@index([state])
+  @@map("cep_geo")
+}
+
+model PublicDatasetImport {
+  id         String    @id
+  dataset    String
+  period     String
+  rows       Int       @default(0)
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  notes      String?
+
+  @@index([dataset, startedAt])
+  @@map("public_dataset_imports")
+}
+
+/// A weekly-expandable list of CNAE segments to enrich with website and social pages.
+model EnrichmentSegment {
+  id          String   @id
+  cnaes       String[]
+  nonMeiFirst Boolean  @default(true)
+  enabled     Boolean  @default(true)
+  position    Int
+
+  @@map("enrichment_segments")
+}
+
+/// Website and social pages found for a company, with a source and a confidence per field. Rechecked monthly.
+model CompanyEnrichment {
+  cnpj                 String    @id
+  root                 String
+  segment              String
+  /// Lower runs first: non-MEI of the current segments before the rest.
+  priority             Int       @default(100)
+  status               String    @default("pending")
+  website              String?
+  websiteSource        String?
+  websiteConfidence    Float?
+  instagram            String?
+  instagramSource      String?
+  instagramConfidence  Float?
+  facebook             String?
+  facebookSource       String?
+  facebookConfidence   Float?
+  linkedin             String?
+  linkedinSource       String?
+  linkedinConfidence   Float?
+  checkedAt            DateTime?
+  nextCheckAt          DateTime?
+  lastError            String?
+  updatedAt            DateTime  @updatedAt
+
+  @@index([status, priority, nextCheckAt])
+  @@index([segment, status])
+  @@index([root])
+  @@map("company_enrichments")
 }

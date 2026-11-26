@@ -1,0 +1,521 @@
+import * as z from "zod";
+import { BRAZIL_STATES } from "./brazil-states-list.js";
+import { CNAE_DIVISION_NAMES, searchCnaes } from "./cnae-catalog.js";
+import { CompanySizeSchema } from "./discovery.js";
+
+/** A north-south, west-east box in WGS84. Crossing the antimeridian is not accepted. */
+export const BBoxSchema = z
+  .object({
+    south: z.number().min(-90).max(90),
+    west: z.number().min(-180).max(180),
+    north: z.number().min(-90).max(90),
+    east: z.number().min(-180).max(180),
+  })
+  .refine((box) => box.south < box.north && box.west < box.east, {
+    message: "south must be less than north, and west less than east.",
+  });
+export type BBox = z.infer<typeof BBoxSchema>;
+
+const digitsCnpj = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/\D/g, ""))
+  .pipe(z.string().regex(/^\d{8}$|^\d{14}$/));
+
+const digitsCep = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/\D/g, ""))
+  .pipe(z.string().regex(/^\d{8}$/));
+
+/**
+ * Filters the preloaded company base accepts. Every field is optional; an empty object is a valid search
+ * (newest active establishments first). Live signals are not applied here — use discovery rounds for those.
+ */
+export const CompanyBaseFilterSchema = z.object({
+  query: z.string().trim().max(300).optional(),
+  cnaes: z
+    .array(
+      z
+        .string()
+        .trim()
+        .transform((value) => value.replace(/\D/g, ""))
+        .pipe(z.string().regex(/^\d{2,7}$/)),
+    )
+    .max(25)
+    .optional(),
+  cnaeScope: z.enum(["primary", "any"]).optional(),
+  state: z.string().trim().length(2).toUpperCase().optional(),
+  states: z.array(z.string().trim().length(2).toUpperCase()).max(27).optional(),
+  city: z.string().trim().max(100).optional(),
+  cities: z.array(z.string().trim().min(1).max(100)).max(30).optional(),
+  districts: z.array(z.string().trim().min(1).max(100)).max(20).optional(),
+  excludeCities: z.array(z.string().trim().min(1).max(100)).max(30).optional(),
+  excludeDistricts: z.array(z.string().trim().min(1).max(100)).max(30).optional(),
+  postalCodes: z.array(digitsCep).max(50).optional(),
+  legalNatureKind: z.enum(["privada", "publica", "sem_fins_lucrativos"]).optional(),
+  situations: z.array(z.string().trim().min(1).max(2)).max(6).optional(),
+  cnpjs: z.array(digitsCnpj).max(200).optional(),
+  names: z.array(z.string().trim().min(2).max(120)).max(50).optional(),
+  partnerName: z.string().trim().min(2).max(120).optional(),
+  partnerQualification: z.string().trim().min(1).max(4).optional(),
+  partnerCountMin: z.number().int().nonnegative().optional(),
+  partnerCountMax: z.number().int().nonnegative().optional(),
+  foreignPartner: z.boolean().optional(),
+  branch: z.enum(["matriz", "filial"]).optional(),
+  branchCountMin: z.number().int().nonnegative().optional(),
+  branchCountMax: z.number().int().nonnegative().optional(),
+  openedFrom: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  openedTo: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  capitalMin: z.number().nonnegative().optional(),
+  capitalMax: z.number().nonnegative().optional(),
+  sizes: z.array(CompanySizeSchema).max(4).optional(),
+  simples: z.boolean().optional(),
+  mei: z.boolean().optional(),
+  employeesMin: z.number().int().nonnegative().optional(),
+  employeesMax: z.number().int().nonnegative().optional(),
+  simplesAnnex: z.array(z.coerce.number().int().min(1).max(5)).max(5).optional(),
+  hasDebt: z.boolean().optional(),
+  debtKind: z.enum(["fgts", "previdenciaria", "naoPrevidenciaria"]).optional(),
+  debtMin: z.number().nonnegative().optional(),
+  importer: z.boolean().optional(),
+  exporter: z.boolean().optional(),
+  tradeYear: z.number().int().min(1997).max(2100).optional(),
+  hasWebsite: z.boolean().optional(),
+  hasInstagram: z.boolean().optional(),
+  hasLinkedin: z.boolean().optional(),
+  hasFacebook: z.boolean().optional(),
+  hasPhone: z.boolean().optional(),
+  hasEmailDomain: z.boolean().optional(),
+  radiusFromCnpj: z
+    .string()
+    .trim()
+    .transform((value) => value.replace(/\D/g, ""))
+    .pipe(z.string().regex(/^\d{14}$/))
+    .optional(),
+  radiusKm: z.number().positive().max(1000).optional(),
+  /** When true, drop companies already in the workspace (candidates, accounts, exclusions). Default false. */
+  excludeKnown: z.boolean().optional(),
+});
+export type CompanyBaseFilter = z.infer<typeof CompanyBaseFilterSchema>;
+
+export const DescobertaSearchInput = z.object({
+  filters: CompanyBaseFilterSchema.optional(),
+  limit: z.number().int().min(1).max(200).default(50),
+  /** Opaque cursor from the previous page's `nextCursor`. */
+  cursor: z.string().trim().min(1).max(200).optional(),
+});
+
+export const GeoPrecisionSchema = z.enum(["none", "municipality", "cep", "address"]);
+export type GeoPrecision = z.infer<typeof GeoPrecisionSchema>;
+
+export const DescobertaCompanySchema = z.object({
+  cnpj: z.string(),
+  root: z.string(),
+  legalName: z.string().nullable(),
+  tradeName: z.string().nullable(),
+  headOffice: z.boolean(),
+  cnae: z.string(),
+  cnaeText: z.string().optional(),
+  state: z.string(),
+  city: z.string(),
+  cityCode: z.string(),
+  district: z.string().nullable(),
+  postalCode: z.string().nullable(),
+  street: z.string().nullable(),
+  number: z.string().nullable(),
+  openedAt: z.string().nullable(),
+  capital: z.number().nullable(),
+  size: z.string().nullable(),
+  simples: z.boolean().nullable(),
+  mei: z.boolean().nullable(),
+  phone: z.string().nullable().optional(),
+  emailDomain: z.string().nullable().optional(),
+  latitude: z.number().nullable(),
+  longitude: z.number().nullable(),
+  geoPrecision: GeoPrecisionSchema,
+  employeeBand: z
+    .object({ min: z.number(), max: z.number(), label: z.string(), source: z.literal("estimate-porte") })
+    .optional(),
+  simplesAnnex: z.number().int().min(1).max(5).optional(),
+  debtTotal: z.number().optional(),
+  debtFgts: z.number().optional(),
+  debtPrevidenciaria: z.number().optional(),
+  debtNaoPrevidenciaria: z.number().optional(),
+  website: z.string().nullable().optional(),
+  instagram: z.string().nullable().optional(),
+  linkedin: z.string().nullable().optional(),
+  facebook: z.string().nullable().optional(),
+});
+export type DescobertaCompany = z.infer<typeof DescobertaCompanySchema>;
+
+export const DescobertaSearchOutput = z.object({
+  items: z.array(DescobertaCompanySchema),
+  nextCursor: z.string().nullable(),
+  /** Present when the count finished in time; omitted when it was too slow. */
+  total: z.number().int().nonnegative().optional(),
+  totalIsExact: z.boolean(),
+});
+
+export const DescobertaMapAggregatesInput = z.object({
+  filters: CompanyBaseFilterSchema.optional(),
+  level: z.enum(["uf", "municipality", "grid"]),
+  bbox: BBoxSchema.optional(),
+  /** Used when `level` is `grid`. Typical map zoom 2–16. */
+  zoom: z.number().min(2).max(16).optional(),
+});
+
+export const DescobertaMapBucketSchema = z.object({
+  count: z.number().int().nonnegative(),
+  latitude: z.number().optional(),
+  longitude: z.number().optional(),
+  state: z.string().optional(),
+  cityCode: z.string().optional(),
+  city: z.string().optional(),
+});
+
+export const DescobertaMapAggregatesOutput = z.object({
+  level: z.enum(["uf", "municipality", "grid"]),
+  cellDegrees: z.number().optional(),
+  geoPrecision: GeoPrecisionSchema,
+  buckets: z.array(DescobertaMapBucketSchema),
+});
+
+export const DescobertaMapPointsInput = z.object({
+  filters: CompanyBaseFilterSchema.optional(),
+  bbox: BBoxSchema,
+  limit: z.number().int().min(1).max(2000).default(500),
+});
+
+export const DescobertaMapPointsOutput = z.object({
+  items: z.array(DescobertaCompanySchema),
+  truncated: z.boolean(),
+  geoPrecision: GeoPrecisionSchema,
+});
+
+export const DescobertaRadarInput = z.object({
+  filters: CompanyBaseFilterSchema.optional(),
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  radiusKm: z.number().positive().max(1000),
+  limit: z.number().int().min(1).max(100).default(20),
+});
+
+export const DescobertaRadarOutput = z.object({
+  count: z.number().int().nonnegative(),
+  countIsExact: z.boolean(),
+  nearest: z.array(DescobertaCompanySchema.extend({ distanceKm: z.number().nonnegative() })),
+  geoPrecision: GeoPrecisionSchema,
+});
+
+export const DescobertaGeoCoverageOutput = z.object({
+  establishments: z.number().int().nonnegative(),
+  withCep: z.number().int().nonnegative(),
+  missingCep: z.number().int().nonnegative(),
+  distinctCep: z.number().int().nonnegative(),
+  withCityGeo: z.number().int().nonnegative(),
+  withCepCentroid: z.number().int().nonnegative(),
+  placeable: z.number().int().nonnegative(),
+  cityGeoRows: z.number().int().nonnegative(),
+  cepGeoRows: z.number().int().nonnegative(),
+  /** Best precision currently available for a typical row. */
+  currentPrecision: GeoPrecisionSchema,
+  /** False when a full table scan timed out and some counts are estimates. */
+  exact: z.boolean(),
+});
+
+export const DescobertaFilterOptionSchema = z.object({
+  value: z.string(),
+  label: z.string(),
+  count: z.number().int().nonnegative().optional(),
+});
+
+export const DescobertaFilterFieldSchema = z.object({
+  id: z.string(),
+  type: z.enum([
+    "enum",
+    "boolean",
+    "number",
+    "number_range",
+    "text",
+    "text_list",
+    "cnpj_list",
+    "cnae_multi",
+    "city_multi",
+    "district_multi",
+    "date",
+    "date_range",
+    "cep_list",
+  ]),
+  label: z.string(),
+  description: z.string().optional(),
+  source: z.string(),
+  badge: z.enum(["estimado"]).optional(),
+  options: z.array(DescobertaFilterOptionSchema).optional(),
+  /** When options are large, load them from `descoberta/options`. */
+  optionsField: z.enum(["cities", "cnaes", "legalNatures", "partnerQualifications"]).optional(),
+  min: z.number().optional(),
+  max: z.number().optional(),
+  unavailable: z.boolean().optional(),
+  reason: z.string().optional(),
+});
+
+export const DescobertaFilterGroupSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  source: z.string(),
+  badge: z.enum(["estimado"]).optional(),
+  unavailable: z.boolean().optional(),
+  reason: z.string().optional(),
+  fields: z.array(DescobertaFilterFieldSchema),
+});
+
+export const DescobertaDatasetSchema = z.object({
+  dataset: z.string(),
+  period: z.string().nullable(),
+  rows: z.number().int().nonnegative(),
+  finishedAt: z.string().datetime().nullable(),
+  notes: z.string().nullable().optional(),
+});
+
+export const DescobertaCatalogOutput = z.object({
+  groups: z.array(DescobertaFilterGroupSchema),
+  datasets: z.array(DescobertaDatasetSchema),
+});
+
+export const DescobertaOptionsInput = z.object({
+  field: z.enum(["cities", "cnaes", "legalNatures", "partnerQualifications"]),
+  state: z.string().trim().length(2).toUpperCase().optional(),
+  query: z.string().trim().max(80).optional(),
+  limit: z.number().int().min(1).max(500).default(50),
+});
+
+export const DescobertaOptionsOutput = z.object({
+  field: z.enum(["cities", "cnaes", "legalNatures", "partnerQualifications"]),
+  options: z.array(DescobertaFilterOptionSchema),
+});
+
+/**
+ * Grid cell size in degrees for a map zoom. At zoom z the world is 2^z tiles; one cell is one tile of longitude.
+ */
+export function gridCellDegrees(zoom: number): number {
+  const z = Math.max(2, Math.min(16, Math.round(zoom)));
+  return 360 / 2 ** z;
+}
+
+/** Great-circle distance in kilometres (WGS84 sphere, 6371 km). */
+export function haversineKm(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number,
+): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+const field = (
+  id: string,
+  type: z.infer<typeof DescobertaFilterFieldSchema>["type"],
+  label: string,
+  source: string,
+  extra: Partial<z.infer<typeof DescobertaFilterFieldSchema>> = {},
+): z.infer<typeof DescobertaFilterFieldSchema> => ({ id, type, label, source, ...extra });
+
+/** The static filter catalog the Descoberta UI should render. Dataset freshness is filled in by the API. */
+export function descobertaCatalog(
+  datasets: z.infer<typeof DescobertaDatasetSchema>[] = [],
+): z.infer<typeof DescobertaCatalogOutput> {
+  const receita = "Receita Federal";
+  const states = BRAZIL_STATES.map((item) => ({ value: item.code, label: `${item.name} (${item.code})` }));
+  const divisions = Object.entries(CNAE_DIVISION_NAMES).map(([value, label]) => ({ value, label: `${value} — ${label}` }));
+  return {
+    datasets,
+    groups: [
+      {
+        id: "activity",
+        label: "Activity",
+        source: receita,
+        fields: [
+          field("cnaes", "cnae_multi", "CNAE", receita, {
+            description: "Subclass or a prefix (division/group/class). Expanded to subclasses on the server.",
+            optionsField: "cnaes",
+            options: divisions,
+          }),
+          field("cnaeScope", "enum", "CNAE scope", receita, {
+            options: [
+              { value: "primary", label: "Primary only" },
+              { value: "any", label: "Primary or secondary" },
+            ],
+          }),
+        ],
+      },
+      {
+        id: "location",
+        label: "Location",
+        source: receita,
+        fields: [
+          field("states", "enum", "States", receita, { options: states }),
+          field("cities", "city_multi", "Municipalities", receita, {
+            description: "Name, or 'Name - UF'. Options load per state via descoberta/options.",
+            optionsField: "cities",
+          }),
+          field("districts", "district_multi", "Neighborhoods", receita),
+          field("excludeCities", "city_multi", "Exclude municipalities", receita),
+          field("excludeDistricts", "district_multi", "Exclude neighborhoods", receita),
+          field("postalCodes", "cep_list", "CEP", receita),
+          field("radiusFromCnpj", "text", "Radius from a CNPJ", receita, {
+            description: "14-digit CNPJ whose point (CEP centroid, else municipality) is the centre.",
+          }),
+          field("radiusKm", "number", "Radius (km)", receita, { min: 0, max: 1000 }),
+        ],
+      },
+      {
+        id: "cadastral",
+        label: "Cadastral",
+        source: receita,
+        fields: [
+          field("legalNatureKind", "enum", "Legal nature", receita, {
+            options: [
+              { value: "privada", label: "Private" },
+              { value: "publica", label: "Public" },
+              { value: "sem_fins_lucrativos", label: "Non-profit" },
+            ],
+          }),
+          field("situations", "enum", "Situation", receita, {
+            description: "The imported base holds active establishments (02) only.",
+            options: [{ value: "02", label: "Active (02)" }],
+          }),
+          field("branch", "enum", "Office", receita, {
+            options: [
+              { value: "matriz", label: "Head office" },
+              { value: "filial", label: "Branch" },
+            ],
+          }),
+          field("branchCountMin", "number_range", "Number of branches", receita, { min: 0 }),
+          field("openedFrom", "date_range", "Opened on", receita),
+          field("cnpjs", "cnpj_list", "CNPJ or root", receita),
+          field("names", "text_list", "Company name", receita),
+          field("capitalMin", "number_range", "Share capital (R$)", receita, { min: 0 }),
+          field("sizes", "enum", "Size (porte)", receita, {
+            options: [
+              { value: "mei", label: "MEI" },
+              { value: "me", label: "Micro (ME)" },
+              { value: "epp", label: "Small (EPP)" },
+              { value: "demais", label: "Other" },
+            ],
+          }),
+          field("simples", "boolean", "Simples Nacional", receita),
+          field("mei", "boolean", "MEI", receita),
+        ],
+      },
+      {
+        id: "partners",
+        label: "Partners",
+        source: receita,
+        fields: [
+          field("partnerName", "text", "Partner name", receita),
+          field("partnerQualification", "enum", "Partner qualification", receita, {
+            optionsField: "partnerQualifications",
+          }),
+          field("partnerCountMin", "number_range", "Number of partners", receita, { min: 0 }),
+          field("foreignPartner", "boolean", "Has a foreign partner", receita),
+        ],
+      },
+      {
+        id: "estimates",
+        label: "Estimates",
+        source: "estimate-porte / estimate-cnae",
+        badge: "estimado",
+        fields: [
+          field("employeesMin", "number_range", "Employees (estimated band)", "estimate-porte", {
+            badge: "estimado",
+            description: "Inferred from porte and CNAE (IBGE size classes). Unknown porte is kept.",
+          }),
+          field("simplesAnnex", "enum", "Simples annex (estimated)", "estimate-cnae", {
+            badge: "estimado",
+            options: [
+              { value: "1", label: "Annex I — trade" },
+              { value: "2", label: "Annex II — industry" },
+              { value: "3", label: "Annex III — services" },
+              { value: "4", label: "Annex IV — construction, security, cleaning" },
+              { value: "5", label: "Annex V — intellectual services" },
+            ],
+          }),
+        ],
+      },
+      {
+        id: "debts",
+        label: "Active debt (PGFN)",
+        source: "PGFN",
+        fields: [
+          field("hasDebt", "boolean", "Has open debt", "PGFN"),
+          field("debtKind", "enum", "Debt kind", "PGFN", {
+            options: [
+              { value: "fgts", label: "FGTS" },
+              { value: "previdenciaria", label: "Social security" },
+              { value: "naoPrevidenciaria", label: "Non-social-security (SIDA)" },
+            ],
+          }),
+          field("debtMin", "number", "Minimum debt (R$)", "PGFN", { min: 0 }),
+        ],
+      },
+      {
+        id: "trade",
+        label: "Foreign trade",
+        source: "MDIC / Siscomex",
+        unavailable: true,
+        reason:
+          "The official MDIC importer/exporter list was discontinued in 2023 for tax secrecy. The filter is reserved; results stay empty until an official source exists.",
+        fields: [
+          field("importer", "boolean", "Importer", "MDIC", {
+            unavailable: true,
+            reason: "Official list discontinued in 2023.",
+          }),
+          field("exporter", "boolean", "Exporter", "MDIC", {
+            unavailable: true,
+            reason: "Official list discontinued in 2023.",
+          }),
+          field("tradeYear", "number", "Trade year", "MDIC", { min: 1997, unavailable: true }),
+        ],
+      },
+      {
+        id: "digital",
+        label: "Digital presence",
+        source: "enrichment (SearXNG / Firecrawl)",
+        fields: [
+          field("hasWebsite", "boolean", "Has a website", "enrichment"),
+          field("hasInstagram", "boolean", "Has Instagram", "enrichment"),
+          field("hasLinkedin", "boolean", "Has LinkedIn", "enrichment"),
+          field("hasFacebook", "boolean", "Has Facebook", "enrichment"),
+          field("hasPhone", "boolean", "Has a phone in the registry", receita),
+          field("hasEmailDomain", "boolean", "Has a corporate e-mail domain", receita),
+        ],
+      },
+    ],
+  };
+}
+
+/** Search CNAE subclasses for the options endpoint. */
+export function descobertaCnaeOptions(query: string | undefined, limit: number) {
+  if (!query?.trim()) {
+    return Object.entries(CNAE_DIVISION_NAMES)
+      .slice(0, limit)
+      .map(([value, label]) => ({ value, label: `${value} — ${label}` }));
+  }
+  return searchCnaes(query, limit).map((item) => ({
+    value: item.code,
+    label: `${item.code} — ${item.description}`,
+  }));
+}

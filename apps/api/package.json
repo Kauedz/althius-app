@@ -14,6 +14,8 @@
     "test": "vitest run --root ../.. apps/api/src",
     "db:migrate": "tsx src/cli/migrate-database.ts",
     "cnpj:import": "tsx src/cli/import-cnpj-base.ts",
+    "cnpj:import-extras": "tsx src/cli/import-cnpj-extras.ts",
+    "pgfn:import": "tsx src/cli/import-pgfn.ts",
     "cnpj:repair-receita": "tsx src/cli/repair-discovery-receita.ts",
     "cnpj:refresh": "tsx src/cli/refresh-cnpj-base.ts",
     "db:deploy": "node --enable-source-maps dist/cli/migrate-database.js",

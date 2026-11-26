@@ -16252,3 +16252,183 @@ msgstr "Zoom in"
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Zoom out"
 msgstr "Zoom out"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Private companies"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Public administration"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Non-profits"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Named companies or CNPJs"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Has a foreign partner"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "No foreign partner"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Branch count"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "{0} km from a CNPJ"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Estimated staff"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Annex {annex}"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Has active debt"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "No active debt"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Importers"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Exporters"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Legal nature"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Any legal nature"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Companies or CNPJs"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Federal Revenue — paste CNPJs or names, one per line"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Partner name"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Foreign partner"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Foreign partner: any"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Number of branches"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Federal Revenue — count of branches of the same company"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Minimum branches"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Maximum branches"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Radius"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Distance in km from a CNPJ, by municipality (IBGE)"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Reference CNPJ"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Radius in km"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Estimates"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Estimated from the company size in the Federal Revenue"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Minimum staff"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Maximum staff"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Simples annex"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Estimated from the CNAE. Annex III or V can change with fator R."
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Federal debts"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "PGFN open data — FGTS, social-security and other union debts"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Active debt: any"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Kind of debt"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Any kind of debt"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Social security"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Other union debts"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Foreign trade"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Importers and exporters"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "The official MDIC list of importers and exporters was discontinued in 2023 (tax secrecy). This filter stays empty until a lawful source is published."
+msgstr ""

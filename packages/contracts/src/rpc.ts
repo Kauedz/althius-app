@@ -153,6 +153,20 @@ import {
   UpdateRoundInput,
 } from "./discovery-rounds.js";
 import {
+  DescobertaCatalogOutput,
+  DescobertaGeoCoverageOutput,
+  DescobertaMapAggregatesInput,
+  DescobertaMapAggregatesOutput,
+  DescobertaMapPointsInput,
+  DescobertaMapPointsOutput,
+  DescobertaOptionsInput,
+  DescobertaOptionsOutput,
+  DescobertaRadarInput,
+  DescobertaRadarOutput,
+  DescobertaSearchInput,
+  DescobertaSearchOutput,
+} from "./descoberta.js";
+import {
   AccountItemSchema,
   ActionApprovalRuleSchema,
   ActionAutoReviewSettingsSchema,
@@ -1491,7 +1505,22 @@ export const appContract = {
     deleteRound: oc.input(RoundIdInput).output(z.object({ ok: z.literal(true) })),
     restoreExclusion: oc.input(z.object({ id: Id })).output(z.object({ ok: z.literal(true) })),
   },
-  /** The CRMs connected in Composio, and sending accounts to one of them. */
+
+  /**
+   * The preloaded company base for Descoberta: filter catalog, search, map aggregates, and radar.
+   * Auth: a signed-in workspace member, same session as the other `/rpc` procedures. No extra credits.
+   * Live signals are not applied; use `discovery.createRound` / `runRound` for those.
+   */
+  descoberta: {
+    catalog: oc.output(DescobertaCatalogOutput),
+    options: oc.input(DescobertaOptionsInput).output(DescobertaOptionsOutput),
+    search: oc.input(DescobertaSearchInput).output(DescobertaSearchOutput),
+    mapAggregates: oc.input(DescobertaMapAggregatesInput).output(DescobertaMapAggregatesOutput),
+    mapPoints: oc.input(DescobertaMapPointsInput).output(DescobertaMapPointsOutput),
+    radar: oc.input(DescobertaRadarInput).output(DescobertaRadarOutput),
+    geoCoverage: oc.output(DescobertaGeoCoverageOutput),
+  },
+    /** The CRMs connected in Composio, and sending accounts to one of them. */
   crm: {
     destinations: oc.output(z.array(CrmDestinationSchema)),
     send: oc.input(SendToCrmInput).output(SendToCrmResultSchema),

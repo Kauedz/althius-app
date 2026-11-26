@@ -147,7 +147,7 @@ describe("when the company data service is the one to ask", () => {
 
   it("knows what the imported registry cannot answer", () => {
     expect(asksBeyondRegistry(criteria({ cnaes: ["4120400"], hasWebsite: true }))).toBe(true);
-    expect(asksBeyondRegistry(criteria({ cnaes: ["4120400"], employeesMin: 10 }))).toBe(true);
+    expect(asksBeyondRegistry(criteria({ cnaes: ["4120400"], employeesMin: 10 }))).toBe(false);
     expect(asksBeyondRegistry(criteria({ cnaes: ["4120400"], taxRegimes: ["real"] }))).toBe(true);
     expect(asksBeyondRegistry(criteria({ cnaes: ["4120400"], taxRegimes: ["simples"] }))).toBe(
       false,

@@ -99,8 +99,6 @@ export function discoveryUsesPaidSource(criteria: DiscoveryPriceInput | undefine
     criteria.hasWebsite === true ||
       criteria.minRating !== undefined ||
       criteria.minReviews !== undefined ||
-      criteria.employeesMin !== undefined ||
-      criteria.employeesMax !== undefined ||
       criteria.taxRegimes?.some((regime) => regime !== "simples") ||
       describedOnly,
   );

@@ -189,6 +189,56 @@ export function cityOfRow(fields: string[]) {
   return code && name ? { code, name, nameKey: foldKey(name) } : null;
 }
 
+/** Natureza jurídica code (4 digits) from the Empresas file (field 2). */
+export function legalNatureOfRow(fields: string[]): { root: string; code: string } | null {
+  const root = (fields[0] ?? "").replace(/\D/g, "");
+  const code = (fields[2] ?? "").replace(/\D/g, "").padStart(4, "0");
+  if (!/^\d{8}$/.test(root) || !/^\d{4}$/.test(code) || code === "0000") return null;
+  return { root, code };
+}
+
+/** A line of Naturezas.zip or Qualificacoes.zip: code and description. */
+export function codeDescriptionOfRow(fields: string[]): { code: string; description: string } | null {
+  const code = (fields[0] ?? "").replace(/\D/g, "");
+  const description = text(fields[1]);
+  return code && description ? { code, description } : null;
+}
+
+export type CnpjPartnerRow = {
+  root: string;
+  kind: string;
+  name: string;
+  nameKey: string;
+  qualification: string | null;
+  country: string | null;
+  foreign: boolean;
+  enteredAt: string | null;
+};
+
+/**
+ * A partner in Socios*.zip. Kind 1 is a person, 2 a company, 3 a foreign partner.
+ * The country code, when present, also marks a partner as foreign.
+ */
+export function partnerOfRow(fields: string[]): CnpjPartnerRow | null {
+  const root = (fields[0] ?? "").replace(/\D/g, "");
+  const kind = (fields[1] ?? "").trim();
+  const name = text(fields[2]);
+  if (!/^\d{8}$/.test(root) || !name || !/^[123]$/.test(kind)) return null;
+  const qualification = text((fields[4] ?? "").replace(/\D/g, "")) ?? null;
+  const country = text(fields[6] ?? "") ?? null;
+  const foreign = kind === "3" || Boolean(country);
+  return {
+    root,
+    kind,
+    name,
+    nameKey: foldKey(name),
+    qualification,
+    country,
+    foreign,
+    enteredAt: isoDate(fields[5]),
+  };
+}
+
 /** A registry's capitals read as a name: "BELA VISTA" as "Bela Vista". */
 const titled = (value: string | null | undefined) =>
   value
@@ -392,6 +442,29 @@ export class RegistryBaseDiscovery implements DiscoveryProvider {
       openedFrom,
       otherStateThanHeadOffice: recipe?.otherStateThanHeadOffice,
       openedTo: criteria.openedTo,
+      legalNatureKind: criteria.legalNatureKind,
+      situations: criteria.situations,
+      cnpjs: criteria.cnpjs,
+      nameKeys: criteria.names?.map((name) => foldKey(name)).filter(Boolean),
+      partnerNameKey: criteria.partnerName ? foldKey(criteria.partnerName) : undefined,
+      partnerQualification: criteria.partnerQualification,
+      partnerCountMin: criteria.partnerCountMin,
+      partnerCountMax: criteria.partnerCountMax,
+      foreignPartner: criteria.foreignPartner,
+      branchCountMin: criteria.branchCountMin,
+      branchCountMax: criteria.branchCountMax,
+      radiusFromCnpj: criteria.radiusFromCnpj,
+      radiusKm: criteria.radiusKm,
+      employeesMin: criteria.employeesMin,
+      employeesMax: criteria.employeesMax,
+      simplesAnnex: criteria.simplesAnnex,
+      hasDebt: criteria.hasDebt,
+      debtKind: criteria.debtKind,
+      debtMin: criteria.debtMin,
+      importer: criteria.importer,
+      exporter: criteria.exporter,
+      tradeYear: criteria.tradeYear,
+      hasWebsite: criteria.hasWebsite,
       knownRoots,
       limit,
     });

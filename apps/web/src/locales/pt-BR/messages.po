@@ -16365,3 +16365,183 @@ msgstr "Renova em {reset}"
 #: src/pages/ApiBalancesPanel.tsx
 msgid "Expires {reset}"
 msgstr "Expira em {reset}"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Private companies"
+msgstr "Empresas privadas"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Public administration"
+msgstr "Administração pública"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Non-profits"
+msgstr "Sem fins lucrativos"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Named companies or CNPJs"
+msgstr "Empresas ou CNPJs informados"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Has a foreign partner"
+msgstr "Tem sócio estrangeiro"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "No foreign partner"
+msgstr "Sem sócio estrangeiro"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Branch count"
+msgstr "Número de filiais"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "{0} km from a CNPJ"
+msgstr "{0} km a partir de um CNPJ"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Estimated staff"
+msgstr "Funcionários (estimado)"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Annex {annex}"
+msgstr "Anexo {annex}"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Has active debt"
+msgstr "Tem dívida ativa"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "No active debt"
+msgstr "Sem dívida ativa"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Importers"
+msgstr "Importadoras"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Exporters"
+msgstr "Exportadoras"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Legal nature"
+msgstr "Natureza jurídica"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Any legal nature"
+msgstr "Qualquer natureza"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Companies or CNPJs"
+msgstr "Empresas ou CNPJs"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Federal Revenue — paste CNPJs or names, one per line"
+msgstr "Receita Federal — cole CNPJs ou nomes, um por linha"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Partner name"
+msgstr "Nome do sócio"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Foreign partner"
+msgstr "Sócio estrangeiro"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Foreign partner: any"
+msgstr "Sócio estrangeiro: qualquer"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Number of branches"
+msgstr "Número de filiais"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Federal Revenue — count of branches of the same company"
+msgstr "Receita Federal — quantidade de filiais da mesma empresa"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Minimum branches"
+msgstr "Mínimo de filiais"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Maximum branches"
+msgstr "Máximo de filiais"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Radius"
+msgstr "Raio"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Distance in km from a CNPJ, by municipality (IBGE)"
+msgstr "Distância em km a partir de um CNPJ, pelo município (IBGE)"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Reference CNPJ"
+msgstr "CNPJ de referência"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Radius in km"
+msgstr "Raio em km"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Estimates"
+msgstr "Estimativas"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Estimated from the company size in the Federal Revenue"
+msgstr "Estimado a partir do porte na Receita Federal"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Minimum staff"
+msgstr "Mínimo de funcionários"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Maximum staff"
+msgstr "Máximo de funcionários"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Simples annex"
+msgstr "Anexo do Simples"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Estimated from the CNAE. Annex III or V can change with fator R."
+msgstr "Estimado pelo CNAE. O anexo III ou V pode mudar com o fator R."
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Federal debts"
+msgstr "Dívidas federais"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "PGFN open data — FGTS, social-security and other union debts"
+msgstr "Dados abertos da PGFN — FGTS, previdenciária e demais dívidas da União"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Active debt: any"
+msgstr "Dívida ativa: qualquer"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Kind of debt"
+msgstr "Tipo de dívida"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Any kind of debt"
+msgstr "Qualquer tipo de dívida"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Social security"
+msgstr "Previdenciária"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Other union debts"
+msgstr "Demais dívidas da União"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Foreign trade"
+msgstr "Comércio exterior"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Importers and exporters"
+msgstr "Importadoras e exportadoras"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "The official MDIC list of importers and exporters was discontinued in 2023 (tax secrecy). This filter stays empty until a lawful source is published."
+msgstr "A lista oficial do MDIC de importadoras e exportadoras foi descontinuada em 2023 (sigilo fiscal). Este filtro fica vazio até existir uma fonte lícita."
