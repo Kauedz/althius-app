@@ -291,7 +291,7 @@ describe("createRegistryFirstAdsDiscovery", () => {
   });
 
 
-  it("joins a fresh segment index without a live pull", async () => {
+  it("joins a fresh segment index and still runs a live top-up", async () => {
     const registrySearch = vi.fn(async () => [valorix] satisfies FoundCompany[]);
     const pullSegmentAds = vi.fn(async () => ({ advertisers: [], costUsd: 0, complete: true }));
     const provider = createRegistryFirstAdsDiscovery({
@@ -314,7 +314,10 @@ describe("createRegistryFirstAdsDiscovery", () => {
     });
     const found = await provider.search({ ...accounting, state: "PR" }, 5);
     expect(found[0]?.cnpj).toBe("43489296000169");
-    expect(pullSegmentAds).not.toHaveBeenCalled();
+    expect(pullSegmentAds).toHaveBeenCalledTimes(1);
+    expect(pullSegmentAds).toHaveBeenCalledWith(
+      expect.objectContaining({ keywords: ["contabilidade online"], maxChargeUsd: 0.1 }),
+    );
   });
 
   it("does not fall back to the keyword actor when the Receita pool has no Meta match", async () => {

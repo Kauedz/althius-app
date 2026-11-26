@@ -143,13 +143,14 @@ export type ReceitaLookup = (cnpjs: string[]) => Promise<CnpjBaseResult[]>;
  */
 export async function repairReceitaReviewCandidates(
   prisma: PrismaClient,
-  options: { spaceId?: string; lookup?: ReceitaLookup } = {},
+  options: { spaceId?: string; roundId?: string; lookup?: ReceitaLookup } = {},
 ): Promise<number> {
   const lookup = options.lookup ?? ((cnpjs) => cnpjEstablishmentsByCnpjs(prisma, cnpjs));
   const rows = await prisma.discoveryCandidate.findMany({
     where: {
       status: "new",
       ...(options.spaceId ? { spaceId: options.spaceId } : {}),
+      ...(options.roundId ? { roundId: options.roundId } : {}),
     },
     select: {
       id: true,

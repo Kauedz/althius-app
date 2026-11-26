@@ -4,10 +4,12 @@ import { normalizeDomain, segmentCnaes } from "@althius/contracts";
 import { findCachedScrapeRun, loadMetaAdSegmentIndex, loadReceitaPoolCache, receitaPoolCacheKey, saveReceitaPoolCache, saveScrapeRunCache, type PrismaClient } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import {
+  APIFY_BASE_URL,
   APIFY_DEFAULT_TIMEOUT_SECONDS,
   runApifyActor,
   runApifyActorCollect,
 } from "./apify-client.js";
+import { parseApifyLimits } from "./provider-balances.js";
 import { lookupReceitaByDistinctiveToken, type RegistryBaseDiscovery } from "./cnpj-base.js";
 import type {
   DiscoveryProvider,
@@ -37,6 +39,30 @@ const APIFY_MAX_BATCHES = 2;
 const NAME_CHECK_CAP = 8;
 const UNMATCHED_REVIEW_CAP = 40;
 const MACRO_MAX_USD = 0.8;
+/** Live search-time top-up when the nightly index is already warm. */
+const SEARCH_LIVE_TOPUP_USD = 0.1;
+const APIFY_REMAINING_FLOOR_USD = 2.5;
+const REVERSE_LOOKUP_CAP = 8;
+
+async function liveTopupBudget(
+  requested: number,
+  token: string | undefined,
+  fetchImpl: typeof fetch,
+): Promise<number> {
+  if (!token) return requested;
+  try {
+    const res = await fetchImpl(`${APIFY_BASE_URL}/users/me/limits`, {
+      headers: { accept: "application/json", authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return 0;
+    const parsed = parseApifyLimits(await res.json().catch(() => null));
+    if (typeof parsed.used !== "number" || typeof parsed.cap !== "number") return 0;
+    const remaining = Math.max(0, parsed.cap - parsed.used);
+    return Math.max(0, Math.min(requested, remaining - APIFY_REMAINING_FLOOR_USD));
+  } catch {
+    return 0;
+  }
+}
 const SEGMENT_CACHE_TTL_HOURS = 24;
 const SEGMENT_CACHE_SIGNAL = "anuncios-meta-segment";
 const MEMORY_TTL_MS = SEGMENT_CACHE_TTL_HOURS * 60 * 60 * 1000;
@@ -702,8 +728,14 @@ export function createRegistryFirstAdsDiscovery(deps: {
         }
       }
 
-      if (!(fromIndex && fromCache)) {
-      for (const keyword of keywords) {
+      // Signals run live at search time; the nightly index is a warm cache, not a substitute.
+      let liveBudget = fromIndex && fromCache ? SEARCH_LIVE_TOPUP_USD : MACRO_MAX_USD;
+      liveBudget = await liveTopupBudget(liveBudget, token, fetchImpl);
+      const liveKeywords = fromIndex && fromCache
+        ? (looksLikeAccountingQuery(criteria) ? ["contabilidade online"] : keywords.slice(0, 1))
+        : keywords;
+      if (liveBudget > 0 && (!(fromIndex && fromCache) || remainingMs() > 12_000)) {
+      for (const keyword of liveKeywords) {
         const queryHash = segmentAdsQueryHash({
           country,
           keywords: [keyword],
@@ -734,7 +766,7 @@ export function createRegistryFirstAdsDiscovery(deps: {
         // One keyword at a time so a 55s round can finish and cache "contabilidade online"
         // (where Valorix-like firms advertise) instead of burning the count budget on the
         // first generic term. A later UF search continues with the remaining terms.
-        const leftoverCap = () => Math.max(0.05, MACRO_MAX_USD - spentUsd);
+        const leftoverCap = () => Math.max(0.05, liveBudget - spentUsd);
         if (deps.pullSegmentAds) {
           const pullDeadline = Math.max(5_000, remainingMs() - 10_000);
           const pulled = await deps.pullSegmentAds({
@@ -772,7 +804,7 @@ export function createRegistryFirstAdsDiscovery(deps: {
           }
         } else {
           for (const keyword of missing) {
-            if (remainingMs() < 12_000 || spentUsd >= MACRO_MAX_USD) break;
+            if (remainingMs() < 12_000 || spentUsd >= liveBudget) break;
             const queryHash = segmentAdsQueryHash({
               country,
               keywords: [keyword],
@@ -817,12 +849,12 @@ export function createRegistryFirstAdsDiscovery(deps: {
         return true;
       };
       const domains = domainIndexOf(pool);
+      // Join everyone in memory first (no enrichAll). Deliver only the cap after ranking,
+      // so a distinctive later page is not dropped because earlier pages exhausted the budget.
       for (const advertiser of advertisers) {
         const joined = joinAdvertiserToPool(advertiser, pool, domains, claimed, country);
         if (joined) {
-          if (remember(joined)) {
-            await scope?.onFound?.([joined]).catch(() => undefined);
-          }
+          remember(joined);
         } else if (unmatched.length < UNMATCHED_REVIEW_CAP) {
           const review = companyOfUnmatchedAdvertiser(advertiser, country);
           unmatched.push(review);
@@ -832,13 +864,15 @@ export function createRegistryFirstAdsDiscovery(deps: {
       const lookup = deps.lookupByName ?? (async () => []);
       if (unmatched.length > 0) {
         const still: FoundCompany[] = [];
+        let reverseTried = 0;
         for (const review of unmatched) {
           const token = distinctiveAdsToken({ name: review.name, domains: review.domain ? [review.domain] : [] } as FoundCompany)
             ?? brandTokens(review.name)[0];
-          if (!token || remainingMs() < 4_000) {
+          if (!token || remainingMs() < 4_000 || reverseTried >= REVERSE_LOOKUP_CAP) {
             still.push(review);
             continue;
           }
+          reverseTried += 1;
           const hits = await lookup({
             token,
             cnaes,
@@ -868,7 +902,9 @@ export function createRegistryFirstAdsDiscovery(deps: {
       }
       const reverseMs = Date.now() - reverseStarted;
 
-      for (const company of unmatched) {
+      const deliverCap = Math.max(limit, unmatched.length > 0 ? limit + Math.min(10, UNMATCHED_REVIEW_CAP) : limit);
+      const toDeliver = [...matched, ...unmatched].slice(0, deliverCap);
+      for (const company of toDeliver) {
         await scope?.onFound?.([company]).catch(() => undefined);
       }
 

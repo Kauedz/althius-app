@@ -251,7 +251,7 @@ export async function runRound(
   if (!spent.ok) return done("no_credits");
   if ("reservation" in spent) held = spent.reservation;
   const heldEntryId = held?.entryId ?? null;
-  await repairReceitaReviewCandidates(deps.prisma, { spaceId: round.spaceId }).catch(() => 0);
+  await repairReceitaReviewCandidates(deps.prisma, { spaceId: round.spaceId, roundId: round.id }).catch(() => 0);
   await requalifyOpenCandidates(deps.prisma, round.spaceId, { roundId: round.id }).catch(() => 0);
 
   /** What the platform's own paid services billed, by service, apart from the data service's lookups. */
@@ -291,17 +291,34 @@ export async function runRound(
       ...fresh.filter((c) => !isUnconfirmed(c)),
       ...fresh.filter((c) => isUnconfirmed(c)),
     ].filter((company) => cascadePreRegistryReason(company, criteria) === null);
-    const enriched =
-      deps.cascade && criteria.country === "BR" && ordered.length > 0
-        ? await enrichAll(ordered, {
-            ...deps.cascade,
-            memo: receitaMemo,
-            onCost: (micros) => {
-              cost += micros;
-            },
-          })
-        : ordered;
-    const fitting = enriched.filter((company) => fitsRegistry(company, criteria));
+    // Companies that already have a CNPJ (the Receita ads join) are persisted immediately.
+    // Names still missing a CNPJ go through the cascade before they are stored.
+    // Further enrichment of already-delivered rows continues in the background.
+    const ready = ordered.filter((company) => Boolean(company.cnpj));
+    const pending = ordered.filter((company) => !company.cnpj);
+    let resolved = ready;
+    if (deps.cascade && criteria.country === "BR" && pending.length > 0) {
+      resolved = [
+        ...ready,
+        ...(await enrichAll(pending, {
+          ...deps.cascade,
+          memo: receitaMemo,
+          onCost: (micros) => {
+            cost += micros;
+          },
+        })),
+      ];
+    }
+    if (deps.cascade && criteria.country === "BR" && ready.length > 0) {
+      void enrichAll(ready, {
+        ...deps.cascade,
+        memo: receitaMemo,
+        onCost: (micros) => {
+          cost += micros;
+        },
+      }).catch(() => undefined);
+    }
+    const fitting = resolved.filter((company) => fitsRegistry(company, criteria));
     confirmed += fitting.filter((c) => !isUnconfirmed(c)).length;
     let delivered = 0;
     const maxReview = Math.min(10, payableTarget);
@@ -312,32 +329,6 @@ export async function runRound(
         continue;
       }
       let next = company;
-      if (deps.mapsRating && needsMapsRating(criteria, company.profile) && remainingMs() > 3_000) {
-        try {
-          const rated = await deps.mapsRating.verify(
-            {
-              name: company.name,
-              city: company.city,
-              state: company.state,
-              domain: company.domain,
-            },
-            AbortSignal.timeout(Math.min(8_000, remainingMs())),
-          );
-          if (rated.rating !== undefined || rated.reviews !== undefined || rated.mapsUrl) {
-            next = {
-              ...company,
-              profile: {
-                ...(company.profile ?? {}),
-                ...(rated.rating !== undefined ? { rating: rated.rating } : {}),
-                ...(rated.reviews !== undefined ? { reviews: rated.reviews } : {}),
-                ...(rated.mapsUrl ? { mapsUrl: rated.mapsUrl } : {}),
-              },
-            };
-          }
-        } catch {
-          // Leave the rating unverified rather than failing the company.
-        }
-      }
       const notes = caveatsForCompany({
         estimatedAnnualRevenue: next.profile?.estimatedAnnualRevenue,
         reviews: next.profile?.reviews,

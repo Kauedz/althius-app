@@ -182,6 +182,16 @@ async function countPages(prisma: PrismaClient, segment: string, country: string
  * Nightly (and on demand) builder. A pass returns as soon as a run has started, so the reconciler is not blocked
  * for the minutes of scraping. One run at a time.
  */
+export const META_INDEX_NIGHTLY_TZ = "America/Sao_Paulo";
+
+/** Nightly refresh window: 04:00-04:59 in America/Sao_Paulo. Manual/queued runs are not gated. */
+export function isMetaIndexNightlyWindow(at: Date, timeZone = META_INDEX_NIGHTLY_TZ): boolean {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hour12: false }).format(at),
+  );
+  return hour === 4;
+}
+
 export function createMetaAdLibraryIndexer(deps: {
   prisma: PrismaClient;
   token: () => Promise<string | undefined>;
@@ -199,6 +209,7 @@ export function createMetaAdLibraryIndexer(deps: {
     if (await metaAdIndexIsRunning(deps.prisma)) return;
 
     const queued = await takeQueuedMetaAdIndexRun(deps.prisma);
+    if (!options?.force && !queued && !isMetaIndexNightlyWindow(new Date(now()))) return;
     const last = await latestSuccessfulMetaAdIndexRun(deps.prisma, segment);
     const stale = !metaAdIndexIsFresh(last?.finishedAt ?? null, new Date(now()));
     const pages = await deps.prisma.metaAdLibraryAdvertiser.count({ where: { segment, country: "BR" } });
