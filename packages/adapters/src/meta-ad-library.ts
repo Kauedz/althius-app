@@ -437,6 +437,7 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
     const country = (criteria.country ?? "BR").toUpperCase();
     const suggested: MetaAdAdvertiser[] = [];
     const seenSuggested = new Set<string>();
+    let rpcFailed = false;
     try {
       for (const keyword of keywords) {
         const found = await searchGoogleAdsSuggestions({
@@ -485,7 +486,8 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
         if (merged.city) row.city = merged.city;
         if (merged.state) row.state = merged.state;
       }
-    } catch {
+    } catch (error) {
+      rpcFailed = error instanceof Error && /google_ads_transparency_(429|503)/.test(error.message);
       // Indexed pages are the fallback when the public RPC is blocked.
     }
     const hits: WebSearchHit[] = [];
@@ -514,14 +516,18 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
         left.no_name = (left.no_name ?? 0) + 1;
         continue;
       }
-      if (!inPlace(company, criteria)) {
+      const hasKnownPlace = Boolean(company.city || company.state || company.location?.city || company.location?.state);
+      if (hasKnownPlace && !inPlace(company, criteria)) {
         left.not_in_place = (left.not_in_place ?? 0) + 1;
         continue;
       }
       companies.push(company);
     }
+    const listed = suggested.length + hits.length;
     const sourceFailure =
-      companies.length > 0 ? undefined : "google_ads_transparency_unavailable";
+      companies.length > 0 || (listed > 0 && !rpcFailed)
+        ? undefined
+        : "google_ads_transparency_unavailable";
     onStats?.(
       statsOf(companies, {
         returned: advertisers.length,

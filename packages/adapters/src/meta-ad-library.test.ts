@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   adsArchiveUrl,
   adsKeywordsOf,
@@ -15,6 +15,11 @@ import {
   pageIdFromLibraryUrl,
   publicAdLibrarySearchUrl,
 } from "./meta-ad-library.js";
+import { clearGoogleAdsTransparencyCache } from "./google-ads-transparency.js";
+
+beforeEach(() => {
+  clearGoogleAdsTransparencyCache();
+});
 
 describe("Meta Ad Library keywords and URLs", () => {
   it("expands an accounting firm search without job-board wording", () => {
@@ -305,6 +310,23 @@ describe("MetaAdLibraryDiscovery", () => {
     expect(found.map((row) => row.name)).toEqual(["Contabilíssimo", "Yellow Contabilidade"]);
     expect(stats[0]?.sourceFailure).toBeUndefined();
     expect(fetchImpl).toHaveBeenCalled();
+  });
+
+  it("keeps Google advertisers that have no UF when the search is limited to a state, and does not mark the source unavailable", async () => {
+    const fetchImpl = vi.fn(async () => ({
+      ok: true,
+      text: async () => '{"1":[{"1":"BL Contabilidade","3":"BR"},{"1":"GSM Contabilidade","3":"BR"}]}',
+    })) as unknown as typeof fetch;
+    const provider = new MetaAdLibraryDiscovery({ fetch: fetchImpl });
+    const stats: Array<{ sourceFailure?: string }> = [];
+    const found = await provider.search(
+      { query: "contabilidade", signal: "anuncios-google", state: "SP", country: "BR" },
+      10,
+      undefined,
+      (row) => stats.push(row),
+    );
+    expect(found.map((row) => row.name)).toEqual(["BL Contabilidade", "GSM Contabilidade"]);
+    expect(stats[0]?.sourceFailure).toBeUndefined();
   });
 
   it("looks up the Google advertiser legal name and qualifies through Receita", async () => {

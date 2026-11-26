@@ -1,10 +1,16 @@
-import type { CandidateProfile } from "@althius/contracts";
 import {
   evaluateDiscoveryCondition,
   highReceitaMatch,
   mergeCandidateProfiles,
+  mergeCaveats,
   receitaMatchPersisted,
   sanitizeCandidateProfile,
+  caveatsForUnverifiedRequirements,
+  type CandidateCaveat,
+  type CandidateProfile,
+  type DiscoveryCriteria,
+  type RequirementResult,
+  type ResultBucket,
 } from "@althius/contracts";
 import { verifyDiscoveryRequirements } from "./discovery-verifiers.js";
 import {
@@ -60,6 +66,75 @@ function registryProfileOf(row: CnpjBaseResult): CandidateProfile {
   );
 }
 
+
+const UNVERIFIED_PREFIX = "unverified_";
+
+function isUnverifiedCaveat(code: string | undefined, allowCnpj = false): boolean {
+  if (!code || !code.startsWith(UNVERIFIED_PREFIX)) return false;
+  return allowCnpj ? true : code !== "unverified_cnpj";
+}
+
+/** True when a required filter other than a now-confirmed CNPJ is still unverified. */
+export function hasUnverifiedRequiredFilter(
+  requirements: readonly RequirementResult[] | undefined,
+  caveats: readonly CandidateCaveat[] | undefined,
+  options: { receitaMatched?: boolean } = {},
+): boolean {
+  const receitaMatched = options.receitaMatched === true;
+  const pending = (requirements ?? []).some(
+    (item) => item.state === "nao_verificado" && !(receitaMatched && item.id === "cnpj"),
+  );
+  const flagged = (caveats ?? []).some((item) =>
+    isUnverifiedCaveat(item.code, receitaMatched ? false : true),
+  );
+  return pending || flagged;
+}
+
+/**
+ * Bucket after a Receita restore or requalify.
+ * A valid CNPJ may confirm a previously unverified CNPJ, but it must not promote a company
+ * while another required filter (abertura, nota, site, MEI, …) is still unverified.
+ */
+export function bucketAfterReceitaConfirmation(input: {
+  requirements: readonly RequirementResult[];
+  caveats?: readonly CandidateCaveat[] | undefined;
+  receitaMatched: boolean;
+}): ResultBucket {
+  const evaluated = evaluateDiscoveryCondition({ requirements: input.requirements });
+  if (evaluated === "rejected" || evaluated === "skipped") return evaluated;
+  if (hasUnverifiedRequiredFilter(input.requirements, input.caveats, { receitaMatched: input.receitaMatched })) {
+    return "review";
+  }
+  if (evaluated === "qualified") return "qualified";
+  if (input.receitaMatched && !input.requirements.some((item) => item.state === "nao_verificado")) {
+    return "qualified";
+  }
+  return "review";
+}
+
+export async function criteriaByRoundIds(
+  prisma: PrismaClient,
+  ids: string[],
+): Promise<Map<string, DiscoveryCriteria>> {
+  const out = new Map<string, DiscoveryCriteria>();
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (unique.length === 0) return out;
+  const findMany = (
+    prisma as { discoveryRound?: { findMany?: (args: unknown) => Promise<{ id: string; criteria: unknown }[]> } }
+  ).discoveryRound?.findMany;
+  if (!findMany) return out;
+  const rows = await findMany({
+    where: { id: { in: unique } },
+    select: { id: true, criteria: true },
+  }).catch(() => []);
+  for (const row of rows ?? []) {
+    if (row?.id && row.criteria && typeof row.criteria === "object") {
+      out.set(row.id, row.criteria as DiscoveryCriteria);
+    }
+  }
+  return out;
+}
+
 export type ReceitaLookup = (cnpjs: string[]) => Promise<CnpjBaseResult[]>;
 
 /**
@@ -79,6 +154,7 @@ export async function repairReceitaReviewCandidates(
     select: {
       id: true,
       spaceId: true,
+      roundId: true,
       name: true,
       domain: true,
       legalIdentifier: true,
@@ -98,21 +174,18 @@ export async function repairReceitaReviewCandidates(
 
   const found = await lookup(pending.map((row) => row.legalIdentifier!));
   const byCnpj = new Map(found.map((row) => [row.cnpj, row]));
+  const criteriaByRound = await criteriaByRoundIds(
+    prisma,
+    pending.map((row) => (row as { roundId?: string }).roundId ?? ""),
+  );
   let changed = 0;
   for (const row of pending) {
     const cnpj = row.legalIdentifier!.replace(/\D/g, "");
     const hit = byCnpj.get(cnpj) ?? byCnpj.get(row.legalIdentifier ?? "");
     if (!hit || !nameMatchesReceita(row.name, hit)) continue;
-    const restored = mergeCandidateProfiles(row.profile, {
-      ...registryProfileOf(hit),
-      qualification: {
-        bucket: "qualified",
-        requirements: [
-          { id: "cnpj", group: "cadastrais", state: "confirmado" },
-        ],
-      },
-    });
+    const restored = mergeCandidateProfiles(row.profile, registryProfileOf(hit));
     const location = (row.location ?? {}) as { city?: string; state?: string; country?: string };
+    const criteria = criteriaByRound.get((row as { roundId?: string }).roundId ?? "") ?? {};
     const requirements = verifyDiscoveryRequirements(
       {
         name: row.name,
@@ -123,13 +196,23 @@ export async function repairReceitaReviewCandidates(
         ...(location.country ? { country: location.country } : {}),
         profile: restored,
       },
-      {},
+      criteria,
     );
-    let bucket = evaluateDiscoveryCondition({ requirements, allSignalsRequired: false });
+    const caveats = mergeCaveats(
+      (restored?.caveats ?? []).filter((item) => item.code !== "unverified_cnpj"),
+      caveatsForUnverifiedRequirements(requirements),
+    );
+    const receitaMatched = receitaMatchPersisted(restored, cnpj);
+    const bucket = bucketAfterReceitaConfirmation({
+      requirements,
+      caveats,
+      receitaMatched,
+    });
     if (bucket === "rejected") continue;
-    // A valid Receita CNPJ must not stay in review only because the stored profile had been wiped.
-    if (bucket !== "qualified" && receitaMatchPersisted(restored, cnpj)) bucket = "qualified";
-    const next = mergeCandidateProfiles(restored, { qualification: { bucket, requirements } });
+    const next = mergeCandidateProfiles(restored, {
+      ...(caveats ? { caveats } : {}),
+      qualification: { bucket, requirements },
+    });
     await prisma.discoveryCandidate.updateMany({
       where: { id: row.id, spaceId: row.spaceId, status: "new" },
       data: { profile: next ?? restored },

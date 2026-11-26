@@ -9,6 +9,8 @@ import {
 } from "./apify-client.js";
 import {
   companyOfGupyJob,
+  employerNameFromPosting,
+  isAtsOrJobBoardDomain,
   DEFAULT_APIFY_ACTOR_COMPANIES,
   apifyCompaniesInput,
   gupyDiscoveryInput,
@@ -19,10 +21,13 @@ import {
   ADS_ACTOR,
   adsInput,
   adsQueriesOf,
+  companyOfGoogleAd,
   companyOfLinkedInAd,
   companyOfMetaAd,
   curiousCoderAdsInput,
   FALLBACK_ADS_ACTOR,
+  GOOGLE_ADS_ACTOR,
+  googleAdsInput,
   LINKEDIN_ADS_ACTOR,
   linkedInAdsInput,
 } from "./platform-ads-discovery.js";
@@ -187,7 +192,7 @@ async function enrichWithRegistry(
   let name = company.name;
   let city = company.city;
   let state = company.state;
-  if (company.domain) {
+  if (company.domain && !isAtsOrJobBoardDomain(company.domain)) {
     const rows = await registry.byDomain(company.domain).catch(() => []);
     const unique = rows.length === 1 ? rows[0] : undefined;
     if (unique?.cnpj) {
@@ -200,7 +205,7 @@ async function enrichWithRegistry(
   if (!cnpj) {
     const found = await registry
       .byNamePlace({
-        name: company.name,
+        name: employerNameFromPosting(company.name),
         ...(city ? { city } : {}),
         ...(state ? { state } : {}),
         ...(company.domain ? { domain: company.domain } : {}),
@@ -240,31 +245,31 @@ export function createTokenApifyMacro(deps: {
       const token = await deps.token();
       if (!token) throw new EnrichmentCallError("not_configured", "The data service is not set up.", 401);
       await assertApifyRunnable(token, fetchImpl);
-      // Official Google Ads Transparency is the primary source for anuncios-google; never spend Apify on the Meta actor.
-      if (deps.kind === "ads" && criteria.signal === "anuncios-google") {
-        onStats?.({ returned: 0, named: 0, inPlace: 0, sourceFailure: "apify_skipped_official_source" });
-        return [];
-      }
+      const googleAds = deps.kind === "ads" && criteria.signal === "anuncios-google";
       const linkedInAds = deps.kind === "ads" && criteria.signal === "anuncios-linkedin";
-      const metaAds = deps.kind === "ads" && !linkedInAds;
+      const metaAds = deps.kind === "ads" && !linkedInAds && !googleAds;
       const actorId =
         deps.kind === "jobs"
           ? DEFAULT_APIFY_ACTOR_GUPY
-          : linkedInAds
-            ? LINKEDIN_ADS_ACTOR
-            : metaAds
-              ? ADS_ACTOR
-              : DEFAULT_APIFY_ACTOR_COMPANIES;
+          : googleAds
+            ? GOOGLE_ADS_ACTOR
+            : linkedInAds
+              ? LINKEDIN_ADS_ACTOR
+              : metaAds
+                ? ADS_ACTOR
+                : DEFAULT_APIFY_ACTOR_COMPANIES;
       const queries = adsQueriesOf(criteria);
       const country = criteria.country ?? "BR";
       const input =
         deps.kind === "jobs"
           ? gupyDiscoveryInput((criteria.jobRoles ?? [criteria.query ?? "vaga"]).filter(Boolean)[0] ?? "vaga", limit)
-          : linkedInAds
-            ? linkedInAdsInput(queries, limit, country)
-            : metaAds
-              ? curiousCoderAdsInput(queries, limit, country)
-              : apifyCompaniesInput(criteria, criteria.city, limit);
+          : googleAds
+            ? googleAdsInput(queries, limit, country)
+            : linkedInAds
+              ? linkedInAdsInput(queries, limit, country)
+              : metaAds
+                ? curiousCoderAdsInput(queries, limit, country)
+                : apifyCompaniesInput(criteria, criteria.city, limit);
       let rows: unknown[];
       try {
         rows = await runApifyActor({
@@ -273,6 +278,7 @@ export function createTokenApifyMacro(deps: {
           input,
           timeoutSeconds: APIFY_DEFAULT_TIMEOUT_SECONDS,
           fetcher: fetchImpl,
+          ...(googleAds ? { maxChargeUsd: 0.25 } : {}),
         });
       } catch (error) {
         const status = error instanceof EnrichmentCallError ? error.status : undefined;
@@ -294,11 +300,13 @@ export function createTokenApifyMacro(deps: {
         .map((row) =>
           deps.kind === "jobs"
             ? companyOfGupyJob(row, criteria.signal ?? "abertura-de-vagas")
-            : linkedInAds
-              ? companyOfLinkedInAd(row, criteria.signal ?? "anuncios-linkedin")
-              : deps.kind === "ads"
-                ? companyOfMetaAd(row, criteria.signal ?? "anuncios-meta")
-                : companyOf(row),
+            : googleAds
+              ? companyOfGoogleAd(row, criteria.signal ?? "anuncios-google")
+              : linkedInAds
+                ? companyOfLinkedInAd(row, criteria.signal ?? "anuncios-linkedin")
+                : deps.kind === "ads"
+                  ? companyOfMetaAd(row, criteria.signal ?? "anuncios-meta")
+                  : companyOf(row),
         )
         .filter((company): company is FoundCompany => company !== null);
       const shouldMatchRegistry = Boolean(deps.registry) && (deps.kind === "ads" || deps.kind === "jobs");

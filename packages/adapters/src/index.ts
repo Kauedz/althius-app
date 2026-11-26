@@ -294,3 +294,4 @@ export * from "./cnpj-daily.js";
 export * from "./google-ads-transparency.js";
 export * from "./maps-rating-verifier.js";
 export * from "./provider-balances.js";
+export * from "./registry-first-ads.js";

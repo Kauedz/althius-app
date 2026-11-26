@@ -710,3 +710,41 @@ describe("Receita match persistence", () => {
     expect(updateMany).not.toHaveBeenCalled();
   });
 });
+
+  it("moves a Qualificada that still has unverified required filters back to review", async () => {
+    const { requalifyOpenCandidates } = await import("./discovery-runner.js");
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const prisma = {
+      discoveryCandidate: {
+        findMany: vi.fn(async () => [
+          {
+            id: "cand-2",
+            roundId: "round-2",
+            name: "Jet Crazy",
+            legalIdentifier: "70138711000102",
+            location: { city: "São Paulo", state: "SP", country: "BR" },
+            profile: {
+              registryStatus: "ATIVA",
+              match: { method: "registry", confidence: 90, tier: "high" },
+              caveats: [
+                { code: "unverified_website", message: "Site não encontrado; mantida para revisar.", source: "presenca" },
+              ],
+              qualification: {
+                bucket: "qualified",
+                requirements: [{ id: "site", group: "presenca", state: "nao_verificado", reason: "nao_encontrei" }],
+              },
+            },
+          },
+        ]),
+        updateMany,
+      },
+      discoveryRound: {
+        findMany: vi.fn(async () => [
+          { id: "round-2", criteria: { query: "comercio", hasWebsite: true, country: "BR" } },
+        ]),
+      },
+    };
+    const changed = await requalifyOpenCandidates(prisma as never, "ws");
+    expect(changed).toBe(1);
+    expect(updateMany.mock.calls[0]?.[0]?.data?.profile?.qualification?.bucket).toBe("review");
+  });

@@ -34,6 +34,16 @@ import { underCeiling } from "./provider-hold.js";
 export const ADS_ACTOR = "curious_coder~facebook-ads-library-scraper";
 /** Primary LinkedIn Ad Library actor (skipDetails keeps the event price on the cheap list path). */
 export const LINKEDIN_ADS_ACTOR = "silva95gustavo~linkedin-ad-library-scraper";
+/** Official Transparency is primary; this actor is the fallback when Google throttles the public RPC. */
+export const GOOGLE_ADS_ACTOR = "automation-lab~google-ads-transparency-center-scraper";
+export function googleAdsInput(queries: string[], limit: number, country: string): Record<string, unknown> {
+  return {
+    queries: queries.filter(Boolean).slice(0, 3),
+    advertiserIds: [],
+    regionCode: (country || "BR").slice(0, 2).toUpperCase(),
+    maxItems: Math.min(Math.max(limit, 5), 20),
+  };
+}
 const ADS_PER_COMPANY = 4;
 const ADS_PER_FILTERED_COMPANY = 10;
 const MIN_ADS = 20;
@@ -210,6 +220,40 @@ export function companyOfMetaAd(row: unknown, signalId: string): FoundCompany | 
       source: "anuncios",
       ...(archiveId ? { url: `https://www.facebook.com/ads/library/?id=${archiveId}` } : {}),
       ...(startedAt ? { publishedAt: startedAt } : {}),
+    },
+  };
+}
+
+
+export function companyOfGoogleAd(row: unknown, signalId: string): FoundCompany | null {
+  const item = record(row);
+  if (!item) return null;
+  const advertiser = record(item.advertiser);
+  const name = first(
+    item.advertiserName,
+    item.advertiser_name,
+    advertiser?.name,
+    advertiser?.advertiserName,
+    item.page_name,
+    item.name,
+    item.brand,
+  );
+  if (!name) return null;
+  const domain =
+    siteOf(item) ??
+    (first(item.landingDomain, item.domain, item.website, advertiser?.domain)
+      ? (normalizeDomain(String(first(item.landingDomain, item.domain, item.website, advertiser?.domain))) ?? undefined)
+      : undefined);
+  const url = first(item.adUrl, item.url, item.sourceUrl, item.creativeUrl, item.adsTransparencyUrl, item.link);
+  return {
+    name,
+    ...(domain ? { domain } : {}),
+    country: first(item.regionCode, item.country) ?? "BR",
+    evidence: {
+      typeId: signalId,
+      phrase: (first(item.headline, item.title, item.format) ?? "Anúncio ativo no Google Ads Transparency").slice(0, 300),
+      source: "anuncios",
+      ...(url ? { url } : {}),
     },
   };
 }

@@ -9,7 +9,8 @@ import {
   searchWithSourceChain,
   withApifyMacroFallback,
 } from "./apify-macro-collector.js";
-import { ADS_ACTOR, FALLBACK_ADS_ACTOR, LINKEDIN_ADS_ACTOR } from "./platform-ads-discovery.js";
+import { ADS_ACTOR, FALLBACK_ADS_ACTOR, GOOGLE_ADS_ACTOR,
+  LINKEDIN_ADS_ACTOR } from "./platform-ads-discovery.js";
 import { APIFY_BASE_URL } from "./apify-client.js";
 
 const criteria: DiscoveryCriteria = DiscoveryCriteriaSchema.parse({
@@ -219,35 +220,43 @@ describe("createTokenApifyMacro ads", () => {
     expect(urls.some((url) => url.includes("run-sync-get-dataset-items"))).toBe(false);
   });
 
-  it("does not start an Apify actor for anuncios-google so the official Transparency source can run", async () => {
-    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+  it("runs the Google Ads Transparency actor for anuncios-google as the official-source fallback", async () => {
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      expect(url.toLowerCase()).not.toContain("apify-secret");
       if (url.includes("/users/me/limits")) {
         return new Response(
           JSON.stringify({ data: { current: { monthlyUsageUsd: 0.2 }, maxMonthlyUsageUsd: 5 } }),
           { status: 200, headers: { "content-type": "application/json" } },
         );
       }
-      throw new Error(`unexpected fetch ${url}`);
+      expect(url).toContain(`acts/${encodeURIComponent(GOOGLE_ADS_ACTOR)}/run-sync-get-dataset-items`);
+      const body = JSON.parse(String(init?.body ?? "{}")) as {
+        queries?: string[];
+        regionCode?: string;
+        maxItems?: number;
+      };
+      expect(body.queries?.[0]).toBe("contabilidade");
+      expect(body.regionCode).toBe("BR");
+      expect(body.maxItems).toBeGreaterThan(0);
+      return new Response(
+        JSON.stringify([{ advertiserName: "BL Contabilidade", landingDomain: "blcontabilidade.com.br" }]),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
     });
     const provider = createTokenApifyMacro({
       token: async () => "apify-secret",
       kind: "ads",
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
-    const stats: Array<{ sourceFailure?: string }> = [];
     const found = await provider.search(
       { query: "contabilidade", signal: "anuncios-google", country: "BR" },
       5,
-      undefined,
-      (row) => stats.push(row),
     );
-    expect(found).toEqual([]);
-    expect(stats[0]?.sourceFailure).toBe("apify_skipped_official_source");
-    const urls = fetchImpl.mock.calls.map((call) => String(call[0]));
-    expect(urls.some((url) => url.includes("run-sync-get-dataset-items"))).toBe(false);
-  });
-
+    expect(found).toHaveLength(1);
+    expect(found[0]?.name).toBe("BL Contabilidade");
+    expect(found[0]?.domain).toBe("blcontabilidade.com.br");
+  })
   it("uses the LinkedIn Ad Library actor with skipDetails and matches Receita from the payer name or site", async () => {
     const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -411,4 +420,52 @@ describe("createTokenApifyMacro Meta actor fallback and jobs match", () => {
     expect(found[0]?.profile?.match?.tier).toBe("high");
     expect(registry.byDomain).toHaveBeenCalledWith("itavema.com.br");
   });
+
+
+  it("derives the employer from a Gupy posting instead of the gupy.io host, then matches Receita by name", async () => {
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+      const limited = await limitsOk(input);
+      if (limited) return limited;
+      return new Response(
+        JSON.stringify([
+          {
+            companyName: "Carreiras Decathlon",
+            title: "Analista fiscal",
+            careerPageWebsite: "https://decathlon.gupy.io",
+            city: "São Paulo",
+            state: "SP",
+          },
+        ]),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
+    const registry = {
+      byDomain: vi.fn(async () => []),
+      byNamePlace: vi.fn(async () => ({
+        cnpj: "55663543000198",
+        legalName: "DECATHLON BRASIL LTDA",
+        city: "São Paulo",
+        state: "SP",
+      })),
+    };
+    const provider = createTokenApifyMacro({
+      token: async () => "apify-secret",
+      kind: "jobs",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      registry,
+    });
+    const found = await provider.search(
+      { query: "analista", signal: "abertura-de-vagas", jobRoles: ["Analista fiscal"], country: "BR" },
+      3,
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]?.name).toBe("DECATHLON BRASIL LTDA");
+    expect(found[0]?.domain).toBeUndefined();
+    expect(found[0]?.cnpj).toBe("55663543000198");
+    expect(registry.byDomain).not.toHaveBeenCalled();
+    expect(registry.byNamePlace).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Decathlon", state: "SP" }),
+    );
+  });
+
 });

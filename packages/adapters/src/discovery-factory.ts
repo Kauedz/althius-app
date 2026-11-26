@@ -4,7 +4,7 @@ import { getLogger } from "@althius/logging";
 import { RegistryBaseDiscovery } from "./cnpj-base.js";
 import { BrasilApiRegistry, FallbackRegistry, ReceitaWsRegistry } from "./company-registry.js";
 import { routeDiscovery } from "./composio-apify-discovery.js";
-import { createTokenApifyMacro, withApifyMacroFallback } from "./apify-macro-collector.js";
+import { createTokenApifyMacro, searchWithSourceChain, withApifyMacroFallback } from "./apify-macro-collector.js";
 import { ApifySettings } from "./apify-settings.js";
 import { createMapsRatingVerifier, placesApiKeyFromEnv } from "./maps-rating-verifier.js";
 import type { CascadeDeps } from "./discovery-cascade.js";
@@ -24,6 +24,7 @@ import {
 import { lookupByEmailDomain } from "./domain-owner.js";
 import { findCnpjLocally } from "./local-cnpj-finder.js";
 import { MetaAdLibraryDiscovery } from "./meta-ad-library.js";
+import { createRegistryFirstAdsDiscovery } from "./registry-first-ads.js";
 import {
   SearxngFirecrawlDiscovery,
   type SignalRegistryLookup,
@@ -267,11 +268,37 @@ export function createDiscoveryDependencies(
         missingCode: "jobs_source_missing",
       })
     : undefined;
-  const adsWithMacro = ads
-    ? withApifyMacroFallback({
-        apify: apifyAdsMacro,
-        fallback: ads,
-        missingCode: "ads_source_missing",
+  const adsKeywordPath = ads
+    ? {
+        async search(criteria, limit, onCost, onStats, scope) {
+          if (criteria.signal === "anuncios-google") {
+            return searchWithSourceChain(
+              [
+                { name: "fallback", provider: ads },
+                { name: "apify", provider: apifyAdsMacro },
+              ],
+              criteria,
+              limit,
+              onCost,
+              onStats,
+              scope,
+              "ads_source_missing",
+            );
+          }
+          return withApifyMacroFallback({
+            apify: apifyAdsMacro,
+            fallback: ads,
+            missingCode: "ads_source_missing",
+          }).search(criteria, limit, onCost, onStats, scope);
+        },
+      }
+    : undefined;
+  const adsWithMacro = adsKeywordPath
+    ? createRegistryFirstAdsDiscovery({
+        registryBase,
+        keywordAds: adsKeywordPath,
+        token: resolveApifyToken,
+        search: webSearch?.primary,
       })
     : undefined;
   const routed = routeDiscovery({

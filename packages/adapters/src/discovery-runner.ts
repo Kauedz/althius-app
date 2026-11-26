@@ -38,7 +38,12 @@ import {
 } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import type { CompanyRegistryProvider } from "./company-registry.js";
-import { repairReceitaReviewCandidates } from "./receita-review-repair.js";
+import {
+  bucketAfterReceitaConfirmation,
+  criteriaByRoundIds,
+  hasUnverifiedRequiredFilter,
+  repairReceitaReviewCandidates,
+} from "./receita-review-repair.js";
 import { isDisconnectedError } from "./composio-apify-discovery.js";
 import type { CnpjFinder } from "./discovery-cascade.js";
 import { enrichAll, type ReceitaLookupMemo } from "./discovery-cascade.js";
@@ -663,6 +668,7 @@ export async function requalifyOpenCandidates(
     where: { spaceId, status: "new" },
     select: {
       id: true,
+      roundId: true,
       name: true,
       domain: true,
       legalIdentifier: true,
@@ -670,10 +676,15 @@ export async function requalifyOpenCandidates(
       profile: true,
     },
   });
+  const criteriaByRound = await criteriaByRoundIds(
+    prisma,
+    rows.map((row) => (row as { roundId?: string }).roundId ?? ""),
+  );
   let changed = 0;
   for (const row of rows) {
     const profile = sanitizeCandidateProfile(row.profile) ?? CandidateProfileSchema.safeParse(row.profile).data ?? {};
     const location = (row.location ?? {}) as { city?: string; state?: string; country?: string };
+    const criteria = criteriaByRound.get((row as { roundId?: string }).roundId ?? "") ?? {};
     const requirements = verifyDiscoveryRequirements(
       {
         name: row.name,
@@ -684,23 +695,32 @@ export async function requalifyOpenCandidates(
         ...(location.country ? { country: location.country } : {}),
         profile,
       },
-      {},
+      criteria,
     );
-    let next = evaluateDiscoveryCondition({ requirements, allSignalsRequired: false });
+    const receitaMatched = receitaMatchPersisted(profile, row.legalIdentifier);
+    const storedReqs = profile.qualification?.requirements ?? requirements;
+    const mergedReqs = requirements.length > 0 ? requirements : storedReqs;
+    let next = bucketAfterReceitaConfirmation({
+      requirements: mergedReqs,
+      caveats: profile.caveats,
+      receitaMatched,
+    });
     const current = profile.qualification?.bucket ?? "qualified";
-    // A correctly charged company with a stored Receita match must not be moved to Para revisar.
-    if (receitaMatchPersisted(profile, row.legalIdentifier) && next !== "rejected") {
-      if (current === "qualified") continue;
-      next = "qualified";
+    // A charged Qualificada with a stored Receita match stays qualified only when every required filter is confirmed.
+    if (
+      current === "qualified" &&
+      receitaMatched &&
+      next !== "rejected" &&
+      !hasUnverifiedRequiredFilter(mergedReqs, profile.caveats, { receitaMatched })
+    ) {
+      continue;
     }
-    if (next === "qualified" && current === "qualified") continue;
     if (current === "rejected") continue;
-    if (current === "review" && next !== "rejected" && next !== "qualified") continue;
     if (current === next) continue;
     const nextProfile = sanitizeCandidateProfile({
       ...profile,
-      qualification: { bucket: next, requirements },
-    }) ?? { ...profile, qualification: { bucket: next, requirements } };
+      qualification: { bucket: next, requirements: mergedReqs },
+    }) ?? { ...profile, qualification: { bucket: next, requirements: mergedReqs } };
     await prisma.discoveryCandidate.updateMany({
       where: { id: row.id, spaceId, status: "new" },
       data: { profile: nextProfile },
