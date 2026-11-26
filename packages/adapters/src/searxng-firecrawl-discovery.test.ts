@@ -50,9 +50,9 @@ describe("buildSignalDiscoveryQueries", () => {
       "infojobs",
       "careers",
     ]);
-    expect(queries[0]?.query).toContain("site:gupy.io");
+    expect(queries[0]?.query).toContain("gupy.io");
     expect(queries[0]?.query).toMatch(/vendas/i);
-    expect(queries[0]?.query).toMatch(/São Paulo|SP/);
+    expect(queries[0]?.query).toMatch(/S[aã]o Paulo|SP/);
     expect(queries.at(-1)?.query).toContain("trabalhe conosco");
     expect(queries.every((item) => !item.query.toLowerCase().includes("apify"))).toBe(true);
   });

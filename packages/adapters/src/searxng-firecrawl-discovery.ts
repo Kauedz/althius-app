@@ -43,11 +43,11 @@ export type SignalBoard = {
 
 /** Job boards the self-hosted search looks at. */
 export const JOB_BOARDS: readonly SignalBoard[] = [
-  { id: "gupy", source: "gupy", site: "site:gupy.io" },
-  { id: "linkedin", source: "linkedin", site: "site:linkedin.com/jobs" },
-  { id: "indeed", source: "indeed", site: "site:indeed.com.br OR site:br.indeed.com" },
-  { id: "vagas", source: "vagas", site: "site:vagas.com.br" },
-  { id: "infojobs", source: "infojobs", site: "site:infojobs.com.br" },
+  { id: "gupy", source: "gupy", site: "gupy.io" },
+  { id: "linkedin", source: "linkedin", site: "linkedin.com/jobs" },
+  { id: "indeed", source: "indeed", site: "indeed.com.br" },
+  { id: "vagas", source: "vagas", site: "vagas.com.br" },
+  { id: "infojobs", source: "infojobs", site: "infojobs.com.br" },
   { id: "careers", source: "carreiras", site: "" },
 ];
 
@@ -250,11 +250,13 @@ export function buildSignalDiscoveryQueries(
 ): Array<{ board: SignalBoard; query: string }> {
   const terms = searchTermsOf(criteria);
   const subject = quotedOr(terms);
-  const place = quotedOr(placeTerms(criteria));
+  // Keyword place, not a boolean OR group: site: and long ORs make SearXNG engines
+  // unresponsive/CAPTCHA and return nothing on this deployment.
+  const place = placeTerms(criteria)[0] ?? "";
   const out: Array<{ board: SignalBoard; query: string }> = [];
   for (const board of boards) {
     if (board.id === "careers") {
-      const query = [subject, '("vaga" OR "vagas" OR "trabalhe conosco" OR carreiras)', place]
+      const query = [subject, "vagas", '"trabalhe conosco"', place]
         .filter(Boolean)
         .join(" ");
       if (query) out.push({ board, query });
@@ -286,7 +288,7 @@ function boardOfUrl(url: string, boards: readonly SignalBoard[]): SignalBoard | 
   return boards.find((board) => board.id === "careers" || board.id === "ads-web");
 }
 
-const LISTING_TITLE = /\b(vagas de emprego|job search|resultados da busca|página não encontrada)\b/i;
+const LISTING_TITLE = /\b(vagas de emprego|vagas de vendas em|vagas de vendedor em|encontre oportunidades|job search|resultados da busca|p[aá]gina n[aã]o encontrada)\b/i;
 
 export function parseJobListing(
   input: {
