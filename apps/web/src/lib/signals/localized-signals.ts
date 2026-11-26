@@ -131,7 +131,7 @@ export function useLocalizedSignals() {
     "mudanca-de-ferramenta": t`Tool adoption or change`,
     migracoes: t`Announced migration`,
     certificacoes: t`Certification`,
-    "nova-empresa-aberta": t`New company opened (90 days)`,
+    "nova-empresa-aberta": t`New company opened`,
     "nova-filial-ou-sede": t`New branch opened (Receita Federal)`,
     "expansao-geografica": t`Expansion: branch in another state`,
     "negociacao-parada": t`Stalled negotiation`,

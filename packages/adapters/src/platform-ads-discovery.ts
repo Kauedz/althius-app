@@ -26,11 +26,14 @@ import type {
 } from "./discovery-provider.js";
 import { isoOf } from "./discovery-provider.js";
 import { EnrichmentCallError } from "./enrichment.js";
+import { linkedInAdLibrarySearchUrl } from "./meta-ad-library.js";
 import { type MapsFirstDeps, mapCities, mapQuery } from "./platform-maps-discovery.js";
 import { underCeiling } from "./provider-hold.js";
 
 /** Primary Meta Ads Library actor: curious_coder (verified build + snake_case schema). */
 export const ADS_ACTOR = "curious_coder~facebook-ads-library-scraper";
+/** Primary LinkedIn Ad Library actor (skipDetails keeps the event price on the cheap list path). */
+export const LINKEDIN_ADS_ACTOR = "silva95gustavo~linkedin-ad-library-scraper";
 const ADS_PER_COMPANY = 4;
 const ADS_PER_FILTERED_COMPANY = 10;
 const MIN_ADS = 20;
@@ -77,6 +80,64 @@ export function adsInput(
     activeStatus: "active",
     isDetailsPerAd: false,
     includeAboutPage: false,
+  };
+}
+
+/** LinkedIn Ad Library actor input: search URLs, a small results cap, and no per-ad detail page. */
+export function linkedInAdsInput(
+  words: string | readonly string[],
+  limit: number,
+  country = "BR",
+): Record<string, unknown> {
+  const queries = [
+    ...new Set((typeof words === "string" ? [words] : words).map((w) => w.trim()).filter(Boolean)),
+  ].slice(0, MAX_AD_URLS);
+  const perUrl = Math.max(5, Math.ceil(limit / Math.max(1, queries.length)));
+  return {
+    startUrls: queries.map((query) => ({ url: linkedInAdLibrarySearchUrl(query, country) })),
+    resultsLimit: queries.length <= 1 ? Math.max(limit, 5) : perUrl,
+    skipDetails: true,
+  };
+}
+
+/** Maps a LinkedIn Ad Library row into FoundCompany. Prefer the payer legal name when present. */
+export function companyOfLinkedInAd(row: unknown, signalId: string): FoundCompany | null {
+  const item = record(row);
+  if (!item) return null;
+  const name = first(
+    item.paidBy,
+    item.advertiserName,
+    item.advertiser_name,
+    item.companyName,
+    item.name,
+  );
+  if (!name) return null;
+  const click = first(item.clickUrl, item.click_url, item.landingUrl, item.website);
+  let domain: string | undefined;
+  if (click) {
+    try {
+      const host = new URL(click.startsWith("http") ? click : `https://${click}`).hostname
+        .replace(/^www\./, "")
+        .toLowerCase();
+      if (host && !host.endsWith("linkedin.com") && !host.endsWith("licdn.com")) domain = host;
+    } catch {
+      domain = undefined;
+    }
+  }
+  const headline = first(item.headline, item.body, item.title);
+  const adId = first(item.adId, item.ad_id, item.id);
+  const startedAt = isoOf(item.availability && typeof item.availability === "object" ? (item.availability as Row).start : item.start);
+  return {
+    name,
+    ...(domain ? { domain } : {}),
+    country: "BR",
+    evidence: {
+      typeId: signalId,
+      phrase: (headline ?? "Anúncio ativo no LinkedIn").slice(0, 300),
+      source: "linkedin-ads",
+      ...(adId ? { url: `https://www.linkedin.com/ad-library/detail/${adId}` } : {}),
+      ...(startedAt ? { publishedAt: startedAt } : {}),
+    },
   };
 }
 
@@ -212,9 +273,13 @@ export class PlatformAdsDiscovery implements DiscoveryProvider {
     );
 
     const searchQueries = adsQueriesOf(criteria).slice(0, MAX_AD_URLS);
-    const urls = searchQueries.map((q) => adsLibraryUrl(q));
-    const perUrlLimit = Math.max(10, Math.ceil(asked / Math.max(1, urls.length)));
     const signal = criteria.signal ?? "anuncios-meta";
+    const urls = searchQueries.map((q) =>
+      signal === "anuncios-linkedin"
+        ? linkedInAdLibrarySearchUrl(q, criteria.country ?? "BR")
+        : adsLibraryUrl(q),
+    );
+    const perUrlLimit = Math.max(10, Math.ceil(asked / Math.max(1, urls.length)));
     const queryHash = createHash("sha256")
       .update(JSON.stringify({ signal, urls, limit: perUrlLimit, country: criteria.country }))
       .digest("hex")

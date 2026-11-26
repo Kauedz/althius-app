@@ -307,6 +307,54 @@ describe("MetaAdLibraryDiscovery", () => {
     expect(fetchImpl).toHaveBeenCalled();
   });
 
+  it("looks up the Google advertiser legal name and qualifies through Receita", async () => {
+    const fetchImpl = vi.fn(async (url: string, init?: RequestInit) => {
+      const href = String(url);
+      if (href.includes("SearchSuggestions")) {
+        return {
+          ok: true,
+          text: async () =>
+            '{"1":[{"1":{"1":"BL Contabilidade","2":"AR04866190593383989249","3":"BR","4":{"2":{"1":"2","2":"2"}}}}]}',
+        };
+      }
+      if (href.includes("GetAdvertiserById")) {
+        const body = JSON.parse(new URLSearchParams(String(init?.body ?? "")).get("f.req") ?? "{}") as { "1"?: string };
+        expect(body["1"]).toBe("AR04866190593383989249");
+        return {
+          ok: true,
+          text: async () =>
+            '{"1":{"1":"AR04866190593383989249","2":"BL Contabilidade","3":"BR","4":"BL CONTABILIDADE LTDA","5":"https://blcontabilidade.com.br"}}',
+        };
+      }
+      return { ok: false, status: 404, text: async () => "" };
+    }) as unknown as typeof fetch;
+    const registry = {
+      byDomain: vi.fn(async (domain: string) => {
+        expect(domain).toBe("blcontabilidade.com.br");
+        return [
+          {
+            cnpj: "12345678000190",
+            legalName: "BL CONTABILIDADE LTDA",
+            city: "São Paulo",
+            state: "SP",
+          },
+        ];
+      }),
+      byNamePlace: vi.fn(async () => null),
+    };
+    const provider = new MetaAdLibraryDiscovery({ fetch: fetchImpl, registry });
+    const found = await provider.search(
+      { query: "contabilidade", signal: "anuncios-google", country: "BR" },
+      5,
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]?.cnpj).toBe("12345678000190");
+    expect(found[0]?.name).toBe("BL CONTABILIDADE LTDA");
+    expect(found[0]?.domain).toBe("blcontabilidade.com.br");
+    expect(found[0]?.evidence?.[0]?.url).toContain("adstransparency.google.com/advertiser/AR04866190593383989249");
+    expect(registry.byDomain).toHaveBeenCalled();
+  });
+
   it("turns LinkedIn Ad Library search hits into companies and matches Receita", async () => {
     const search = {
       search: vi.fn(async () => [

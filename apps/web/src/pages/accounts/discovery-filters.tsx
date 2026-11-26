@@ -27,8 +27,12 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import {
   anyFilter,
   type Choice,
+  datesOfOpenedPeriod,
+  DEFAULT_OPENED_PERIOD_DAYS,
   type DiscoveryFilters,
   NO_FILTERS,
+  OPENED_PERIOD_DAYS,
+  openedPeriodOf,
 } from "../../lib/discovery/filters";
 import {
   datesOfYears,
@@ -810,6 +814,9 @@ export function DiscoveryFiltersPanel({
       allSignalsRequired: allRequired,
       roles: signals.some((id) => recipeOf(id)?.source === "jobs") ? filters.roles : [],
       postedWithin: signals.some((id) => recipeOf(id)?.source === "jobs") ? filters.postedWithin : "",
+      ...(signals.includes("nova-empresa-aberta") && !filters.openedFrom && !filters.openedTo
+        ? datesOfOpenedPeriod(DEFAULT_OPENED_PERIOD_DAYS)
+        : {}),
     });
   const postedWithinLabels: Record<PostedWithin, string> = {
     "24h": t`24h`,
@@ -831,6 +838,17 @@ export function DiscoveryFiltersPanel({
         : years[1] >= now
           ? t`From ${years[0]}`
           : t`${years[0]} to ${years[1]}`;
+  const openedPeriod =
+    openedPeriodOf(filters.openedFrom, filters.openedTo) ??
+    (selectedSignals.includes("nova-empresa-aberta") && !filters.openedFrom && !filters.openedTo
+      ? DEFAULT_OPENED_PERIOD_DAYS
+      : undefined);
+  const openedPeriodLabels: Record<(typeof OPENED_PERIOD_DAYS)[number], string> = {
+    30: t`Last 30 days`,
+    60: t`Last 60 days`,
+    90: t`Last 90 days`,
+  };
+  const openedText = openedPeriod ? openedPeriodLabels[openedPeriod] : yearsText;
   // The dialog shows the same choices over the column, so its ids must not repeat the column's.
   const idOf = (id: string) => (layout === "dialog" ? `dialog-${id}` : id);
   const stateName = BRAZIL_STATES.find((item) => item.code === filters.state)?.name;
@@ -894,7 +912,7 @@ export function DiscoveryFiltersPanel({
   const revenueChips: RowChip[] = [...revenueRangeChips, ...capitalChips];
   const yearChips: RowChip[] =
     filters.openedFrom || filters.openedTo
-      ? [{ label: yearsText, onRemove: () => set({ openedFrom: "", openedTo: "" }) }]
+      ? [{ label: openedText, onRemove: () => set({ openedFrom: "", openedTo: "" }) }]
       : [];
   const branchChips: RowChip[] = filters.branch
     ? [
@@ -1034,9 +1052,32 @@ export function DiscoveryFiltersPanel({
             chips={yearChips}
             onClear={() => set({ openedFrom: "", openedTo: "" })}
           >
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-1 text-xs text-muted-foreground">{t`Opened in the last`}</legend>
+              <ToggleGroup
+                aria-label={t`Opened in the last`}
+                className="flex w-full flex-wrap rounded-lg bg-muted p-1"
+                value={openedPeriod ? [String(openedPeriod)] : []}
+                onValueChange={([next]) => {
+                  const days = Number(next) as (typeof OPENED_PERIOD_DAYS)[number];
+                  if (OPENED_PERIOD_DAYS.includes(days)) set(datesOfOpenedPeriod(days));
+                }}
+                spacing={1}
+              >
+                {OPENED_PERIOD_DAYS.map((days) => (
+                  <ToggleGroupItem
+                    key={days}
+                    value={String(days)}
+                    className="flex-1 text-xs aria-pressed:bg-background aria-pressed:shadow-sm"
+                  >
+                    {openedPeriodLabels[days]}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+            </fieldset>
             <RangeField
               label={t`Opening years`}
-              text={yearsText}
+              text={openedText}
               min={FIRST_OPENING_YEAR}
               max={now}
               value={years}

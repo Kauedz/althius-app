@@ -612,5 +612,10 @@
   "Unavailable": "Indisponível",
   "Resets {reset}": "Renova em {reset}",
   "Expires {reset}": "Expira em {reset}",
-  "Billing": "Faturamento"
+  "Billing": "Faturamento",
+  "New company opened": "Empresa nova",
+  "Last 30 days": "Últimos 30 dias",
+  "Last 60 days": "Últimos 60 dias",
+  "Last 90 days": "Últimos 90 dias",
+  "Opened in the last": "Aberta nos últimos"
 }

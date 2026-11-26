@@ -54,6 +54,11 @@ describe("discoveryActors seed and repo", () => {
       "apify~facebook-ads-scraper",
     ]);
     expect(metaActors[0]?.build).toBe("2.7.29");
+    const linkedInActors = await listDiscoveryActorsForSignal(db as never, "anuncios-linkedin");
+    expect(linkedInActors.map((a) => a.actorId)).toEqual([
+      "silva95gustavo~linkedin-ad-library-scraper",
+    ]);
+    expect(linkedInActors[0]?.inputTemplate).toMatchObject({ skipDetails: true });
 
     const insertedSecond = await seedDiscoveryActors(db as never);
     expect(insertedSecond).toBe(0);

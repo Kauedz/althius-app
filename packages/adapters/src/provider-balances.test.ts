@@ -43,12 +43,16 @@ describe("parseCreditUsage", () => {
 });
 
 describe("collectProviderBalances", () => {
-  it("reports Apify over cap, Meta ToS, health, and Lusha credits without leaking secrets", async () => {
+  it("reports Apify over cap, Meta ToS and self-hosted health without leaking secrets", async () => {
     const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       expect(url.toLowerCase()).not.toContain("apify-secret");
       expect(url.toLowerCase()).not.toContain("meta-secret");
       expect(url.toLowerCase()).not.toContain("lusha-secret");
+      expect(url).not.toContain("lusha.com");
+      expect(url).not.toContain("tomba.io");
+      expect(url).not.toContain("hunter.io");
+      expect(url).not.toContain("apollo.io");
       if (url.includes("/users/me/limits")) {
         return new Response(
           JSON.stringify({
@@ -74,12 +78,6 @@ describe("collectProviderBalances", () => {
           { status: 400, headers: { "content-type": "application/json" } },
         );
       }
-      if (url.includes("lusha.com/account/usage")) {
-        return new Response(JSON.stringify({ used: 80, total: 100, remaining: 20 }), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        });
-      }
       if (url.includes("firecrawl") || url.includes("searxng") || url.includes(":3002") || url.includes(":8080")) {
         return new Response(JSON.stringify({ ok: true }), {
           status: 200,
@@ -92,7 +90,6 @@ describe("collectProviderBalances", () => {
     const report = await collectProviderBalances({
       apifyToken: "apify-secret",
       metaToken: "meta-secret",
-      lushaToken: "lusha-secret",
       firecrawlBaseUrl: "http://firecrawl:3002",
       searxngBaseUrl: "http://searxng:8080",
       fetch: fetchImpl as unknown as typeof fetch,
@@ -123,11 +120,12 @@ describe("collectProviderBalances", () => {
 
     expect(report.providers.find((row) => row.id === "firecrawl")?.status).toBe("healthy");
     expect(report.providers.find((row) => row.id === "searxng")?.status).toBe("healthy");
-
-    const lusha = report.providers.find((row) => row.id === "lusha");
-    expect(lusha).toMatchObject({ status: "low", used: 80, cap: 100, warning: true });
-
-    expect(report.providers.find((row) => row.id === "hunter")?.status).toBe("not_configured");
+    expect(report.providers.map((row) => row.id)).toEqual([
+      "apify",
+      "meta_ad_library",
+      "firecrawl",
+      "searxng",
+    ]);
     expect(report.warning).toBe(true);
   });
 });

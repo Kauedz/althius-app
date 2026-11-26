@@ -9,7 +9,7 @@ import {
   searchWithSourceChain,
   withApifyMacroFallback,
 } from "./apify-macro-collector.js";
-import { ADS_ACTOR } from "./platform-ads-discovery.js";
+import { ADS_ACTOR, LINKEDIN_ADS_ACTOR } from "./platform-ads-discovery.js";
 import { APIFY_BASE_URL } from "./apify-client.js";
 
 const criteria: DiscoveryCriteria = DiscoveryCriteriaSchema.parse({
@@ -209,5 +209,96 @@ describe("createTokenApifyMacro ads", () => {
     ).rejects.toMatchObject({ kind: "out_of_balance" });
     const urls = fetchImpl.mock.calls.map((call) => String(call[0]));
     expect(urls.some((url) => url.includes("run-sync-get-dataset-items"))).toBe(false);
+  });
+
+  it("does not start an Apify actor for anuncios-google so the official Transparency source can run", async () => {
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/users/me/limits")) {
+        return new Response(
+          JSON.stringify({ data: { current: { monthlyUsageUsd: 0.2 }, maxMonthlyUsageUsd: 5 } }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      throw new Error(`unexpected fetch ${url}`);
+    });
+    const provider = createTokenApifyMacro({
+      token: async () => "apify-secret",
+      kind: "ads",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    const stats: Array<{ sourceFailure?: string }> = [];
+    const found = await provider.search(
+      { query: "contabilidade", signal: "anuncios-google", country: "BR" },
+      5,
+      undefined,
+      (row) => stats.push(row),
+    );
+    expect(found).toEqual([]);
+    expect(stats[0]?.sourceFailure).toBe("apify_skipped_official_source");
+    const urls = fetchImpl.mock.calls.map((call) => String(call[0]));
+    expect(urls.some((url) => url.includes("run-sync-get-dataset-items"))).toBe(false);
+  });
+
+  it("uses the LinkedIn Ad Library actor with skipDetails and matches Receita from the payer name or site", async () => {
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      expect(url.toLowerCase()).not.toContain("apify-secret");
+      if (url.includes("/users/me/limits")) {
+        return new Response(
+          JSON.stringify({ data: { current: { monthlyUsageUsd: 0.2 }, maxMonthlyUsageUsd: 5 } }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      expect(url).toContain(`acts/${encodeURIComponent(LINKEDIN_ADS_ACTOR)}/run-sync-get-dataset-items`);
+      const body = JSON.parse(String(init?.body ?? "{}")) as {
+        startUrls?: Array<{ url?: string }>;
+        skipDetails?: boolean;
+      };
+      expect(body.skipDetails).toBe(true);
+      expect(body.startUrls?.[0]?.url).toContain("linkedin.com/ad-library/search");
+      expect(body.startUrls?.[0]?.url).toContain("contabilidade");
+      expect(body.startUrls?.[0]?.url).toContain("countries=BR");
+      return new Response(
+        JSON.stringify([
+          {
+            adId: "272200366",
+            advertiserName: "Aurora Contábil",
+            paidBy: "ESCRITORIO CONTABIL AURORA LTDA",
+            clickUrl: "https://auroracontabil.com.br/lp",
+            headline: "Abertura de empresa",
+          },
+        ]),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
+    const registry = {
+      byDomain: vi.fn(async () => [
+        {
+          cnpj: "12345678000190",
+          legalName: "ESCRITORIO CONTABIL AURORA LTDA",
+          city: "São Paulo",
+          state: "SP",
+        },
+      ]),
+      byNamePlace: vi.fn(async () => null),
+    };
+    const provider = createTokenApifyMacro({
+      token: async () => "apify-secret",
+      kind: "ads",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      registry,
+    });
+    const found = await provider.search(
+      { query: "contabilidade", signal: "anuncios-linkedin", country: "BR" },
+      5,
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]?.cnpj).toBe("12345678000190");
+    expect(found[0]?.domain).toBe("auroracontabil.com.br");
+    expect(found[0]?.evidence?.source ?? (found[0]?.evidence as { source?: string }[] | undefined)?.[0]?.source).toBe(
+      "linkedin-ads",
+    );
+    expect(registry.byDomain).toHaveBeenCalledWith("auroracontabil.com.br");
   });
 });

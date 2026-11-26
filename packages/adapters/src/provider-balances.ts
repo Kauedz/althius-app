@@ -5,28 +5,19 @@ import {
 } from "./meta-ad-library.js";
 import { parseFirecrawlBaseUrl } from "./firecrawl-client.js";
 import { SEARXNG_DEFAULT_URL } from "./searxng-web-search.js";
-import { LUSHA_BASE_URL, TOMBA_BASE_URL } from "./workspace-direct-committee-connectors.js";
 
 /** Billing pages the operator can open. Never include tokens or account ids in these URLs. */
 export const PROVIDER_BILLING_URLS = {
   apify: "https://console.apify.com/billing",
   meta_ad_library: "https://www.facebook.com/ads/library/api",
   firecrawl: "https://www.firecrawl.dev/account",
-  lusha: "https://dashboard.lusha.com/",
-  tomba: "https://app.tomba.io/billing",
-  hunter: "https://hunter.io/users/billing",
-  apollo: "https://app.apollo.io/#/settings/credits/buy",
 } as const;
 
 export type ProviderBalanceId =
   | "apify"
   | "meta_ad_library"
   | "firecrawl"
-  | "searxng"
-  | "lusha"
-  | "tomba"
-  | "hunter"
-  | "apollo";
+  | "searxng";
 
 export type ProviderBalanceStatus =
   | "ok"
@@ -68,11 +59,6 @@ export type ProviderBalanceSecrets = {
   metaToken?: string;
   firecrawlBaseUrl?: string;
   searxngBaseUrl?: string;
-  lushaToken?: string;
-  tombaToken?: string;
-  tombaSecret?: string;
-  hunterToken?: string;
-  apolloToken?: string;
   fetch?: typeof fetch;
   now?: Date;
 };
@@ -408,54 +394,6 @@ async function selfHostedHealth(
   };
 }
 
-async function enrichmentUsage(input: {
-  id: "lusha" | "tomba" | "hunter" | "apollo";
-  name: string;
-  token?: string;
-  billingUrl: string;
-  request: (token: string) => Promise<{ ok: boolean; status: number; body: unknown }>;
-}): Promise<ProviderBalance> {
-  const base: ProviderBalance = {
-    id: input.id,
-    name: input.name,
-    configured: Boolean(input.token),
-    status: input.token ? "unavailable" : "not_configured",
-    warning: false,
-    billingUrl: input.billingUrl,
-    unit: "credits",
-  };
-  if (!input.token) return base;
-  try {
-    const result = await input.request(input.token);
-    if (result.status === 401 || result.status === 403) {
-      return { ...base, status: "invalid", warning: true, detail: "Chave recusada." };
-    }
-    const usage = parseCreditUsage(result.body);
-    if (usage.used === undefined && usage.cap === undefined) {
-      return {
-        ...base,
-        status: result.ok ? "ok" : "unavailable",
-        warning: !result.ok,
-        ...(usage.plan ? { plan: usage.plan } : {}),
-        detail: result.ok
-          ? "Chave aceita; o provedor não informou créditos."
-          : "Não foi possível ler os créditos.",
-      };
-    }
-    const status = usageStatus(usage.used, usage.cap, false);
-    return {
-      ...base,
-      status,
-      warning: status === "low" || status === "exhausted",
-      ...(usage.plan ? { plan: usage.plan } : {}),
-      ...(usage.used !== undefined ? { used: usage.used } : {}),
-      ...(usage.cap !== undefined ? { cap: usage.cap } : {}),
-    };
-  } catch {
-    return { ...base, detail: "Não foi possível ler os créditos." };
-  }
-}
-
 /**
  * Live balance and health for the operator console. Tokens are accepted only as input
  * and are never copied onto the returned report, log lines, or billing URLs.
@@ -481,72 +419,6 @@ export async function collectProviderBalances(
       PROVIDER_BILLING_URLS.firecrawl,
     ),
     selfHostedHealth("searxng", "SearXNG", searxngBase, ["/", "/healthz", "/health"], fetchImpl),
-    enrichmentUsage({
-      id: "lusha",
-      name: "Lusha",
-      token: secrets.lushaToken?.trim() || undefined,
-      billingUrl: PROVIDER_BILLING_URLS.lusha,
-      request: (token) =>
-        fetchJson(
-          fetchImpl,
-          `${LUSHA_BASE_URL}/account/usage`,
-          { headers: { accept: "application/json", api_key: token } },
-          [token],
-        ),
-    }),
-    enrichmentUsage({
-      id: "tomba",
-      name: "Tomba",
-      token: secrets.tombaToken?.trim() || undefined,
-      billingUrl: PROVIDER_BILLING_URLS.tomba,
-      request: (token) =>
-        fetchJson(
-          fetchImpl,
-          `${TOMBA_BASE_URL}/v1/me`,
-          {
-            headers: {
-              accept: "application/json",
-              "X-Tomba-Key": token,
-              ...(secrets.tombaSecret?.trim()
-                ? { "X-Tomba-Secret": secrets.tombaSecret.trim() }
-                : {}),
-            },
-          },
-          [token, secrets.tombaSecret],
-        ),
-    }),
-    enrichmentUsage({
-      id: "hunter",
-      name: "Hunter",
-      token: secrets.hunterToken?.trim() || undefined,
-      billingUrl: PROVIDER_BILLING_URLS.hunter,
-      request: (token) =>
-        fetchJson(
-          fetchImpl,
-          "https://api.hunter.io/v2/account",
-          { headers: { accept: "application/json", "X-API-KEY": token } },
-          [token],
-        ),
-    }),
-    enrichmentUsage({
-      id: "apollo",
-      name: "Apollo",
-      token: secrets.apolloToken?.trim() || undefined,
-      billingUrl: PROVIDER_BILLING_URLS.apollo,
-      request: (token) =>
-        fetchJson(
-          fetchImpl,
-          "https://api.apollo.io/api/v1/usage_stats",
-          {
-            headers: {
-              accept: "application/json",
-              "X-Api-Key": token,
-              "Content-Type": "application/json",
-            },
-          },
-          [token],
-        ),
-    }),
   ]);
   return {
     fetchedAt: (secrets.now ?? new Date()).toISOString(),

@@ -11,7 +11,12 @@ import type {
 import { inPlace } from "./discovery-provider.js";
 import type { PageExtractor } from "./firecrawl-client.js";
 import type { SignalRegistryLookup } from "./searxng-firecrawl-discovery.js";
-import { searchGoogleAdsSuggestions } from "./google-ads-transparency.js";
+import {
+  cnpjDigitsOf,
+  lookupGoogleAdvertiserById,
+  mergeGoogleAdvertiser,
+  searchGoogleAdsSuggestions,
+} from "./google-ads-transparency.js";
 
 /** CNAE of bookkeeping and accounting offices (Receita 6920-6/01). */
 export const ACCOUNTING_CNAE = "6920601";
@@ -90,6 +95,10 @@ export type MetaAdAdvertiser = {
   website?: string;
   snapshotUrl?: string;
   startedAt?: string;
+  legalName?: string;
+  cnpj?: string;
+  city?: string;
+  state?: string;
   source: "ads_archive" | "ad_library" | "search";
 };
 
@@ -443,9 +452,38 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
             name: row.name,
             source: "search",
             ...(row.advertiserId ? { pageId: row.advertiserId } : {}),
+            ...(row.legalName ? { legalName: row.legalName } : {}),
+            ...(row.website ? { website: row.website } : {}),
+            ...(row.cnpj ? { cnpj: row.cnpj } : {}),
+            ...(row.city ? { city: row.city } : {}),
+            ...(row.state ? { state: row.state } : {}),
           });
         }
         if (suggested.length >= limit) break;
+      }
+      const toEnrich = suggested.filter((row) => row.pageId).slice(0, limit);
+      for (const row of toEnrich) {
+        const details = await lookupGoogleAdvertiserById({
+          advertiserId: row.pageId!,
+          fetchImpl: this.fetchImpl,
+        }).catch(() => undefined);
+        if (!details) continue;
+        const merged = mergeGoogleAdvertiser(
+          {
+            name: row.name,
+            ...(row.pageId ? { advertiserId: row.pageId } : {}),
+            ...(row.legalName ? { legalName: row.legalName } : {}),
+            ...(row.website ? { website: row.website } : {}),
+            ...(row.cnpj ? { cnpj: row.cnpj } : {}),
+          },
+          details,
+        );
+        row.name = merged.name;
+        if (merged.legalName) row.legalName = merged.legalName;
+        if (merged.website) row.website = merged.website;
+        if (merged.cnpj) row.cnpj = merged.cnpj;
+        if (merged.city) row.city = merged.city;
+        if (merged.state) row.state = merged.state;
       }
     } catch {
       // Indexed pages are the fallback when the public RPC is blocked.
@@ -702,11 +740,13 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
     const name = advertiser.name.trim();
     if (name.length < 3) return undefined;
     const domain = domainOf(advertiser.website);
+    const extractedCnpj = advertiser.cnpj ?? cnpjDigitsOf(advertiser.legalName) ?? cnpjDigitsOf(name);
     let cnpj: string | undefined;
-    let legalName: string | undefined;
-    let city: string | undefined;
-    let state: string | undefined;
+    let legalName: string | undefined = advertiser.legalName;
+    let city: string | undefined = advertiser.city;
+    let state: string | undefined = advertiser.state;
     const registry = this.deps.registry;
+    const namesToMatch = [...new Set([advertiser.legalName, name].filter((value): value is string => Boolean(value && value.trim().length >= 3)))];
     if (registry) {
       if (domain) {
         const rows = await registry.byDomain(domain).catch(() => []);
@@ -719,27 +759,38 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
         }
       }
       if (!cnpj) {
-        const found = await registry
-          .byNamePlace({
-            name,
-            ...(city ? { city } : {}),
-            ...(state ? { state } : {}),
-            ...(domain ? { domain } : {}),
-          })
-          .catch(() => null);
-        if (found?.cnpj) {
-          cnpj = found.cnpj;
-          legalName = found.legalName ?? legalName;
-          city = found.city ?? city;
-          state = found.state ?? state;
+        for (const candidate of namesToMatch) {
+          const found = await registry
+            .byNamePlace({
+              name: candidate,
+              ...(city ? { city } : {}),
+              ...(state ? { state } : {}),
+              ...(domain ? { domain } : {}),
+            })
+            .catch(() => null);
+          if (found?.cnpj) {
+            cnpj = found.cnpj;
+            legalName = found.legalName ?? legalName;
+            city = found.city ?? city;
+            state = found.state ?? state;
+            break;
+          }
         }
       }
     }
+    if (!cnpj && !registry && extractedCnpj) cnpj = extractedCnpj;
+    const country = (criteria.country ?? "BR").toUpperCase();
     const libraryUrl =
       advertiser.snapshotUrl ??
-      (advertiser.pageId
-        ? `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=${(criteria.country ?? "BR").toUpperCase()}&view_all_page_id=${advertiser.pageId}&search_type=page`
-        : publicAdLibrarySearchUrl(name, criteria.country ?? "BR"));
+      (typeId === "anuncios-google"
+        ? advertiser.pageId
+          ? `https://adstransparency.google.com/advertiser/${advertiser.pageId}?region=${country}`
+          : `https://adstransparency.google.com/?region=${country}&q=${encodeURIComponent(name)}`
+        : typeId === "anuncios-linkedin"
+          ? linkedInAdLibrarySearchUrl(name, country)
+        : advertiser.pageId
+          ? `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=${country}&view_all_page_id=${advertiser.pageId}&search_type=page`
+          : publicAdLibrarySearchUrl(name, country));
     const startedAt = advertiser.startedAt;
     return {
       name: legalName || name,

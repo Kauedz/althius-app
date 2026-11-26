@@ -8,6 +8,8 @@ import type {
 } from "@althius/contracts";
 import {
   criteriaForSegment,
+  EMPRESA_NOVA_MAX_DAYS,
+  isoDateDaysAgo,
   segmentById,
   splitCityPlace,
   validatePorteSimplesCombination,
@@ -331,4 +333,26 @@ export function validateDiscoveryFilters(filters: DiscoveryFilters) {
     mei: filters.mei,
     cnaes: filters.cnaes,
   });
+}
+
+
+/** Selectable abertura windows for nova-empresa-aberta; the default matches EMPRESA_NOVA_MAX_DAYS. */
+export const OPENED_PERIOD_DAYS = [30, 60, 90] as const;
+export type OpenedPeriodDays = (typeof OPENED_PERIOD_DAYS)[number];
+export const DEFAULT_OPENED_PERIOD_DAYS: OpenedPeriodDays =
+  EMPRESA_NOVA_MAX_DAYS as OpenedPeriodDays;
+
+/** Dates for a last-N-days abertura period (openedTo stays empty so the end is today). */
+export function datesOfOpenedPeriod(days: OpenedPeriodDays, today: Date = new Date()) {
+  return { openedFrom: isoDateDaysAgo(today, days), openedTo: "" as const };
+}
+
+/** Returns 30, 60 or 90 when openedFrom matches that many days ago and openedTo is unset. */
+export function openedPeriodOf(
+  openedFrom: string,
+  openedTo: string,
+  today: Date = new Date(),
+): OpenedPeriodDays | undefined {
+  if (!openedFrom || openedTo) return undefined;
+  return OPENED_PERIOD_DAYS.find((days) => isoDateDaysAgo(today, days) === openedFrom);
 }

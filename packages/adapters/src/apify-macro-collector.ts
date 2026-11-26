@@ -14,7 +14,7 @@ import {
   gupyDiscoveryInput,
 } from "./composio-apify-discovery.js";
 import { companyOf } from "./discovery-provider.js";
-import { ADS_ACTOR, adsInput, adsQueriesOf, companyOfMetaAd } from "./platform-ads-discovery.js";
+import { ADS_ACTOR, adsInput, adsQueriesOf, companyOfLinkedInAd, companyOfMetaAd, LINKEDIN_ADS_ACTOR, linkedInAdsInput } from "./platform-ads-discovery.js";
 import { DEFAULT_APIFY_ACTOR_GUPY } from "./composio-apify-collector.js";
 import type { SignalRegistryLookup } from "./searxng-firecrawl-discovery.js";
 
@@ -229,18 +229,28 @@ export function createTokenApifyMacro(deps: {
       const token = await deps.token();
       if (!token) throw new EnrichmentCallError("not_configured", "The data service is not set up.", 401);
       await assertApifyRunnable(token, fetchImpl);
+      // Official Google Ads Transparency is the primary source for anuncios-google; never spend Apify on the Meta actor.
+      if (deps.kind === "ads" && criteria.signal === "anuncios-google") {
+        onStats?.({ returned: 0, named: 0, inPlace: 0, sourceFailure: "apify_skipped_official_source" });
+        return [];
+      }
+      const linkedInAds = deps.kind === "ads" && criteria.signal === "anuncios-linkedin";
       const actorId =
         deps.kind === "jobs"
           ? DEFAULT_APIFY_ACTOR_GUPY
-          : deps.kind === "ads"
-            ? ADS_ACTOR
-            : DEFAULT_APIFY_ACTOR_COMPANIES;
+          : linkedInAds
+            ? LINKEDIN_ADS_ACTOR
+            : deps.kind === "ads"
+              ? ADS_ACTOR
+              : DEFAULT_APIFY_ACTOR_COMPANIES;
       const input =
         deps.kind === "jobs"
           ? gupyDiscoveryInput((criteria.jobRoles ?? [criteria.query ?? "vaga"]).filter(Boolean)[0] ?? "vaga", limit)
-          : deps.kind === "ads"
-            ? adsInput(adsQueriesOf(criteria), limit)
-            : apifyCompaniesInput(criteria, criteria.city, limit);
+          : linkedInAds
+            ? linkedInAdsInput(adsQueriesOf(criteria), limit, criteria.country ?? "BR")
+            : deps.kind === "ads"
+              ? adsInput(adsQueriesOf(criteria), limit)
+              : apifyCompaniesInput(criteria, criteria.city, limit);
       const rows = await runApifyActor({
         token,
         actorId,
@@ -252,9 +262,11 @@ export function createTokenApifyMacro(deps: {
         .map((row) =>
           deps.kind === "jobs"
             ? companyOfGupyJob(row, criteria.signal ?? "abertura-de-vagas")
-            : deps.kind === "ads"
-              ? companyOfMetaAd(row, criteria.signal ?? "anuncios-meta")
-              : companyOf(row),
+            : linkedInAds
+              ? companyOfLinkedInAd(row, criteria.signal ?? "anuncios-linkedin")
+              : deps.kind === "ads"
+                ? companyOfMetaAd(row, criteria.signal ?? "anuncios-meta")
+                : companyOf(row),
         )
         .filter((company): company is FoundCompany => company !== null);
       const named = (

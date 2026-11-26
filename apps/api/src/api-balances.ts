@@ -36,11 +36,6 @@ export async function listApiBalancesAsAdmin(
     metaToken: metaAdLibraryTokenFromEnv(env),
     firecrawlBaseUrl: env.FIRECRAWL_BASE_URL?.trim() || "http://firecrawl:3002",
     searxngBaseUrl: env.SEARXNG_URL?.trim() || SEARXNG_DEFAULT_URL,
-    lushaToken: env.LUSHA_API_KEY,
-    tombaToken: env.TOMBA_API_KEY,
-    tombaSecret: env.TOMBA_SECRET ?? env.TOMBA_API_SECRET,
-    hunterToken: env.HUNTER_API_KEY,
-    apolloToken: env.APOLLO_API_KEY,
     fetch: options.fetch,
     now: options.now,
   });

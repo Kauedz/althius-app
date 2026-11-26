@@ -9383,8 +9383,25 @@ msgid "New calendar"
 msgstr "Novo calendário"
 
 #: src/lib/signals/localized-signals.ts
-msgid "New company opened (90 days)"
-msgstr "Empresa nova (últimos 90 dias)"
+msgid "New company opened"
+msgstr "Empresa nova"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Last 30 days"
+msgstr "Últimos 30 dias"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Last 60 days"
+msgstr "Últimos 60 dias"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Last 90 days"
+msgstr "Últimos 90 dias"
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Opened in the last"
+msgstr "Aberta nos últimos"
+
 
 #: src/pages/accounts/account-contacts.tsx
 #: src/pages/accounts/accounts-page.tsx

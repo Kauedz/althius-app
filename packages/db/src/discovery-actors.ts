@@ -130,6 +130,20 @@ export const DEFAULT_DISCOVERY_ACTORS: readonly SeedDiscoveryActorInput[] = [
     memoryMbytes: 1024,
     estCostMicros: 5800,
   },
+  {
+    signal: "anuncios-linkedin",
+    actorId: "silva95gustavo~linkedin-ad-library-scraper",
+    priority: 1,
+    mapper: "linkedin_ads_silva",
+    inputTemplate: {
+      startUrls: "{{urlObjects}}",
+      resultsLimit: "{{limit}}",
+      skipDetails: true,
+    },
+    maxWaitSecs: 120,
+    memoryMbytes: 1024,
+    estCostMicros: 550,
+  },
   ...jobActorsForSignal("abertura-de-vagas"),
   ...jobActorsForSignal("crescimento-de-equipes"),
   {

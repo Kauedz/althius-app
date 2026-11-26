@@ -117,10 +117,11 @@ describe("applyDiscoveryDefaults", () => {
     expect(applyDiscoveryDefaults({ state: "SP" }).minReviews).toBeUndefined();
   });
 
-  it("sets empresa nova to the last two days when that signal is on and no dates were given", () => {
+  it("sets empresa nova to the last 30 days when that signal is on and no dates were given", () => {
     const today = new Date("2026-11-25T15:00:00Z");
     const next = applyDiscoveryDefaults({ signal: SIGNAL_IDS.newCompany }, today);
+    expect(EMPRESA_NOVA_MAX_DAYS).toBe(30);
     expect(next.openedFrom).toBe(isoDateDaysAgo(today, EMPRESA_NOVA_MAX_DAYS));
-    expect(next.openedFrom).toBe("2026-11-23");
+    expect(next.openedFrom).toBe("2026-10-26");
   });
 });

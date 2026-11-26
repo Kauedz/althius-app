@@ -4,8 +4,8 @@
  * opened CNPJs when ALTHIUS_CNPJ_DAILY_URL (or an explicit url) is configured.
  *
  * The Federal Revenue's open CNPJ dump is monthly. There is no official daily national
- * dump, so nova-empresa-aberta (openedWithinDays: 2) stays limited to the last imported
- * month until a newer dump (or a configured daily JSON) appears.
+ * dump, so nova-empresa-aberta (openedWithinDays: 30 by default, selectable 30/60/90)
+ * stays limited to companies in the last imported month until a newer dump (or a configured daily JSON) appears.
  */
 export type DailyCnpjRow = {
   cnpj: string;

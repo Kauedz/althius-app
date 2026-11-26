@@ -1,7 +1,7 @@
 /** Defaults and pure rules for Phase 1 discovery: execution cases, requirement states, and result buckets. */
 
 /** A newly opened company counts as new for this many days after the opening date. */
-export const EMPRESA_NOVA_MAX_DAYS = 2;
+export const EMPRESA_NOVA_MAX_DAYS = 30;
 
 /** When a Maps rating filter is on and the person does not set a review floor, this many reviews are required. */
 export const DEFAULT_MIN_MAPS_REVIEWS = 10;

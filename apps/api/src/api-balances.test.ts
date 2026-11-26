@@ -60,6 +60,11 @@ describe("listApiBalancesAsAdmin", () => {
     const dumped = JSON.stringify(report);
     expect(dumped).not.toContain("apify-secret");
     expect(dumped).not.toContain("meta-secret");
+    const passed = collectProviderBalances.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(passed).not.toHaveProperty("lushaToken");
+    expect(passed).not.toHaveProperty("tombaToken");
+    expect(passed).not.toHaveProperty("hunterToken");
+    expect(passed).not.toHaveProperty("apolloToken");
     expect(report.providers.find((row) => row.id === "apify")?.status).toBe("exhausted");
     expect(report.providers.find((row) => row.id === "meta_ad_library")?.status).toBe("sem_acesso");
     expect(isAdmin).toHaveBeenCalledWith(expect.anything(), "admin-1");
