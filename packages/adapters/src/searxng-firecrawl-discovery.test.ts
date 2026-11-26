@@ -201,6 +201,7 @@ describe("SearxngFirecrawlDiscovery", () => {
       search,
       extractor,
       kind: "jobs",
+      listingFetch: "none",
       now: () => now.getTime(),
       maxPages: 20,
     });
@@ -226,6 +227,7 @@ describe("SearxngFirecrawlDiscovery", () => {
       search,
       extractor: { extract: vi.fn(async () => null) },
       kind: "jobs",
+      listingFetch: "none",
       now: () => now.getTime(),
     });
     const stats: Array<{ left?: Record<string, number> }> = [];
@@ -246,6 +248,7 @@ describe("SearxngFirecrawlDiscovery", () => {
       search,
       extractor: { extract: vi.fn(async () => null) },
       kind: "jobs",
+      listingFetch: "none",
       now: () => now.getTime(),
     });
     const found = await provider.search(criteria, 10);
@@ -265,6 +268,7 @@ describe("SearxngFirecrawlDiscovery", () => {
       search: searchOf(hits),
       extractor: { extract },
       kind: "jobs",
+      listingFetch: "none",
       now: () => now.getTime(),
       maxPages: 20,
     });
@@ -297,6 +301,7 @@ describe("SearxngFirecrawlDiscovery", () => {
       search,
       extractor: { extract },
       kind: "jobs",
+      listingFetch: "none",
       now: () => now.getTime(),
       registry: { byDomain, byNamePlace: vi.fn(async () => null) },
     });
@@ -319,6 +324,7 @@ describe("SearxngFirecrawlDiscovery", () => {
       search,
       extractor: { extract: vi.fn(async () => null) },
       kind: "jobs",
+      listingFetch: "none",
       now: () => now.getTime(),
     });
     await expect(provider.search(criteria, 10)).rejects.toThrow(/SearXNG signal search failed/);

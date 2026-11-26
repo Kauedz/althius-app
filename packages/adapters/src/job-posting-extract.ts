@@ -279,6 +279,7 @@ export function isRejectedCompanyName(name: string): boolean {
   const trimmed = name.replace(/\s+/g, " ").trim();
   if (trimmed.length < 2) return true;
   if (REJECTED_COMPANY_NAME.test(trimmed)) return true;
+  if (/confidencial|\*{3,}|n[aã]o informad/i.test(trimmed)) return true;
   if (/^(trovit|imovelweb|zap im[o\u00f3]veis|viva real|olx|chaves na m[a\u00e3]o)$/i.test(trimmed)) return true;
   if (/\b(vagas de emprego|encontre oportunidades|resultados da busca|job search)\b/i.test(trimmed)) {
     return true;

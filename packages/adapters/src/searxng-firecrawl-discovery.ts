@@ -29,6 +29,12 @@ import {
   jobPagePriority,
   type JobPostingFields,
 } from "./job-posting-extract.js";
+import {
+  collectJobBoardListings,
+  hydrateJobBoardListings,
+  listingToFoundCompany,
+  type ListingFetch,
+} from "./job-board-listings.js";
 
 /** How many SearXNG queries run at once (the service is lightweight). */
 export const SIGNAL_SEARCH_CONCURRENCY = 2;
@@ -526,6 +532,8 @@ export type SearxngFirecrawlDiscoveryDeps = {
   extractTimeoutMs?: number;
   maxPages?: number;
   registry?: SignalRegistryLookup;
+  /** Board listing HTTP. `"none"` skips Catho/InfoJobs (unit tests). Omitted uses the default fetch. */
+  listingFetch?: ListingFetch | "default" | "none";
 };
 
 /**
@@ -719,6 +727,52 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
         if (typeof count === "number") delivered = Math.max(delivered, count);
       }
     };
+
+
+    if (this.deps.kind === "jobs" && this.deps.listingFetch && this.deps.listingFetch !== "none" && remaining() > 4_000) {
+      const stateMeta = criteria.state
+        ? BRAZIL_STATES.find((item) => item.code === criteria.state.trim().toUpperCase())
+        : undefined;
+      const listingFetch = this.deps.listingFetch && this.deps.listingFetch !== "none" && this.deps.listingFetch !== "default" ? this.deps.listingFetch : undefined;
+      const listings = await collectJobBoardListings({
+        roles: jobRoleQueryVariants(criteria),
+        place: {
+          ...(criteria.city ? { city: criteria.city } : {}),
+          ...(criteria.state ? { state: criteria.state } : {}),
+          ...(stateMeta?.name ? { stateName: stateMeta.name } : {}),
+        },
+        ...(postedWithin ? { postedWithin } : {}),
+        now: new Date(now()),
+        ...(listingFetch ? { fetch: listingFetch } : {}),
+        signal: AbortSignal.timeout(Math.max(1_000, remaining())),
+        deadlineMs: Math.min(28_000, Math.max(1_000, remaining() - 8_000)),
+        maxListings: Math.max(target * 4, 24),
+      });
+      const hydrated = await hydrateJobBoardListings(listings, {
+        ...(listingFetch ? { fetch: listingFetch } : {}),
+        signal: AbortSignal.timeout(Math.max(1_000, remaining())),
+        deadlineMs: Math.min(20_000, Math.max(1_000, remaining() - 6_000)),
+        limit: Math.max(target + 4, 14),
+      });
+      const fresh: FoundCompany[] = [];
+      for (const item of hydrated) {
+        if (delivered >= target || qualifiedCount() >= target) break;
+        const company = listingToFoundCompany(item, signalId);
+        if (!company) continue;
+        returned += 1;
+        const accepted = await acceptCompany(company, item.url);
+        if (accepted) fresh.push(accepted);
+      }
+      getLogger().info("discovery board listings", {
+        listed: listings.length,
+        accepted: fresh.length,
+        qualified: qualifiedCount(),
+      });
+      if (fresh.length > 0 && scope?.onFound) {
+        const count = await scope.onFound(fresh);
+        if (typeof count === "number") delivered = Math.max(delivered, count);
+      }
+    }
 
     const batchSize = this.deps.searchConcurrency ?? SIGNAL_SEARCH_CONCURRENCY;
     for (let offset = 0; offset < queries.length; offset += batchSize) {

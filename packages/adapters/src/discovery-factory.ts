@@ -234,6 +234,7 @@ export function createDiscoveryDependencies(
       extractor: pageExtractor,
       kind: "jobs",
       registry: registryLookup,
+      listingFetch: "default",
     });
   const ads =
     webSearch &&
