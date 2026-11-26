@@ -15,6 +15,7 @@ import {
   type ExecutionCase,
   type ResultBucket,
 } from "@althius/contracts";
+import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
 import {
   addCandidate,
@@ -84,6 +85,24 @@ const NOT_SET_UP = ["Enrichment is not set up", "Apify is not connected"];
 function isNotSetUp(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
   return NOT_SET_UP.includes(message) || isDisconnectedError(error);
+}
+
+function signalSourceName(criteria: DiscoveryCriteria, fallback: string): string {
+  const source = criteria.signal ? SIGNAL_DISCOVERY_RECIPES[criteria.signal]?.source : undefined;
+  switch (source) {
+    case "jobs":
+      return "jobs";
+    case "registry":
+      return "registry";
+    case "tenders":
+      return "public_tenders";
+    case "bndes":
+      return "public_financing";
+    case "ads":
+      return "ads";
+    default:
+      return fallback;
+  }
 }
 
 /**
@@ -176,6 +195,7 @@ export async function runRound(
   const parsed = DiscoveryCriteriaSchema.safeParse(round.criteria);
   if (!parsed.success) return done("error");
   const criteria: DiscoveryCriteria = applyDiscoveryDefaults(parsed.data);
+  actor.name = signalSourceName(criteria, actor.name);
   plan = planDiscoverySearch(criteria);
 
   // Every search runs on the platform's own intelligence, so every one is paid in credits, by the companies delivered.

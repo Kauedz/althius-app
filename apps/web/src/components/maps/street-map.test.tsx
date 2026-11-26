@@ -203,6 +203,25 @@ describe("the street map", () => {
     expect(onPinClick).toHaveBeenCalledWith("b");
   });
 
+  it("shows a fallback when the remote map style fails before its first load", async () => {
+    await act(async () =>
+      root.render(<StreetMap pins={pins} label="Map" fallback="Map unavailable" />),
+    );
+    act(() => fake.maps[0]?.handlers.get("error")?.());
+    expect(container.textContent).toBe("Map unavailable");
+  });
+
+  it("keeps the MapLibre map interactive after tile errors once the style has loaded", async () => {
+    await act(async () =>
+      root.render(<StreetMap pins={pins} label="Map" fallback="Map unavailable" />),
+    );
+    act(() => fake.maps[0]?.handlers.get("style.load")?.());
+    act(() => fake.maps[0]?.handlers.get("load")?.());
+    act(() => fake.maps[0]?.handlers.get("error")?.());
+    expect(container.textContent).toBe("");
+    expect(pin("Construtora Alfa")?.dataset.point).toBe("-47.0616,-22.9064");
+  });
+
   it("grows only the drawing of the active pin, never the element the map moves, so the pin stays put", async () => {
     await act(async () => root.render(<StreetMap pins={pins} active="b" label="Map" />));
     const moved = pin("Beta Obras");

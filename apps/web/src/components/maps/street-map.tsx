@@ -268,7 +268,7 @@ export function StreetMap({
       styleLoaded = true;
     });
     created.on("error", () => {
-      // If the remote style/tiles fail before the map ever loads, fall back instead of leaving a blank canvas.
+      // Tile errors can happen after the style is ready; keep MapLibre interactive in that case.
       if (!styleLoaded) failToFallback();
     });
     created.on("webglcontextlost", failToFallback);

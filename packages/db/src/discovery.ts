@@ -164,8 +164,7 @@ export async function addCandidate(
     if (existing) {
       if (existing.status === "dismissed") {
         const decided = existing.decidedAt ?? existing.updatedAt;
-        const ageMs = Date.now() - decided.getTime();
-        if (ageMs <= 90 * 24 * 60 * 60 * 1000) {
+        if (decided && Date.now() - decided.getTime() <= 90 * 24 * 60 * 60 * 1000) {
           return { result: "dismissed_recent", candidate: null };
         }
       }

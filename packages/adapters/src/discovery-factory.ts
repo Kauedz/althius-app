@@ -1,5 +1,4 @@
 import type { SecretStore } from "@althius/adapter-kit";
-import type { DiscoveryCriteria } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import { ApifySettings } from "./apify-settings.js";
@@ -35,6 +34,31 @@ export type DiscoveryDependencies = {
   cascade: CascadeDeps;
   credits: EnrichmentCredits;
 };
+
+export function withOpenSourceFallback(
+  primary: DiscoveryProvider,
+  openSource: DiscoveryProvider,
+): DiscoveryProvider {
+  return {
+    async search(criteria, limit, onCost, onStats, scope) {
+      try {
+        return await primary.search(criteria, limit, onCost, onStats, scope);
+      } catch (error) {
+        if (criteria.signal) {
+          getLogger().warn("discovery signal source failed; refusing unverified fallback", {
+            name: error instanceof Error ? error.name : "unknown",
+            signal: criteria.signal,
+          });
+          throw error;
+        }
+        getLogger().warn("discovery paid source failed; using open-source fallback", {
+          name: error instanceof Error ? error.name : "unknown",
+        });
+        return openSource.search(criteria, limit, onCost, onStats, scope);
+      }
+    },
+  };
+}
 
 export type CreateDiscoveryDependenciesOptions = {
   prisma: PrismaClient;
@@ -166,9 +190,8 @@ export function createDiscoveryDependencies(
       : undefined,
   });
   const registryBase = new RegistryBaseDiscovery({ prisma });
-  // Open-source answer for sources that need a paid Apify balance (Meta ads, job boards): when the paid source fails
-  // (403 out_of_balance, not set up, timeout), the search is answered by the local Federal Revenue base (when the
-  // criteria name CNAEs/segment) or by SearXNG + Firecrawl confirmed in Receita, instead of ending in an error.
+  // Searches without an external signal can use the registry/web fallback if a paid source fails. Signal searches
+  // must not be broadened: their selected source is the only one that can confirm the requested evidence.
   const openSource: DiscoveryProvider = {
     async search(criteria, limit, onCost, onStats, scope) {
       if (await registryBase.covers(criteria)) {
@@ -177,30 +200,22 @@ export function createDiscoveryDependencies(
       return mapsFirst.search(criteria, limit, onCost, onStats, scope);
     },
   };
-  const withOpenSourceFallback = (primary: DiscoveryProvider): DiscoveryProvider => ({
-    async search(criteria, limit, onCost, onStats, scope) {
-      try {
-        return await primary.search(criteria, limit, onCost, onStats, scope);
-      } catch (error) {
-        getLogger().warn("discovery paid source failed; using open-source fallback", {
-          name: error instanceof Error ? error.name : "unknown",
-          signal: criteria.signal ?? "",
-        });
-        const { signal: _signal, ...withoutSignal } = criteria;
-        return openSource.search(withoutSignal as DiscoveryCriteria, limit, onCost, onStats, scope);
-      }
-    },
-  });
   const routed = routeDiscovery({
     dataService: new RoutedDiscovery({
       credentials: enrichmentCredentials,
     }),
     apify: mapsFirst,
-    apifyJobs: withOpenSourceFallback(new PlatformJobsDiscovery({ prisma, token: platformKey })),
+    apifyJobs: withOpenSourceFallback(
+      new PlatformJobsDiscovery({ prisma, token: platformKey }),
+      openSource,
+    ),
     registryBase,
     tenders: new PncpTenderDiscovery({ prisma }),
     bndes: new BndesDiscovery({ prisma }),
-    ads: withOpenSourceFallback(new PlatformAdsDiscovery({ prisma, token: platformKey })),
+    ads: withOpenSourceFallback(
+      new PlatformAdsDiscovery({ prisma, token: platformKey }),
+      openSource,
+    ),
   });
   const provider = withRegistryFallback({
     routed,

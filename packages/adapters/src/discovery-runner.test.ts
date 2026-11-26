@@ -351,6 +351,20 @@ describe("running a round", () => {
     expect(db.finished[0]).toMatchObject({ lastRunStatus: "error" });
   });
 
+  it("names the failed signal source in the run funnel", async () => {
+    const db = database([
+      roundRow({ criteria: { country: "BR", query: "clínicas", signal: "anuncios-meta" } }),
+    ]);
+    const [run] = await createDiscoveryRunner(
+      deps(db, provider(new Error("Meta Ads Library unavailable"))),
+    )();
+
+    expect(run?.status).toBe("error");
+    expect(db.finished[0]?.lastRunStats).toMatchObject({
+      funnel: { actors: [{ name: "ads", status: "error", rows: 0 }] },
+    });
+  });
+
   it("does not spend anything on a round whose criteria no longer make sense", async () => {
     const db = database([roundRow({ criteria: { state: "PE" } })]);
     const c = credits();
