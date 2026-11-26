@@ -202,9 +202,10 @@ export function createDiscoveryDependencies(
   const enrichmentCredentials = () =>
     secrets ? new EnrichmentSettings(prisma, secrets).resolve() : Promise.resolve(undefined);
 
-  // Official sources (Receita, Meta token, Google Ads RPC, PNCP, BNDES) stay primary.
-  // Apify is the macro collector when the operator vault has a key and balance; SearXNG/Firecrawl
-  // (and official ads/maps) remain the fallback when Apify fails or is out of balance.
+  // Official sources (Receita, Google Ads RPC, PNCP, BNDES) stay primary for their signals.
+  // For Meta ads, a ready-made Apify actor (curious_coder Facebook Ads Library scraper) is the
+  // macro collector; the official Ad Library token is an optional secondary, then SearXNG/Firecrawl.
+  // Apify degrades with sourceFailure when the key is missing or the plan is out of balance.
   const webSearch =
     createDiscoveryWebSearch() ??
     (process.env.WEB_SEARCH_PROVIDER?.trim().toLowerCase() === "off" ||
@@ -253,7 +254,7 @@ export function createDiscoveryDependencies(
   const resolveApifyToken = async () =>
     secrets ? new ApifySettings(prisma, secrets).resolve() : undefined;
   const apifyJobsMacro = createTokenApifyMacro({ token: resolveApifyToken, kind: "jobs" });
-  const apifyAdsMacro = createTokenApifyMacro({ token: resolveApifyToken, kind: "ads" });
+  const apifyAdsMacro = createTokenApifyMacro({ token: resolveApifyToken, kind: "ads", registry: registryLookup });
   const apifyMapsMacro = createTokenApifyMacro({ token: resolveApifyToken, kind: "maps" });
   const mapsWithMacro = withApifyMacroFallback({
     apify: apifyMapsMacro,

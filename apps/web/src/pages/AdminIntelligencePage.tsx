@@ -22,6 +22,7 @@ import { AdminCompanies } from "./AdminCompanies";
 import { AdminComputerCostCard } from "./AdminComputerCostCard";
 import { AdminCostSettings } from "./AdminCostSettings";
 import { AdminCredits } from "./AdminCredits";
+import { ApiBalancesPanel } from "./ApiBalancesPanel";
 import { WindowChrome } from "./WindowChrome";
 
 /**
@@ -220,6 +221,7 @@ export function AdminIntelligencePage() {
             <AdminAccess />
           </TabsContent>
           <TabsContent value="services" className="flex flex-col gap-4">
+            <ApiBalancesPanel />
             <ServiceCard
               name="Treg.to"
               active={Boolean(setup.data?.configured)}

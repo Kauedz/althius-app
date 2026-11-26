@@ -595,5 +595,22 @@
   "Any of these": "Qualquer destes",
   "All of these": "Todos estes",
   "{0} signals": "{0} sinais",
-  "{selected.length} signals": "{selected.length} sinais"
+  "{selected.length} signals": "{selected.length} sinais",
+  "Token do Meta sem acesso à Biblioteca: conclua a verificação em facebook.com/ads/library/api": "Token do Meta sem acesso à Biblioteca: conclua a verificação em facebook.com/ads/library/api",
+  "API balances": "Saldo das APIs",
+  "Could not read API balances": "Não foi possível ler o saldo das APIs",
+  "Low balance": "Saldo baixo",
+  "Usage and health of the APIs this deployment uses. Keys are never shown.": "Uso e saúde das APIs desta implantação. As chaves nunca são exibidas.",
+  "Loading API balances…": "Carregando o saldo das APIs…",
+  "valid": "valid",
+  "Balance exhausted": "Saldo esgotado",
+  "sem acesso": "sem acesso",
+  "expirado": "expirado",
+  "Invalid key": "Chave inválida",
+  "Healthy": "No ar",
+  "Unhealthy": "Fora do ar",
+  "Unavailable": "Indisponível",
+  "Resets {reset}": "Renova em {reset}",
+  "Expires {reset}": "Expira em {reset}",
+  "Billing": "Faturamento"
 }

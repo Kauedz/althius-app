@@ -14,8 +14,9 @@ import {
   gupyDiscoveryInput,
 } from "./composio-apify-discovery.js";
 import { companyOf } from "./discovery-provider.js";
-import { ADS_ACTOR, adsInput, companyOfMetaAd } from "./platform-ads-discovery.js";
+import { ADS_ACTOR, adsInput, adsQueriesOf, companyOfMetaAd } from "./platform-ads-discovery.js";
 import { DEFAULT_APIFY_ACTOR_GUPY } from "./composio-apify-collector.js";
+import type { SignalRegistryLookup } from "./searxng-firecrawl-discovery.js";
 
 export type ApifyMacroKind = "jobs" | "ads" | "maps";
 
@@ -165,11 +166,62 @@ export async function assertApifyRunnable(
   }
 }
 
+
+async function enrichWithRegistry(
+  company: FoundCompany,
+  registry?: SignalRegistryLookup,
+): Promise<FoundCompany> {
+  if (!registry) return company;
+  let cnpj = company.cnpj;
+  let name = company.name;
+  let city = company.city;
+  let state = company.state;
+  if (company.domain) {
+    const rows = await registry.byDomain(company.domain).catch(() => []);
+    const unique = rows.length === 1 ? rows[0] : undefined;
+    if (unique?.cnpj) {
+      cnpj = unique.cnpj;
+      name = unique.legalName ?? name;
+      city = unique.city ?? city;
+      state = unique.state ?? state;
+    }
+  }
+  if (!cnpj) {
+    const found = await registry
+      .byNamePlace({
+        name: company.name,
+        ...(city ? { city } : {}),
+        ...(state ? { state } : {}),
+        ...(company.domain ? { domain: company.domain } : {}),
+      })
+      .catch(() => null);
+    if (found?.cnpj) {
+      cnpj = found.cnpj;
+      name = found.legalName ?? name;
+      city = found.city ?? city;
+      state = found.state ?? state;
+    }
+  }
+  if (!cnpj) return company;
+  return {
+    ...company,
+    name,
+    cnpj,
+    ...(city ? { city } : {}),
+    ...(state ? { state } : {}),
+    profile: {
+      ...company.profile,
+      match: { method: "registry", confidence: 90, tier: "high" },
+    },
+  };
+}
+
 /** Token-based macro collector used when the operator vault has an Apify key. */
 export function createTokenApifyMacro(deps: {
   token: () => Promise<string | undefined>;
   kind: ApifyMacroKind;
   fetchImpl?: typeof fetch;
+  registry?: SignalRegistryLookup;
 }): DiscoveryProvider {
   const fetchImpl = deps.fetchImpl ?? fetch;
   return {
@@ -187,7 +239,7 @@ export function createTokenApifyMacro(deps: {
         deps.kind === "jobs"
           ? gupyDiscoveryInput((criteria.jobRoles ?? [criteria.query ?? "vaga"]).filter(Boolean)[0] ?? "vaga", limit)
           : deps.kind === "ads"
-            ? adsInput(criteria.query?.trim() || "anúncio", limit)
+            ? adsInput(adsQueriesOf(criteria), limit)
             : apifyCompaniesInput(criteria, criteria.city, limit);
       const rows = await runApifyActor({
         token,
@@ -196,7 +248,7 @@ export function createTokenApifyMacro(deps: {
         timeoutSeconds: APIFY_DEFAULT_TIMEOUT_SECONDS,
         fetcher: fetchImpl,
       });
-      const named = rows
+      const mapped = rows
         .map((row) =>
           deps.kind === "jobs"
             ? companyOfGupyJob(row, criteria.signal ?? "abertura-de-vagas")
@@ -204,8 +256,12 @@ export function createTokenApifyMacro(deps: {
               ? companyOfMetaAd(row, criteria.signal ?? "anuncios-meta")
               : companyOf(row),
         )
-        .filter((company): company is FoundCompany => company !== null)
-        .slice(0, limit);
+        .filter((company): company is FoundCompany => company !== null);
+      const named = (
+        deps.kind === "ads" && deps.registry
+          ? await Promise.all(mapped.map((company) => enrichWithRegistry(company, deps.registry)))
+          : mapped
+      ).slice(0, limit);
       onStats?.({ returned: rows.length, named: named.length, inPlace: named.length });
       return named;
     },

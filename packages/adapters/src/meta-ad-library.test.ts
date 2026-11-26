@@ -9,6 +9,8 @@ import {
   linkedInAdLibrarySearchUrl,
   looksLikeAccountingQuery,
   metaAdLibraryTokenFromEnv,
+  metaGraphErrorIsTos,
+  META_AD_LIBRARY_TOS_SOURCE_FAILURE,
   MetaAdLibraryDiscovery,
   pageIdFromLibraryUrl,
   publicAdLibrarySearchUrl,
@@ -211,6 +213,51 @@ describe("MetaAdLibraryDiscovery", () => {
     );
     expect(found).toEqual([]);
     expect(stats[0]?.sourceFailure).toBe("meta_ad_library_blocked");
+  });
+
+
+  it("explains a Meta identity/ToS refusal with a clear sourceFailure and keeps the token out of the URL", async () => {
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      expect(url.toLowerCase()).not.toContain("secret-token");
+      expect(url.toLowerCase()).not.toContain("access_token");
+      return new Response(
+        JSON.stringify({
+          error: {
+            message: "Application does not have permission for this action",
+            type: "OAuthException",
+            code: 10,
+            error_subcode: 2332002,
+          },
+        }),
+        { status: 400, headers: { "content-type": "application/json" } },
+      );
+    });
+    const search = { search: vi.fn(async () => []) };
+    const provider = new MetaAdLibraryDiscovery({
+      search,
+      fetch: fetchImpl as unknown as typeof fetch,
+      token: () => "secret-token",
+    });
+    const stats: Array<{ sourceFailure?: string }> = [];
+    const found = await provider.search(
+      { query: "empresa de contabilidade", signal: "anuncios-meta", country: "BR" },
+      10,
+      undefined,
+      (row) => stats.push(row),
+    );
+    expect(found).toEqual([]);
+    expect(stats[0]?.sourceFailure).toBe(META_AD_LIBRARY_TOS_SOURCE_FAILURE);
+    expect(JSON.stringify(stats)).not.toContain("secret-token");
+    expect(fetchImpl).toHaveBeenCalled();
+  });
+
+  it("detects the Graph ToS error body whether or not it is wrapped in error", () => {
+    expect(
+      metaGraphErrorIsTos({ error: { code: 10, error_subcode: 2332002 } }),
+    ).toBe(true);
+    expect(metaGraphErrorIsTos({ error: { code: 10, error_subcode: 1 } })).toBe(false);
+    expect(metaGraphErrorIsTos({ error: { code: 190 } })).toBe(false);
   });
 
   it("does not silently return nothing for LinkedIn or Google ads signals", async () => {

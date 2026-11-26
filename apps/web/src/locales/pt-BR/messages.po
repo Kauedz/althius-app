@@ -16240,6 +16240,11 @@ msgstr "Diminuir zoom"
 msgid "The Meta Ad Library could not be read from this server. Add an official Ad Library API token to find companies running ads."
 msgstr "A Biblioteca de Anúncios da Meta não pôde ser lida neste servidor. Adicione um token oficial da Ad Library API para encontrar empresas anunciando."
 
+
+#: src/pages/accounts/saved-searches.tsx
+msgid "Token do Meta sem acesso à Biblioteca: conclua a verificação em facebook.com/ads/library/api"
+msgstr "Token do Meta sem acesso à Biblioteca: conclua a verificação em facebook.com/ads/library/api"
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "No companies running Meta ads were found for these filters."
 msgstr "Nenhuma empresa anunciando na Meta foi encontrada com estes filtros."
@@ -16287,3 +16292,59 @@ msgstr "{0} sinais"
 #: src/pages/accounts/signal-picker.tsx
 msgid "{selected.length} signals"
 msgstr "{selected.length} sinais"
+
+#: src/pages/ApiBalancesPanel.tsx
+msgid "API balances"
+msgstr "Saldo das APIs"
+
+#: src/pages/ApiBalancesPanel.tsx
+msgid "Could not read API balances"
+msgstr "Não foi possível ler o saldo das APIs"
+
+#: src/pages/ApiBalancesPanel.tsx
+msgid "Low balance"
+msgstr "Saldo baixo"
+
+#: src/pages/ApiBalancesPanel.tsx
+msgid "Usage and health of the APIs this deployment uses. Keys are never shown."
+msgstr "Uso e saúde das APIs desta implantação. As chaves nunca são exibidas."
+
+#: src/pages/ApiBalancesPanel.tsx
+msgid "Loading API balances…"
+msgstr "Carregando o saldo das APIs…"
+
+#: src/pages/ApiBalancesPanel.tsx
+msgid "valid"
+msgstr "valid"
+
+#: src/pages/ApiBalancesPanel.tsx
+msgid "Balance exhausted"
+msgstr "Saldo esgotado"
+
+#: src/pages/ApiBalancesPanel.tsx
+msgid "sem acesso"
+msgstr "sem acesso"
+
+#: src/pages/ApiBalancesPanel.tsx
+msgid "expirado"
+msgstr "expirado"
+
+#: src/pages/ApiBalancesPanel.tsx
+msgid "Invalid key"
+msgstr "Chave inválida"
+
+#: src/pages/ApiBalancesPanel.tsx
+msgid "Healthy"
+msgstr "No ar"
+
+#: src/pages/ApiBalancesPanel.tsx
+msgid "Unhealthy"
+msgstr "Fora do ar"
+
+#: src/pages/ApiBalancesPanel.tsx
+msgid "Resets {reset}"
+msgstr "Renova em {reset}"
+
+#: src/pages/ApiBalancesPanel.tsx
+msgid "Expires {reset}"
+msgstr "Expira em {reset}"

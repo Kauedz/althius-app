@@ -120,7 +120,7 @@ export interface RouterDeps {
   /** Deletes one account with everything that leaves with it: what the operator uses to delete a workspace. */
   deleteAccount?: (userId: string) => Promise<void>;
   /** The operator's key for the second data service, saved the same way. */
-  secondEnrichment?: Pick<ApifySettings, "configured" | "save" | "remove">;
+  secondEnrichment?: Pick<ApifySettings, "configured" | "save" | "remove" | "resolve">;
   /** Workspace-scoped Treg.to API key connector (G28). */
   workspaceTreg?: Pick<WorkspaceTregSettings, "configured" | "save" | "remove">;
   /** Workspace-scoped Brazilian BYOK committee connectors (G28 item 3). */

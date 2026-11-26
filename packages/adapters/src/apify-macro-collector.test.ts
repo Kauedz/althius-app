@@ -5,9 +5,12 @@ import { DiscoveryCriteriaSchema } from "@althius/contracts";
 import type { DiscoveryProvider, FoundCompany, SearchStats } from "./discovery-provider.js";
 import {
   apifyMacroFailureCode,
+  createTokenApifyMacro,
   searchWithSourceChain,
   withApifyMacroFallback,
 } from "./apify-macro-collector.js";
+import { ADS_ACTOR } from "./platform-ads-discovery.js";
+import { APIFY_BASE_URL } from "./apify-client.js";
 
 const criteria: DiscoveryCriteria = DiscoveryCriteriaSchema.parse({
   signal: "abertura-de-vagas",
@@ -114,5 +117,97 @@ describe("withApifyMacroFallback", () => {
     const fallback = provider(async () => [acme]);
     const wrapped = withApifyMacroFallback({ fallback, missingCode: "jobs_source_missing" });
     expect(await wrapped.search(criteria, 3)).toEqual([acme]);
+  });
+});
+
+describe("createTokenApifyMacro ads", () => {
+  it("uses the curious_coder Ads Library actor, keeps the token out of the URL, and matches Receita", async () => {
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      expect(url.toLowerCase()).not.toContain("apify-secret");
+      expect(url.toLowerCase()).not.toContain("access_token=");
+      if (url.includes("/users/me/limits")) {
+        return new Response(
+          JSON.stringify({ data: { current: { monthlyUsageUsd: 1.2 }, maxMonthlyUsageUsd: 5 } }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      expect(url).toContain(`acts/${encodeURIComponent(ADS_ACTOR)}/run-sync-get-dataset-items`);
+      expect(init?.method).toBe("POST");
+      const body = JSON.parse(String(init?.body ?? "{}")) as {
+        startUrls?: Array<{ url?: string }>;
+        activeStatus?: string;
+      };
+      expect(body.activeStatus).toBe("active");
+      expect(body.startUrls?.[0]?.url).toContain("facebook.com/ads/library");
+      expect(body.startUrls?.[0]?.url).toContain("country=BR");
+      expect(body.startUrls?.[0]?.url).toContain("active_status=active");
+      expect(body.startUrls?.[0]?.url).toContain("contabilidade");
+      return new Response(
+        JSON.stringify([
+          {
+            page_id: "42",
+            snapshot: {
+              page_name: "Contabilíssimo",
+              title: "Abertura de empresa",
+              link_url: "https://contabilissimo.com.br",
+            },
+            ad_archive_id: "111",
+          },
+        ]),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
+    const registry = {
+      byDomain: vi.fn(async () => [
+        {
+          cnpj: "12345678000190",
+          legalName: "CONTABILISSIMO ASSESSORIA CONTABIL LTDA",
+          city: "São Paulo",
+          state: "SP",
+        },
+      ]),
+      byNamePlace: vi.fn(async () => null),
+    };
+    const provider = createTokenApifyMacro({
+      token: async () => "apify-secret",
+      kind: "ads",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      registry,
+    });
+    const found = await provider.search(
+      { query: "contabilidade", signal: "anuncios-meta", country: "BR" },
+      10,
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]?.name).toContain("CONTABILISSIMO");
+    expect(found[0]?.cnpj).toBe("12345678000190");
+    expect(found[0]?.domain).toBe("contabilissimo.com.br");
+    expect(found[0]?.profile?.match?.tier).toBe("high");
+    expect(registry.byDomain).toHaveBeenCalledWith("contabilissimo.com.br");
+  });
+
+  it("does not start the actor when the Apify plan is over its cap", async () => {
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      expect(url).toContain("/users/me/limits");
+      expect(url.toLowerCase()).not.toContain("apify-secret");
+      return new Response(
+        JSON.stringify({
+          data: { current: { monthlyUsageUsd: 5.07 }, maxMonthlyUsageUsd: 5 },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
+    const provider = createTokenApifyMacro({
+      token: async () => "apify-secret",
+      kind: "ads",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    await expect(
+      provider.search({ query: "contabilidade", signal: "anuncios-meta", country: "BR" }, 10),
+    ).rejects.toMatchObject({ kind: "out_of_balance" });
+    const urls = fetchImpl.mock.calls.map((call) => String(call[0]));
+    expect(urls.some((url) => url.includes("run-sync-get-dataset-items"))).toBe(false);
   });
 });

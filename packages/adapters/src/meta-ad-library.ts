@@ -38,6 +38,51 @@ const GENERIC_LIBRARY_TITLES = new Set(
   ].map((name) => name.toLowerCase()),
 );
 
+
+/** Shown when the official token exists but Graph returns code 10 / subcode 2332002 (identity/ToS). */
+export const META_AD_LIBRARY_TOS_SOURCE_FAILURE =
+  "Token do Meta sem acesso à Biblioteca: conclua a verificação em facebook.com/ads/library/api";
+
+export const META_AD_LIBRARY_TOS_CODE = 10;
+export const META_AD_LIBRARY_TOS_SUBCODE = 2332002;
+
+export class MetaAdLibraryTosError extends Error {
+  readonly code = "meta_ad_library_tos";
+  constructor() {
+    super(META_AD_LIBRARY_TOS_SOURCE_FAILURE);
+    this.name = "MetaAdLibraryTosError";
+  }
+}
+
+function graphErrorOf(payload: unknown): { code?: unknown; error_subcode?: unknown } | undefined {
+  if (!payload || typeof payload !== "object") return undefined;
+  const record = payload as Record<string, unknown>;
+  if (record.error && typeof record.error === "object") {
+    return record.error as { code?: unknown; error_subcode?: unknown };
+  }
+  if ("code" in record) {
+    return {
+      code: record.code,
+      error_subcode: record.error_subcode ?? record.errorSubcode,
+    };
+  }
+  return undefined;
+}
+
+/** Whether a Graph error body is the Ad Library identity/ToS refusal (code 10, subcode 2332002). */
+export function metaGraphErrorIsTos(payload: unknown): boolean {
+  const error = graphErrorOf(payload);
+  if (!error) return false;
+  return Number(error.code) === META_AD_LIBRARY_TOS_CODE && Number(error.error_subcode) === META_AD_LIBRARY_TOS_SUBCODE;
+}
+
+export function isMetaAdLibraryTosError(value: unknown): boolean {
+  if (value instanceof MetaAdLibraryTosError) return true;
+  if (value instanceof Error && value.name === "MetaAdLibraryTosError") return true;
+  if (value instanceof Error && value.message === META_AD_LIBRARY_TOS_SOURCE_FAILURE) return true;
+  return metaGraphErrorIsTos(value);
+}
+
 export type MetaAdAdvertiser = {
   name: string;
   pageId?: string;
@@ -276,7 +321,7 @@ function advertisersFromLibraryMarkdown(markdown: string, pageUrl?: string): Met
   return rows;
 }
 
-type ArchiveResponse = { data?: unknown[]; error?: { message?: unknown; code?: unknown } };
+type ArchiveResponse = { data?: unknown[]; error?: { message?: unknown; code?: unknown; error_subcode?: unknown } };
 
 export class MetaAdLibraryDiscovery implements DiscoveryProvider {
   readonly name = "Meta Ad Library";
@@ -322,7 +367,7 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
     };
 
     let usedArchive = false;
-    let archiveError: "no_token" | "blocked" | "empty" | undefined;
+    let archiveError: "no_token" | "blocked" | "empty" | "tos_unverified" | undefined;
     const token = await this.resolveToken();
     if (token) {
       try {
@@ -330,8 +375,8 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
         addAll(fromApi);
         usedArchive = true;
         if (fromApi.length === 0) archiveError = "empty";
-      } catch {
-        archiveError = "blocked";
+      } catch (error) {
+        archiveError = isMetaAdLibraryTosError(error) ? "tos_unverified" : "blocked";
       }
     } else {
       archiveError = "no_token";
@@ -568,13 +613,24 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
         headers: { authorization: `Bearer ${token}`, accept: "application/json" },
         signal: AbortSignal.timeout(12_000),
       });
-      if (!response.ok) {
-        getLogger().warn("meta ad library api failed", { status: response.status });
+      const payload = (await response.json().catch(() => undefined)) as ArchiveResponse | undefined;
+      if (!response.ok || payload?.error) {
+        if (metaGraphErrorIsTos(payload)) {
+          getLogger().warn("meta ad library api error", {
+            status: response.status,
+            code: META_AD_LIBRARY_TOS_CODE,
+            error_subcode: META_AD_LIBRARY_TOS_SUBCODE,
+          });
+          throw new MetaAdLibraryTosError();
+        }
+        getLogger().warn("meta ad library api failed", {
+          status: response.status,
+          code: payload?.error?.code,
+        });
         throw new Error("meta_ad_library_api");
       }
-      const payload = (await response.json()) as ArchiveResponse;
-      if (payload.error) {
-        getLogger().warn("meta ad library api error", { code: payload.error.code });
+      if (!payload) {
+        getLogger().warn("meta ad library api failed", { status: response.status });
         throw new Error("meta_ad_library_api");
       }
       for (const row of advertisersFromAdsArchive(payload)) {
@@ -856,10 +912,11 @@ function sourceFailureOf(input: {
   found: number;
   listed: number;
   usedArchive: boolean;
-  archiveError?: "no_token" | "blocked" | "empty";
+  archiveError?: "no_token" | "blocked" | "empty" | "tos_unverified";
 }): string | undefined {
   if (input.found > 0) return undefined;
   if (input.listed > 0) return undefined;
+  if (input.archiveError === "tos_unverified") return META_AD_LIBRARY_TOS_SOURCE_FAILURE;
   if (input.usedArchive && input.archiveError === "empty") return "meta_ad_library_empty";
   return "meta_ad_library_blocked";
 }

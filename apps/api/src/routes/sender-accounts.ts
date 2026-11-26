@@ -44,6 +44,7 @@ import {
   setAllowanceAsAdmin,
   setCostCapAsAdmin,
 } from "../credits-admin.js";
+import { listApiBalancesAsAdmin } from "../api-balances.js";
 import { deliverEmail, emailDelivers, emailMode } from "../invite-delivery.js";
 import {
   deleteOrganizationWithAccounts,
@@ -569,6 +570,11 @@ export function senderAccountsRoutes(ctx: RouterContext) {
         if (input.brlPerUsd !== undefined) setBrlPerUsd(input.brlPerUsd);
         return { ok: true as const };
       }),
+    },
+    apiBalances: {
+      list: authed.apiBalances.list.handler(({ context }) =>
+        listApiBalancesAsAdmin(deps, context.actor.userId),
+      ),
     },
     creditsAdmin: {
       setCostCap: authed.creditsAdmin.setCostCap.handler(async ({ context, input }) => {

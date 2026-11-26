@@ -1304,6 +1304,54 @@ export const appContract = {
       )
       .output(z.object({ ok: z.literal(true) })),
   },
+
+  /** Live API balance and health for the operator console. Admin-only; never returns secrets. */
+  apiBalances: {
+    list: oc.output(
+      z.object({
+        fetchedAt: z.string(),
+        warning: z.boolean(),
+        providers: z.array(
+          z.object({
+            id: z.enum([
+              "apify",
+              "meta_ad_library",
+              "firecrawl",
+              "searxng",
+              "lusha",
+              "tomba",
+              "hunter",
+              "apollo",
+            ]),
+            name: z.string(),
+            configured: z.boolean(),
+            status: z.enum([
+              "ok",
+              "low",
+              "exhausted",
+              "not_configured",
+              "sem_acesso",
+              "expirado",
+              "invalid",
+              "healthy",
+              "unhealthy",
+              "unavailable",
+            ]),
+            plan: z.string().optional(),
+            used: z.number().optional(),
+            cap: z.number().optional(),
+            unit: z.enum(["usd", "credits", "requests"]).optional(),
+            resetAt: z.string().optional(),
+            expiresAt: z.string().optional(),
+            warning: z.boolean(),
+            billingUrl: z.string().optional(),
+            detail: z.string().optional(),
+          }),
+        ),
+      }),
+    ),
+  },
+
   /** Platform operator provisioning for tenant companies. */
   companiesAdmin: {
     create: oc
