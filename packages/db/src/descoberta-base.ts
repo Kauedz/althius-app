@@ -264,7 +264,7 @@ export async function searchDescoberta(
 export async function countDescoberta(
   db: ReadDb,
   query: CnpjBaseQuery,
-  timeoutMs = 5_000,
+  timeoutMs = 2_500,
   cap = DESCOBERTA_COUNT_CAP,
 ): Promise<{ total: number; exact: boolean; atLeast?: boolean }> {
   const { where, needsCompanyJoin } = buildCnpjBaseWhere(query);
@@ -284,7 +284,7 @@ export async function countDescoberta(
     try {
       const plan = await withTimeout(
         db,
-        3_000,
+        1_500,
         (tx) => tx.$queryRaw<{ "QUERY PLAN": [{ Plan: { "Plan Rows": number } }] }[]>`
         EXPLAIN (FORMAT JSON) SELECT 1 ${from}`,
       );
