@@ -1,0 +1,179 @@
+import { Badge, Button, cn } from "@althius/ui-web";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { ExternalLink, Radar, Route, X } from "lucide-react";
+import { companyAddressLine, companyDisplayName, formatCnpj } from "../geo";
+import { PinScribbleIcon } from "../scribble-icons";
+import type { DescobertaCompany, SelectedPointPopover } from "../types";
+
+/**
+ * Click popover over a map point.
+ * - Single company: displays name, formatted CNPJ, address, and direct actions ("Ver ficha",
+ *   "Adicionar à rota", "Radar aqui").
+ * - Multiple companies at the same coordinate: opens `"N empresas neste ponto"` with a scrollable
+ *   list of name + CNPJ, each clickable to open the company ficha or add to the route.
+ */
+export function PointPopover({
+  selection,
+  routeCnpjs,
+  routeFull,
+  onClose,
+  onOpenCompany,
+  onAddToRoute,
+  onOpenRadarHere,
+}: {
+  selection: SelectedPointPopover;
+  routeCnpjs: ReadonlySet<string>;
+  routeFull: boolean;
+  onClose: () => void;
+  onOpenCompany?: (company: DescobertaCompany) => void;
+  onAddToRoute: (company: DescobertaCompany) => void;
+  onOpenRadarHere: (latitude: number, longitude: number, label?: string) => void;
+}) {
+  const { t } = useLingui();
+  const { group, x, y } = selection;
+  const companies = group.companies;
+  const isMulti = companies.length > 1;
+  const below = y < 280;
+
+  return (
+    <div
+      role="dialog"
+      aria-label={
+        isMulti ? t`${companies.length} empresas neste ponto` : companyDisplayName(companies[0]!)
+      }
+      data-testid="map-point-popover"
+      style={{
+        left: `clamp(12px, ${x}px - 10rem, calc(100% - 21rem))`,
+        top: y,
+        transform: below ? "translateY(14px)" : "translateY(calc(-100% - 18px))",
+      }}
+      className="menu-surface t-panel-reveal pointer-events-auto absolute z-30 flex w-80 flex-col rounded-2xl border border-border/70 text-popover-foreground"
+    >
+      <div className="flex items-center justify-between gap-2 border-b border-border/60 px-3.5 py-2.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <PinScribbleIcon size={16} className="text-primary" />
+          <span className="truncate text-xs font-semibold text-foreground">
+            {isMulti
+              ? t`${companies.length} empresas neste ponto`
+              : companyDisplayName(companies[0]!)}
+          </span>
+        </div>
+        <Button
+          type="button"
+          size="icon-xs"
+          variant="ghost"
+          className="rounded-full"
+          aria-label={t`Fechar`}
+          onClick={onClose}
+        >
+          <X className="size-3.5" />
+        </Button>
+      </div>
+
+      {isMulti ? (
+        <ul className="flex max-h-64 flex-col divide-y divide-border/50 overflow-y-auto px-1.5 py-1">
+          {companies.map((company) => {
+            const inRoute = routeCnpjs.has(company.cnpj);
+            return (
+              <li key={company.cnpj} className="flex items-center justify-between gap-2 px-2 py-2">
+                <button
+                  type="button"
+                  onClick={() => onOpenCompany?.(company)}
+                  className="flex min-w-0 flex-1 flex-col text-left outline-none hover:underline"
+                >
+                  <span className="truncate text-xs font-medium text-foreground">
+                    {companyDisplayName(company)}
+                  </span>
+                  <span className="truncate text-[11px] text-muted-foreground tabular-nums">
+                    {formatCnpj(company.cnpj)}
+                  </span>
+                </button>
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  variant={inRoute ? "secondary" : "ghost"}
+                  disabled={inRoute || routeFull}
+                  className="shrink-0 rounded-full"
+                  aria-label={t`Adicionar à rota`}
+                  title={inRoute ? t`Na rota` : t`Adicionar à rota`}
+                  onClick={() => onAddToRoute(company)}
+                >
+                  <Route className="size-3.5" />
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        (() => {
+          const company = companies[0]!;
+          const address = companyAddressLine(company);
+          const inRoute = routeCnpjs.has(company.cnpj);
+          return (
+            <div className="flex flex-col gap-2.5 px-3.5 py-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Badge variant="neutral" className="tabular-nums">
+                  {formatCnpj(company.cnpj)}
+                </Badge>
+                {company.cnaeText ? (
+                  <Badge variant="outline" className="max-w-full truncate">
+                    {company.cnaeText}
+                  </Badge>
+                ) : null}
+              </div>
+              {address ? <p className="text-xs text-muted-foreground">{address}</p> : null}
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                {onOpenCompany ? (
+                  <Button
+                    type="button"
+                    size="xs"
+                    className="rounded-full"
+                    onClick={() => onOpenCompany(company)}
+                  >
+                    <ExternalLink className="size-3" />
+                    <Trans>Ver ficha</Trans>
+                  </Button>
+                ) : null}
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  disabled={inRoute || routeFull}
+                  className={cn("rounded-full", inRoute && "border-primary/40 text-primary")}
+                  onClick={() => onAddToRoute(company)}
+                >
+                  <Route className="size-3" />
+                  {inRoute ? <Trans>Na rota</Trans> : <Trans>Adicionar à rota</Trans>}
+                </Button>
+              </div>
+            </div>
+          );
+        })()
+      )}
+
+      <div className="flex items-center justify-between border-t border-border/60 px-3.5 py-2">
+        <span className="truncate text-[11px] text-muted-foreground">
+          {companies[0]?.city ? `${companies[0].city} - ${companies[0].state}` : ""}
+        </span>
+        <Button
+          type="button"
+          size="xs"
+          variant="ghost"
+          className="h-6 rounded-full px-2 text-[11px]"
+          onClick={() =>
+            onOpenRadarHere(
+              group.latitude,
+              group.longitude,
+              isMulti
+                ? `${companies[0]?.district ?? companies[0]?.city ?? ""}`.trim() || undefined
+                : companyDisplayName(companies[0]!),
+            )
+          }
+        >
+          <Radar className="size-3" />
+          <Trans>Radar aqui</Trans>
+        </Button>
+      </div>
+    </div>
+  );
+}
