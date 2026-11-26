@@ -1,4 +1,5 @@
 import { cnpjsIn } from "./discovery-cascade.js";
+import { mergeJobPostingFacts } from "./job-posting-extract.js";
 import { assertSafeWebUrl, fetchSafeWebText, type ResolveHostname } from "./web-ssrf.js";
 
 /** Default internal Docker address for self-hosted Firecrawl (`POST /v1/scrape`). */
@@ -95,6 +96,11 @@ function decodeHtmlEntities(value: string): string {
 }
 
 /** Detects SPA shells (Next/React/Vite empty root) where Firecrawl rendering adds real value. */
+
+function extractableJobHtml(html: string): boolean {
+  return /application\/ld\+json|JobPosting|publishedDate|datePosted/i.test(html);
+}
+
 export function looksJsHeavyHtml(html: string, extractedText: string): boolean {
   if (extractedText.length < MIN_LIGHTWEIGHT_TEXT_CHARS) return true;
   if (/__NEXT_DATA__|window\.__NUXT__|id=["'](?:root|app)["']>\s*<\/div>/i.test(html)) {
@@ -285,7 +291,7 @@ export class FirecrawlClient implements PageExtractor {
         },
         body: JSON.stringify({
           url,
-          formats: ["markdown"],
+          formats: ["markdown", "rawHtml"],
           onlyMainContent: true,
         }),
         signal,
@@ -295,6 +301,8 @@ export class FirecrawlClient implements PageExtractor {
         success?: boolean;
         data?: {
           markdown?: unknown;
+          rawHtml?: unknown;
+          html?: unknown;
           metadata?: { title?: unknown; sourceURL?: unknown } | null;
         } | null;
       };
@@ -314,10 +322,18 @@ export class FirecrawlClient implements PageExtractor {
       } catch {
         return null;
       }
-      const markdown =
+      const rawMarkdown =
         typeof body.data?.markdown === "string"
-          ? body.data.markdown.trim().slice(0, MAX_EXTRACTED_CHARS)
+          ? body.data.markdown.trim()
           : "";
+      const rawHtml =
+        (typeof body.data?.rawHtml === "string" && body.data.rawHtml) ||
+        (typeof body.data?.html === "string" && body.data.html) ||
+        "";
+      const markdown = mergeJobPostingFacts(rawMarkdown, rawHtml || rawMarkdown).slice(
+        0,
+        MAX_EXTRACTED_CHARS,
+      );
       if (!markdown) return null;
       const title =
         typeof body.data?.metadata?.title === "string" && body.data.metadata.title.trim()
@@ -367,13 +383,15 @@ export class FirecrawlClient implements PageExtractor {
         return null;
       }
       const { title, text } = htmlToPlainText(response.body);
-      if (!text) return null;
+      if (!text && !extractableJobHtml(response.body)) return null;
+      const markdown = mergeJobPostingFacts(text, response.body);
+      if (!markdown) return null;
       return {
         rawHtml: response.body,
         page: {
           url: response.url,
           ...(title ? { title } : {}),
-          markdown: text,
+          markdown,
           source: "http",
         },
       };

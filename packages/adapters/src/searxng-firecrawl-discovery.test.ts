@@ -3,8 +3,15 @@ import { DiscoveryCriteriaSchema } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { PageExtractor } from "./firecrawl-client.js";
 import {
+  companyDomainsFromJobUrl,
+  extractJobPostingsFromText,
+  isRejectedCompanyName,
+  jobPagePriority,
+} from "./job-posting-extract.js";
+import {
   buildSignalDiscoveryQueries,
   JOB_BOARDS,
+  jobRoleQueryVariants,
   parseJobListing,
   parsePostedDateFromText,
   SearxngFirecrawlDiscovery,
@@ -33,7 +40,7 @@ describe("parsePostedDateFromText", () => {
 });
 
 describe("buildSignalDiscoveryQueries", () => {
-  it("builds site-restricted queries for job boards and a careers query", () => {
+  it("builds keyword queries for job boards, role variants and a careers query", () => {
     const criteria = DiscoveryCriteriaSchema.parse({
       query: "vendas",
       jobRoles: ["vendas"],
@@ -41,19 +48,18 @@ describe("buildSignalDiscoveryQueries", () => {
       signal: "abertura-de-vagas",
       postedWithin: "7d",
     });
+    const variants = jobRoleQueryVariants(criteria);
+    expect(variants).toEqual(expect.arrayContaining(["vendas", "comercial", "SDR", "consultor de vendas"]));
     const queries = buildSignalDiscoveryQueries(criteria, JOB_BOARDS);
-    expect(queries.map((item) => item.board.id)).toEqual([
-      "gupy",
-      "linkedin",
-      "indeed",
-      "vagas",
-      "infojobs",
-      "careers",
-    ]);
-    expect(queries[0]?.query).toContain("gupy.io");
-    expect(queries[0]?.query).toMatch(/vendas/i);
-    expect(queries[0]?.query).toMatch(/S[aã]o Paulo|SP/);
-    expect(queries.at(-1)?.query).toContain("trabalhe conosco");
+    const ids = [...new Set(queries.map((item) => item.board.id))];
+    expect(ids).toEqual(
+      expect.arrayContaining(["gupy", "vagas", "infojobs", "indeed", "catho", "solides", "linkedin", "careers"]),
+    );
+    expect(queries.some((item) => item.board.id === "gupy" && item.query.includes("gupy.io/job"))).toBe(true);
+    expect(queries.some((item) => item.query.match(/vendas/i) && item.query.match(/S[aã]o Paulo|SP/))).toBe(true);
+    expect(queries.some((item) => item.query.includes("trabalhe conosco"))).toBe(true);
+    expect(queries.every((item) => item.timeRange === "week")).toBe(true);
+    expect(queries.every((item) => !item.query.toLowerCase().includes("site:"))).toBe(true);
     expect(queries.every((item) => !item.query.toLowerCase().includes("apify"))).toBe(true);
   });
 });
@@ -103,6 +109,66 @@ const extractor: PageExtractor = {
     source: "http" as const,
   })),
 };
+
+
+describe("JobPosting JSON-LD and company-name guards", () => {
+  it("reads hiringOrganization, datePosted and jobLocation from schema.org JSON-LD", () => {
+    const html = `<script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"JobPosting","title":"Executivo de Vendas",
+       "datePosted":"2026-11-20","hiringOrganization":{"@type":"Organization","name":"ACME Ltda","url":"https://acme.com.br"},
+       "jobLocation":{"@type":"Place","address":{"@type":"PostalAddress","addressLocality":"Campinas","addressRegion":"SP"}}}
+    </script>`;
+    const posting = extractJobPostingsFromText(html)[0];
+    expect(posting).toMatchObject({
+      title: "Executivo de Vendas",
+      companyName: "ACME Ltda",
+      datePosted: "2026-11-20",
+      city: "Campinas",
+      state: "SP",
+      companyUrl: "https://acme.com.br",
+    });
+    const company = parseJobListing(
+      {
+        title: "Executivo de Vendas | Gupy",
+        url: "https://acme.gupy.io/job/abc",
+        snippet: "Vaga em Campinas",
+        markdown: html,
+      },
+      { signalId: "abertura-de-vagas", source: "gupy" },
+    );
+    expect(company?.name).toBe("ACME Ltda");
+    expect(company?.evidence?.publishedAt?.slice(0, 10)).toBe("2026-11-20");
+    expect(company?.city).toBe("Campinas");
+    expect(company?.state).toBe("SP");
+  });
+
+  it("rejects listing aggregator titles and place names as companies", () => {
+    expect(isRejectedCompanyName("Santana/SP")).toBe(true);
+    expect(isRejectedCompanyName("São Paulo, SP")).toBe(true);
+    expect(isRejectedCompanyName("LinkedIn")).toBe(true);
+    expect(isRejectedCompanyName("ACME Ltda")).toBe(false);
+    expect(
+      parseJobListing(
+        {
+          title: "Vendas - Santana/SP | Gupy",
+          url: "https://portal.gupy.io/job/x",
+          snippet: "Vagas em Santana/SP",
+        },
+        { signalId: "abertura-de-vagas", source: "gupy" },
+      ),
+    ).toBeNull();
+  });
+
+  it("derives Receita lookup domains from a Gupy subdomain and scores job pages", () => {
+    expect(companyDomainsFromJobUrl("https://acme-digital.gupy.io/job/123")).toEqual(
+      expect.arrayContaining(["acme-digital.com.br", "acmedigital.com.br"]),
+    );
+    expect(jobPagePriority("https://acme.gupy.io/job/123")).toBeGreaterThan(
+      jobPagePriority("https://www.linkedin.com/jobs/search/?keywords=vendas"),
+    );
+    expect(jobPagePriority("https://www.linkedin.com/jobs/search/?keywords=vendas")).toBe(0);
+  });
+});
 
 describe("SearxngFirecrawlDiscovery", () => {
   const criteria = DiscoveryCriteriaSchema.parse({
@@ -189,6 +255,42 @@ describe("SearxngFirecrawlDiscovery", () => {
     });
     await provider.search(criteria, 10);
     expect(extract).toHaveBeenCalledTimes(20);
+  });
+
+  it("forwards SearXNG timeRange and attaches a CNPJ from the Gupy subdomain emailDomain index", async () => {
+    const search = searchOf([
+      hit({
+        title: "Executivo de Vendas | Gupy",
+        url: "https://acme.gupy.io/job/99",
+        snippet: "Vaga em São Paulo, SP",
+      }),
+    ]);
+    const extract = vi.fn(async () => ({
+      url: "https://acme.gupy.io/job/99",
+      title: "Executivo de Vendas",
+      markdown: `{"@type":"JobPosting","title":"Executivo de Vendas","datePosted":"2026-11-20",
+        "hiringOrganization":{"name":"ACME Ltda"},
+        "jobLocation":{"address":{"addressLocality":"São Paulo","addressRegion":"SP"}}}`,
+      source: "http" as const,
+    }));
+    const byDomain = vi.fn(async (domain: string) =>
+      domain === "acme.com.br"
+        ? [{ cnpj: "12345678000195", legalName: "ACME LTDA", city: "São Paulo", state: "SP", domain: "acme.com.br", headOffice: true }]
+        : [],
+    );
+    const provider = new SearxngFirecrawlDiscovery({
+      search,
+      extractor: { extract },
+      kind: "jobs",
+      now: () => now.getTime(),
+      registry: { byDomain, byNamePlace: vi.fn(async () => null) },
+    });
+    const found = await provider.search(criteria, 10);
+    expect((search.search as ReturnType<typeof vi.fn>).mock.calls[0]?.[0]).toMatchObject({ timeRange: "week" });
+    expect(byDomain).toHaveBeenCalledWith("acme.com.br");
+    expect(found[0]?.cnpj).toBe("12345678000195");
+    expect(found[0]?.name).toBe("ACME LTDA");
+    expect(found[0]?.evidence?.publishedAt?.slice(0, 10)).toBe("2026-11-20");
   });
 
   it("throws when every SearXNG query fails, so the run is an error and not a silent drop", async () => {

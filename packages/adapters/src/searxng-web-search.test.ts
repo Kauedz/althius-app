@@ -83,6 +83,18 @@ describe("SearXNG web search adapter", () => {
     expect(fetcher.mock.calls[0]?.[1]?.method).toBe("GET");
   });
 
+  it("forwards timeRange as SearXNG time_range", async () => {
+    const fetcher = vi.fn(async (_url: string, _init?: RequestInit) =>
+      Response.json({
+        results: [{ url: "https://a.example.com/", title: "A", content: "1", engine: "bing" }],
+      }),
+    );
+    const provider = new SearxngWebSearchProvider({ fetcher: fetcher as never });
+    await provider.search({ query: "vendas", maxResults: 5, timeRange: "week" }, context);
+    const calledUrl = new URL(String(fetcher.mock.calls[0]?.[0]));
+    expect(calledUrl.searchParams.get("time_range")).toBe("week");
+  });
+
   it("respects maxResults and uses the default internal URL", async () => {
     const fetcher = vi.fn(async (_url: string, _init?: RequestInit) =>
       Response.json({

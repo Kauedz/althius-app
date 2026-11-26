@@ -18,7 +18,12 @@ import {
   MapsFirstDiscovery,
   needsMap,
 } from "./platform-maps-discovery.js";
-import { SearxngFirecrawlDiscovery } from "./searxng-firecrawl-discovery.js";
+import { lookupByEmailDomain } from "./domain-owner.js";
+import { findCnpjLocally } from "./local-cnpj-finder.js";
+import {
+  SearxngFirecrawlDiscovery,
+  type SignalRegistryLookup,
+} from "./searxng-firecrawl-discovery.js";
 import { SEARXNG_DEFAULT_URL, SearxngWebSearchProvider } from "./searxng-web-search.js";
 import { BndesDiscovery, PncpTenderDiscovery } from "./public-signal-discovery.js";
 import {
@@ -32,6 +37,33 @@ export type DiscoveryDependencies = {
   cascade: CascadeDeps;
   credits: EnrichmentCredits;
 };
+
+
+function signalRegistryLookup(prisma: PrismaClient): SignalRegistryLookup {
+  return {
+    byDomain: async (domain) => {
+      const { rows } = await lookupByEmailDomain(prisma, domain);
+      return rows.map((row) => ({
+        cnpj: row.cnpj,
+        legalName: row.legalName,
+        city: row.cityName,
+        state: row.state,
+        domain: row.emailDomain ?? domain,
+        headOffice: row.headOffice,
+      }));
+    },
+    byNamePlace: async (input) => {
+      const found = await findCnpjLocally(prisma, input);
+      if (!found) return null;
+      return {
+        cnpj: found.cnpj,
+        legalName: found.legalName,
+        city: found.city,
+        state: input.state,
+      };
+    },
+  };
+}
 
 export function withOpenSourceFallback(
   primary: DiscoveryProvider,
@@ -194,12 +226,14 @@ export function createDiscoveryDependencies(
         })
       : undefined,
   });
+  const registryLookup = signalRegistryLookup(prisma);
   const jobs =
     webSearch &&
     new SearxngFirecrawlDiscovery({
       search: webSearch.primary,
       extractor: pageExtractor,
       kind: "jobs",
+      registry: registryLookup,
     });
   const ads =
     webSearch &&
@@ -207,6 +241,7 @@ export function createDiscoveryDependencies(
       search: webSearch.primary,
       extractor: pageExtractor,
       kind: "ads",
+      registry: registryLookup,
     });
   const registryBase = new RegistryBaseDiscovery({ prisma });
   const routed = routeDiscovery({
