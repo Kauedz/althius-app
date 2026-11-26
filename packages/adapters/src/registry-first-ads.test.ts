@@ -16,6 +16,7 @@ import {
   normalizeJoinDomain,
   segmentKeywordsForAds,
   clearMemorySegmentAdsCache,
+  searchDeadlineAt,
   type SegmentAdvertiser,
 } from "./registry-first-ads.js";
 
@@ -245,6 +246,39 @@ describe("createRegistryFirstAdsDiscovery", () => {
     expect(found.map((row) => row.name)).toEqual(["From keywords"]);
     expect(registrySearch).not.toHaveBeenCalled();
     expect(keywordSearch).toHaveBeenCalled();
+  });
+
+  it("treats scope.deadlineMs as a remaining duration so the segment pull still runs", async () => {
+    const registrySearch = vi.fn(async () => [valorix] satisfies FoundCompany[]);
+    const pullSegmentAds = vi.fn(async () => ({
+      advertisers: [
+        advertiser({
+          name: "Valorix Contabilidade Online",
+          pageId: "1",
+          domains: ["vallorcont.com.br"],
+          adLibraryUrl: "https://www.facebook.com/ads/library/?id=27558326500495522",
+        }),
+      ],
+      costUsd: 0,
+      complete: true,
+    }));
+    const provider = createRegistryFirstAdsDiscovery({
+      registryBase: { covers: async () => true, search: registrySearch },
+      keywordAds: { search: async () => [] } as DiscoveryProvider,
+      pullSegmentAds,
+    });
+    const now = Date.now();
+    expect(searchDeadlineAt({ deadlineMs: 40_000 }, now)).toBe(now + 40_000);
+    expect(searchDeadlineAt({ deadlineMs: now + 40_000 }, now)).toBe(now + 40_000);
+    const found = await provider.search(
+      { ...accounting, state: "PR" },
+      5,
+      undefined,
+      undefined,
+      { spaceId: "s", deadlineMs: 40_000 },
+    );
+    expect(pullSegmentAds).toHaveBeenCalled();
+    expect(found[0]?.cnpj).toBe("43489296000169");
   });
 
   it("does not fall back to the keyword actor when the Receita pool has no Meta match", async () => {

@@ -499,6 +499,14 @@ async function defaultPullSegmentAds(input: {
   return { advertisers, costUsd: estimate, complete: !collected.partial };
 }
 
+/** Interprets SearchScope.deadlineMs, which is a remaining duration, not a clock time. */
+export function searchDeadlineAt(scope?: Pick<SearchScope, "deadlineMs">, now = Date.now()): number {
+  const raw = scope?.deadlineMs;
+  if (raw == null) return now + 50_000;
+  // Values below 1e12 ms (2001-09) are a remaining duration; later values are already a clock deadline.
+  return raw > 1_000_000_000_000 ? raw : now + raw;
+}
+
 export function createRegistryFirstAdsDiscovery(deps: {
   registryBase: Pick<RegistryBaseDiscovery, "covers" | "search">;
   keywordAds: DiscoveryProvider;
@@ -521,7 +529,7 @@ export function createRegistryFirstAdsDiscovery(deps: {
         return deps.keywordAds.search(criteria, limit, onCost, onStats, scope);
       }
 
-      const deadline = scope?.deadlineMs ?? Date.now() + 50_000;
+      const deadline = searchDeadlineAt(scope);
       const remainingMs = () => deadline - Date.now();
       const poolSize = criteria.state ? STATE_POOL_CAP : NATIONAL_POOL_CAP;
       const registryCriteria: DiscoveryCriteria = {
@@ -569,6 +577,11 @@ export function createRegistryFirstAdsDiscovery(deps: {
 
       if (!fromCache && remainingMs() > 6_000) {
         const token = deps.token ? await deps.token().catch(() => undefined) : undefined;
+        if (!token && !deps.pullSegmentAds) {
+          getLogger().warn("registry-first ads skipped segment pull: no Apify token", {
+            remainingMs: remainingMs(),
+          });
+        }
         const pullDeadline = Math.max(5_000, remainingMs() - 10_000);
         const pulled = deps.pullSegmentAds
           ? await deps.pullSegmentAds({
@@ -598,6 +611,10 @@ export function createRegistryFirstAdsDiscovery(deps: {
           // but they are not written to the 24h store (a short haul could hide later keywords).
           memorySegmentCache.set(queryHash, { items: advertisers, expiresAt: Date.now() + MEMORY_TTL_MS });
         }
+      } else if (!fromCache) {
+        getLogger().warn("registry-first ads skipped segment pull: no time left", {
+          remainingMs: remainingMs(),
+        });
       }
 
       const claimed = new Set<string>();
