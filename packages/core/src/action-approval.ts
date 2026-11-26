@@ -18,6 +18,8 @@ const APPROVAL_EXEMPT_TOOLS = new Set([
   "open_path",
   "launch_app",
   "remember",
+  // Fills the workspace ICP form while the person answers the Orbe's questions; the person sees it live and edits it.
+  "update_icp",
   "request_takeover",
   "request_secret",
   "generate_secret",
@@ -274,6 +276,7 @@ const OWN_STATE_RESULT_TOOLS = new Set([
   "request_secret",
   "save_memory",
   "save_shared_memory",
+  "update_icp",
   "schedule_cancel",
   "schedule_create",
   "schedule_list",

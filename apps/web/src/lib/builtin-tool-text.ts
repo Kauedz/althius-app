@@ -281,6 +281,10 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
     name: t`Save to the space memory`,
     about: t`Saves a document that every bot in the space reads.`,
   }),
+  update_icp: () => ({
+    name: t`Preencher o ICP`,
+    about: t`Preenche o ICP e as Personas da Memória enquanto você responde às perguntas do Orbe.`,
+  }),
   search_memory: () => ({ name: t`Search memory` }),
   save_memory: () => ({ name: t`Save to smart memory` }),
   recall_memory: () => ({ name: t`Recall from smart memory` }),
