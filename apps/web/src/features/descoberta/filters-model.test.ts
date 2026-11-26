@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { getCnaeHierarchy } from "./cnae-hierarchy";
 import {
+  buildCompanyBaseFilter,
   countActiveFilters,
   DEFAULT_DESCOBERTA_FILTERS,
+  DescobertaFilterError,
   EMPTY_DESCOBERTA_FILTERS,
-  filterReturnedCompanies,
   isBasicFiltersActive,
   sizesForRevenueBounds,
   toCompanyBaseFilter,
@@ -176,43 +177,32 @@ describe("Descoberta filter state & CompanyBaseFilter mapper", () => {
     });
   });
 
-  it("supports OU ('any') social channel matching across returned rows", () => {
-    const baseRow = {
-      cnpj: "12345678000195",
-      root: "12345678",
-      legalName: "Alpha",
-      tradeName: "Alpha",
-      headOffice: true,
-      cnae: "6201501",
-      state: "SP",
-      city: "São Paulo",
-      cityCode: "7107",
-      district: null,
-      postalCode: null,
-      street: null,
-      number: null,
-      openedAt: null,
-      capital: null,
-      size: null,
-      simples: null,
-      mei: null,
-      latitude: null,
-      longitude: null,
-      geoPrecision: "none" as const,
-      website: null,
-      instagram: "https://www.instagram.com/alpha",
-      linkedin: null,
-      facebook: null,
-    };
-    const filtered = filterReturnedCompanies(
-      [baseRow, { ...baseRow, cnpj: "99999999000199", instagram: null }],
-      {
+  it("sends OU ('any') social channels and the domain to the server, never X", () => {
+    expect(
+      toCompanyBaseFilter({
         ...EMPTY_DESCOBERTA_FILTERS,
-        socialChannels: ["instagram", "linkedin"],
+        socialChannels: ["instagram", "linkedin", "x"],
         socialMatchMode: "any",
-      },
-    );
-    expect(filtered).toHaveLength(1);
-    expect(filtered[0]?.cnpj).toBe("12345678000195");
+        domainQuery: "https://www.Acme.com.br/contato",
+      }),
+    ).toEqual({ socialAny: ["instagram", "linkedin"], domain: "acme.com.br" });
+    expect(
+      toCompanyBaseFilter({
+        ...EMPTY_DESCOBERTA_FILTERS,
+        socialChannels: ["instagram", "website"],
+        socialMatchMode: "all",
+      }),
+    ).toEqual({ hasWebsite: true, hasInstagram: true });
+  });
+
+  it("reports an invalid filter instead of searching the whole base", () => {
+    const result = buildCompanyBaseFilter({
+      ...EMPTY_DESCOBERTA_FILTERS,
+      cities: ["x".repeat(150)],
+    });
+    expect(result).toEqual({ ok: false, fields: ["cities"] });
+    expect(() =>
+      toCompanyBaseFilter({ ...EMPTY_DESCOBERTA_FILTERS, cities: ["x".repeat(150)] }),
+    ).toThrow(DescobertaFilterError);
   });
 });

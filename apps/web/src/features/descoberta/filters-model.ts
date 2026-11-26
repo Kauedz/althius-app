@@ -226,8 +226,15 @@ function parseIntField(raw: string): number | undefined {
   return num !== undefined ? Math.max(0, Math.floor(num)) : undefined;
 }
 
-/** Builds a validated CompanyBaseFilter payload for `descoberta.search` / `mapAggregates`. */
-export function toCompanyBaseFilter(ui: DescobertaUiFilters): CompanyBaseFilter {
+export type CompanyBaseFilterResult =
+  | { ok: true; filter: CompanyBaseFilter }
+  | { ok: false; fields: string[] };
+
+/**
+ * Validates the panel's filters into a CompanyBaseFilter. An invalid filter is reported, never dropped:
+ * dropping it would search the whole base.
+ */
+export function buildCompanyBaseFilter(ui: DescobertaUiFilters): CompanyBaseFilterResult {
   const hierarchy = getCnaeHierarchy();
   const bulk = parseBulkIdentifiers(ui.bulkText);
   const inlineDigits = ui.nameInput.replace(/\D/g, "");
@@ -288,22 +295,21 @@ export function toCompanyBaseFilter(ui: DescobertaUiFilters): CompanyBaseFilter 
   const partnerCountMin = parseIntField(ui.partnerCountMinInput);
   const partnerCountMax = parseIntField(ui.partnerCountMaxInput);
   const debtMin = parseCompactNumber(ui.debtMinInput);
-  const tradeYear = parseIntField(ui.tradeYearInput);
 
   const radiusCnpjDigits = ui.radiusFromCnpj.replace(/\D/g, "");
   const radiusKm = parseCompactNumber(ui.radiusKmInput);
 
-  // Social channels: in "all" or "must_contain" mode (or when 1 channel is picked in "any" mode),
-  // apply SQL-level boolean filters directly; multi-channel "any" (OU) is refined client-side.
-  const applySocialOnServer =
-    ui.socialMatchMode !== "any" || ui.socialChannels.filter((ch) => ch !== "x").length <= 1;
-  const hasWebsite =
-    ui.hasWebsiteOnly ||
-    Boolean(ui.domainQuery.trim()) ||
-    (applySocialOnServer && ui.socialChannels.includes("website"));
-  const hasInstagram = applySocialOnServer && ui.socialChannels.includes("instagram");
-  const hasLinkedin = applySocialOnServer && ui.socialChannels.includes("linkedin");
-  const hasFacebook = applySocialOnServer && ui.socialChannels.includes("facebook");
+  // Social channels run on the server: "todos"/"deve conter" need each channel, "qualquer" (OU) needs one.
+  // X is not collected by the enrichment yet, so it is offered as "em breve" and never sent.
+  const channels = ui.socialChannels.filter(
+    (ch): ch is "website" | "instagram" | "linkedin" | "facebook" => ch !== "x",
+  );
+  const anyMode = ui.socialMatchMode === "any" && channels.length > 1;
+  const hasWebsite = ui.hasWebsiteOnly || (!anyMode && channels.includes("website"));
+  const hasInstagram = !anyMode && channels.includes("instagram");
+  const hasLinkedin = !anyMode && channels.includes("linkedin");
+  const hasFacebook = !anyMode && channels.includes("facebook");
+  const domain = ui.domainQuery.trim();
 
   // Signals that map onto registry fields:
   let openedFrom = ui.openedFrom;
@@ -364,13 +370,13 @@ export function toCompanyBaseFilter(ui: DescobertaUiFilters): CompanyBaseFilter 
     ...(triToBool(ui.hasDebt) !== undefined ? { hasDebt: triToBool(ui.hasDebt) } : {}),
     ...(ui.debtKind ? { debtKind: ui.debtKind } : {}),
     ...(debtMin !== undefined ? { debtMin } : {}),
-    ...(ui.tradeMode === "importer" || ui.tradeMode === "both" ? { importer: true } : {}),
-    ...(ui.tradeMode === "exporter" || ui.tradeMode === "both" ? { exporter: true } : {}),
-    ...(tradeYear !== undefined && tradeYear >= 1997 && tradeYear <= 2100 ? { tradeYear } : {}),
+    // Comércio exterior is "em breve": the MDIC list is discontinued, so it is never sent (it only gave 0 rows).
     ...(hasWebsite ? { hasWebsite: true } : {}),
     ...(hasInstagram ? { hasInstagram: true } : {}),
     ...(hasLinkedin ? { hasLinkedin: true } : {}),
     ...(hasFacebook ? { hasFacebook: true } : {}),
+    ...(anyMode ? { socialAny: channels } : {}),
+    ...(domain ? { domain } : {}),
     ...(triToBool(ui.hasPhone) === true ? { hasPhone: true } : {}),
     ...(triToBool(ui.hasEmailDomain) === true ? { hasEmailDomain: true } : {}),
     ...(radiusCnpjDigits.length === 14 && radiusKm && radiusKm > 0 && radiusKm <= 1000
@@ -379,42 +385,26 @@ export function toCompanyBaseFilter(ui: DescobertaUiFilters): CompanyBaseFilter 
   };
 
   const parsed = CompanyBaseFilterSchema.safeParse(raw);
-  return parsed.success ? parsed.data : {};
+  if (parsed.success) return { ok: true, filter: parsed.data };
+  const fields = [
+    ...new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? "filters"))),
+  ];
+  return { ok: false, fields };
 }
 
-/** Post-filters rows for UI-only refinements (domain substring, OU social match, X link). */
-export function filterReturnedCompanies(
-  items: readonly DescobertaCompany[],
-  ui: DescobertaUiFilters,
-): DescobertaCompany[] {
-  const domainNeedle = ui.domainQuery.trim().toLowerCase();
-  const multiAnySocial = ui.socialMatchMode === "any" && ui.socialChannels.length > 1;
-  const wantsX = ui.socialChannels.includes("x") && ui.socialMatchMode !== "any";
+/** A filter the base cannot take: which fields (CompanyBaseFilter keys) are wrong. */
+export class DescobertaFilterError extends Error {
+  constructor(readonly fields: string[]) {
+    super(`Invalid Descoberta filters: ${fields.join(", ")}`);
+    this.name = "DescobertaFilterError";
+  }
+}
 
-  if (!domainNeedle && !multiAnySocial && !wantsX) return [...items];
-
-  return items.filter((item) => {
-    if (domainNeedle) {
-      const host = bareDomain(item.website) ?? "";
-      const emailHost = (item.emailDomain ?? "").toLowerCase();
-      if (!host.includes(domainNeedle) && !emailHost.includes(domainNeedle)) return false;
-    }
-    if (wantsX) {
-      // Enrichment currently stores website/instagram/linkedin/facebook; X is absent unless enriched.
-      return false;
-    }
-    if (multiAnySocial) {
-      const matchesOne = ui.socialChannels.some((channel) => {
-        if (channel === "website") return Boolean(item.website);
-        if (channel === "instagram") return Boolean(item.instagram);
-        if (channel === "linkedin") return Boolean(item.linkedin);
-        if (channel === "facebook") return Boolean(item.facebook);
-        return false;
-      });
-      if (!matchesOne) return false;
-    }
-    return true;
-  });
+/** Builds a validated CompanyBaseFilter payload for `descoberta.search` / `mapAggregates`; throws when invalid. */
+export function toCompanyBaseFilter(ui: DescobertaUiFilters): CompanyBaseFilter {
+  const result = buildCompanyBaseFilter(ui);
+  if (!result.ok) throw new DescobertaFilterError(result.fields);
+  return result.filter;
 }
 
 /** Counts active filter criteria for the "Filtros (n)" header badge. */
@@ -462,7 +452,6 @@ export function countActiveFilters(ui: DescobertaUiFilters): number {
   }
   if (ui.socialChannels.length > 0 || ui.hasPhone || ui.hasEmailDomain) count += 1;
   if (ui.hasDebt || ui.debtKind || ui.debtMinInput.trim()) count += 1;
-  if (ui.tradeMode || ui.tradeYearInput.trim()) count += 1;
   if (ui.simplesAnnex.length > 0) count += 1;
   if (ui.signals.length > 0) count += 1;
   return count;

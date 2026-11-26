@@ -17,6 +17,7 @@ export interface DescobertaSearchPage {
   nextCursor: string | null;
   total?: number;
   totalIsExact: boolean;
+  totalIsLowerBound?: boolean;
 }
 
 export type DescobertaOptionsField = "cities" | "cnaes" | "legalNatures" | "partnerQualifications";

@@ -205,8 +205,11 @@ export function DescobertaCompaniesTable({
   items,
   loading,
   error,
+  errorTitle,
+  errorDetail,
   total,
   totalIsExact,
+  totalIsLowerBound = false,
   receitaPeriod,
   picked,
   onPickedChange,
@@ -234,8 +237,13 @@ export function DescobertaCompaniesTable({
   items: readonly DescobertaCompany[];
   loading: boolean;
   error: boolean;
+  /** What went wrong, when the caller knows (invalid filters, a search that took too long). */
+  errorTitle?: string | undefined;
+  errorDetail?: string | undefined;
   total: number | undefined;
   totalIsExact: boolean;
+  /** The count stopped at its cap: show "10.000+". */
+  totalIsLowerBound?: boolean;
   receitaPeriod?: string | null;
   picked: ReadonlySet<string>;
   onPickedChange: (next: Set<string>) => void;
@@ -314,9 +322,11 @@ export function DescobertaCompaniesTable({
           ) : (
             <span className="text-xs text-muted-foreground tabular-nums">
               {total !== undefined
-                ? totalIsExact
-                  ? t`${formatCompactCount(total, locale)} empresas encontradas`
-                  : t`Cerca de ${formatCompactCount(total, locale)} empresas`
+                ? totalIsLowerBound
+                  ? t`${formatCompactCount(total, locale)}+ empresas encontradas`
+                  : totalIsExact
+                    ? t`${formatCompactCount(total, locale)} empresas encontradas`
+                    : t`Cerca de ${formatCompactCount(total, locale)} empresas`
                 : t`${items.length} empresas nesta página`}
             </span>
           )}
@@ -328,6 +338,8 @@ export function DescobertaCompaniesTable({
               variant={selectedRows.length > 0 ? "default" : "outline"}
               disabled={selectedRows.length === 0 || busy}
               onClick={() => onEnrichCompanies(selectedRows)}
+              title={t`Coloca as empresas na fila para buscar site e redes sociais, sem custo. Contatos do comitê de compra: em breve.`}
+              data-testid="descoberta-enrich"
               className="h-8 gap-1.5 rounded-full px-3 text-xs"
             >
               <EnrichScribble size={14} />
@@ -400,8 +412,10 @@ export function DescobertaCompaniesTable({
       ) : error ? (
         <div className="flex flex-1 items-center justify-center py-16">
           <EmptyState
+            testId="descoberta-list-error"
             icon={<Building2 aria-hidden="true" className="text-destructive" />}
-            title={<Trans>Não foi possível carregar a lista de empresas.</Trans>}
+            title={errorTitle ?? <Trans>Não foi possível carregar a lista de empresas.</Trans>}
+            {...(errorDetail ? { description: errorDetail } : {})}
           />
         </div>
       ) : items.length === 0 ? (

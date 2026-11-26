@@ -1,4 +1,4 @@
-import type { DescobertaCompany } from "@althius/contracts";
+import type { CompanyBaseFilter, DescobertaCompany } from "@althius/contracts";
 import {
   applyDiscoveryDefaults,
   cnpjRootOf,
@@ -12,12 +12,7 @@ import { BarChart3, Building2, Map as MapIcon, PanelLeftOpen, UsersRound } from 
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { downloadCsv } from "../../lib/accounts/csv";
 import { useAccounts } from "../../lib/accounts/use-accounts";
-import {
-  useDiscovery,
-  useLgpd,
-  useRounds,
-  useSearchRunner,
-} from "../../lib/discovery/use-discovery";
+import { useDiscovery, useLgpd, useRounds } from "../../lib/discovery/use-discovery";
 import { rpc, selectedSpaceId } from "../../lib/rpc";
 import { LgpdDialog } from "../../pages/accounts/lgpd-dialog";
 import { useDescobertaCatalog, useDescobertaSearch, useDescobertaUfAggregates } from "./api";
@@ -26,19 +21,18 @@ import { DescobertaFiltersPanel } from "./descoberta-filters-panel";
 import { DescobertaCompaniesTable } from "./descoberta-table";
 import type { DescobertaUiFilters, SavedDescobertaPreset } from "./filters-model";
 import {
+  buildCompanyBaseFilter,
   candidateInputOfCompany,
   countActiveFilters,
   DEFAULT_DESCOBERTA_FILTERS,
   deleteSavedPreset,
   EMPTY_DESCOBERTA_FILTERS,
-  filterReturnedCompanies,
   loadCompanyTags,
   loadRecentSearches,
   loadSavedPresets,
   pushRecentSearch,
   saveFilterPreset,
   setCompanyTagsMap,
-  toCompanyBaseFilter,
   toRoundCriteria,
 } from "./filters-model";
 import { bareDomain, descobertaCompaniesToCsv, formatCompactCount } from "./format";
@@ -122,7 +116,35 @@ export function DescobertaPage({
     companies: readonly DescobertaCompany[];
   } | null>(null);
 
-  const apiFilters = useMemo(() => toCompanyBaseFilter(filters), [filters]);
+  const filterResult = useMemo(() => buildCompanyBaseFilter(filters), [filters]);
+  const filterFieldLabel = (field: string): string =>
+    ({
+      cnaes: t`Atividade (CNAE)`,
+      states: t`Estados`,
+      cities: t`Cidades`,
+      excludeCities: t`Cidades excluídas`,
+      districts: t`Bairros`,
+      excludeDistricts: t`Bairros excluídos`,
+      postalCodes: t`CEPs`,
+      cnpjs: t`CNPJs`,
+      names: t`Nomes`,
+      partnerName: t`Nome do sócio`,
+      partnerQualification: t`Qualificação do sócio`,
+      openedFrom: t`Data de abertura`,
+      openedTo: t`Data de abertura`,
+      capitalMin: t`Capital social`,
+      capitalMax: t`Capital social`,
+      domain: t`Domínio`,
+      radiusKm: t`Raio`,
+      radiusFromCnpj: t`CNPJ de referência do raio`,
+      tradeYear: t`Ano de comércio exterior`,
+    })[field] ?? field;
+  const filterInvalid = !filterResult.ok;
+  // An invalid filter never widens to the whole base: nothing is searched until it is fixed.
+  const apiFilters = useMemo<CompanyBaseFilter>(
+    () => (filterResult.ok ? filterResult.filter : {}),
+    [filterResult],
+  );
   const activeFilterCount = useMemo(() => countActiveFilters(filters), [filters]);
 
   const catalogQuery = useDescobertaCatalog();
@@ -131,13 +153,13 @@ export function DescobertaPage({
     filters: apiFilters,
     limit: pageSize,
     cursor: currentCursor,
+    enabled: !filterInvalid,
   });
-  const ufQuery = useDescobertaUfAggregates(apiFilters, subTab === "dashboard");
+  const ufQuery = useDescobertaUfAggregates(apiFilters, subTab === "dashboard" && !filterInvalid);
 
   const discovery = useDiscovery();
   const rounds = useRounds();
   const lgpd = useLgpd("discovery_send");
-  const runner = useSearchRunner();
   const accountsData = useAccounts();
 
   const knownAccountKeys = useMemo(() => {
@@ -163,16 +185,29 @@ export function DescobertaPage({
     return [...set].sort();
   }, [tagsByCnpj]);
 
-  const filteredItems = useMemo(
-    () => filterReturnedCompanies(searchQuery.data?.items ?? [], filters),
-    [searchQuery.data?.items, filters],
-  );
+  const filteredItems = filterInvalid ? [] : (searchQuery.data?.items ?? []);
+  const searchTimedOut =
+    searchQuery.isError && (searchQuery.error as { code?: string } | null)?.code === "TIMEOUT";
+  const listError = filterInvalid
+    ? {
+        title: t`Alguns filtros não são válidos.`,
+        detail: t`Revise: ${filterResult.fields.map(filterFieldLabel).join(", ")}. Nada foi buscado para não mostrar a base inteira.`,
+      }
+    : searchTimedOut
+      ? {
+          title: t`A busca demorou demais.`,
+          detail: t`Adicione um estado, uma cidade ou uma atividade (CNAE) para refinar.`,
+        }
+      : searchQuery.isError
+        ? { title: t`Não foi possível carregar a lista de empresas.` }
+        : undefined;
 
   const receitaDataset = catalogQuery.data?.datasets.find((ds) => ds.dataset === "receita-cnpj");
   // The whole-base row count only stands in when nothing narrows the search; a filtered search whose
   // count timed out shows no number rather than the size of the whole base.
-  const displayTotal =
-    searchQuery.data?.total !== undefined
+  const displayTotal = filterInvalid
+    ? undefined
+    : searchQuery.data?.total !== undefined
       ? searchQuery.data.total
       : Object.keys(apiFilters).length === 0
         ? receitaDataset?.rows
@@ -284,24 +319,6 @@ export function DescobertaPage({
         }
       }
 
-      if (mode === "enrich" && runner.bots[0] && createdAccountIds.length > 0) {
-        const botId = runner.bots[0].id;
-        for (const entry of createdAccountIds) {
-          const label =
-            entry.company.tradeName?.trim() ||
-            entry.company.legalName?.trim() ||
-            entry.company.cnpj;
-          await rpc.threads
-            .send({
-              botId,
-              text: t`Enriquecer ${label}: buscar site, telefone, redes sociais e o comitê de compra com contatos verificados.`,
-              agentContext: `Account id for every tool call about this account: ${entry.accountId}.`,
-              clientNonce: crypto.randomUUID(),
-            })
-            .catch(() => undefined);
-        }
-      }
-
       setPicked(new Set());
       if (createdAccountIds.length === 1 && companies.length === 1) {
         toast.success(
@@ -385,6 +402,33 @@ export function DescobertaPage({
       }
     } catch {
       toast.error(t`Erro ao adicionar empresas à lista.`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Enrichment runs on the server's queue (site and social profiles, no paid provider), one request for
+  // the whole selection: no chat message per company.
+  async function enqueueEnrichment(companies: readonly DescobertaCompany[]) {
+    if (busy || companies.length === 0) return;
+    setBusy(true);
+    try {
+      const result = await rpc.descoberta.enqueueEnrichment({
+        cnpjs: companies.map((company) => company.cnpj).slice(0, 200),
+      });
+      setPicked(new Set());
+      if (result.queued > 0) {
+        toast.success(
+          t`${plural(result.queued, {
+            one: "# empresa na fila de enriquecimento (site e redes sociais).",
+            other: "# empresas na fila de enriquecimento (site e redes sociais).",
+          })}`,
+        );
+      } else {
+        toast.info(t`Essas empresas já foram enriquecidas recentemente ou já estão na fila.`);
+      }
+    } catch {
+      toast.error(t`Não foi possível colocar as empresas na fila de enriquecimento.`);
     } finally {
       setBusy(false);
     }
@@ -534,22 +578,35 @@ export function DescobertaPage({
                 </div>
               }
             >
-              <DescobertaMapaTab
-                filters={apiFilters}
-                className="min-h-[32rem] flex-1"
-                onOpenCompany={(company) => {
-                  replaceFilters({ ...EMPTY_DESCOBERTA_FILTERS, nameInput: company.cnpj });
-                  setSubTab("empresas");
-                }}
-              />
+              {filterInvalid ? (
+                <div
+                  data-testid="descoberta-mapa-invalid-filters"
+                  className="flex min-h-[28rem] flex-1 flex-col items-center justify-center gap-1 text-center"
+                >
+                  <p className="text-sm font-medium text-destructive">{listError?.title}</p>
+                  <p className="max-w-md text-xs text-muted-foreground">{listError?.detail}</p>
+                </div>
+              ) : (
+                <DescobertaMapaTab
+                  filters={apiFilters}
+                  className="min-h-[32rem] flex-1"
+                  onOpenCompany={(company) => {
+                    replaceFilters({ ...EMPTY_DESCOBERTA_FILTERS, nameInput: company.cnpj });
+                    setSubTab("empresas");
+                  }}
+                />
+              )}
             </Suspense>
           ) : (
             <DescobertaCompaniesTable
               items={filteredItems}
-              loading={searchQuery.isPending}
-              error={searchQuery.isError}
+              loading={!filterInvalid && searchQuery.isPending}
+              error={Boolean(listError)}
+              errorTitle={listError?.title}
+              errorDetail={listError?.detail}
               total={displayTotal}
               totalIsExact={searchQuery.data?.totalIsExact ?? false}
+              totalIsLowerBound={searchQuery.data?.totalIsLowerBound ?? false}
               receitaPeriod={receitaDataset?.period}
               picked={picked}
               onPickedChange={setPicked}
@@ -558,7 +615,7 @@ export function DescobertaPage({
               availableTags={availableTags}
               onAddTagToCompanies={addTagToCompanies}
               onRemoveTagFromCompany={removeTagFromCompany}
-              onEnrichCompanies={(rows) => requestSendOrEnrich(rows, "enrich")}
+              onEnrichCompanies={(rows) => void enqueueEnrichment(rows)}
               onSendCompaniesToAccounts={(rows) => requestSendOrEnrich(rows, "send")}
               onAddCompaniesToList={(rows) => void addCompaniesToList(rows)}
               onExcludeCompanies={(rows) => void excludeCompanies(rows)}

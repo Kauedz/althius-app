@@ -2,6 +2,7 @@ import type { PostedWithin } from "@althius/contracts";
 import { BRAZIL_STATES, isoDateDaysAgo, POSTED_WITHIN_VALUES } from "@althius/contracts";
 import { discoverableSignalsForSegment, nichesForDiscovery } from "@althius/core/signal-catalog";
 import {
+  Badge,
   Button,
   Checkbox,
   cn,
@@ -51,7 +52,7 @@ const LIVE_SIGNAL_IDS = new Set([
 export function FilterGroupsAdvanced({
   filters,
   onChange,
-  catalog,
+  catalog: _catalog,
   visibleGroupIds,
   forceExpand,
   onRunSignalRound,
@@ -88,7 +89,6 @@ export function FilterGroupsAdvanced({
     limit: 80,
   });
 
-  const tradeCatalogGroup = catalog?.groups.find((group) => group.id === "trade");
   const signalsCatalog = discoverableSignalsForSegment(filters.segments[0], filters.primaryCnaes);
   const nicheRoles = nichesForDiscovery(filters.segments[0], filters.primaryCnaes);
   const suggestedRoles = [
@@ -468,7 +468,9 @@ export function FilterGroupsAdvanced({
 
           <div className="flex flex-col gap-1.5">
             {socialChannelsList.map((channel) => {
-              const checked = filters.socialChannels.includes(channel.id);
+              // X is not collected by the enrichment yet: shown as "em breve", never applied.
+              const soon = channel.id === "x";
+              const checked = !soon && filters.socialChannels.includes(channel.id);
               const inputId = `descoberta-social-${channel.id}`;
               return (
                 <label
@@ -479,6 +481,7 @@ export function FilterGroupsAdvanced({
                   <Checkbox
                     id={inputId}
                     checked={checked}
+                    disabled={soon}
                     onCheckedChange={(on) =>
                       onChange({
                         socialChannels: on
@@ -489,6 +492,11 @@ export function FilterGroupsAdvanced({
                   />
                   <SocialScribbleIcon kind={channel.id} active={checked} size={14} />
                   <span>{channel.label}</span>
+                  {soon ? (
+                    <Badge variant="neutral" className="h-4 px-1.5 text-[10px] font-normal">
+                      <Trans>em breve</Trans>
+                    </Badge>
+                  ) : null}
                 </label>
               );
             })}
@@ -580,8 +588,9 @@ export function FilterGroupsAdvanced({
           id="comex"
           title={t`Comércio Exterior`}
           source={mdicSource}
-          unavailable={tradeCatalogGroup?.unavailable ?? true}
-          unavailableReason={t`A lista oficial do MDIC de importadores e exportadores foi descontinuada em 2023 por sigilo fiscal.`}
+          badge={t`em breve`}
+          unavailable
+          unavailableReason={t`Em breve. A lista oficial do MDIC de importadores e exportadores foi descontinuada em 2023 por sigilo fiscal, então este filtro ainda não traz empresas.`}
           forceOpen={forceExpand}
           activeCount={(filters.tradeMode ? 1 : 0) + (filters.tradeYearInput.trim() ? 1 : 0)}
           onClear={() => onChange({ tradeMode: "", tradeYearInput: "" })}
@@ -589,6 +598,7 @@ export function FilterGroupsAdvanced({
           <NativeSelect
             aria-label={t`Operação de comércio exterior`}
             value={filters.tradeMode}
+            disabled
             onChange={(event) => onChange({ tradeMode: event.target.value as TradeMode })}
             className="w-full text-xs"
           >
@@ -603,6 +613,7 @@ export function FilterGroupsAdvanced({
             placeholder={t`Ano (ex: 2023)`}
             inputMode="numeric"
             value={filters.tradeYearInput}
+            disabled
             onChange={(event) => onChange({ tradeYearInput: event.target.value })}
             className="h-8 text-xs"
           />

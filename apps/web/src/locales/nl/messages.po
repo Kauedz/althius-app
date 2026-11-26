@@ -42,6 +42,11 @@ msgstr ""
 msgid "{0, plural, one {# empresa adicionada à lista.} other {# empresas adicionadas à lista.}}"
 msgstr ""
 
+#. placeholder {0}: result.queued
+#: src/features/descoberta/descoberta-page.tsx
+msgid "{0, plural, one {# empresa na fila de enriquecimento (site e redes sociais).} other {# empresas na fila de enriquecimento (site e redes sociais).}}"
+msgstr ""
+
 #. placeholder {0}: skill.files.length
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "{0, plural, one {# file} other {# files}}"
@@ -468,6 +473,11 @@ msgstr ""
 #. placeholder {0}: schedule.dailyLimit
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "{0}/day"
+msgstr ""
+
+#. placeholder {0}: formatCompactCount(total, locale)
+#: src/features/descoberta/descoberta-table.tsx
+msgid "{0}+ empresas encontradas"
 msgstr ""
 
 #. placeholder {0}: formatCompactCount(drawnAreaCount)
@@ -1128,6 +1138,10 @@ msgstr ""
 msgid "A bit of everything"
 msgstr "Van alles een beetje"
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "A busca demorou demais."
+msgstr ""
+
 #: src/lib/signals/upcoming-signals.ts
 msgid "A change in the rules that affects your accounts."
 msgstr ""
@@ -1135,10 +1149,6 @@ msgstr ""
 #: src/pages/RoutineEditor.tsx
 msgid "A command's output"
 msgstr "De uitvoer van een commando"
-
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "A lista oficial do MDIC de importadores e exportadores foi descontinuada em 2023 por sigilo fiscal."
-msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "A mystery lead reaches out to the company and evaluates response quality."
@@ -1681,6 +1691,10 @@ msgstr ""
 msgid "Adicionar etiqueta / lista"
 msgstr ""
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Adicione um estado, uma cidade ou uma atividade (CNAE) para refinar."
+msgstr ""
+
 #: src/pages/AdminCredits.tsx
 msgid "Adjust credits and limit"
 msgstr ""
@@ -1770,6 +1784,10 @@ msgstr ""
 
 #: src/features/descoberta/descoberta-dashboard.tsx
 msgid "Ajuste os filtros para visualizar a distribuição por estado."
+msgstr ""
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Alguns filtros não são válidos."
 msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
@@ -2030,6 +2048,10 @@ msgstr ""
 
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Ano (ex: 2023)"
+msgstr ""
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Ano de comércio exterior"
 msgstr ""
 
 #: src/features/descoberta/filter-groups-advanced.tsx
@@ -2425,6 +2447,10 @@ msgstr ""
 msgid "Ativa (02)"
 msgstr ""
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Atividade (CNAE)"
+msgstr ""
+
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Atividades"
 msgstr ""
@@ -2615,8 +2641,13 @@ msgstr ""
 msgid "Bairro"
 msgstr ""
 
+#: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Bairros"
+msgstr ""
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Bairros excluídos"
 msgstr ""
 
 #: src/features/descoberta/descoberta-filters-panel.tsx
@@ -3277,6 +3308,10 @@ msgstr ""
 msgid "Capital >= {0}"
 msgstr ""
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Capital social"
+msgstr ""
+
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "Capital social (R$)"
 msgstr ""
@@ -3357,6 +3392,7 @@ msgstr ""
 msgid "CEP of {0}"
 msgstr ""
 
+#: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "CEPs"
 msgstr ""
@@ -3616,6 +3652,14 @@ msgstr ""
 msgid "Choose New Connector, then Custom, paste the address and continue."
 msgstr "Kies Nieuwe connector, dan Aangepast, plak het adres en ga verder."
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Cidades"
+msgstr ""
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Cidades excluídas"
+msgstr ""
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Cities to leave out"
 msgstr ""
@@ -3851,8 +3895,16 @@ msgstr ""
 msgid "CNPJ {0} and branches"
 msgstr ""
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "CNPJ de referência do raio"
+msgstr ""
+
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "CNPJ de referência para raio"
+msgstr ""
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "CNPJs"
 msgstr ""
 
 #: src/components/AskCard.tsx
@@ -3896,6 +3948,10 @@ msgstr "Collectie"
 
 #: src/pages/marketing/engagement-tab.tsx
 msgid "Collection complete:"
+msgstr ""
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Coloca as empresas na fila para buscar site e redes sociais, sem custo. Contatos do comitê de compra: em breve."
 msgstr ""
 
 #: src/pages/shell/avatar-studio-popover.tsx
@@ -5866,6 +5922,7 @@ msgstr ""
 msgid "Data cost this month for {name}"
 msgstr ""
 
+#: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "Data de abertura"
 msgstr ""
@@ -6338,6 +6395,10 @@ msgstr "Docker beperkt de toegang tot je computer voor extra veiligheid. Met {ho
 msgid "Document changed. Reopen to edit the latest version."
 msgstr "Het document is gewijzigd. Open het opnieuw om de nieuwste versie te bewerken."
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Domínio"
+msgstr ""
+
 #. placeholder {0}: company.emailDomain
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Domínio corporativo (@{0}) · {receitaTooltip}"
@@ -6599,7 +6660,12 @@ msgid "Edits a recipe made by the user."
 msgstr ""
 
 #: src/features/descoberta/descoberta-page.tsx
+#: src/features/descoberta/filter-groups-advanced.tsx
 msgid "em breve"
+msgstr ""
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Em breve. A lista oficial do MDIC de importadores e exportadores foi descontinuada em 2023 por sigilo fiscal, então este filtro ainda não traz empresas."
 msgstr ""
 
 #: src/features/descoberta/descoberta-table.tsx
@@ -6792,10 +6858,6 @@ msgstr ""
 msgid "Enriquecer"
 msgstr ""
 
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Enriquecer {label}: buscar site, telefone, redes sociais e o comitê de compra com contatos verificados."
-msgstr ""
-
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Enriquecer contatos e dados de {primaryName}"
 msgstr ""
@@ -6905,6 +6967,14 @@ msgstr ""
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Especialista em"
+msgstr ""
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Essas empresas já foram enriquecidas recentemente ou já estão na fila."
+msgstr ""
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Estados"
 msgstr ""
 
 #: src/features/descoberta/descoberta-dashboard.tsx
@@ -10496,8 +10566,13 @@ msgstr ""
 msgid "Não foi possível adicionar à lista de exclusão."
 msgstr ""
 
+#: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Não foi possível carregar a lista de empresas."
+msgstr ""
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Não foi possível colocar as empresas na fila de enriquecimento."
 msgstr ""
 
 #: src/features/descoberta/descoberta-page.tsx
@@ -11319,6 +11394,7 @@ msgstr ""
 msgid "Nome do formulário"
 msgstr ""
 
+#: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Nome do sócio"
 msgstr ""
@@ -11333,6 +11409,10 @@ msgstr ""
 
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "Nome ou CNPJ"
+msgstr ""
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Nomes"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -12860,6 +12940,7 @@ msgstr ""
 msgid "QR code to open WhatsApp"
 msgstr ""
 
+#: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Qualificação do sócio"
 msgstr ""
@@ -12918,6 +12999,10 @@ msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Radius in km"
+msgstr ""
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Raio"
 msgstr ""
 
 #: src/features/descoberta/filter-groups-advanced.tsx
@@ -13882,6 +13967,11 @@ msgstr ""
 #: src/lib/model-connection-preflight.ts
 msgid "Review provider settings and test again."
 msgstr "Controleer de aanbiedersinstellingen en test daarna opnieuw."
+
+#. placeholder {0}: filterResult.fields.map(filterFieldLabel).join(", ")
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Revise: {0}. Nada foi buscado para não mostrar a base inteira."
+msgstr ""
 
 #. placeholder {0}: doc!.revision
 #: src/pages/SpaceKnowledgeSection.tsx

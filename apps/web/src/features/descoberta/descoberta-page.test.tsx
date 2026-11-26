@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({
     options: vi.fn(),
     search: vi.fn(),
     mapAggregates: vi.fn(),
+    enqueueEnrichment: vi.fn(),
   },
   discovery: {
     list: vi.fn(),
@@ -372,24 +373,17 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
     expect(csv.downloadCsv).toHaveBeenCalledOnce();
     expect((csv.downloadCsv.mock.calls[0] as [string, string])[1]).toContain("Acme Cloud");
 
-    // Click bulk Enriquecer -> opens LGPD dialog -> Agree -> creates account & dispatches enrichment
+    // Bulk Enriquecer queues the selection on the server once: no account, no chat message per company.
+    api.descoberta.enqueueEnrichment.mockResolvedValue({ queued: 1, skipped: 0 });
     const enrichBtn = [...bulkBar.querySelectorAll("button")].find((b) =>
       b.textContent?.includes("Enriquecer"),
     );
     await act(async () => enrichBtn?.click());
     await settle();
 
-    const dialogAgree = [...document.body.querySelectorAll("button")].find(
-      (b) => b.textContent === "Agree" || b.textContent?.includes("Concordar"),
-    );
-    expect(dialogAgree).toBeDefined();
-    await act(async () => dialogAgree?.click());
-    await settle();
-
-    expect(api.lgpd.accept).toHaveBeenCalledOnce();
-    expect(api.discovery.add).toHaveBeenCalledOnce();
-    expect(api.discovery.send).toHaveBeenCalledWith({ id: "cand-acme" });
-    expect(onOpenAccount).toHaveBeenCalledWith("acc-acme");
+    expect(api.descoberta.enqueueEnrichment).toHaveBeenCalledWith({ cnpjs: ["12345678000195"] });
+    expect(api.threads.send).not.toHaveBeenCalled();
+    expect(api.discovery.add).not.toHaveBeenCalled();
 
     // Cursor pagination: click Próxima
     const nextBtn = [...container.querySelectorAll("button")].find((b) =>

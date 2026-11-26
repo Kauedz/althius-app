@@ -42,6 +42,11 @@ msgstr "{0, plural, one {# conector} other {# conectores}}"
 msgid "{0, plural, one {# empresa adicionada à lista.} other {# empresas adicionadas à lista.}}"
 msgstr "{0, plural, one {# empresa adicionada à lista.} other {# empresas adicionadas à lista.}}"
 
+#. placeholder {0}: result.queued
+#: src/features/descoberta/descoberta-page.tsx
+msgid "{0, plural, one {# empresa na fila de enriquecimento (site e redes sociais).} other {# empresas na fila de enriquecimento (site e redes sociais).}}"
+msgstr "{0, plural, one {# empresa na fila de enriquecimento (site e redes sociais).} other {# empresas na fila de enriquecimento (site e redes sociais).}}"
+
 #. placeholder {0}: skill.files.length
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "{0, plural, one {# file} other {# files}}"
@@ -469,6 +474,11 @@ msgstr "{0}: {1} · Fonte: Site / Enriquecimento web"
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "{0}/day"
 msgstr "{0}/dia"
+
+#. placeholder {0}: formatCompactCount(total, locale)
+#: src/features/descoberta/descoberta-table.tsx
+msgid "{0}+ empresas encontradas"
+msgstr "{0}+ empresas encontradas"
 
 #. placeholder {0}: formatCompactCount(drawnAreaCount)
 #: src/features/descoberta/mapa/components/AnalysisSummaryCard.tsx
@@ -1128,6 +1138,10 @@ msgstr "A base pré-carregada da Receita mantém os estabelecimentos ativos."
 msgid "A bit of everything"
 msgstr "Um pouco de tudo"
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "A busca demorou demais."
+msgstr "A busca demorou demais."
+
 #: src/lib/signals/upcoming-signals.ts
 msgid "A change in the rules that affects your accounts."
 msgstr "Uma mudança na norma que afeta as suas contas."
@@ -1135,10 +1149,6 @@ msgstr "Uma mudança na norma que afeta as suas contas."
 #: src/pages/RoutineEditor.tsx
 msgid "A command's output"
 msgstr "A saída de um comando"
-
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "A lista oficial do MDIC de importadores e exportadores foi descontinuada em 2023 por sigilo fiscal."
-msgstr "A lista oficial do MDIC de importadores e exportadores foi descontinuada em 2023 por sigilo fiscal."
 
 #: src/lib/signals/localized-signals.ts
 msgid "A mystery lead reaches out to the company and evaluates response quality."
@@ -1681,6 +1691,10 @@ msgstr "Adicionar à rota"
 msgid "Adicionar etiqueta / lista"
 msgstr "Adicionar etiqueta / lista"
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Adicione um estado, uma cidade ou uma atividade (CNAE) para refinar."
+msgstr "Adicione um estado, uma cidade ou uma atividade (CNAE) para refinar."
+
 #: src/pages/AdminCredits.tsx
 msgid "Adjust credits and limit"
 msgstr "Ajustar créditos e limite"
@@ -1771,6 +1785,10 @@ msgstr "Concordar"
 #: src/features/descoberta/descoberta-dashboard.tsx
 msgid "Ajuste os filtros para visualizar a distribuição por estado."
 msgstr "Ajuste os filtros para visualizar a distribuição por estado."
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Alguns filtros não são válidos."
+msgstr "Alguns filtros não são válidos."
 
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/committee-search.tsx
@@ -2031,6 +2049,10 @@ msgstr "Faturamento anual"
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Ano (ex: 2023)"
 msgstr "Ano (ex: 2023)"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Ano de comércio exterior"
+msgstr "Ano de comércio exterior"
 
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Ano de referência Comex"
@@ -2425,6 +2447,10 @@ msgstr "Ativa · Privada · Matriz"
 msgid "Ativa (02)"
 msgstr "Ativa (02)"
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Atividade (CNAE)"
+msgstr "Atividade (CNAE)"
+
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Atividades"
 msgstr "Atividades"
@@ -2615,9 +2641,14 @@ msgstr "Senha do backup (12+ caracteres)"
 msgid "Bairro"
 msgstr "Bairro"
 
+#: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Bairros"
 msgstr "Bairros"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Bairros excluídos"
+msgstr "Bairros excluídos"
 
 #: src/features/descoberta/descoberta-filters-panel.tsx
 msgid "Base de dados"
@@ -3277,6 +3308,10 @@ msgstr "Capital social {0}"
 msgid "Capital >= {0}"
 msgstr "Capital social >= {0}"
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Capital social"
+msgstr "Capital social"
+
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "Capital social (R$)"
 msgstr "Capital social (R$)"
@@ -3357,6 +3392,7 @@ msgstr "CEP de 8 dígitos (ex: 01310-100)"
 msgid "CEP of {0}"
 msgstr "CEP de {0}"
 
+#: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "CEPs"
 msgstr "CEPs"
@@ -3616,6 +3652,14 @@ msgstr "Escolha como usar o Althius"
 msgid "Choose New Connector, then Custom, paste the address and continue."
 msgstr "Escolha Novo conector, depois Personalizado, cole o endereço e continue."
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Cidades"
+msgstr "Cidades"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Cidades excluídas"
+msgstr "Cidades excluídas"
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Cities to leave out"
 msgstr "Cidades a excluir"
@@ -3851,9 +3895,17 @@ msgstr "CNPJ (14 dígitos)"
 msgid "CNPJ {0} and branches"
 msgstr "CNPJ {0} e filiais"
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "CNPJ de referência do raio"
+msgstr "CNPJ de referência do raio"
+
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "CNPJ de referência para raio"
 msgstr "CNPJ de referência para raio"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "CNPJs"
+msgstr "CNPJs"
 
 #: src/components/AskCard.tsx
 #: src/components/ConfirmIdentityDialog.tsx
@@ -3897,6 +3949,10 @@ msgstr "Coleção"
 #: src/pages/marketing/engagement-tab.tsx
 msgid "Collection complete:"
 msgstr "Coleta concluída:"
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Coloca as empresas na fila para buscar site e redes sociais, sem custo. Contatos do comitê de compra: em breve."
+msgstr "Coloca as empresas na fila para buscar site e redes sociais, sem custo. Contatos do comitê de compra: em breve."
 
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Color"
@@ -5866,6 +5922,7 @@ msgstr "Dados"
 msgid "Data cost this month for {name}"
 msgstr "Custo de dados neste mês de {name}"
 
+#: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "Data de abertura"
 msgstr "Data de abertura"
@@ -6338,6 +6395,10 @@ msgstr "O Docker limita o acesso ao seu computador para maior segurança. Usar {
 msgid "Document changed. Reopen to edit the latest version."
 msgstr "O documento mudou. Reabra para editar a versão mais recente."
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Domínio"
+msgstr "Domínio"
+
 #. placeholder {0}: company.emailDomain
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Domínio corporativo (@{0}) · {receitaTooltip}"
@@ -6599,8 +6660,13 @@ msgid "Edits a recipe made by the user."
 msgstr "Edita uma receita criada pelo usuário."
 
 #: src/features/descoberta/descoberta-page.tsx
+#: src/features/descoberta/filter-groups-advanced.tsx
 msgid "em breve"
 msgstr "em breve"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Em breve. A lista oficial do MDIC de importadores e exportadores foi descontinuada em 2023 por sigilo fiscal, então este filtro ainda não traz empresas."
+msgstr "Em breve. A lista oficial do MDIC de importadores e exportadores foi descontinuada em 2023 por sigilo fiscal, então este filtro ainda não traz empresas."
 
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Em Contas"
@@ -6792,10 +6858,6 @@ msgstr "Enriqueça para ver"
 msgid "Enriquecer"
 msgstr "Enriquecer"
 
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Enriquecer {label}: buscar site, telefone, redes sociais e o comitê de compra com contatos verificados."
-msgstr "Enriquecer {label}: buscar site, telefone, redes sociais e o comitê de compra com contatos verificados."
-
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Enriquecer contatos e dados de {primaryName}"
 msgstr "Enriquecer contatos e dados de {primaryName}"
@@ -6906,6 +6968,14 @@ msgstr "Escreva uma mensagem..."
 #: src/pages/sequences/step-preview.tsx
 msgid "Especialista em"
 msgstr "Especialista em"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Essas empresas já foram enriquecidas recentemente ou já estão na fila."
+msgstr "Essas empresas já foram enriquecidas recentemente ou já estão na fila."
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Estados"
+msgstr "Estados"
 
 #: src/features/descoberta/descoberta-dashboard.tsx
 msgid "Estados com empresas"
@@ -10496,9 +10566,14 @@ msgstr "Não foi possível abrir o plano agora."
 msgid "Não foi possível adicionar à lista de exclusão."
 msgstr "Não foi possível adicionar à lista de exclusão."
 
+#: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Não foi possível carregar a lista de empresas."
 msgstr "Não foi possível carregar a lista de empresas."
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Não foi possível colocar as empresas na fila de enriquecimento."
+msgstr "Não foi possível colocar as empresas na fila de enriquecimento."
 
 #: src/features/descoberta/descoberta-page.tsx
 msgid "Não foi possível concluir a ação nas empresas selecionadas."
@@ -11319,6 +11394,7 @@ msgstr "Nome da pesquisa"
 msgid "Nome do formulário"
 msgstr "Nome do formulário"
 
+#: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Nome do sócio"
 msgstr "Nome do sócio"
@@ -11334,6 +11410,10 @@ msgstr "Nome fantasia, razão social ou CNPJ"
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "Nome ou CNPJ"
 msgstr "Nome ou CNPJ"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Nomes"
+msgstr "Nomes"
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Non-profits"
@@ -12860,6 +12940,7 @@ msgstr "QR code para abrir o Telegram"
 msgid "QR code to open WhatsApp"
 msgstr "QR code para abrir o WhatsApp"
 
+#: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Qualificação do sócio"
 msgstr "Qualificação do sócio"
@@ -12919,6 +13000,10 @@ msgstr "Raio"
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Radius in km"
 msgstr "Raio em km"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Raio"
+msgstr "Raio"
 
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Raio (km) a partir de um CNPJ"
@@ -13882,6 +13967,11 @@ msgstr "Revisar em Aprovações"
 #: src/lib/model-connection-preflight.ts
 msgid "Review provider settings and test again."
 msgstr "Revise as configurações do provedor e teste novamente."
+
+#. placeholder {0}: filterResult.fields.map(filterFieldLabel).join(", ")
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Revise: {0}. Nada foi buscado para não mostrar a base inteira."
+msgstr "Revise: {0}. Nada foi buscado para não mostrar a base inteira."
 
 #. placeholder {0}: doc!.revision
 #: src/pages/SpaceKnowledgeSection.tsx
