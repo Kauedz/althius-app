@@ -1,13 +1,13 @@
 import { Badge, buttonVariants } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSpaceQueries, useSpaceRpc } from "../lib/query";
+import { useSpaceQueries } from "../lib/query";
+import { rpc } from "../lib/rpc";
 
 /** Operator control for the shared Meta Ad Library index used by Discovery searches. */
 export function MetaAdLibraryIndexPanel() {
   const { t, i18n } = useLingui();
   const queries = useSpaceQueries();
-  const rpc = useSpaceRpc();
   const queryClient = useQueryClient();
   const status = useQuery({
     ...queries.metaAdLibraryIndex.status.queryOptions(),
