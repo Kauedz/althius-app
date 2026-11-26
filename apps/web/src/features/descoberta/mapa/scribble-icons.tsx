@@ -1,5 +1,11 @@
 import { type ReactNode, useId } from "react";
-import { Colored, Ink, type Point, tierForSize } from "../../../components/scribble/primitives";
+import {
+  Colored,
+  Ink,
+  type Point,
+  ring,
+  tierForSize,
+} from "../../../components/scribble/primitives";
 
 function ScribbleBox({
   name,
@@ -44,20 +50,7 @@ const PIN_DROP: Point[] = [
   [34, 14],
 ];
 
-const RADAR_RING: Point[] = [
-  [50, 12],
-  [70, 18],
-  [84, 33],
-  [88, 52],
-  [82, 72],
-  [67, 85],
-  [48, 88],
-  [29, 82],
-  [16, 67],
-  [12, 48],
-  [18, 29],
-  [33, 16],
-];
+const RADAR_RING: Point[] = ring(50, 50, 38, 0, 360, 18);
 
 const RADAR_SWEEP: Point[] = [
   [50, 50],
@@ -127,10 +120,11 @@ export function PinScribbleIcon({ size = 18, className }: { size?: number; class
 /** Hand-drawn radar icon in Althius scribble style. */
 export function RadarScribbleIcon({ size = 18, className }: { size?: number; className?: string }) {
   const tier = tierForSize(size);
+  const strokeWidth = tier === "sm" ? 8 : 5;
   return (
     <ScribbleBox name="map-radar" size={size} className={className}>
-      <Ink shape={RADAR_RING} color="currentColor" tier={tier} seed={203} closed />
-      <Ink shape={RADAR_SWEEP} color="currentColor" tier={tier} seed={211} closed={false} />
+      <Ink points={RADAR_RING} color="currentColor" tier={tier} width={strokeWidth} seed={203} />
+      <Ink points={RADAR_SWEEP} color="currentColor" tier={tier} width={strokeWidth} seed={211} />
       <circle cx="50" cy="50" r="7" fill="currentColor" />
     </ScribbleBox>
   );
@@ -141,9 +135,10 @@ export function RouteScribbleIcon({ size = 18, className }: { size?: number; cla
   const idA = uid("route-a", useId());
   const idB = uid("route-b", useId());
   const tier = tierForSize(size);
+  const strokeWidth = tier === "sm" ? 8 : 5;
   return (
     <ScribbleBox name="map-route" size={size} className={className}>
-      <Ink shape={ROUTE_PATH} color="currentColor" tier={tier} seed={307} closed={false} />
+      <Ink points={ROUTE_PATH} color="currentColor" tier={tier} width={strokeWidth} seed={307} />
       <Colored
         id={idA}
         shape={ROUTE_DOT_A}

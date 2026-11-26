@@ -18,7 +18,7 @@ export function ChoroplethLegend({
 
   return (
     <aside
-      aria-label={t`Companies by state legend`}
+      aria-label={t`Legenda de empresas por UF`}
       data-testid="map-choropleth-legend"
       className="menu-surface t-panel-reveal pointer-events-auto flex flex-col gap-1.5 rounded-2xl border border-border/70 px-3 py-2.5 text-xs text-popover-foreground"
     >

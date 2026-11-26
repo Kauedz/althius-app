@@ -245,7 +245,10 @@ const DEV_COMPANIES: readonly DescobertaCompany[] = [
   },
 ];
 
-function matchesFilters(company: DescobertaCompany, filters?: CompanyBaseFilter): boolean {
+function matchesFilters(
+  company: DescobertaCompany,
+  filters?: Pick<CompanyBaseFilter, "state" | "states" | "cnaes">,
+): boolean {
   if (!filters) return true;
   const states = new Set<string>([
     ...(filters.states ?? []),
