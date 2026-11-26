@@ -16432,3 +16432,370 @@ msgstr ""
 #: src/pages/accounts/discovery-filters.tsx
 msgid "The official MDIC list of importers and exporters was discontinued in 2023 (tax secrecy). This filter stays empty until a lawful source is published."
 msgstr ""
+
+#. placeholder {0}: companies.length
+#: src/features/descoberta/mapa/components/PointPopover.tsx
+msgid "{0} empresas neste ponto"
+msgstr ""
+
+#. placeholder {0}: formatCompactCount(drawnAreaCount)
+#: src/features/descoberta/mapa/components/AnalysisSummaryCard.tsx
+msgid "{0} na área desenhada"
+msgstr ""
+
+#. placeholder {0}: ufBuckets.length
+#: src/features/descoberta/mapa/components/AnalysisSummaryCard.tsx
+msgid "{0} UFs"
+msgstr ""
+
+#: src/features/descoberta/mapa/DescobertaMapaTab.tsx
+msgid "{added} empresas adicionadas à lista."
+msgstr ""
+
+#. placeholder {0}: formatDistanceKm(company.distanceToRouteKm)
+#: src/features/descoberta/mapa/components/RoutePanel.tsx
+msgid "a {0} do trajeto"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/RoutePanel.tsx
+msgid "Abrir no Google Maps"
+msgstr ""
+
+#. placeholder {0}: addableCount.toLocaleString("pt-BR")
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Adicionar {0} à lista"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Adicionar à lista"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/PointPopover.tsx
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Adicionar à rota"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Afastar (−)"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Afastar mapa"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Aproximar (+)"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Aproximar mapa"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Área desenhada"
+msgstr ""
+
+#: src/features/descoberta/mapa/DescobertaMapaTab.tsx
+msgid "Atualizando mapa…"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Aumentar limite do plano"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/AnalysisSummaryCard.tsx
+msgid "Base geográfica ainda carregando; contagens por UF disponíveis."
+msgstr ""
+
+#: src/features/descoberta/mapa/components/RoutePanel.tsx
+msgid "Buscando empresas próximas ao trajeto…"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/RoutePanel.tsx
+msgid "Calculando trajeto…"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/AnalysisSummaryCard.tsx
+msgid "Calculando…"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Camadas"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Camadas do mapa"
+msgstr ""
+
+#: src/features/descoberta/mapa/DescobertaMapaTab.tsx
+msgid "Cancelar desenho"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/RoutePanel.tsx
+msgid "Clique em empresas no mapa ou use Shift+clique para montar uma rota com até 20 paradas."
+msgstr ""
+
+#: src/features/descoberta/mapa/DescobertaMapaTab.tsx
+msgid "Clique em um ponto no mapa para ativar o Radar"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Clique no mapa para definir o centro"
+msgstr ""
+
+#: src/features/descoberta/mapa/DescobertaMapaTab.tsx
+msgid "Clique para marcar vértices da área"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Clusters"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Controles do mapa"
+msgstr ""
+
+#. placeholder {0}: stop.name
+#: src/features/descoberta/mapa/components/RoutePanel.tsx
+msgid "Descer parada {0}"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Desenhar área"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/AnalysisSummaryCard.tsx
+msgid "empresas na busca"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Empresas no raio"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Empresas no trajeto"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/ChoroplethLegend.tsx
+msgid "Empresas por UF"
+msgstr ""
+
+#: src/features/descoberta/mapa/DescobertaMapaTab.tsx
+msgid "Erro ao adicionar empresas à lista."
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Estilo claro"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Estilo satélite"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/AnalysisSummaryCard.tsx
+msgid "Expandir resumo"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Fazer upgrade"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/PointPopover.tsx
+msgid "Fechar"
+msgstr ""
+
+#: src/features/descoberta/mapa/DescobertaMapaTab.tsx
+msgid "Fechar área"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Fechar radar"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/RoutePanel.tsx
+msgid "Fechar rota"
+msgstr ""
+
+#: src/features/descoberta/mapa/DescobertaMapaTab.tsx
+msgid "Geolocalização não disponível neste navegador."
+msgstr ""
+
+#: src/features/descoberta/mapa/components/ChoroplethLegend.tsx
+msgid "Legenda de empresas por UF"
+msgstr ""
+
+#: src/features/descoberta/mapa/DescobertaMapaTab.tsx
+msgid "Limite de {MAX_ROUTE_STOPS} paradas atingido na rota."
+msgstr ""
+
+#: src/features/descoberta/mapa/components/AnalysisSummaryCard.tsx
+#: src/features/descoberta/mapa/components/RoutePanel.tsx
+msgid "Limpar"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Mais próximas"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Mapa claro"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Mapa de calor"
+msgstr ""
+
+#: src/features/descoberta/mapa/DescobertaMapaTab.tsx
+msgid "Mapa de descoberta de empresas"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Mapa por UF"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+#: src/features/descoberta/mapa/DescobertaMapaTab.tsx
+msgid "Minha localização"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/PointPopover.tsx
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Na rota"
+msgstr ""
+
+#: src/features/descoberta/mapa/DescobertaMapaTab.tsx
+msgid "Não foi possível abrir o plano agora."
+msgstr ""
+
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Não foi possível consultar o radar agora. Tente novamente."
+msgstr ""
+
+#: src/features/descoberta/mapa/DescobertaMapaTab.tsx
+msgid "Não foi possível obter sua localização."
+msgstr ""
+
+#: src/features/descoberta/mapa/components/AnalysisSummaryCard.tsx
+msgid "Nenhuma empresa encontrada com estes filtros."
+msgstr ""
+
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Nenhuma empresa neste raio com os filtros ativos."
+msgstr ""
+
+#: src/features/descoberta/mapa/components/RoutePanel.tsx
+msgid "Nenhuma outra empresa encontrada neste corredor."
+msgstr ""
+
+#: src/features/descoberta/mapa/components/RoutePanel.tsx
+msgid "No caminho"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/RoutePanel.tsx
+msgid "Parada"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Ponto no mapa"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Pontos de empresas"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/AnalysisSummaryCard.tsx
+msgid "Por UF"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Radar"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/PointPopover.tsx
+msgid "Radar aqui"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Radar por raio"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Raio do Radar"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Raio do radar em quilômetros"
+msgstr ""
+
+#. placeholder {0}: formatDistanceKm(radiusKm)
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Raio: {0}"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/AnalysisSummaryCard.tsx
+msgid "Recolher resumo"
+msgstr ""
+
+#. placeholder {0}: stop.name
+#: src/features/descoberta/mapa/components/RoutePanel.tsx
+msgid "Remover parada {0}"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/AnalysisSummaryCard.tsx
+msgid "Resumos das Análises"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Rota"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+#: src/features/descoberta/mapa/components/RoutePanel.tsx
+msgid "Rota de visitas"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Sair da tela cheia"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Satélite"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/AnalysisSummaryCard.tsx
+msgid "Segmentos (CNAE)"
+msgstr ""
+
+#. placeholder {0}: formatCompactCount(totalInRadius)
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Seu saldo mensal permite adicionar apenas {formattedCredits} das {0} empresas encontradas."
+msgstr ""
+
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Seus créditos deste mês acabaram. Faça upgrade para adicionar estas empresas."
+msgstr ""
+
+#. placeholder {0}: stop.name
+#: src/features/descoberta/mapa/components/RoutePanel.tsx
+msgid "Subir parada {0}"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Tela cheia"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/MapRightControls.tsx
+msgid "Trajeto da Rota"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Usar minha localização"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/PointPopover.tsx
+msgid "Ver ficha"
+msgstr ""
+
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Você tem {formattedCredits} créditos este mês"
+msgstr ""
