@@ -90,6 +90,7 @@ import type { ExecutorDeps } from "./executor-deps.js";
 import { fastReplyChoice } from "./fast-reply.js";
 import type { FleetRun } from "./fleet-tools.js";
 import { loadBotGroupDirectory, loadGroupContext } from "./group-handoff.js";
+import { loadIcpContext } from "./icp-grifo-tools.js";
 import {
   formatCompactedSummary,
   formatRecalledMemory,
@@ -906,6 +907,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
             : Promise.all([
                 loadAgentMemoryContext(deps.memory, bot.id, context),
                 onboardingContextOf({ memory: deps.memory, bot, context, prisma: deps.prisma }),
+                loadIcpContext(deps.memory, context),
               ]).then((parts) => parts.filter(Boolean).join("\n\n") || undefined),
           (messagingChannelRun && !messagingSenderIsOwner) || guestRun
             ? Promise.resolve("")

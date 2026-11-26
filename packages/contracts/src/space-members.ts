@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DEFAULT_EDITOR_MONTHLY_CREDIT_LIMIT } from "./discovery-qualification.js";
 import { Id } from "./ids.js";
 
 export const SpaceMemberRoleSchema = z.enum(["owner", "admin", "member", "viewer"]);
@@ -45,8 +46,6 @@ export const SpaceMembersViewSchema = z.object({
 });
 export type SpaceMembersView = z.infer<typeof SpaceMembersViewSchema>;
 
-/** Default monthly cap for an Editor when the Dono has not set one. */
-export const DEFAULT_EDITOR_MONTHLY_CREDIT_LIMIT = 100;
 
 /** The member's effective monthly cap: null means no cap (Dono or legacy admin without a set limit). */
 export function effectiveMemberCreditLimit(

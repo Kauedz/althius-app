@@ -776,6 +776,30 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "update_icp",
+    description:
+      "Fill or correct fields of the workspace ICP (the ICP and Personas tabs of Memória, vault/icp-grifo.md) while interviewing the person. Send only the fields you learned; the rest is kept. The form on screen updates live. Values in pt-BR.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        organizacaoAlvo: {
+          type: "object",
+          description:
+            "Target company: segmentoIndustria, regiaoAtuacao, numeroColaboradores, receitaAnual, tipoEmpresa, doresEmpresa, caracteristicasSucesso, oQueVendem, paraQuemVendem.",
+        },
+        perfilConsumidor: {
+          type: "object",
+          description: "Buyer: cargoFuncao, papelProcessoCompra, maioresDesafios, objetivosMetas.",
+        },
+        personas: {
+          type: "object",
+          description:
+            "champion, decision_maker, influencer; each with cargoFuncao, papelProcessoCompra, maioresDesafios, objecoes.",
+        },
+      },
+    },
+  },
+  {
     name: "enrich",
     description:
       "Look up data about a person, a company or a person's work email, to fill in what the team does not know yet (title, employer, size, industry, location). Give what you already have; more identifying detail gives a better answer. Answers found: false when nothing is known. Costs money, so look up only what the work needs and never the same thing twice.",
