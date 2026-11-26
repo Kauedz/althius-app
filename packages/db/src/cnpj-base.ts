@@ -572,9 +572,9 @@ export async function cnpjNameIndexReady(db: Db, now: number = Date.now()): Prom
 /** The newest import that finished, with the states it covered (none: all of Brazil), or null when there is none. */
 export async function latestFinishedCnpjImport(
   db: Db,
-): Promise<{ id: string; month: string; states: string[]; rows: number } | null> {
-  const rows = await db.$queryRaw<{ id: string; month: string; states: string[]; rows: number }[]>`
-    SELECT "id", "month", "states", "rows" FROM "cnpj_base_imports"
+): Promise<{ id: string; month: string; states: string[]; rows: number; finishedAt?: Date } | null> {
+  const rows = await db.$queryRaw<{ id: string; month: string; states: string[]; rows: number; finishedAt: Date }[]>`
+    SELECT "id", "month", "states", "rows", "finishedAt" FROM "cnpj_base_imports"
     WHERE "finishedAt" IS NOT NULL ORDER BY "month" DESC, "finishedAt" DESC LIMIT 1`;
   return rows[0] ?? null;
 }

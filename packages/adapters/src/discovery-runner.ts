@@ -15,6 +15,12 @@ import {
   planDiscoverySearch,
   receitaMatchPersisted,
   sanitizeCandidateProfile,
+  caveatsForCompany,
+  failedReceitaBulkCuts,
+  isCadastralRequirement,
+  mergeCaveats,
+  needsMapsRating,
+  sortSignalsByRarity,
   type ExecutionCase,
   type ResultBucket,
 } from "@althius/contracts";
@@ -37,6 +43,7 @@ import { enrichAll, type ReceitaLookupMemo } from "./discovery-cascade.js";
 import type { DiscoveryReservation } from "./discovery-credits.js";
 import { reserveDiscoveryCredits, settleDiscoveryCredits } from "./discovery-credits.js";
 import { verifyDiscoveryRequirements } from "./discovery-verifiers.js";
+import type { MapsRatingVerifier } from "./maps-rating-verifier.js";
 import {
   emptyDiscoveryFunnel,
   finishDiscoveryFunnel,
@@ -71,6 +78,8 @@ export type DiscoveryRunnerDeps = {
     | undefined;
   /** Tells the open screens that a space's accounts or candidates changed. */
   onChange?: ((spaceId: string) => Promise<void>) | undefined;
+  /** Per-lead Google Maps rating, used only after cheap Receita cuts pass. */
+  mapsRating?: MapsRatingVerifier | undefined;
 };
 
 /** `known`: companies the workspace already had that the run found again (present only when there were some). */
@@ -101,9 +110,8 @@ function signalsToSearch(criteria: DiscoveryCriteria): string[] {
     if (!id || seen.has(id)) continue;
     seen.add(id);
     out.push(id);
-    if (out.length >= 6) break;
   }
-  return out;
+  return sortSignalsByRarity(out).slice(0, 6);
 }
 
 function signalSourceName(criteria: DiscoveryCriteria, fallback: string): string {
@@ -255,6 +263,9 @@ export async function runRound(
   };
 
   const receitaMemo: ReceitaLookupMemo = { cnpj: new Map(), registry: new Map() };
+  const SEARCH_ROUND_DEADLINE_MS = 55_000;
+  const roundStarted = Date.now();
+  const remainingMs = () => Math.max(0, SEARCH_ROUND_DEADLINE_MS - (Date.now() - roundStarted));
 
   const isUnconfirmed = (company: FoundCompany) => {
     const tier = company.profile?.match?.tier;
@@ -288,12 +299,58 @@ export async function runRound(
     let delivered = 0;
     const maxReview = Math.min(10, payableTarget);
     for (const company of fitting) {
-      const requirements = verifyDiscoveryRequirements(company, criteria);
+      const cadastral = verifyDiscoveryRequirements(company, criteria).filter(isCadastralRequirement);
+      if (failedReceitaBulkCuts(cadastral)) {
+        rejected += 1;
+        continue;
+      }
+      let next = company;
+      if (deps.mapsRating && needsMapsRating(criteria, company.profile) && remainingMs() > 3_000) {
+        try {
+          const rated = await deps.mapsRating.verify(
+            {
+              name: company.name,
+              city: company.city,
+              state: company.state,
+              domain: company.domain,
+            },
+            AbortSignal.timeout(Math.min(8_000, remainingMs())),
+          );
+          if (rated.rating !== undefined || rated.reviews !== undefined || rated.mapsUrl) {
+            next = {
+              ...company,
+              profile: {
+                ...(company.profile ?? {}),
+                ...(rated.rating !== undefined ? { rating: rated.rating } : {}),
+                ...(rated.reviews !== undefined ? { reviews: rated.reviews } : {}),
+                ...(rated.mapsUrl ? { mapsUrl: rated.mapsUrl } : {}),
+              },
+            };
+          }
+        } catch {
+          // Leave the rating unverified rather than failing the company.
+        }
+      }
+      const notes = caveatsForCompany({
+        estimatedAnnualRevenue: next.profile?.estimatedAnnualRevenue,
+        reviews: next.profile?.reviews,
+        openedAt: next.profile?.openedAt,
+      });
+      if (notes.length > 0) {
+        next = {
+          ...next,
+          profile: {
+            ...(next.profile ?? {}),
+            caveats: mergeCaveats(next.profile?.caveats, notes),
+          },
+        };
+      }
+      const requirements = verifyDiscoveryRequirements(next, criteria);
       let bucket: ResultBucket = evaluateDiscoveryCondition({
         requirements,
         allSignalsRequired: criteria.allSignalsRequired === true,
       });
-      const unconfirmed = isUnconfirmed(company) || isSizeUnconfirmed(company, criteria);
+      const unconfirmed = isUnconfirmed(next) || isSizeUnconfirmed(next, criteria);
       if (unconfirmed && bucket === "qualified") bucket = "review";
       if (bucket === "rejected") {
         rejected += 1;
@@ -304,16 +361,16 @@ export async function runRound(
       if (review && reviewAdded >= maxReview) continue;
       let persistableReview = review;
       const qualifiedProfile = sanitizeCandidateProfile({
-        ...(company.profile ?? {}),
-        ...(isSizeUnconfirmed(company, criteria) ? { sizeUnconfirmed: true } : {}),
+        ...(next.profile ?? {}),
+        ...(isSizeUnconfirmed(next, criteria) ? { sizeUnconfirmed: true } : {}),
         qualification: { bucket: review ? ("review" as const) : ("qualified" as const), requirements },
       });
       // Never charge a qualified slot unless the Receita confirmation will actually be stored.
-      if (!persistableReview && !receitaMatchPersisted(qualifiedProfile, company.cnpj)) {
+      if (!persistableReview && !receitaMatchPersisted(qualifiedProfile, next.cnpj)) {
         persistableReview = true;
       }
       const storedProfile = sanitizeCandidateProfile({
-        ...(qualifiedProfile ?? company.profile ?? {}),
+        ...(qualifiedProfile ?? next.profile ?? {}),
         qualification: {
           bucket: persistableReview ? ("review" as const) : ("qualified" as const),
           requirements,
@@ -322,7 +379,7 @@ export async function runRound(
       const result = await addCandidate(
         deps.prisma,
         round.spaceId,
-        candidateOf({ ...company, profile: storedProfile }, round),
+        candidateOf({ ...next, profile: storedProfile }, round),
         {
           source: "round",
           createdByBotId: round.createdByBotId,
@@ -336,7 +393,7 @@ export async function runRound(
       }
       const storedOk = receitaMatchPersisted(
         sanitizeCandidateProfile(result.candidate?.profile) ?? storedProfile,
-        company.cnpj ?? result.candidate?.legalIdentifier,
+        next.cnpj ?? result.candidate?.legalIdentifier,
       );
       if (persistableReview || !storedOk) {
         if (result.result === "added") reviewAdded += 1;
@@ -421,6 +478,7 @@ export async function runRound(
         spaceId: round.spaceId,
         roundId: round.id,
         target: payableTarget,
+        deadlineMs: Math.max(1_000, remainingMs()),
         maxSpendBrlMicros,
         ...(ceiling ? { ceiling } : {}),
         onProviderCost: (provider, micros) => {

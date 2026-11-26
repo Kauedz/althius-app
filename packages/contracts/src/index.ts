@@ -36,6 +36,7 @@ export * from "./data.js";
 export * from "./desktop.js";
 export * from "./discovery.js";
 export * from "./discovery-qualification.js";
+export * from "./discovery-pipeline.js";
 export * from "./discovery-rounds.js";
 export * from "./discovery-search-request.js";
 export * from "./discovery-segments.js";

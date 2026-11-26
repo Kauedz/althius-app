@@ -217,7 +217,10 @@ describe("MetaAdLibraryDiscovery", () => {
     const linkedIn: Array<{ sourceFailure?: string }> = [];
     const google: Array<{ sourceFailure?: string }> = [];
     const search = { search: vi.fn(async () => []) };
-    const provider = new MetaAdLibraryDiscovery({ search });
+    const provider = new MetaAdLibraryDiscovery({
+      search,
+      fetch: vi.fn(async () => ({ ok: false, status: 403, text: async () => "" })) as unknown as typeof fetch,
+    });
     expect(
       await provider.search(
         { query: "contabilidade", signal: "anuncios-linkedin", country: "BR" },
@@ -237,6 +240,24 @@ describe("MetaAdLibraryDiscovery", () => {
       ),
     ).toEqual([]);
     expect(google[0]?.sourceFailure).toBe("google_ads_transparency_unavailable");
+  });
+
+  it("lists Google advertisers from the public SearchSuggestions RPC", async () => {
+    const fetchImpl = vi.fn(async () => ({
+      ok: true,
+      text: async () => '{"1":[{"1":"Contabilíssimo","3":"BR"},{"1":"Yellow Contabilidade","3":"BR"}]}',
+    })) as unknown as typeof fetch;
+    const provider = new MetaAdLibraryDiscovery({ fetch: fetchImpl });
+    const stats: Array<{ sourceFailure?: string; named?: number }> = [];
+    const found = await provider.search(
+      { query: "contabilidade", signal: "anuncios-google", country: "BR" },
+      10,
+      undefined,
+      (row) => stats.push(row),
+    );
+    expect(found.map((row) => row.name)).toEqual(["Contabilíssimo", "Yellow Contabilidade"]);
+    expect(stats[0]?.sourceFailure).toBeUndefined();
+    expect(fetchImpl).toHaveBeenCalled();
   });
 
   it("turns LinkedIn Ad Library search hits into companies and matches Receita", async () => {

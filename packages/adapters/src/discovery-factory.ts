@@ -4,6 +4,9 @@ import { getLogger } from "@althius/logging";
 import { RegistryBaseDiscovery } from "./cnpj-base.js";
 import { BrasilApiRegistry, FallbackRegistry, ReceitaWsRegistry } from "./company-registry.js";
 import { routeDiscovery } from "./composio-apify-discovery.js";
+import { createTokenApifyMacro, withApifyMacroFallback } from "./apify-macro-collector.js";
+import { ApifySettings } from "./apify-settings.js";
+import { createMapsRatingVerifier, placesApiKeyFromEnv } from "./maps-rating-verifier.js";
 import type { CascadeDeps } from "./discovery-cascade.js";
 import { WebSearchCnpjFinder } from "./discovery-cascade.js";
 import type { DiscoveryProvider, FoundCompany, SearchStats } from "./discovery-provider.js";
@@ -37,6 +40,7 @@ export type DiscoveryDependencies = {
   provider: DiscoveryProvider;
   cascade: CascadeDeps;
   credits: EnrichmentCredits;
+  mapsRating: ReturnType<typeof createMapsRatingVerifier>;
 };
 
 
@@ -198,8 +202,9 @@ export function createDiscoveryDependencies(
   const enrichmentCredentials = () =>
     secrets ? new EnrichmentSettings(prisma, secrets).resolve() : Promise.resolve(undefined);
 
-  // Discovery uses self-hosted SearXNG + Firecrawl, the local Receita base, and public open
-  // sources (PNCP/BNDES). Apify is not called on this path; its modules stay in the repo unused.
+  // Official sources (Receita, Meta token, Google Ads RPC, PNCP, BNDES) stay primary.
+  // Apify is the macro collector when the operator vault has a key and balance; SearXNG/Firecrawl
+  // (and official ads/maps) remain the fallback when Apify fails or is out of balance.
   const webSearch =
     createDiscoveryWebSearch() ??
     (process.env.WEB_SEARCH_PROVIDER?.trim().toLowerCase() === "off" ||
@@ -245,20 +250,44 @@ export function createDiscoveryDependencies(
       registry: registryLookup,
     });
   const registryBase = new RegistryBaseDiscovery({ prisma });
+  const resolveApifyToken = async () =>
+    secrets ? new ApifySettings(prisma, secrets).resolve() : undefined;
+  const apifyJobsMacro = createTokenApifyMacro({ token: resolveApifyToken, kind: "jobs" });
+  const apifyAdsMacro = createTokenApifyMacro({ token: resolveApifyToken, kind: "ads" });
+  const apifyMapsMacro = createTokenApifyMacro({ token: resolveApifyToken, kind: "maps" });
+  const mapsWithMacro = withApifyMacroFallback({
+    apify: apifyMapsMacro,
+    fallback: mapsFirst,
+    missingCode: "maps_source_missing",
+  });
+  const jobsWithMacro = jobs
+    ? withApifyMacroFallback({
+        apify: apifyJobsMacro,
+        fallback: jobs,
+        missingCode: "jobs_source_missing",
+      })
+    : undefined;
+  const adsWithMacro = ads
+    ? withApifyMacroFallback({
+        apify: apifyAdsMacro,
+        fallback: ads,
+        missingCode: "ads_source_missing",
+      })
+    : undefined;
   const routed = routeDiscovery({
     dataService: new RoutedDiscovery({
       credentials: enrichmentCredentials,
     }),
-    apify: mapsFirst,
-    ...(jobs ? { apifyJobs: jobs } : {}),
+    apify: mapsWithMacro,
+    ...(jobsWithMacro ? { apifyJobs: jobsWithMacro } : {}),
     registryBase,
     tenders: new PncpTenderDiscovery({ prisma }),
     bndes: new BndesDiscovery({ prisma }),
-    ...(ads ? { ads } : {}),
+    ...(adsWithMacro ? { ads: adsWithMacro } : {}),
   });
   const provider = withRegistryFallback({
     routed,
-    mapsFirst,
+    mapsFirst: mapsWithMacro,
     registryBase,
   });
 
@@ -271,6 +300,11 @@ export function createDiscoveryDependencies(
   };
 
   const credits = platformCreditsOf(prisma);
+  const mapsRating = createMapsRatingVerifier({
+    search: webSearch?.primary,
+    extractor: pageExtractor,
+    placesKey: placesApiKeyFromEnv(),
+  });
 
-  return { provider, cascade, credits };
+  return { provider, cascade, credits, mapsRating };
 }

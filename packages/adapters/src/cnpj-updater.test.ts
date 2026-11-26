@@ -7,6 +7,7 @@ const db = vi.hoisted(() => ({
 const imported = vi.hoisted(() => ({
   latestMonth: vi.fn(async () => "2026-11"),
   importCnpjBase: vi.fn(),
+  monthLastModified: vi.fn(async () => undefined),
 }));
 
 vi.mock("@althius/db", async (importOriginal) => ({
@@ -47,6 +48,7 @@ beforeEach(() => {
   db.running = false;
   imported.latestMonth.mockClear().mockResolvedValue("2026-11");
   imported.importCnpjBase.mockReset();
+  imported.monthLastModified.mockClear().mockResolvedValue(undefined);
 });
 
 describe("keeping the CNPJ base up to date", () => {
@@ -102,5 +104,27 @@ describe("keeping the CNPJ base up to date", () => {
     now += 7 * HOUR;
     await update();
     expect(imported.importCnpjBase).toHaveBeenCalledTimes(2);
+  });
+
+  it("imports the same month again when the official files were republished after the last import", async () => {
+    db.last = { id: "import-1", month: "2026-11", states: ["SP"], rows: 100, finishedAt: new Date("2026-11-18T15:00:00Z") };
+    imported.latestMonth.mockResolvedValue("2026-11");
+    imported.monthLastModified.mockResolvedValue(new Date("2026-11-25T09:00:00Z"));
+    imported.importCnpjBase.mockResolvedValue({ month: "2026-11", establishments: 5 });
+    await createCnpjBaseUpdater({ prisma })({ force: true });
+    expect(imported.importCnpjBase).toHaveBeenCalledWith(
+      expect.objectContaining({ month: "2026-11", states: ["SP"] }),
+    );
+  });
+
+  it("force bypasses the few-hours interval so the systemd timer can check daily", async () => {
+    let now = 1_000_000;
+    imported.latestMonth.mockResolvedValue("2026-10");
+    const update = createCnpjBaseUpdater({ prisma, now: () => now });
+    await update();
+    expect(imported.latestMonth).toHaveBeenCalledTimes(1);
+    now += 60_000;
+    await update({ force: true });
+    expect(imported.latestMonth).toHaveBeenCalledTimes(2);
   });
 });

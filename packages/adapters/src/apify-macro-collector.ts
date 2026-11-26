@@ -1,0 +1,213 @@
+import { EnrichmentCallError, enrichmentFailureKind } from "./enrichment.js";
+import { APIFY_DISCOVERY_NOT_CONNECTED, isDisconnectedError } from "./composio-apify-discovery.js";
+import type { DiscoveryCriteria } from "@althius/contracts";
+import type { DiscoveryProvider, FoundCompany, SearchStats } from "./discovery-provider.js";
+import {
+  APIFY_DEFAULT_TIMEOUT_SECONDS,
+  APIFY_BASE_URL,
+  runApifyActor,
+} from "./apify-client.js";
+import {
+  companyOfGupyJob,
+  DEFAULT_APIFY_ACTOR_COMPANIES,
+  apifyCompaniesInput,
+  gupyDiscoveryInput,
+} from "./composio-apify-discovery.js";
+import { companyOf } from "./discovery-provider.js";
+import { ADS_ACTOR, adsInput, companyOfMetaAd } from "./platform-ads-discovery.js";
+import { DEFAULT_APIFY_ACTOR_GUPY } from "./composio-apify-collector.js";
+
+export type ApifyMacroKind = "jobs" | "ads" | "maps";
+
+
+/** Why the Apify macro collector was skipped or failed, so a fallback is never silent. */
+export function apifyMacroFailureCode(error: unknown): string {
+  if (error instanceof EnrichmentCallError) {
+    if (error.kind === "out_of_balance") return "apify_out_of_balance";
+    if (error.kind === "not_configured") return "apify_not_configured";
+  }
+  const message = error instanceof Error ? error.message : String(error);
+  if (message === APIFY_DISCOVERY_NOT_CONNECTED || isDisconnectedError(error)) {
+    return "apify_not_connected";
+  }
+  if (/out_of_balance|MONTHLY_TOTAL_USAGE_HARD_LIMIT/i.test(message)) return "apify_out_of_balance";
+  if (enrichmentFailureKind(error) === "out_of_balance") return "apify_out_of_balance";
+  if (enrichmentFailureKind(error) === "not_configured") return "apify_not_configured";
+  return "apify_unavailable";
+}
+
+export type SourceChainEntry = {
+  name: string;
+  provider?: DiscoveryProvider | undefined;
+};
+
+/**
+ * Tries collectors in order (typically Apify as the macro collector, then the current
+ * SearXNG/Firecrawl or official source). A failure never returns an empty list silently:
+ * `sourceFailure` is set when every source fails or is missing. A successful fallback does
+ * not surface the earlier failure as `sourceFailure`.
+ */
+export async function searchWithSourceChain(
+  sources: readonly SourceChainEntry[],
+  criteria: DiscoveryCriteria,
+  limit: number,
+  onCost?: (micros: number) => void,
+  onStats?: (stats: SearchStats) => void,
+  scope?: Parameters<DiscoveryProvider["search"]>[4],
+  missingCode = "source_missing",
+): Promise<FoundCompany[]> {
+  const failures: string[] = [];
+  if (sources.length === 0 || sources.every((source) => !source.provider)) {
+    onStats?.({ returned: 0, named: 0, inPlace: 0, sourceFailure: missingCode });
+    return [];
+  }
+  for (const source of sources) {
+    if (!source.provider) {
+      failures.push(`${source.name}_source_missing`);
+      continue;
+    }
+    try {
+      let attemptFailure: string | undefined;
+      const rows = await source.provider.search(
+        criteria,
+        limit,
+        onCost,
+        (stats) => {
+          attemptFailure = stats.sourceFailure;
+        },
+        scope,
+      );
+      if (rows.length > 0) {
+        onStats?.({ returned: rows.length, named: rows.length, inPlace: rows.length });
+        return rows;
+      }
+      failures.push(attemptFailure ?? `${source.name}_empty`);
+    } catch (error) {
+      const code =
+        source.name.startsWith("apify") || source.name === "apify"
+          ? apifyMacroFailureCode(error)
+          : `${source.name}_unavailable`;
+      failures.push(code);
+    }
+  }
+  onStats?.({
+    returned: 0,
+    named: 0,
+    inPlace: 0,
+    sourceFailure: failures[failures.length - 1] ?? missingCode,
+  });
+  return [];
+}
+
+/** Apify first, then the already-wired fallback (SearXNG/Firecrawl, official ads, maps). */
+export function withApifyMacroFallback(input: {
+  apify?: DiscoveryProvider | undefined;
+  fallback?: DiscoveryProvider | undefined;
+  missingCode: string;
+}): DiscoveryProvider {
+  return {
+    async search(criteria, limit, onCost, onStats, scope) {
+      return searchWithSourceChain(
+        [
+          { name: "apify", provider: input.apify },
+          { name: "fallback", provider: input.fallback },
+        ],
+        criteria,
+        limit,
+        onCost,
+        onStats,
+        scope,
+        input.missingCode,
+      );
+    },
+  };
+}
+
+
+/** Official limits: a hard usage cap must not start a paid actor run. */
+export async function assertApifyRunnable(
+  token: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<void> {
+  const response = await fetchImpl(`${APIFY_BASE_URL}/users/me/limits`, {
+    headers: { accept: "application/json", authorization: `Bearer ${token}` },
+  });
+  if (response.status === 401) {
+    throw new EnrichmentCallError("not_configured", "The data service key was rejected.", 401);
+  }
+  if (response.status === 402) {
+    throw new EnrichmentCallError("out_of_balance", "The data service refused for payment.", 402);
+  }
+  if (!response.ok) return;
+  const body = (await response.json().catch(() => null)) as
+    | {
+        data?: {
+          current?: { monthlyUsageUsd?: number };
+          monthlyUsageCreditsUsd?: number;
+          maxMonthlyUsageUsd?: number;
+          limits?: { monthlyUsageUsd?: number; maxMonthlyUsageUsd?: number };
+        };
+        current?: { monthlyUsageUsd?: number };
+        effectivePlatformFeatures?: Record<string, { isEnabled?: boolean; disabledReasonType?: string }>;
+      }
+    | null;
+  const data = body?.data ?? body;
+  const reason = JSON.stringify(body ?? {});
+  if (/MONTHLY_TOTAL_USAGE_HARD_LIMIT_EXCEEDED/i.test(reason)) {
+    throw new EnrichmentCallError("out_of_balance", "The data service refused for payment.", 402);
+  }
+  const used = data && "current" in data ? (data.current as { monthlyUsageUsd?: number })?.monthlyUsageUsd : undefined;
+  const cap =
+    (data as { maxMonthlyUsageUsd?: number } | undefined)?.maxMonthlyUsageUsd ??
+    (data as { monthlyUsageCreditsUsd?: number } | undefined)?.monthlyUsageCreditsUsd;
+  if (typeof used === "number" && typeof cap === "number" && used >= cap) {
+    throw new EnrichmentCallError("out_of_balance", "The data service refused for payment.", 402);
+  }
+}
+
+/** Token-based macro collector used when the operator vault has an Apify key. */
+export function createTokenApifyMacro(deps: {
+  token: () => Promise<string | undefined>;
+  kind: ApifyMacroKind;
+  fetchImpl?: typeof fetch;
+}): DiscoveryProvider {
+  const fetchImpl = deps.fetchImpl ?? fetch;
+  return {
+    async search(criteria, limit, _onCost, onStats) {
+      const token = await deps.token();
+      if (!token) throw new EnrichmentCallError("not_configured", "The data service is not set up.", 401);
+      await assertApifyRunnable(token, fetchImpl);
+      const actorId =
+        deps.kind === "jobs"
+          ? DEFAULT_APIFY_ACTOR_GUPY
+          : deps.kind === "ads"
+            ? ADS_ACTOR
+            : DEFAULT_APIFY_ACTOR_COMPANIES;
+      const input =
+        deps.kind === "jobs"
+          ? gupyDiscoveryInput((criteria.jobRoles ?? [criteria.query ?? "vaga"]).filter(Boolean)[0] ?? "vaga", limit)
+          : deps.kind === "ads"
+            ? adsInput(criteria.query?.trim() || "anúncio", limit)
+            : apifyCompaniesInput(criteria, criteria.city, limit);
+      const rows = await runApifyActor({
+        token,
+        actorId,
+        input,
+        timeoutSeconds: APIFY_DEFAULT_TIMEOUT_SECONDS,
+        fetcher: fetchImpl,
+      });
+      const named = rows
+        .map((row) =>
+          deps.kind === "jobs"
+            ? companyOfGupyJob(row, criteria.signal ?? "abertura-de-vagas")
+            : deps.kind === "ads"
+              ? companyOfMetaAd(row, criteria.signal ?? "anuncios-meta")
+              : companyOf(row),
+        )
+        .filter((company): company is FoundCompany => company !== null)
+        .slice(0, limit);
+      onStats?.({ returned: rows.length, named: named.length, inPlace: named.length });
+      return named;
+    },
+  };
+}

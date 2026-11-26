@@ -1,6 +1,7 @@
 import * as z from "zod";
 import { AccountLocationInput, AccountLocationSchema } from "./account-location.js";
 import { Id } from "./ids.js";
+import { mergeCaveats } from "./discovery-pipeline.js";
 
 export const CANDIDATE_STATUSES = ["new", "sent", "dismissed", "excluded"] as const;
 export const CandidateStatusSchema = z.enum(CANDIDATE_STATUSES);
@@ -267,6 +268,17 @@ export const CandidateProfileSchema = z.object({
         .optional(),
     })
     .optional(),
+  /** Per-company caveats (estimated revenue, few reviews, possible successor CNPJ). */
+  caveats: z
+    .array(
+      z.object({
+        code: z.enum(["revenue_porte_estimado", "few_reviews", "possible_successor_cnpj"]),
+        message: z.string().max(300),
+        source: z.string().max(60).optional(),
+      }),
+    )
+    .max(10)
+    .optional(),
 });
 export type CandidateProfile = z.infer<typeof CandidateProfileSchema>;
 
@@ -363,6 +375,7 @@ export function mergeCandidateProfiles(current: unknown, incoming: unknown): Can
     ...b,
     ...(a.registryStatus && !b.registryStatus ? { registryStatus: a.registryStatus } : {}),
     match: keepHigh ? a.match : (b.match ?? a.match),
+    caveats: mergeCaveats(a.caveats, b.caveats),
   });
 }
 

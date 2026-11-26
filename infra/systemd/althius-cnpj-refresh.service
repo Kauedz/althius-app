@@ -1,0 +1,14 @@
+[Unit]
+Description=Althius Receita CNPJ refresh (official monthly dump + optional daily JSON)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# The API image includes the refresh CLI. The worker also checks every few hours;
+# this timer is the daily guarantee, including after a process restart.
+ExecStart=/usr/bin/docker exec althius-prod-api node apps/api/dist/cli/refresh-cnpj-base.js
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

@@ -566,6 +566,7 @@ async function main() {
     provider: discovery.provider,
     cascade: discovery.cascade,
     credits: discovery.credits,
+    mapsRating: discovery.mapsRating,
     onChange: (spaceId) => accountEvents.notify(spaceId),
   });
   let funnelPassInFlight: Promise<void> | null = null;

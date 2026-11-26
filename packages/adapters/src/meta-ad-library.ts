@@ -11,6 +11,7 @@ import type {
 import { inPlace } from "./discovery-provider.js";
 import type { PageExtractor } from "./firecrawl-client.js";
 import type { SignalRegistryLookup } from "./searxng-firecrawl-discovery.js";
+import { searchGoogleAdsSuggestions } from "./google-ads-transparency.js";
 
 /** CNAE of bookkeeping and accounting offices (Receita 6920-6/01). */
 export const ACCOUNTING_CNAE = "6920601";
@@ -379,8 +380,33 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
     scope?: SearchScope,
   ): Promise<FoundCompany[]> {
     const keywords = adsKeywordsOf(criteria);
+    const country = (criteria.country ?? "BR").toUpperCase();
+    const suggested: MetaAdAdvertiser[] = [];
+    const seenSuggested = new Set<string>();
+    try {
+      for (const keyword of keywords) {
+        const found = await searchGoogleAdsSuggestions({
+          keyword,
+          country,
+          fetchImpl: this.fetchImpl,
+        });
+        for (const row of found) {
+          const key = fold(row.name);
+          if (!key || seenSuggested.has(key)) continue;
+          seenSuggested.add(key);
+          suggested.push({
+            name: row.name,
+            source: "search",
+            ...(row.advertiserId ? { pageId: row.advertiserId } : {}),
+          });
+        }
+        if (suggested.length >= limit) break;
+      }
+    } catch {
+      // Indexed pages are the fallback when the public RPC is blocked.
+    }
     const hits: WebSearchHit[] = [];
-    if (this.deps.search) {
+    if (this.deps.search && suggested.length < limit) {
       for (const keyword of keywords) {
         const query = `${keyword} site:adstransparency.google.com`;
         try {
@@ -392,7 +418,10 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
         if (hits.length >= limit * 3) break;
       }
     }
-    const advertisers = advertisersFromGoogleHits(hits);
+    const advertisers = [
+      ...suggested,
+      ...advertisersFromGoogleHits(hits).filter((row) => !seenSuggested.has(fold(row.name))),
+    ];
     const companies: FoundCompany[] = [];
     const left: Partial<Record<LeftReason, number>> = {};
     for (const advertiser of advertisers) {
@@ -452,7 +481,11 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
       for (const keyword of keywords.slice(0, 2)) {
         const libraryUrl = linkedInAdLibrarySearchUrl(keyword, country);
         try {
-          const page = await this.deps.extractor.extract(libraryUrl, { signal: scope?.signal });
+          const page = await this.deps.extractor.extract(libraryUrl, {
+            signal: scope?.signal,
+            mode: "firecrawl-first",
+            waitFor: 5_000,
+          });
           if (page?.markdown) {
             advertisers.push(
               ...advertisersFromLinkedInLibrary({ markdown: page.markdown, pageUrl: libraryUrl }),

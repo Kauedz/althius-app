@@ -288,3 +288,7 @@ export * from "./web-ssrf.js";
 export * from "./web-tools.js";
 export * from "./workspace-br-committee-connectors.js";
 export * from "./workspace-treg-connector.js";
+export * from "./apify-macro-collector.js";
+export * from "./cnpj-daily.js";
+export * from "./google-ads-transparency.js";
+export * from "./maps-rating-verifier.js";

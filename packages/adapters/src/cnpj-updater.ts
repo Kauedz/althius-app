@@ -11,7 +11,8 @@ import {
   upsertCnpjEstablishments,
 } from "@althius/db";
 import { getLogger } from "@althius/logging";
-import { importCnpjBase, latestMonth } from "./cnpj-import.js";
+import { monthNeedsRefresh } from "./cnpj-daily.js";
+import { importCnpjBase, latestMonth, monthLastModified } from "./cnpj-import.js";
 
 /** How often the Federal Revenue's listing is asked for a newer month: it publishes one a month. */
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
@@ -29,20 +30,37 @@ export function createCnpjBaseUpdater(deps: {
   prisma: PrismaClient;
   fetcher?: typeof fetch;
   now?: () => number;
-}): () => Promise<void> {
+}): (options?: { force?: boolean }) => Promise<void> {
   const now = deps.now ?? Date.now;
   const log = (message: string) => getLogger().info(`cnpj base: ${message}`);
   let running = false;
   let checkedAt = Number.NEGATIVE_INFINITY;
 
-  return async () => {
-    if (running || now() - checkedAt < CHECK_EVERY_MS) return;
+  return async (options) => {
+    if (running) return;
+    if (!options?.force && now() - checkedAt < CHECK_EVERY_MS) return;
     checkedAt = now();
     const { prisma } = deps;
     const last = await latestFinishedCnpjImport(prisma);
     if (!last || (await cnpjImportRunning(prisma, RUNNING_WITHIN_MS))) return;
-    const month = await latestMonth(deps.fetcher ?? fetch);
-    if (month <= last.month) return;
+    const fetcher = deps.fetcher ?? fetch;
+    const month = await latestMonth(fetcher);
+    let listingModified: Date | undefined;
+    try {
+      listingModified = await monthLastModified(fetcher, month);
+    } catch {
+      listingModified = undefined;
+    }
+    if (
+      !monthNeedsRefresh({
+        latestMonth: month,
+        importedMonth: last.month,
+        listingModified,
+        importedAt: last.finishedAt,
+      })
+    ) {
+      return;
+    }
 
     running = true;
     log(`importing ${month}, newer than ${last.month}`);

@@ -37,6 +37,9 @@ export interface PageExtractor {
     options?: {
       mode?: PageExtractionMode;
       signal?: AbortSignal;
+      /** Milliseconds to wait for JS-rendered content (Firecrawl `waitFor`). */
+      waitFor?: number;
+      actions?: unknown[];
     },
   ): Promise<ExtractedPage | null>;
 }
@@ -238,7 +241,12 @@ export class FirecrawlClient implements PageExtractor {
 
   async extract(
     targetUrl: string,
-    options: { mode?: PageExtractionMode; signal?: AbortSignal } = {},
+    options: {
+      mode?: PageExtractionMode;
+      signal?: AbortSignal;
+      waitFor?: number;
+      actions?: unknown[];
+    } = {},
   ): Promise<ExtractedPage | null> {
     // Always enforce SSRF protection before passing any URL to Firecrawl or HTTP fetch.
     let validated: URL;
@@ -255,7 +263,7 @@ export class FirecrawlClient implements PageExtractor {
 
     const mode = options.mode ?? this.defaultMode;
     if (mode === "firecrawl-first" && this.baseUrl) {
-      const crawled = await this.scrapeViaFirecrawl(validated.href, options.signal);
+      const crawled = await this.scrapeViaFirecrawl(validated.href, options.signal, options);
       if (crawled) return crawled;
       return this.fetchLightweight(validated.href, options.signal);
     }
@@ -266,7 +274,7 @@ export class FirecrawlClient implements PageExtractor {
     }
 
     if (this.baseUrl) {
-      const crawled = await this.scrapeViaFirecrawl(validated.href, options.signal);
+      const crawled = await this.scrapeViaFirecrawl(validated.href, options.signal, options);
       if (crawled) return crawled;
     }
 
@@ -276,6 +284,7 @@ export class FirecrawlClient implements PageExtractor {
   private async scrapeViaFirecrawl(
     url: string,
     parentSignal?: AbortSignal,
+    extras?: { waitFor?: number; actions?: unknown[] },
   ): Promise<ExtractedPage | null> {
     if (!this.baseUrl) return null;
     const timeout = AbortSignal.timeout(this.timeoutMs);
@@ -293,6 +302,8 @@ export class FirecrawlClient implements PageExtractor {
           url,
           formats: ["markdown", "rawHtml"],
           onlyMainContent: true,
+          ...(typeof extras?.waitFor === "number" && extras.waitFor > 0 ? { waitFor: extras.waitFor } : {}),
+          ...(extras?.actions && extras.actions.length > 0 ? { actions: extras.actions } : {}),
         }),
         signal,
       });

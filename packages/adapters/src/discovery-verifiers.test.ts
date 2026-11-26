@@ -135,3 +135,35 @@ describe("qualification needs a confident Receita CNPJ match", () => {
     expect(wanted.find((item) => item.id === "agencia")).toBeUndefined();
   });
 });
+
+describe("national scope", () => {
+  it("does not require a city when the search is country-wide", () => {
+    const requirements = verifyDiscoveryRequirements(
+      {
+        name: "Contabilíssimo",
+        cnpj: "12345678000190",
+        city: "São Paulo",
+        state: "SP",
+        profile: {
+          registryStatus: "ATIVA",
+          match: { method: "registry", confidence: 90, tier: "high" },
+          mei: false,
+          openedAt: "2021-03-01",
+          rating: 4.8,
+          reviews: 40,
+        },
+      },
+      DiscoveryCriteriaSchema.parse({
+        signal: "anuncios-meta",
+        query: "contabilidade",
+        mei: false,
+        openedFrom: "2020-01-01",
+        minRating: 4.5,
+      }),
+    );
+    expect(requirements.find((item) => item.id === "lugar")).toBeUndefined();
+    expect(requirements.find((item) => item.id === "mei")?.state).toBe("confirmado");
+    expect(requirements.find((item) => item.id === "nota")?.state).toBe("confirmado");
+    expect(requirements.find((item) => item.id === "abertura")?.state).toBe("confirmado");
+  });
+});
