@@ -14,8 +14,10 @@ export const DiscoveryQueryChips = forwardRef<
   {
     query: string;
     onChange: (query: string) => void;
+    /** Lets the search button see a term that has been typed but not yet committed as a chip. */
+    onDraftChange?: (draft: string) => void;
   }
->(function DiscoveryQueryChips({ query, onChange }, ref) {
+>(function DiscoveryQueryChips({ query, onChange, onDraftChange }, ref) {
   const { t } = useLingui();
   const chips = query
     .split(",")
@@ -31,7 +33,7 @@ export const DiscoveryQueryChips = forwardRef<
     const next = value.trim();
     if (!next) {
       const committed = chips.join(", ");
-      setDraft("");
+      setDraftValue("");
       return committed;
     }
     const unique = [...chips];
@@ -41,7 +43,13 @@ export const DiscoveryQueryChips = forwardRef<
     const committed = queryOf(unique, "");
     onChange(committed);
     setDraft("");
+    onDraftChange?.("");
     return committed;
+  }
+
+  function setDraftValue(value: string) {
+    setDraft(value);
+    onDraftChange?.(value);
   }
 
   useImperativeHandle(ref, () => ({ commitDraft: () => commit(draft) }), [draft, chips, onChange]);
@@ -87,7 +95,7 @@ export const DiscoveryQueryChips = forwardRef<
             commit(value.replace(/,/g, " "));
             return;
           }
-          setDraft(value);
+          setDraftValue(value);
         }}
         onKeyDown={(event) => {
           if (event.key === "Enter") {
@@ -112,7 +120,7 @@ export const DiscoveryQueryChips = forwardRef<
           variant="ghost"
           className="rounded-full"
           onClick={() => {
-            setDraft("");
+            setDraftValue("");
             onChange("");
           }}
         >

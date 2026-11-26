@@ -9,7 +9,7 @@ import {
   TableRow,
 } from "@althius/ui-web/components/ui/table";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Archive, ArchiveRestore } from "lucide-react";
+import { Archive, ArchiveRestore, MapPinOff } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { ColumnFilterHeader } from "../../components/ColumnFilterHeader";
 import type { ColumnFilters, ColumnValues } from "../../lib/column-filters";
@@ -53,6 +53,12 @@ export function AccountsTable({
   canTransfer,
   selection,
   filters,
+  onRowClick,
+  companyLinked = true,
+  workflow = "account",
+  selectedId,
+  onRowHover,
+  pinned,
 }: {
   accounts: Account[];
   onArchive?: (account: Account) => void;
@@ -71,6 +77,16 @@ export function AccountsTable({
     ticked: ColumnFilters;
     onChange: (column: AccountColumn, ticked: Set<string> | null) => void;
   };
+  /** Opens the row instead of the account page, when this list is not the accounts book itself. */
+  onRowClick?: (account: Account) => void;
+  /** When false, the company name is not a link to the account page. */
+  companyLinked?: boolean;
+  /** Discovery rows show the same columns, with empty stage and owner until the company is an account. */
+  workflow?: "account" | "discovery";
+  selectedId?: string | undefined;
+  onRowHover?: (id: string | undefined) => void;
+  /** When set, companies missing a pin are marked as not on the map. */
+  pinned?: ReadonlySet<string>;
 }) {
   const { t } = useLingui();
   const navigate = useNavigate();
@@ -153,9 +169,16 @@ export function AccountsTable({
           <TableRow
             key={account.id}
             className="h-11 cursor-pointer"
+            data-state={selectedId === account.id ? "selected" : undefined}
+            onMouseEnter={() => onRowHover?.(account.id)}
+            onMouseLeave={() => onRowHover?.(undefined)}
             onClick={(e) => {
               const target = e.target as HTMLElement | null;
               if (target?.closest("button, input, a, [role='checkbox'], [role='menuitem']")) {
+                return;
+              }
+              if (onRowClick) {
+                onRowClick(account);
                 return;
               }
               navigate(`/app/contas/${account.id}`);
@@ -172,11 +195,24 @@ export function AccountsTable({
                   />
                 ) : null}
                 <CompanyMark name={account.name} domain={account.domain} />
-                <AccountLink
-                  id={account.id}
-                  name={account.name}
-                  title={account.domain ?? account.name}
-                />
+                {companyLinked ? (
+                  <AccountLink
+                    id={account.id}
+                    name={account.name}
+                    title={account.domain ?? account.name}
+                  />
+                ) : (
+                  <span className="truncate font-medium" title={account.domain ?? account.name}>
+                    {account.name}
+                  </span>
+                )}
+                {pinned && !pinned.has(account.id) ? (
+                  <MapPinOff
+                    role="img"
+                    aria-label={t`Not on the map`}
+                    className="size-3.5 shrink-0 text-muted-foreground"
+                  />
+                ) : null}
               </span>
             </TableCell>
             <TableCell>
@@ -186,19 +222,27 @@ export function AccountsTable({
               <FitLabel fit={account.fit} />
             </TableCell>
             <TableCell>
-              <StagePicker
-                account={account}
-                onMove={onMove ? (stage) => onMove(account.id, stage) : undefined}
-                onWin={onWin ? (won) => onWin(account.id, won) : undefined}
-              />
+              {workflow === "discovery" ? (
+                <span className="text-muted-foreground">—</span>
+              ) : (
+                <StagePicker
+                  account={account}
+                  onMove={onMove ? (stage) => onMove(account.id, stage) : undefined}
+                  onWin={onWin ? (won) => onWin(account.id, won) : undefined}
+                />
+              )}
             </TableCell>
             <TableCell>
-              <OwnerPicker
-                account={account}
-                members={members}
-                canTransfer={Boolean(canTransfer?.(account))}
-                onTransfer={onTransfer ? (userId) => onTransfer(account.id, userId) : undefined}
-              />
+              {workflow === "discovery" ? (
+                <span className="text-muted-foreground">—</span>
+              ) : (
+                <OwnerPicker
+                  account={account}
+                  members={members}
+                  canTransfer={Boolean(canTransfer?.(account))}
+                  onTransfer={onTransfer ? (userId) => onTransfer(account.id, userId) : undefined}
+                />
+              )}
             </TableCell>
             <TableCell>
               <span className="flex items-center gap-2">

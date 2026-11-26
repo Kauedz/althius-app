@@ -16,8 +16,6 @@ import {
   Input,
   NativeSelect,
   NativeSelectOption,
-  RadioGroup,
-  RadioGroupItem,
   Slider,
   Switch,
   ToggleGroup,
@@ -51,6 +49,7 @@ import { useCnaeSynonyms } from "../../lib/discovery/use-cnae-synonyms";
 import { useCities } from "../../lib/places/use-cities";
 import { recipeOf } from "../../lib/signals/signal-source";
 import { useSizeLabel } from "./candidate-facts";
+import { SignalPicker } from "./signal-picker";
 
 /** The most roles one search looks for. */
 const MAX_ROLES = 6;
@@ -752,42 +751,6 @@ function RangeField({
   );
 }
 
-/** The signals a search can look for, as one list to pick from, with none first. */
-function SignalList({
-  value,
-  signals,
-  onChange,
-}: {
-  value: string;
-  signals: { id: string; name: string; soon?: boolean }[];
-  onChange: (next: string) => void;
-}) {
-  const { t } = useLingui();
-  return (
-    <RadioGroup
-      aria-label={t`Signal`}
-      value={value}
-      onValueChange={(next) => onChange(String(next))}
-      className="max-h-72 gap-0.5 overflow-y-auto"
-    >
-      {[{ id: "", name: t`Any signal`, soon: false }, ...signals].map((item) => (
-        // biome-ignore lint/a11y/noLabelWithoutControl: the wrapped RadioGroupItem is the control.
-        <label
-          key={item.id || "any"}
-          className={cn(
-            "flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-muted",
-            value === item.id && "bg-muted",
-            item.soon && "pointer-events-none text-muted-foreground",
-          )}
-        >
-          <RadioGroupItem value={item.id} disabled={item.soon} aria-label={item.name} />
-          <span className="min-w-0 flex-1">{item.name}</span>
-        </label>
-      ))}
-    </RadioGroup>
-  );
-}
-
 /**
  * The choices that describe a search and narrow the companies found, as rows in groups: the company (activity, signal,
  * revenue, opening years, head office or branch), where it is, and what its map listing says. In the narrow column each
@@ -834,7 +797,20 @@ export function DiscoveryFiltersPanel({
         : filters.roles;
     set({ ...patch, roles: nextRoles });
   };
-  const signalName = suggestedSignals.find((item) => item.id === filters.signal)?.name;
+  const selectedSignals = filters.signals.length
+    ? filters.signals
+    : filters.signal
+      ? [filters.signal]
+      : [];
+  const jobsSelected = selectedSignals.some((id) => recipeOf(id)?.source === "jobs");
+  const setSignals = (signals: string[], allRequired: boolean) =>
+    set({
+      signals,
+      signal: signals[0] ?? "",
+      allSignalsRequired: allRequired,
+      roles: signals.some((id) => recipeOf(id)?.source === "jobs") ? filters.roles : [],
+      postedWithin: signals.some((id) => recipeOf(id)?.source === "jobs") ? filters.postedWithin : "",
+    });
   const postedWithinLabels: Record<PostedWithin, string> = {
     "24h": t`24h`,
     "48h": t`48h`,
@@ -875,15 +851,14 @@ export function DiscoveryFiltersPanel({
     })),
   ];
   const signalChips: RowChip[] = [
-    ...(filters.signal
-      ? [
-          {
-            label: signalName ?? filters.signal,
-            onRemove: () => set({ signal: "", roles: [], postedWithin: "" }),
-          },
-        ]
-      : []),
-    ...(filters.postedWithin && recipeOf(filters.signal)?.source === "jobs"
+    ...selectedSignals.map((id) => ({
+      label: suggestedSignals.find((item) => item.id === id)?.name ?? id,
+      onRemove: () => setSignals(
+        selectedSignals.filter((item) => item !== id),
+        selectedSignals.filter((item) => item !== id).length > 1 && filters.allSignalsRequired,
+      ),
+    })),
+    ...(filters.postedWithin && jobsSelected
       ? [
           {
             label: `${t`Posted within`} ${postedWithinLabels[filters.postedWithin]}`,
@@ -1138,43 +1113,15 @@ export function DiscoveryFiltersPanel({
             title={t`Signal`}
             layout={layout}
             chips={signalChips}
-            onClear={() => set({ signal: "", roles: [], postedWithin: "" })}
+            onClear={() => set({ signal: "", signals: [], allSignalsRequired: false, roles: [], postedWithin: "" })}
           >
-            {layout === "dialog" ? (
-              <SignalList
-                value={filters.signal}
-                signals={suggestedSignals}
-                onChange={(signal) =>
-                  set({
-                    signal,
-                    roles: [],
-                    postedWithin: recipeOf(signal)?.source === "jobs" ? filters.postedWithin : "",
-                  })
-                }
-              />
-            ) : (
-              <NativeSelect
-                aria-label={t`Signal`}
-                className="w-full"
-                value={filters.signal}
-                onChange={(event) => {
-                  const signal = event.target.value;
-                  set({
-                    signal,
-                    roles: [],
-                    postedWithin: recipeOf(signal)?.source === "jobs" ? filters.postedWithin : "",
-                  });
-                }}
-              >
-                <NativeSelectOption value="">{t`Any signal`}</NativeSelectOption>
-                {suggestedSignals.map((item) => (
-                  <NativeSelectOption key={item.id} value={item.id}>
-                    {item.name}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            )}
-            {recipeOf(filters.signal)?.source === "jobs" ? (
+            <SignalPicker
+              signals={suggestedSignals}
+              value={selectedSignals}
+              allRequired={filters.allSignalsRequired}
+              onChange={({ signals, allRequired }) => setSignals(signals, allRequired)}
+            />
+            {jobsSelected ? (
               <fieldset className="flex flex-col gap-2">
                 <legend className="mb-1 text-xs text-muted-foreground">{t`Roles to look for`}</legend>
                 {nicheGroup.recommended.map((niche) => (
@@ -1230,7 +1177,7 @@ export function DiscoveryFiltersPanel({
                 ) : null}
               </fieldset>
             ) : null}
-            {recipeOf(filters.signal)?.source === "jobs" ? (
+            {jobsSelected ? (
               <fieldset className="flex flex-col gap-2">
                 <legend className="mb-1 text-xs text-muted-foreground">{t`Posted within`}</legend>
                 <ToggleGroup

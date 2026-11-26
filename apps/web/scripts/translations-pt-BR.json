@@ -588,5 +588,12 @@
   "The Google Ads Transparency Center could not be read from this server.": "A Central de Transparência de Anúncios do Google não pôde ser lida neste servidor.",
   "LinkedIn ads discovery is not available yet.": "A descoberta de anúncios no LinkedIn ainda não está disponível.",
   "This signal has no search source in this deployment.": "Este sinal não tem fonte de busca nesta implantação.",
-  "The job listings source is not set up in this deployment.": "A fonte de vagas não está configurada nesta implantação."
+  "The job listings source is not set up in this deployment.": "A fonte de vagas não está configurada nesta implantação.",
+  "Search signals": "Buscar sinais",
+  "No signals match this search.": "Nenhum sinal corresponde a esta busca.",
+  "When several signals are chosen": "Quando vários sinais são escolhidos",
+  "Any of these": "Qualquer destes",
+  "All of these": "Todos estes",
+  "{0} signals": "{0} sinais",
+  "{selected.length} signals": "{selected.length} sinais"
 }

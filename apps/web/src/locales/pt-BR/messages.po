@@ -16259,3 +16259,31 @@ msgstr "Este sinal não tem fonte de busca nesta implantação."
 #: src/pages/accounts/saved-searches.tsx
 msgid "The job listings source is not set up in this deployment."
 msgstr "A fonte de vagas não está configurada nesta implantação."
+
+#: src/pages/accounts/signal-picker.tsx
+msgid "Search signals"
+msgstr "Buscar sinais"
+
+#: src/pages/accounts/signal-picker.tsx
+msgid "No signals match this search."
+msgstr "Nenhum sinal corresponde a esta busca."
+
+#: src/pages/accounts/signal-picker.tsx
+msgid "When several signals are chosen"
+msgstr "Quando vários sinais são escolhidos"
+
+#: src/pages/accounts/signal-picker.tsx
+msgid "Any of these"
+msgstr "Qualquer destes"
+
+#: src/pages/accounts/signal-picker.tsx
+msgid "All of these"
+msgstr "Todos estes"
+
+#: src/pages/accounts/signal-picker.tsx
+msgid "{0} signals"
+msgstr "{0} sinais"
+
+#: src/pages/accounts/signal-picker.tsx
+msgid "{selected.length} signals"
+msgstr "{selected.length} sinais"

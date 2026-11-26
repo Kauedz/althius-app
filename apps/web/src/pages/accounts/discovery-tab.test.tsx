@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   chooseOption,
@@ -243,11 +244,13 @@ async function mount(initialSignal?: string) {
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
-        <DiscoveryTab
-          onOpenAccount={onOpenAccount}
-          onOpenBot={onOpenBot}
-          initialSignal={initialSignal}
-        />
+        <MemoryRouter>
+          <DiscoveryTab
+            onOpenAccount={onOpenAccount}
+            onOpenBot={onOpenBot}
+            initialSignal={initialSignal}
+          />
+        </MemoryRouter>
       </QueryClientProvider>,
     ),
   );
@@ -313,33 +316,37 @@ const drag = async (range: string, thumb: "From" | "Until", value: number) =>
 /** Opens a company from the list, as a person would. */
 const open = async (name: string) =>
   act(async () =>
-    [...panel()!.querySelectorAll("button")]
-      .find((item) => item.firstElementChild?.textContent === name)
+    [...panel()!.querySelectorAll("tbody tr")]
+      .find((row) => row.textContent?.includes(name))
       ?.click(),
   );
 
 describe("the companies found", () => {
-  it("lists each one under its niche, with its rating and place, and no person", async () => {
+  it("lists each company in the accounts table, with its segment and last signal", async () => {
     await mount();
     const text = panel()?.textContent ?? "";
     expect(text).toContain("1 company");
+    expect(text).toContain("Company");
+    expect(text).toContain("Segment");
+    expect(text).toContain("Last signal");
     expect(text).toContain("Logística");
     expect(text).toContain("Acme Cargas");
-    expect(text).toContain("4.6");
-    expect(text).toContain("Recife - PE");
+    expect(text).toContain("Importa pelo porto de Suape");
+    expect(text).not.toContain("4.6");
+    expect(text).not.toContain("Recife - PE");
   });
 
-  it("groups by the category of the map listing when there is one, the largest first", async () => {
+  it("shows the map category in the Segment column", async () => {
     api.discovery.list.mockResolvedValue([
       candidate({ id: "a", name: "A", profile: { category: "Construtora" } }),
       candidate({ id: "b", name: "B", profile: { category: "Transportadora" } }),
       candidate({ id: "c", name: "C", profile: { category: "Transportadora" } }),
     ]);
     await mount();
-    const groups = [...panel()!.querySelectorAll('[data-slot="collapsible-trigger"]')].map(
-      (item) => item.textContent,
-    );
-    expect(groups).toEqual(["Transportadora2", "Construtora1"]);
+    const text = panel()?.textContent ?? "";
+    expect(text).toContain("Construtora");
+    expect(text).toContain("Transportadora");
+    expect(panel()?.querySelector('[data-slot="collapsible-trigger"]')).toBeNull();
   });
 
   it("opens one with all that is known of it: address, Google Maps, phone, CNAE, size", async () => {
@@ -1139,6 +1146,8 @@ describe("searching by signal", () => {
       "Vagas: Contratação aberta por cargo",
       "Vagas: Contratação em escala (3+ vagas)",
       "Anúncios: Meta (Facebook e Instagram)",
+      "Anúncios: Google",
+      "Anúncios: LinkedIn",
       "Registro na Receita: Empresa nova",
       "Registro na Receita: Nova filial aberta (Receita Federal)",
       "Registro na Receita: Expansão para outro estado (nova filial)",
@@ -1285,7 +1294,7 @@ describe("searching by signal", () => {
       }),
     ]);
     await mount();
-    const names = [...panel()!.querySelectorAll("li")].map((row) => row.textContent ?? "");
+    const names = [...panel()!.querySelectorAll("tbody tr")].map((row) => row.textContent ?? "");
     expect(names[0]).toContain("Recente");
     expect(names[1]).toContain("Antiga");
     await open("Recente");

@@ -1,11 +1,12 @@
-import type { Candidate } from "@althius/contracts";
-import { Button, Checkbox, cn, Disclosure, Input } from "@althius/ui-web";
+import type { Account, Candidate } from "@althius/contracts";
+import { Button, Checkbox, cn, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ArrowLeft, Building2, ExternalLink, MapPin, MapPinOff, Minus } from "lucide-react";
+import { ArrowLeft, Building2, ExternalLink, MapPin, Minus } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
 import { EmptyState } from "../../components/list-toolbar";
 import { CompanyMark } from "./account-parts";
+import { AccountsTable } from "./accounts-table";
 import { CandidateWhy } from "./candidate-evidence";
 import { addressOf, Rating, useCandidateFacts } from "./candidate-facts";
 
@@ -115,61 +116,41 @@ function PlaceByCep({
   );
 }
 
-/** One company of the list: tick, logo, name, rating and place; the pointer over it marks its pin. */
-function CompanyItem({
-  candidate,
-  pinned,
-  checked,
-  active,
-  onCheck,
-  onOpen,
-  onHover,
-}: {
-  candidate: Candidate;
-  pinned: boolean;
-  checked: boolean;
-  active: boolean;
-  onCheck: (on: boolean) => void;
-  onOpen: () => void;
-  onHover: (on: boolean) => void;
-}) {
-  const { t } = useLingui();
-  const place = [candidate.location?.city, candidate.location?.state].filter(Boolean).join(" - ");
-  return (
-    <li
-      onMouseEnter={() => onHover(true)}
-      onMouseLeave={() => onHover(false)}
-      className={cn(
-        "flex min-h-12 items-center gap-2.5 rounded-[8px] px-2 py-1.5 transition-colors duration-[120ms] motion-reduce:transition-none",
-        active || checked ? "bg-foreground/[0.07]" : "hover:bg-foreground/[0.04]",
-      )}
-    >
-      <Checkbox
-        aria-label={t`Select ${candidate.name}`}
-        checked={checked}
-        onCheckedChange={onCheck}
-      />
-      <CompanyMark name={candidate.name} domain={candidate.domain} className="size-8" />
-      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 flex-col text-left">
-        <span className="truncate text-[14px] leading-5 font-medium">{candidate.name}</span>
-        <span className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted-foreground">
-          <Rating candidate={candidate} />
-          {place ? <span className="truncate">{place}</span> : <Trans>No address</Trans>}
-        </span>
-      </button>
-      {pinned ? null : (
-        <MapPinOff
-          role="img"
-          aria-label={t`Not on the map`}
-          className="size-3.5 shrink-0 text-muted-foreground"
-        />
-      )}
-    </li>
-  );
-}
 
 /** The niche a company belongs to: its map category, or the segment it was proposed under. */
 const nicheOf = (candidate: Candidate) => candidate.profile?.category ?? candidate.segment ?? "";
+
+/** Puts a discovered company in the same table shape as an account, with empty workflow columns. */
+function accountFromCandidate(candidate: Candidate): Account {
+  const phrase = candidate.evidence?.phrase ?? candidate.reason ?? "";
+  return {
+    id: candidate.id,
+    spaceId: "",
+    name: candidate.name,
+    domain: candidate.domain,
+    segment: nicheOf(candidate) || null,
+    fit: null,
+    stage: "discovery",
+    hotSignals: 0,
+    lastSignal: phrase
+      ? {
+          phrase,
+          firedAt: candidate.evidence?.publishedAt ?? candidate.createdAt,
+          source: candidate.evidence?.source ?? candidate.source ?? null,
+        }
+      : null,
+    lastContactAt: null,
+    contactCount: 0,
+    committee: [],
+    createdByBotId: candidate.createdByBotId,
+    createdByUserId: candidate.createdByUserId,
+    assignedUserId: null,
+    assignedUserName: null,
+    archivedAt: null,
+    createdAt: candidate.createdAt,
+    updatedAt: candidate.createdAt,
+  };
+}
 
 /** All that is known of one company, and what to do with it. */
 function CompanyDetail({
@@ -285,6 +266,7 @@ export function CompanyPanel({
   actionsOf,
   onPick,
   onPickAll,
+  onPickedChange,
   onSendPicked,
   onDismissPicked,
   onOpen,
@@ -305,6 +287,7 @@ export function CompanyPanel({
   actionsOf: (candidate: Candidate) => CandidateActions;
   onPick: (id: string, on: boolean) => void;
   onPickAll: (on: boolean) => void;
+  onPickedChange?: (ids: Set<string>) => void;
   onSendPicked: () => void;
   onDismissPicked: () => void;
   onOpen: (id: string | null) => void;
@@ -319,34 +302,15 @@ export function CompanyPanel({
   className?: string;
 }) {
   const { t } = useLingui();
-
-  if (opened) {
-    return (
-      <CompanyDetail
-        candidate={opened}
-        pinned={pinned.has(opened.id)}
-        actions={actionsOf(opened)}
-        onBack={() => onOpen(null)}
-        onLocate={onLocate}
-        className={className}
-      />
-    );
-  }
-
-  const groups = new Map<string, Candidate[]>();
-  for (const candidate of candidates) {
-    const niche = nicheOf(candidate);
-    groups.set(niche, [...(groups.get(niche) ?? []), candidate]);
-  }
-  // The largest niches first; companies of no known niche last.
-  const ordered = [...groups].sort(
-    ([a, left], [b, right]) => Number(a === "") - Number(b === "") || right.length - left.length,
-  );
   const everyone = candidates.length > 0 && candidates.every((item) => picked.has(item.id));
   const count = candidates.length;
 
   return (
-    <section aria-label={t`Companies found`} className={cn("flex min-h-0 flex-col", className)}>
+    <section
+      aria-label={t`Companies found`}
+      className={cn("flex min-h-0 flex-col", opened && "lg:flex-row", className)}
+    >
+      <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col", opened && "max-lg:hidden")}>
       <div className="flex min-h-12 shrink-0 items-center gap-2.5 px-4 py-2 shadow-[inset_0_-0.5px_0_var(--border)]">
         <Checkbox
           aria-label={t`Select all`}
@@ -443,38 +407,42 @@ export function CompanyPanel({
           />
         )
       ) : (
-        <div className="rk-scroll min-h-0 flex-1 overflow-auto px-1.5 py-1.5">
-          {ordered.map(([niche, members]) => (
-            <Disclosure
-              key={niche || "-"}
-              defaultOpen
-              className="py-1"
-              summaryClassName="h-[30px] w-full justify-between rounded-[6px] px-2 text-[13px] leading-[18px] font-medium text-muted-foreground hover:bg-foreground/[0.04]"
-              summary={
-                <span className="flex items-center gap-1.5">
-                  {niche || t`Other`}
-                  <span className="tabular-nums">{members.length}</span>
-                </span>
-              }
-            >
-              <ul className="flex flex-col">
-                {members.map((candidate) => (
-                  <CompanyItem
-                    key={candidate.id}
-                    candidate={candidate}
-                    pinned={pinned.has(candidate.id)}
-                    checked={picked.has(candidate.id)}
-                    active={active === candidate.id}
-                    onCheck={(on) => onPick(candidate.id, on)}
-                    onOpen={() => onOpen(candidate.id)}
-                    onHover={(on) => onHover(on ? candidate.id : undefined)}
-                  />
-                ))}
-              </ul>
-            </Disclosure>
-          ))}
+        <div className="rk-scroll min-h-0 flex-1 overflow-auto">
+          <AccountsTable
+            accounts={candidates.map(accountFromCandidate)}
+            pinned={pinned}
+            selection={{
+              ids: picked,
+              onChange: (ids) => {
+                if (onPickedChange) {
+                  onPickedChange(ids);
+                  return;
+                }
+                for (const candidate of candidates) {
+                  const on = ids.has(candidate.id);
+                  if (on !== picked.has(candidate.id)) onPick(candidate.id, on);
+                }
+              },
+            }}
+            onRowClick={(account) => onOpen(account.id)}
+            companyLinked={false}
+            workflow="discovery"
+            selectedId={opened?.id ?? active}
+            onRowHover={onHover}
+          />
         </div>
       )}
+      </div>
+      {opened ? (
+        <CompanyDetail
+          candidate={opened}
+          pinned={pinned.has(opened.id)}
+          actions={actionsOf(opened)}
+          onBack={() => onOpen(null)}
+          onLocate={onLocate}
+          className="w-full lg:w-[22rem] lg:shrink-0 lg:border-l lg:border-border"
+        />
+      ) : null}
     </section>
   );
 }

@@ -34,6 +34,8 @@ export const DiscoveryCriteriaSchema = z
   .object({
     /** A signal from the catalog: companies that are giving it now. Only signals marked for discovery. */
     signal: z.string().trim().max(80).optional(),
+    /** Several signals at once; `signal` is also set to the first, for older readers. */
+    signals: z.array(z.string().trim().min(1).max(80)).max(6).optional(),
     /** The roles to look for when the signal is job postings. */
     jobRoles: z.array(z.string().trim().min(1).max(80)).max(6).optional(),
     postedWithin: PostedWithinSchema.optional(),

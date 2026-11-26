@@ -88,8 +88,27 @@ function isNotSetUp(error: unknown): boolean {
   return NOT_SET_UP.includes(message) || isDisconnectedError(error);
 }
 
+/** The signals a search should run, in order, at most six, with `signal` kept for older rows. */
+function signalsToSearch(criteria: DiscoveryCriteria): string[] {
+  const raw = [...(criteria.signals ?? []), ...(criteria.signal ? [criteria.signal] : [])];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of raw) {
+    const id = item.trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+    if (out.length >= 6) break;
+  }
+  return out;
+}
+
 function signalSourceName(criteria: DiscoveryCriteria, fallback: string): string {
-  const source = criteria.signal ? SIGNAL_DISCOVERY_RECIPES[criteria.signal]?.source : undefined;
+  const source = criteria.signal
+    ? SIGNAL_DISCOVERY_RECIPES[criteria.signal]?.source
+    : signalsToSearch(criteria)
+        .map((id) => SIGNAL_DISCOVERY_RECIPES[id]?.source)
+        .find(Boolean);
   switch (source) {
     case "jobs":
       return "jobs";
@@ -367,10 +386,9 @@ export async function runRound(
     maxSpendBrlMicros = Math.max(0, Math.min(maxSpendBrlMicros, remainingDaily));
   }
 
-  let companies: Awaited<ReturnType<DiscoveryProvider["search"]>>;
-  try {
-    companies = await deps.provider.search(
-      criteria,
+  const searchOnce = (searchCriteria: DiscoveryCriteria) =>
+    deps.provider.search(
+      searchCriteria,
       payableTarget,
       (micros) => {
         cost += micros;
@@ -404,6 +422,34 @@ export async function runRound(
         },
       },
     );
+
+  const chosenSignals = signalsToSearch(criteria);
+  let companies: Awaited<ReturnType<DiscoveryProvider["search"]>> = [];
+  try {
+    if (chosenSignals.length <= 1) {
+      companies = await searchOnce(criteria);
+    } else {
+      const merged: Awaited<ReturnType<DiscoveryProvider["search"]>> = [];
+      const seenKeys = new Set<string>();
+      let lastError: unknown;
+      for (const signal of chosenSignals) {
+        if (added + known >= payableTarget) break;
+        try {
+          const batch = await searchOnce({ ...criteria, signal });
+          lastError = undefined;
+          for (const company of batch) {
+            const key = keyOf(company);
+            if (seenKeys.has(key)) continue;
+            seenKeys.add(key);
+            merged.push(company);
+          }
+        } catch (error) {
+          lastError = error;
+        }
+      }
+      companies = merged;
+      if (companies.length === 0 && handed.size === 0 && lastError) throw lastError;
+    }
   } catch (error) {
     actor.status = isNotSetUp(error) ? "skipped" : "error";
     // What was already delivered is charged; the rest of the hold is given back.
