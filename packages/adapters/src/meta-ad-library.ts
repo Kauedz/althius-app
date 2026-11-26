@@ -20,6 +20,8 @@ import {
 
 /** CNAE of bookkeeping and accounting offices (Receita 6920-6/01). */
 export const ACCOUNTING_CNAE = "6920601";
+/** Accounting family used when the query is "contabilidade": 6920-6/01 and 6920-6/02. */
+export const ACCOUNTING_CNAES = ["6920601", "6920602"] as const;
 
 /** Env names checked for the official Ad Library API token. Values are never logged. */
 export const META_AD_LIBRARY_TOKEN_ENV = [
@@ -122,7 +124,7 @@ export function metaAdLibraryTokenFromEnv(
   return undefined;
 }
 
-/** Whether the search is for accounting firms, so the CNAE 6920-6/01 hint applies. */
+/** Whether the search is for accounting firms, so the CNAE 6920-6/01 and 6920-6/02 hint applies. */
 export function looksLikeAccountingQuery(criteria: DiscoveryCriteria): boolean {
   const text = [criteria.query, ...(criteria.jobRoles ?? []), ...(criteria.cnaes ?? [])]
     .filter(Boolean)

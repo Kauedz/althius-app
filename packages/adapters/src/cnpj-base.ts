@@ -256,6 +256,8 @@ export function companyOfBase(row: CnpjBaseResult, signal?: string): FoundCompan
   };
   return {
     name: registryName(row.tradeName, row.legalName) ?? `CNPJ ${row.cnpj}`,
+    ...(row.legalName ? { legalName: row.legalName } : {}),
+    ...(row.tradeName ? { tradeName: row.tradeName } : {}),
     cnpj: row.cnpj,
     ...(row.emailDomain ? { domain: row.emailDomain } : {}),
     ...(activity ? { industry: activity } : {}),
@@ -346,7 +348,7 @@ export class RegistryBaseDiscovery implements DiscoveryProvider {
     limit: number,
     _onCost?: unknown,
     onStats?: (stats: { returned: number; named: number; inPlace: number }) => void,
-    scope?: { spaceId: string },
+    scope?: { spaceId: string; hasEmailDomain?: boolean },
   ): Promise<FoundCompany[]> {
     const knownRoots = scope ? await knownCnpjRoots(this.prisma, scope.spaceId) : [];
     const recipe = registryRecipe(criteria);
@@ -384,6 +386,9 @@ export class RegistryBaseDiscovery implements DiscoveryProvider {
       simples: criteria.simples,
       headOffice: branch === "matriz" ? true : branch === "filial" ? false : undefined,
       ...(criteria.hasPhone ? { hasPhone: true } : {}),
+      ...((scope as { hasEmailDomain?: boolean } | undefined)?.hasEmailDomain
+        ? { hasEmailDomain: true }
+        : {}),
       openedFrom,
       otherStateThanHeadOffice: recipe?.otherStateThanHeadOffice,
       openedTo: criteria.openedTo,

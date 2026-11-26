@@ -10,6 +10,7 @@ import {
   fitsProfile,
   cascadePreRegistryReason,
   fitsRegistry,
+  registryRejectionReason,
   inPlace,
   isSizeUnconfirmed,
   jobRowsOf,
@@ -1008,6 +1009,17 @@ describe("the ICP filters", () => {
         criteria({ minRating: 4.5 }),
       ),
     ).toBe("rating");
+  });
+
+  it("does not drop a Google advertiser that only has country=BR when the search is limited to a state", () => {
+    const advertiser = { name: "BL Contabilidade", country: "BR" };
+    const sp = criteria({ state: "SP", country: "BR", hasWebsite: true, signal: "anuncios-google" });
+    expect(cascadePreRegistryReason(advertiser, sp)).toBeNull();
+    expect(registryRejectionReason(advertiser, sp)).toBeNull();
+    expect(fitsRegistry(advertiser, sp)).toBe(true);
+    expect(
+      cascadePreRegistryReason({ name: "Firma do Rio", state: "RJ", country: "BR" }, sp),
+    ).toBe("place");
   });
 });
 

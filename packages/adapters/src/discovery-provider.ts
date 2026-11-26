@@ -22,6 +22,10 @@ import type { HoldProviderCost } from "./provider-hold.js";
 /** A company a search found. Company data only: no person comes out of a discovery search. */
 export type FoundCompany = {
   name: string;
+  /** Razão social, when the registry or the source gave it. */
+  legalName?: string;
+  /** Nome fantasia, when the registry or the source gave it. */
+  tradeName?: string;
   domain?: string;
   industry?: string;
   description?: string;
@@ -772,9 +776,8 @@ export function cascadePreRegistryReason(
   if (among(location.district, criteria.excludeDistricts)) {
     return "place";
   }
-  const hasKnownPlace = Boolean(
-    location.city || location.state || company.city || company.state || company.country,
-  );
+  const hasKnownPlace = Boolean(location.city || location.state || company.city || company.state);
+  // Country alone is not a place: missing UF is not a contradiction (it stays for review).
   if (!isVaga && hasKnownPlace && !inPlace(company, criteria)) {
     return "place";
   }
@@ -866,9 +869,7 @@ export function registryRejectionReason(
   }
   const location = company.location ?? {};
   const city = location.city ?? company.city;
-  const hasKnownPlace = Boolean(
-    location.city || location.state || company.city || company.state || company.country,
-  );
+  const hasKnownPlace = Boolean(location.city || location.state || company.city || company.state);
   if (hasKnownPlace && !inPlace(company, criteria)) return "place";
   if (criteria.districts?.length && location.district && !among(location.district, criteria.districts)) {
     return "place";

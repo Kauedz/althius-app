@@ -175,6 +175,8 @@ export type CnpjBaseQuery = {
   openedTo?: string | undefined;
   /** Only establishments with a phone registered in Federal Revenue. */
   hasPhone?: boolean | undefined;
+  /** Only establishments with a corporate e-mail domain extracted from the registry. */
+  hasEmailDomain?: boolean | undefined;
   /** Only branches in another state than their company's head office: a company reaching a new state. */
   otherStateThanHeadOffice?: boolean | undefined;
   /** CNPJ roots the workspace already has, as candidates, accounts or exclusions. */
@@ -263,6 +265,9 @@ export async function searchCnpjBase(db: Db, query: CnpjBaseQuery): Promise<Cnpj
   if (query.headOffice !== undefined) where.push(Prisma.sql`e."headOffice" = ${query.headOffice}`);
   if (query.hasPhone === true) {
     where.push(Prisma.sql`e."phone" IS NOT NULL AND e."phone" <> ''`);
+  }
+  if (query.hasEmailDomain === true) {
+    where.push(Prisma.sql`e."emailDomain" IS NOT NULL AND e."emailDomain" <> ''`);
   }
   if (query.openedFrom) where.push(Prisma.sql`e."openedAt" >= ${query.openedFrom}`);
   if (query.openedTo) where.push(Prisma.sql`e."openedAt" <= ${query.openedTo}`);
