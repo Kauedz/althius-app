@@ -33,8 +33,16 @@ export async function upsertCnpjPartnerQualifications(
     ON CONFLICT ("code") DO UPDATE SET "description" = EXCLUDED."description"`;
 }
 
+/** Batch size for DELETE clears. TRUNCATE is not used: althius_app is not the table owner. */
+const CLEAR_BATCH = 20_000;
+
 export async function truncateCnpjPartners(db: Db) {
-  await db.$executeRaw`TRUNCATE "cnpj_partners"`;
+  for (;;) {
+    const deleted = await db.$executeRaw`
+      DELETE FROM "cnpj_partners"
+      WHERE "id" IN (SELECT "id" FROM "cnpj_partners" LIMIT ${CLEAR_BATCH})`;
+    if (!deleted) break;
+  }
 }
 
 /** Inserts partners. Call `truncateCnpjPartners` first when reloading the whole file. */
@@ -52,7 +60,12 @@ export async function insertCnpjPartners(db: Db, rows: CnpjPartnerRow[]) {
 }
 
 export async function truncatePgfnDebts(db: Db) {
-  await db.$executeRaw`TRUNCATE "pgfn_debts"`;
+  for (;;) {
+    const deleted = await db.$executeRaw`
+      DELETE FROM "pgfn_debts"
+      WHERE "cnpj" IN (SELECT "cnpj" FROM "pgfn_debts" LIMIT ${CLEAR_BATCH})`;
+    if (!deleted) break;
+  }
 }
 
 export type PgfnDebtDelta = {

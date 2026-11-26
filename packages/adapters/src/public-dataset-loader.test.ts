@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+import { nextPublicDatasetAction } from "./public-dataset-loader.js";
+
+const openExtras = {
+  id: "cnpj-extras_mwxyu5lt",
+  dataset: "cnpj-extras",
+  period: "2026-11",
+};
+
+describe("nextPublicDatasetAction", () => {
+  it("resumes sócios from a stuck extras run without rereading Empresas", () => {
+    expect(
+      nextPublicDatasetAction({
+        natures: 71_068_579,
+        partners: 0,
+        debts: 0,
+        geos: 0,
+        ceps: 0,
+        lastMonth: "2026-11",
+        inFlight: [openExtras],
+      }),
+    ).toEqual({
+      type: "cnpj-extras",
+      stage: "partners",
+      month: "2026-11",
+      importId: openExtras.id,
+    });
+  });
+
+  it("resumes sócios when natures are loaded even if the open extras row expired", () => {
+    expect(
+      nextPublicDatasetAction({
+        natures: 71_068_579,
+        partners: 0,
+        debts: 0,
+        geos: 0,
+        ceps: 0,
+        lastMonth: "2026-11",
+        inFlight: [],
+      }),
+    ).toEqual({
+      type: "cnpj-extras",
+      stage: "partners",
+      month: "2026-11",
+      importId: undefined,
+    });
+  });
+
+  it("starts a full extras import only when no natureza jurídica has been stored", () => {
+    expect(
+      nextPublicDatasetAction({
+        natures: 0,
+        partners: 0,
+        debts: 0,
+        geos: 0,
+        ceps: 0,
+        lastMonth: "2026-11",
+        inFlight: [],
+      }),
+    ).toEqual({
+      type: "cnpj-extras",
+      stage: "all",
+      month: "2026-11",
+      importId: undefined,
+    });
+  });
+
+  it("starts PGFN after extras has finished", () => {
+    expect(
+      nextPublicDatasetAction({
+        natures: 71_068_579,
+        partners: 20_000_000,
+        debts: 0,
+        geos: 0,
+        ceps: 0,
+        lastMonth: "2026-11",
+        inFlight: [],
+      }),
+    ).toEqual({ type: "pgfn", importId: undefined });
+  });
+
+  it("reuses an unfinished PGFN row", () => {
+    expect(
+      nextPublicDatasetAction({
+        natures: 71_068_579,
+        partners: 20_000_000,
+        debts: 0,
+        geos: 0,
+        ceps: 0,
+        lastMonth: "2026-11",
+        inFlight: [{ id: "pgfn_1", dataset: "pgfn", period: "pending" }],
+      }),
+    ).toEqual({ type: "pgfn", importId: "pgfn_1" });
+  });
+
+  it("loads city geo, then CEP centroids, then rests", () => {
+    expect(
+      nextPublicDatasetAction({
+        natures: 1,
+        partners: 1,
+        debts: 1,
+        geos: 0,
+        ceps: 0,
+        lastMonth: "2026-11",
+        inFlight: [],
+      }),
+    ).toEqual({ type: "city-geo", importId: undefined });
+    expect(
+      nextPublicDatasetAction({
+        natures: 1,
+        partners: 1,
+        debts: 1,
+        geos: 5570,
+        ceps: 0,
+        lastMonth: "2026-11",
+        inFlight: [],
+      }),
+    ).toEqual({ type: "cep-geo", importId: undefined });
+    expect(
+      nextPublicDatasetAction({
+        natures: 1,
+        partners: 1,
+        debts: 1,
+        geos: 5570,
+        ceps: 100,
+        lastMonth: "2026-11",
+        inFlight: [],
+      }),
+    ).toEqual({ type: "idle" });
+  });
+});

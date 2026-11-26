@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { legalNatureOfRow, partnerOfRow } from "./cnpj-base.js";
+import { importCnpjExtras } from "./cnpj-extras-import.js";
 
 describe("natureza jurídica and sócios", () => {
   it("reads the nature from the Empresas file", () => {
@@ -43,5 +44,42 @@ describe("natureza jurídica and sócios", () => {
       "",
     ]);
     expect(foreign).toMatchObject({ name: "JOHN DOE", foreign: true, country: "249", kind: "3" });
+  });
+});
+
+describe("resuming sócios", () => {
+  it("skips Empresas files when stage is partners", async () => {
+    const fetched: string[] = [];
+    let truncated = false;
+    await expect(
+      importCnpjExtras({
+        month: "2026-11",
+        stage: "partners",
+        fetcher: async (url) => {
+          fetched.push(String(url));
+          return new Response(null, { status: 500 });
+        },
+        writes: {
+          truncatePartners: async () => {
+            truncated = true;
+          },
+          natures: async () => {
+            throw new Error("natures should not run");
+          },
+          qualifications: async () => {
+            throw new Error("qualifications should not run");
+          },
+          legalNatures: async () => {
+            throw new Error("legal natures should not run");
+          },
+          partners: async () => {
+            throw new Error("partners should not run before a successful fetch");
+          },
+        },
+      }),
+    ).rejects.toThrow(/Socios0\.zip/);
+    expect(truncated).toBe(true);
+    expect(fetched.some((url) => url.includes("Empresas"))).toBe(false);
+    expect(fetched.some((url) => url.includes("Socios0.zip"))).toBe(true);
   });
 });

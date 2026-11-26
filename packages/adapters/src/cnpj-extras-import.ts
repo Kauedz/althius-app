@@ -40,6 +40,8 @@ export async function importCnpjExtras(options: {
   fetcher?: typeof fetch;
   retryAfterMs?: number;
   log?: (message: string) => void;
+  /** `partners` skips the Empresas files when natureza jurídica is already loaded. */
+  stage?: "all" | "partners";
 }): Promise<{ legalNatures: number; partners: number }> {
   const fetcher = options.fetcher ?? fetch;
   const log = options.log ?? (() => {});
@@ -97,6 +99,12 @@ export async function importCnpjExtras(options: {
       log(`${file}: ${count.toLocaleString("pt-BR")}`);
     }
     return count;
+  }
+
+  if (options.stage === "partners") {
+    await options.writes.truncatePartners();
+    const partners = await load(FILES.socios, partnerOfRow, (rows) => options.writes.partners(rows));
+    return { legalNatures: 0, partners };
   }
 
   await load([FILES.naturezas], codeDescriptionOfRow, (rows) => options.writes.natures(rows));
