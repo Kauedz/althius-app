@@ -152,6 +152,7 @@ export function ShellSidebar({
   ticketBoardEnabled,
   publishedAppsEnabled,
   computerSettingsEnabled = false,
+  isAdmin = false,
   navLinks,
   openSettings,
   openIntegrations,
@@ -177,6 +178,8 @@ export function ShellSidebar({
   ticketBoardEnabled: boolean;
   publishedAppsEnabled?: boolean;
   computerSettingsEnabled?: boolean;
+  /** When set, the account menu offers Operador (/admin/intelligence). */
+  isAdmin?: boolean;
   navLinks: NavLink[];
   openSettings: (section: SettingsSection) => void;
   openIntegrations: () => void;
@@ -278,6 +281,15 @@ export function ShellSidebar({
           ? () => {
               setMenuOpen(false);
               openSettings("computer");
+            }
+          : undefined
+      }
+      onOperator={
+        isAdmin
+          ? () => {
+              setMenuOpen(false);
+              setMobileOpen(false);
+              navigate("/admin/intelligence");
             }
           : undefined
       }
