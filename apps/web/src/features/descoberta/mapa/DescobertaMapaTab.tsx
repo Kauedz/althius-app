@@ -1,0 +1,795 @@
+import { PLATFORM_MONTHLY_ALLOWANCE } from "@althius/contracts";
+import { Button, cn, Spinner, toast } from "@althius/ui-web";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { Check, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { preconnectMapHost } from "../../../components/maps/map-host";
+import { useSpaceQueries } from "../../../lib/query";
+import { rpc } from "../../../lib/rpc";
+import { AnalysisSummaryCard } from "./components/AnalysisSummaryCard";
+import { ChoroplethLegend } from "./components/ChoroplethLegend";
+import { MapCanvas, type MapCanvasHandle } from "./components/MapCanvas";
+import { MapRightControls } from "./components/MapRightControls";
+import { PointPopover } from "./components/PointPopover";
+import { RadarPanel } from "./components/RadarPanel";
+import { RoutePanel } from "./components/RoutePanel";
+import { defaultDescobertaMapAdapter } from "./data-adapter";
+import {
+  BRAZIL_DEFAULT_BBOX,
+  computeChoroplethBands,
+  groupCompaniesByCoordinate,
+  pointInPolygon,
+  polygonBBox,
+  polylineCorridorBBox,
+  stateCenterLngLat,
+  zoomTierFor,
+} from "./geo";
+import { type MapTheme, resolveAlthiusMapPalette } from "./map-styles";
+import {
+  companyToRouteStop,
+  DEFAULT_CORRIDOR_KM,
+  fetchRoute,
+  filterCorridorCompanies,
+  MAX_ROUTE_STOPS,
+  reorderRouteStops,
+} from "./routing";
+import type {
+  CompanyBaseFilter,
+  CompanyPointGroup,
+  DescobertaCompany,
+  DescobertaMapAdapter,
+  DrawnArea,
+  MapBaseStyle,
+  MapCreditSummary,
+  MapLayerVisibility,
+  MapToolMode,
+  MapViewport,
+  RadarAnchor,
+  RouteStop,
+  SelectedPointPopover,
+} from "./types";
+import { DEFAULT_LAYER_VISIBILITY } from "./types";
+
+function readDocumentTheme(): MapTheme {
+  if (typeof document === "undefined") return "light";
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+}
+
+function useDocumentMapTheme(): MapTheme {
+  const [theme, setTheme] = useState<MapTheme>(readDocumentTheme);
+  useEffect(() => {
+    if (typeof document === "undefined" || typeof MutationObserver === "undefined") return;
+    const observer = new MutationObserver(() => setTheme(readDocumentTheme()));
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    return () => observer.disconnect();
+  }, []);
+  return theme;
+}
+
+const EMPTY_DRAWN_AREA: DrawnArea = { points: [], closed: false, bbox: null };
+
+export type DescobertaMapaTabProps = {
+  /** Active Descoberta filters shared with the list/filters rail. */
+  filters?: CompanyBaseFilter;
+  /** Optional custom adapter (defaults to live oRPC `descoberta.*` procedures). */
+  adapter?: DescobertaMapAdapter;
+  /** Optional credit summary override; defaults to `queries.usage.platformCredits`. */
+  credits?: MapCreditSummary;
+  /** Optional OSRM routing base URL (falls back to public OSRM only in dev). */
+  osrmUrl?: string;
+  /** Opens a company profile / ficha when clicked from a pin popover, radar, or corridor list. */
+  onOpenCompany?: (company: DescobertaCompany) => void;
+  /**
+   * Custom handler for Radar "Adicionar N à lista". When omitted, adds up to `limit` companies
+   * via `rpc.discovery.addByCnpj`.
+   */
+  onAddRadarToList?: (input: {
+    companies: DescobertaCompany[];
+    limit: number;
+    totalInRadius: number;
+    anchor: RadarAnchor;
+    radiusKm: number;
+  }) => Promise<void> | void;
+  /** Custom handler for the credit-limit Upgrade CTA. Defaults to opening billing portal/checkout. */
+  onUpgrade?: () => void;
+  /** Notifies parent when the user picks a state on the choropleth or summary card. */
+  onSelectState?: (uf: string) => void;
+  className?: string;
+};
+
+/**
+ * Full-featured Driva-style Descoberta Map tab built on key-free MapLibre GL + WebGL layers,
+ * wired to `descoberta.mapAggregates`, `descoberta.mapPoints`, `descoberta.radar`, and
+ * `descoberta.geoCoverage`.
+ */
+export function DescobertaMapaTab({
+  filters = {},
+  adapter: adapterProp,
+  credits: creditsProp,
+  osrmUrl,
+  onOpenCompany,
+  onAddRadarToList,
+  onUpgrade,
+  onSelectState,
+  className,
+}: DescobertaMapaTabProps) {
+  const { t } = useLingui();
+  const queries = useSpaceQueries();
+  const theme = useDocumentMapTheme();
+  const palette = useMemo(() => resolveAlthiusMapPalette(theme), [theme]);
+  const adapter = useMemo(() => adapterProp ?? defaultDescobertaMapAdapter(), [adapterProp]);
+
+  const rootRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<MapCanvasHandle>(null);
+
+  // Preconnect OpenFreeMap host as soon as the map tab mounts.
+  useEffect(() => {
+    preconnectMapHost();
+  }, []);
+
+  const [baseStyle, setBaseStyle] = useState<MapBaseStyle>("street");
+  const [toolMode, setToolMode] = useState<MapToolMode>("pan");
+  const [layers, setLayers] = useState<MapLayerVisibility>(DEFAULT_LAYER_VISIBILITY);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [locating, setLocating] = useState(false);
+
+  const [viewport, setViewport] = useState<MapViewport>({
+    bbox: BRAZIL_DEFAULT_BBOX,
+    zoom: 4,
+    center: [-51.9, -14.2],
+  });
+
+  // Popover state ("N empresas neste ponto" / single company card)
+  const [pointSelection, setPointSelection] = useState<SelectedPointPopover | null>(null);
+
+  // Radar state
+  const [radarOpen, setRadarOpen] = useState(false);
+  const [radarAnchor, setRadarAnchor] = useState<RadarAnchor | null>(null);
+  const [radarRadiusKm, setRadarRadiusKm] = useState(5);
+  const [addingRadar, setAddingRadar] = useState(false);
+
+  // Route planner state (up to 20 stops + 1–2 km driving corridor)
+  const [routeOpen, setRouteOpen] = useState(false);
+  const [routeStops, setRouteStops] = useState<RouteStop[]>([]);
+  const [corridorKm, setCorridorKm] = useState<number>(DEFAULT_CORRIDOR_KM);
+
+  // Drawn polygon area state
+  const [drawnArea, setDrawnArea] = useState<DrawnArea>(EMPTY_DRAWN_AREA);
+
+  // Stable filter key for TanStack Query caching.
+  const filtersKey = useMemo(() => JSON.stringify(filters), [filters]);
+  const stableFilters = useMemo<CompanyBaseFilter>(() => filters, [filtersKey]);
+
+  // 1. Platform credits (for Radar "Você tem X créditos este mês")
+  const platformCreditsQuery = useQuery({
+    ...queries.usage.platformCredits.queryOptions(),
+    enabled: !creditsProp,
+    staleTime: 60_000,
+  });
+
+  const credits: MapCreditSummary = useMemo(() => {
+    if (creditsProp) return creditsProp;
+    if (platformCreditsQuery.data) {
+      return {
+        available: platformCreditsQuery.data.total,
+        monthlyAllowance: platformCreditsQuery.data.monthlyAllowance,
+        resetsAt: platformCreditsQuery.data.resetsAt,
+      };
+    }
+    return {
+      available: PLATFORM_MONTHLY_ALLOWANCE,
+      monthlyAllowance: PLATFORM_MONTHLY_ALLOWANCE,
+    };
+  }, [creditsProp, platformCreditsQuery.data]);
+
+  // 2. Geo coverage (called once, cached)
+  const geoCoverageQuery = useQuery({
+    queryKey: ["descoberta", "geoCoverage"],
+    queryFn: ({ signal }) => adapter.geoCoverage(signal),
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+
+  // 3. UF aggregates (always loaded for Brazil choropleth + Resumos das Análises)
+  const ufAggregatesQuery = useQuery({
+    queryKey: ["descoberta", "mapAggregates", "uf", filtersKey],
+    queryFn: ({ signal }) => adapter.mapAggregates({ filters: stableFilters, level: "uf" }, signal),
+    placeholderData: keepPreviousData,
+  });
+
+  const ufBuckets = ufAggregatesQuery.data?.buckets ?? [];
+  const countsByUf = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const bucket of ufBuckets) {
+      if (bucket.state) map.set(bucket.state.toUpperCase(), bucket.count);
+    }
+    return map;
+  }, [ufBuckets]);
+
+  const maxUfCount = useMemo(
+    () => ufBuckets.reduce((max, b) => Math.max(max, b.count), 0),
+    [ufBuckets],
+  );
+  const choroplethBands = useMemo(() => computeChoroplethBands(maxUfCount), [maxUfCount]);
+
+  // Determine raw zoom tier before checking point truncation.
+  const rawZoomTier = zoomTierFor(viewport.zoom, false);
+
+  // 4. Individual points (loaded at street/city zoom OR when a drawn polygon is closed)
+  const activePointsBBox = drawnArea.closed && drawnArea.bbox ? drawnArea.bbox : viewport.bbox;
+  const shouldFetchPoints =
+    rawZoomTier === "points" || (drawnArea.closed && Boolean(drawnArea.bbox));
+
+  const mapPointsQuery = useQuery({
+    queryKey: [
+      "descoberta",
+      "mapPoints",
+      filtersKey,
+      activePointsBBox.south.toFixed(3),
+      activePointsBBox.west.toFixed(3),
+      activePointsBBox.north.toFixed(3),
+      activePointsBBox.east.toFixed(3),
+    ],
+    queryFn: ({ signal }) =>
+      adapter.mapPoints({ filters: stableFilters, bbox: activePointsBBox, limit: 2_000 }, signal),
+    enabled: shouldFetchPoints,
+    placeholderData: keepPreviousData,
+  });
+
+  const pointsTruncated = mapPointsQuery.data?.truncated === true && !drawnArea.closed;
+  const zoomTier = zoomTierFor(viewport.zoom, pointsTruncated);
+
+  // 5. Server clusters (grid buckets by bbox+zoom; also acts as fallback when mapPoints is truncated)
+  const shouldFetchClusters = zoomTier === "clusters";
+  const roundedZoom = Math.max(2, Math.min(16, Math.round(viewport.zoom)));
+
+  const clusterAggregatesQuery = useQuery({
+    queryKey: [
+      "descoberta",
+      "mapAggregates",
+      "grid",
+      filtersKey,
+      roundedZoom,
+      viewport.bbox.south.toFixed(2),
+      viewport.bbox.west.toFixed(2),
+      viewport.bbox.north.toFixed(2),
+      viewport.bbox.east.toFixed(2),
+    ],
+    queryFn: ({ signal }) =>
+      adapter.mapAggregates(
+        {
+          filters: stableFilters,
+          level: "grid",
+          bbox: viewport.bbox,
+          zoom: roundedZoom,
+        },
+        signal,
+      ),
+    enabled: shouldFetchClusters,
+    placeholderData: keepPreviousData,
+  });
+
+  // Apply drawn polygon clipping when an area is closed.
+  const visibleCompanies = useMemo(() => {
+    const items = mapPointsQuery.data?.items ?? [];
+    if (drawnArea.closed && drawnArea.points.length >= 3) {
+      return items.filter(
+        (c) =>
+          c.latitude !== null &&
+          c.longitude !== null &&
+          pointInPolygon(c.longitude, c.latitude, drawnArea.points),
+      );
+    }
+    return items;
+  }, [mapPointsQuery.data?.items, drawnArea]);
+
+  const pointGroups = useMemo(
+    () => groupCompaniesByCoordinate(visibleCompanies),
+    [visibleCompanies],
+  );
+
+  // 6. Radar query
+  const radarQuery = useQuery({
+    queryKey: [
+      "descoberta",
+      "radar",
+      filtersKey,
+      radarAnchor?.latitude.toFixed(5) ?? "none",
+      radarAnchor?.longitude.toFixed(5) ?? "none",
+      radarRadiusKm,
+    ],
+    queryFn: ({ signal }) =>
+      adapter.radar(
+        {
+          filters: stableFilters,
+          latitude: radarAnchor!.latitude,
+          longitude: radarAnchor!.longitude,
+          radiusKm: radarRadiusKm,
+          limit: 50,
+        },
+        signal,
+      ),
+    enabled: radarAnchor !== null,
+    placeholderData: keepPreviousData,
+  });
+
+  // 7. Route geometry (OSRM in dev or configured URL, graceful straight-line fallback)
+  const routeStopsKey = useMemo(
+    () =>
+      routeStops.map((s) => `${s.id}:${s.latitude.toFixed(5)},${s.longitude.toFixed(5)}`).join("|"),
+    [routeStops],
+  );
+  const routeQuery = useQuery({
+    queryKey: ["descoberta", "route", routeStopsKey, osrmUrl ?? ""],
+    queryFn: ({ signal }) => fetchRoute(routeStops, { osrmBaseUrl: osrmUrl, signal }),
+    enabled: routeStops.length >= 2,
+    staleTime: 5 * 60_000,
+    placeholderData: keepPreviousData,
+  });
+  const computedRoute = routeStops.length >= 2 ? (routeQuery.data ?? null) : null;
+
+  // 8. Corridor prospects along the driving route (1–2 km)
+  const corridorBBox = useMemo(
+    () => (computedRoute ? polylineCorridorBBox(computedRoute.geometry, corridorKm) : null),
+    [computedRoute, corridorKm],
+  );
+
+  const corridorPointsQuery = useQuery({
+    queryKey: [
+      "descoberta",
+      "corridorPoints",
+      filtersKey,
+      corridorBBox
+        ? `${corridorBBox.south.toFixed(3)},${corridorBBox.west.toFixed(3)},${corridorBBox.north.toFixed(3)},${corridorBBox.east.toFixed(3)}`
+        : "none",
+    ],
+    queryFn: ({ signal }) =>
+      adapter.mapPoints({ filters: stableFilters, bbox: corridorBBox!, limit: 500 }, signal),
+    enabled: Boolean(corridorBBox) && routeStops.length >= 2 && layers.corridor,
+    placeholderData: keepPreviousData,
+  });
+
+  const routeCnpjs = useMemo(() => new Set(routeStops.map((s) => s.cnpj)), [routeStops]);
+
+  const corridorCompanies = useMemo(
+    () =>
+      filterCorridorCompanies(
+        corridorPointsQuery.data?.items ?? [],
+        computedRoute,
+        corridorKm,
+        routeCnpjs,
+      ),
+    [corridorPointsQuery.data?.items, computedRoute, corridorKm, routeCnpjs],
+  );
+
+  // Sync native Fullscreen API changes back to state.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const onFsChange = () => {
+      const active = document.fullscreenElement === rootRef.current;
+      setIsFullscreen(active);
+      canvasRef.current?.resize();
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
+
+  // Esc cancels draw mode, popover, or fallback fullscreen cleanly.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (toolMode === "draw") {
+        setToolMode("pan");
+        setDrawnArea(EMPTY_DRAWN_AREA);
+      } else if (pointSelection) {
+        setPointSelection(null);
+      } else if (isFullscreen) {
+        if (typeof document !== "undefined" && document.fullscreenElement) {
+          void document.exitFullscreen?.();
+        }
+        setIsFullscreen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [toolMode, pointSelection, isFullscreen]);
+
+  const handleToggleFullscreen = useCallback(() => {
+    const node = rootRef.current;
+    if (!isFullscreen) {
+      if (node && typeof node.requestFullscreen === "function") {
+        void node.requestFullscreen().catch(() => {
+          setIsFullscreen(true);
+        });
+      } else {
+        setIsFullscreen(true);
+      }
+    } else {
+      if (typeof document !== "undefined" && document.fullscreenElement) {
+        void document.exitFullscreen?.().catch(() => {});
+      }
+      setIsFullscreen(false);
+    }
+    setTimeout(() => canvasRef.current?.resize(), 60);
+  }, [isFullscreen]);
+
+  const handleLocateMe = useCallback(
+    (anchorRadar = false) => {
+      if (typeof navigator === "undefined" || !navigator.geolocation) {
+        toast.error(t`Geolocalização não disponível neste navegador.`);
+        return;
+      }
+      setLocating(true);
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          setLocating(false);
+          canvasRef.current?.flyTo(longitude, latitude, 13);
+          if (anchorRadar || radarOpen) {
+            setRadarOpen(true);
+            setRouteOpen(false);
+            setRadarAnchor({ latitude, longitude, label: t`Minha localização` });
+          }
+        },
+        () => {
+          setLocating(false);
+          toast.error(t`Não foi possível obter sua localização.`);
+        },
+        { enableHighAccuracy: true, timeout: 10_000 },
+      );
+    },
+    [radarOpen, t],
+  );
+
+  const handleSelectState = useCallback(
+    (uf: string) => {
+      const center = stateCenterLngLat(uf);
+      if (center) {
+        canvasRef.current?.flyTo(center[0], center[1], 6.8);
+      }
+      onSelectState?.(uf);
+    },
+    [onSelectState],
+  );
+
+  const handleAddToRoute = useCallback(
+    (company: DescobertaCompany) => {
+      const stop = companyToRouteStop(company);
+      if (!stop) return;
+      setRouteStops((prev) => {
+        if (prev.some((s) => s.cnpj === stop.cnpj)) return prev;
+        if (prev.length >= MAX_ROUTE_STOPS) {
+          toast.error(t`Limite de ${MAX_ROUTE_STOPS} paradas atingido na rota.`);
+          return prev;
+        }
+        return [...prev, stop];
+      });
+      setRouteOpen(true);
+      setRadarOpen(false);
+    },
+    [t],
+  );
+
+  const handleOpenRadarAt = useCallback(
+    (latitude: number, longitude: number, label?: string) => {
+      setPointSelection(null);
+      setRouteOpen(false);
+      setRadarOpen(true);
+      setToolMode("radar");
+      setRadarAnchor({ latitude, longitude, ...(label ? { label } : {}) });
+      canvasRef.current?.flyTo(longitude, latitude, Math.max(viewport.zoom, 12));
+    },
+    [viewport.zoom],
+  );
+
+  const handleUpgrade = useCallback(async () => {
+    if (onUpgrade) {
+      onUpgrade();
+      return;
+    }
+    try {
+      const { url } = await rpc.billing.portal();
+      window.location.assign(url);
+    } catch {
+      try {
+        const { url } = await rpc.billing.checkout();
+        window.location.assign(url);
+      } catch {
+        toast.error(t`Não foi possível abrir o plano agora.`);
+      }
+    }
+  }, [onUpgrade, t]);
+
+  const handleAddRadarToList = useCallback(
+    async (countToAdd: number) => {
+      if (!radarAnchor || !radarQuery.data || countToAdd <= 0) return;
+      const cappedLimit = Math.min(countToAdd, Math.max(0, Math.floor(credits.available)));
+      if (cappedLimit <= 0) return;
+
+      setAddingRadar(true);
+      try {
+        if (onAddRadarToList) {
+          await onAddRadarToList({
+            companies: radarQuery.data.nearest.slice(0, cappedLimit),
+            limit: cappedLimit,
+            totalInRadius: radarQuery.data.count,
+            anchor: radarAnchor,
+            radiusKm: radarRadiusKm,
+          });
+        } else {
+          const targets = radarQuery.data.nearest.slice(0, cappedLimit);
+          let added = 0;
+          for (const company of targets) {
+            await rpc.discovery.addByCnpj({ cnpj: company.cnpj });
+            added += 1;
+          }
+          toast.success(t`${added} empresas adicionadas à lista.`);
+        }
+      } catch {
+        toast.error(t`Erro ao adicionar empresas à lista.`);
+      } finally {
+        setAddingRadar(false);
+      }
+    },
+    [credits.available, onAddRadarToList, radarAnchor, radarQuery.data, radarRadiusKm, t],
+  );
+
+  const handleDrawAddVertex = useCallback((longitude: number, latitude: number) => {
+    setDrawnArea((prev) => {
+      if (prev.closed) {
+        return { points: [[longitude, latitude]], closed: false, bbox: null };
+      }
+      return { ...prev, points: [...prev.points, [longitude, latitude]] };
+    });
+  }, []);
+
+  const handleDrawClose = useCallback(() => {
+    setDrawnArea((prev) => {
+      if (prev.points.length < 3) return prev;
+      return { points: prev.points, closed: true, bbox: polygonBBox(prev.points) };
+    });
+    setToolMode("pan");
+  }, []);
+
+  const isFetching =
+    ufAggregatesQuery.isFetching || clusterAggregatesQuery.isFetching || mapPointsQuery.isFetching;
+
+  return (
+    <div
+      ref={rootRef}
+      data-testid="descoberta-mapa-tab"
+      data-fullscreen={isFullscreen ? "true" : "false"}
+      className={cn(
+        "relative flex size-full min-h-[28rem] overflow-hidden bg-muted/30",
+        isFullscreen ? "fixed inset-0 z-50 rounded-none" : "rounded-[14px]",
+        className,
+      )}
+    >
+      <MapCanvas
+        ref={canvasRef}
+        baseStyle={baseStyle}
+        theme={theme}
+        palette={palette}
+        zoomTier={zoomTier}
+        toolMode={toolMode}
+        layers={layers}
+        countsByUf={countsByUf}
+        choroplethBands={choroplethBands}
+        clusterBuckets={clusterAggregatesQuery.data?.buckets ?? []}
+        pointGroups={pointGroups}
+        radarAnchor={radarAnchor}
+        radarRadiusKm={radarRadiusKm}
+        routeStops={routeStops}
+        computedRoute={computedRoute}
+        corridorCompanies={corridorCompanies}
+        drawnArea={drawnArea}
+        ariaLabel={t`Mapa de descoberta de empresas`}
+        onViewportChange={setViewport}
+        onStateClick={handleSelectState}
+        onPointClick={(group: CompanyPointGroup, x: number, y: number) =>
+          setPointSelection({ group, x, y })
+        }
+        onQuickAddToRoute={handleAddToRoute}
+        onRadarPlace={(lat, lng) => {
+          setRadarAnchor({ latitude: lat, longitude: lng });
+          setRadarOpen(true);
+          setRouteOpen(false);
+        }}
+        onDrawAddVertex={handleDrawAddVertex}
+        onDrawClose={handleDrawClose}
+        onClearSelection={() => setPointSelection(null)}
+      />
+
+      {/* Top-left: "Resumos das Análises" */}
+      <div className="pointer-events-none absolute top-3 left-3 z-20 flex flex-col gap-2">
+        <AnalysisSummaryCard
+          ufBuckets={ufBuckets}
+          filters={stableFilters}
+          visibleCompanies={visibleCompanies}
+          drawnAreaCount={drawnArea.closed ? visibleCompanies.length : null}
+          geoCoverage={geoCoverageQuery.data ?? null}
+          loading={ufAggregatesQuery.isPending}
+          onSelectState={handleSelectState}
+          onClearDrawnArea={() => setDrawnArea(EMPTY_DRAWN_AREA)}
+        />
+      </div>
+
+      {/* Top-center contextual status / tool mode bar (only shown when active) */}
+      <div className="pointer-events-none absolute top-3 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-1.5">
+        {isFetching ? (
+          <div
+            role="status"
+            className="menu-surface inline-flex items-center gap-2 rounded-full border border-border/70 px-3 py-1 text-xs text-foreground"
+          >
+            <Spinner className="size-3" aria-hidden="true" />
+            <Trans>Atualizando mapa…</Trans>
+          </div>
+        ) : null}
+
+        {toolMode === "draw" ? (
+          <div className="menu-surface pointer-events-auto flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-xs text-foreground">
+            <span>
+              <Trans>Clique para marcar vértices da área</Trans>
+            </span>
+            {drawnArea.points.length >= 3 ? (
+              <Button
+                type="button"
+                size="xs"
+                className="h-6 rounded-full px-2.5 text-[11px]"
+                onClick={handleDrawClose}
+              >
+                <Check className="size-3" />
+                <Trans>Fechar área</Trans>
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="ghost"
+              className="size-6 rounded-full"
+              aria-label={t`Cancelar desenho`}
+              onClick={() => {
+                setToolMode("pan");
+                setDrawnArea(EMPTY_DRAWN_AREA);
+              }}
+            >
+              <X className="size-3" />
+            </Button>
+          </div>
+        ) : null}
+
+        {toolMode === "radar" && !radarAnchor ? (
+          <div className="menu-surface pointer-events-auto flex items-center gap-2 rounded-full border border-primary/40 px-3 py-1.5 text-xs text-foreground">
+            <span>
+              <Trans>Clique em um ponto no mapa para ativar o Radar</Trans>
+            </span>
+          </div>
+        ) : null}
+      </div>
+
+      {/* Bottom-left: UF Choropleth legend (only at UF zoom level) */}
+      {zoomTier === "uf" && layers.choropleth ? (
+        <div className="pointer-events-none absolute bottom-3 left-3 z-20">
+          <ChoroplethLegend bands={choroplethBands} palette={palette} />
+        </div>
+      ) : null}
+
+      {/* Right side: active Radar/Route drawer beside the right control rail */}
+      <div className="pointer-events-none absolute top-3 right-3 bottom-3 z-20 flex items-start gap-2.5">
+        {radarOpen ? (
+          <RadarPanel
+            anchor={radarAnchor}
+            radiusKm={radarRadiusKm}
+            onRadiusChange={setRadarRadiusKm}
+            data={radarQuery.data}
+            loading={radarQuery.isFetching}
+            error={radarQuery.isError}
+            credits={credits}
+            adding={addingRadar}
+            routeCnpjs={routeCnpjs}
+            routeFull={routeStops.length >= MAX_ROUTE_STOPS}
+            onUseMyLocation={() => handleLocateMe(true)}
+            locating={locating}
+            onAddToList={(count) => void handleAddRadarToList(count)}
+            onUpgrade={() => void handleUpgrade()}
+            onOpenCompany={onOpenCompany}
+            onAddToRoute={handleAddToRoute}
+            onClose={() => {
+              setRadarOpen(false);
+              if (toolMode === "radar") setToolMode("pan");
+            }}
+          />
+        ) : null}
+
+        {routeOpen ? (
+          <RoutePanel
+            stops={routeStops}
+            route={computedRoute}
+            routeLoading={routeQuery.isFetching}
+            corridorKm={corridorKm}
+            onCorridorKmChange={setCorridorKm}
+            corridorCompanies={corridorCompanies}
+            corridorLoading={corridorPointsQuery.isFetching}
+            onReorder={(from, to) => setRouteStops((prev) => reorderRouteStops(prev, from, to))}
+            onRemoveStop={(id) => setRouteStops((prev) => prev.filter((s) => s.id !== id))}
+            onClearStops={() => setRouteStops([])}
+            onAddCorridorCompany={handleAddToRoute}
+            onOpenCompany={onOpenCompany}
+            onFocusStop={(stop) => canvasRef.current?.flyTo(stop.longitude, stop.latitude, 15)}
+            onClose={() => {
+              setRouteOpen(false);
+              if (toolMode === "route") setToolMode("pan");
+            }}
+          />
+        ) : null}
+
+        <MapRightControls
+          baseStyle={baseStyle}
+          onToggleBaseStyle={() =>
+            setBaseStyle((prev) => (prev === "street" ? "satellite" : "street"))
+          }
+          onZoomIn={() => canvasRef.current?.zoomIn()}
+          onZoomOut={() => canvasRef.current?.zoomOut()}
+          onLocateMe={() => handleLocateMe(false)}
+          locating={locating}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={handleToggleFullscreen}
+          toolMode={toolMode}
+          onSelectToolMode={(next) => {
+            setToolMode(next);
+            if (next === "draw") {
+              setPointSelection(null);
+              setDrawnArea(EMPTY_DRAWN_AREA);
+            }
+          }}
+          routeStopsCount={routeStops.length}
+          layers={layers}
+          onChangeLayers={setLayers}
+          radarOpen={radarOpen}
+          routeOpen={routeOpen}
+          onToggleRadarPanel={() => {
+            setRadarOpen((open) => {
+              const next = !open;
+              if (next) {
+                setRouteOpen(false);
+                setToolMode("radar");
+              } else if (toolMode === "radar") {
+                setToolMode("pan");
+              }
+              return next;
+            });
+          }}
+          onToggleRoutePanel={() => {
+            setRouteOpen((open) => {
+              const next = !open;
+              if (next) {
+                setRadarOpen(false);
+                setToolMode("route");
+              } else if (toolMode === "route") {
+                setToolMode("pan");
+              }
+              return next;
+            });
+          }}
+        />
+      </div>
+
+      {/* Point popover ("N empresas neste ponto" or single company detail) */}
+      {pointSelection ? (
+        <PointPopover
+          selection={pointSelection}
+          routeCnpjs={routeCnpjs}
+          routeFull={routeStops.length >= MAX_ROUTE_STOPS}
+          onClose={() => setPointSelection(null)}
+          onOpenCompany={onOpenCompany}
+          onAddToRoute={handleAddToRoute}
+          onOpenRadarHere={handleOpenRadarAt}
+        />
+      ) : null}
+    </div>
+  );
+}

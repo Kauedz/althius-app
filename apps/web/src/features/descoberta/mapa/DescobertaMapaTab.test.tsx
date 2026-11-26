@@ -1,0 +1,365 @@
+// @vitest-environment jsdom
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { act } from "react";
+import type { Root } from "react-dom/client";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@lingui/react/macro", () => {
+  const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
+    parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
+  return {
+    Trans: ({ children }: { children?: ReactNode }) => children ?? null,
+    useLingui: () => ({ t, i18n: { locale: "pt-BR" } }),
+  };
+});
+
+const fakeMap = vi.hoisted(() => {
+  type Handler = (event?: any) => void;
+  const instances: FakeMapLibre[] = [];
+  const state = { failWebGl: false };
+
+  class FakeMapLibre {
+    container: HTMLElement;
+    styles: unknown[] = [];
+    handlers = new Map<string, Handler[]>();
+    sources = new Map<string, { data: unknown; setData: (d: unknown) => void }>();
+    layers = new Map<string, { id: string; visibility?: string }>();
+    flights: Array<{ center: [number, number]; zoom?: number }> = [];
+    zoomValue = 4;
+    zoomInCalls = 0;
+    zoomOutCalls = 0;
+
+    constructor(options: { container: HTMLElement; style: unknown }) {
+      if (state.failWebGl) throw new Error("WebGL2 unavailable");
+      this.container = options.container;
+      this.styles.push(options.style);
+      instances.push(this);
+    }
+    on(event: string, cb: Handler) {
+      const list = this.handlers.get(event) ?? [];
+      list.push(cb);
+      this.handlers.set(event, list);
+    }
+    emit(event: string, payload?: unknown) {
+      for (const cb of this.handlers.get(event) ?? []) cb(payload);
+    }
+    getStyle() {
+      return { layers: [] };
+    }
+    getSource(id: string) {
+      return this.sources.get(id);
+    }
+    addSource(id: string, spec: { data: unknown }) {
+      const entry = {
+        data: spec.data,
+        setData: (next: unknown) => {
+          entry.data = next;
+        },
+      };
+      this.sources.set(id, entry);
+    }
+    getLayer(id: string) {
+      return this.layers.get(id);
+    }
+    addLayer(spec: { id: string }) {
+      this.layers.set(spec.id, { id: spec.id, visibility: "visible" });
+    }
+    setLayoutProperty(id: string, prop: string, value: unknown) {
+      const layer = this.layers.get(id);
+      if (layer && prop === "visibility") layer.visibility = String(value);
+    }
+    getLayoutProperty() {
+      return undefined;
+    }
+    setPaintProperty() {}
+    setStyle(style: unknown) {
+      this.styles.push(style);
+    }
+    getBounds() {
+      return {
+        getSouth: () => -25,
+        getNorth: () => -19,
+        getWest: () => -53,
+        getEast: () => -44,
+      };
+    }
+    getCenter() {
+      return { lng: -46.63, lat: -23.55 };
+    }
+    getZoom() {
+      return this.zoomValue;
+    }
+    zoomIn() {
+      this.zoomInCalls += 1;
+      this.zoomValue += 1;
+    }
+    zoomOut() {
+      this.zoomOutCalls += 1;
+      this.zoomValue -= 1;
+    }
+    flyTo(opts: { center: [number, number]; zoom?: number }) {
+      this.flights.push(opts);
+      if (opts.zoom !== undefined) this.zoomValue = opts.zoom;
+    }
+    easeTo(opts: { center: [number, number]; zoom?: number }) {
+      this.flights.push(opts);
+      if (opts.zoom !== undefined) this.zoomValue = opts.zoom;
+    }
+    fitBounds() {}
+    queryRenderedFeatures() {
+      return fakeMap.nextHits;
+    }
+    resize() {}
+    remove() {}
+  }
+
+  class LngLatBounds {}
+  return {
+    instances,
+    state,
+    nextHits: [] as Array<{
+      layer: { id: string };
+      properties?: Record<string, unknown>;
+      geometry: { type: string; coordinates: unknown };
+    }>,
+    FakeMapLibre,
+    LngLatBounds,
+    setWorkerUrl: vi.fn(),
+  };
+});
+
+vi.mock("maplibre-gl", () => ({
+  Map: fakeMap.FakeMapLibre,
+  LngLatBounds: fakeMap.LngLatBounds,
+  setWorkerUrl: fakeMap.setWorkerUrl,
+}));
+
+vi.mock("maplibre-gl/dist/maplibre-gl-worker.mjs?url", () => ({
+  default: "/worker.mjs",
+}));
+
+import { DescobertaMapaTab } from "./DescobertaMapaTab";
+import { createDevMockDescobertaMapAdapter } from "./dev-mock";
+
+let container: HTMLDivElement;
+let root: Root;
+let queryClient: QueryClient;
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  fakeMap.instances.length = 0;
+  fakeMap.state.failWebGl = false;
+  fakeMap.nextHits = [];
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+  queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  queryClient.clear();
+});
+
+async function flush() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+}
+
+describe("DescobertaMapaTab", () => {
+  it("loads UF aggregates, renders Resumos das Análises + legend, toggles satellite/fullscreen, and triggers Radar on map click", async () => {
+    const adapter = createDevMockDescobertaMapAdapter();
+    const mapAggSpy = vi.spyOn(adapter, "mapAggregates");
+    const radarSpy = vi.spyOn(adapter, "radar");
+
+    act(() => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <DescobertaMapaTab
+            filters={{ cnaes: ["6920601"] }}
+            adapter={adapter}
+            credits={{ available: 250, monthlyAllowance: 1_000 }}
+          />
+        </QueryClientProvider>,
+      );
+    });
+
+    await flush();
+
+    const map = fakeMap.instances[0]!;
+    expect(map).toBeDefined();
+    act(() => map.emit("style.load"));
+    await flush();
+
+    // UF aggregates loaded with active filters
+    expect(mapAggSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ level: "uf", filters: { cnaes: ["6920601"] } }),
+      expect.anything(),
+    );
+
+    // Resumos das Análises & Choropleth legend visible at Brazil zoom
+    const summary = container.querySelector('[data-testid="map-analysis-summary"]')!;
+    expect(summary.textContent).toContain("Resumos das Análises");
+    expect(summary.textContent).toContain("São Paulo");
+    expect(container.querySelector('[data-testid="map-choropleth-legend"]')).not.toBeNull();
+
+    // Clicking SP row in summary flies map to SP
+    const spButton = [...summary.querySelectorAll("button")].find((btn) =>
+      btn.textContent?.includes("São Paulo"),
+    )!;
+    act(() => spButton.click());
+    expect(map.flights.length).toBeGreaterThanOrEqual(1);
+
+    // Toggle Satellite base style
+    const satBtn = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Estilo satélite"]',
+    )!;
+    act(() => satBtn.click());
+    expect(map.styles.length).toBe(2);
+
+    // Toggle Fullscreen (CSS fallback in jsdom)
+    const fsBtn = container.querySelector<HTMLButtonElement>('button[aria-label="Tela cheia"]')!;
+    act(() => fsBtn.click());
+    expect(
+      container
+        .querySelector('[data-testid="descoberta-mapa-tab"]')
+        ?.getAttribute("data-fullscreen"),
+    ).toBe("true");
+
+    // Activate Radar mode and click map to query descoberta.radar
+    const radarBtn = container.querySelector<HTMLButtonElement>('button[aria-label="Radar"]')!;
+    act(() => radarBtn.click());
+    expect(container.querySelector('[data-testid="map-radar-panel"]')).not.toBeNull();
+
+    act(() => {
+      map.emit("click", {
+        lngLat: { lat: -23.5614, lng: -46.6559 },
+        point: { x: 200, y: 200 },
+        originalEvent: { shiftKey: false },
+      });
+    });
+    await flush();
+
+    expect(radarSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        latitude: -23.5614,
+        longitude: -46.6559,
+        radiusKm: 5,
+      }),
+      expect.anything(),
+    );
+    expect(container.querySelector('[data-testid="radar-credit-balance"]')?.textContent).toContain(
+      "250",
+    );
+  });
+
+  it("adds companies to route via Shift+click, opens multi-company popover on click, and draws an area polygon", async () => {
+    const adapter = createDevMockDescobertaMapAdapter();
+
+    act(() => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <DescobertaMapaTab
+            adapter={adapter}
+            credits={{ available: 1_000, monthlyAllowance: 1_000 }}
+          />
+        </QueryClientProvider>,
+      );
+    });
+    await flush();
+
+    const map = fakeMap.instances[0]!;
+    map.zoomValue = 13;
+    act(() => map.emit("style.load"));
+    await flush();
+
+    // Regular click on shared coordinate opens "2 empresas neste ponto" popover
+    fakeMap.nextHits = [
+      {
+        layer: { id: "descoberta-point-circles" },
+        properties: { groupKey: "-23.5614,-46.6559", groupSize: 2 },
+        geometry: { type: "Point", coordinates: [-46.6559, -23.5614] },
+      },
+    ];
+    act(() => {
+      map.emit("click", {
+        lngLat: { lat: -23.5614, lng: -46.6559 },
+        point: { x: 220, y: 310 },
+        originalEvent: { shiftKey: false },
+      });
+    });
+    await flush();
+    expect(container.querySelector('[data-testid="map-point-popover"]')?.textContent).toContain(
+      "2 empresas neste ponto",
+    );
+
+    // Shift+click adds directly to the route planner
+    act(() => {
+      map.emit("click", {
+        lngLat: { lat: -23.5614, lng: -46.6559 },
+        point: { x: 220, y: 310 },
+        originalEvent: { shiftKey: true },
+      });
+    });
+    await flush();
+    expect(container.querySelector('[data-testid="map-route-panel"]')?.textContent).toContain(
+      "Alfa Contabilidade",
+    );
+
+    // Draw area tool adds 3 vertices and closes the polygon
+    fakeMap.nextHits = [];
+    const drawBtn = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Desenhar área"]',
+    )!;
+    act(() => drawBtn.click());
+
+    for (const [lng, lat] of [
+      [-46.7, -23.6],
+      [-46.6, -23.6],
+      [-46.6, -23.5],
+    ]) {
+      act(() => {
+        map.emit("click", {
+          lngLat: { lat, lng },
+          point: { x: 150, y: 150 },
+          originalEvent: { shiftKey: false },
+        });
+      });
+    }
+    const closeAreaBtn = [...container.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("Fechar área"),
+    )!;
+    act(() => closeAreaBtn.click());
+    await flush();
+
+    expect(container.querySelector('[data-testid="map-analysis-summary"]')?.textContent).toContain(
+      "na área desenhada",
+    );
+  });
+
+  it("falls back gracefully to BrazilMap SVG when WebGL2 is unavailable", async () => {
+    fakeMap.state.failWebGl = true;
+    const adapter = createDevMockDescobertaMapAdapter();
+
+    act(() => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <DescobertaMapaTab
+            adapter={adapter}
+            credits={{ available: 1_000, monthlyAllowance: 1_000 }}
+          />
+        </QueryClientProvider>,
+      );
+    });
+    await flush();
+
+    expect(container.querySelector('[data-testid="map-webgl-fallback"]')).not.toBeNull();
+  });
+});
