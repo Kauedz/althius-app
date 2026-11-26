@@ -92,7 +92,7 @@ describe("SearXNG web search adapter", () => {
     expect(calledUrl.pathname).toBe("/search");
     expect(calledUrl.searchParams.get("q")).toBe("empresas de software em são paulo");
     expect(calledUrl.searchParams.get("format")).toBe("json");
-    expect(calledUrl.searchParams.get("language")).toBe("pt-BR");
+    expect(calledUrl.searchParams.get("language")).toBe("all");
     expect(fetcher.mock.calls[0]?.[1]?.method).toBe("GET");
   });
 

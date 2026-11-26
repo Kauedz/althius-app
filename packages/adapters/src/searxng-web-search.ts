@@ -105,7 +105,7 @@ export class SearxngWebSearchProvider implements WebSearchProvider {
     const endpoint = new URL(`${this.baseUrl}/search`);
     endpoint.searchParams.set("q", query);
     endpoint.searchParams.set("format", "json");
-    endpoint.searchParams.set("language", this.language);
+    endpoint.searchParams.set("language", "all");
     if (request.timeRange) endpoint.searchParams.set("time_range", request.timeRange);
 
     const response = await this.fetcher(endpoint.href, {
