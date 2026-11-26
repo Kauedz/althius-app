@@ -294,14 +294,18 @@ export async function mapCountByGrid(
     LIMIT 4000`;
 }
 
-export async function mapPoints(db: ReadDb, query: CnpjBaseQuery, bbox: BBox) {
+export async function mapPoints(db: ReadDb, query: CnpjBaseQuery, bbox: BBox, timeoutMs = 20_000) {
   const { where, needsCompanyJoin } = buildCnpjBaseWhere(query);
-  const rows = await db.$queryRaw<DescobertaRow[]>`
+  const rows = await withTimeout(
+    db,
+    timeoutMs,
+    (tx) => tx.$queryRaw<DescobertaRow[]>`
     SELECT ${RESULT_COLUMNS}
     ${RESULT_JOINS(needsCompanyJoin)}
     WHERE ${where} AND ${bboxWhere(bbox)}
     ORDER BY e."openedAt" DESC NULLS LAST, e."cnpj"
-    LIMIT ${query.limit + 1}`;
+    LIMIT ${query.limit + 1}`,
+  );
   const truncated = rows.length > query.limit;
   const page = truncated ? rows.slice(0, query.limit) : rows;
   return { items: page.map(companyToDto), truncated };
@@ -328,12 +332,17 @@ export async function radarCompanies(
     cos(radians(${POINT_LNG}) - radians(${origin.longitude})) +
     sin(radians(${origin.latitude})) * sin(radians(${POINT_LAT}))
   )))`;
-  const nearest = await db.$queryRaw<(DescobertaRow & { distanceKm: number })[]>`
+  // Bounded like the count: a wide radius over the whole base must not hold a connection for minutes.
+  const nearest = await withTimeout(
+    db,
+    timeoutMs + 5_000,
+    (tx) => tx.$queryRaw<(DescobertaRow & { distanceKm: number })[]>`
     SELECT ${RESULT_COLUMNS}, ${distance} AS "distanceKm"
     ${RESULT_JOINS(needsCompanyJoin)}
     WHERE ${where}
     ORDER BY "distanceKm" ASC, e."cnpj"
-    LIMIT ${query.limit}`;
+    LIMIT ${query.limit}`,
+  );
   let count = nearest.length;
   let countIsExact = nearest.length < query.limit;
   if (!countIsExact) {
@@ -687,12 +696,10 @@ export async function corridorCompanies(
     .filter((entry) => entry.distance <= corridorKm)
     .sort((a, b) => a.distance - b.distance);
   return {
-    items: measured
-      .slice(0, query.limit)
-      .map(({ row, distance }) => ({
-        ...companyToDto(row),
-        distanceToRouteKm: Math.round(distance * 1000) / 1000,
-      })),
+    items: measured.slice(0, query.limit).map(({ row, distance }) => ({
+      ...companyToDto(row),
+      distanceToRouteKm: Math.round(distance * 1000) / 1000,
+    })),
     truncated: rows.length > query.limit,
   };
 }

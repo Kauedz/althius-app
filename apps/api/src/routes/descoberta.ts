@@ -152,6 +152,16 @@ export function descobertaRoutes(ctx: RouterContext) {
       mapAggregates: authed.descoberta.mapAggregates.handler(async ({ context, input }) => {
         const query = await queryOf(input.filters, 1, context.actor.spaceId);
         const geoPrecision = await bestGeoPrecision(deps.prisma);
+        if (input.level !== "uf" && geoPrecision === "none") {
+          return input.level === "municipality"
+            ? { level: "municipality" as const, geoPrecision, buckets: [] }
+            : {
+                level: "grid" as const,
+                cellDegrees: gridCellDegrees(input.zoom ?? 8),
+                geoPrecision,
+                buckets: [],
+              };
+        }
         if (input.level === "uf") {
           const rows = await mapCountByState(deps.prisma, query);
           return {
@@ -195,25 +205,37 @@ export function descobertaRoutes(ctx: RouterContext) {
       }),
 
       mapPoints: authed.descoberta.mapPoints.handler(async ({ context, input }) => {
+        const geoPrecision = await bestGeoPrecision(deps.prisma);
+        // No coordinates loaded yet: nothing can be placed, and scanning the base would only time out.
+        if (geoPrecision === "none") return { items: [], truncated: false, geoPrecision };
         const query = await queryOf(input.filters, input.limit, context.actor.spaceId);
-        const [result, geoPrecision] = await Promise.all([
-          mapPoints(deps.prisma, query, input.bbox),
-          bestGeoPrecision(deps.prisma),
-        ]);
-        return { ...result, geoPrecision };
+        try {
+          const result = await mapPoints(deps.prisma, query, input.bbox);
+          return { ...result, geoPrecision };
+        } catch {
+          return { items: [], truncated: true, geoPrecision };
+        }
       }),
 
       radar: authed.descoberta.radar.handler(async ({ context, input }) => {
+        const geoPrecision = await bestGeoPrecision(deps.prisma);
+        if (geoPrecision === "none") {
+          return { count: 0, countIsExact: true, nearest: [], geoPrecision };
+        }
         const query = await queryOf(input.filters, input.limit, context.actor.spaceId);
-        const [result, geoPrecision] = await Promise.all([
-          radarCompanies(deps.prisma, query, {
+        try {
+          const result = await radarCompanies(deps.prisma, query, {
             latitude: input.latitude,
             longitude: input.longitude,
             radiusKm: input.radiusKm,
-          }),
-          bestGeoPrecision(deps.prisma),
-        ]);
-        return { ...result, geoPrecision };
+          });
+          return { ...result, geoPrecision };
+        } catch {
+          throw new ORPCError("SERVICE_UNAVAILABLE", {
+            message:
+              "Too many companies in this radius to rank in time. Narrow the filters or the radius.",
+          });
+        }
       }),
 
       geoCoverage: authed.descoberta.geoCoverage.handler(async () =>
@@ -223,6 +245,7 @@ export function descobertaRoutes(ctx: RouterContext) {
       corridor: authed.descoberta.corridor.handler(async ({ context, input }) => {
         const query = await queryOf(input.filters, input.limit, context.actor.spaceId);
         const geoPrecision = await bestGeoPrecision(deps.prisma);
+        if (geoPrecision === "none") return { items: [], truncated: false, geoPrecision };
         try {
           const result = await corridorCompanies(deps.prisma, query, input.path, input.corridorKm);
           return { ...result, geoPrecision };
@@ -252,6 +275,12 @@ export function descobertaRoutes(ctx: RouterContext) {
           const source = input.source;
           let companies: DescobertaCompany[];
           if (source.kind === "radar") {
+            if ((await bestGeoPrecision(deps.prisma)) === "none") {
+              throw new ORPCError("PRECONDITION_FAILED", {
+                message:
+                  "Company locations are not loaded yet, so the radar cannot pick companies.",
+              });
+            }
             const query = await queryOf(source.filters, input.max, spaceId);
             const result = await radarCompanies(deps.prisma, query, {
               latitude: source.latitude,
