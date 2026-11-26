@@ -1,10 +1,12 @@
 import type { DiscoveryCriteria } from "@althius/contracts";
 import {
+  POSTED_WITHIN_DAYS,
   type FilterGroup,
   type RequirementResult,
   type RequirementState,
   SIGNAL_IDS,
 } from "@althius/contracts";
+import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 
 /** The facts a verifier can read: a found company, after the cascade, without the rest of the search machinery. */
 export type VerifiableCompany = {
@@ -201,10 +203,26 @@ export function verifyDiscoveryRequirements(
     const official =
       criteria.signal === SIGNAL_IDS.publicContract || criteria.signal === SIGNAL_IDS.bndesFinep;
     const group: FilterGroup = official ? "eventos" : "sinais";
-    if (company.evidence?.typeId === criteria.signal) {
-      out.push(result(criteria.signal, group, "confirmado"));
-    } else {
+    if (company.evidence?.typeId !== criteria.signal) {
       out.push(result(criteria.signal, group, "nao_verificado", "nao_encontrei"));
+    } else if (
+      SIGNAL_DISCOVERY_RECIPES[criteria.signal]?.source === "jobs" &&
+      criteria.postedWithin
+    ) {
+      const raw = company.evidence?.publishedAt ?? undefined;
+      const published = raw ? new Date(raw) : undefined;
+      if (!published || Number.isNaN(published.getTime())) {
+        out.push(result(criteria.signal, group, "nao_verificado", "data_nao_encontrada"));
+      } else {
+        const windowMs = POSTED_WITHIN_DAYS[criteria.postedWithin] * 86_400_000;
+        if (Date.now() - published.getTime() > windowMs) {
+          out.push(result(criteria.signal, group, "reprovado", "publicado_fora_da_janela"));
+        } else {
+          out.push(result(criteria.signal, group, "confirmado"));
+        }
+      }
+    } else {
+      out.push(result(criteria.signal, group, "confirmado"));
     }
   }
 

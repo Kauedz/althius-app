@@ -347,23 +347,10 @@ export function routeDiscovery(providers: {
         return [];
       }
       if (recipe?.source === "jobs") {
-        // The platform's own job search first; the data service when it finds none or cannot run.
-        if (providers.apifyJobs) {
-          try {
-            const found = await providers.apifyJobs.search(criteria, limit, onCost, onStats, scope);
-            if (found.length > 0) return found;
-          } catch (error) {
-            getLogger().warn("discovery jobs search failed", {
-              name: error instanceof Error ? error.name : "unknown",
-            });
-          }
-        }
-        try {
-          return await providers.dataService.search(criteria, limit, onCost, onStats, scope);
-        } catch (error) {
-          if (providers.apifyJobs && isNotSetUpError(error)) return [];
-          throw error;
-        }
+        // Self-hosted SearXNG + Firecrawl only. Do not fall back to Treg or Apify, and do not
+        // silently broaden a hiring search to the registry or an unverified source.
+        if (!providers.apifyJobs) return [];
+        return providers.apifyJobs.search(criteria, limit, onCost, onStats, scope);
       }
       const bySource =
         recipe?.source === "registry" || criteria.via === "registry"

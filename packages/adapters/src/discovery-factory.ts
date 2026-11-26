@@ -1,7 +1,6 @@
 import type { SecretStore } from "@althius/adapter-kit";
 import type { PrismaClient } from "@althius/db";
 import { getLogger } from "@althius/logging";
-import { ApifySettings } from "./apify-settings.js";
 import { RegistryBaseDiscovery } from "./cnpj-base.js";
 import { BrasilApiRegistry, FallbackRegistry, ReceitaWsRegistry } from "./company-registry.js";
 import { routeDiscovery } from "./composio-apify-discovery.js";
@@ -14,14 +13,13 @@ import { platformCreditsOf } from "./enrichment-credits.js";
 import { EnrichmentSettings } from "./enrichment-settings.js";
 import { createFirecrawlExtractor } from "./firecrawl-client.js";
 import { defaultPostalCodes } from "./geocoder.js";
-import { PlatformAdsDiscovery } from "./platform-ads-discovery.js";
-import { PlatformJobsDiscovery } from "./platform-jobs-discovery.js";
 import {
   describedOnly,
   MapsFirstDiscovery,
   needsMap,
-  platformMapSource,
 } from "./platform-maps-discovery.js";
+import { SearxngFirecrawlDiscovery } from "./searxng-firecrawl-discovery.js";
+import { SEARXNG_DEFAULT_URL, SearxngWebSearchProvider } from "./searxng-web-search.js";
 import { BndesDiscovery, PncpTenderDiscovery } from "./public-signal-discovery.js";
 import {
   createDiscoveryWebSearch,
@@ -66,7 +64,7 @@ export type CreateDiscoveryDependenciesOptions = {
 };
 
 /**
- * Wraps internet-first discovery (SearXNG + Firecrawl -> Receita -> Apify Map fallback) so that
+ * Wraps internet-first discovery (SearXNG + Firecrawl -> Receita) so that
  * when the web/map stage fails or returns fewer companies than requested and local Receita covers
  * the criteria (with no map-only rating/review threshold), the remaining companies are completed
  * transparently from the local Federal Revenue database.
@@ -167,18 +165,25 @@ export function createDiscoveryDependencies(
   const enrichmentCredentials = () =>
     secrets ? new EnrichmentSettings(prisma, secrets).resolve() : Promise.resolve(undefined);
 
-  // Discovery uses web-first (SearXNG + Firecrawl self-hosted -> local Receita DB), public open
-  // sources (PNCP/BNDES), and Apify map only as fallback when web-first does not meet the target.
-  const platformKey = () =>
-    secrets ? new ApifySettings(prisma, secrets).resolve() : Promise.resolve(undefined);
-  // Stage 1 Internet: SearXNG discovers candidate URLs, Firecrawl self-hosted extracts clean page
-  // facts (CNPJ, phone, Google rating, signals) with lightweight SSRF-safe HTTP fallback, then
-  // Stage 2 confirms and enriches every company against the local Federal Revenue database.
-  const webSearch = createDiscoveryWebSearch();
-  const pageExtractor = createFirecrawlExtractor();
+  // Discovery uses self-hosted SearXNG + Firecrawl, the local Receita base, and public open
+  // sources (PNCP/BNDES). Apify is not called on this path; its modules stay in the repo unused.
+  const webSearch =
+    createDiscoveryWebSearch() ??
+    (process.env.WEB_SEARCH_PROVIDER?.trim().toLowerCase() === "off" ||
+    process.env.WEB_SEARCH_PROVIDER?.trim().toLowerCase() === "disabled"
+      ? undefined
+      : {
+          primary: new SearxngWebSearchProvider({
+            baseUrl: process.env.SEARXNG_URL?.trim() || SEARXNG_DEFAULT_URL,
+          }),
+          maxPerRun: 20,
+        });
+  const pageExtractor = createFirecrawlExtractor({
+    ...process.env,
+    FIRECRAWL_BASE_URL: process.env.FIRECRAWL_BASE_URL?.trim() || "http://firecrawl:3002",
+  });
   const mapsFirst = new MapsFirstDiscovery({
     prisma,
-    map: platformMapSource({ token: platformKey }),
     web: webSearch
       ? webCompanySource({
           search: webSearch.primary,
@@ -189,33 +194,31 @@ export function createDiscoveryDependencies(
         })
       : undefined,
   });
+  const jobs =
+    webSearch &&
+    new SearxngFirecrawlDiscovery({
+      search: webSearch.primary,
+      extractor: pageExtractor,
+      kind: "jobs",
+    });
+  const ads =
+    webSearch &&
+    new SearxngFirecrawlDiscovery({
+      search: webSearch.primary,
+      extractor: pageExtractor,
+      kind: "ads",
+    });
   const registryBase = new RegistryBaseDiscovery({ prisma });
-  // Searches without an external signal can use the registry/web fallback if a paid source fails. Signal searches
-  // must not be broadened: their selected source is the only one that can confirm the requested evidence.
-  const openSource: DiscoveryProvider = {
-    async search(criteria, limit, onCost, onStats, scope) {
-      if (await registryBase.covers(criteria)) {
-        return registryBase.search(criteria, limit, onCost, onStats, scope);
-      }
-      return mapsFirst.search(criteria, limit, onCost, onStats, scope);
-    },
-  };
   const routed = routeDiscovery({
     dataService: new RoutedDiscovery({
       credentials: enrichmentCredentials,
     }),
     apify: mapsFirst,
-    apifyJobs: withOpenSourceFallback(
-      new PlatformJobsDiscovery({ prisma, token: platformKey }),
-      openSource,
-    ),
+    ...(jobs ? { apifyJobs: jobs } : {}),
     registryBase,
     tenders: new PncpTenderDiscovery({ prisma }),
     bndes: new BndesDiscovery({ prisma }),
-    ads: withOpenSourceFallback(
-      new PlatformAdsDiscovery({ prisma, token: platformKey }),
-      openSource,
-    ),
+    ...(ads ? { ads } : {}),
   });
   const provider = withRegistryFallback({
     routed,

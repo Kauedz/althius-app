@@ -1,0 +1,580 @@
+import {
+  BRAZIL_STATES,
+  DEFAULT_POSTED_WITHIN,
+  MAX_INVESTIGATION_PAGES_PER_SEARCH,
+  POSTED_WITHIN_DAYS,
+  type DiscoveryCriteria,
+  type PostedWithin,
+} from "@althius/contracts";
+import type { WebSearchHit, WebSearchProvider } from "@althius/adapter-kit";
+import { getLogger } from "@althius/logging";
+import { expandJobRoles, jobTitleMatchesRoles } from "./discovery-role-families.js";
+import type {
+  DiscoveryProvider,
+  FoundCompany,
+  LeftReason,
+  SearchScope,
+  SearchStats,
+} from "./discovery-provider.js";
+import { inPlace } from "./discovery-provider.js";
+import type { PageExtractor } from "./firecrawl-client.js";
+import { cnpjsIn } from "./discovery-cascade.js";
+import { extractBrazilianPhone, extractCompanyFactsFromPage } from "./firecrawl-client.js";
+import { normalizeDomain } from "@althius/contracts";
+
+/** How many SearXNG queries run at once (the service is lightweight). */
+export const SIGNAL_SEARCH_CONCURRENCY = 4;
+/** How many Firecrawl/HTTP page reads run at once (protects self-hosted RAM). */
+export const SIGNAL_EXTRACT_CONCURRENCY = 3;
+/** Timeout for one SearXNG query. */
+export const SIGNAL_SEARCH_TIMEOUT_MS = 8_000;
+/** Timeout for one page extraction. */
+export const SIGNAL_EXTRACT_TIMEOUT_MS = 12_000;
+/** Overall cap when the caller gave no deadline. */
+export const SIGNAL_SEARCH_DEADLINE_MS = 90_000;
+
+export type SignalBoard = {
+  id: string;
+  /** Evidence source label stored on the company. */
+  source: string;
+  /** SearXNG `site:` clause, or empty for an open web careers query. */
+  site: string;
+};
+
+/** Job boards the self-hosted search looks at. */
+export const JOB_BOARDS: readonly SignalBoard[] = [
+  { id: "gupy", source: "gupy", site: "site:gupy.io" },
+  { id: "linkedin", source: "linkedin", site: "site:linkedin.com/jobs" },
+  { id: "indeed", source: "indeed", site: "site:indeed.com.br OR site:br.indeed.com" },
+  { id: "vagas", source: "vagas", site: "site:vagas.com.br" },
+  { id: "infojobs", source: "infojobs", site: "site:infojobs.com.br" },
+  { id: "careers", source: "carreiras", site: "" },
+];
+
+/** Ad libraries the self-hosted search looks at. */
+export const AD_BOARDS: readonly SignalBoard[] = [
+  { id: "meta", source: "ads", site: "site:facebook.com/ads/library OR site:www.facebook.com/ads/library" },
+  { id: "google", source: "ads", site: "site:adstransparency.google.com" },
+  { id: "ads-web", source: "ads", site: "" },
+];
+
+const PT_MONTHS: Record<string, number> = {
+  janeiro: 1,
+  jan: 1,
+  fevereiro: 2,
+  fev: 2,
+  marco: 3,
+  março: 3,
+  mar: 3,
+  abril: 4,
+  abr: 4,
+  maio: 5,
+  mai: 5,
+  junho: 6,
+  jun: 6,
+  julho: 7,
+  jul: 7,
+  agosto: 8,
+  ago: 8,
+  setembro: 9,
+  set: 9,
+  outubro: 10,
+  out: 10,
+  novembro: 11,
+  nov: 11,
+  dezembro: 12,
+  dez: 12,
+};
+
+const EN_MONTHS: Record<string, number> = {
+  january: 1,
+  jan: 1,
+  february: 2,
+  feb: 2,
+  march: 3,
+  mar: 3,
+  april: 4,
+  apr: 4,
+  may: 5,
+  june: 6,
+  jun: 6,
+  july: 7,
+  jul: 7,
+  august: 8,
+  aug: 8,
+  september: 9,
+  sep: 9,
+  october: 10,
+  oct: 10,
+  november: 11,
+  nov: 11,
+  december: 12,
+  dec: 12,
+};
+
+function atUtcDay(year: number, month: number, day: number): Date | undefined {
+  if (month < 1 || month > 12 || day < 1 || day > 31) return undefined;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+    return undefined;
+  }
+  return date;
+}
+
+function fromRelative(count: number, unit: string, now: Date): Date | undefined {
+  const ms =
+    unit.startsWith("hora") || unit.startsWith("hour")
+      ? count * 3_600_000
+      : unit.startsWith("dia") || unit.startsWith("day")
+        ? count * 86_400_000
+        : unit.startsWith("semana") || unit.startsWith("week")
+          ? count * 7 * 86_400_000
+          : unit.startsWith("mes") || unit.startsWith("mês") || unit.startsWith("month")
+            ? count * 30 * 86_400_000
+            : undefined;
+  if (ms === undefined) return undefined;
+  return new Date(now.getTime() - ms);
+}
+
+/**
+ * Parses a job/ad posting date from a snippet or page. Returns an instant, or undefined when no date is found.
+ * Missing dates stay "não verificado"; only a parsed date older than the window is "reprovado".
+ */
+export function parsePostedDateFromText(text: string, now = new Date()): Date | undefined {
+  const raw = text.replace(/\s+/g, " ").trim();
+  if (!raw) return undefined;
+
+  const iso = raw.match(/\b(20\d{2})-([01]\d)-([0-3]\d)(?:[T\s]([0-2]\d):([0-5]\d)(?::([0-5]\d))?)?/);
+  if (iso) {
+    if (iso[4]) {
+      const date = new Date(
+        Date.UTC(
+          Number(iso[1]),
+          Number(iso[2]) - 1,
+          Number(iso[3]),
+          Number(iso[4]),
+          Number(iso[5] ?? 0),
+          Number(iso[6] ?? 0),
+        ),
+      );
+      if (!Number.isNaN(date.getTime())) return date;
+    } else {
+      const date = atUtcDay(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+      if (date) return date;
+    }
+  }
+
+  const br = raw.match(/\b([0-3]?\d)[\/\-]([01]?\d)[\/\-](20\d{2})\b/);
+  if (br) {
+    const date = atUtcDay(Number(br[3]), Number(br[2]), Number(br[1]));
+    if (date) return date;
+  }
+
+  const ptLong = raw.match(
+    /\b([0-3]?\d)\s+de\s+([A-Za-zçãáéíóúôõ]+)\s+de\s+(20\d{2})\b/i,
+  );
+  if (ptLong) {
+    const month = PT_MONTHS[ptLong[2]!.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")];
+    if (month) {
+      const date = atUtcDay(Number(ptLong[3]), month, Number(ptLong[1]));
+      if (date) return date;
+    }
+  }
+
+  const enLong = raw.match(
+    /\b([A-Za-z]+)\s+([0-3]?\d)(?:st|nd|rd|th)?,?\s+(20\d{2})\b/,
+  );
+  if (enLong) {
+    const month = EN_MONTHS[enLong[1]!.toLowerCase()];
+    if (month) {
+      const date = atUtcDay(Number(enLong[3]), month, Number(enLong[2]));
+      if (date) return date;
+    }
+  }
+
+  const lower = raw.toLowerCase();
+  if (/\bhoje\b|\btoday\b/.test(lower)) return now;
+  if (/\bontem\b|\byesterday\b/.test(lower)) return new Date(now.getTime() - 86_400_000);
+  if (/\banteontem\b/.test(lower)) return new Date(now.getTime() - 2 * 86_400_000);
+
+  const relPt = lower.match(/\bhá\s+(\d+)\s+(hora|horas|dia|dias|semana|semanas|m[eê]s|meses)\b/);
+  if (relPt) return fromRelative(Number(relPt[1]), relPt[2]!, now);
+  const relEn = lower.match(
+    /\b(?:posted\s+)?(\d+)\s+(hour|hours|day|days|week|weeks|month|months)\s+ago\b/,
+  );
+  if (relEn) return fromRelative(Number(relEn[1]), relEn[2]!, now);
+  return undefined;
+}
+
+export function isWithinPostedWindow(
+  publishedAt: Date,
+  postedWithin: PostedWithin,
+  now = new Date(),
+): boolean {
+  const days = POSTED_WITHIN_DAYS[postedWithin];
+  return now.getTime() - publishedAt.getTime() <= days * 86_400_000;
+}
+
+export function placeTerms(criteria: Pick<DiscoveryCriteria, "state" | "cities" | "city">): string[] {
+  const terms: string[] = [];
+  const code = criteria.state?.trim().toUpperCase();
+  const state = code ? BRAZIL_STATES.find((item) => item.code === code) : undefined;
+  if (state) terms.push(state.name, state.code);
+  for (const city of [criteria.city, ...(criteria.cities ?? [])]) {
+    const name = city?.trim();
+    if (name) terms.push(name);
+  }
+  return [...new Set(terms)];
+}
+
+function quotedOr(terms: string[]): string {
+  const parts = terms.map((term) => (term.includes(" ") ? `"${term}"` : term));
+  if (parts.length === 0) return "";
+  if (parts.length === 1) return parts[0]!;
+  return `(${parts.join(" OR ")})`;
+}
+
+export function searchTermsOf(criteria: DiscoveryCriteria): string[] {
+  const roles = (criteria.jobRoles ?? []).map((role) => role.trim()).filter(Boolean);
+  if (roles.length > 0) return expandJobRoles(roles).slice(0, 6);
+  const query = criteria.query?.trim();
+  if (query) return [query];
+  const industry = criteria.industry?.trim();
+  return industry ? [industry] : [];
+}
+
+/** Builds the parallel SearXNG queries for a jobs or ads discovery search. */
+export function buildSignalDiscoveryQueries(
+  criteria: DiscoveryCriteria,
+  boards: readonly SignalBoard[],
+): Array<{ board: SignalBoard; query: string }> {
+  const terms = searchTermsOf(criteria);
+  const subject = quotedOr(terms);
+  const place = quotedOr(placeTerms(criteria));
+  const out: Array<{ board: SignalBoard; query: string }> = [];
+  for (const board of boards) {
+    if (board.id === "careers") {
+      const query = [subject, '("vaga" OR "vagas" OR "trabalhe conosco" OR carreiras)', place]
+        .filter(Boolean)
+        .join(" ");
+      if (query) out.push({ board, query });
+      continue;
+    }
+    if (board.id === "ads-web") {
+      const query = [subject, '("biblioteca de anúncios" OR "ads library" OR anúncios)', place]
+        .filter(Boolean)
+        .join(" ");
+      if (query) out.push({ board, query });
+      continue;
+    }
+    const query = [board.site, subject, place].filter(Boolean).join(" ");
+    if (query) out.push({ board, query });
+  }
+  return out;
+}
+
+function boardOfUrl(url: string, boards: readonly SignalBoard[]): SignalBoard | undefined {
+  const host = url.toLowerCase();
+  if (host.includes("gupy.io")) return boards.find((board) => board.id === "gupy");
+  if (host.includes("linkedin.com")) return boards.find((board) => board.id === "linkedin");
+  if (host.includes("indeed.")) return boards.find((board) => board.id === "indeed");
+  if (host.includes("vagas.com.br")) return boards.find((board) => board.id === "vagas");
+  if (host.includes("infojobs.")) return boards.find((board) => board.id === "infojobs");
+  if (host.includes("facebook.com/ads") || host.includes("adstransparency.google")) {
+    return boards.find((board) => board.source === "ads");
+  }
+  return boards.find((board) => board.id === "careers" || board.id === "ads-web");
+}
+
+const LISTING_TITLE = /\b(vagas de emprego|job search|resultados da busca|página não encontrada)\b/i;
+
+export function parseJobListing(
+  input: {
+    title: string;
+    url: string;
+    snippet: string;
+    markdown?: string | undefined;
+  },
+  options: { signalId: string; source: string },
+): FoundCompany | null {
+  const text = `${input.title}\n${input.snippet}\n${input.markdown ?? ""}`;
+  if (LISTING_TITLE.test(input.title)) return null;
+  const title = input.title.trim();
+  let phrase = title;
+  let name: string | undefined;
+
+  const linkedin = title.match(/^(.*?)\s+[-–—]\s+(.*?)\s+\|\s+LinkedIn\s*$/i);
+  const indeed = title.match(/^(.*?)\s+[-–—]\s+(.*?)\s+[-–—]\s+Indeed/i);
+  const atEn = title.match(/^(.*?)\s+(?:at|@)\s+(.+?)(?:\s+\||$)/i);
+  const atPt = title.match(/^(.*?)\s+na\s+(.+?)(?:\s+\||$)/i);
+  const dash = title.match(/^(.*?)\s+[-–—]\s+(.+?)(?:\s+\||$)/);
+  if (linkedin) {
+    phrase = linkedin[1]!.trim();
+    name = linkedin[2]!.trim();
+  } else if (indeed) {
+    phrase = indeed[1]!.trim();
+    name = indeed[2]!.trim();
+  } else if (atPt) {
+    phrase = atPt[1]!.trim();
+    name = atPt[2]!.trim();
+  } else if (atEn) {
+    phrase = atEn[1]!.trim();
+    name = atEn[2]!.trim();
+  } else if (dash && dash[2] && dash[2].length > 2) {
+    phrase = dash[1]!.trim();
+    name = dash[2]!.trim();
+  }
+
+  const companyLine = text.match(
+    /(?:empresa|company|contratante|advertiser|anunciante)\s*[:\-]\s*([^\n|]{3,80})/i,
+  );
+  if (!name && companyLine) name = companyLine[1]!.trim();
+  name = name
+    ?.replace(/\s+[-|].*$/, "")
+    .replace(/\s+\((vagas|jobs|linkedin|indeed)\)\s*$/i, "")
+    .trim();
+  if (!name || name.length < 2) return null;
+  if (/^(vagas?|jobs?|linkedin|indeed|infojobs|gupy)$/i.test(name)) return null;
+
+  const cnpj = cnpjsIn(text)[0];
+  const phone = extractBrazilianPhone(text);
+  const published = parsePostedDateFromText(text);
+  const place = text.match(
+    /\b([A-ZÁÉÍÓÚÂÊÔÃÕ][\p{L}'`.]+(?:\s+d[aeo]s?\s+[A-ZÁÉÍÓÚÂÊÔÃÕ][\p{L}'`.]+)*)\s*[,/–-]\s*([A-Z]{2})\b/u,
+  );
+  const city = place?.[1];
+  const state = place?.[2]?.toUpperCase();
+  const domain =
+    normalizeDomain(
+      text.match(/\b(?:https?:\/\/)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)\b/i)?.[0] ??
+        input.url,
+    ) ?? undefined;
+  const url = /^https?:\/\//i.test(input.url) ? input.url : undefined;
+  return {
+    name,
+    ...(domain && !/linkedin\.com|indeed\.|gupy\.io|vagas\.com|infojobs\./i.test(domain)
+      ? { domain }
+      : {}),
+    ...(city ? { city } : {}),
+    ...(state ? { state } : {}),
+    country: "BR",
+    ...(city || state ? { location: { ...(city ? { city } : {}), ...(state ? { state } : {}) } } : {}),
+    ...(cnpj ? { cnpj } : {}),
+    evidence: {
+      typeId: options.signalId,
+      phrase: (phrase || title).slice(0, 300),
+      source: options.source,
+      ...(url ? { url } : {}),
+      ...(published ? { publishedAt: published.toISOString() } : {}),
+    },
+    ...(phone ? { profile: { phone } } : {}),
+  };
+}
+
+async function mapPool<T, R>(
+  items: T[],
+  concurrency: number,
+  worker: (item: T, index: number) => Promise<R>,
+): Promise<PromiseSettledResult<R>[]> {
+  const out: PromiseSettledResult<R>[] = new Array(items.length);
+  let next = 0;
+  const run = async () => {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      const item = items[index]!;
+      try {
+        out[index] = { status: "fulfilled", value: await worker(item, index) };
+      } catch (reason) {
+        out[index] = { status: "rejected", reason };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(concurrency, items.length)) }, run));
+  return out;
+}
+
+export type SearxngFirecrawlDiscoveryDeps = {
+  search: WebSearchProvider;
+  extractor: PageExtractor;
+  kind: "jobs" | "ads";
+  now?: () => number;
+  searchConcurrency?: number;
+  extractConcurrency?: number;
+  searchTimeoutMs?: number;
+  extractTimeoutMs?: number;
+  maxPages?: number;
+};
+
+/**
+ * Companies giving a hiring or ads signal, found through self-hosted SearXNG (sources) and
+ * Firecrawl (page extract). Apify is not used. Receita matching stays in the runner cascade.
+ */
+export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
+  readonly name: "jobs" | "ads";
+
+  constructor(private readonly deps: SearxngFirecrawlDiscoveryDeps) {
+    this.name = deps.kind;
+  }
+
+  async search(
+    criteria: DiscoveryCriteria,
+    limit: number,
+    _onCost?: unknown,
+    onStats?: (stats: SearchStats) => void,
+    scope?: SearchScope,
+  ): Promise<FoundCompany[]> {
+    const boards = this.deps.kind === "ads" ? AD_BOARDS : JOB_BOARDS;
+    const queries = buildSignalDiscoveryQueries(criteria, boards);
+    const left: Partial<Record<LeftReason, number>> = {};
+    const leave = (reason: LeftReason) => {
+      left[reason] = (left[reason] ?? 0) + 1;
+    };
+    if (queries.length === 0) {
+      onStats?.({ returned: 0, named: 0, inPlace: 0, left });
+      return [];
+    }
+
+    const now = () => (this.deps.now ?? Date.now)();
+    const deadline = now() + (scope?.deadlineMs ?? SIGNAL_SEARCH_DEADLINE_MS);
+    const signalId = criteria.signal ?? (this.deps.kind === "ads" ? "anuncios-meta" : "abertura-de-vagas");
+    const postedWithin =
+      this.deps.kind === "jobs" ? (criteria.postedWithin ?? DEFAULT_POSTED_WITHIN) : criteria.postedWithin;
+    const roles = criteria.jobRoles ?? [];
+    await scope?.onProgress?.({
+      stage: "scrape",
+      place: searchTermsOf(criteria).slice(0, 3).join(", ") || signalId,
+    });
+
+    const remaining = () => Math.max(0, deadline - now());
+    const searchTimeout = Math.min(this.deps.searchTimeoutMs ?? SIGNAL_SEARCH_TIMEOUT_MS, Math.max(1_000, remaining()));
+    const hitsByUrl = new Map<string, { hit: WebSearchHit; board: SignalBoard }>();
+    let searchFailures = 0;
+
+    const searches = await mapPool(queries, this.deps.searchConcurrency ?? SIGNAL_SEARCH_CONCURRENCY, async (item) => {
+      if (remaining() < 1_000) return [] as Array<{ hit: WebSearchHit; board: SignalBoard }>;
+      const hits = await this.deps.search.search(
+        {
+          query: item.query,
+          maxResults: 10,
+          signal: AbortSignal.timeout(searchTimeout),
+        },
+        {
+          operationId: "discovery-signal",
+          traceId: "",
+          spaceId: scope?.spaceId ?? "",
+          userId: "",
+          signal: AbortSignal.timeout(searchTimeout),
+        },
+      );
+      return hits.map((hit) => ({ hit, board: item.board }));
+    });
+
+    for (const settled of searches) {
+      if (settled.status === "rejected") {
+        searchFailures += 1;
+        getLogger().warn("discovery searxng query failed", {
+          name: settled.reason instanceof Error ? settled.reason.name : "unknown",
+        });
+        continue;
+      }
+      for (const row of settled.value) {
+        const url = row.hit.url?.trim();
+        if (!url || hitsByUrl.has(url)) continue;
+        hitsByUrl.set(url, row);
+      }
+    }
+    if (hitsByUrl.size === 0 && searchFailures === queries.length) {
+      throw new Error("SearXNG signal search failed");
+    }
+
+    const cap = Math.max(
+      0,
+      Math.min(MAX_INVESTIGATION_PAGES_PER_SEARCH, this.deps.maxPages ?? MAX_INVESTIGATION_PAGES_PER_SEARCH),
+    );
+    const toExtract = [...hitsByUrl.values()].slice(0, cap);
+    const extracted = new Map<string, string>();
+    const extractTimeout = Math.min(
+      this.deps.extractTimeoutMs ?? SIGNAL_EXTRACT_TIMEOUT_MS,
+      Math.max(1_000, remaining()),
+    );
+    if (toExtract.length > 0 && remaining() > 1_000) {
+      const pages = await mapPool(
+        toExtract,
+        this.deps.extractConcurrency ?? SIGNAL_EXTRACT_CONCURRENCY,
+        async (row) => {
+          const page = await this.deps.extractor.extract(row.hit.url, {
+            mode: "lightweight-first",
+            signal: AbortSignal.timeout(extractTimeout),
+          });
+          return { url: row.hit.url, markdown: page?.markdown };
+        },
+      );
+      for (const settled of pages) {
+        if (settled.status === "fulfilled" && settled.value.markdown) {
+          extracted.set(settled.value.url, settled.value.markdown);
+        }
+      }
+    }
+
+    const found: FoundCompany[] = [];
+    const seen = new Set<string>();
+    let returned = 0;
+    for (const { hit, board } of hitsByUrl.values()) {
+      const hostBoard = boardOfUrl(hit.url, boards) ?? board;
+      const company = parseJobListing(
+        {
+          title: hit.title,
+          url: hit.url,
+          snippet: hit.snippet,
+          markdown: extracted.get(hit.url),
+        },
+        { signalId, source: hostBoard.source },
+      );
+      if (!company) continue;
+      returned += 1;
+      if (this.deps.kind === "jobs" && roles.length > 0 && !jobTitleMatchesRoles(company.evidence?.phrase, roles)) {
+        continue;
+      }
+      const publishedRaw = company.evidence?.publishedAt;
+      if (publishedRaw && postedWithin) {
+        const published = new Date(publishedRaw);
+        if (!Number.isNaN(published.getTime()) && !isWithinPostedWindow(published, postedWithin, new Date(now()))) {
+          leave("posted");
+          continue;
+        }
+      }
+      if ((criteria.state || criteria.city || (criteria.cities?.length ?? 0) > 0) && !inPlace(company, criteria)) {
+        if (company.city || company.state) {
+          leave("place");
+          continue;
+        }
+      }
+      const key = (company.cnpj?.slice(0, 8) || company.domain || company.name).toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (extracted.get(hit.url) && !company.cnpj) {
+        const facts = extractCompanyFactsFromPage({
+          url: hit.url,
+          markdown: extracted.get(hit.url)!,
+          source: "firecrawl",
+        });
+        if (facts.cnpjs[0]) company.cnpj = facts.cnpjs[0];
+        if (facts.phone) company.profile = { ...company.profile, phone: facts.phone };
+      }
+      found.push(company);
+      if (found.length >= Math.max(limit * 3, limit)) break;
+    }
+
+    const inPlaceCount = found.filter(
+      (company) => !criteria.state || inPlace(company, criteria) || (!company.city && !company.state),
+    ).length;
+    onStats?.({
+      returned,
+      named: found.length,
+      inPlace: inPlaceCount,
+      ...(Object.keys(left).length > 0 ? { left } : {}),
+    });
+    return found.slice(0, Math.max(limit * 2, limit));
+  }
+}

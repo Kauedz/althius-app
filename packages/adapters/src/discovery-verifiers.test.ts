@@ -76,3 +76,29 @@ describe("verifyDiscoveryRequirements", () => {
     );
   });
 });
+
+  it("marks a hiring posting without a date as não verificado when postedWithin is set", () => {
+    const states = verifyDiscoveryRequirements(company, { ...base, postedWithin: "7d" });
+    expect(states.find((item) => item.id === "abertura-de-vagas")).toEqual(
+      expect.objectContaining({ state: "nao_verificado", reason: "data_nao_encontrada" }),
+    );
+  });
+
+  it("reproves a hiring posting older than postedWithin", () => {
+    const states = verifyDiscoveryRequirements(
+      { ...company, evidence: { typeId: "abertura-de-vagas", publishedAt: "2025-01-01T00:00:00.000Z" } },
+      { ...base, postedWithin: "7d" },
+    );
+    expect(states.find((item) => item.id === "abertura-de-vagas")).toEqual(
+      expect.objectContaining({ state: "reprovado", reason: "publicado_fora_da_janela" }),
+    );
+  });
+
+  it("confirms a hiring posting inside the postedWithin window", () => {
+    const states = verifyDiscoveryRequirements(
+      { ...company, evidence: { typeId: "abertura-de-vagas", publishedAt: new Date().toISOString() } },
+      { ...base, postedWithin: "7d" },
+    );
+    expect(states.find((item) => item.id === "abertura-de-vagas")?.state).toBe("confirmado");
+  });
+
