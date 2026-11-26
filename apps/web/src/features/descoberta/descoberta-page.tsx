@@ -1,0 +1,561 @@
+import type { DescobertaCompany } from "@althius/contracts";
+import { applyDiscoveryDefaults, cnpjRootOf, discoveryCredits } from "@althius/contracts";
+import { Badge, Button, Tabs, TabsList, TabsTrigger, toast } from "@althius/ui-web";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { BarChart3, Building2, Map as MapIcon, PanelLeftOpen, UsersRound } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { downloadCsv } from "../../lib/accounts/csv";
+import { useAccounts } from "../../lib/accounts/use-accounts";
+import {
+  useDiscovery,
+  useLgpd,
+  useRounds,
+  useSearchRunner,
+} from "../../lib/discovery/use-discovery";
+import { rpc, selectedSpaceId } from "../../lib/rpc";
+import { LgpdDialog } from "../../pages/accounts/lgpd-dialog";
+import { useDescobertaCatalog, useDescobertaSearch, useDescobertaUfAggregates } from "./api";
+import { DescobertaDashboard } from "./descoberta-dashboard";
+import { DescobertaFiltersPanel } from "./descoberta-filters-panel";
+import { DescobertaCompaniesTable } from "./descoberta-table";
+import type { DescobertaUiFilters, SavedDescobertaPreset } from "./filters-model";
+import {
+  candidateInputOfCompany,
+  countActiveFilters,
+  DEFAULT_DESCOBERTA_FILTERS,
+  deleteSavedPreset,
+  EMPTY_DESCOBERTA_FILTERS,
+  filterReturnedCompanies,
+  loadCompanyTags,
+  loadRecentSearches,
+  loadSavedPresets,
+  pushRecentSearch,
+  saveFilterPreset,
+  setCompanyTagsMap,
+  toCompanyBaseFilter,
+  toRoundCriteria,
+} from "./filters-model";
+import { bareDomain, descobertaCompaniesToCsv, formatCompactCount } from "./format";
+import { DescobertaMapa } from "./mapa";
+import { FilterScribbleIcon } from "./scribbles";
+
+export type DescobertaSubTab = "dashboard" | "mapa" | "empresas" | "pessoas";
+
+const TERM_REQUIRED = "LGPD_ACCEPTANCE_REQUIRED";
+
+function summarizeFilters(ui: DescobertaUiFilters): string {
+  const parts: string[] = [];
+  if (ui.nameInput.trim()) parts.push(ui.nameInput.trim());
+  if (ui.names[0]) parts.push(ui.names[0]);
+  if (ui.primaryCnaes[0]) parts.push(`CNAE ${ui.primaryCnaes[0]}`);
+  if (ui.segments[0]) parts.push(ui.segments[0]);
+  if (ui.regions.length > 0) parts.push(ui.regions.join(", "));
+  if (ui.states.length > 0) parts.push(ui.states.slice(0, 3).join(", "));
+  if (ui.cities[0]) parts.push(ui.cities[0]);
+  if (ui.revenueMinInput || ui.revenueMaxInput) {
+    parts.push(`R$ ${ui.revenueMinInput || "0"}–${ui.revenueMaxInput || "∞"}`);
+  }
+  if (ui.signals[0]) parts.push(ui.signals[0]);
+  return parts.join(" · ");
+}
+
+export function DescobertaPage({
+  onOpenAccount,
+  initialSignal,
+  initialCnaes,
+  initialState,
+  initialQuery,
+  initialSubTab = "empresas",
+}: {
+  onOpenAccount: (accountId: string) => void;
+  onOpenBot?: (botId: string) => void;
+  initialSignal?: string | undefined;
+  initialCnaes?: string[] | undefined;
+  initialState?: string | undefined;
+  initialQuery?: string | undefined;
+  initialSubTab?: DescobertaSubTab;
+}) {
+  const { t, i18n } = useLingui();
+  const locale = i18n.locale || "pt-BR";
+  const spaceKey = selectedSpaceId() ?? "default";
+
+  const [subTab, setSubTab] = useState<DescobertaSubTab>(initialSubTab);
+  const [filtersOpen, setFiltersOpen] = useState(true);
+  const [filters, setFilters] = useState<DescobertaUiFilters>(() => ({
+    ...DEFAULT_DESCOBERTA_FILTERS,
+    ...(initialSignal ? { signals: [initialSignal] } : {}),
+    ...(initialCnaes && initialCnaes.length > 0 ? { primaryCnaes: initialCnaes.slice(0, 10) } : {}),
+    ...(initialState ? { states: [initialState] } : {}),
+    ...(initialQuery ? { nameInput: initialQuery.slice(0, 120) } : {}),
+  }));
+
+  const [pageSize, setPageSize] = useState(50);
+  const [cursors, setCursors] = useState<Array<string | undefined>>([undefined]);
+  const [pageIndex, setPageIndex] = useState(0);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [runningSignalRound, setRunningSignalRound] = useState(false);
+
+  const [recentSearches, setRecentSearches] = useState<SavedDescobertaPreset[]>(() =>
+    loadRecentSearches(spaceKey),
+  );
+  const [savedPresets, setSavedPresets] = useState<SavedDescobertaPreset[]>(() =>
+    loadSavedPresets(spaceKey),
+  );
+  const [tagsByCnpj, setTagsByCnpj] = useState<Record<string, string[]>>(() =>
+    loadCompanyTags(spaceKey),
+  );
+
+  // Pending LGPD-gated operation (send to accounts or enrich)
+  const [pendingLgpdAction, setPendingLgpdAction] = useState<{
+    kind: "send" | "enrich";
+    companies: readonly DescobertaCompany[];
+  } | null>(null);
+
+  const apiFilters = useMemo(() => toCompanyBaseFilter(filters), [filters]);
+  const activeFilterCount = useMemo(() => countActiveFilters(filters), [filters]);
+
+  const catalogQuery = useDescobertaCatalog();
+  const currentCursor = cursors[pageIndex];
+  const searchQuery = useDescobertaSearch({
+    filters: apiFilters,
+    limit: pageSize,
+    cursor: currentCursor,
+  });
+  const ufQuery = useDescobertaUfAggregates(apiFilters, subTab === "dashboard");
+
+  const discovery = useDiscovery();
+  const rounds = useRounds();
+  const lgpd = useLgpd("discovery_send");
+  const runner = useSearchRunner();
+  const accountsData = useAccounts();
+
+  const knownAccountKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const acc of accountsData.accounts) {
+      if (acc.domain) keys.add(acc.domain.toLowerCase());
+    }
+    for (const cand of discovery.candidates) {
+      if (cand.status === "sent") {
+        const root = cnpjRootOf(cand.legalIdentifier);
+        if (root) keys.add(root);
+        if (cand.domain) keys.add(cand.domain.toLowerCase());
+      }
+    }
+    return keys;
+  }, [accountsData.accounts, discovery.candidates]);
+
+  const availableTags = useMemo(() => {
+    const set = new Set<string>();
+    for (const list of Object.values(tagsByCnpj)) {
+      for (const tag of list) set.add(tag);
+    }
+    return [...set].sort();
+  }, [tagsByCnpj]);
+
+  const filteredItems = useMemo(
+    () => filterReturnedCompanies(searchQuery.data?.items ?? [], filters),
+    [searchQuery.data?.items, filters],
+  );
+
+  const receitaDataset = catalogQuery.data?.datasets.find((ds) => ds.dataset === "receita-cnpj");
+  const displayTotal =
+    searchQuery.data?.total !== undefined ? searchQuery.data.total : receitaDataset?.rows;
+
+  // Debounced recent search recording when user narrows beyond default
+  const recentTimerRef = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    const summary = summarizeFilters(filters);
+    if (!summary) return;
+    window.clearTimeout(recentTimerRef.current);
+    recentTimerRef.current = window.setTimeout(() => {
+      setRecentSearches(pushRecentSearch(spaceKey, summary, filters));
+    }, 1200);
+    return () => window.clearTimeout(recentTimerRef.current);
+  }, [filters, spaceKey]);
+
+  function resetPagination() {
+    setCursors([undefined]);
+    setPageIndex(0);
+    setPicked(new Set());
+  }
+
+  function updateFilters(patch: Partial<DescobertaUiFilters>) {
+    setFilters((prev) => ({ ...prev, ...patch }));
+    resetPagination();
+  }
+
+  function replaceFilters(next: DescobertaUiFilters) {
+    setFilters(next);
+    resetPagination();
+  }
+
+  function addTagToCompanies(cnpjs: readonly string[], tag: string) {
+    const trimmed = tag.trim();
+    if (!trimmed || cnpjs.length === 0) return;
+    setTagsByCnpj((prev) => {
+      const next = { ...prev };
+      for (const cnpj of cnpjs) {
+        const current = next[cnpj] ?? [];
+        if (!current.includes(trimmed)) {
+          next[cnpj] = [...current, trimmed];
+        }
+      }
+      setCompanyTagsMap(spaceKey, next);
+      return next;
+    });
+    toast.success(t`Etiqueta "${trimmed}" aplicada.`);
+  }
+
+  function removeTagFromCompany(cnpj: string, tag: string) {
+    setTagsByCnpj((prev) => {
+      const current = prev[cnpj] ?? [];
+      const updated = current.filter((item) => item !== tag);
+      const next = { ...prev };
+      if (updated.length > 0) next[cnpj] = updated;
+      else delete next[cnpj];
+      setCompanyTagsMap(spaceKey, next);
+      return next;
+    });
+  }
+
+  async function savePreset(name: string) {
+    setSavedPresets(saveFilterPreset(spaceKey, name, filters));
+    try {
+      await rounds.create({
+        name: name.slice(0, 80),
+        criteria: applyDiscoveryDefaults(toRoundCriteria(filters)),
+        frequency: "manual",
+        maxResults: 10,
+        enabled: false,
+      });
+    } catch {
+      // Local preset is already persisted even if round creation is unavailable.
+    }
+    toast.success(t`Pesquisa "${name}" salva.`);
+  }
+
+  function deletePreset(id: string) {
+    setSavedPresets(deleteSavedPreset(spaceKey, id));
+  }
+
+  async function sendOrEnrichCompanies(
+    companies: readonly DescobertaCompany[],
+    mode: "send" | "enrich",
+  ) {
+    if (busy || companies.length === 0) return;
+    setBusy(true);
+    try {
+      const createdAccountIds: Array<{ accountId: string; company: DescobertaCompany }> = [];
+      for (const idx of companies.keys()) {
+        const company = companies[idx]!;
+        const added = await discovery.add(candidateInputOfCompany(company));
+        if (added.result === "in_accounts") {
+          const domain = bareDomain(company.website);
+          const match = accountsData.accounts.find(
+            (acc) =>
+              (domain && acc.domain?.toLowerCase() === domain) ||
+              acc.name.toLowerCase() ===
+                (company.tradeName ?? company.legalName ?? "").trim().toLowerCase(),
+          );
+          if (match) createdAccountIds.push({ accountId: match.id, company });
+          continue;
+        }
+        const candId =
+          added.candidate?.id ??
+          discovery.candidates.find((cand) => cnpjRootOf(cand.legalIdentifier) === company.root)
+            ?.id;
+        if (!candId) continue;
+        try {
+          const accountId = await discovery.send(candId);
+          createdAccountIds.push({ accountId, company });
+        } catch (error) {
+          if ((error as { message?: string }).message === TERM_REQUIRED) {
+            setPendingLgpdAction({ kind: mode, companies: companies.slice(idx) });
+            return;
+          }
+          throw error;
+        }
+      }
+
+      if (mode === "enrich" && runner.bots[0] && createdAccountIds.length > 0) {
+        const botId = runner.bots[0].id;
+        for (const entry of createdAccountIds) {
+          const label =
+            entry.company.tradeName?.trim() ||
+            entry.company.legalName?.trim() ||
+            entry.company.cnpj;
+          await rpc.threads
+            .send({
+              botId,
+              text: t`Enriquecer ${label}: buscar site, telefone, redes sociais e o comitê de compra com contatos verificados.`,
+              agentContext: `Account id for every tool call about this account: ${entry.accountId}.`,
+              clientNonce: crypto.randomUUID(),
+            })
+            .catch(() => undefined);
+        }
+      }
+
+      setPicked(new Set());
+      if (createdAccountIds.length === 1 && companies.length === 1) {
+        toast.success(
+          mode === "enrich"
+            ? t`Empresa enviada para Contas e enriquecimento iniciado.`
+            : t`Empresa adicionada em Minhas Contas.`,
+        );
+        onOpenAccount(createdAccountIds[0]!.accountId);
+      } else if (createdAccountIds.length > 0) {
+        toast.success(
+          mode === "enrich"
+            ? t`Enriquecimento iniciado para ${createdAccountIds.length} empresas.`
+            : t`${createdAccountIds.length} empresas enviadas para Minhas Contas.`,
+        );
+      }
+    } catch {
+      toast.error(t`Não foi possível concluir a ação nas empresas selecionadas.`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function requestSendOrEnrich(companies: readonly DescobertaCompany[], mode: "send" | "enrich") {
+    if (companies.length === 0) return;
+    if (lgpd.remembered) {
+      void sendOrEnrichCompanies(companies, mode);
+    } else {
+      setPendingLgpdAction({ kind: mode, companies });
+    }
+  }
+
+  async function excludeCompanies(companies: readonly DescobertaCompany[]) {
+    if (busy || companies.length === 0) return;
+    setBusy(true);
+    let excludedCount = 0;
+    try {
+      for (const company of companies) {
+        const added = await discovery.add(candidateInputOfCompany(company));
+        const candId =
+          added.candidate?.id ??
+          discovery.candidates.find((cand) => cnpjRootOf(cand.legalIdentifier) === company.root)
+            ?.id;
+        if (candId) {
+          await discovery.exclude(candId);
+          excludedCount += 1;
+        }
+      }
+      setPicked(new Set());
+      if (excludedCount > 0) {
+        toast.success(t`${excludedCount} empresas adicionadas à lista de exclusão.`);
+        void searchQuery.refetch();
+      }
+    } catch {
+      toast.error(t`Não foi possível adicionar à lista de exclusão.`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function exportCompanies(companies: readonly DescobertaCompany[]) {
+    if (companies.length === 0) return;
+    const csv = descobertaCompaniesToCsv(companies, tagsByCnpj);
+    downloadCsv(`descoberta-empresas-${new Date().toISOString().slice(0, 10)}.csv`, csv);
+  }
+
+  async function handleRunSignalRound() {
+    if (runningSignalRound) return;
+    setRunningSignalRound(true);
+    try {
+      const criteria = applyDiscoveryDefaults(toRoundCriteria(filters));
+      const cost = discoveryCredits({ requested: 10, criteria }).estimate;
+      const summary = summarizeFilters(filters) || t`Busca por sinais`;
+      const created = await rounds.create({
+        name: summary.slice(0, 80),
+        criteria,
+        frequency: "manual",
+        maxResults: 10,
+        enabled: true,
+      });
+      await rounds.run(created.id, cost);
+      toast.success(t`Busca por sinais iniciada em segundo plano.`);
+    } catch {
+      toast.error(t`Não foi possível iniciar a busca por sinais.`);
+    } finally {
+      setRunningSignalRound(false);
+    }
+  }
+
+  return (
+    <div
+      data-testid="descoberta-page"
+      className="flex min-h-[36rem] flex-1 flex-col gap-3 pb-2 lg:h-full"
+    >
+      {/* Top Bar with Sub-tabs: Dashboard · Mapa · Lista de Empresas (27,3M) · Lista de Pessoas (em breve) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {!filtersOpen ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setFiltersOpen(true)}
+              aria-label={t`Mostrar filtros`}
+              className="h-8 gap-1.5 rounded-full px-3 text-xs"
+            >
+              <PanelLeftOpen aria-hidden="true" className="size-3.5" />
+              <FilterScribbleIcon size={13} className="text-primary" />
+              <span>{t`Filtros (${activeFilterCount})`}</span>
+            </Button>
+          ) : null}
+
+          <Tabs
+            value={subTab}
+            onValueChange={(next) => {
+              if (next === "dashboard" || next === "mapa" || next === "empresas") {
+                setSubTab(next);
+              }
+            }}
+          >
+            <TabsList variant="line">
+              <TabsTrigger value="dashboard" data-testid="descoberta-tab-dashboard">
+                <BarChart3 aria-hidden="true" className="size-3.5" />
+                <Trans>Dashboard</Trans>
+              </TabsTrigger>
+
+              <TabsTrigger value="mapa" data-testid="descoberta-tab-mapa">
+                <MapIcon aria-hidden="true" className="size-3.5" />
+                <Trans>Mapa</Trans>
+              </TabsTrigger>
+
+              <TabsTrigger value="empresas" data-testid="descoberta-tab-empresas">
+                <Building2 aria-hidden="true" className="size-3.5" />
+                <Trans>Lista de Empresas</Trans>
+                {displayTotal !== undefined ? (
+                  <Badge
+                    variant="secondary"
+                    data-testid="descoberta-total-badge"
+                    className="ml-1 h-5 rounded-full px-2 text-[11px] font-medium tabular-nums"
+                  >
+                    {formatCompactCount(displayTotal, locale)}
+                  </Badge>
+                ) : null}
+              </TabsTrigger>
+
+              <TabsTrigger
+                value="pessoas"
+                disabled
+                data-testid="descoberta-tab-pessoas"
+                className="gap-1.5"
+              >
+                <UsersRound aria-hidden="true" className="size-3.5" />
+                <Trans>Lista de Pessoas</Trans>
+                <Badge variant="neutral" className="h-4 px-1.5 text-[10px] font-normal">
+                  <Trans>em breve</Trans>
+                </Badge>
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
+      </div>
+
+      {/* Main Split Area: Left ~300px Collapsible Filter Panel + Active Tab Surface */}
+      <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
+        {filtersOpen ? (
+          <DescobertaFiltersPanel
+            filters={filters}
+            onChange={updateFilters}
+            onReplaceFilters={replaceFilters}
+            catalog={catalogQuery.data}
+            recentSearches={recentSearches}
+            savedPresets={savedPresets}
+            onSavePreset={savePreset}
+            onDeletePreset={deletePreset}
+            onCollapse={() => setFiltersOpen(false)}
+            onRunSignalRound={() => void handleRunSignalRound()}
+            runningSignalRound={runningSignalRound}
+          />
+        ) : null}
+
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {subTab === "dashboard" ? (
+            <DescobertaDashboard
+              total={displayTotal}
+              activeFilterCount={activeFilterCount}
+              catalog={catalogQuery.data}
+              ufBuckets={ufQuery.data ?? []}
+              loadingUfs={ufQuery.isPending}
+              onOpenList={() => setSubTab("empresas")}
+              onPickState={(uf) => {
+                updateFilters({
+                  states: filters.states.includes(uf) ? filters.states : [...filters.states, uf],
+                });
+                setSubTab("empresas");
+              }}
+            />
+          ) : subTab === "mapa" ? (
+            <DescobertaMapa />
+          ) : (
+            <DescobertaCompaniesTable
+              items={filteredItems}
+              loading={searchQuery.isPending}
+              error={searchQuery.isError}
+              total={displayTotal}
+              totalIsExact={searchQuery.data?.totalIsExact ?? false}
+              receitaPeriod={receitaDataset?.period}
+              picked={picked}
+              onPickedChange={setPicked}
+              knownAccountKeys={knownAccountKeys}
+              tagsByCnpj={tagsByCnpj}
+              availableTags={availableTags}
+              onAddTagToCompanies={addTagToCompanies}
+              onRemoveTagFromCompany={removeTagFromCompany}
+              onEnrichCompanies={(rows) => requestSendOrEnrich(rows, "enrich")}
+              onSendCompaniesToAccounts={(rows) => requestSendOrEnrich(rows, "send")}
+              onExcludeCompanies={(rows) => void excludeCompanies(rows)}
+              onExportCompanies={exportCompanies}
+              exclusions={discovery.exclusions}
+              onRestoreExclusion={discovery.restoreExclusion}
+              busy={busy}
+              pageSize={pageSize}
+              onPageSizeChange={(next) => {
+                setPageSize(next);
+                resetPagination();
+              }}
+              pageIndex={pageIndex}
+              hasNextPage={Boolean(searchQuery.data?.nextCursor)}
+              onPrevPage={() => {
+                if (pageIndex > 0) {
+                  setPageIndex(pageIndex - 1);
+                  setPicked(new Set());
+                }
+              }}
+              onNextPage={() => {
+                const nextCursor = searchQuery.data?.nextCursor;
+                if (!nextCursor) return;
+                setCursors((prev) => {
+                  const copy = prev.slice(0, pageIndex + 1);
+                  copy[pageIndex + 1] = nextCursor;
+                  return copy;
+                });
+                setPageIndex(pageIndex + 1);
+                setPicked(new Set());
+              }}
+              onClearFilters={() => replaceFilters(EMPTY_DESCOBERTA_FILTERS)}
+            />
+          )}
+        </div>
+      </div>
+
+      <LgpdDialog
+        open={pendingLgpdAction !== null}
+        onCancel={() => setPendingLgpdAction(null)}
+        onAgree={async (remember) => {
+          const pending = pendingLgpdAction;
+          if (!pending) return;
+          await lgpd.accept(remember);
+          setPendingLgpdAction(null);
+          await sendOrEnrichCompanies(pending.companies, pending.kind);
+        }}
+      />
+    </div>
+  );
+}

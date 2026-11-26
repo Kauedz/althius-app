@@ -14,6 +14,7 @@ import { Archive, Building2, Download, Flame, SearchX, Upload, UsersRound } from
 import { useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { EmptyState, ToolbarSearch } from "../../components/list-toolbar";
+import { DescobertaPage } from "../../features/descoberta";
 import { type ContactOrder, searchContacts, sortContacts } from "../../lib/accounts/contacts";
 import { accountsToCsv, contactsToCsv, downloadCsv } from "../../lib/accounts/csv";
 import {
@@ -45,7 +46,6 @@ import { ContactsTable, useContactColumns } from "./contacts-table";
 import { CrmImportDialog } from "./crm-import-dialog";
 import { CrmSendMenu } from "./crm-send-menu";
 import { DeleteContactsDialog } from "./delete-contacts-dialog";
-import { DiscoveryTab } from "./discovery-tab";
 import { EditContactDialog } from "./edit-contact-dialog";
 import { FilterChips, FiltersMenu } from "./filters-menu";
 import { ImportDialog } from "./import-dialog";
@@ -528,11 +528,11 @@ function AccountsPageContent() {
 
       {tab === "discovery" ? (
         <div className="rk-scroll flex min-h-0 flex-1 flex-col overflow-y-auto pr-1">
-          <DiscoveryTab
+          <DescobertaPage
             onOpenAccount={(id) => navigate(`/app/contas/${id}`)}
             onOpenBot={(id) => navigate(`/app/${id}`)}
             initialSignal={params.get("signal") ?? undefined}
-            initialCnaes={params.getAll("cnae").filter((code) => /^\d{7}$/.test(code))}
+            initialCnaes={params.getAll("cnae").filter((code) => /^\d{2,7}$/.test(code))}
             initialState={params.get("state")?.match(/^[A-Z]{2}$/)?.[0]}
             initialQuery={params.get("q") ?? undefined}
           />
