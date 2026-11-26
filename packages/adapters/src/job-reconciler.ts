@@ -154,6 +154,8 @@ export function createJobReconciler(
     reconcileDiscovery?: () => Promise<void>;
     reconcileActorHealth?: () => Promise<void>;
     reconcileCnpjBase?: () => Promise<void>;
+    reconcilePublicDatasets?: () => Promise<void>;
+    reconcileCompanyEnrichment?: () => Promise<void>;
     reconcileMetaAdLibraryIndex?: () => Promise<void>;
     reconcileCrm?: () => Promise<void>;
     reconcileMarketing?: () => Promise<void>;
@@ -215,6 +217,8 @@ export function createJobReconciler(
           deps.reconcileDiscovery,
           deps.reconcileActorHealth,
           deps.reconcileCnpjBase,
+          deps.reconcilePublicDatasets,
+          deps.reconcileCompanyEnrichment,
           deps.reconcileMetaAdLibraryIndex,
           deps.reconcileCrm,
           deps.reconcileMarketing,
