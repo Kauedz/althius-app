@@ -556,7 +556,8 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
         style: resolveMapStyle(latest.current.baseStyle, latest.current.theme),
         bounds: BRAZIL_BOUNDS,
         fitBoundsOptions: { padding: 36 },
-        attributionControl: false,
+        // OpenStreetMap / OpenFreeMap credit is required by their licences.
+        attributionControl: { compact: true },
         dragRotate: false,
         pitchWithRotate: false,
       });
@@ -614,11 +615,9 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
 
     created.on("style.load", () => {
       styleLoaded = true;
-      if (latest.current.baseStyle === "street") {
-        writeMapLabelsInPortuguese(created);
-        if (latest.current.theme === "dark") {
-          toneDarkStreetStyle(created);
-        }
+      writeMapLabelsInPortuguese(created);
+      if (latest.current.baseStyle === "street" && latest.current.theme === "dark") {
+        toneDarkStreetStyle(created);
       }
       ensureOverlayLayers(created, latest.current.palette);
       setStyleRevision((r) => r + 1);
@@ -719,8 +718,11 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       state.onClearSelection();
     });
 
-    created.on("error", () => {
-      // Keep MapLibre interactive if a single raster/vector tile fails after style initialization.
+    created.on("error", (raw) => {
+      const event = raw as unknown as { sourceId?: string; tile?: unknown };
+      // A tile or source that fails (even before the style finishes) keeps the map; only a style that
+      // never loads falls back to the static Brazil map.
+      if (event.sourceId || event.tile) return;
       if (!styleLoaded) failToFallback();
     });
 
@@ -740,13 +742,14 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     return teardown;
   }, []);
 
-  // Swap MapLibre style when baseStyle (street/satellite) or app theme (light/dark) changes.
+  // Swap MapLibre style when baseStyle (street/detailed) or app theme (light/dark) changes.
   const appliedStyleKey = useRef(`${baseStyle}:${theme}`);
   useEffect(() => {
     const nextKey = `${baseStyle}:${theme}`;
     if (appliedStyleKey.current === nextKey) return;
     appliedStyleKey.current = nextKey;
-    mapRef.current?.setStyle(resolveMapStyle(baseStyle, theme));
+    // A diffed style swap may skip `style.load` and drop our overlay layers; rebuild instead.
+    mapRef.current?.setStyle(resolveMapStyle(baseStyle, theme), { diff: false });
   }, [baseStyle, theme]);
 
   // Sync UF choropleth GeoJSON

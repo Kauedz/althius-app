@@ -10,59 +10,14 @@ export const STREET_STYLE_URLS: Record<MapTheme, string> = {
   dark: `${MAP_HOST}/styles/dark`,
 };
 
-/**
- * Key-free satellite raster style (Esri World Imagery public tiles + subtle reference labels).
- * No API key or paid account required.
- */
-export const SATELLITE_STYLE_SPEC: StyleSpecification = {
-  version: 8,
-  name: "Althius Satellite",
-  glyphs: `${MAP_HOST}/fonts/{fontstack}/{range}.pbf`,
-  sources: {
-    "esri-world-imagery": {
-      type: "raster",
-      tiles: [
-        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-      ],
-      tileSize: 256,
-      maxzoom: 18,
-      attribution: "Tiles &copy; Esri",
-    },
-    "carto-labels": {
-      type: "raster",
-      tiles: [
-        "https://a.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}@2x.png",
-        "https://b.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}@2x.png",
-      ],
-      tileSize: 256,
-      maxzoom: 19,
-      attribution: "&copy; CARTO &copy; OpenStreetMap",
-    },
-  },
-  layers: [
-    {
-      id: "satellite-imagery",
-      type: "raster",
-      source: "esri-world-imagery",
-      minzoom: 0,
-      maxzoom: 22,
-    },
-    {
-      id: "satellite-labels",
-      type: "raster",
-      source: "carto-labels",
-      minzoom: 3,
-      maxzoom: 22,
-      paint: { "raster-opacity": 0.9 },
-    },
-  ],
-};
+/** OpenFreeMap's detailed style (buildings, more roads and places), the same OpenStreetMap data. */
+export const DETAILED_STYLE_URL = `${MAP_HOST}/styles/liberty`;
 
 export function resolveMapStyle(
   baseStyle: MapBaseStyle,
   theme: MapTheme,
 ): string | StyleSpecification {
-  if (baseStyle === "satellite") return SATELLITE_STYLE_SPEC;
+  if (baseStyle === "detailed") return DETAILED_STYLE_URL;
   return STREET_STYLE_URLS[theme];
 }
 

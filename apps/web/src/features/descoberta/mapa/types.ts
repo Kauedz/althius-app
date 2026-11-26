@@ -1,8 +1,13 @@
 import type {
   BBox,
   CompanyBaseFilter,
+  DescobertaAddToListInput as DescobertaAddToListInputSchema,
+  DescobertaAddToListOutput as DescobertaAddToListOutputSchema,
   DescobertaCompany,
+  DescobertaCorridorInput as DescobertaCorridorInputSchema,
+  DescobertaCorridorOutput as DescobertaCorridorOutputSchema,
   DescobertaGeoCoverageOutput as DescobertaGeoCoverageOutputSchema,
+  DescobertaListQuotaOutput as DescobertaListQuotaOutputSchema,
   DescobertaMapAggregatesInput as DescobertaMapAggregatesInputSchema,
   DescobertaMapAggregatesOutput as DescobertaMapAggregatesOutputSchema,
   DescobertaMapBucketSchema,
@@ -26,9 +31,14 @@ export type DescobertaRadarOutput = z.infer<typeof DescobertaRadarOutputSchema>;
 export type DescobertaGeoCoverageOutput = z.infer<typeof DescobertaGeoCoverageOutputSchema>;
 
 export type DescobertaMapBucket = z.infer<typeof DescobertaMapBucketSchema>;
+export type DescobertaCorridorInput = z.input<typeof DescobertaCorridorInputSchema>;
+export type DescobertaCorridorOutput = z.infer<typeof DescobertaCorridorOutputSchema>;
+export type DescobertaAddToListInput = z.input<typeof DescobertaAddToListInputSchema>;
+export type DescobertaAddToListOutput = z.infer<typeof DescobertaAddToListOutputSchema>;
+export type DescobertaListQuotaOutput = z.infer<typeof DescobertaListQuotaOutputSchema>;
 
-/** Base map tile style. "street" follows the app's light/dark theme; "satellite" uses open imagery. */
-export type MapBaseStyle = "street" | "satellite";
+/** Base map style, both OpenStreetMap data from OpenFreeMap. "street" is the light/dark map; "detailed" shows buildings and more roads. */
+export type MapBaseStyle = "street" | "detailed";
 
 /** Zoom-driven data resolution tier: Brazil UF choropleth -> server clusters -> individual points. */
 export type MapZoomTier = "uf" | "clusters" | "points";
@@ -121,11 +131,13 @@ export type DrawnArea = {
   bbox: BBox | null;
 };
 
-/** Workspace monthly credit summary used to cap "Adicionar N à lista" in Radar. */
+/** The workspace's monthly Descoberta list quota, used to cap "Adicionar N à lista" in Radar. */
 export type MapCreditSummary = {
   available: number;
   monthlyAllowance: number;
   resetsAt?: string;
+  /** Still loading or unavailable: nothing can be added yet. */
+  loading?: boolean;
 };
 
 /** Current map viewport reported by MapLibre after pan/zoom settles. */
@@ -147,7 +159,13 @@ export interface DescobertaMapAdapter {
   ): Promise<DescobertaMapPointsOutput>;
   radar(input: DescobertaRadarInput, signal?: AbortSignal): Promise<DescobertaRadarOutput>;
   geoCoverage(signal?: AbortSignal): Promise<DescobertaGeoCoverageOutput>;
+  corridor(input: DescobertaCorridorInput, signal?: AbortSignal): Promise<DescobertaCorridorOutput>;
+  listQuota(signal?: AbortSignal): Promise<DescobertaListQuotaOutput>;
+  addToList(input: DescobertaAddToListInput): Promise<DescobertaAddToListOutput>;
 }
+
+/** Limits the company-base API accepts on list filters. */
+export const DESCOBERTA_FILTER_LIMITS = { cnaes: 25, cities: 30, districts: 20 } as const;
 
 /**
  * Converts the existing `DiscoveryFilters` UI state into the backend `CompanyBaseFilter` shape
@@ -158,12 +176,15 @@ export function discoveryFiltersToCompanyBaseFilter(filters: DiscoveryFilters): 
   const trimmedQuery = filters.query.trim();
   if (trimmedQuery) out.query = trimmedQuery.slice(0, 300);
   if (filters.cnaes.length > 0) {
-    out.cnaes = filters.cnaes;
+    out.cnaes = filters.cnaes.slice(0, DESCOBERTA_FILTER_LIMITS.cnaes);
     if (filters.cnaeScope === "primary") out.cnaeScope = "primary";
   }
   if (filters.state) out.states = [filters.state.toUpperCase()];
-  if (filters.cities.length > 0) out.cities = filters.cities;
-  if (filters.districts.length > 0) out.districts = filters.districts;
+  if (filters.cities.length > 0)
+    out.cities = filters.cities.slice(0, DESCOBERTA_FILTER_LIMITS.cities);
+  if (filters.districts.length > 0) {
+    out.districts = filters.districts.slice(0, DESCOBERTA_FILTER_LIMITS.districts);
+  }
   if (filters.excludeCities.length > 0) out.excludeCities = filters.excludeCities;
   if (filters.excludeDistricts.length > 0) out.excludeDistricts = filters.excludeDistricts;
   if (filters.legalNatureKind) out.legalNatureKind = filters.legalNatureKind;
@@ -192,8 +213,7 @@ export function discoveryFiltersToCompanyBaseFilter(filters: DiscoveryFilters): 
   if (filters.debtKind) out.debtKind = filters.debtKind;
   if (filters.hasWebsite) out.hasWebsite = true;
   if (filters.hasPhone) out.hasPhone = true;
-  if (filters.importer) out.importer = true;
-  if (filters.exporter) out.exporter = true;
+  // importer / exporter are not sent: the official source was discontinued and they always return no rows.
   const radiusCnpj = filters.radiusFromCnpj.replace(/\D/g, "");
   if (radiusCnpj.length === 14) out.radiusFromCnpj = radiusCnpj;
   if (filters.radiusKm !== undefined && filters.radiusKm > 0) out.radiusKm = filters.radiusKm;

@@ -1,9 +1,15 @@
 import type { DescobertaCompany } from "@althius/contracts";
-import { applyDiscoveryDefaults, cnpjRootOf, discoveryCredits } from "@althius/contracts";
-import { Badge, Button, Tabs, TabsList, TabsTrigger, toast } from "@althius/ui-web";
+import {
+  applyDiscoveryDefaults,
+  cnpjRootOf,
+  DESCOBERTA_MONTHLY_LIST_QUOTA,
+  discoveryCredits,
+} from "@althius/contracts";
+import { Badge, Button, Spinner, Tabs, TabsList, TabsTrigger, toast } from "@althius/ui-web";
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { BarChart3, Building2, Map as MapIcon, PanelLeftOpen, UsersRound } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { downloadCsv } from "../../lib/accounts/csv";
 import { useAccounts } from "../../lib/accounts/use-accounts";
 import {
@@ -36,8 +42,12 @@ import {
   toRoundCriteria,
 } from "./filters-model";
 import { bareDomain, descobertaCompaniesToCsv, formatCompactCount } from "./format";
-import { DescobertaMapa } from "./mapa";
 import { FilterScribbleIcon } from "./scribbles";
+
+// The map pulls in MapLibre (WebGL); load it only when the Mapa tab opens.
+const DescobertaMapaTab = lazy(() =>
+  import("./mapa/DescobertaMapaTab").then((module) => ({ default: module.DescobertaMapaTab })),
+);
 
 export type DescobertaSubTab = "dashboard" | "mapa" | "empresas" | "pessoas";
 
@@ -159,8 +169,14 @@ export function DescobertaPage({
   );
 
   const receitaDataset = catalogQuery.data?.datasets.find((ds) => ds.dataset === "receita-cnpj");
+  // The whole-base row count only stands in when nothing narrows the search; a filtered search whose
+  // count timed out shows no number rather than the size of the whole base.
   const displayTotal =
-    searchQuery.data?.total !== undefined ? searchQuery.data.total : receitaDataset?.rows;
+    searchQuery.data?.total !== undefined
+      ? searchQuery.data.total
+      : Object.keys(apiFilters).length === 0
+        ? receitaDataset?.rows
+        : undefined;
 
   // Debounced recent search recording when user narrows beyond default
   const recentTimerRef = useRef<number | undefined>(undefined);
@@ -220,18 +236,8 @@ export function DescobertaPage({
   }
 
   async function savePreset(name: string) {
+    // Saved only as a filter preset: it does not create a Discovery search (that is "Buscar sinais").
     setSavedPresets(saveFilterPreset(spaceKey, name, filters));
-    try {
-      await rounds.create({
-        name: name.slice(0, 80),
-        criteria: applyDiscoveryDefaults(toRoundCriteria(filters)),
-        frequency: "manual",
-        maxResults: 10,
-        enabled: false,
-      });
-    } catch {
-      // Local preset is already persisted even if round creation is unavailable.
-    }
     toast.success(t`Pesquisa "${name}" salva.`);
   }
 
@@ -350,6 +356,35 @@ export function DescobertaPage({
       }
     } catch {
       toast.error(t`Não foi possível adicionar à lista de exclusão.`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function addCompaniesToList(companies: readonly DescobertaCompany[]) {
+    if (busy || companies.length === 0) return;
+    setBusy(true);
+    try {
+      const result = await rpc.descoberta.addToList({
+        source: { kind: "cnpjs", cnpjs: companies.map((company) => company.cnpj) },
+        max: Math.min(companies.length, DESCOBERTA_MONTHLY_LIST_QUOTA),
+      });
+      setPicked(new Set());
+      if (result.added === result.requested) {
+        toast.success(
+          t`${plural(result.added, { one: "# empresa adicionada à lista.", other: "# empresas adicionadas à lista." })}`,
+        );
+      } else if (result.overQuota > 0) {
+        toast.warning(
+          t`${result.added} de ${result.requested} adicionadas. A cota do mês acabou (${result.monthlyQuota} por mês).`,
+        );
+      } else {
+        toast.warning(
+          t`${result.added} de ${result.requested} adicionadas. As demais já estavam na lista, já são contas ou foram excluídas.`,
+        );
+      }
+    } catch {
+      toast.error(t`Erro ao adicionar empresas à lista.`);
     } finally {
       setBusy(false);
     }
@@ -492,7 +527,22 @@ export function DescobertaPage({
               }}
             />
           ) : subTab === "mapa" ? (
-            <DescobertaMapa />
+            <Suspense
+              fallback={
+                <div className="flex min-h-[28rem] flex-1 items-center justify-center">
+                  <Spinner className="size-5" aria-hidden="true" />
+                </div>
+              }
+            >
+              <DescobertaMapaTab
+                filters={apiFilters}
+                className="min-h-[32rem] flex-1"
+                onOpenCompany={(company) => {
+                  replaceFilters({ ...EMPTY_DESCOBERTA_FILTERS, nameInput: company.cnpj });
+                  setSubTab("empresas");
+                }}
+              />
+            </Suspense>
           ) : (
             <DescobertaCompaniesTable
               items={filteredItems}
@@ -510,6 +560,7 @@ export function DescobertaPage({
               onRemoveTagFromCompany={removeTagFromCompany}
               onEnrichCompanies={(rows) => requestSendOrEnrich(rows, "enrich")}
               onSendCompaniesToAccounts={(rows) => requestSendOrEnrich(rows, "send")}
+              onAddCompaniesToList={(rows) => void addCompaniesToList(rows)}
               onExcludeCompanies={(rows) => void excludeCompanies(rows)}
               onExportCompanies={exportCompanies}
               exclusions={discovery.exclusions}

@@ -202,3 +202,18 @@ export function filterCorridorCompanies(
   matches.sort((a, b) => a.distanceToRouteKm - b.distanceToRouteKm);
   return matches.slice(0, limit);
 }
+
+/** Keeps at most `maxPoints` of a `[lng, lat]` path, evenly spaced, always with both ends. */
+export function simplifyPath(
+  path: readonly [number, number][],
+  maxPoints: number,
+): [number, number][] {
+  if (path.length <= maxPoints) return path.map(([lng, lat]) => [lng, lat]);
+  const step = (path.length - 1) / (maxPoints - 1);
+  const out: [number, number][] = [];
+  for (let i = 0; i < maxPoints; i += 1) {
+    const point = path[Math.round(i * step)]!;
+    out.push([point[0], point[1]]);
+  }
+  return out;
+}

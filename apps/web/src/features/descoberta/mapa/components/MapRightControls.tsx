@@ -12,6 +12,7 @@ import {
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import {
+  Building2,
   Crosshair,
   Layers,
   Map as MapIcon,
@@ -22,13 +23,12 @@ import {
   Plus,
   Radar,
   Route,
-  Satellite,
 } from "lucide-react";
 import type { MapBaseStyle, MapLayerVisibility, MapToolMode } from "../types";
 
 /**
  * Right-side vertical floating control rail (Driva layout in Althius's rounded `.menu-surface`
- * system): style toggle (claro/satélite), zoom +/-, geolocation, fullscreen, draw area, radar,
+ * system): style toggle (simples/detalhado), zoom +/-, geolocation, fullscreen, draw area, radar,
  * route planner, and layer toggles popover.
  */
 export function MapRightControls({
@@ -104,16 +104,16 @@ export function MapRightControls({
           type="button"
           size="icon"
           variant="ghost"
-          className={railBtn(baseStyle === "satellite")}
-          aria-label={baseStyle === "satellite" ? t`Estilo claro` : t`Estilo satélite`}
-          aria-pressed={baseStyle === "satellite"}
-          title={baseStyle === "satellite" ? t`Mapa claro` : t`Satélite`}
+          className={railBtn(baseStyle === "detailed")}
+          aria-label={baseStyle === "detailed" ? t`Mapa simples` : t`Mapa detalhado`}
+          aria-pressed={baseStyle === "detailed"}
+          title={baseStyle === "detailed" ? t`Mapa simples` : t`Mapa detalhado`}
           onClick={onToggleBaseStyle}
         >
-          {baseStyle === "satellite" ? (
+          {baseStyle === "detailed" ? (
             <MapIcon className="size-4" />
           ) : (
-            <Satellite className="size-4" />
+            <Building2 className="size-4" />
           )}
         </Button>
 

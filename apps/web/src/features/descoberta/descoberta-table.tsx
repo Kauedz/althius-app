@@ -81,6 +81,7 @@ function ListAndTagsMenu({
   label,
   availableTags,
   onSendToAccounts,
+  onAddToList,
   onApplyTag,
   busy,
   compact = false,
@@ -88,6 +89,8 @@ function ListAndTagsMenu({
   label: string;
   availableTags: readonly string[];
   onSendToAccounts: () => void;
+  /** Adds to the Descoberta list, counted against the monthly list quota. */
+  onAddToList?: () => void;
   onApplyTag: (tag: string) => void;
   busy: boolean;
   compact?: boolean;
@@ -139,6 +142,22 @@ function ListAndTagsMenu({
           <Send aria-hidden="true" className="size-3.5" />
           <Trans>Enviar para Minhas Contas</Trans>
         </Button>
+        {onAddToList ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => {
+              setOpen(false);
+              onAddToList();
+            }}
+            className="w-full justify-start gap-2 text-xs font-medium"
+          >
+            <ListScribbleIcon size={14} />
+            <Trans>Adicionar à lista da Descoberta</Trans>
+          </Button>
+        ) : null}
 
         <div className="border-t border-border/60 pt-2">
           <span className="px-1 text-[11px] font-medium text-muted-foreground">
@@ -198,6 +217,7 @@ export function DescobertaCompaniesTable({
   onRemoveTagFromCompany,
   onEnrichCompanies,
   onSendCompaniesToAccounts,
+  onAddCompaniesToList,
   onExcludeCompanies,
   onExportCompanies,
   exclusions,
@@ -226,6 +246,7 @@ export function DescobertaCompaniesTable({
   onRemoveTagFromCompany: (cnpj: string, tag: string) => void;
   onEnrichCompanies: (companies: readonly DescobertaCompany[]) => void;
   onSendCompaniesToAccounts: (companies: readonly DescobertaCompany[]) => void;
+  onAddCompaniesToList?: (companies: readonly DescobertaCompany[]) => void;
   onExcludeCompanies: (companies: readonly DescobertaCompany[]) => void;
   onExportCompanies: (companies: readonly DescobertaCompany[]) => void;
   exclusions: Exclusion[];
@@ -318,6 +339,9 @@ export function DescobertaCompaniesTable({
               availableTags={availableTags}
               busy={selectedRows.length === 0 || busy}
               onSendToAccounts={() => onSendCompaniesToAccounts(selectedRows)}
+              {...(onAddCompaniesToList
+                ? { onAddToList: () => onAddCompaniesToList(selectedRows) }
+                : {})}
               onApplyTag={(tag) =>
                 onAddTagToCompanies(
                   selectedRows.map((row) => row.cnpj),
@@ -535,6 +559,9 @@ export function DescobertaCompaniesTable({
                           availableTags={availableTags}
                           busy={busy}
                           onSendToAccounts={() => onSendCompaniesToAccounts([company])}
+                          {...(onAddCompaniesToList
+                            ? { onAddToList: () => onAddCompaniesToList([company]) }
+                            : {})}
                           onApplyTag={(tag) => onAddTagToCompanies([company.cnpj], tag)}
                         />
 

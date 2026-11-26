@@ -38,6 +38,12 @@ const api = vi.hoisted(() => ({
   threads: { send: vi.fn() },
 }));
 
+vi.mock("./mapa/DescobertaMapaTab", () => ({
+  DescobertaMapaTab: (props: { filters?: unknown }) => (
+    <div data-testid="descoberta-mapa" data-filters={JSON.stringify(props.filters ?? null)} />
+  ),
+}));
+
 vi.mock("../../lib/rpc", () => ({
   rpc: api,
   rpcForSpace: () => api,
@@ -204,7 +210,7 @@ afterEach(async () => {
 });
 
 describe("DescobertaPage (Driva layout · Parte 1)", () => {
-  it("renders top tabs with formatted total counter ('27,3M'), disabled Pessoas ('em breve'), and mounts empty <DescobertaMapa /> on Mapa", async () => {
+  it("renders top tabs with formatted total counter ('27,3M'), disabled Pessoas ('em breve'), and lazy-mounts the map with shared filters on Mapa", async () => {
     await mount();
 
     const dashboardTab = container.querySelector<HTMLElement>(
@@ -226,10 +232,13 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
     expect(pessoasTab?.textContent).toContain("em breve");
     expect(pessoasTab?.disabled || pessoasTab?.getAttribute("aria-disabled") === "true").toBe(true);
 
-    // Switch to Mapa tab -> mounts empty <DescobertaMapa />
+    // Switch to Mapa tab -> lazy-mounts the map with the shared filters
     await act(async () => mapaTab?.click());
     await settle();
-    expect(container.querySelector('[data-testid="descoberta-mapa"]')).not.toBeNull();
+    await settle();
+    const mapa = container.querySelector('[data-testid="descoberta-mapa"]');
+    expect(mapa).not.toBeNull();
+    expect(mapa?.getAttribute("data-filters")).not.toBe("null");
 
     // Switch to Dashboard tab -> renders KPI tiles & UF aggregates
     await act(async () => dashboardTab?.click());

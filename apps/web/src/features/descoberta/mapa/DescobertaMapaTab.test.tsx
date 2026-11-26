@@ -75,8 +75,10 @@ const fakeMap = vi.hoisted(() => {
       return undefined;
     }
     setPaintProperty() {}
-    setStyle(style: unknown) {
+    styleOptions: unknown[] = [];
+    setStyle(style: unknown, options?: unknown) {
       this.styles.push(style);
+      this.styleOptions.push(options);
     }
     getBounds() {
       return {
@@ -141,7 +143,9 @@ vi.mock("maplibre-gl/dist/maplibre-gl-worker.mjs?url", () => ({
   default: "/worker.mjs",
 }));
 
+import { toast } from "@althius/ui-web";
 import { DescobertaMapaTab } from "./DescobertaMapaTab";
+import { createRpcDescobertaMapAdapter } from "./data-adapter";
 import { createDevMockDescobertaMapAdapter } from "./dev-mock";
 
 let container: HTMLDivElement;
@@ -174,7 +178,7 @@ async function flush() {
 }
 
 describe("DescobertaMapaTab", () => {
-  it("loads UF aggregates, renders Resumos das Análises + legend, toggles satellite/fullscreen, and triggers Radar on map click", async () => {
+  it("loads UF aggregates, renders Resumos das Análises + legend, toggles map style/fullscreen, and triggers Radar on map click", async () => {
     const adapter = createDevMockDescobertaMapAdapter();
     const mapAggSpy = vi.spyOn(adapter, "mapAggregates");
     const radarSpy = vi.spyOn(adapter, "radar");
@@ -217,12 +221,14 @@ describe("DescobertaMapaTab", () => {
     act(() => spButton.click());
     expect(map.flights.length).toBeGreaterThanOrEqual(1);
 
-    // Toggle Satellite base style
+    // Toggle the detailed base style (open OpenFreeMap style, no satellite imagery)
     const satBtn = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="Estilo satélite"]',
+      'button[aria-label="Mapa detalhado"]',
     )!;
     act(() => satBtn.click());
     expect(map.styles.length).toBe(2);
+    // A full style rebuild, so the overlay layers come back on style.load.
+    expect(map.styleOptions[0]).toEqual({ diff: false });
 
     // Toggle Fullscreen (CSS fallback in jsdom)
     const fsBtn = container.querySelector<HTMLButtonElement>('button[aria-label="Tela cheia"]')!;
@@ -361,5 +367,148 @@ describe("DescobertaMapaTab", () => {
     await flush();
 
     expect(container.querySelector('[data-testid="map-webgl-fallback"]')).not.toBeNull();
+  });
+});
+
+describe("Descoberta map backend wiring", () => {
+  it("calls the real descoberta procedures with the given input", async () => {
+    const client = {
+      descoberta: {
+        mapAggregates: vi.fn(async () => ({ level: "uf", geoPrecision: "cep", buckets: [] })),
+        mapPoints: vi.fn(async () => ({ items: [], truncated: false, geoPrecision: "cep" })),
+        radar: vi.fn(async () => ({
+          count: 0,
+          countIsExact: true,
+          nearest: [],
+          geoPrecision: "cep",
+        })),
+        geoCoverage: vi.fn(async () => ({})),
+        corridor: vi.fn(async () => ({ items: [], truncated: true, geoPrecision: "cep" })),
+        listQuota: vi.fn(async () => ({
+          monthlyQuota: 1000,
+          used: 10,
+          remaining: 990,
+          resetsAt: "x",
+        })),
+        addToList: vi.fn(async () => ({})),
+      },
+    };
+    const adapter = createRpcDescobertaMapAdapter(client as never);
+    await adapter.mapAggregates({ level: "uf", filters: { states: ["SP"] } });
+    await adapter.corridor({
+      path: [
+        [-46.6, -23.5],
+        [-46.7, -23.6],
+      ],
+      corridorKm: 1,
+    });
+    await adapter.listQuota();
+    await adapter.addToList({ source: { kind: "cnpjs", cnpjs: ["11222333000181"] }, max: 1 });
+    expect(client.descoberta.mapAggregates).toHaveBeenCalledWith(
+      { level: "uf", filters: { states: ["SP"] } },
+      expect.anything(),
+    );
+    expect(client.descoberta.corridor).toHaveBeenCalledWith(
+      {
+        path: [
+          [-46.6, -23.5],
+          [-46.7, -23.6],
+        ],
+        corridorKm: 1,
+      },
+      expect.anything(),
+    );
+    expect(client.descoberta.listQuota).toHaveBeenCalled();
+    expect(client.descoberta.addToList).toHaveBeenCalledWith({
+      source: { kind: "cnpjs", cnpjs: ["11222333000181"] },
+      max: 1,
+    });
+  });
+
+  it("adds the radar through addToList and reports a partial result", async () => {
+    const adapter = createDevMockDescobertaMapAdapter();
+    const addSpy = vi.spyOn(adapter, "addToList").mockResolvedValue({
+      requested: 5,
+      added: 3,
+      skipped: 2,
+      overQuota: 0,
+      remainingQuota: 247,
+      monthlyQuota: 1000,
+      resetsAt: "2026-12-01T03:00:00.000Z",
+    });
+    const warning = vi.spyOn(toast, "warning").mockImplementation(() => "id");
+
+    act(() => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <DescobertaMapaTab
+            filters={{ cnaes: ["6920601"] }}
+            adapter={adapter}
+            credits={{ available: 250, monthlyAllowance: 1_000 }}
+          />
+        </QueryClientProvider>,
+      );
+    });
+    await flush();
+    const map = fakeMap.instances[0]!;
+    act(() => map.emit("style.load"));
+    await flush();
+
+    act(() => container.querySelector<HTMLButtonElement>('button[aria-label="Radar"]')!.click());
+    act(() => {
+      map.emit("click", {
+        lngLat: { lat: -23.5614, lng: -46.6559 },
+        point: { x: 200, y: 200 },
+        originalEvent: { shiftKey: false },
+      });
+    });
+    await flush();
+
+    const addButton = container.querySelector<HTMLButtonElement>(
+      '[data-testid="radar-add-to-list"]',
+    )!;
+    expect(addButton.disabled).toBe(false);
+    await act(async () => addButton.click());
+    await flush();
+
+    expect(addSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        source: expect.objectContaining({ kind: "radar", latitude: -23.5614, longitude: -46.6559 }),
+      }),
+    );
+    expect(addSpy.mock.calls[0]![0].max).toBeLessThanOrEqual(250);
+    expect(warning).toHaveBeenCalledWith(expect.stringContaining("3 de 5"));
+    warning.mockRestore();
+  });
+
+  it("does not offer to add anything while the monthly quota is loading", async () => {
+    const adapter = createDevMockDescobertaMapAdapter();
+    vi.spyOn(adapter, "listQuota").mockImplementation(() => new Promise(() => {}));
+
+    act(() => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <DescobertaMapaTab filters={{}} adapter={adapter} />
+        </QueryClientProvider>,
+      );
+    });
+    await flush();
+    const map = fakeMap.instances[0]!;
+    act(() => map.emit("style.load"));
+    act(() => container.querySelector<HTMLButtonElement>('button[aria-label="Radar"]')!.click());
+    act(() => {
+      map.emit("click", {
+        lngLat: { lat: -23.5614, lng: -46.6559 },
+        point: { x: 200, y: 200 },
+        originalEvent: { shiftKey: false },
+      });
+    });
+    await flush();
+    expect(
+      container.querySelector<HTMLButtonElement>('[data-testid="radar-add-to-list"]')!.disabled,
+    ).toBe(true);
+    expect(
+      container.querySelector('[data-testid="radar-credit-balance"]')?.textContent,
+    ).not.toContain("1.000");
   });
 });

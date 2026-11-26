@@ -1,6 +1,8 @@
+import { DESCOBERTA_MONTHLY_LIST_QUOTA } from "@althius/contracts";
 import { Badge, Button, cn, Slider, Spinner } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { AlertTriangle, ArrowUpRight, Crosshair, Plus, Route, X } from "lucide-react";
+import { ScribbleUnderline } from "../../scribbles";
 import { companyDisplayName, formatCnpj, formatCompactCount, formatDistanceKm } from "../geo";
 import { RadarScribbleIcon } from "../scribble-icons";
 import type {
@@ -60,8 +62,11 @@ export function RadarPanel({
 
   const totalInRadius = data?.count ?? 0;
   const availableCredits = Math.max(0, Math.floor(credits.available));
-  const exceedsCredits = totalInRadius > availableCredits;
-  const addableCount = Math.min(totalInRadius, availableCredits);
+  const quotaLoading = credits.loading === true;
+  const exceedsCredits = !quotaLoading && totalInRadius > availableCredits;
+  const addableCount = quotaLoading
+    ? 0
+    : Math.min(totalInRadius, availableCredits, DESCOBERTA_MONTHLY_LIST_QUOTA);
   const formattedCredits = availableCredits.toLocaleString("pt-BR");
 
   const presetLabel = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km} km`);
@@ -79,6 +84,7 @@ export function RadarPanel({
             <h3 className="truncate text-xs font-semibold text-foreground">
               <Trans>Ponto no mapa</Trans>
             </h3>
+            <ScribbleUnderline className="mt-0.5 w-full text-primary" />
             {anchor ? (
               <span className="truncate text-[11px] text-muted-foreground tabular-nums">
                 {anchor.label ?? `${anchor.latitude.toFixed(4)}, ${anchor.longitude.toFixed(4)}`}
@@ -247,7 +253,9 @@ export function RadarPanel({
       <div className="flex flex-col gap-2 border-t border-border/60 bg-muted/30 px-3.5 py-3">
         <div className="flex items-center justify-between gap-2 text-[11px]">
           <span data-testid="radar-credit-balance" className="text-muted-foreground tabular-nums">
-            {t`Você tem ${formattedCredits} créditos este mês`}
+            {quotaLoading
+              ? t`Carregando sua cota do mês…`
+              : t`Você pode adicionar mais ${formattedCredits} empresas este mês`}
           </span>
           {exceedsCredits ? (
             <button
@@ -271,8 +279,8 @@ export function RadarPanel({
             <div className="flex flex-col gap-1">
               <span>
                 {availableCredits > 0
-                  ? t`Seu saldo mensal permite adicionar apenas ${formattedCredits} das ${formatCompactCount(totalInRadius)} empresas encontradas.`
-                  : t`Seus créditos deste mês acabaram. Faça upgrade para adicionar estas empresas.`}
+                  ? t`Sua cota do mês permite adicionar apenas ${formattedCredits} das ${formatCompactCount(totalInRadius)} empresas encontradas.`
+                  : t`Sua cota deste mês acabou. Faça upgrade para adicionar estas empresas.`}
               </span>
               <Button
                 type="button"

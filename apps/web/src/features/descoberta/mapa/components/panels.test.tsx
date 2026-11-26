@@ -104,6 +104,27 @@ describe("RadarPanel", () => {
 });
 
 describe("RoutePanel", () => {
+  it("warns when the route corridor holds more companies than listed", () => {
+    render(
+      <RoutePanel
+        stops={stops}
+        route={estimateStraightLineRoute(stops)}
+        routeLoading={false}
+        corridorKm={1.5}
+        onCorridorKmChange={vi.fn()}
+        corridorCompanies={[]}
+        corridorLoading={false}
+        corridorTruncated
+        onReorder={vi.fn()}
+        onRemoveStop={vi.fn()}
+        onClearStops={vi.fn()}
+        onAddCorridorCompany={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(container.querySelector('[data-testid="route-corridor-truncated"]')).not.toBeNull();
+  });
+
   const stops: RouteStop[] = [
     {
       id: "12345678000195",

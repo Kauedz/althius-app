@@ -13,6 +13,7 @@ import type {
  * - `POST /rpc/descoberta/mapPoints`
  * - `POST /rpc/descoberta/radar`
  * - `POST /rpc/descoberta/geoCoverage`
+ * - `POST /rpc/descoberta/corridor`, `listQuota`, `addToList`
  */
 export function createRpcDescobertaMapAdapter(client: RpcClient = rpc): DescobertaMapAdapter {
   return {
@@ -27,6 +28,15 @@ export function createRpcDescobertaMapAdapter(client: RpcClient = rpc): Descober
     },
     geoCoverage(signal?: AbortSignal) {
       return client.descoberta.geoCoverage(undefined, { signal });
+    },
+    corridor(input, signal?: AbortSignal) {
+      return client.descoberta.corridor(input, { signal });
+    },
+    listQuota(signal?: AbortSignal) {
+      return client.descoberta.listQuota(undefined, { signal });
+    },
+    addToList(input) {
+      return client.descoberta.addToList(input);
     },
   };
 }

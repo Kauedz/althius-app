@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
+import { ScribbleUnderline } from "../../scribbles";
 import { companyDisplayName, formatDistanceKm, formatDurationSeconds } from "../geo";
 import { buildGoogleMapsDirectionsUrl, MAX_ROUTE_STOPS } from "../routing";
 import { RouteScribbleIcon } from "../scribble-icons";
@@ -36,6 +37,7 @@ export function RoutePanel({
   onCorridorKmChange,
   corridorCompanies,
   corridorLoading,
+  corridorTruncated = false,
   onReorder,
   onRemoveStop,
   onClearStops,
@@ -51,6 +53,8 @@ export function RoutePanel({
   onCorridorKmChange: (km: number) => void;
   corridorCompanies: readonly CorridorCompany[];
   corridorLoading: boolean;
+  /** More companies lie along the route than were listed. */
+  corridorTruncated?: boolean;
   onReorder: (fromIndex: number, toIndex: number) => void;
   onRemoveStop: (id: string) => void;
   onClearStops: () => void;
@@ -92,6 +96,7 @@ export function RoutePanel({
             <h3 className="truncate text-xs font-semibold text-foreground">
               <Trans>Rota de visitas</Trans>
             </h3>
+            <ScribbleUnderline className="mt-0.5 w-full text-primary" />
             <Badge variant="neutral" className="tabular-nums">
               {stops.length}/{MAX_ROUTE_STOPS}
             </Badge>
@@ -275,6 +280,17 @@ export function RoutePanel({
               </div>
             </div>
 
+            {corridorTruncated && !corridorLoading ? (
+              <p
+                role="status"
+                data-testid="route-corridor-truncated"
+                className="text-[11px] text-warning"
+              >
+                <Trans>
+                  Há mais empresas no trajeto do que as listadas. Estreite o corredor ou os filtros.
+                </Trans>
+              </p>
+            ) : null}
             {corridorLoading ? (
               <div className="flex items-center gap-2 py-2 text-xs text-muted-foreground">
                 <Spinner className="size-3" aria-hidden="true" />

@@ -3,6 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useCnaeCatalog } from "../../../../lib/discovery/use-cnae-catalog";
+import { ScribbleUnderline } from "../../scribbles";
 import { formatCompactCount, stateNameOf } from "../geo";
 import { AnalysisScribbleIcon } from "../scribble-icons";
 import type {
@@ -21,6 +22,7 @@ export function AnalysisSummaryCard({
   filters,
   visibleCompanies,
   drawnAreaCount,
+  drawnAreaTruncated = false,
   geoCoverage,
   loading,
   onSelectState,
@@ -30,6 +32,8 @@ export function AnalysisSummaryCard({
   filters: CompanyBaseFilter;
   visibleCompanies: readonly DescobertaCompany[];
   drawnAreaCount: number | null;
+  /** The area holds more companies than one map request returns. */
+  drawnAreaTruncated?: boolean;
   geoCoverage?: DescobertaGeoCoverageOutput | null;
   loading?: boolean;
   onSelectState?: (uf: string) => void;
@@ -109,6 +113,7 @@ export function AnalysisSummaryCard({
             <span className="truncate text-xs font-semibold tracking-tight text-foreground">
               <Trans>Resumos das Análises</Trans>
             </span>
+            <ScribbleUnderline className="mt-0.5 w-full text-primary" />
             <span className="text-[11px] text-muted-foreground tabular-nums">
               {loading ? (
                 <Trans>Calculando…</Trans>
@@ -137,8 +142,17 @@ export function AnalysisSummaryCard({
         <div className="flex flex-col gap-3 border-t border-border/60 px-3.5 pt-2.5 pb-3">
           {drawnAreaCount !== null ? (
             <div className="flex items-center justify-between gap-2 rounded-xl bg-primary/10 px-2.5 py-1.5 text-xs">
-              <span className="font-medium text-primary tabular-nums">
-                {t`${formatCompactCount(drawnAreaCount)} na área desenhada`}
+              <span className="flex flex-col font-medium text-primary tabular-nums">
+                {drawnAreaTruncated
+                  ? t`${formatCompactCount(drawnAreaCount)}+ na área desenhada`
+                  : t`${formatCompactCount(drawnAreaCount)} na área desenhada`}
+                {drawnAreaTruncated ? (
+                  <span className="font-normal text-[11px] text-muted-foreground">
+                    <Trans>
+                      Mostrando só parte da área. Desenhe uma área menor para ver todas.
+                    </Trans>
+                  </span>
+                ) : null}
               </span>
               {onClearDrawnArea ? (
                 <Button

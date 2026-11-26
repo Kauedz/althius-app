@@ -1,12 +1,11 @@
-import { PLATFORM_MONTHLY_ALLOWANCE } from "@althius/contracts";
 import { Button, cn, Spinner, toast } from "@althius/ui-web";
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Check, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { preconnectMapHost } from "../../../components/maps/map-host";
-import { useSpaceQueries } from "../../../lib/query";
-import { rpc } from "../../../lib/rpc";
+import { rpc, selectedSpaceId } from "../../../lib/rpc";
 import { AnalysisSummaryCard } from "./components/AnalysisSummaryCard";
 import { ChoroplethLegend } from "./components/ChoroplethLegend";
 import type { MapCanvasHandle } from "./components/MapCanvas";
@@ -22,7 +21,6 @@ import {
   groupCompaniesByCoordinate,
   pointInPolygon,
   polygonBBox,
-  polylineCorridorBBox,
   stateCenterLngLat,
   zoomTierFor,
 } from "./geo";
@@ -32,9 +30,9 @@ import {
   companyToRouteStop,
   DEFAULT_CORRIDOR_KM,
   fetchRoute,
-  filterCorridorCompanies,
   MAX_ROUTE_STOPS,
   reorderRouteStops,
+  simplifyPath,
 } from "./routing";
 import type {
   CompanyBaseFilter,
@@ -79,15 +77,15 @@ export type DescobertaMapaTabProps = {
   filters?: CompanyBaseFilter;
   /** Optional custom adapter (defaults to live oRPC `descoberta.*` procedures). */
   adapter?: DescobertaMapAdapter;
-  /** Optional credit summary override; defaults to `queries.usage.platformCredits`. */
+  /** Optional list-quota override; defaults to `descoberta.listQuota`. */
   credits?: MapCreditSummary;
   /** Optional OSRM routing base URL (falls back to public OSRM only in dev). */
   osrmUrl?: string;
   /** Opens a company profile / ficha when clicked from a pin popover, radar, or corridor list. */
   onOpenCompany?: (company: DescobertaCompany) => void;
   /**
-   * Custom handler for Radar "Adicionar N à lista". When omitted, adds up to `limit` companies
-   * via `rpc.discovery.addByCnpj`.
+   * Custom handler for Radar "Adicionar N à lista". When omitted, the server adds the nearest `limit`
+   * companies in the radius through `descoberta.addToList`, enforcing the monthly list quota.
    */
   onAddRadarToList?: (input: {
     companies: DescobertaCompany[];
@@ -120,7 +118,7 @@ export function DescobertaMapaTab({
   className,
 }: DescobertaMapaTabProps) {
   const { t } = useLingui();
-  const queries = useSpaceQueries();
+  const spaceKey = selectedSpaceId() ?? "default";
   const theme = useDocumentMapTheme();
   const palette = useMemo(() => resolveAlthiusMapPalette(theme), [theme]);
   const adapter = useMemo(() => adapterProp ?? defaultDescobertaMapAdapter(), [adapterProp]);
@@ -166,31 +164,30 @@ export function DescobertaMapaTab({
   const filtersKey = useMemo(() => JSON.stringify(filters), [filters]);
   const stableFilters = useMemo<CompanyBaseFilter>(() => filters, [filtersKey]);
 
-  // 1. Platform credits (for Radar "Você tem X créditos este mês")
-  const platformCreditsQuery = useQuery({
-    ...queries.usage.platformCredits.queryOptions(),
+  // 1. Monthly Descoberta list quota (for Radar "Você tem X empresas para adicionar este mês")
+  const listQuotaQuery = useQuery({
+    queryKey: ["descoberta", "listQuota", spaceKey],
+    queryFn: ({ signal }) => adapter.listQuota(signal),
     enabled: !creditsProp,
-    staleTime: 60_000,
+    staleTime: 30_000,
   });
 
   const credits: MapCreditSummary = useMemo(() => {
     if (creditsProp) return creditsProp;
-    if (platformCreditsQuery.data) {
+    if (listQuotaQuery.data) {
       return {
-        available: platformCreditsQuery.data.total,
-        monthlyAllowance: platformCreditsQuery.data.monthlyAllowance,
-        resetsAt: platformCreditsQuery.data.resetsAt,
+        available: listQuotaQuery.data.remaining,
+        monthlyAllowance: listQuotaQuery.data.monthlyQuota,
+        resetsAt: listQuotaQuery.data.resetsAt,
       };
     }
-    return {
-      available: PLATFORM_MONTHLY_ALLOWANCE,
-      monthlyAllowance: PLATFORM_MONTHLY_ALLOWANCE,
-    };
-  }, [creditsProp, platformCreditsQuery.data]);
+    // Loading or failed: never assume a balance the server has not confirmed.
+    return { available: 0, monthlyAllowance: 0, loading: true };
+  }, [creditsProp, listQuotaQuery.data]);
 
   // 2. Geo coverage (called once, cached)
   const geoCoverageQuery = useQuery({
-    queryKey: ["descoberta", "geoCoverage"],
+    queryKey: ["descoberta", "geoCoverage", spaceKey],
     queryFn: ({ signal }) => adapter.geoCoverage(signal),
     staleTime: 10 * 60_000,
     retry: false,
@@ -198,7 +195,7 @@ export function DescobertaMapaTab({
 
   // 3. UF aggregates (always loaded for Brazil choropleth + Resumos das Análises)
   const ufAggregatesQuery = useQuery({
-    queryKey: ["descoberta", "mapAggregates", "uf", filtersKey],
+    queryKey: ["descoberta", "mapAggregates", "uf", spaceKey, filtersKey],
     queryFn: ({ signal }) => adapter.mapAggregates({ filters: stableFilters, level: "uf" }, signal),
     placeholderData: keepPreviousData,
   });
@@ -223,13 +220,22 @@ export function DescobertaMapaTab({
 
   // 4. Individual points (loaded at street/city zoom OR when a drawn polygon is closed)
   const activePointsBBox = drawnArea.closed && drawnArea.bbox ? drawnArea.bbox : viewport.bbox;
+  // When a bbox came back truncated, do not ask again for 2,000 points on every pan at that zoom:
+  // stay on clusters until the user zooms in further (or the filters change).
+  const [truncatedAt, setTruncatedAt] = useState<{ zoom: number; filtersKey: string } | null>(null);
+  const waitingForZoom =
+    truncatedAt !== null &&
+    truncatedAt.filtersKey === filtersKey &&
+    viewport.zoom < truncatedAt.zoom + 1 &&
+    !drawnArea.closed;
   const shouldFetchPoints =
-    rawZoomTier === "points" || (drawnArea.closed && Boolean(drawnArea.bbox));
+    (rawZoomTier === "points" && !waitingForZoom) || (drawnArea.closed && Boolean(drawnArea.bbox));
 
   const mapPointsQuery = useQuery({
     queryKey: [
       "descoberta",
       "mapPoints",
+      spaceKey,
       filtersKey,
       activePointsBBox.south.toFixed(3),
       activePointsBBox.west.toFixed(3),
@@ -240,22 +246,40 @@ export function DescobertaMapaTab({
       adapter.mapPoints({ filters: stableFilters, bbox: activePointsBBox, limit: 2_000 }, signal),
     enabled: shouldFetchPoints,
     placeholderData: keepPreviousData,
+    staleTime: 60_000,
   });
 
-  const pointsTruncated = mapPointsQuery.data?.truncated === true && !drawnArea.closed;
+  const lastPointsTruncated = mapPointsQuery.data?.truncated === true;
+  useEffect(() => {
+    if (!shouldFetchPoints || mapPointsQuery.isPlaceholderData || mapPointsQuery.isFetching) return;
+    if (lastPointsTruncated && !drawnArea.closed) {
+      setTruncatedAt({ zoom: viewport.zoom, filtersKey });
+    } else if (!lastPointsTruncated) {
+      setTruncatedAt(null);
+    }
+    // Only when a fresh result lands.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mapPointsQuery.dataUpdatedAt]);
+
+  const pointsTruncated = (lastPointsTruncated || waitingForZoom) && !drawnArea.closed;
+  const drawnAreaTruncated = drawnArea.closed && lastPointsTruncated;
   const zoomTier = zoomTierFor(viewport.zoom, pointsTruncated);
 
   // 5. Server clusters (grid buckets by bbox+zoom; also acts as fallback when mapPoints is truncated)
   const shouldFetchClusters = zoomTier === "clusters";
   const roundedZoom = Math.max(2, Math.min(16, Math.round(viewport.zoom)));
+  // Municipality bubbles read better than coarse grid cells until about zoom 9.
+  const clusterLevel: "municipality" | "grid" = viewport.zoom < 9 ? "municipality" : "grid";
+  const gridZoom = Math.max(2, Math.min(16, roundedZoom + 2));
 
   const clusterAggregatesQuery = useQuery({
     queryKey: [
       "descoberta",
       "mapAggregates",
-      "grid",
+      clusterLevel,
+      spaceKey,
       filtersKey,
-      roundedZoom,
+      clusterLevel === "grid" ? gridZoom : 0,
       viewport.bbox.south.toFixed(2),
       viewport.bbox.west.toFixed(2),
       viewport.bbox.north.toFixed(2),
@@ -263,16 +287,14 @@ export function DescobertaMapaTab({
     ],
     queryFn: ({ signal }) =>
       adapter.mapAggregates(
-        {
-          filters: stableFilters,
-          level: "grid",
-          bbox: viewport.bbox,
-          zoom: roundedZoom,
-        },
+        clusterLevel === "grid"
+          ? { filters: stableFilters, level: "grid", bbox: viewport.bbox, zoom: gridZoom }
+          : { filters: stableFilters, level: "municipality", bbox: viewport.bbox },
         signal,
       ),
     enabled: shouldFetchClusters,
     placeholderData: keepPreviousData,
+    staleTime: 60_000,
   });
 
   // Apply drawn polygon clipping when an area is closed.
@@ -299,6 +321,7 @@ export function DescobertaMapaTab({
     queryKey: [
       "descoberta",
       "radar",
+      spaceKey,
       filtersKey,
       radarAnchor?.latitude.toFixed(5) ?? "none",
       radarAnchor?.longitude.toFixed(5) ?? "none",
@@ -334,39 +357,40 @@ export function DescobertaMapaTab({
   });
   const computedRoute = routeStops.length >= 2 ? (routeQuery.data ?? null) : null;
 
-  // 8. Corridor prospects along the driving route (1–2 km)
-  const corridorBBox = useMemo(
-    () => (computedRoute ? polylineCorridorBBox(computedRoute.geometry, corridorKm) : null),
-    [computedRoute, corridorKm],
+  // 8. Corridor prospects along the driving route (1–2 km), measured on the server.
+  const routeCnpjs = useMemo(() => new Set(routeStops.map((s) => s.cnpj)), [routeStops]);
+  const corridorPath = useMemo(
+    () => (computedRoute ? simplifyPath(computedRoute.geometry, 4_000) : null),
+    [computedRoute],
+  );
+  const corridorPathKey = useMemo(
+    () =>
+      corridorPath
+        ? `${corridorPath.length}:${corridorPath[0]?.join(",")}:${corridorPath[corridorPath.length - 1]?.join(",")}:${routeStopsKey}`
+        : "none",
+    [corridorPath, routeStopsKey],
   );
 
-  const corridorPointsQuery = useQuery({
-    queryKey: [
-      "descoberta",
-      "corridorPoints",
-      filtersKey,
-      corridorBBox
-        ? `${corridorBBox.south.toFixed(3)},${corridorBBox.west.toFixed(3)},${corridorBBox.north.toFixed(3)},${corridorBBox.east.toFixed(3)}`
-        : "none",
-    ],
+  const corridorQuery = useQuery({
+    queryKey: ["descoberta", "corridor", spaceKey, filtersKey, corridorPathKey, corridorKm],
     queryFn: ({ signal }) =>
-      adapter.mapPoints({ filters: stableFilters, bbox: corridorBBox!, limit: 500 }, signal),
-    enabled: Boolean(corridorBBox) && routeStops.length >= 2 && layers.corridor,
+      adapter.corridor(
+        { filters: stableFilters, path: corridorPath!, corridorKm, limit: 200 },
+        signal,
+      ),
+    enabled: Boolean(corridorPath) && routeStops.length >= 2 && layers.corridor,
     placeholderData: keepPreviousData,
+    staleTime: 60_000,
   });
-
-  const routeCnpjs = useMemo(() => new Set(routeStops.map((s) => s.cnpj)), [routeStops]);
 
   const corridorCompanies = useMemo(
     () =>
-      filterCorridorCompanies(
-        corridorPointsQuery.data?.items ?? [],
-        computedRoute,
-        corridorKm,
-        routeCnpjs,
-      ),
-    [corridorPointsQuery.data?.items, computedRoute, corridorKm, routeCnpjs],
+      (corridorQuery.data?.items ?? [])
+        .filter((company) => !routeCnpjs.has(company.cnpj))
+        .slice(0, 60),
+    [corridorQuery.data?.items, routeCnpjs],
   );
+  const corridorTruncated = corridorQuery.data?.truncated === true;
 
   // Sync native Fullscreen API changes back to state.
   useEffect(() => {
@@ -508,7 +532,7 @@ export function DescobertaMapaTab({
 
   const handleAddRadarToList = useCallback(
     async (countToAdd: number) => {
-      if (!radarAnchor || !radarQuery.data || countToAdd <= 0) return;
+      if (!radarAnchor || !radarQuery.data || countToAdd <= 0 || credits.loading) return;
       const cappedLimit = Math.min(countToAdd, Math.max(0, Math.floor(credits.available)));
       if (cappedLimit <= 0) return;
 
@@ -523,21 +547,47 @@ export function DescobertaMapaTab({
             radiusKm: radarRadiusKm,
           });
         } else {
-          const targets = radarQuery.data.nearest.slice(0, cappedLimit);
-          let added = 0;
-          for (const company of targets) {
-            await rpc.discovery.addByCnpj({ cnpj: company.cnpj });
-            added += 1;
+          const result = await adapter.addToList({
+            source: {
+              kind: "radar",
+              latitude: radarAnchor.latitude,
+              longitude: radarAnchor.longitude,
+              radiusKm: radarRadiusKm,
+              filters: stableFilters,
+            },
+            max: cappedLimit,
+          });
+          const requested = result.requested;
+          const added = result.added;
+          if (added === requested) {
+            toast.success(
+              t`${plural(added, { one: "# empresa adicionada à lista.", other: "# empresas adicionadas à lista." })}`,
+            );
+          } else {
+            toast.warning(
+              t`${added} de ${requested} adicionadas à lista. As demais já estavam na lista, já são contas, foram excluídas ou passaram da cota do mês.`,
+            );
           }
-          toast.success(t`${added} empresas adicionadas à lista.`);
         }
       } catch {
         toast.error(t`Erro ao adicionar empresas à lista.`);
       } finally {
         setAddingRadar(false);
+        void listQuotaQuery.refetch();
       }
     },
-    [credits.available, onAddRadarToList, radarAnchor, radarQuery.data, radarRadiusKm, t],
+    [
+      adapter,
+      credits.available,
+      credits.loading,
+      listQuotaQuery,
+      onAddRadarToList,
+      radarAnchor,
+      radarQuery.data,
+      radarRadiusKm,
+      stableFilters,
+      t,
+    ],
   );
 
   const handleDrawAddVertex = useCallback((longitude: number, latitude: number) => {
@@ -551,8 +601,15 @@ export function DescobertaMapaTab({
 
   const handleDrawClose = useCallback(() => {
     setDrawnArea((prev) => {
-      if (prev.points.length < 3) return prev;
-      return { points: prev.points, closed: true, bbox: polygonBBox(prev.points) };
+      // A double-click first lands as two clicks on the same spot: drop those repeated vertices.
+      const points = prev.points.filter((point, index, all) => {
+        const before = all[index - 1];
+        return (
+          !before || Math.abs(before[0] - point[0]) > 1e-6 || Math.abs(before[1] - point[1]) > 1e-6
+        );
+      });
+      if (points.length < 3) return { ...prev, points };
+      return { points, closed: true, bbox: polygonBBox(points) };
     });
     setToolMode("pan");
   }, []);
@@ -590,7 +647,11 @@ export function DescobertaMapaTab({
         corridorCompanies={corridorCompanies}
         drawnArea={drawnArea}
         ariaLabel={t`Mapa de descoberta de empresas`}
-        onViewportChange={setViewport}
+        onViewportChange={(next) => {
+          setViewport(next);
+          // The popover is pinned to a screen point; once the map moves it would point at the wrong place.
+          setPointSelection(null);
+        }}
         onStateClick={handleSelectState}
         onPointClick={(group: CompanyPointGroup, x: number, y: number) =>
           setPointSelection({ group, x, y })
@@ -613,6 +674,7 @@ export function DescobertaMapaTab({
           filters={stableFilters}
           visibleCompanies={visibleCompanies}
           drawnAreaCount={drawnArea.closed ? visibleCompanies.length : null}
+          drawnAreaTruncated={drawnAreaTruncated}
           geoCoverage={geoCoverageQuery.data ?? null}
           loading={ufAggregatesQuery.isPending}
           onSelectState={handleSelectState}
@@ -715,7 +777,8 @@ export function DescobertaMapaTab({
             corridorKm={corridorKm}
             onCorridorKmChange={setCorridorKm}
             corridorCompanies={corridorCompanies}
-            corridorLoading={corridorPointsQuery.isFetching}
+            corridorLoading={corridorQuery.isFetching}
+            corridorTruncated={corridorTruncated}
             onReorder={(from, to) => setRouteStops((prev) => reorderRouteStops(prev, from, to))}
             onRemoveStop={(id) => setRouteStops((prev) => prev.filter((s) => s.id !== id))}
             onClearStops={() => setRouteStops([])}
@@ -732,7 +795,7 @@ export function DescobertaMapaTab({
         <MapRightControls
           baseStyle={baseStyle}
           onToggleBaseStyle={() =>
-            setBaseStyle((prev) => (prev === "street" ? "satellite" : "street"))
+            setBaseStyle((prev) => (prev === "street" ? "detailed" : "street"))
           }
           onZoomIn={() => canvasRef.current?.zoomIn()}
           onZoomOut={() => canvasRef.current?.zoomOut()}

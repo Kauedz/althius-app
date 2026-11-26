@@ -1,8 +1,14 @@
 import { gridCellDegrees, haversineKm } from "@althius/contracts";
+import { distancePointToPolylineKm } from "./geo";
 import type {
   CompanyBaseFilter,
+  DescobertaAddToListInput,
+  DescobertaAddToListOutput,
   DescobertaCompany,
+  DescobertaCorridorInput,
+  DescobertaCorridorOutput,
   DescobertaGeoCoverageOutput,
+  DescobertaListQuotaOutput,
   DescobertaMapAdapter,
   DescobertaMapAggregatesInput,
   DescobertaMapAggregatesOutput,
@@ -269,6 +275,7 @@ function matchesFilters(
 export function createDevMockDescobertaMapAdapter(
   companies: readonly DescobertaCompany[] = DEV_COMPANIES,
 ): DescobertaMapAdapter {
+  let quotaUsed = 0;
   return {
     async mapAggregates(
       input: DescobertaMapAggregatesInput,
@@ -392,6 +399,53 @@ export function createDevMockDescobertaMapAdapter(
         cepGeoRows: 1_158_188,
         currentPrecision: "cep",
         exact: true,
+      };
+    },
+
+    async corridor(input: DescobertaCorridorInput): Promise<DescobertaCorridorOutput> {
+      const corridorKm = input.corridorKm ?? 1.5;
+      const limit = input.limit ?? 200;
+      const matches = companies
+        .filter((company) => company.latitude !== null && company.longitude !== null)
+        .map((company) => ({
+          ...company,
+          distanceToRouteKm: distancePointToPolylineKm(
+            company.latitude!,
+            company.longitude!,
+            input.path,
+          ),
+        }))
+        .filter((company) => company.distanceToRouteKm <= corridorKm)
+        .sort((a, b) => a.distanceToRouteKm - b.distanceToRouteKm);
+      return {
+        items: matches.slice(0, limit),
+        truncated: matches.length > limit,
+        geoPrecision: "cep",
+      };
+    },
+
+    async listQuota(): Promise<DescobertaListQuotaOutput> {
+      return {
+        monthlyQuota: 1_000,
+        used: quotaUsed,
+        remaining: Math.max(0, 1_000 - quotaUsed),
+        resetsAt: "2026-12-01T03:00:00.000Z",
+      };
+    },
+
+    async addToList(input: DescobertaAddToListInput): Promise<DescobertaAddToListOutput> {
+      const requested = input.max;
+      const remaining = Math.max(0, 1_000 - quotaUsed);
+      const added = Math.min(requested, remaining);
+      quotaUsed += added;
+      return {
+        requested,
+        added,
+        skipped: 0,
+        overQuota: requested - added,
+        remainingQuota: Math.max(0, 1_000 - quotaUsed),
+        monthlyQuota: 1_000,
+        resetsAt: "2026-12-01T03:00:00.000Z",
       };
     },
   };
