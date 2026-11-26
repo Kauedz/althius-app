@@ -1,5 +1,5 @@
-import { Prisma, type PrismaClient } from "./generated/prisma/client.js";
 import type { CnpjPartnerRow } from "./cnpj-partner-row.js";
+import { Prisma, type PrismaClient } from "./generated/prisma/client.js";
 
 type Db = Pick<PrismaClient, "$executeRaw" | "$queryRaw">;
 
@@ -104,7 +104,10 @@ export async function addPgfnDebts(db: Db, rows: PgfnDebtDelta[], replacePeriod?
       "updatedAt" = now()`;
 }
 
-export async function upsertSimplesAnnexPrefixes(db: Db, rows: { prefix: string; annex: number }[]) {
+export async function upsertSimplesAnnexPrefixes(
+  db: Db,
+  rows: { prefix: string; annex: number }[],
+) {
   if (rows.length === 0) return 0;
   return db.$executeRaw`
     INSERT INTO "simples_annex_prefixes" ("prefix", "annex")
@@ -140,12 +143,7 @@ export async function startPublicDatasetImport(
   return id;
 }
 
-export async function finishPublicDatasetImport(
-  db: Db,
-  id: string,
-  rows: number,
-  notes?: string,
-) {
+export async function finishPublicDatasetImport(db: Db, id: string, rows: number, notes?: string) {
   await db.$executeRaw`
     UPDATE "public_dataset_imports"
     SET "finishedAt" = now(), "rows" = ${rows}, "notes" = ${notes ?? null}
@@ -214,6 +212,25 @@ export async function enqueueEnrichmentSegment(db: Db, segmentId: string): Promi
     LEFT JOIN "cnpj_companies" c ON c."root" = e."root"
     WHERE s."id" = ${segmentId} AND s."enabled" = true
     ON CONFLICT ("cnpj") DO NOTHING`;
+  return Number(result);
+}
+
+/**
+ * Puts the given establishments at the front of the site/social enrichment queue. One looked up in the last
+ * 7 days, or being looked up now, is left alone. Returns how many were queued.
+ */
+export async function enqueueEnrichmentCnpjs(db: Db, cnpjs: readonly string[]): Promise<number> {
+  if (cnpjs.length === 0) return 0;
+  const result = await db.$executeRaw`
+    INSERT INTO "company_enrichments" ("cnpj", "root", "segment", "priority", "status", "updatedAt")
+    SELECT e."cnpj", e."root", 'descoberta', 1, 'pending', now()
+    FROM "cnpj_establishments" e
+    WHERE e."cnpj" = ANY(${[...cnpjs]}::text[])
+    ON CONFLICT ("cnpj") DO UPDATE SET
+      "priority" = 1, "status" = 'pending', "nextCheckAt" = NULL, "updatedAt" = now()
+    WHERE "company_enrichments"."status" NOT IN ('running', 'pending')
+      AND ("company_enrichments"."checkedAt" IS NULL
+        OR "company_enrichments"."checkedAt" < now() - interval '7 days')`;
   return Number(result);
 }
 

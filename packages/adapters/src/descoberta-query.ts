@@ -82,6 +82,10 @@ export function companyBaseQueryOf(
     hasInstagram: criteria.hasInstagram,
     hasLinkedin: criteria.hasLinkedin,
     hasFacebook: criteria.hasFacebook,
+    ...(criteria.socialAny && criteria.socialAny.length > 0
+      ? { socialAny: criteria.socialAny }
+      : {}),
+    ...(criteria.domain ? { domainKey: criteria.domain.toLowerCase() } : {}),
     knownRoots: options.knownRoots,
     limit: options.limit,
   };

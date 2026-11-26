@@ -91,6 +91,25 @@ export const CompanyBaseFilterSchema = z.object({
   hasInstagram: z.boolean().optional(),
   hasLinkedin: z.boolean().optional(),
   hasFacebook: z.boolean().optional(),
+  /** At least one of these channels was found for the company (OU). */
+  socialAny: z
+    .array(z.enum(["website", "instagram", "linkedin", "facebook"]))
+    .min(1)
+    .max(4)
+    .optional(),
+  /** Fragment of the company's site or registry e-mail domain, e.g. "acme" or "acme.com.br". */
+  domain: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .transform((value) =>
+      value
+        .replace(/^https?:\/\//, "")
+        .replace(/^www\./, "")
+        .replace(/\/.*$/, ""),
+    )
+    .pipe(z.string().min(2).max(120))
+    .optional(),
   hasPhone: z.boolean().optional(),
   hasEmailDomain: z.boolean().optional(),
   radiusFromCnpj: z
@@ -166,6 +185,8 @@ export const DescobertaSearchOutput = z.object({
   /** Present when the count finished in time; omitted when it was too slow. */
   total: z.number().int().nonnegative().optional(),
   totalIsExact: z.boolean(),
+  /** True when counting stopped at the cap: there are at least `total` companies ("10.000+"). */
+  totalIsLowerBound: z.boolean().optional(),
 });
 
 export const DescobertaMapAggregatesInput = z.object({
@@ -596,3 +617,23 @@ export function descobertaCnaeOptions(query: string | undefined, limit: number) 
     label: `${item.code} — ${item.description}`,
   }));
 }
+
+/** Companies whose site and social profiles the server should look up (free search, no paid provider). */
+export const DescobertaEnqueueEnrichmentInput = z.object({
+  cnpjs: z
+    .array(
+      z
+        .string()
+        .trim()
+        .regex(/^\d{14}$/),
+    )
+    .min(1)
+    .max(200),
+});
+
+export const DescobertaEnqueueEnrichmentOutput = z.object({
+  /** Newly queued or moved to the front of the queue. */
+  queued: z.number().int().nonnegative(),
+  /** Already in the queue, being looked up, or looked up in the last 7 days. */
+  skipped: z.number().int().nonnegative(),
+});

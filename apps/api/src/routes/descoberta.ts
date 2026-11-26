@@ -12,8 +12,10 @@ import {
   corridorCompanies,
   countDescoberta,
   countDescobertaListAdds,
+  DescobertaTimeoutError,
   decodeSearchCursor,
   descobertaGeoCoverage,
+  enqueueEnrichmentCnpjs,
   knownCnpjRoots,
   listCitiesByState,
   listDescobertaDatasets,
@@ -138,14 +140,24 @@ export function descobertaRoutes(ctx: RouterContext) {
           throw new ORPCError("BAD_REQUEST", { message: "The search cursor is not valid." });
         }
         const [page, counted] = await Promise.all([
-          searchDescoberta(deps.prisma, query, cursor ?? undefined),
+          searchDescoberta(deps.prisma, query, cursor ?? undefined).catch((error: unknown) => {
+            if (error instanceof DescobertaTimeoutError) {
+              throw new ORPCError("TIMEOUT", {
+                message:
+                  "This search is taking too long. Add a state, city or activity (CNAE) to narrow it.",
+              });
+            }
+            throw error;
+          }),
           countDescoberta(deps.prisma, query),
         ]);
+        const known = counted.exact || counted.atLeast === true || counted.total > 0;
         return {
           items: page.items,
           nextCursor: page.nextCursor,
-          ...(counted.exact ? { total: counted.total } : {}),
+          ...(known ? { total: counted.total } : {}),
           totalIsExact: counted.exact,
+          ...(counted.atLeast ? { totalIsLowerBound: true } : {}),
         };
       }),
 
@@ -264,6 +276,12 @@ export function descobertaRoutes(ctx: RouterContext) {
           remaining: Math.max(0, DESCOBERTA_MONTHLY_LIST_QUOTA - used),
           resetsAt: next.toISOString(),
         };
+      }),
+
+      enqueueEnrichment: authed.descoberta.enqueueEnrichment.handler(async ({ input }) => {
+        const cnpjs = [...new Set(input.cnpjs)];
+        const queued = await enqueueEnrichmentCnpjs(deps.prisma, cnpjs);
+        return { queued, skipped: cnpjs.length - queued };
       }),
 
       addToList: authed.descoberta.addToList.handler(async ({ context, input }) => {

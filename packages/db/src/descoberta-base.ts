@@ -183,26 +183,71 @@ async function withTimeout<T>(
   return transactional.$transaction(
     async (tx) => {
       await (tx as Db)
-        .$queryRaw`SELECT set_config('statement_timeout', ${String(timeoutMs)}, true)`;
+        .$queryRaw`SELECT set_config('statement_timeout', ${String(timeoutMs)}, true), set_config('jit', 'off', true)`;
       return read(tx);
     },
     { timeout: timeoutMs + 5_000, maxWait: 10_000 },
   );
 }
 
+/** How long a search page or a count may take before the caller hears it was too slow. */
+export const DESCOBERTA_SEARCH_TIMEOUT_MS = 15_000;
+/** Counts stop here: past it the list says "10.000+" rather than scanning the whole base. */
+export const DESCOBERTA_COUNT_CAP = 10_000;
+
+export class DescobertaTimeoutError extends Error {
+  constructor() {
+    super("The company base took too long to answer this search.");
+    this.name = "DescobertaTimeoutError";
+  }
+}
+
+function isStatementTimeout(error: unknown): boolean {
+  const text =
+    error instanceof Error ? `${error.message} ${(error as { code?: string }).code ?? ""}` : "";
+  return /57014|statement timeout|Transaction already closed|expired transaction/i.test(text);
+}
+
+/**
+ * One page, newest first. The page is picked from the establishments alone (and the company row only when a
+ * filter needs it), and only those rows are joined to cities, coordinates, enrichment and debts.
+ */
 export async function searchDescoberta(
   db: ReadDb,
   query: CnpjBaseQuery,
   cursor?: { openedAt: string | null; cnpj: string },
+  timeoutMs = DESCOBERTA_SEARCH_TIMEOUT_MS,
 ): Promise<{ items: DescobertaCompany[]; nextCursor: string | null }> {
   const { where, needsCompanyJoin } = buildCnpjBaseWhere(query);
   const paged = cursor ? Prisma.sql`${where} AND ${cursorWhere(cursor)}` : where;
-  const rows = await db.$queryRaw<DescobertaRow[]>`
-    SELECT ${RESULT_COLUMNS}
-    ${RESULT_JOINS(needsCompanyJoin)}
-    WHERE ${paged}
-    ORDER BY e."openedAt" DESC NULLS LAST, e."cnpj"
-    LIMIT ${query.limit + 1}`;
+  let rows: DescobertaRow[];
+  try {
+    rows = await withTimeout(
+      db,
+      timeoutMs,
+      (tx) => tx.$queryRaw<DescobertaRow[]>`
+      WITH page AS MATERIALIZED (
+        SELECT e."cnpj"
+        FROM "cnpj_establishments" e
+        ${needsCompanyJoin ? Prisma.sql`JOIN "cnpj_companies" c ON c."root" = e."root"` : Prisma.empty}
+        WHERE ${paged}
+        ORDER BY e."openedAt" DESC NULLS LAST, e."cnpj"
+        LIMIT ${query.limit + 1}
+      )
+      SELECT ${RESULT_COLUMNS}
+      FROM page p
+      JOIN "cnpj_establishments" e ON e."cnpj" = p."cnpj"
+      JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
+      LEFT JOIN "cnpj_companies" c ON c."root" = e."root"
+      ${GEO_JOINS}
+      LEFT JOIN "company_enrichments" en ON en."cnpj" = e."cnpj"
+      LEFT JOIN "pgfn_debts" d ON d."cnpj" = e."cnpj"
+      ORDER BY e."openedAt" DESC NULLS LAST, e."cnpj"`,
+    );
+  } catch (error) {
+    if (isStatementTimeout(error)) throw new DescobertaTimeoutError();
+    throw error;
+  }
   const hasMore = rows.length > query.limit;
   const page = hasMore ? rows.slice(0, query.limit) : rows;
   const last = page[page.length - 1];
@@ -212,26 +257,42 @@ export async function searchDescoberta(
   };
 }
 
+/**
+ * How many companies match: exact up to {@link DESCOBERTA_COUNT_CAP}, "at least the cap" past it, and the
+ * planner's estimate when even the capped count is too slow.
+ */
 export async function countDescoberta(
   db: ReadDb,
   query: CnpjBaseQuery,
-  timeoutMs = 15_000,
-): Promise<{ total: number; exact: boolean }> {
+  timeoutMs = 5_000,
+  cap = DESCOBERTA_COUNT_CAP,
+): Promise<{ total: number; exact: boolean; atLeast?: boolean }> {
   const { where, needsCompanyJoin } = buildCnpjBaseWhere(query);
+  const from = Prisma.sql`FROM "cnpj_establishments" e
+      ${needsCompanyJoin ? Prisma.sql`JOIN "cnpj_companies" c ON c."root" = e."root"` : Prisma.empty}
+      WHERE ${where}`;
   try {
     const rows = await withTimeout(
       db,
       timeoutMs,
       (tx) => tx.$queryRaw<{ total: bigint }[]>`
-      SELECT COUNT(*)::bigint AS total
-      FROM "cnpj_establishments" e
-      JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
-      ${companyJoinOf(needsCompanyJoin)}
-      WHERE ${where}`,
+      SELECT COUNT(*)::bigint AS total FROM (SELECT 1 ${from} LIMIT ${cap + 1}) capped`,
     );
-    return { total: Number(rows[0]?.total ?? 0), exact: true };
+    const total = Number(rows[0]?.total ?? 0);
+    return total > cap ? { total: cap, exact: false, atLeast: true } : { total, exact: true };
   } catch {
-    return { total: 0, exact: false };
+    try {
+      const plan = await withTimeout(
+        db,
+        3_000,
+        (tx) => tx.$queryRaw<{ "QUERY PLAN": [{ Plan: { "Plan Rows": number } }] }[]>`
+        EXPLAIN (FORMAT JSON) SELECT 1 ${from}`,
+      );
+      const estimate = Math.round(plan[0]?.["QUERY PLAN"]?.[0]?.Plan?.["Plan Rows"] ?? 0);
+      return { total: estimate, exact: false };
+    } catch {
+      return { total: 0, exact: false };
+    }
   }
 }
 

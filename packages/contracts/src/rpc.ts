@@ -140,6 +140,8 @@ import {
   DescobertaCatalogOutput,
   DescobertaCorridorInput,
   DescobertaCorridorOutput,
+  DescobertaEnqueueEnrichmentInput,
+  DescobertaEnqueueEnrichmentOutput,
   DescobertaGeoCoverageOutput,
   DescobertaListQuotaOutput,
   DescobertaMapAggregatesInput,
@@ -1532,6 +1534,9 @@ export const appContract = {
      * Stops at the monthly list quota, which is counted and enforced here, not in the browser.
      */
     addToList: oc.input(DescobertaAddToListInput).output(DescobertaAddToListOutput),
+    enqueueEnrichment: oc
+      .input(DescobertaEnqueueEnrichmentInput)
+      .output(DescobertaEnqueueEnrichmentOutput),
   },
   /** The CRMs connected in Composio, and sending accounts to one of them. */
   crm: {

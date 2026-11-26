@@ -210,6 +210,10 @@ export type CnpjBaseQuery = {
   hasInstagram?: boolean | undefined;
   hasLinkedin?: boolean | undefined;
   hasFacebook?: boolean | undefined;
+  /** Any of these channels (OU): at least one of them was found for the company. */
+  socialAny?: ("website" | "instagram" | "linkedin" | "facebook")[] | undefined;
+  /** Lower-case fragment of the company's site or registry e-mail domain. */
+  domainKey?: string | undefined;
   /** Several states at once; combined with `state` when both are set. */
   states?: string[] | undefined;
   /** Eight-digit CEPs to keep. */
@@ -238,7 +242,10 @@ export type CnpjBaseResult = CnpjEstablishmentRow & {
 /**
  * Shared WHERE of a company-base search, also used by Descoberta map and radar queries.
  */
-export function buildCnpjBaseWhere(query: CnpjBaseQuery): { where: Prisma.Sql; needsCompanyJoin: boolean } {
+export function buildCnpjBaseWhere(query: CnpjBaseQuery): {
+  where: Prisma.Sql;
+  needsCompanyJoin: boolean;
+} {
   const where: Prisma.Sql[] = [Prisma.sql`TRUE`];
   if (query.cnaes.length > 0) {
     where.push(
@@ -253,24 +260,27 @@ export function buildCnpjBaseWhere(query: CnpjBaseQuery): { where: Prisma.Sql; n
       WHERE h."root" = e."root" AND h."headOffice" AND h."state" <> e."state"
     )`);
   }
-  const states = [
-    ...new Set([...(query.state ? [query.state] : []), ...(query.states ?? [])]),
-  ];
+  const states = [...new Set([...(query.state ? [query.state] : []), ...(query.states ?? [])])];
   if (states.length === 1) where.push(Prisma.sql`e."state" = ${states[0]}`);
   else if (states.length > 1) where.push(Prisma.sql`e."state" = ANY(${states}::text[])`);
   if (query.postalCodes && query.postalCodes.length > 0) {
     where.push(Prisma.sql`e."postalCode" = ANY(${query.postalCodes}::text[])`);
   }
+  // City names resolve to their codes once (a small table), so the establishment indexes on the city code
+  // apply instead of joining every row to the city list first.
+  const cityCodesOf = (keys: Prisma.Sql) =>
+    Prisma.sql`ARRAY(SELECT cc."code" FROM "cnpj_cities" cc WHERE cc."nameKey" = ANY(${keys}::text[]))`;
   const places = query.cityPlaces ?? [];
   if (query.cityKeys.length > 0 || places.length > 0) {
     where.push(
       Prisma.sql`(${Prisma.join(
         [
           ...(query.cityKeys.length > 0
-            ? [Prisma.sql`ci."nameKey" = ANY(${query.cityKeys}::text[])`]
+            ? [Prisma.sql`e."cityCode" = ANY(${cityCodesOf(Prisma.sql`${query.cityKeys}`)})`]
             : []),
           ...places.map(
-            (place) => Prisma.sql`(ci."nameKey" = ${place.key} AND e."state" = ${place.state})`,
+            (place) =>
+              Prisma.sql`(e."cityCode" = ANY(${cityCodesOf(Prisma.sql`${[place.key]}`)}) AND e."state" = ${place.state})`,
           ),
         ],
         " OR ",
@@ -278,7 +288,9 @@ export function buildCnpjBaseWhere(query: CnpjBaseQuery): { where: Prisma.Sql; n
     );
   }
   if (query.excludeCityKeys.length > 0) {
-    where.push(Prisma.sql`NOT (ci."nameKey" = ANY(${query.excludeCityKeys}::text[]))`);
+    where.push(
+      Prisma.sql`NOT (e."cityCode" = ANY(${cityCodesOf(Prisma.sql`${query.excludeCityKeys}`)}))`,
+    );
   }
   if (query.districtKeys.length > 0) {
     where.push(Prisma.sql`e."districtKey" = ANY(${query.districtKeys}::text[])`);
@@ -367,13 +379,17 @@ export function buildCnpjBaseWhere(query: CnpjBaseQuery): { where: Prisma.Sql; n
   }
   if (query.partnerCountMin !== undefined || query.partnerCountMax !== undefined) {
     const countSql = Prisma.sql`(SELECT COUNT(*) FROM "cnpj_partners" p WHERE p."root" = e."root")`;
-    if (query.partnerCountMin !== undefined) where.push(Prisma.sql`${countSql} >= ${query.partnerCountMin}`);
-    if (query.partnerCountMax !== undefined) where.push(Prisma.sql`${countSql} <= ${query.partnerCountMax}`);
+    if (query.partnerCountMin !== undefined)
+      where.push(Prisma.sql`${countSql} >= ${query.partnerCountMin}`);
+    if (query.partnerCountMax !== undefined)
+      where.push(Prisma.sql`${countSql} <= ${query.partnerCountMax}`);
   }
   if (query.branchCountMin !== undefined || query.branchCountMax !== undefined) {
     const countSql = Prisma.sql`(SELECT COUNT(*) FROM "cnpj_establishments" b WHERE b."root" = e."root" AND b."headOffice" = false)`;
-    if (query.branchCountMin !== undefined) where.push(Prisma.sql`${countSql} >= ${query.branchCountMin}`);
-    if (query.branchCountMax !== undefined) where.push(Prisma.sql`${countSql} <= ${query.branchCountMax}`);
+    if (query.branchCountMin !== undefined)
+      where.push(Prisma.sql`${countSql} >= ${query.branchCountMin}`);
+    if (query.branchCountMax !== undefined)
+      where.push(Prisma.sql`${countSql} <= ${query.branchCountMax}`);
   }
   if (query.radiusFromCnpj && query.radiusKm !== undefined && query.radiusKm > 0) {
     where.push(Prisma.sql`EXISTS (
@@ -449,7 +465,8 @@ export function buildCnpjBaseWhere(query: CnpjBaseQuery): { where: Prisma.Sql; n
       previdenciaria: Prisma.sql`d."previdenciaria"`,
       naoPrevidenciaria: Prisma.sql`d."naoPrevidenciaria"`,
     };
-    const amount = (query.debtKind ? amountByKind[query.debtKind] : undefined) ?? Prisma.sql`d."total"`;
+    const amount =
+      (query.debtKind ? amountByKind[query.debtKind] : undefined) ?? Prisma.sql`d."total"`;
     const min = query.debtMin ?? 0;
     where.push(Prisma.sql`EXISTS (
       SELECT 1 FROM "pgfn_debts" d WHERE d."cnpj" = e."cnpj" AND ${amount} > ${min}
@@ -467,28 +484,35 @@ export function buildCnpjBaseWhere(query: CnpjBaseQuery): { where: Prisma.Sql; n
         AND (${query.exporter === true}::bool IS NOT TRUE OR t."exporter" = true)
     )`);
   }
-  if (query.hasWebsite === true) {
-    where.push(Prisma.sql`EXISTS (
-      SELECT 1 FROM "company_enrichments" en
-      WHERE en."cnpj" = e."cnpj" AND en."website" IS NOT NULL AND en."website" <> ''
-    )`);
+  // Enrichment is a small table next to the base: the matching CNPJs are listed once and looked up by key,
+  // instead of probing it for every establishment.
+  const enrichedWith = (condition: Prisma.Sql) =>
+    Prisma.sql`e."cnpj" = ANY(ARRAY(SELECT en."cnpj" FROM "company_enrichments" en WHERE ${condition}))`;
+  const channelHas = {
+    website: Prisma.sql`en."website" <> ''`,
+    instagram: Prisma.sql`en."instagram" <> ''`,
+    linkedin: Prisma.sql`en."linkedin" <> ''`,
+    facebook: Prisma.sql`en."facebook" <> ''`,
+  } as const;
+  if (query.hasWebsite === true) where.push(enrichedWith(channelHas.website));
+  if (query.hasInstagram === true) where.push(enrichedWith(channelHas.instagram));
+  if (query.hasLinkedin === true) where.push(enrichedWith(channelHas.linkedin));
+  if (query.hasFacebook === true) where.push(enrichedWith(channelHas.facebook));
+  if (query.socialAny && query.socialAny.length > 0) {
+    where.push(
+      enrichedWith(
+        Prisma.sql`(${Prisma.join(
+          query.socialAny.map((channel) => channelHas[channel]),
+          " OR ",
+        )})`,
+      ),
+    );
   }
-  if (query.hasInstagram === true) {
-    where.push(Prisma.sql`EXISTS (
-      SELECT 1 FROM "company_enrichments" en
-      WHERE en."cnpj" = e."cnpj" AND en."instagram" IS NOT NULL AND en."instagram" <> ''
-    )`);
-  }
-  if (query.hasLinkedin === true) {
-    where.push(Prisma.sql`EXISTS (
-      SELECT 1 FROM "company_enrichments" en
-      WHERE en."cnpj" = e."cnpj" AND en."linkedin" IS NOT NULL AND en."linkedin" <> ''
-    )`);
-  }
-  if (query.hasFacebook === true) {
-    where.push(Prisma.sql`EXISTS (
-      SELECT 1 FROM "company_enrichments" en
-      WHERE en."cnpj" = e."cnpj" AND en."facebook" IS NOT NULL AND en."facebook" <> ''
+  if (query.domainKey) {
+    const pattern = `%${query.domainKey.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
+    where.push(Prisma.sql`(
+      lower(e."emailDomain") LIKE ${pattern}
+      OR ${enrichedWith(Prisma.sql`lower(en."website") LIKE ${pattern}`)}
     )`);
   }
   if (query.knownRoots.length > 0) {
@@ -805,8 +829,16 @@ export async function cnpjNameIndexReady(db: Db, now: number = Date.now()): Prom
 /** The newest import that finished, with the states it covered (none: all of Brazil), or null when there is none. */
 export async function latestFinishedCnpjImport(
   db: Db,
-): Promise<{ id: string; month: string; states: string[]; rows: number; finishedAt?: Date } | null> {
-  const rows = await db.$queryRaw<{ id: string; month: string; states: string[]; rows: number; finishedAt: Date }[]>`
+): Promise<{
+  id: string;
+  month: string;
+  states: string[];
+  rows: number;
+  finishedAt?: Date;
+} | null> {
+  const rows = await db.$queryRaw<
+    { id: string; month: string; states: string[]; rows: number; finishedAt: Date }[]
+  >`
     SELECT "id", "month", "states", "rows", "finishedAt" FROM "cnpj_base_imports"
     WHERE "finishedAt" IS NOT NULL ORDER BY "month" DESC, "finishedAt" DESC LIMIT 1`;
   return rows[0] ?? null;
