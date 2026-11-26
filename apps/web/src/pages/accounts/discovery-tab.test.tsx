@@ -273,18 +273,24 @@ const saveSearch = async () => {
 /** Opens the search at the top of the filters and starts it. */
 const startSearch = async () => {
   await act(async () => (button("Search companies") ?? button("Buscar"))?.click());
-  await act(async () => (button("Start search", document.body) ?? document.body.querySelector<HTMLElement>('[data-testid="discovery-confirm-search"]'))?.click());
+  await act(async () =>
+    (
+      button("Start search", document.body) ??
+      document.body.querySelector<HTMLElement>('[data-testid="discovery-confirm-search"]')
+    )?.click(),
+  );
 };
 async function openMap() {
   await act(async () => button("Ver no mapa")?.click());
 }
 
-
 /** Opens Customize filters and explicitly delegates the search to a bot beside the map. */
 const startSearchWithBot = async () => {
   await act(async () =>
-    (container.querySelector<HTMLElement>('button[aria-label="Customize filters"]') ??
-      container.querySelector<HTMLElement>('button[aria-label="Mais filtros"]'))?.click(),
+    (
+      container.querySelector<HTMLElement>('button[aria-label="Customize filters"]') ??
+      container.querySelector<HTMLElement>('button[aria-label="Mais filtros"]')
+    )?.click(),
   );
   await act(async () => button("Run with bot", document.body)?.click());
 };
@@ -316,7 +322,7 @@ const drag = async (range: string, thumb: "From" | "Until", value: number) =>
 /** Opens a company from the list, as a person would. */
 const open = async (name: string) =>
   act(async () =>
-    [...panel()!.querySelectorAll("tbody tr")]
+    [...panel()!.querySelectorAll<HTMLElement>("tbody tr")]
       .find((row) => row.textContent?.includes(name))
       ?.click(),
   );
@@ -618,7 +624,7 @@ describe("the map of the companies found", () => {
     vi.stubGlobal("matchMedia", wideScreen);
     try {
       await mount();
-    await openMap();
+      await openMap();
       await click('[aria-label="Minimize"]');
       expect(panel()?.className).toContain("hidden");
       await act(async () => button("1 company")?.click());
@@ -1045,7 +1051,12 @@ describe("the saved searches", () => {
     api.discovery.rounds.mockResolvedValue([round()]);
     await mount();
     await choose("Logística PE");
-    await act(async () => (button("Start search") ?? document.body.querySelector<HTMLElement>('[data-testid="discovery-confirm-search"]'))?.click());
+    await act(async () =>
+      (
+        button("Start search") ??
+        document.body.querySelector<HTMLElement>('[data-testid="discovery-confirm-search"]')
+      )?.click(),
+    );
     expect(api.discovery.runRound).toHaveBeenCalledWith(expect.objectContaining({ id: "round-1" }));
     expect(api.threads.send).not.toHaveBeenCalled();
     expect(onOpenBot).not.toHaveBeenCalled();
