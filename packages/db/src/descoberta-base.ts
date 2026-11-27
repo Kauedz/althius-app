@@ -189,6 +189,7 @@ async function withTimeout<T>(
   timeoutMs: number,
   read: (tx: ReadDb) => Promise<T>,
   workMem?: string,
+  lookupsOnly = false,
 ): Promise<T> {
   const transactional = db as ReadDb & {
     $transaction?: (
@@ -206,6 +207,12 @@ async function withTimeout<T>(
         // database container's shared memory is too small for a shared bitmap of that size.
         await (tx as Db)
           .$queryRaw`SELECT set_config('work_mem', ${workMem}, true), set_config('max_parallel_workers_per_gather', '0', true)`;
+      }
+      if (lookupsOnly) {
+        // A page of a few thousand keys joins by primary key; with more work_mem the planner would rather hash
+        // whole tables (27M companies) than look each one up.
+        await (tx as Db)
+          .$queryRaw`SELECT set_config('enable_hashjoin', 'off', true), set_config('enable_mergejoin', 'off', true)`;
       }
       return read(tx);
     },
@@ -593,7 +600,7 @@ export const MAP_ALL_MAX = 2_000;
  * few establishments through the CEP index. Only establishments placed by their own CEP are pinned; the ones known
  * only by municipality stay in the clusters, rather than stacking on the city centre.
  */
-export async function mapPoints(db: ReadDb, query: CnpjBaseQuery, bbox: BBox, timeoutMs = 4_000) {
+export async function mapPoints(db: ReadDb, query: CnpjBaseQuery, bbox: BBox, timeoutMs = 8_000) {
   const limit = Math.max(1, Math.min(query.limit, MAP_POINTS_MAX));
   const { where, needsCompanyJoin } = buildCnpjBaseWhere(query);
   const companyJoin = needsCompanyJoin
@@ -608,6 +615,7 @@ export async function mapPoints(db: ReadDb, query: CnpjBaseQuery, bbox: BBox, ti
       SELECT ${RESULT_COLUMNS}
       ${HYDRATE_JOINS}`,
       "64MB",
+      true,
     );
   let rows: DescobertaRow[];
   let truncated: boolean | null = null;
