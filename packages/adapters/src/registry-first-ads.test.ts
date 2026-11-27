@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiscoveryCriteria } from "@althius/contracts";
 import type { DiscoveryProvider, FoundCompany } from "./discovery-provider.js";
+import type { SegmentAdvertiser } from "./registry-first-ads.js";
 import {
   ACCOUNTING_SEGMENT_KEYWORDS,
   adsCheckPriority,
@@ -8,6 +9,7 @@ import {
   advertiserOfMetaAd,
   brandTokens,
   cadastralCnaesForAds,
+  clearMemorySegmentAdsCache,
   createRegistryFirstAdsDiscovery,
   dedupeAdvertisersByPage,
   distinctiveAdsToken,
@@ -16,10 +18,8 @@ import {
   joinAdvertiserToPool,
   namesOf,
   normalizeJoinDomain,
-  segmentKeywordsForAds,
-  clearMemorySegmentAdsCache,
   searchDeadlineAt,
-  type SegmentAdvertiser,
+  segmentKeywordsForAds,
 } from "./registry-first-ads.js";
 
 beforeEach(() => {
@@ -336,6 +336,38 @@ describe("createRegistryFirstAdsDiscovery", () => {
     );
     expect(found).toEqual([]);
     expect(keywordSearch).not.toHaveBeenCalled();
+  });
+
+  it("never calls Apify for Meta ads even when an Apify token is configured and the persisted index is stale", async () => {
+    const registrySearch = vi.fn(async () => [valorix, contatise] satisfies FoundCompany[]);
+    const token = vi.fn(async () => "apify-token-must-not-be-used");
+    const fetchImpl = vi.fn(async () => {
+      throw new Error("Apify HTTP call must not happen for Meta ads");
+    });
+    const provider = createRegistryFirstAdsDiscovery({
+      registryBase: { covers: async () => true, search: registrySearch },
+      keywordAds: { search: async () => [] } as DiscoveryProvider,
+      token,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      index: {
+        load: async () => ({
+          fresh: false,
+          advertisers: [
+            {
+              name: "Valorix Contabilidade Online",
+              pageId: "1",
+              domains: ["vallorcont.com.br"],
+              adLibraryUrl: "https://www.facebook.com/ads/library/?id=27558326500495522",
+            },
+          ],
+        }),
+      },
+    });
+
+    const found = await provider.search({ ...accounting, state: "PR" }, 5);
+    expect(found.map((row) => row.cnpj)).toEqual(["43489296000169"]);
+    expect(token).not.toHaveBeenCalled();
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 });
 
