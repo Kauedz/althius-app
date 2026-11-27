@@ -1472,7 +1472,6 @@ msgstr "Adicionar {primaryName} às Minhas Contas"
 msgid "Add a command to run"
 msgstr "Adicione um comando para executar"
 
-#: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 msgid "Add a company"
 msgstr "Adicionar empresa"
@@ -2299,6 +2298,18 @@ msgstr "Aprovado"
 #: src/pages/PluginSubmissionsPanel.tsx
 msgid "Approving…"
 msgstr "Aprovando…"
+
+#: src/features/descoberta/mapa/components/PointPopover.tsx
+msgid "Approximate location: centre of the CEP, not the street number."
+msgstr "Localização aproximada: centro do CEP, não o número da rua."
+
+#: src/features/descoberta/mapa/components/PointPopover.tsx
+msgid "Approximate location: centre of the city."
+msgstr "Localização aproximada: centro da cidade."
+
+#: src/features/descoberta/mapa/components/PointPopover.tsx
+msgid "Approximate location: these companies share a CEP and are placed at its centre, not at their street number."
+msgstr "Localização aproximada: estas empresas têm o mesmo CEP e aparecem no centro dele, não no número da rua."
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/lib/builtin-tool-text.ts
@@ -10346,6 +10357,10 @@ msgstr "Teste de atendimento (lead oculto)"
 msgid "Name"
 msgstr "Nome"
 
+#: src/features/descoberta/descoberta-people.tsx
+msgid "Name and surname"
+msgstr "Nome e sobrenome"
+
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "Name or CNPJ"
 msgstr "Nome ou CNPJ"
@@ -14317,6 +14332,10 @@ msgstr "Buscar nicho ou atividade"
 #: src/lib/builtin-tool-text.ts
 msgid "Search old chats"
 msgstr "Buscar conversas antigas"
+
+#: src/features/descoberta/descoberta-people.tsx
+msgid "Search people by name"
+msgstr "Buscar pessoas por nome"
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Search replies"
