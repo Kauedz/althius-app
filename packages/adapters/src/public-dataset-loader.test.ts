@@ -157,3 +157,20 @@ describe("partners without CPF and age band", () => {
     });
   });
 });
+
+describe("an unfinished PGFN import", () => {
+  it("loads PGFN again even though part of the debts is in", () => {
+    expect(
+      nextPublicDatasetAction({
+        natures: 1,
+        partners: 1,
+        debts: 1,
+        geos: 5_570,
+        ceps: 1,
+        lastMonth: "2026-11",
+        inFlight: [{ id: "pgfn_1", dataset: "pgfn", period: "pending" }],
+        partnersStale: true,
+      }),
+    ).toEqual({ type: "pgfn", importId: "pgfn_1" });
+  });
+});

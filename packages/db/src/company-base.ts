@@ -36,9 +36,14 @@ export async function upsertCnpjPartnerQualifications(
 /** Batch size for DELETE clears. TRUNCATE is not used: althius_app is not the table owner. */
 const CLEAR_BATCH = 20_000;
 
-/** Empties the partners table at once and gives its space back (a row-by-row delete took hours and left bloat). */
+/** Empties the partners table in batches (althius_app may not TRUNCATE a table it does not own). */
 export async function truncateCnpjPartners(db: Db) {
-  await db.$executeRaw`TRUNCATE TABLE "cnpj_partners"`;
+  for (;;) {
+    const deleted = await db.$executeRaw`
+      DELETE FROM "cnpj_partners"
+      WHERE "id" IN (SELECT "id" FROM "cnpj_partners" LIMIT ${CLEAR_BATCH})`;
+    if (!deleted) break;
+  }
 }
 
 /** True when partners are loaded but some were read before the CPF and age band were kept, so they need reloading. */

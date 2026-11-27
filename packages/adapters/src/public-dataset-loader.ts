@@ -75,9 +75,10 @@ export function nextPublicDatasetAction(state: {
       importId: extrasOpen?.id,
     };
   }
-  if (state.debts === 0) {
-    const open = state.inFlight.find((row) => row.dataset === "pgfn");
-    return { type: "pgfn", importId: open?.id };
+  // An unfinished PGFN import left only part of the debts: load it again.
+  const pgfnOpen = state.inFlight.find((row) => row.dataset === "pgfn");
+  if (state.debts === 0 || pgfnOpen) {
+    return { type: "pgfn", importId: pgfnOpen?.id };
   }
   if (!state.skipExtras && state.partnersStale && state.lastMonth && state.natures > 0) {
     return { type: "cnpj-extras", stage: "partners", month: state.lastMonth };

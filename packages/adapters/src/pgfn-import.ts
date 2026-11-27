@@ -1,3 +1,10 @@
+import { createReadStream, createWriteStream } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import { csvFields } from "./cnpj-base.js";
 import { zipLines } from "./cnpj-import.js";
 
@@ -27,9 +34,7 @@ const BATCH = 2000;
 export function parsePgfnAmount(raw: string): number {
   const trimmed = raw.trim();
   if (!trimmed) return 0;
-  const normalized = trimmed.includes(",")
-    ? trimmed.replace(/\./g, "").replace(",", ".")
-    : trimmed;
+  const normalized = trimmed.includes(",") ? trimmed.replace(/\./g, "").replace(",", ".") : trimmed;
   const value = Number(normalized);
   return Number.isFinite(value) ? value : 0;
 }
@@ -98,13 +103,15 @@ export type PgfnWrites = {
 
 /**
  * Downloads one quarter of the PGFN open data and aggregates inscriptions by CNPJ.
- * Streams each ZIP (SIDA is over a gigabyte) so the files are not stored on disk.
+ * Saves each ZIP to a temp file, reads it, and deletes it, so a slow write does not hold the download open.
  */
 export async function importPgfnDebts(options: {
   writes: PgfnWrites;
   fetcher?: typeof fetch;
   folder?: string;
   log?: (message: string) => void;
+  /** Where each ZIP is saved while it is read; the OS temp dir by default. */
+  tmpDir?: string;
 }): Promise<{ period: string; rows: number; folder: string }> {
   const fetcher = options.fetcher ?? fetch;
   const log = options.log ?? (() => {});
@@ -120,28 +127,41 @@ export async function importPgfnDebts(options: {
     if (!response.ok || !response.body) {
       throw new Error(`PGFN answered ${response.status} for ${folder}/${file}`);
     }
-    let header: string[] | null = null;
-    let batch: PgfnDebtDelta[] = [];
-    let inFile = 0;
-    for await (const line of zipLines(response.body as unknown as AsyncIterable<Uint8Array>)) {
-      const fields = csvFields(line);
-      if (!header) {
-        header = fields;
-        continue;
+    // Saved to disk first: SIDA is over a gigabyte and the server closes a connection held open
+    // for about an hour while the rows are written.
+    const dir = await mkdtemp(join(options.tmpDir ?? tmpdir(), "pgfn-"));
+    const zipPath = join(dir, file);
+    try {
+      await pipeline(
+        Readable.fromWeb(response.body as unknown as WebReadableStream<Uint8Array>),
+        createWriteStream(zipPath),
+      );
+      log(`${file}: downloaded`);
+      let header: string[] | null = null;
+      let batch: PgfnDebtDelta[] = [];
+      let inFile = 0;
+      for await (const line of zipLines(createReadStream(zipPath) as AsyncIterable<Uint8Array>)) {
+        const fields = csvFields(line);
+        if (!header) {
+          header = fields;
+          continue;
+        }
+        const row = pgfnRowOf(fields, header, kind, period);
+        if (!row) continue;
+        batch.push(row);
+        if (batch.length >= BATCH) {
+          await options.writes.add(batch);
+          inFile += batch.length;
+          batch = [];
+        }
       }
-      const row = pgfnRowOf(fields, header, kind, period);
-      if (!row) continue;
-      batch.push(row);
-      if (batch.length >= BATCH) {
-        await options.writes.add(batch);
-        inFile += batch.length;
-        batch = [];
-      }
+      await options.writes.add(batch);
+      inFile += batch.length;
+      rows += inFile;
+      log(`${file}: ${inFile.toLocaleString("pt-BR")} inscriptions`);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
     }
-    await options.writes.add(batch);
-    inFile += batch.length;
-    rows += inFile;
-    log(`${file}: ${inFile.toLocaleString("pt-BR")} inscriptions`);
   }
   return { period, rows, folder };
 }
