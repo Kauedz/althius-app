@@ -89,11 +89,16 @@ export async function insertCnpjPartnersWithProgress(
   progress: Record<string, { rows: number; done: boolean }>,
 ) {
   const notes = JSON.stringify({ partners: progress });
-  await db.$transaction(async (tx) => {
-    await insertCnpjPartners(tx, rows);
-    await tx.$executeRaw`
-      UPDATE "public_dataset_imports" SET "notes" = ${notes} WHERE "id" = ${importId}`;
-  });
+  // A batch under a busy database takes longer than Prisma's 5 s default; rolled back whole when it fails, so the
+  // retry resumes from the last saved row without duplicates.
+  await db.$transaction(
+    async (tx) => {
+      await insertCnpjPartners(tx, rows);
+      await tx.$executeRaw`
+        UPDATE "public_dataset_imports" SET "notes" = ${notes} WHERE "id" = ${importId}`;
+    },
+    { timeout: 120_000, maxWait: 30_000 },
+  );
 }
 
 export async function truncatePgfnDebts(db: Db) {
