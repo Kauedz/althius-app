@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextPublicDatasetAction } from "./public-dataset-loader.js";
+import { nextGeoAction, nextPublicDatasetAction } from "./public-dataset-loader.js";
 
 const openExtras = {
   id: "cnpj-extras_mwxyu5lt",
@@ -93,7 +93,17 @@ describe("nextPublicDatasetAction", () => {
     ).toEqual({ type: "pgfn", importId: "pgfn_1" });
   });
 
-  it("loads city geo, then CEP centroids, then rests", () => {
+  it("loads city geo, then CEP centroids, then rests, on its own beside sócios and PGFN", () => {
+    expect(nextGeoAction({ geos: 0, ceps: 0, inFlight: [openExtras] })).toEqual({
+      type: "city-geo",
+      importId: undefined,
+    });
+    expect(nextGeoAction({ geos: 5570, ceps: 0, inFlight: [] })).toEqual({
+      type: "cep-geo",
+      importId: undefined,
+    });
+    expect(nextGeoAction({ geos: 5570, ceps: 100, inFlight: [] })).toEqual({ type: "idle" });
+    // The sócios/PGFN chain no longer waits on or returns geo steps.
     expect(
       nextPublicDatasetAction({
         natures: 1,
@@ -104,28 +114,21 @@ describe("nextPublicDatasetAction", () => {
         lastMonth: "2026-11",
         inFlight: [],
       }),
-    ).toEqual({ type: "city-geo", importId: undefined });
+    ).toEqual({ type: "idle" });
+  });
+
+  it("lets PGFN go first while sócios are cooling down after a failure", () => {
     expect(
       nextPublicDatasetAction({
         natures: 1,
         partners: 1,
-        debts: 1,
-        geos: 5570,
+        debts: 0,
+        geos: 0,
         ceps: 0,
         lastMonth: "2026-11",
-        inFlight: [],
+        inFlight: [openExtras],
+        skipExtras: true,
       }),
-    ).toEqual({ type: "cep-geo", importId: undefined });
-    expect(
-      nextPublicDatasetAction({
-        natures: 1,
-        partners: 1,
-        debts: 1,
-        geos: 5570,
-        ceps: 100,
-        lastMonth: "2026-11",
-        inFlight: [],
-      }),
-    ).toEqual({ type: "idle" });
+    ).toEqual({ type: "pgfn", importId: undefined });
   });
 });

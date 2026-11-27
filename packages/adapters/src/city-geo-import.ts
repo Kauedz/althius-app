@@ -1,5 +1,10 @@
+import {
+  finishPublicDatasetImport,
+  type PrismaClient,
+  startPublicDatasetImport,
+  upsertCnpjCityGeo,
+} from "@althius/db";
 import { foldKey } from "./cnpj-base.js";
-import { startPublicDatasetImport, finishPublicDatasetImport, upsertCnpjCityGeo, type PrismaClient } from "@althius/db";
 
 const MUNICIPIOS_URL =
   "https://raw.githubusercontent.com/kelvins/municipios-brasileiros/main/csv/municipios.csv";
@@ -62,11 +67,25 @@ export async function importCnpjCityGeo(options: {
   const log = options.log ?? (() => {});
   const cities = await loadIbgeCities(fetcher);
   const byKey = new Map(cities.map((city) => [`${city.state}:${city.nameKey}`, city]));
-  const rows = await options.prisma.$queryRaw<{ code: string; state: string; nameKey: string }[]>`
-    SELECT c."code", mode() WITHIN GROUP (ORDER BY e."state") AS "state", c."nameKey"
-    FROM "cnpj_cities" c
-    JOIN "cnpj_establishments" e ON e."cityCode" = c."code"
-    GROUP BY c."code", c."nameKey"`;
+  // Each registry city code with the state most of its establishments are in, read from the
+  // (state, cityCode) index alone instead of joining every establishment row.
+  const counts = await options.prisma.$queryRaw<{ code: string; state: string; n: bigint }[]>`
+    SELECT e."cityCode" AS "code", e."state", COUNT(*)::bigint AS n
+    FROM "cnpj_establishments" e
+    GROUP BY e."state", e."cityCode"`;
+  const names = await options.prisma.$queryRaw<{ code: string; nameKey: string }[]>`
+    SELECT "code", "nameKey" FROM "cnpj_cities"`;
+  const nameOf = new Map(names.map((row) => [row.code, row.nameKey]));
+  const best = new Map<string, { state: string; n: bigint }>();
+  for (const row of counts) {
+    const current = best.get(row.code);
+    if (!current || row.n > current.n) best.set(row.code, { state: row.state, n: row.n });
+  }
+  const rows = [...best].flatMap(([code, { state }]) => {
+    const nameKey = nameOf.get(code);
+    return nameKey ? [{ code, state, nameKey }] : [];
+  });
+  log(`city geo: ${rows.length} registry cities, ${cities.length} IBGE municipalities`);
   const mapped = [];
   for (const row of rows) {
     const ibge = byKey.get(`${row.state}:${row.nameKey}`);

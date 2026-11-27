@@ -82,4 +82,58 @@ describe("resuming sócios", () => {
     expect(fetched.some((url) => url.includes("Empresas"))).toBe(false);
     expect(fetched.some((url) => url.includes("Socios0.zip"))).toBe(true);
   });
+
+  it("resumes a stopped Socios file after the rows it stored, never reloads a finished file, and keeps going past a failing one", async () => {
+    const { zipSync, strToU8 } = await import("fflate");
+    const partnerLine = (root: string) =>
+      `"${root}";"2";"FULANO ${root}";"***123456**";"49";"20200101";"";"";"";"";""`;
+    const zipOf = (roots: string[]) =>
+      zipSync({ "data.csv": strToU8(roots.map(partnerLine).join("\n")) });
+    const stored: string[] = [];
+    let progress: Record<string, { rows: number; done: boolean }> = {
+      "Socios0.zip": { rows: 2, done: true },
+      "Socios1.zip": { rows: 1, done: false },
+    };
+    let truncated = false;
+    const fetched: string[] = [];
+    await expect(
+      importCnpjExtras({
+        month: "2026-11",
+        stage: "partners",
+        retryAfterMs: 0,
+        fetcher: async (url) => {
+          const file = String(url).split("/").pop() ?? "";
+          fetched.push(file);
+          if (file === "Socios1.zip")
+            return new Response(zipOf(["11111111", "22222222", "33333333"]));
+          if (file === "Socios2.zip") return new Response(null, { status: 404 });
+          return new Response(zipOf([`9${file.replace(/\D/g, "").padStart(7, "0")}`]));
+        },
+        writes: {
+          truncatePartners: async () => {
+            truncated = true;
+          },
+          partnerProgress: {
+            read: async () => progress,
+            insert: async (rows, next) => {
+              stored.push(...rows.map((row) => row.root));
+              progress = next;
+            },
+          },
+          natures: async () => undefined,
+          qualifications: async () => undefined,
+          legalNatures: async () => undefined,
+          partners: async () => {
+            throw new Error("untracked inserts should not run");
+          },
+        },
+      }),
+    ).rejects.toThrow(/Socios2\.zip/);
+    expect(truncated).toBe(false);
+    expect(fetched).not.toContain("Socios0.zip");
+    expect(stored.slice(0, 2)).toEqual(["22222222", "33333333"]);
+    expect(progress["Socios1.zip"]).toEqual({ rows: 3, done: true });
+    expect(progress["Socios2.zip"]).toBeUndefined();
+    expect(progress["Socios9.zip"]).toEqual({ rows: 1, done: true });
+  });
 });

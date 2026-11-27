@@ -59,6 +59,43 @@ export async function insertCnpjPartners(db: Db, rows: CnpjPartnerRow[]) {
     )`;
 }
 
+/** The per-file Socios progress saved on an open extras import, or null when none was saved. */
+export async function readPartnerProgress(
+  db: Db,
+  importId: string,
+): Promise<Record<string, { rows: number; done: boolean }> | null> {
+  const rows = await db.$queryRaw<{ notes: string | null }[]>`
+    SELECT "notes" FROM "public_dataset_imports" WHERE "id" = ${importId}`;
+  const notes = rows[0]?.notes;
+  if (!notes) return null;
+  try {
+    const parsed = JSON.parse(notes) as {
+      partners?: Record<string, { rows: number; done: boolean }>;
+    };
+    return parsed.partners ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Stores a batch of partners and the progress it brings in one transaction, so a run that stops
+ * resumes exactly after the last stored batch.
+ */
+export async function insertCnpjPartnersWithProgress(
+  db: PrismaClient,
+  importId: string,
+  rows: CnpjPartnerRow[],
+  progress: Record<string, { rows: number; done: boolean }>,
+) {
+  const notes = JSON.stringify({ partners: progress });
+  await db.$transaction(async (tx) => {
+    await insertCnpjPartners(tx, rows);
+    await tx.$executeRaw`
+      UPDATE "public_dataset_imports" SET "notes" = ${notes} WHERE "id" = ${importId}`;
+  });
+}
+
 export async function truncatePgfnDebts(db: Db) {
   for (;;) {
     const deleted = await db.$executeRaw`

@@ -1,10 +1,5 @@
 import type { CnpjPartnerRow } from "@althius/db";
-import {
-  codeDescriptionOfRow,
-  csvFields,
-  legalNatureOfRow,
-  partnerOfRow,
-} from "./cnpj-base.js";
+import { codeDescriptionOfRow, csvFields, legalNatureOfRow, partnerOfRow } from "./cnpj-base.js";
 import { zipLines } from "./cnpj-import.js";
 
 const SHARE_TOKEN = "YggdBLfdninEJX9";
@@ -12,7 +7,7 @@ const WEBDAV = "https://arquivos.receitafederal.gov.br/public.php/webdav/";
 const AUTHORIZATION = `Basic ${Buffer.from(`${SHARE_TOKEN}:`).toString("base64")}`;
 const BATCH = 2000;
 const PARTS = Array.from({ length: 10 }, (_, index) => index);
-const ATTEMPTS = 4;
+const ATTEMPTS = 6;
 const RETRY_AFTER_MS = 30_000;
 
 const FILES = {
@@ -22,8 +17,28 @@ const FILES = {
   socios: PARTS.map((part) => `Socios${part}.zip`),
 };
 
+/** How far each Socios file got: rows already stored, and whether the file was read to the end. */
+export type PartnerFileProgress = Record<string, { rows: number; done: boolean }>;
+
+/** Some Socios files still failed after every attempt; the others are stored and recorded. */
+export class PartnerFilesPendingError extends Error {
+  constructor(readonly files: string[]) {
+    super(`Socios files still to load: ${files.join(", ")}`);
+    this.name = "PartnerFilesPendingError";
+  }
+}
+
 export type CnpjExtrasWrites = {
   truncatePartners(): Promise<void>;
+  /**
+   * Resumable partner loading. `read` gives the progress saved by an earlier run (null: none, so the
+   * table is cleared and every file is read); `insert` stores a batch and the new progress together,
+   * so a run that stops mid-file resumes at the first row it had not stored, with no duplicates.
+   */
+  partnerProgress?: {
+    read(): Promise<PartnerFileProgress | null>;
+    insert(rows: CnpjPartnerRow[], progress: PartnerFileProgress): Promise<unknown>;
+  };
   natures(rows: { code: string; description: string }[]): Promise<unknown>;
   qualifications(rows: { code: string; description: string }[]): Promise<unknown>;
   legalNatures(rows: { root: string; code: string }[]): Promise<unknown>;
@@ -92,7 +107,9 @@ export async function importCnpjExtras(options: {
           ) {
             throw error;
           }
-          log(`${file}: trying again (${attempt}/${ATTEMPTS - 1}) after ${(error as Error).message}`);
+          log(
+            `${file}: trying again (${attempt}/${ATTEMPTS - 1}) after ${(error as Error).message}`,
+          );
           await new Promise((resolve) => setTimeout(resolve, retryAfterMs * attempt));
         }
       }
@@ -101,9 +118,78 @@ export async function importCnpjExtras(options: {
     return count;
   }
 
+  /**
+   * Every Socios file, each resumable: a file read to the end is never read again, a file that
+   * stopped resumes after the rows it stored, and a file that still fails after every attempt is
+   * left for a later run while the next files load.
+   */
+  async function loadPartners(): Promise<number> {
+    const tracked = options.writes.partnerProgress;
+    if (!tracked) {
+      await options.writes.truncatePartners();
+      return load(FILES.socios, partnerOfRow, (rows) => options.writes.partners(rows));
+    }
+    const saved = await tracked.read();
+    const progress: PartnerFileProgress = saved ? { ...saved } : {};
+    if (!saved) {
+      await options.writes.truncatePartners();
+      await tracked.insert([], progress);
+    }
+    const pending: string[] = [];
+    for (const file of FILES.socios) {
+      if (progress[file]?.done) {
+        log(`${file}: already loaded (${(progress[file]?.rows ?? 0).toLocaleString("pt-BR")})`);
+        continue;
+      }
+      let loaded = false;
+      for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
+        const skip = progress[file]?.rows ?? 0;
+        let seen = 0;
+        let stored = skip;
+        try {
+          let batch: CnpjPartnerRow[] = [];
+          const flush = async (done: boolean) => {
+            const next = { ...progress, [file]: { rows: stored + batch.length, done } };
+            await tracked.insert(batch, next);
+            stored += batch.length;
+            batch = [];
+            Object.assign(progress, next);
+          };
+          for await (const fields of lines(file)) {
+            const row = partnerOfRow(fields);
+            if (!row) continue;
+            seen += 1;
+            if (seen <= skip) continue;
+            batch.push(row);
+            if (batch.length >= BATCH) await flush(false);
+          }
+          await flush(true);
+          loaded = true;
+          break;
+        } catch (error) {
+          const message = (error as Error).message;
+          if (attempt >= ATTEMPTS || message.startsWith("The Federal Revenue answered")) {
+            log(
+              `${file}: left for a later run after ${attempt} attempt(s) (${message}); ${stored.toLocaleString("pt-BR")} rows kept`,
+            );
+            break;
+          }
+          log(
+            `${file}: trying again (${attempt}/${ATTEMPTS - 1}) from row ${stored.toLocaleString("pt-BR")} after ${message}`,
+          );
+          await new Promise((resolve) => setTimeout(resolve, retryAfterMs * attempt));
+        }
+      }
+      if (loaded) log(`${file}: ${(progress[file]?.rows ?? 0).toLocaleString("pt-BR")} rows`);
+      else pending.push(file);
+    }
+    const total = Object.values(progress).reduce((sum, file) => sum + file.rows, 0);
+    if (pending.length > 0) throw new PartnerFilesPendingError(pending);
+    return total;
+  }
+
   if (options.stage === "partners") {
-    await options.writes.truncatePartners();
-    const partners = await load(FILES.socios, partnerOfRow, (rows) => options.writes.partners(rows));
+    const partners = await loadPartners();
     return { legalNatures: 0, partners };
   }
 
@@ -114,7 +200,6 @@ export async function importCnpjExtras(options: {
   const legalNatures = await load(FILES.empresas, legalNatureOfRow, (rows) =>
     options.writes.legalNatures(rows),
   );
-  await options.writes.truncatePartners();
-  const partners = await load(FILES.socios, partnerOfRow, (rows) => options.writes.partners(rows));
+  const partners = await loadPartners();
   return { legalNatures, partners };
 }
