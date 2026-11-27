@@ -1,4 +1,6 @@
-import { Prisma, type PrismaClient } from "./generated/prisma/client.js";
+import { escapeSearchWildcards } from "@althius/core";
+import type { PrismaClient } from "./generated/prisma/client.js";
+import { Prisma } from "./generated/prisma/client.js";
 
 type Db = Pick<PrismaClient, "$executeRaw" | "$queryRaw">;
 type ReadDb = Pick<PrismaClient, "$queryRaw">;
@@ -272,6 +274,8 @@ export function geoCityPrefilter(box: {
 export type CnpjBaseWhereOptions = {
   cnaeMode?: "main" | "secondary" | undefined;
   domainMode?: "emailDomain" | "enrichmentWebsite" | undefined;
+  /** Forces Postgres off the global emailDomain trigram index for dense fragments so newest-first B-tree indexes win. */
+  bypassDomainTrgm?: boolean | undefined;
 };
 
 /**
@@ -582,9 +586,12 @@ export function buildCnpjBaseWhere(
     );
   }
   if (query.domainKey) {
-    const pattern = `%${query.domainKey.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
+    const pattern = `%${escapeSearchWildcards(query.domainKey)}%`;
     // Partial trigram index `cnpj_establishments_emailDomain_trgm_idx` is predicated on `WHERE "emailDomain" IS NOT NULL`.
-    const emailMatch = Prisma.sql`(e."emailDomain" IS NOT NULL AND lower(e."emailDomain") LIKE ${pattern})`;
+    // When a fragment is globally dense (e.g. "contab"), bypassing the trigram lets Postgres walk state/openedAt B-trees.
+    const emailMatch = options.bypassDomainTrgm
+      ? Prisma.sql`(e."emailDomain" IS NOT NULL AND (lower(e."emailDomain") || '') LIKE ${pattern})`
+      : Prisma.sql`(e."emailDomain" IS NOT NULL AND lower(e."emailDomain") LIKE ${pattern})`;
     const websiteMatch = enrichedWith(
       Prisma.sql`en."website" IS NOT NULL AND lower(en."website") LIKE ${pattern}`,
     );

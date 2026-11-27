@@ -1,5 +1,6 @@
 import type { CnpjPartnerRow } from "./cnpj-partner-row.js";
 import type { PrismaClient } from "./generated/prisma/client.js";
+import { Prisma } from "./generated/prisma/client.js";
 
 type Db = Pick<PrismaClient, "$executeRaw" | "$queryRaw">;
 
@@ -271,22 +272,215 @@ export async function saveCompanyEnrichment(
     WHERE "cnpj" = ${row.cnpj}`;
 }
 
+/** Common Brazilian and global webmail hosts excluded when prioritizing or deriving corporate domains. */
+export const FREE_EMAIL_DOMAINS = [
+  "gmail.com",
+  "googlemail.com",
+  "hotmail.com",
+  "hotmail.com.br",
+  "outlook.com",
+  "outlook.com.br",
+  "live.com",
+  "msn.com",
+  "yahoo.com",
+  "yahoo.com.br",
+  "ymail.com",
+  "uol.com.br",
+  "bol.com.br",
+  "terra.com.br",
+  "ig.com.br",
+  "icloud.com",
+  "me.com",
+  "mac.com",
+  "globo.com",
+  "globomail.com",
+  "r7.com",
+  "oi.com.br",
+  "zipmail.com.br",
+  "proton.me",
+  "protonmail.com",
+  "aol.com",
+  "zoho.com",
+  "gmx.com",
+  "yandex.com",
+  "ibest.com.br",
+  "superig.com.br",
+  "pop.com.br",
+  "folha.com.br",
+] as const;
+
+const ENRICHMENT_PRIORITY = {
+  ON_DEMAND: 1,
+  HIGH: 5,
+  TRADE_NAME: 10,
+  DEFAULT: 20,
+  MEI: 50,
+} as const;
+
+const MAX_ENQUEUE_SEGMENTS_PER_RECONCILE = 20;
+
+const PRIORITY_EXPR = Prisma.sql`CASE
+  WHEN COALESCE(c."mei", false) = true THEN ${ENRICHMENT_PRIORITY.MEI}
+  WHEN c."size" IN ('03', '05')
+    OR (e."emailDomain" IS NOT NULL AND lower(e."emailDomain") <> ALL(${[...FREE_EMAIL_DOMAINS]}::text[]))
+    THEN ${ENRICHMENT_PRIORITY.HIGH}
+  WHEN NULLIF(btrim(COALESCE(e."tradeName", '')), '') IS NOT NULL THEN ${ENRICHMENT_PRIORITY.TRADE_NAME}
+  ELSE ${ENRICHMENT_PRIORITY.DEFAULT}
+END`;
+
 /**
  * Queues every active head office of the segment's CNAEs that is not already in the table.
- * Non-MEI companies get a lower priority number so they run first.
+ * Priority tiers (lower runs first):
+ * - 5: non-MEI with EPP/Demais size or a corporate (non-freemail) Receita email domain
+ * - 10: non-MEI with a trade name
+ * - 20: remaining non-MEI
+ * - 50: MEI
  */
 export async function enqueueEnrichmentSegment(db: Db, segmentId: string): Promise<number> {
   const result = await db.$executeRaw`
     INSERT INTO "company_enrichments" ("cnpj", "root", "segment", "priority", "status", "updatedAt")
-    SELECT e."cnpj", e."root", s."id",
-      CASE WHEN COALESCE(c."mei", false) = false THEN 10 ELSE 50 END,
-      'pending', now()
+    SELECT e."cnpj", e."root", s."id", ${PRIORITY_EXPR}, 'pending', now()
     FROM "enrichment_segments" s
     JOIN "cnpj_establishments" e ON e."headOffice" = true AND e."mainCnae" = ANY(s."cnaes")
     LEFT JOIN "cnpj_companies" c ON c."root" = e."root"
     WHERE s."id" = ${segmentId} AND s."enabled" = true
     ON CONFLICT ("cnpj") DO NOTHING`;
   return Number(result);
+}
+
+/**
+ * Re-scores pending queue rows (excluding priority-1 on-demand rows) so higher-likelihood companies
+ * (EPP/Demais, corporate Receita email domains, and companies with trade names) run first.
+ */
+export async function reprioritizePendingEnrichments(db: Db): Promise<number> {
+  const result = await db.$executeRaw`
+    UPDATE "company_enrichments" q
+    SET "priority" = ${PRIORITY_EXPR}, "updatedAt" = now()
+    FROM "cnpj_establishments" e
+    LEFT JOIN "cnpj_companies" c ON c."root" = e."root"
+    WHERE q."cnpj" = e."cnpj"
+      AND q."status" = 'pending'
+      AND q."priority" > ${ENRICHMENT_PRIORITY.ON_DEMAND}
+      AND q."priority" IS DISTINCT FROM (${PRIORITY_EXPR})`;
+  return Number(result);
+}
+
+/**
+ * Clears low-confidence fallback websites (e.g. legacy 0.45 SearXNG blind fallback) without touching
+ * valid Instagram, LinkedIn, or Facebook links on the same row.
+ */
+export async function cleanLowConfidenceEnrichmentWebsites(
+  db: Db,
+  options: { maxConfidence?: number; dryRun?: boolean } = {},
+): Promise<{ matched: number; cleaned: number }> {
+  const maxConfidence = options.maxConfidence ?? 0.45;
+  const rows = await db.$queryRaw<{ count: bigint }[]>`
+    SELECT COUNT(*)::bigint AS count
+    FROM "company_enrichments"
+    WHERE "website" IS NOT NULL
+      AND "websiteConfidence" IS NOT NULL
+      AND "websiteConfidence" <= ${maxConfidence}`;
+  const matched = Number(rows[0]?.count ?? 0);
+  if (options.dryRun || matched === 0) {
+    return { matched, cleaned: 0 };
+  }
+  const updated = await db.$executeRaw`
+    UPDATE "company_enrichments"
+    SET "website" = NULL,
+        "websiteSource" = NULL,
+        "websiteConfidence" = NULL,
+        "updatedAt" = now()
+    WHERE "website" IS NOT NULL
+      AND "websiteConfidence" IS NOT NULL
+      AND "websiteConfidence" <= ${maxConfidence}`;
+  return { matched, cleaned: Number(updated) };
+}
+
+type TransactionalDb = Db & {
+  $transaction: <T>(
+    fn: (tx: Db) => Promise<T>,
+    options?: { timeout?: number; maxWait?: number },
+  ) => Promise<T>;
+};
+
+const DAY_MS = 86_400_000;
+const SEGMENT_RELEASE_LOCK_KEY = "enrichment-segments-release";
+
+/**
+ * Coordinates weekly enrichment segment release and enqueuing across worker instances:
+ * 1. Under a transaction-scoped Postgres advisory lock, if no segment was enabled in the last
+ *    `releaseIntervalDays` (default 7), enables the next disabled segment by position.
+ * 2. Enqueues any enabled segment whose `enqueuedAt` is still NULL, claiming it inside a transaction with SKIP LOCKED.
+ */
+export async function reconcileEnrichmentSegments(
+  db: TransactionalDb,
+  options: { now?: Date; releaseIntervalDays?: number } = {},
+): Promise<{
+  enabledSegment: string | null;
+  enqueuedSegments: Array<{ id: string; queued: number }>;
+}> {
+  const now = options.now ?? new Date();
+  const intervalDays = options.releaseIntervalDays ?? 7;
+  const cutoff = new Date(now.getTime() - intervalDays * DAY_MS);
+
+  const enabledSegment = await db.$transaction(
+    async (tx) => {
+      await tx.$queryRaw`
+        SELECT pg_advisory_xact_lock(hashtextextended(${SEGMENT_RELEASE_LOCK_KEY}, 0))::text AS "lock"`;
+      const recent = await tx.$queryRaw<{ id: string }[]>`
+        SELECT s."id"
+        FROM "enrichment_segments" s
+        WHERE s."enabled" = true
+          AND s."enabledAt" IS NOT NULL
+          AND s."enabledAt" > ${cutoff}
+        LIMIT 1`;
+      if (recent.length > 0) return null;
+      const released = await tx.$queryRaw<{ id: string }[]>`
+        UPDATE "enrichment_segments"
+        SET "enabled" = true, "enabledAt" = ${now}
+        WHERE "id" = (
+          SELECT s."id"
+          FROM "enrichment_segments" s
+          WHERE s."enabled" = false
+          ORDER BY s."position" ASC
+          LIMIT 1
+          FOR UPDATE SKIP LOCKED
+        )
+        RETURNING "id"`;
+      return released[0]?.id ?? null;
+    },
+    { timeout: 30_000, maxWait: 10_000 },
+  );
+
+  const enqueuedSegments: Array<{ id: string; queued: number }> = [];
+
+  // Claim and enqueue one pending enabled segment at a time so concurrent workers never double-enqueue.
+  for (let i = 0; i < MAX_ENQUEUE_SEGMENTS_PER_RECONCILE; i += 1) {
+    const step = await db.$transaction(
+      async (tx) => {
+        const due = await tx.$queryRaw<{ id: string }[]>`
+          SELECT s."id"
+          FROM "enrichment_segments" s
+          WHERE s."enabled" = true AND s."enqueuedAt" IS NULL
+          ORDER BY s."position" ASC
+          LIMIT 1
+          FOR UPDATE SKIP LOCKED`;
+        const segmentId = due[0]?.id;
+        if (!segmentId) return null;
+        const queued = await enqueueEnrichmentSegment(tx, segmentId);
+        await tx.$executeRaw`
+          UPDATE "enrichment_segments"
+          SET "enqueuedAt" = ${now}, "enabledAt" = COALESCE("enabledAt", ${now})
+          WHERE "id" = ${segmentId}`;
+        return { id: segmentId, queued };
+      },
+      { timeout: 120_000, maxWait: 10_000 },
+    );
+    if (!step) break;
+    enqueuedSegments.push(step);
+  }
+
+  return { enabledSegment, enqueuedSegments };
 }
 
 /**
@@ -297,11 +491,11 @@ export async function enqueueEnrichmentCnpjs(db: Db, cnpjs: readonly string[]): 
   if (cnpjs.length === 0) return 0;
   const result = await db.$executeRaw`
     INSERT INTO "company_enrichments" ("cnpj", "root", "segment", "priority", "status", "updatedAt")
-    SELECT e."cnpj", e."root", 'descoberta', 1, 'pending', now()
+    SELECT e."cnpj", e."root", 'descoberta', ${ENRICHMENT_PRIORITY.ON_DEMAND}, 'pending', now()
     FROM "cnpj_establishments" e
     WHERE e."cnpj" = ANY(${[...cnpjs]}::text[])
     ON CONFLICT ("cnpj") DO UPDATE SET
-      "priority" = 1, "status" = 'pending', "nextCheckAt" = NULL, "updatedAt" = now()
+      "priority" = ${ENRICHMENT_PRIORITY.ON_DEMAND}, "status" = 'pending', "nextCheckAt" = NULL, "updatedAt" = now()
     WHERE "company_enrichments"."status" NOT IN ('running', 'pending')
       AND ("company_enrichments"."checkedAt" IS NULL
         OR "company_enrichments"."checkedAt" < now() - interval '7 days')`;
@@ -314,6 +508,7 @@ export type EnrichmentJob = {
   segment: string;
   legalName: string | null;
   tradeName: string | null;
+  emailDomain: string | null;
   cityName: string | null;
   state: string;
 };
@@ -338,7 +533,7 @@ export async function takeEnrichmentBatch(db: Db, limit: number): Promise<Enrich
       RETURNING q."cnpj", q."root", q."segment"
     )
     SELECT upd."cnpj", upd."root", upd."segment", c."legalName", est."tradeName",
-      ci."name" AS "cityName", est."state"
+      est."emailDomain", ci."name" AS "cityName", est."state"
     FROM upd
     JOIN "cnpj_establishments" est ON est."cnpj" = upd."cnpj"
     LEFT JOIN "cnpj_companies" c ON c."root" = est."root"

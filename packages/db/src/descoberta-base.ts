@@ -1,13 +1,11 @@
 import type { BBox, CompanyBaseFilter, DescobertaCompany, GeoPrecision } from "@althius/contracts";
 import { employeeBandOf, simplesAnnexOf } from "@althius/contracts";
 import { cnaeByCode } from "@althius/contracts/cnae-catalog";
-import {
-  buildCnpjBaseWhere,
-  type CnpjBaseQuery,
-  geoCityPrefilter,
-  latestFinishedCnpjImport,
-} from "./cnpj-base.js";
-import { Prisma, type PrismaClient } from "./generated/prisma/client.js";
+import { escapeSearchWildcards } from "@althius/core";
+import type { CnpjBaseQuery } from "./cnpj-base.js";
+import { buildCnpjBaseWhere, geoCityPrefilter, latestFinishedCnpjImport } from "./cnpj-base.js";
+import type { PrismaClient } from "./generated/prisma/client.js";
+import { Prisma } from "./generated/prisma/client.js";
 
 type Db = Pick<PrismaClient, "$executeRaw" | "$queryRaw">;
 type ReadDb = Pick<PrismaClient, "$queryRaw">;
@@ -258,14 +256,42 @@ function searchBranches(query: CnpjBaseQuery): SearchBranch[] {
   return branches;
 }
 
+const BROAD_DOMAIN_PROBE_OFFSET = 5_000;
+const BROAD_DOMAIN_PROBE_TIMEOUT_MS = 1_500;
+
+async function isBroadEmailDomain(db: ReadDb, domainKey: string): Promise<boolean> {
+  const pattern = `%${escapeSearchWildcards(domainKey)}%`;
+  try {
+    const rows = await withTimeout(
+      db,
+      BROAD_DOMAIN_PROBE_TIMEOUT_MS,
+      (tx) => tx.$queryRaw<{ dense: number }[]>`
+        SELECT 1 AS dense
+        FROM "cnpj_establishments" e
+        WHERE e."emailDomain" IS NOT NULL AND lower(e."emailDomain") LIKE ${pattern}
+        OFFSET ${BROAD_DOMAIN_PROBE_OFFSET}
+        LIMIT 1`,
+    );
+    return rows.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 function searchPageSql(
   query: CnpjBaseQuery,
   cursor: { openedAt: string | null; cnpj: string } | undefined,
+  options: { bypassDomainTrgm?: boolean } = {},
 ): { pageSql: Prisma.Sql; workMem?: string } {
   const limitPlusOne = query.limit + 1;
   const branches = searchBranches(query);
   const selectBranch = (branch: SearchBranch, withOpenedAt: boolean) => {
-    const { where, needsCompanyJoin } = buildCnpjBaseWhere(query, branch);
+    const { where, needsCompanyJoin } = buildCnpjBaseWhere(query, {
+      ...branch,
+      ...(branch.domainMode === "emailDomain" && options.bypassDomainTrgm
+        ? { bypassDomainTrgm: true }
+        : {}),
+    });
     const paged = cursor ? Prisma.sql`${where} AND ${cursorWhere(cursor)}` : where;
     return Prisma.sql`
       SELECT ${withOpenedAt ? Prisma.sql`e."cnpj", e."openedAt"` : Prisma.sql`e."cnpj"`}
@@ -302,7 +328,8 @@ export async function searchDescoberta(
   cursor?: { openedAt: string | null; cnpj: string },
   timeoutMs = DESCOBERTA_SEARCH_TIMEOUT_MS,
 ): Promise<{ items: DescobertaCompany[]; nextCursor: string | null }> {
-  const { pageSql, workMem } = searchPageSql(query, cursor);
+  const bypassDomainTrgm = query.domainKey ? await isBroadEmailDomain(db, query.domainKey) : false;
+  const { pageSql, workMem } = searchPageSql(query, cursor, { bypassDomainTrgm });
   let rows: DescobertaRow[];
   try {
     rows = await withTimeout(
@@ -927,14 +954,16 @@ export async function mapCountByGrid(
   }
   const { where, needsCompanyJoin } = buildCnpjBaseWhere(query);
   if (!wideBox && query.cnaes.length > 0) {
-    // Narrow urban grid with CNAE: use the box's CEPs as an explicit list so the planner meets the postalCode and
-    // CNAE indexes in one exact bitmap and preserves neighbourhood cells inside large municipalities.
+    const URBAN_GRID_CEP_MAX = 2_000;
+    // Narrow urban grid with CNAE: use the box's CEPs directly when small; in dense metro boxes
+    // (> 2,000 CEPs, e.g. São Paulo capital), drive from the (cityCode, mainCnae) index so Postgres
+    // reads only matching CNAE rows instead of probing 20,000+ CEPs across millions of establishments.
     const boxCeps = await db.$queryRaw<{ cep: string }[]>`
       SELECT g."cep" FROM "cep_geo" g
       WHERE g."lat" BETWEEN ${bbox.south} AND ${bbox.north}
         AND g."lng" BETWEEN ${bbox.west} AND ${bbox.east}
-      LIMIT 20000`;
-    if (boxCeps.length > 0) {
+      LIMIT ${URBAN_GRID_CEP_MAX + 1}`;
+    if (boxCeps.length > 0 && boxCeps.length <= URBAN_GRID_CEP_MAX) {
       const cepList = boxCeps.map((row) => row.cep);
       return aggregate(
         db,
@@ -953,6 +982,40 @@ export async function mapCountByGrid(
         LIMIT 4000`,
       );
     }
+    if (boxCeps.length > URBAN_GRID_CEP_MAX) {
+      const cityCodes = await nearbyCityCodes(db, bbox);
+      if (cityCodes.length > 0) {
+        const matchedCte = joinCnaeBranches(query, (cnaeMode) => {
+          const part = buildCnpjBaseWhere(query, { cnaeMode });
+          return Prisma.sql`
+            SELECT e."cnpj", e."postalCode"
+            FROM "cnpj_establishments" e
+            ${part.needsCompanyJoin ? Prisma.sql`JOIN "cnpj_companies" c ON c."root" = e."root"` : Prisma.empty}
+            WHERE e."cityCode" = ANY(${cityCodes}::text[])
+              AND e."postalCode" IS NOT NULL
+              AND ${part.where}`;
+        });
+        return aggregate(
+          db,
+          timeoutMs,
+          (tx) => tx.$queryRaw<{ latitude: number; longitude: number; count: bigint }[]>`
+          WITH matched AS MATERIALIZED (
+            ${matchedCte}
+          )
+          SELECT
+            (FLOOR(cep."lat" / ${cell}) * ${cell} + ${cell} / 2) AS latitude,
+            (FLOOR(cep."lng" / ${cell}) * ${cell} + ${cell} / 2) AS longitude,
+            COUNT(*)::bigint AS count
+          FROM matched m
+          JOIN "cep_geo" cep ON cep."cep" = m."postalCode"
+          WHERE cep."lat" BETWEEN ${bbox.south} AND ${bbox.north}
+            AND cep."lng" BETWEEN ${bbox.west} AND ${bbox.east}
+          GROUP BY 1, 2
+          ORDER BY count DESC
+          LIMIT 4000`,
+        );
+      }
+    }
   }
   return aggregate(
     db,
@@ -970,6 +1033,31 @@ export async function mapCountByGrid(
     ORDER BY count DESC
     LIMIT 4000`,
   );
+}
+
+const URBAN_CITY_MARGIN_DEG = 0.45;
+
+async function nearbyCityCodes(db: ReadDb, bbox: BBox): Promise<string[]> {
+  const rows = await db.$queryRaw<{ code: string }[]>`
+    SELECT g."code" FROM "cnpj_city_geo" g
+    WHERE g."lat" BETWEEN ${bbox.south - URBAN_CITY_MARGIN_DEG} AND ${bbox.north + URBAN_CITY_MARGIN_DEG}
+      AND g."lng" BETWEEN ${bbox.west - URBAN_CITY_MARGIN_DEG} AND ${bbox.east + URBAN_CITY_MARGIN_DEG}`;
+  return rows.map((row) => row.code);
+}
+
+function joinCnaeBranches(
+  query: CnpjBaseQuery,
+  buildBranch: (mode: "main" | "secondary") => Prisma.Sql,
+): Prisma.Sql {
+  const modes: Array<"main" | "secondary"> = query.anyCnae ? ["main", "secondary"] : ["main"];
+  const branches = modes.map(buildBranch);
+  return branches.length === 1 ? branches[0]! : Prisma.join(branches, "\n        UNION\n        ");
+}
+
+function sliceMapAllPage(rows: DescobertaRow[]) {
+  const more = rows.length > MAP_ALL_MAX;
+  const page = more ? rows.slice(0, MAP_ALL_MAX) : rows;
+  return { items: page.map(companyToDto), truncated: more };
 }
 
 /** The most pins one map view gets; past it the view says so and the clusters show the rest. */
@@ -1019,6 +1107,69 @@ export async function mapPoints(db: ReadDb, query: CnpjBaseQuery, bbox: BBox, ti
         AND g."lng" BETWEEN ${bbox.west} AND ${bbox.east}
       LIMIT 20000`;
     const cepList = boxCeps.map((row) => row.cep);
+    if (query.cnaes.length > 0) {
+      // Zoomed-in CNAE view (e.g. Av. Paulista z15-16 + restaurants): intersect the covering (cityCode, CNAE)
+      // index-only set with the covering cnpj_geocodes (lat, lng) set via hash join, plus non-geocoded box CEPs,
+      // then PK-hydrate only the matched CNPJs so dense virtual-office boxes never scan 60k+ unrelated rows.
+      const cityCodes = await nearbyCityCodes(db, bbox);
+      if (cityCodes.length > 0) {
+        const cnaeBaseSql = joinCnaeBranches(query, (cnaeMode) =>
+          cnaeMode === "main"
+            ? Prisma.sql`
+                SELECT e."cnpj", e."postalCode"
+                FROM "cnpj_establishments" e
+                WHERE e."cityCode" = ANY(${cityCodes}::text[])
+                  AND e."mainCnae" = ANY(${query.cnaes}::text[])`
+            : Prisma.sql`
+                SELECT e."cnpj", e."postalCode"
+                FROM "cnpj_establishments" e
+                WHERE e."cityCode" = ANY(${cityCodes}::text[])
+                  AND e."secondaryCnaes" && ${query.cnaes}::text[]`,
+        );
+        const cepFallbackBranch =
+          cepList.length > 0
+            ? Prisma.sql`
+                UNION ALL
+                SELECT cb."cnpj"
+                FROM cnae_base cb
+                WHERE cb."postalCode" = ANY(${cepList}::text[])
+                  AND NOT EXISTS (SELECT 1 FROM "cnpj_geocodes" g2 WHERE g2."cnpj" = cb."cnpj")`
+            : Prisma.empty;
+        const keyRows = await withTimeout(
+          db,
+          timeoutMs,
+          (tx) => tx.$queryRaw<{ cnpj: string }[]>`
+          WITH cnae_base AS MATERIALIZED (
+            ${cnaeBaseSql}
+          ),
+          box_geo AS MATERIALIZED (
+            SELECT g."cnpj"
+            FROM "cnpj_geocodes" g
+            WHERE g."lat" BETWEEN ${bbox.south} AND ${bbox.north}
+              AND g."lng" BETWEEN ${bbox.west} AND ${bbox.east}
+          ),
+          in_box AS (
+            SELECT cb."cnpj"
+            FROM cnae_base cb
+            JOIN box_geo bg ON bg."cnpj" = cb."cnpj"
+            ${cepFallbackBranch}
+          )
+          SELECT e."cnpj"
+          FROM (SELECT DISTINCT "cnpj" FROM in_box) k
+          JOIN "cnpj_establishments" e ON e."cnpj" = k."cnpj"
+          ${companyJoin}
+          WHERE ${where}
+          LIMIT ${MAP_ALL_MAX + 1}`,
+          "64MB",
+          false,
+        );
+        if (keyRows.length === 0) return { items: [], truncated: false };
+        const more = keyRows.length > MAP_ALL_MAX;
+        const pageKeys = (more ? keyRows.slice(0, MAP_ALL_MAX) : keyRows).map((row) => row.cnpj);
+        rows = await hydrate(Prisma.sql`SELECT unnest(${pageKeys}::text[]) AS "cnpj"`);
+        return { items: rows.map(companyToDto), truncated: more };
+      }
+    }
     rows = await hydrate(Prisma.sql`
       SELECT k."cnpj" FROM (
         (SELECT e."cnpj"
@@ -1040,9 +1191,7 @@ export async function mapPoints(db: ReadDb, query: CnpjBaseQuery, bbox: BBox, ti
           AND ${where}
       ) k
       LIMIT ${MAP_ALL_MAX + 1}`);
-    const more = rows.length > MAP_ALL_MAX;
-    const page = more ? rows.slice(0, MAP_ALL_MAX) : rows;
-    return { items: page.map(companyToDto), truncated: more };
+    return sliceMapAllPage(rows);
   }
   if (query.cnaes.length === 0 && (await hasMapCounts(db))) {
     const base = mapBaseColumn(query);

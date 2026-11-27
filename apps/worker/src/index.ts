@@ -750,8 +750,8 @@ async function main() {
     // The CNPJ base follows the Federal Revenue's monthly publication, once it has been imported by hand.
     reconcileCnpjBase: createCnpjBaseUpdater({ prisma }),
     reconcilePublicDatasets: createPublicDatasetLoader({ prisma }),
-    reconcileCompanyEnrichment: async () => {
-      const worker = createCompanyEnrichmentWorker({
+    reconcileCompanyEnrichment: (() => {
+      const enrichmentWorker = createCompanyEnrichmentWorker({
         prisma,
         searxngUrl: process.env.SEARXNG_URL,
         firecrawlUrl: process.env.FIRECRAWL_API_URL ?? process.env.FIRECRAWL_URL,
@@ -759,14 +759,11 @@ async function main() {
         batchSize: 4,
         log: (message, extra) => getLogger().info(message, extra),
       });
-      const already = await prisma.companyEnrichment.count();
-      if (already === 0) {
-        const queued = await worker.enqueueEnabledSegments();
-        if (queued > 0) getLogger().info("company enrichment queued", { queued });
-      }
-      const result = await worker.tick();
-      if (result.processed > 0) getLogger().info("company enrichment tick", result);
-    },
+      return async () => {
+        const result = await enrichmentWorker.tick();
+        if (result.processed > 0) getLogger().info("company enrichment tick", result);
+      };
+    })(),
     // Meta Ad Library nightly indexing is off until it uses the official Meta token (no Apify for Meta).
     reconcileMarketing: async () => {
       if (process.env.MARKETING_POST_PUBLISHING_ENABLED === "true") {
