@@ -2638,14 +2638,6 @@ msgstr "Base reference"
 msgid "Base URL"
 msgstr "Base URL"
 
-#: src/features/descoberta/descoberta-filters-panel.tsx
-#~ msgid "Base: Companies in Brazil (Federal Revenue)"
-#~ msgstr "Base: Companies in Brazil (Federal Revenue)"
-
-#: src/features/descoberta/descoberta-filters-panel.tsx
-#~ msgid "Base: New to the workspace"
-#~ msgstr "Base: New to the workspace"
-
 #: src/components/VaultSettings.tsx
 msgid "Basic auth"
 msgstr "Basic auth"
@@ -3277,10 +3269,6 @@ msgstr "Carousel"
 #: src/lib/signals/localized-signals.ts
 msgid "Cases where the company is plaintiff or defendant, in the courts."
 msgstr "Cases where the company is plaintiff or defendant, in the courts."
-
-#: src/features/descoberta/descoberta-dashboard.tsx
-#~ msgid "Catalog connected to the Federal Revenue, PGFN and web enrichment."
-#~ msgstr "Catalog connected to the Federal Revenue, PGFN and web enrichment."
 
 #: src/components/approval-ask-text.ts
 msgid "Cc"
@@ -5215,6 +5203,10 @@ msgstr "Could not remove skills"
 msgid "Could not remove the credential"
 msgstr "Could not remove the credential"
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Could not remove the tag."
+msgstr "Could not remove the tag."
+
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Could not remove this key"
 msgstr "Could not remove this key"
@@ -5329,6 +5321,10 @@ msgstr "Could not save that voice"
 #: src/components/VaultSettings.tsx
 msgid "Could not save the credential"
 msgstr "Could not save the credential"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Could not save the tag."
+msgstr "Could not save the tag."
 
 #: src/pages/shell/message-cards.tsx
 msgid "Could not save this choice"
@@ -5915,10 +5911,6 @@ msgstr "Data service"
 #: src/pages/signals/signal-collector.tsx
 msgid "Data source connected"
 msgstr "Data source connected"
-
-#: src/features/descoberta/descoberta-filters-panel.tsx
-#~ msgid "Database"
-#~ msgstr "Database"
 
 #: src/components/CreditLedgerCard.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -12706,10 +12698,6 @@ msgstr "Public HTTPS URL required for media"
 msgid "Public records"
 msgstr "Public records"
 
-#: src/features/descoberta/descoberta-dashboard.tsx
-#~ msgid "Public sources loaded"
-#~ msgstr "Public sources loaded"
-
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Public tenders"
 msgstr "Public tenders"
@@ -15154,10 +15142,6 @@ msgstr "Signal check"
 msgid "Signal probe"
 msgstr "Signal probe"
 
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Signal search"
-msgstr "Signal search"
-
 #: src/pages/marketing/engagement-tab.tsx
 msgid "signals"
 msgstr "signals"
@@ -15177,11 +15161,6 @@ msgstr "Signals are checked only on the companies the other filters left, last n
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Signals are checked only on the companies the other filters left."
 msgstr "Signals are checked only on the companies the other filters left."
-
-#. placeholder {0}: cnpjs.length
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Signals in {0} companies · {summary}"
-msgstr "Signals in {0} companies · {summary}"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Signals:"
@@ -15401,11 +15380,6 @@ msgstr "Source: Federal Revenue"
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Source: Federal Revenue · Base {receitaPeriod}"
 msgstr "Source: Federal Revenue · Base {receitaPeriod}"
-
-#. placeholder {0}: receitaDataset.period
-#: src/features/descoberta/descoberta-filters-panel.tsx
-#~ msgid "Source: Federal Revenue · Period {0}"
-#~ msgstr "Source: Federal Revenue · Period {0}"
 
 #: src/features/descoberta/descoberta-people.tsx
 msgid "Source: Federal Revenue (sócios). People have no phone or e-mail."
@@ -16518,6 +16492,10 @@ msgstr "This removes the connection from every space."
 #: src/pages/Auth.tsx
 msgid "This reset link is invalid or expired"
 msgstr "This reset link is invalid or expired"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "This search exceeds your monthly limit."
+msgstr "This search exceeds your monthly limit."
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "This search was removed."

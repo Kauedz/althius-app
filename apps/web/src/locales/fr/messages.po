@@ -2638,14 +2638,6 @@ msgstr ""
 msgid "Base URL"
 msgstr "URL de base"
 
-#: src/features/descoberta/descoberta-filters-panel.tsx
-#~ msgid "Base: Companies in Brazil (Federal Revenue)"
-#~ msgstr ""
-
-#: src/features/descoberta/descoberta-filters-panel.tsx
-#~ msgid "Base: New to the workspace"
-#~ msgstr ""
-
 #: src/components/VaultSettings.tsx
 msgid "Basic auth"
 msgstr ""
@@ -3277,10 +3269,6 @@ msgstr ""
 #: src/lib/signals/localized-signals.ts
 msgid "Cases where the company is plaintiff or defendant, in the courts."
 msgstr ""
-
-#: src/features/descoberta/descoberta-dashboard.tsx
-#~ msgid "Catalog connected to the Federal Revenue, PGFN and web enrichment."
-#~ msgstr ""
 
 #: src/components/approval-ask-text.ts
 msgid "Cc"
@@ -5215,6 +5203,10 @@ msgstr ""
 msgid "Could not remove the credential"
 msgstr ""
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Could not remove the tag."
+msgstr ""
+
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Could not remove this key"
 msgstr ""
@@ -5328,6 +5320,10 @@ msgstr "Impossible d'enregistrer cette voix"
 
 #: src/components/VaultSettings.tsx
 msgid "Could not save the credential"
+msgstr ""
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Could not save the tag."
 msgstr ""
 
 #: src/pages/shell/message-cards.tsx
@@ -5915,10 +5911,6 @@ msgstr ""
 #: src/pages/signals/signal-collector.tsx
 msgid "Data source connected"
 msgstr ""
-
-#: src/features/descoberta/descoberta-filters-panel.tsx
-#~ msgid "Database"
-#~ msgstr ""
 
 #: src/components/CreditLedgerCard.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -12706,10 +12698,6 @@ msgstr ""
 msgid "Public records"
 msgstr ""
 
-#: src/features/descoberta/descoberta-dashboard.tsx
-#~ msgid "Public sources loaded"
-#~ msgstr ""
-
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Public tenders"
 msgstr ""
@@ -15154,10 +15142,6 @@ msgstr ""
 msgid "Signal probe"
 msgstr ""
 
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Signal search"
-msgstr ""
-
 #: src/pages/marketing/engagement-tab.tsx
 msgid "signals"
 msgstr ""
@@ -15176,11 +15160,6 @@ msgstr ""
 
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Signals are checked only on the companies the other filters left."
-msgstr ""
-
-#. placeholder {0}: cnpjs.length
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Signals in {0} companies · {summary}"
 msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
@@ -15401,11 +15380,6 @@ msgstr ""
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Source: Federal Revenue · Base {receitaPeriod}"
 msgstr ""
-
-#. placeholder {0}: receitaDataset.period
-#: src/features/descoberta/descoberta-filters-panel.tsx
-#~ msgid "Source: Federal Revenue · Period {0}"
-#~ msgstr ""
 
 #: src/features/descoberta/descoberta-people.tsx
 msgid "Source: Federal Revenue (sócios). People have no phone or e-mail."
@@ -16518,6 +16492,10 @@ msgstr ""
 #: src/pages/Auth.tsx
 msgid "This reset link is invalid or expired"
 msgstr "Ce lien de réinitialisation est invalide ou a expiré"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "This search exceeds your monthly limit."
+msgstr ""
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "This search was removed."

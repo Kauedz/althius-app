@@ -2638,14 +2638,6 @@ msgstr "Referência da base"
 msgid "Base URL"
 msgstr "URL Base"
 
-#: src/features/descoberta/descoberta-filters-panel.tsx
-#~ msgid "Base: Companies in Brazil (Federal Revenue)"
-#~ msgstr "Base: Empresas do Brasil (Receita)"
-
-#: src/features/descoberta/descoberta-filters-panel.tsx
-#~ msgid "Base: New to the workspace"
-#~ msgstr "Base: Inéditas no workspace"
-
 #: src/components/VaultSettings.tsx
 msgid "Basic auth"
 msgstr "Autenticação básica"
@@ -3277,10 +3269,6 @@ msgstr "Carrossel"
 #: src/lib/signals/localized-signals.ts
 msgid "Cases where the company is plaintiff or defendant, in the courts."
 msgstr "Ações em que a empresa é autora ou ré, nos tribunais."
-
-#: src/features/descoberta/descoberta-dashboard.tsx
-#~ msgid "Catalog connected to the Federal Revenue, PGFN and web enrichment."
-#~ msgstr "Catálogo conectado à Receita Federal, PGFN e enriquecimento web."
 
 #: src/components/approval-ask-text.ts
 msgid "Cc"
@@ -5215,6 +5203,10 @@ msgstr "Não foi possível remover as habilidades"
 msgid "Could not remove the credential"
 msgstr "Não foi possível remover a credencial"
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Could not remove the tag."
+msgstr "Não foi possível remover a etiqueta."
+
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Could not remove this key"
 msgstr "Não foi possível remover esta chave"
@@ -5329,6 +5321,10 @@ msgstr "Não foi possível salvar essa voz"
 #: src/components/VaultSettings.tsx
 msgid "Could not save the credential"
 msgstr "Não foi possível salvar a credencial"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Could not save the tag."
+msgstr "Não foi possível salvar a etiqueta."
 
 #: src/pages/shell/message-cards.tsx
 msgid "Could not save this choice"
@@ -5915,10 +5911,6 @@ msgstr "Serviço de dados"
 #: src/pages/signals/signal-collector.tsx
 msgid "Data source connected"
 msgstr "Fonte de dados conectada"
-
-#: src/features/descoberta/descoberta-filters-panel.tsx
-#~ msgid "Database"
-#~ msgstr "Base de dados"
 
 #: src/components/CreditLedgerCard.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -12706,10 +12698,6 @@ msgstr "URL HTTPS pública obrigatória para mídia"
 msgid "Public records"
 msgstr "Registros públicos"
 
-#: src/features/descoberta/descoberta-dashboard.tsx
-#~ msgid "Public sources loaded"
-#~ msgstr "Fontes públicas carregadas"
-
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Public tenders"
 msgstr "Licitações públicas"
@@ -15154,10 +15142,6 @@ msgstr "Verificação de sinal"
 msgid "Signal probe"
 msgstr "Sondagem de sinal"
 
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Signal search"
-msgstr "Busca por sinais"
-
 #: src/pages/marketing/engagement-tab.tsx
 msgid "signals"
 msgstr "sinais"
@@ -15177,11 +15161,6 @@ msgstr "Os sinais são verificados só nas empresas que os outros filtros deixar
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Signals are checked only on the companies the other filters left."
 msgstr "Os sinais são verificados só nas empresas que os outros filtros deixaram."
-
-#. placeholder {0}: cnpjs.length
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Signals in {0} companies · {summary}"
-msgstr "Sinais em {0} empresas · {summary}"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Signals:"
@@ -15401,11 +15380,6 @@ msgstr "Fonte: Receita Federal"
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Source: Federal Revenue · Base {receitaPeriod}"
 msgstr "Fonte: Receita Federal · Base {receitaPeriod}"
-
-#. placeholder {0}: receitaDataset.period
-#: src/features/descoberta/descoberta-filters-panel.tsx
-#~ msgid "Source: Federal Revenue · Period {0}"
-#~ msgstr "Fonte: Receita Federal · Período {0}"
 
 #: src/features/descoberta/descoberta-people.tsx
 msgid "Source: Federal Revenue (sócios). People have no phone or e-mail."
@@ -16518,6 +16492,10 @@ msgstr "Isto remove a conexão de todos os espaços."
 #: src/pages/Auth.tsx
 msgid "This reset link is invalid or expired"
 msgstr "Este link de redefinição é inválido ou expirou"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "This search exceeds your monthly limit."
+msgstr "Esta busca passa do seu limite do mês."
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "This search was removed."
