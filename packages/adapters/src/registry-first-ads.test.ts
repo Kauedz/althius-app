@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiscoveryCriteria } from "@althius/contracts";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiscoveryProvider, FoundCompany } from "./discovery-provider.js";
 import type { SegmentAdvertiser } from "./registry-first-ads.js";
 import {
@@ -63,8 +63,12 @@ describe("cadastral ads cut", () => {
   it("infers CNAE 6920-6/01 and 6920-6/02 from an accounting query and treats Receita filters as a cadastral cut", () => {
     expect(cadastralCnaesForAds(accounting)).toEqual(["6920601", "6920602"]);
     expect(hasCadastralAdsCut(accounting)).toBe(true);
-    expect(hasCadastralAdsCut({ query: "contabilidade", signal: "anuncios-meta", country: "BR" })).toBe(true);
-    expect(hasCadastralAdsCut({ query: "software", signal: "anuncios-meta", country: "BR" })).toBe(false);
+    expect(
+      hasCadastralAdsCut({ query: "contabilidade", signal: "anuncios-meta", country: "BR" }),
+    ).toBe(true);
+    expect(hasCadastralAdsCut({ query: "software", signal: "anuncios-meta", country: "BR" })).toBe(
+      false,
+    );
   });
 
   it("lists the accounting segment keywords used for the Meta Ad Library pull", () => {
@@ -80,15 +84,31 @@ describe("cadastral ads cut", () => {
   });
 
   it("matches an advertiser to the legal or trade name", () => {
-    expect(advertiserMatchesCompany("Yellow Contabilidade", ["YELLOW CONTABILIDADE LTDA", "Yellow"])).toBe(true);
+    expect(
+      advertiserMatchesCompany("Yellow Contabilidade", ["YELLOW CONTABILIDADE LTDA", "Yellow"]),
+    ).toBe(true);
     expect(advertiserMatchesCompany("Contabilizei", ["YELLOW CONTABILIDADE LTDA"])).toBe(false);
   });
 
   it("matches brand tokens after stripping generic words, and does not join Alldax to Dax", () => {
-    expect(advertiserMatchesCompany("Alldax Contabilidade", ["ALLDAX CONSULTORIA E CONTABILIDADE S/S LTDA", "ALLDAX CONSULTORIA E CONTABILIDADE"])).toBe(true);
-    expect(advertiserMatchesCompany("Alldax Contabilidade", ["DAX CONTABILIDADE", "Dax Contabilidade"])).toBe(false);
-    expect(advertiserMatchesCompany("Caran Contabilidade", ["CARAN CONTABILIDADE LTDA", "CARAN CONTABILIDADE"])).toBe(true);
-    expect(advertiserMatchesCompany("Contabilíssimo", ["CONTABILISSIMO - LTDA", "CONTABILISSIMO"])).toBe(true);
+    expect(
+      advertiserMatchesCompany("Alldax Contabilidade", [
+        "ALLDAX CONSULTORIA E CONTABILIDADE S/S LTDA",
+        "ALLDAX CONSULTORIA E CONTABILIDADE",
+      ]),
+    ).toBe(true);
+    expect(
+      advertiserMatchesCompany("Alldax Contabilidade", ["DAX CONTABILIDADE", "Dax Contabilidade"]),
+    ).toBe(false);
+    expect(
+      advertiserMatchesCompany("Caran Contabilidade", [
+        "CARAN CONTABILIDADE LTDA",
+        "CARAN CONTABILIDADE",
+      ]),
+    ).toBe(true);
+    expect(
+      advertiserMatchesCompany("Contabilíssimo", ["CONTABILISSIMO - LTDA", "CONTABILISSIMO"]),
+    ).toBe(true);
   });
 });
 
@@ -228,13 +248,10 @@ describe("createRegistryFirstAdsDiscovery", () => {
       keywordAds: { search: keywordSearch } as DiscoveryProvider,
       pullSegmentAds,
     });
-    const first = await provider.search(
-      { ...accounting, state: "PR" },
-      5,
-      undefined,
-      undefined,
-      { spaceId: "s", onFound },
-    );
+    const first = await provider.search({ ...accounting, state: "PR" }, 5, undefined, undefined, {
+      spaceId: "s",
+      onFound,
+    });
     expect(first[0]?.cnpj).toBe("43489296000169");
     expect(first.some((row) => row.name === "Studio Aleatório" && !row.cnpj)).toBe(true);
     expect(onFound).toHaveBeenCalled();
@@ -251,7 +268,10 @@ describe("createRegistryFirstAdsDiscovery", () => {
       registryBase: { covers: async () => true, search: registrySearch },
       keywordAds: { search: keywordSearch } as DiscoveryProvider,
     });
-    const found = await provider.search({ query: "software", signal: "anuncios-meta", country: "BR" }, 5);
+    const found = await provider.search(
+      { query: "software", signal: "anuncios-meta", country: "BR" },
+      5,
+    );
     expect(found.map((row) => row.name)).toEqual(["From keywords"]);
     expect(registrySearch).not.toHaveBeenCalled();
     expect(keywordSearch).toHaveBeenCalled();
@@ -279,17 +299,13 @@ describe("createRegistryFirstAdsDiscovery", () => {
     const now = Date.now();
     expect(searchDeadlineAt({ deadlineMs: 40_000 }, now)).toBe(now + 40_000);
     expect(searchDeadlineAt({ deadlineMs: now + 40_000 }, now)).toBe(now + 40_000);
-    const found = await provider.search(
-      { ...accounting, state: "PR" },
-      5,
-      undefined,
-      undefined,
-      { spaceId: "s", deadlineMs: 40_000 },
-    );
+    const found = await provider.search({ ...accounting, state: "PR" }, 5, undefined, undefined, {
+      spaceId: "s",
+      deadlineMs: 40_000,
+    });
     expect(pullSegmentAds).toHaveBeenCalled();
     expect(found[0]?.cnpj).toBe("43489296000169");
   });
-
 
   it("joins a fresh segment index and still runs a live top-up", async () => {
     const registrySearch = vi.fn(async () => [valorix] satisfies FoundCompany[]);
@@ -331,7 +347,13 @@ describe("createRegistryFirstAdsDiscovery", () => {
       pullSegmentAds: async () => ({ advertisers: [], costUsd: 0, complete: true }),
     });
     const found = await provider.search(
-      { query: "contabilidade", signal: "anuncios-meta", openedFrom: "2020-01-01", mei: false, country: "BR" },
+      {
+        query: "contabilidade",
+        signal: "anuncios-meta",
+        openedFrom: "2020-01-01",
+        mei: false,
+        country: "BR",
+      },
       5,
     );
     expect(found).toEqual([]);
@@ -377,10 +399,18 @@ describe("ads name priority", () => {
     expect(distinctiveAdsToken(valorix)).toBe("valorix");
     expect(adsCheckPriority(valorix)).toBeGreaterThan(adsCheckPriority(generic));
     expect(namesOf(valorix)).toEqual(
-      expect.arrayContaining(["VALORIX CONTABILIDADE ONLINE", "VALORIX CONTABILIDADE E TECNOLOGIA LTDA"]),
+      expect.arrayContaining([
+        "VALORIX CONTABILIDADE ONLINE",
+        "VALORIX CONTABILIDADE E TECNOLOGIA LTDA",
+      ]),
     );
     expect(advertiserMatchesCompany("Valorix Contabilidade Online", namesOf(valorix))).toBe(true);
-    expect(advertiserMatchesCompany("Contatise", ["CONTATISE CONSULTORIA E CONTABILIDADE LTDA", "CONTATISE CONSULTORIA"])).toBe(true);
+    expect(
+      advertiserMatchesCompany("Contatise", [
+        "CONTATISE CONSULTORIA E CONTABILIDADE LTDA",
+        "CONTATISE CONSULTORIA",
+      ]),
+    ).toBe(true);
   });
 });
 
@@ -443,7 +473,11 @@ describe("related domains and pool join", () => {
     // with a Map-like object — the function now expects { exact, labels }.
     const claimed = new Set<string>();
     const one = joinAdvertiserToPool(
-      { name: "Contabilíssimo", domains: ["contabilissimo.com.br"], adLibraryUrl: "https://www.facebook.com/ads/library/?id=1" },
+      {
+        name: "Contabilíssimo",
+        domains: ["contabilissimo.com.br"],
+        adLibraryUrl: "https://www.facebook.com/ads/library/?id=1",
+      },
       pool,
       domainIndex as never,
       claimed,
@@ -471,7 +505,10 @@ describe("related domains and pool join", () => {
     const notDax = joinAdvertiserToPool(
       { name: "Alldax Contabilidade", domains: [] },
       [dax],
-      { exact: new Map([["daxcontabilidade.com.br", [dax]]]), labels: new Map([["daxcontabilidade", [dax]]]) } as never,
+      {
+        exact: new Map([["daxcontabilidade.com.br", [dax]]]),
+        labels: new Map([["daxcontabilidade", [dax]]]),
+      } as never,
       new Set(),
       "BR",
     );
@@ -489,8 +526,8 @@ describe("related domains and pool join", () => {
     const loadPool = vi.fn(async () => [{ name: "STALE CACHED CO", cnpj: "99999999000199" }]);
     const savePool = vi.fn(async () => undefined);
     const poolCache = {
-      load: async <T,>(_key: string): Promise<T[] | null> => (await loadPool()) as unknown as T[],
-      save: async <T,>(_key: string, _items: T[]): Promise<void> => {
+      load: async <T>(_key: string): Promise<T[] | null> => (await loadPool()) as unknown as T[],
+      save: async <T>(_key: string, _items: T[]): Promise<void> => {
         await savePool();
       },
     };

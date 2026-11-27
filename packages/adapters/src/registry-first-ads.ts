@@ -16,7 +16,11 @@ import type {
   SearchScope,
   SearchStats,
 } from "./discovery-provider.js";
-import { ACCOUNTING_CNAES, looksLikeAccountingQuery, publicAdLibrarySearchUrl } from "./meta-ad-library.js";
+import {
+  ACCOUNTING_CNAES,
+  looksLikeAccountingQuery,
+  publicAdLibrarySearchUrl,
+} from "./meta-ad-library.js";
 import { NOT_OWN_SITE } from "./platform-ads-discovery.js";
 
 /** Soft cap for a registry-first Meta search when a live segment collector is wired. */
@@ -135,7 +139,10 @@ export function domainsRelated(left: string, right: string): boolean {
   return Boolean(la && lb && la === lb);
 }
 
-export function advertiserMatchesCompany(advertiserName: string, companyNames: readonly string[]): boolean {
+export function advertiserMatchesCompany(
+  advertiserName: string,
+  companyNames: readonly string[],
+): boolean {
   const ad = foldName(advertiserName);
   if (ad.length < 4) return false;
   const adTokens = brandTokens(advertiserName);
@@ -154,7 +161,9 @@ export function advertiserMatchesCompany(advertiserName: string, companyNames: r
 export function namesOf(company: FoundCompany): string[] {
   return [
     ...new Set(
-      [company.tradeName, company.legalName, company.name].filter((value): value is string => Boolean(value)),
+      [company.tradeName, company.legalName, company.name].filter((value): value is string =>
+        Boolean(value),
+      ),
     ),
   ];
 }
@@ -222,7 +231,14 @@ const first = (...values: unknown[]) => values.map(text).find((value) => value !
 export function normalizeJoinDomain(value: string): string | undefined {
   const raw = value.trim();
   if (!raw) return undefined;
-  const domain = (normalizeDomain(raw) ?? raw.replace(/^https?:\/\//i, "").replace(/^www\./i, "").split("/")[0] ?? "")
+  const domain = (
+    normalizeDomain(raw) ??
+    raw
+      .replace(/^https?:\/\//i, "")
+      .replace(/^www\./i, "")
+      .split("/")[0] ??
+    ""
+  )
     .toLowerCase()
     .replace(/\.$/, "");
   if (!domain || !domain.includes(".") || NOT_OWN_SITE.test(domain)) return undefined;
@@ -285,7 +301,12 @@ export function advertiserOfMetaAd(row: unknown): SegmentAdvertiser | null {
   const name = first(snapshot?.page_name, snapshot?.pageName, item.page_name, item.pageName);
   if (!name) return null;
   const pageId = pageIdOf(item, snapshot);
-  const archiveId = first(item.ad_archive_id, item.adArchiveID, item.adArchiveId, item.ad_archive_id);
+  const archiveId = first(
+    item.ad_archive_id,
+    item.adArchiveID,
+    item.adArchiveId,
+    item.ad_archive_id,
+  );
   const pageUrl = first(
     snapshot?.page_profile_uri,
     snapshot?.page_profile_uri_v2,
@@ -295,7 +316,11 @@ export function advertiserOfMetaAd(row: unknown): SegmentAdvertiser | null {
     pageId ? `https://www.facebook.com/${pageId}` : undefined,
   );
   const domains = [
-    ...new Set(collectDomainCandidates(item).map(normalizeJoinDomain).filter((value): value is string => Boolean(value))),
+    ...new Set(
+      collectDomainCandidates(item)
+        .map(normalizeJoinDomain)
+        .filter((value): value is string => Boolean(value)),
+    ),
   ];
   const card = record(Array.isArray(snapshot?.cards) ? snapshot.cards[0] : undefined);
   const phrase = first(snapshot?.title, card?.title);
@@ -376,7 +401,9 @@ export function withMemorySegmentAdsCache(inner?: SegmentAdsCache): SegmentAdsCa
 
 /** 24h DiscoveryScrapeRun cache for a CNAE-segment Ad Library pull. */
 export function createPrismaSegmentAdsCache(
-  prisma: Pick<PrismaClient, "discoveryScrapeRun"> | { discoveryScrapeRun?: PrismaClient["discoveryScrapeRun"] },
+  prisma:
+    | Pick<PrismaClient, "discoveryScrapeRun">
+    | { discoveryScrapeRun?: PrismaClient["discoveryScrapeRun"] },
 ): SegmentAdsCache {
   return {
     async get(hash) {
@@ -425,7 +452,10 @@ function libraryUrlOf(advertiser: SegmentAdvertiser, country: string): string {
   return advertiser.adLibraryUrl ?? publicAdLibrarySearchUrl(advertiser.name, country);
 }
 
-function companyOfUnmatchedAdvertiser(advertiser: SegmentAdvertiser, country: string): FoundCompany {
+function companyOfUnmatchedAdvertiser(
+  advertiser: SegmentAdvertiser,
+  country: string,
+): FoundCompany {
   return {
     name: advertiser.name,
     ...(advertiser.domains[0] ? { domain: advertiser.domains[0] } : {}),
@@ -434,7 +464,10 @@ function companyOfUnmatchedAdvertiser(advertiser: SegmentAdvertiser, country: st
       typeId: "anuncios-meta",
       source: "anuncios",
       url: libraryUrlOf(advertiser, country),
-      phrase: (advertiser.phrase ?? "Anúncio ativo na Biblioteca de Anúncios da Meta").slice(0, 300),
+      phrase: (advertiser.phrase ?? "Anúncio ativo na Biblioteca de Anúncios da Meta").slice(
+        0,
+        300,
+      ),
     },
   };
 }
@@ -479,13 +512,19 @@ function advertiserDomains(advertiser: SegmentAdvertiser): string[] {
 export function joinAdvertiserToPool(
   advertiser: SegmentAdvertiser,
   pool: readonly FoundCompany[],
-  domainIndex: { exact: Map<string, FoundCompany[]>; labels: Map<string, FoundCompany[]> } | Map<string, FoundCompany[]>,
+  domainIndex:
+    | { exact: Map<string, FoundCompany[]>; labels: Map<string, FoundCompany[]> }
+    | Map<string, FoundCompany[]>,
   claimed: Set<string>,
   country: string,
 ): FoundCompany | undefined {
-  const index = "exact" in domainIndex
-    ? domainIndex
-    : { exact: domainIndex as Map<string, FoundCompany[]>, labels: new Map<string, FoundCompany[]>() };
+  const index =
+    "exact" in domainIndex
+      ? domainIndex
+      : {
+          exact: domainIndex as Map<string, FoundCompany[]>,
+          labels: new Map<string, FoundCompany[]>(),
+        };
   const claimKey = (company: FoundCompany) => company.cnpj ?? `name:${foldName(company.name)}`;
   const pick = (firms: FoundCompany[]) => firms.find((item) => !claimed.has(claimKey(item)));
   for (const domain of advertiserDomains(advertiser)) {
@@ -493,7 +532,9 @@ export function joinAdvertiserToPool(
     if (firm) return withAdEvidence(firm, libraryUrlOf(advertiser, country), advertiser.phrase);
     const label = registrableLabel(domain);
     // A shared registrable label is enough only when it points to a single unclaimed firm.
-    const labelled = label ? (index.labels.get(label) ?? []).filter((item) => !claimed.has(claimKey(item))) : [];
+    const labelled = label
+      ? (index.labels.get(label) ?? []).filter((item) => !claimed.has(claimKey(item)))
+      : [];
     if (labelled.length === 1) {
       return withAdEvidence(labelled[0]!, libraryUrlOf(advertiser, country), advertiser.phrase);
     }
@@ -508,13 +549,15 @@ export function joinAdvertiserToPool(
 }
 
 /** Interprets SearchScope.deadlineMs, which is a remaining duration, not a clock time. */
-export function searchDeadlineAt(scope?: Pick<SearchScope, "deadlineMs">, now = Date.now()): number {
+export function searchDeadlineAt(
+  scope?: Pick<SearchScope, "deadlineMs">,
+  now = Date.now(),
+): number {
   const raw = scope?.deadlineMs;
   if (raw == null) return now + 50_000;
   // Values below 1e12 ms (2001-09) are a remaining duration; later values are already a clock deadline.
   return raw > 1_000_000_000_000 ? raw : now + raw;
 }
-
 
 export type SegmentIndexStore = {
   load(
@@ -525,13 +568,21 @@ export type SegmentIndexStore = {
 
 /** Maps the persisted Meta Ad Library index into the join shape used at search time. */
 export function createPrismaSegmentIndex(
-  prisma: Pick<PrismaClient, "metaAdLibraryAdvertiser" | "metaAdLibraryIndexRun"> | { metaAdLibraryAdvertiser?: PrismaClient["metaAdLibraryAdvertiser"]; metaAdLibraryIndexRun?: PrismaClient["metaAdLibraryIndexRun"] },
+  prisma:
+    | Pick<PrismaClient, "metaAdLibraryAdvertiser" | "metaAdLibraryIndexRun">
+    | {
+        metaAdLibraryAdvertiser?: PrismaClient["metaAdLibraryAdvertiser"];
+        metaAdLibraryIndexRun?: PrismaClient["metaAdLibraryIndexRun"];
+      },
 ): SegmentIndexStore {
   return {
     async load(segment, country) {
       if (!prisma.metaAdLibraryAdvertiser || !prisma.metaAdLibraryIndexRun) return null;
       const loaded = await loadMetaAdSegmentIndex(
-        { metaAdLibraryAdvertiser: prisma.metaAdLibraryAdvertiser, metaAdLibraryIndexRun: prisma.metaAdLibraryIndexRun },
+        {
+          metaAdLibraryAdvertiser: prisma.metaAdLibraryAdvertiser,
+          metaAdLibraryIndexRun: prisma.metaAdLibraryIndexRun,
+        },
         segment,
         country,
       );
@@ -605,7 +656,7 @@ export function createRegistryFirstAdsDiscovery(deps: {
       const poolStarted = Date.now();
       let pool: FoundCompany[] =
         (usePoolCache ? await deps.poolCache?.load<FoundCompany>(poolKey) : null) ?? [];
-      let fromPoolCache = pool.length > 0;
+      const fromPoolCache = pool.length > 0;
       if (pool.length === 0) {
         pool = await deps.registryBase.search(
           registryCriteria,
@@ -617,7 +668,10 @@ export function createRegistryFirstAdsDiscovery(deps: {
           scope,
         );
         if (usePoolCache && pool.length > 0) {
-          await deps.poolCache?.save(poolKey, pool, { segment: "contabilidade", state: criteria.state });
+          await deps.poolCache?.save(poolKey, pool, {
+            segment: "contabilidade",
+            state: criteria.state,
+          });
         }
       } else {
         registryStats = { returned: pool.length, named: pool.length, inPlace: pool.length };
@@ -652,9 +706,12 @@ export function createRegistryFirstAdsDiscovery(deps: {
       // Apify is disabled for Meta Ad Library. Join against the persisted index and segment cache;
       // only run a live pull when a non-Apify collector is explicitly injected via pullSegmentAds.
       const liveBudget = fromIndex && fromCache ? SEARCH_LIVE_TOPUP_USD : MACRO_MAX_USD;
-      const liveKeywords = fromIndex && fromCache
-        ? (looksLikeAccountingQuery(criteria) ? ["contabilidade online"] : keywords.slice(0, 1))
-        : keywords;
+      const liveKeywords =
+        fromIndex && fromCache
+          ? looksLikeAccountingQuery(criteria)
+            ? ["contabilidade online"]
+            : keywords.slice(0, 1)
+          : keywords;
       if (liveBudget > 0 && (!(fromIndex && fromCache) || remainingMs() > 12_000)) {
         for (const keyword of liveKeywords) {
           const queryHash = segmentAdsQueryHash({
@@ -698,7 +755,11 @@ export function createRegistryFirstAdsDiscovery(deps: {
                 keywords: [keyword],
                 perTerm: SEGMENT_ADS_PER_TERM,
               });
-              await cache.set(queryHash, pulled.advertisers, Math.round(pulled.costUsd * 1_000_000));
+              await cache.set(
+                queryHash,
+                pulled.advertisers,
+                Math.round(pulled.costUsd * 1_000_000),
+              );
             }
           } else if (pulled.advertisers.length > 0) {
             for (const keyword of missing) {
@@ -746,8 +807,11 @@ export function createRegistryFirstAdsDiscovery(deps: {
         const still: FoundCompany[] = [];
         let reverseTried = 0;
         for (const review of unmatched) {
-          const token = distinctiveAdsToken({ name: review.name, domains: review.domain ? [review.domain] : [] } as FoundCompany)
-            ?? brandTokens(review.name)[0];
+          const token =
+            distinctiveAdsToken({
+              name: review.name,
+              domains: review.domain ? [review.domain] : [],
+            } as FoundCompany) ?? brandTokens(review.name)[0];
           if (!token || remainingMs() < 4_000 || reverseTried >= REVERSE_LOOKUP_CAP) {
             still.push(review);
             continue;
@@ -767,11 +831,18 @@ export function createRegistryFirstAdsDiscovery(deps: {
           );
           // Accept only a unique confident token/domain match, so a short token cannot attach the wrong firm.
           if (fits.length === 1) {
-            const joined = withAdEvidence(fits[0]!, review.evidence?.url ?? libraryUrlOf({
-              name: review.name,
-              domains: review.domain ? [review.domain] : [],
-              adLibraryUrl: review.evidence?.url,
-            }, country));
+            const joined = withAdEvidence(
+              fits[0]!,
+              review.evidence?.url ??
+                libraryUrlOf(
+                  {
+                    name: review.name,
+                    domains: review.domain ? [review.domain] : [],
+                    adLibraryUrl: review.evidence?.url,
+                  },
+                  country,
+                ),
+            );
             if (remember(joined)) await scope?.onFound?.([joined]).catch(() => undefined);
           } else {
             still.push(review);
@@ -782,7 +853,10 @@ export function createRegistryFirstAdsDiscovery(deps: {
       }
       const reverseMs = Date.now() - reverseStarted;
 
-      const deliverCap = Math.max(limit, unmatched.length > 0 ? limit + Math.min(10, UNMATCHED_REVIEW_CAP) : limit);
+      const deliverCap = Math.max(
+        limit,
+        unmatched.length > 0 ? limit + Math.min(10, UNMATCHED_REVIEW_CAP) : limit,
+      );
       const toDeliver = [...matched, ...unmatched].slice(0, deliverCap);
       for (const company of toDeliver) {
         await scope?.onFound?.([company]).catch(() => undefined);
