@@ -581,8 +581,11 @@ export async function mapCountByGrid(
 export const MAP_POINTS_MAX = 500;
 /** A box at most this tall (and twice as wide), about zoom 15 and closer, gets every company in it. */
 export const MAP_ALL_SPAN_DEG = 0.04;
-/** Safety cap for a zoomed-in box; a street block holds far fewer. */
-export const MAP_ALL_MAX = 5_000;
+/**
+ * Cap for a zoomed-in box. A street block holds far fewer, but a virtual-office building (Av. Paulista) holds tens
+ * of thousands at one address; those stack into one count pin anyway.
+ */
+export const MAP_ALL_MAX = 2_000;
 
 /**
  * Pins in a box, at most {@link MAP_POINTS_MAX}, picked by CEP so they spread over the box instead of piling up in
@@ -622,13 +625,16 @@ export async function mapPoints(db: ReadDb, query: CnpjBaseQuery, bbox: BBox, ti
     const cepList = boxCeps.map((row) => row.cep);
     rows = await hydrate(Prisma.sql`
       SELECT k."cnpj" FROM (
-        SELECT e."cnpj"
-        FROM "cnpj_geocodes" g
-        JOIN "cnpj_establishments" e ON e."cnpj" = g."cnpj"
+        (SELECT e."cnpj"
+        FROM "cnpj_establishments" e
         ${companyJoin}
-        WHERE g."lat" BETWEEN ${bbox.south} AND ${bbox.north}
-          AND g."lng" BETWEEN ${bbox.west} AND ${bbox.east}
+        -- The box's geocoded CNPJs as a list: the establishments are then read by primary key, never scanned.
+        WHERE e."cnpj" = ANY(ARRAY(
+            SELECT g."cnpj" FROM "cnpj_geocodes" g
+            WHERE g."lat" BETWEEN ${bbox.south} AND ${bbox.north}
+              AND g."lng" BETWEEN ${bbox.west} AND ${bbox.east}))
           AND ${where}
+        LIMIT ${MAP_ALL_MAX + 1})
         UNION ALL
         SELECT e."cnpj"
         FROM "cnpj_establishments" e
