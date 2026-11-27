@@ -27,10 +27,8 @@ import { MetaAdLibraryDiscovery } from "./meta-ad-library.js";
 import { loadReceitaPoolCache, saveReceitaPoolCache } from "@althius/db";
 import { lookupReceitaByDistinctiveToken } from "./cnpj-base.js";
 import { createPrismaSegmentAdsCache, createPrismaSegmentIndex, createRegistryFirstAdsDiscovery } from "./registry-first-ads.js";
-import {
-  SearxngFirecrawlDiscovery,
-  type SignalRegistryLookup,
-} from "./searxng-firecrawl-discovery.js";
+import type { SignalRegistryLookup } from "./searxng-firecrawl-discovery.js";
+import { SearxngFirecrawlDiscovery } from "./searxng-firecrawl-discovery.js";
 import { SEARXNG_DEFAULT_URL, SearxngWebSearchProvider } from "./searxng-web-search.js";
 import { BndesDiscovery, PncpTenderDiscovery } from "./public-signal-discovery.js";
 import {
@@ -196,6 +194,42 @@ export function withRegistryFallback(deps: {
   };
 }
 
+/**
+ * Routes keyword-level ad searches by signal.
+ * Meta Ad Library never falls back to Apify; Google Ads and LinkedIn Ads retain their Apify fallback.
+ */
+export function createAdsKeywordPath(deps: {
+  ads: DiscoveryProvider;
+  apifyAdsMacro: DiscoveryProvider;
+}): DiscoveryProvider {
+  return {
+    async search(criteria, limit, onCost, onStats, scope) {
+      if (criteria.signal === "anuncios-google") {
+        return searchWithSourceChain(
+          [
+            { name: "fallback", provider: deps.ads },
+            { name: "apify", provider: deps.apifyAdsMacro },
+          ],
+          criteria,
+          limit,
+          onCost,
+          onStats,
+          scope,
+          "ads_source_missing",
+        );
+      }
+      if (criteria.signal === "anuncios-linkedin") {
+        return withApifyMacroFallback({
+          apify: deps.apifyAdsMacro,
+          fallback: deps.ads,
+          missingCode: "ads_source_missing",
+        }).search(criteria, limit, onCost, onStats, scope);
+      }
+      return deps.ads.search(criteria, limit, onCost, onStats, scope);
+    },
+  };
+}
+
 export function createDiscoveryDependencies(
   options: CreateDiscoveryDependenciesOptions,
 ): DiscoveryDependencies {
@@ -205,9 +239,8 @@ export function createDiscoveryDependencies(
     secrets ? new EnrichmentSettings(prisma, secrets).resolve() : Promise.resolve(undefined);
 
   // Official sources (Receita, Google Ads RPC, PNCP, BNDES) stay primary for their signals.
-  // For Meta ads, a ready-made Apify actor (curious_coder Facebook Ads Library scraper) is the
-  // macro collector; the official Ad Library token is an optional secondary, then SearXNG/Firecrawl.
-  // Apify degrades with sourceFailure when the key is missing or the plan is out of balance.
+  // Meta Ad Library never uses Apify: it uses the official Meta Ad Library token (when configured)
+  // and SearXNG/Firecrawl fallback only. Apify remains available for Google/LinkedIn/Jobs/Maps.
   const webSearch =
     createDiscoveryWebSearch() ??
     (process.env.WEB_SEARCH_PROVIDER?.trim().toLowerCase() === "off" ||
@@ -270,36 +303,11 @@ export function createDiscoveryDependencies(
         missingCode: "jobs_source_missing",
       })
     : undefined;
-  const adsKeywordPath = ads
-    ? {
-        async search(criteria, limit, onCost, onStats, scope) {
-          if (criteria.signal === "anuncios-google") {
-            return searchWithSourceChain(
-              [
-                { name: "fallback", provider: ads },
-                { name: "apify", provider: apifyAdsMacro },
-              ],
-              criteria,
-              limit,
-              onCost,
-              onStats,
-              scope,
-              "ads_source_missing",
-            );
-          }
-          return withApifyMacroFallback({
-            apify: apifyAdsMacro,
-            fallback: ads,
-            missingCode: "ads_source_missing",
-          }).search(criteria, limit, onCost, onStats, scope);
-        },
-      }
-    : undefined;
+  const adsKeywordPath = ads ? createAdsKeywordPath({ ads, apifyAdsMacro }) : undefined;
   const adsWithMacro = adsKeywordPath
     ? createRegistryFirstAdsDiscovery({
         registryBase,
         keywordAds: adsKeywordPath,
-        token: resolveApifyToken,
         cache: createPrismaSegmentAdsCache(prisma),
         index: createPrismaSegmentIndex(prisma),
         poolCache: {
