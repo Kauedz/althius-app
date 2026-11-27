@@ -680,7 +680,11 @@ export function fitsProfile(company: FoundCompany, criteria: DiscoveryCriteria):
   if (regimes.length > 0 && taxRegime !== undefined && !regimes.includes(taxRegime)) return false;
   const profile = company.profile ?? {};
   // Missing rating, reviews, site or phone is not a miss: the runner keeps the company in review.
-  if (criteria.minRating !== undefined && profile.rating !== undefined && profile.rating < criteria.minRating)
+  if (
+    criteria.minRating !== undefined &&
+    profile.rating !== undefined &&
+    profile.rating < criteria.minRating
+  )
     return false;
   if (
     criteria.minReviews !== undefined &&
@@ -782,7 +786,11 @@ export function cascadePreRegistryReason(
     return "place";
   }
   // Step (d): only drop a proven low rating or review count. Missing data continues to Receita / review.
-  if (criteria.minRating !== undefined && profile.rating !== undefined && profile.rating < criteria.minRating) {
+  if (
+    criteria.minRating !== undefined &&
+    profile.rating !== undefined &&
+    profile.rating < criteria.minRating
+  ) {
     return "rating";
   }
   if (
@@ -859,13 +867,21 @@ export function registryRejectionReason(
   if (criteria.openedTo && profile.openedAt && profile.openedAt > criteria.openedTo) {
     return "opened";
   }
-  if (criteria.simples !== undefined && profile.simples !== undefined && profile.simples !== criteria.simples) {
+  if (
+    criteria.simples !== undefined &&
+    profile.simples !== undefined &&
+    profile.simples !== criteria.simples
+  ) {
     return "simples";
   }
   if (criteria.mei !== undefined && profile.mei !== undefined && profile.mei !== criteria.mei) {
     return "mei";
   }
-  if (criteria.minRating !== undefined && profile.rating !== undefined && profile.rating < criteria.minRating) {
+  if (
+    criteria.minRating !== undefined &&
+    profile.rating !== undefined &&
+    profile.rating < criteria.minRating
+  ) {
     return "rating";
   }
   if (
@@ -879,7 +895,11 @@ export function registryRejectionReason(
   const city = location.city ?? company.city;
   const hasKnownPlace = Boolean(location.city || location.state || company.city || company.state);
   if (hasKnownPlace && !inPlace(company, criteria)) return "place";
-  if (criteria.districts?.length && location.district && !among(location.district, criteria.districts)) {
+  if (
+    criteria.districts?.length &&
+    location.district &&
+    !among(location.district, criteria.districts)
+  ) {
     return "place";
   }
   if (among(city, criteria.excludeCities) || among(company.city, criteria.excludeCities)) {

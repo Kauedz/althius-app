@@ -18,10 +18,7 @@ export type MetaAdIndexAdvertiser = {
   lastSeenAt: Date;
 };
 
-type Db = Pick<
-  PrismaClient,
-  "metaAdLibraryIndexRun" | "metaAdLibraryAdvertiser"
->;
+type Db = Pick<PrismaClient, "metaAdLibraryIndexRun" | "metaAdLibraryAdvertiser">;
 
 export function metaAdIndexIsFresh(builtAt: Date | null | undefined, now = new Date()): boolean {
   if (!builtAt) return false;
@@ -29,13 +26,14 @@ export function metaAdIndexIsFresh(builtAt: Date | null | undefined, now = new D
 }
 
 /** Latest finished successful run for a segment, if any. */
-export async function latestSuccessfulMetaAdIndexRun(
-  db: Db,
-  segment: string,
-  country = "BR",
-) {
+export async function latestSuccessfulMetaAdIndexRun(db: Db, segment: string, country = "BR") {
   return db.metaAdLibraryIndexRun.findFirst({
-    where: { segment, country, status: { in: ["succeeded", "partial"] }, finishedAt: { not: null } },
+    where: {
+      segment,
+      country,
+      status: { in: ["succeeded", "partial"] },
+      finishedAt: { not: null },
+    },
     orderBy: { finishedAt: "desc" },
   });
 }
@@ -75,7 +73,9 @@ export async function takeQueuedMetaAdIndexRun(db: Db, now = new Date()) {
     where: { id: queued.id, status: "queued" },
     data: { status: "running", heartbeatAt: now, startedAt: now },
   });
-  return count > 0 ? { ...queued, status: "running" as const, heartbeatAt: now, startedAt: now } : null;
+  return count > 0
+    ? { ...queued, status: "running" as const, heartbeatAt: now, startedAt: now }
+    : null;
 }
 
 export async function startMetaAdIndexRun(
@@ -97,7 +97,13 @@ export async function startMetaAdIndexRun(
 export async function heartbeatMetaAdIndexRun(
   db: Db,
   id: string,
-  data: { adsSeen?: number; pagesSeen?: number; costMicros?: number; keywords?: string[]; completedKeywords?: string[] },
+  data: {
+    adsSeen?: number;
+    pagesSeen?: number;
+    costMicros?: number;
+    keywords?: string[];
+    completedKeywords?: string[];
+  },
 ) {
   await db.metaAdLibraryIndexRun.updateMany({
     where: { id, status: "running" },
@@ -108,7 +114,14 @@ export async function heartbeatMetaAdIndexRun(
 export async function finishMetaAdIndexRun(
   db: Db,
   id: string,
-  input: { status: "succeeded" | "failed" | "partial"; adsSeen: number; pagesSeen: number; costMicros: number; error?: string; completedKeywords?: string[] },
+  input: {
+    status: "succeeded" | "failed" | "partial";
+    adsSeen: number;
+    pagesSeen: number;
+    costMicros: number;
+    error?: string;
+    completedKeywords?: string[];
+  },
 ) {
   await db.metaAdLibraryIndexRun.updateMany({
     where: { id },
@@ -184,12 +197,16 @@ export async function upsertMetaAdIndexAdvertisers(
     // Merge domains in a second write: Prisma array set/push can't union uniquely in one upsert.
     if (domains.length > 0) {
       const current = await db.metaAdLibraryAdvertiser.findUnique({
-        where: { segment_country_pageKey: { segment: input.segment, country, pageKey: item.pageKey } },
+        where: {
+          segment_country_pageKey: { segment: input.segment, country, pageKey: item.pageKey },
+        },
         select: { domains: true },
       });
       const merged = [...new Set([...(current?.domains ?? []), ...domains])];
       await db.metaAdLibraryAdvertiser.update({
-        where: { segment_country_pageKey: { segment: input.segment, country, pageKey: item.pageKey } },
+        where: {
+          segment_country_pageKey: { segment: input.segment, country, pageKey: item.pageKey },
+        },
         data: { domains: merged },
       });
     }
@@ -275,7 +292,9 @@ export async function metaAdLibraryIndexStatus(
     country,
     pages: counts.pages,
     ads: counts.ads,
-    status: running?.status ?? (counts.pages > 0 ? (metaAdIndexIsFresh(builtAt, now) ? "ready" : "stale") : "missing"),
+    status:
+      running?.status ??
+      (counts.pages > 0 ? (metaAdIndexIsFresh(builtAt, now) ? "ready" : "stale") : "missing"),
     fresh: counts.pages > 0 && metaAdIndexIsFresh(builtAt, now),
     lastFinishedAt: builtAt?.toISOString() ?? null,
     lastCostMicros: last?.costMicros ?? 0,
@@ -302,4 +321,3 @@ export async function loadMetaAdSegmentIndex(
     builtAt,
   };
 }
-
