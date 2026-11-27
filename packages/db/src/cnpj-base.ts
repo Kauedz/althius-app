@@ -240,6 +240,30 @@ export type CnpjBaseResult = CnpjEstablishmentRow & {
  * fact asked for is in the registry's own data, so each company shown matches what was asked.
  */
 /**
+ * How far past a box a municipality's centroid may lie and still hold points inside it: a CEP
+ * centroid sits in its own municipality, and all but a few vast northern municipalities reach
+ * less than this from their centroid.
+ */
+export const GEO_CITY_MARGIN_DEG = 0.75;
+
+/**
+ * Keeps only establishments of municipalities near a box, read from the municipality centroids, so a
+ * map, radar or corridor query reaches the (city, CNAE) indexes instead of every row in the country.
+ */
+export function geoCityPrefilter(box: {
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+}): Prisma.Sql {
+  const m = GEO_CITY_MARGIN_DEG;
+  return Prisma.sql`e."cityCode" = ANY(ARRAY(
+    SELECT g."code" FROM "cnpj_city_geo" g
+    WHERE g."lat" BETWEEN ${box.south - m} AND ${box.north + m}
+      AND g."lng" BETWEEN ${box.west - m} AND ${box.east + m}))`;
+}
+
+/**
  * Shared WHERE of a company-base search, also used by Descoberta map and radar queries.
  */
 export function buildCnpjBaseWhere(query: CnpjBaseQuery): {
@@ -410,6 +434,17 @@ export function buildCnpjBaseWhere(query: CnpjBaseQuery): {
     query.radiusKm !== undefined &&
     query.radiusKm > 0
   ) {
+    const dLat = query.radiusKm / 110.57;
+    const dLng =
+      query.radiusKm / (111.32 * Math.max(0.05, Math.cos((query.radiusLat * Math.PI) / 180)));
+    where.push(
+      geoCityPrefilter({
+        south: query.radiusLat - dLat,
+        north: query.radiusLat + dLat,
+        west: query.radiusLng - dLng,
+        east: query.radiusLng + dLng,
+      }),
+    );
     where.push(Prisma.sql`EXISTS (
       SELECT 1
       FROM (SELECT COALESCE(cep."lat", geo."lat") AS lat, COALESCE(cep."lng", geo."lng") AS lng
@@ -827,9 +862,7 @@ export async function cnpjNameIndexReady(db: Db, now: number = Date.now()): Prom
 }
 
 /** The newest import that finished, with the states it covered (none: all of Brazil), or null when there is none. */
-export async function latestFinishedCnpjImport(
-  db: Db,
-): Promise<{
+export async function latestFinishedCnpjImport(db: Db): Promise<{
   id: string;
   month: string;
   states: string[];

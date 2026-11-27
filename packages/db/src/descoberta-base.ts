@@ -1,7 +1,12 @@
 import type { BBox, CompanyBaseFilter, DescobertaCompany, GeoPrecision } from "@althius/contracts";
 import { employeeBandOf, simplesAnnexOf } from "@althius/contracts";
 import { cnaeByCode } from "@althius/contracts/cnae-catalog";
-import { buildCnpjBaseWhere, type CnpjBaseQuery, latestFinishedCnpjImport } from "./cnpj-base.js";
+import {
+  buildCnpjBaseWhere,
+  type CnpjBaseQuery,
+  geoCityPrefilter,
+  latestFinishedCnpjImport,
+} from "./cnpj-base.js";
 import { Prisma, type PrismaClient } from "./generated/prisma/client.js";
 
 type Db = Pick<PrismaClient, "$executeRaw" | "$queryRaw">;
@@ -108,7 +113,8 @@ function cursorWhere(cursor: { openedAt: string | null; cnpj: string }): Prisma.
 }
 
 function bboxWhere(bbox: BBox): Prisma.Sql {
-  return Prisma.sql`${POINT_LAT} IS NOT NULL
+  return Prisma.sql`${geoCityPrefilter(bbox)}
+    AND ${POINT_LAT} IS NOT NULL
     AND ${POINT_LAT} BETWEEN ${bbox.south} AND ${bbox.north}
     AND ${POINT_LNG} BETWEEN ${bbox.west} AND ${bbox.east}`;
 }
@@ -761,6 +767,16 @@ export async function corridorCompanies(
     vertices.map(([lng, lat]) => Prisma.sql`(${lat}::float8, ${lng}::float8)`),
   );
   const { where, needsCompanyJoin } = buildCnpjBaseWhere(query);
+  const allLats = vertices.map(([, lat]) => lat);
+  const allLngs = vertices.map(([lng]) => lng);
+  const padLat = reach / 110.57;
+  const padLng = reach / (111.32 * Math.max(0.05, Math.cos((allLats[0]! * Math.PI) / 180)));
+  const pathCities = geoCityPrefilter({
+    south: Math.min(...allLats) - padLat,
+    north: Math.max(...allLats) + padLat,
+    west: Math.min(...allLngs) - padLng,
+    east: Math.max(...allLngs) + padLng,
+  });
   const fetch = query.limit + 1;
   // Bounded: a corridor through a dense city with no filters can touch millions of rows.
   const rows = await withTimeout(
@@ -774,7 +790,7 @@ export async function corridorCompanies(
           power(111.32 * cos(radians(v.lat)) * (v.lng - ${POINT_LNG}), 2)
         ) FROM (VALUES ${values}) AS v(lat, lng))) AS "approxKm"
       ${RESULT_JOINS(needsCompanyJoin)}
-      WHERE ${where} AND ${POINT_LAT} IS NOT NULL AND (${Prisma.join(boxes, " OR ")})
+      WHERE ${where} AND ${pathCities} AND ${POINT_LAT} IS NOT NULL AND (${Prisma.join(boxes, " OR ")})
     ) s
     WHERE s."approxKm" <= ${reach}
     ORDER BY s."approxKm" ASC, s."cnpj"
