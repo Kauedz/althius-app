@@ -184,6 +184,7 @@ async function withTimeout<T>(
   db: ReadDb,
   timeoutMs: number,
   read: (tx: ReadDb) => Promise<T>,
+  workMem?: string,
 ): Promise<T> {
   const transactional = db as ReadDb & {
     $transaction?: (
@@ -196,6 +197,12 @@ async function withTimeout<T>(
     async (tx) => {
       await (tx as Db)
         .$queryRaw`SELECT set_config('statement_timeout', ${String(timeoutMs)}, true), set_config('jit', 'off', true)`;
+      if (workMem) {
+        // Enough memory for an exact bitmap (a lossy one rereads whole pages), and no parallel workers: the
+        // database container's shared memory is too small for a shared bitmap of that size.
+        await (tx as Db)
+          .$queryRaw`SELECT set_config('work_mem', ${workMem}, true), set_config('max_parallel_workers_per_gather', '0', true)`;
+      }
       return read(tx);
     },
     { timeout: timeoutMs + 5_000, maxWait: 10_000 },
@@ -309,11 +316,110 @@ export async function countDescoberta(
 }
 
 /** How long a map or dashboard aggregate may take before the caller hears it was too slow. */
-export const DESCOBERTA_AGGREGATE_TIMEOUT_MS = 12_000;
+export const DESCOBERTA_AGGREGATE_TIMEOUT_MS = 8_000;
+
+/**
+ * The map's precomputed counts: per municipality and CEP, how many establishments there are in all, head offices,
+ * private companies, and private head offices. A map with only those filters (the defaults) reads this small table
+ * instead of scanning the registry; any other filter falls back to the live query.
+ */
+const MAP_COUNTED_KEYS = new Set([
+  "anyCnae",
+  "state",
+  "states",
+  "headOffice",
+  "legalNatureKind",
+  "situations",
+  "knownRoots",
+  "limit",
+]);
+
+/** The count column for the head-office and legal-nature filters alone; any other filter is left to the caller. */
+function mapBaseColumn(query: CnpjBaseQuery): Prisma.Sql {
+  const privada = query.legalNatureKind === "privada";
+  if (query.headOffice === true) return privada ? Prisma.sql`m."nHqPriv"` : Prisma.sql`m."nHq"`;
+  if (query.headOffice === false) {
+    return privada ? Prisma.sql`(m."nPriv" - m."nHqPriv")` : Prisma.sql`(m."n" - m."nHq")`;
+  }
+  return privada ? Prisma.sql`m."nPriv"` : Prisma.sql`m."n"`;
+}
+
+/**
+ * The exact count column for this query, or null when a filter is not precomputed. The workspace's own companies
+ * (`knownRoots`) are not subtracted: a cluster is off by at most the few the workspace already has.
+ */
+export function mapCountColumn(query: CnpjBaseQuery): Prisma.Sql | null {
+  for (const [key, value] of Object.entries(query)) {
+    if (MAP_COUNTED_KEYS.has(key)) continue;
+    if (value === undefined || (Array.isArray(value) && value.length === 0)) continue;
+    return null;
+  }
+  if (query.situations && query.situations.length > 0 && !query.situations.includes("02"))
+    return null;
+  if (query.legalNatureKind && query.legalNatureKind !== "privada") return null;
+  return mapBaseColumn(query);
+}
+
+function mapStatesWhere(query: CnpjBaseQuery): Prisma.Sql {
+  const states = [...new Set([...(query.state ? [query.state] : []), ...(query.states ?? [])])];
+  return states.length > 0 ? Prisma.sql`m."state" = ANY(${states}::text[])` : Prisma.sql`TRUE`;
+}
+
+function mapBBoxWhere(bbox: BBox | undefined): Prisma.Sql {
+  if (!bbox) return Prisma.sql`m."lat" IS NOT NULL`;
+  return Prisma.sql`m."lat" BETWEEN ${bbox.south} AND ${bbox.north}
+    AND m."lng" BETWEEN ${bbox.west} AND ${bbox.east}`;
+}
+
+let mapCountsReady: { at: number; ready: boolean } | null = null;
+
+/** Whether the precomputed counts are filled (checked at most every ten minutes). */
+async function hasMapCounts(db: ReadDb): Promise<boolean> {
+  if (mapCountsReady && Date.now() - mapCountsReady.at < 10 * 60_000) return mapCountsReady.ready;
+  try {
+    const rows = await db.$queryRaw<{ ready: boolean }[]>`
+      SELECT EXISTS (SELECT 1 FROM "cnpj_map_counts") AS ready`;
+    mapCountsReady = { at: Date.now(), ready: rows[0]?.ready === true };
+  } catch {
+    mapCountsReady = { at: Date.now(), ready: false };
+  }
+  return mapCountsReady.ready;
+}
+
+/** Test hook: forget whether the precomputed counts were found. */
+export function resetMapCountsCache() {
+  mapCountsReady = null;
+}
+
+/**
+ * Rebuilds the precomputed map counts from the registry (a few minutes over the whole base). Run after an
+ * establishments import; the map reads the live registry while the table is empty.
+ */
+export async function refreshCnpjMapCounts(db: Db): Promise<number> {
+  await db.$executeRaw`DELETE FROM "cnpj_map_counts"`;
+  const rows = await db.$executeRaw`
+    INSERT INTO "cnpj_map_counts" ("cityCode", "cep", "state", "lat", "lng", "n", "nHq", "nPriv", "nHqPriv")
+    ${MAP_COUNTS_SELECT}`;
+  mapCountsReady = null;
+  return rows;
+}
+
+const MAP_COUNTS_SELECT = Prisma.sql`
+    SELECT e."cityCode", COALESCE(cep."cep", ''), MIN(e."state"),
+      COALESCE(MIN(cep."lat"), MIN(geo."lat")), COALESCE(MIN(cep."lng"), MIN(geo."lng")),
+      COUNT(*)::int,
+      (COUNT(*) FILTER (WHERE e."headOffice"))::int,
+      (COUNT(*) FILTER (WHERE ln."code" LIKE '2%'))::int,
+      (COUNT(*) FILTER (WHERE e."headOffice" AND ln."code" LIKE '2%'))::int
+    FROM "cnpj_establishments" e
+    LEFT JOIN "cnpj_legal_natures" ln ON ln."root" = e."root"
+    LEFT JOIN "cep_geo" cep ON cep."cep" = e."postalCode"
+    LEFT JOIN "cnpj_city_geo" geo ON geo."code" = e."cityCode"
+    GROUP BY e."cityCode", COALESCE(cep."cep", '')`;
 
 async function aggregate<T>(db: ReadDb, timeoutMs: number, read: (tx: ReadDb) => Promise<T>) {
   try {
-    return await withTimeout(db, timeoutMs, read);
+    return await withTimeout(db, timeoutMs, read, "64MB");
   } catch (error) {
     if (isStatementTimeout(error)) throw new DescobertaTimeoutError();
     throw error;
@@ -325,6 +431,20 @@ export async function mapCountByState(
   query: CnpjBaseQuery,
   timeoutMs = DESCOBERTA_AGGREGATE_TIMEOUT_MS,
 ) {
+  const column = mapCountColumn(query);
+  if (column && (await hasMapCounts(db))) {
+    return aggregate(
+      db,
+      timeoutMs,
+      (tx) => tx.$queryRaw<{ state: string; count: bigint }[]>`
+      SELECT m."state" AS state, SUM(${column})::bigint AS count
+      FROM "cnpj_map_counts" m
+      WHERE ${mapStatesWhere(query)}
+      GROUP BY m."state"
+      HAVING SUM(${column}) > 0
+      ORDER BY count DESC`,
+    );
+  }
   const { where, needsCompanyJoin } = buildCnpjBaseWhere(query);
   return aggregate(
     db,
@@ -345,6 +465,38 @@ export async function mapCountByMunicipality(
   bbox?: BBox,
   timeoutMs = DESCOBERTA_AGGREGATE_TIMEOUT_MS,
 ) {
+  const column = mapCountColumn(query);
+  if (column && (await hasMapCounts(db))) {
+    return aggregate(
+      db,
+      timeoutMs,
+      (tx) => tx.$queryRaw<
+        {
+          state: string;
+          cityCode: string;
+          city: string;
+          latitude: number | null;
+          longitude: number | null;
+          count: bigint;
+        }[]
+      >`
+      SELECT x."state" AS state, x."cityCode" AS "cityCode", ci."name" AS city,
+        COALESCE(geo."lat", x."lat") AS latitude, COALESCE(geo."lng", x."lng") AS longitude, x."count" AS count
+      FROM (
+        SELECT m."cityCode", MIN(m."state") AS "state", SUM(${column})::bigint AS "count",
+          AVG(m."lat") AS "lat", AVG(m."lng") AS "lng"
+        FROM "cnpj_map_counts" m
+        WHERE ${mapStatesWhere(query)} AND ${mapBBoxWhere(bbox)}
+        GROUP BY m."cityCode"
+        HAVING SUM(${column}) > 0
+        ORDER BY 3 DESC
+        LIMIT 4000
+      ) x
+      JOIN "cnpj_cities" ci ON ci."code" = x."cityCode"
+      LEFT JOIN "cnpj_city_geo" geo ON geo."code" = x."cityCode"
+      ORDER BY x."count" DESC`,
+    );
+  }
   const { where, needsCompanyJoin } = buildCnpjBaseWhere(query);
   const bounded = bbox ? Prisma.sql`${where} AND ${bboxWhere(bbox)}` : where;
   return aggregate(
@@ -382,6 +534,23 @@ export async function mapCountByGrid(
   cellDegrees: number,
   timeoutMs = DESCOBERTA_AGGREGATE_TIMEOUT_MS,
 ) {
+  const column = mapCountColumn(query);
+  if (column && (await hasMapCounts(db))) {
+    return aggregate(
+      db,
+      timeoutMs,
+      (tx) => tx.$queryRaw<{ latitude: number; longitude: number; count: bigint }[]>`
+      SELECT
+        (FLOOR(m."lat" / ${cellDegrees}) * ${cellDegrees} + ${cellDegrees} / 2) AS latitude,
+        (FLOOR(m."lng" / ${cellDegrees}) * ${cellDegrees} + ${cellDegrees} / 2) AS longitude,
+        SUM(${column})::bigint AS count
+      FROM "cnpj_map_counts" m
+      WHERE ${mapStatesWhere(query)} AND ${mapBBoxWhere(bbox)} AND ${column} > 0
+      GROUP BY 1, 2
+      ORDER BY count DESC
+      LIMIT 4000`,
+    );
+  }
   const { where, needsCompanyJoin } = buildCnpjBaseWhere(query);
   return aggregate(
     db,
@@ -401,25 +570,91 @@ export async function mapCountByGrid(
   );
 }
 
-export async function mapPoints(db: ReadDb, query: CnpjBaseQuery, bbox: BBox, timeoutMs = 20_000) {
+/** The most pins one map view gets; past it the view says so and the clusters show the rest. */
+export const MAP_POINTS_MAX = 500;
+
+/**
+ * Pins in a box, at most {@link MAP_POINTS_MAX}, picked by CEP so they spread over the box instead of piling up in
+ * one corner: the box's CEPs (from the precomputed counts, or the CEP centroids with an activity filter) each give a
+ * few establishments through the CEP index. Only establishments placed by their own CEP are pinned; the ones known
+ * only by municipality stay in the clusters, rather than stacking on the city centre.
+ */
+export async function mapPoints(db: ReadDb, query: CnpjBaseQuery, bbox: BBox, timeoutMs = 4_000) {
+  const limit = Math.max(1, Math.min(query.limit, MAP_POINTS_MAX));
   const { where, needsCompanyJoin } = buildCnpjBaseWhere(query);
-  const rows = await withTimeout(
-    db,
-    timeoutMs,
-    (tx) => tx.$queryRaw<DescobertaRow[]>`
-    WITH page AS MATERIALIZED (
-      SELECT e."cnpj", e."openedAt"
-      ${KEY_JOINS(needsCompanyJoin)}
-      WHERE ${where} AND ${bboxWhere(bbox)}
-      -- No ORDER BY: any pins in the box will do, so the scan stops at the limit instead of sorting a whole city.
-      LIMIT ${query.limit + 1}
-    )
-    SELECT ${RESULT_COLUMNS}
-    ${HYDRATE_JOINS}`,
-  );
-  const truncated = rows.length > query.limit;
-  const page = truncated ? rows.slice(0, query.limit) : rows;
-  return { items: page.map(companyToDto), truncated };
+  const companyJoin = needsCompanyJoin
+    ? Prisma.sql`JOIN "cnpj_companies" c ON c."root" = e."root"`
+    : Prisma.empty;
+  const hydrate = (keys: Prisma.Sql) =>
+    withTimeout(
+      db,
+      timeoutMs,
+      (tx) => tx.$queryRaw<DescobertaRow[]>`
+      WITH page AS MATERIALIZED (${keys})
+      SELECT ${RESULT_COLUMNS}
+      ${HYDRATE_JOINS}`,
+      "64MB",
+    );
+  let rows: DescobertaRow[];
+  let truncated: boolean | null = null;
+  if (query.cnaes.length === 0 && (await hasMapCounts(db))) {
+    const base = mapBaseColumn(query);
+    const exact = mapCountColumn(query);
+    const boxed = Prisma.sql`${mapStatesWhere(query)} AND ${mapBBoxWhere(bbox)} AND m."cep" <> '' AND ${base} > 0`;
+    const sizes = await withTimeout(
+      db,
+      timeoutMs,
+      (tx) => tx.$queryRaw<{ ceps: bigint; total: bigint | null; exact: bigint | null }[]>`
+      SELECT COUNT(DISTINCT m."cep")::bigint AS ceps, SUM(${base})::bigint AS total,
+        ${exact ? Prisma.sql`SUM(${exact})::bigint` : Prisma.sql`NULL::bigint`} AS exact
+      FROM "cnpj_map_counts" m
+      WHERE ${boxed}`,
+    );
+    const ceps = Number(sizes[0]?.ceps ?? 0);
+    const total = Number(sizes[0]?.total ?? 0);
+    if (ceps === 0) return { items: [], truncated: false };
+    if (exact) truncated = Number(sizes[0]?.exact ?? 0) > limit;
+    // Few enough to show them all: every CEP gives all it has. Otherwise a few per CEP, CEPs in a scattered order.
+    const perCep =
+      total <= limit
+        ? limit + 1
+        : Math.max(exact ? 1 : 2, Math.ceil(((limit + 1) * (exact ? 1 : 2)) / ceps));
+    rows = await hydrate(Prisma.sql`
+      SELECT x."cnpj"
+      FROM (
+        SELECT m."cep" FROM "cnpj_map_counts" m
+        WHERE ${boxed}
+        GROUP BY m."cep"
+        ORDER BY md5(m."cep")
+      ) box
+      CROSS JOIN LATERAL (
+        SELECT e."cnpj"
+        FROM "cnpj_establishments" e
+        ${companyJoin}
+        WHERE e."postalCode" = box."cep" AND ${where}
+        LIMIT ${perCep}
+      ) x
+      LIMIT ${limit + 1}`);
+  } else {
+    // The box's CEPs go in as a list, so the planner sees how many rows they hold and can meet the activity
+    // indexes in one bitmap.
+    const boxCeps = await db.$queryRaw<{ cep: string }[]>`
+      SELECT g."cep" FROM "cep_geo" g
+      WHERE g."lat" BETWEEN ${bbox.south} AND ${bbox.north}
+        AND g."lng" BETWEEN ${bbox.west} AND ${bbox.east}
+      LIMIT 20000`;
+    if (boxCeps.length === 0) return { items: [], truncated: false };
+    const cepList = boxCeps.map((row) => row.cep);
+    rows = await hydrate(Prisma.sql`
+      SELECT e."cnpj"
+      FROM "cnpj_establishments" e
+      ${companyJoin}
+      WHERE ${where} AND e."postalCode" = ANY(${cepList}::text[])
+      LIMIT ${limit + 1}`);
+  }
+  const more = rows.length > limit;
+  const page = more ? rows.slice(0, limit) : rows;
+  return { items: page.map(companyToDto), truncated: truncated ?? more };
 }
 
 export async function radarCompanies(

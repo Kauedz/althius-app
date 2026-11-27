@@ -3233,6 +3233,7 @@ model CnpjEstablishment {
   /// A map place is told by its phone: finding the company behind it is a lookup by phone.
   @@index([phone])
   @@index([state, cityCode])
+  @@index([postalCode])
   @@map("cnpj_establishments")
 }
 
@@ -4232,6 +4233,25 @@ model CepGeo {
   @@index([lat, lng])
   @@index([state])
   @@map("cep_geo")
+}
+
+/// Precomputed map counts per municipality and CEP ("" = establishments placed only by their municipality).
+model CnpjMapCount {
+  cityCode String
+  cep      String
+  state    String
+  lat      Float?
+  lng      Float?
+  n        Int
+  nHq      Int
+  nPriv    Int
+  nHqPriv  Int
+
+  @@id([cityCode, cep])
+  @@index([lat, lng])
+  @@index([state])
+  @@index([cep])
+  @@map("cnpj_map_counts")
 }
 
 model PublicDatasetImport {

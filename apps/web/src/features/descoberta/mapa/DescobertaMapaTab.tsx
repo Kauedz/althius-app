@@ -73,6 +73,11 @@ function useDocumentMapTheme(): MapTheme {
   return theme;
 }
 
+/** Pins per view: the server caps a box at this and says when it holds more. */
+const MAP_POINTS_LIMIT = 500;
+/** From this zoom a box that holds more than the cap still shows its capped pins instead of clusters. */
+const PINS_ANYWAY_ZOOM = 14;
+
 const EMPTY_DRAWN_AREA: DrawnArea = { points: [], closed: false, bbox: null };
 
 export type DescobertaMapaTabProps = {
@@ -204,6 +209,8 @@ export function DescobertaMapaTab({
     queryKey: ["descoberta", "mapAggregates", "uf", spaceKey, filtersKey],
     queryFn: ({ signal }) => adapter.mapAggregates({ filters: stableFilters, level: "uf" }, signal),
     placeholderData: keepPreviousData,
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
   });
 
   const ufBuckets = ufAggregatesQuery.data?.buckets ?? [];
@@ -239,8 +246,11 @@ export function DescobertaMapaTab({
     truncatedAt.filtersKey === filtersKey &&
     viewport.zoom < truncatedAt.zoom + 1 &&
     !drawnArea.closed;
+  // Close in, a capped sample of pins beats clusters even when the box holds more than the cap.
+  const pinsAnyway = viewport.zoom >= PINS_ANYWAY_ZOOM;
   const shouldFetchPoints =
-    (rawZoomTier === "points" && !waitingForZoom) || (drawnArea.closed && Boolean(drawnArea.bbox));
+    (rawZoomTier === "points" && (!waitingForZoom || pinsAnyway)) ||
+    (drawnArea.closed && Boolean(drawnArea.bbox));
 
   const mapPointsQuery = useQuery({
     queryKey: [
@@ -254,10 +264,14 @@ export function DescobertaMapaTab({
       activePointsBBox.east.toFixed(3),
     ],
     queryFn: ({ signal }) =>
-      adapter.mapPoints({ filters: stableFilters, bbox: activePointsBBox, limit: 2_000 }, signal),
+      adapter.mapPoints(
+        { filters: stableFilters, bbox: activePointsBBox, limit: MAP_POINTS_LIMIT },
+        signal,
+      ),
     enabled: shouldFetchPoints,
     placeholderData: keepPreviousData,
     staleTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
   });
 
   const lastPointsTruncated = mapPointsQuery.data?.truncated === true;
@@ -272,7 +286,8 @@ export function DescobertaMapaTab({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapPointsQuery.dataUpdatedAt]);
 
-  const pointsTruncated = (lastPointsTruncated || waitingForZoom) && !drawnArea.closed;
+  const pointsTruncated =
+    (lastPointsTruncated || waitingForZoom) && !drawnArea.closed && !pinsAnyway;
   const drawnAreaTruncated = drawnArea.closed && lastPointsTruncated;
   const zoomTier = zoomTierFor(viewport.zoom, pointsTruncated);
 
@@ -309,7 +324,8 @@ export function DescobertaMapaTab({
       ),
     enabled: shouldFetchClusters,
     placeholderData: keepPreviousData,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
   });
 
   // Apply drawn polygon clipping when an area is closed.
