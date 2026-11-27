@@ -125,8 +125,29 @@ export type PgfnDebtDelta = {
   period: string;
 };
 
+/**
+ * One row per CNPJ: a CNPJ with several inscriptions in the same batch is summed first, since one INSERT … ON CONFLICT
+ * cannot update the same row twice.
+ */
+export function sumPgfnDeltasByCnpj(rows: readonly PgfnDebtDelta[]): PgfnDebtDelta[] {
+  const byCnpj = new Map<string, PgfnDebtDelta>();
+  for (const row of rows) {
+    const known = byCnpj.get(row.cnpj);
+    if (!known) {
+      byCnpj.set(row.cnpj, { ...row });
+      continue;
+    }
+    known.fgts += row.fgts;
+    known.previdenciaria += row.previdenciaria;
+    known.naoPrevidenciaria += row.naoPrevidenciaria;
+    if (row.period > known.period) known.period = row.period;
+  }
+  return [...byCnpj.values()];
+}
+
 /** Adds inscription amounts onto the CNPJ total. A later period replaces an older one when `replacePeriod` is set. */
-export async function addPgfnDebts(db: Db, rows: PgfnDebtDelta[], replacePeriod?: string) {
+export async function addPgfnDebts(db: Db, input: PgfnDebtDelta[], replacePeriod?: string) {
+  const rows = sumPgfnDeltasByCnpj(input);
   if (rows.length === 0) return 0;
   if (replacePeriod) {
     await db.$executeRaw`DELETE FROM "pgfn_debts" WHERE "period" <> ${replacePeriod}`;
