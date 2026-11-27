@@ -1,70 +1,38 @@
 import { createHash } from "node:crypto";
 import type { DiscoveryCriteria } from "@althius/contracts";
 import { normalizeDomain, segmentCnaes } from "@althius/contracts";
-import { findCachedScrapeRun, loadMetaAdSegmentIndex, loadReceitaPoolCache, receitaPoolCacheKey, saveReceitaPoolCache, saveScrapeRunCache, type PrismaClient } from "@althius/db";
-import { getLogger } from "@althius/logging";
+import type { PrismaClient } from "@althius/db";
 import {
-  APIFY_BASE_URL,
-  APIFY_DEFAULT_TIMEOUT_SECONDS,
-  runApifyActor,
-  runApifyActorCollect,
-} from "./apify-client.js";
-import { parseApifyLimits } from "./provider-balances.js";
-import { lookupReceitaByDistinctiveToken, type RegistryBaseDiscovery } from "./cnpj-base.js";
+  findCachedScrapeRun,
+  loadMetaAdSegmentIndex,
+  receitaPoolCacheKey,
+  saveScrapeRunCache,
+} from "@althius/db";
+import { getLogger } from "@althius/logging";
+import type { RegistryBaseDiscovery } from "./cnpj-base.js";
 import type {
   DiscoveryProvider,
   FoundCompany,
   SearchScope,
   SearchStats,
 } from "./discovery-provider.js";
-import { EnrichmentCallError } from "./enrichment.js";
 import { ACCOUNTING_CNAES, looksLikeAccountingQuery, publicAdLibrarySearchUrl } from "./meta-ad-library.js";
-import {
-  ADS_ACTOR,
-  companyOfMetaAd,
-  curiousCoderAdsInput,
-  curiousCoderSegmentAdsInput,
-  NOT_OWN_SITE,
-} from "./platform-ads-discovery.js";
+import { NOT_OWN_SITE } from "./platform-ads-discovery.js";
 
-/** Soft cap for the Apify part of a registry-first Meta search (macro pull + small by-name check). */
+/** Soft cap for a registry-first Meta search when a live segment collector is wired. */
 export const REGISTRY_FIRST_ADS_MAX_USD = 0.95;
 /** Ads requested per segment keyword. */
 export const SEGMENT_ADS_PER_TERM = 250;
 const STATE_POOL_CAP = 2500;
 const NATIONAL_POOL_CAP = 1500;
-const APIFY_NAME_BATCH = 6;
-const APIFY_ADS_PER_NAME = 4;
-const APIFY_MAX_BATCHES = 2;
-const NAME_CHECK_CAP = 8;
 const UNMATCHED_REVIEW_CAP = 40;
 const MACRO_MAX_USD = 0.8;
 /** Live search-time top-up when the nightly index is already warm. */
 const SEARCH_LIVE_TOPUP_USD = 0.1;
-const APIFY_REMAINING_FLOOR_USD = 2.5;
 const REVERSE_LOOKUP_CAP = 8;
-
-async function liveTopupBudget(
-  requested: number,
-  token: string | undefined,
-  fetchImpl: typeof fetch,
-): Promise<number> {
-  if (!token) return requested;
-  try {
-    const res = await fetchImpl(`${APIFY_BASE_URL}/users/me/limits`, {
-      headers: { accept: "application/json", authorization: `Bearer ${token}` },
-    });
-    if (!res.ok) return 0;
-    const parsed = parseApifyLimits(await res.json().catch(() => null));
-    if (typeof parsed.used !== "number" || typeof parsed.cap !== "number") return 0;
-    const remaining = Math.max(0, parsed.cap - parsed.used);
-    return Math.max(0, Math.min(requested, remaining - APIFY_REMAINING_FLOOR_USD));
-  } catch {
-    return 0;
-  }
-}
 const SEGMENT_CACHE_TTL_HOURS = 24;
 const SEGMENT_CACHE_SIGNAL = "anuncios-meta-segment";
+const SEGMENT_CACHE_SOURCE = "meta-ad-library";
 const MEMORY_TTL_MS = SEGMENT_CACHE_TTL_HOURS * 60 * 60 * 1000;
 const GENERIC_NAME_PARTS =
   /contabilidade|contabil|contador|consultoria|assessoria|auditoria|servicos|serviços|escritorio|escritório|online|digital|grupo|empresa|associados|associado|ltda|eireli|s\/s|ssa|me\b|epp\b|&|e\b/gi;
@@ -375,7 +343,7 @@ export function segmentAdsQueryHash(input: {
         country: input.country.toUpperCase(),
         keywords: [...input.keywords],
         perTerm: input.perTerm,
-        actor: ADS_ACTOR,
+        actor: SEGMENT_CACHE_SOURCE,
         status: "active",
       }),
     )
@@ -427,7 +395,7 @@ export function createPrismaSegmentAdsCache(
         { discoveryScrapeRun: prisma.discoveryScrapeRun },
         {
           signal: SEGMENT_CACHE_SIGNAL,
-          actorId: ADS_ACTOR,
+          actorId: SEGMENT_CACHE_SOURCE,
           queryHash: hash,
           queryText: "segment-meta-ads",
           itemsJson: items as never,
@@ -438,24 +406,6 @@ export function createPrismaSegmentAdsCache(
       );
     },
   };
-}
-
-function queriesOf(company: FoundCompany, country: string): { label: string; url: string }[] {
-  const seen = new Set<string>();
-  const out: { label: string; url: string }[] = [];
-  const add = (label: string | undefined) => {
-    const value = label?.trim();
-    if (!value || value.length < 3) return;
-    const key = foldName(value);
-    if (key.length < 4 || seen.has(key)) return;
-    seen.add(key);
-    out.push({ label: value, url: publicAdLibrarySearchUrl(value, country) });
-  };
-  add(company.tradeName);
-  add(company.legalName);
-  add(company.name);
-  if (company.domain) add(company.domain);
-  return out;
 }
 
 function withAdEvidence(company: FoundCompany, url: string, phrase?: string): FoundCompany {
@@ -557,36 +507,6 @@ export function joinAdvertiserToPool(
   return undefined;
 }
 
-type RegistryScope = SearchScope & { hasEmailDomain?: boolean };
-
-async function defaultPullSegmentAds(input: {
-  keywords: string[];
-  perTerm: number;
-  country: string;
-  deadlineMs: number;
-  maxChargeUsd: number;
-  token?: string;
-  fetchImpl: typeof fetch;
-}): Promise<{ advertisers: SegmentAdvertiser[]; costUsd: number; complete: boolean }> {
-  if (!input.token || input.keywords.length === 0 || input.maxChargeUsd <= 0) {
-    return { advertisers: [], costUsd: 0, complete: false };
-  }
-  const collected = await runApifyActorCollect({
-    token: input.token,
-    actorId: ADS_ACTOR,
-    input: curiousCoderSegmentAdsInput(input.keywords, input.perTerm, input.country),
-    timeoutSeconds: Math.min(90, Math.max(APIFY_DEFAULT_TIMEOUT_SECONDS, Math.ceil(input.deadlineMs / 1000) + 10)),
-    deadlineMs: input.deadlineMs,
-    maxChargeUsd: input.maxChargeUsd,
-    fetcher: input.fetchImpl,
-  });
-  const advertisers = dedupeAdvertisersByPage(
-    collected.rows.map(advertiserOfMetaAd).filter((row): row is SegmentAdvertiser => Boolean(row)),
-  );
-  const estimate = 0.0008 * Math.max(collected.rows.length, advertisers.length);
-  return { advertisers, costUsd: estimate, complete: !collected.partial };
-}
-
 /** Interprets SearchScope.deadlineMs, which is a remaining duration, not a clock time. */
 export function searchDeadlineAt(scope?: Pick<SearchScope, "deadlineMs">, now = Date.now()): number {
   const raw = scope?.deadlineMs;
@@ -648,7 +568,6 @@ export function createRegistryFirstAdsDiscovery(deps: {
   }) => Promise<FoundCompany[]>;
   pullSegmentAds?: SegmentAdsPull;
 }): DiscoveryProvider {
-  const fetchImpl = deps.fetchImpl ?? fetch;
   const cache = withMemorySegmentAdsCache(deps.cache);
   return {
     name: "registry-first-ads",
@@ -712,7 +631,6 @@ export function createRegistryFirstAdsDiscovery(deps: {
 
       const country = criteria.country ?? "BR";
       const keywords = segmentKeywordsForAds(criteria);
-      const token = deps.token ? await deps.token().catch(() => undefined) : undefined;
       let advertisers: SegmentAdvertiser[] = [];
       const missing: string[] = [];
       let fromCache = true;
@@ -728,46 +646,37 @@ export function createRegistryFirstAdsDiscovery(deps: {
         }
       }
 
-      // Signals run live at search time; the nightly index is a warm cache, not a substitute.
-      let liveBudget = fromIndex && fromCache ? SEARCH_LIVE_TOPUP_USD : MACRO_MAX_USD;
-      liveBudget = await liveTopupBudget(liveBudget, token, fetchImpl);
+      // Apify is disabled for Meta Ad Library. Join against the persisted index and segment cache;
+      // only run a live pull when a non-Apify collector is explicitly injected via pullSegmentAds.
+      const liveBudget = fromIndex && fromCache ? SEARCH_LIVE_TOPUP_USD : MACRO_MAX_USD;
       const liveKeywords = fromIndex && fromCache
         ? (looksLikeAccountingQuery(criteria) ? ["contabilidade online"] : keywords.slice(0, 1))
         : keywords;
       if (liveBudget > 0 && (!(fromIndex && fromCache) || remainingMs() > 12_000)) {
-      for (const keyword of liveKeywords) {
-        const queryHash = segmentAdsQueryHash({
-          country,
-          keywords: [keyword],
-          perTerm: SEGMENT_ADS_PER_TERM,
-        });
-        const cachedItems = (await cache.get(queryHash)) ?? [];
-        if (cachedItems.length > 0) {
-          advertisers.push(...cachedItems);
-        } else {
-          missing.push(keyword);
-          fromCache = false;
+        for (const keyword of liveKeywords) {
+          const queryHash = segmentAdsQueryHash({
+            country,
+            keywords: [keyword],
+            perTerm: SEGMENT_ADS_PER_TERM,
+          });
+          const cachedItems = (await cache.get(queryHash)) ?? [];
+          if (cachedItems.length > 0) {
+            advertisers.push(...cachedItems);
+          } else {
+            missing.push(keyword);
+            fromCache = false;
+          }
         }
-      }
 
-      if (missing.length > 0 && remainingMs() <= 6_000) {
-        getLogger().warn("registry-first ads skipped segment pull: no time left", {
-          remainingMs: remainingMs(),
-          missing,
-        });
-      }
-
-      if (missing.length > 0 && remainingMs() > 6_000) {
-        if (!token && !deps.pullSegmentAds) {
-          getLogger().warn("registry-first ads skipped segment pull: no Apify token", {
+        if (missing.length > 0 && deps.pullSegmentAds && remainingMs() <= 6_000) {
+          getLogger().warn("registry-first ads skipped segment pull: no time left", {
             remainingMs: remainingMs(),
+            missing,
           });
         }
-        // One keyword at a time so a 55s round can finish and cache "contabilidade online"
-        // (where Valorix-like firms advertise) instead of burning the count budget on the
-        // first generic term. A later UF search continues with the remaining terms.
-        const leftoverCap = () => Math.max(0.05, liveBudget - spentUsd);
-        if (deps.pullSegmentAds) {
+
+        if (missing.length > 0 && deps.pullSegmentAds && remainingMs() > 6_000) {
+          const leftoverCap = () => Math.max(0.05, liveBudget - spentUsd);
           const pullDeadline = Math.max(5_000, remainingMs() - 10_000);
           const pulled = await deps.pullSegmentAds({
             keywords: missing,
@@ -775,11 +684,10 @@ export function createRegistryFirstAdsDiscovery(deps: {
             country,
             deadlineMs: pullDeadline,
             maxChargeUsd: leftoverCap(),
-            token,
           });
           advertisers.push(...pulled.advertisers);
           spentUsd += pulled.costUsd;
-          if (pulled.costUsd > 0) onCost?.("apify", Math.round(pulled.costUsd * 1_000_000));
+          if (pulled.costUsd > 0) onCost?.(Math.round(pulled.costUsd * 1_000_000));
           if (pulled.complete) {
             for (const keyword of missing) {
               const queryHash = segmentAdsQueryHash({
@@ -802,38 +710,7 @@ export function createRegistryFirstAdsDiscovery(deps: {
               });
             }
           }
-        } else {
-          for (const keyword of missing) {
-            if (remainingMs() < 12_000 || spentUsd >= liveBudget) break;
-            const queryHash = segmentAdsQueryHash({
-              country,
-              keywords: [keyword],
-              perTerm: SEGMENT_ADS_PER_TERM,
-            });
-            const pullDeadline = Math.max(5_000, remainingMs() - 10_000);
-            const pulled = await defaultPullSegmentAds({
-              keywords: [keyword],
-              perTerm: SEGMENT_ADS_PER_TERM,
-              country,
-              deadlineMs: pullDeadline,
-              maxChargeUsd: leftoverCap(),
-              token,
-              fetchImpl,
-            });
-            advertisers.push(...pulled.advertisers);
-            spentUsd += pulled.costUsd;
-            if (pulled.costUsd > 0) onCost?.("apify", Math.round(pulled.costUsd * 1_000_000));
-            if (pulled.advertisers.length > 0 && pulled.complete) {
-              await cache.set(queryHash, pulled.advertisers, Math.round(pulled.costUsd * 1_000_000));
-            } else if (pulled.advertisers.length > 0) {
-              memorySegmentCache.set(queryHash, {
-                items: pulled.advertisers,
-                expiresAt: Date.now() + MEMORY_TTL_MS,
-              });
-            }
-          }
         }
-      }
       }
 
       advertisers = dedupeAdvertisersByPage(advertisers);
@@ -908,29 +785,6 @@ export function createRegistryFirstAdsDiscovery(deps: {
         await scope?.onFound?.([company]).catch(() => undefined);
       }
 
-      const matchedKeys = new Set(matched.map((company) => company.cnpj ?? `name:${foldName(company.name)}`));
-      const remaining = pool
-        .filter((company) => !matchedKeys.has(company.cnpj ?? `name:${foldName(company.name)}`))
-        .sort((a, b) => adsCheckPriority(b) - adsCheckPriority(a))
-        .slice(0, NAME_CHECK_CAP);
-
-      if (!(fromIndex && fromCache) && matched.length < limit && remaining.length > 0 && remainingMs() > 8_000 && spentUsd < REGISTRY_FIRST_ADS_MAX_USD) {
-        const fromApify = await presenceViaApify({
-          token: deps.token,
-          fetchImpl,
-          companies: remaining,
-          country,
-          onCost,
-          scope,
-          alreadySpentUsd: spentUsd,
-        });
-        for (const company of fromApify) {
-          if (remember(company)) {
-            await scope?.onFound?.([company]).catch(() => undefined);
-          }
-        }
-      }
-
       getLogger().info("registry-first ads joined Receita pool to segment ads", {
         pool: pool.length,
         advertisers: advertisers.length,
@@ -956,79 +810,4 @@ export function createRegistryFirstAdsDiscovery(deps: {
       return [...matched, ...unmatched].slice(0, Math.max(limit, matched.length));
     },
   };
-}
-
-async function presenceViaApify(input: {
-  token?: () => Promise<string | undefined>;
-  fetchImpl: typeof fetch;
-  companies: FoundCompany[];
-  country: string;
-  onCost?: (provider: string, micros: number) => void;
-  scope?: SearchScope;
-  alreadySpentUsd?: number;
-}): Promise<FoundCompany[]> {
-  if (!input.token || input.companies.length === 0) return [];
-  const token = await input.token().catch(() => undefined);
-  if (!token) return [];
-  const found: FoundCompany[] = [];
-  let spentUsd = input.alreadySpentUsd ?? 0;
-  const entries = input.companies.flatMap((company) =>
-    queriesOf(company, input.country)
-      .slice(0, 2)
-      .map((query) => ({ company, ...query })),
-  );
-  const batches = Math.min(APIFY_MAX_BATCHES, Math.ceil(entries.length / APIFY_NAME_BATCH));
-  for (let i = 0; i < batches; i += 1) {
-    if (spentUsd >= REGISTRY_FIRST_ADS_MAX_USD) break;
-    if (input.scope?.maxSpendBrlMicros !== undefined && input.scope.maxSpendBrlMicros <= 0) break;
-    const slice = entries.slice(i * APIFY_NAME_BATCH, (i + 1) * APIFY_NAME_BATCH);
-    const urls = slice.map((entry) => entry.url);
-    try {
-      const rows = await runApifyActor({
-        token,
-        actorId: ADS_ACTOR,
-        input: {
-          ...curiousCoderAdsInput(
-            slice.map((entry) => entry.label),
-            APIFY_ADS_PER_NAME * slice.length,
-            input.country,
-          ),
-          urls: urls.map((url) => ({ url })),
-        },
-        timeoutSeconds: Math.min(APIFY_DEFAULT_TIMEOUT_SECONDS, 45),
-        fetcher: input.fetchImpl,
-        maxChargeUsd: Math.max(0.05, REGISTRY_FIRST_ADS_MAX_USD - spentUsd),
-      });
-      const estimate = 0.0008 * Math.max(rows.length, slice.length);
-      spentUsd += estimate;
-      if (estimate > 0) input.onCost?.("apify", Math.round(estimate * 1_000_000));
-      for (const row of rows) {
-        const mapped = companyOfMetaAd(row, "anuncios-meta");
-        if (!mapped) continue;
-        const company =
-          slice.find((item) => advertiserMatchesCompany(mapped.name, namesAndDomains(item.company)))
-            ?.company ??
-          input.companies.find((item) => advertiserMatchesCompany(mapped.name, namesAndDomains(item)));
-        if (!company) continue;
-        if (found.some((row) => row.cnpj && row.cnpj === company.cnpj)) continue;
-        const url =
-          mapped.evidence && !Array.isArray(mapped.evidence)
-            ? mapped.evidence.url
-            : publicAdLibrarySearchUrl(company.tradeName ?? company.name, input.country);
-        found.push(
-          withAdEvidence(
-            company,
-            url ?? publicAdLibrarySearchUrl(company.name, input.country),
-            mapped.evidence && !Array.isArray(mapped.evidence) ? mapped.evidence.phrase : undefined,
-          ),
-        );
-      }
-    } catch (error) {
-      if (error instanceof EnrichmentCallError && error.kind === "out_of_balance") break;
-      getLogger().warn("registry-first meta by-name actor failed", {
-        status: error instanceof EnrichmentCallError ? error.status : undefined,
-      });
-    }
-  }
-  return found;
 }
