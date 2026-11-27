@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { addReceitaDetailsToAccount, backfillReceitaPhones } from "./descoberta-accounts.js";
+import {
+  addReceitaDetailsToAccount,
+  backfillReceitaPartners,
+  backfillReceitaPhones,
+} from "./descoberta-accounts.js";
 
 function fakeDb(registryData: unknown, people: Array<{ name: string }> = []) {
   const queryRaw = vi.fn(async (strings: TemplateStringsArray) => {
@@ -19,7 +23,13 @@ function fakeDb(registryData: unknown, people: Array<{ name: string }> = []) {
       findMany: vi
         .fn()
         .mockResolvedValueOnce([
-          { id: "a1", name: "Acme", legalIdentifier: "12345678000195", registryData },
+          {
+            id: "a1",
+            spaceId: "s1",
+            name: "Acme",
+            legalIdentifier: "12345678000195",
+            registryData,
+          },
         ])
         .mockResolvedValue([]),
       updateMany: vi.fn(async () => ({ count: 1 })),
@@ -95,5 +105,51 @@ describe("Receita details on an account", () => {
       contacts: [{ kind: "phone", value: "1134567890", source: "receita" }],
     });
     expect(await backfillReceitaPhones(done as never)).toEqual({ scanned: 1, updated: 0 });
+  });
+
+  it("backfills missing Receita partners onto existing accounts without duplicating existing people", async () => {
+    const partial = fakeDb({ legalName: "ACME LTDA", status: "ATIVA" }, [{ name: "JOAO SOUZA" }]);
+    expect(await backfillReceitaPartners(partial as never, { spaceId: "s1", batch: 50 })).toEqual({
+      scanned: 1,
+      updatedAccounts: 1,
+      partnersAdded: 1,
+    });
+    expect(partial.targetAccount.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { legalIdentifier: { not: null }, spaceId: "s1" },
+        take: 50,
+      }),
+    );
+    expect(partial.targetContact.createMany).toHaveBeenCalledWith({
+      data: [
+        {
+          spaceId: "s1",
+          accountId: "a1",
+          name: "MARIA DA SILVA",
+          role: "Sócio-Administrador",
+        },
+      ],
+    });
+
+    const alreadyComplete = fakeDb({ legalName: "ACME LTDA", status: "ATIVA" }, [
+      { name: "Maria da Silva" },
+      { name: "joão souza" },
+    ]);
+    expect(await backfillReceitaPartners(alreadyComplete as never)).toEqual({
+      scanned: 1,
+      updatedAccounts: 0,
+      partnersAdded: 0,
+    });
+    expect(alreadyComplete.targetContact.createMany).not.toHaveBeenCalled();
+  });
+
+  it("reports planned partner additions without writing when dryRun is true", async () => {
+    const db = fakeDb({ legalName: "ACME LTDA", status: "ATIVA" });
+    expect(await backfillReceitaPartners(db as never, { dryRun: true })).toEqual({
+      scanned: 1,
+      updatedAccounts: 1,
+      partnersAdded: 2,
+    });
+    expect(db.targetContact.createMany).not.toHaveBeenCalled();
   });
 });

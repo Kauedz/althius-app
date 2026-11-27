@@ -1,13 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
-  last: null as { id: string; month: string; states: string[]; rows: number } | null,
+  last: null as {
+    id: string;
+    month: string;
+    states: string[];
+    rows: number;
+    finishedAt?: Date;
+  } | null,
   running: false,
+  refreshMapCounts: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 820_000),
+  refreshCnaeCounts: vi.fn<(...args: unknown[]) => Promise<{ states: number; rows: number }>>(
+    async () => ({ states: 27, rows: 1_500_000 }),
+  ),
+  pruneGeocodes: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 42),
 }));
 const imported = vi.hoisted(() => ({
   latestMonth: vi.fn(async () => "2026-11"),
   importCnpjBase: vi.fn(),
-  monthLastModified: vi.fn(async () => undefined),
+  monthLastModified: vi.fn<() => Promise<Date | undefined>>(async () => undefined),
 }));
 
 vi.mock("@althius/db", async (importOriginal) => ({
@@ -21,6 +32,9 @@ vi.mock("@althius/db", async (importOriginal) => ({
   upsertCnpjCities: vi.fn(),
   upsertCnpjCompanies: vi.fn(),
   upsertCnpjEstablishments: vi.fn(),
+  refreshCnpjMapCounts: (...args: unknown[]) => db.refreshMapCounts(...args),
+  refreshCnpjMapCnaeCounts: (...args: unknown[]) => db.refreshCnaeCounts(...args),
+  pruneStaleCnpjGeocodes: (...args: unknown[]) => db.pruneGeocodes(...args),
 }));
 vi.mock("./cnpj-import.js", () => imported);
 
@@ -46,6 +60,9 @@ function slowImport() {
 beforeEach(() => {
   db.last = { id: "import-1", month: "2026-10", states: [], rows: 100 };
   db.running = false;
+  db.refreshMapCounts.mockClear().mockResolvedValue(820_000);
+  db.refreshCnaeCounts.mockClear().mockResolvedValue({ states: 27, rows: 1_500_000 });
+  db.pruneGeocodes.mockClear().mockResolvedValue(42);
   imported.latestMonth.mockClear().mockResolvedValue("2026-11");
   imported.importCnpjBase.mockReset();
   imported.monthLastModified.mockClear().mockResolvedValue(undefined);
@@ -107,7 +124,13 @@ describe("keeping the CNPJ base up to date", () => {
   });
 
   it("imports the same month again when the official files were republished after the last import", async () => {
-    db.last = { id: "import-1", month: "2026-11", states: ["SP"], rows: 100, finishedAt: new Date("2026-11-18T15:00:00Z") };
+    db.last = {
+      id: "import-1",
+      month: "2026-11",
+      states: ["SP"],
+      rows: 100,
+      finishedAt: new Date("2026-11-18T15:00:00Z"),
+    };
     imported.latestMonth.mockResolvedValue("2026-11");
     imported.monthLastModified.mockResolvedValue(new Date("2026-11-25T09:00:00Z"));
     imported.importCnpjBase.mockResolvedValue({ month: "2026-11", establishments: 5 });
@@ -126,5 +149,34 @@ describe("keeping the CNPJ base up to date", () => {
     now += 60_000;
     await update({ force: true });
     expect(imported.latestMonth).toHaveBeenCalledTimes(2);
+  });
+
+  it("rebuilds default and per-CNAE map counts and prunes stale geocodes after a monthly import finishes", async () => {
+    db.last = { id: "import-1", month: "2026-10", states: ["RS", "SP"], rows: 100 };
+    imported.importCnpjBase.mockResolvedValue({ month: "2026-11", establishments: 5 });
+    await createCnpjBaseUpdater({ prisma })();
+    await vi.waitFor(() => {
+      expect(db.refreshMapCounts).toHaveBeenCalledWith(prisma);
+      expect(db.refreshCnaeCounts).toHaveBeenCalledWith(
+        prisma,
+        expect.objectContaining({ states: ["RS", "SP"] }),
+      );
+      expect(db.pruneGeocodes).toHaveBeenCalledWith(prisma);
+    });
+  });
+
+  it("still rebuilds CNAE map counts and prunes geocodes if the default map-count refresh fails", async () => {
+    db.last = { id: "import-1", month: "2026-10", states: [], rows: 100 };
+    db.refreshMapCounts.mockRejectedValueOnce(new Error("transient db error"));
+    imported.importCnpjBase.mockResolvedValue({ month: "2026-11", establishments: 5 });
+    await createCnpjBaseUpdater({ prisma })();
+    await vi.waitFor(() => {
+      expect(db.refreshMapCounts).toHaveBeenCalledTimes(1);
+      expect(db.refreshCnaeCounts).toHaveBeenCalledWith(
+        prisma,
+        expect.objectContaining({ states: undefined }),
+      );
+      expect(db.pruneGeocodes).toHaveBeenCalledWith(prisma);
+    });
   });
 });

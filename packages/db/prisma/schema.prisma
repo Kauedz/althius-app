@@ -4265,6 +4265,29 @@ model CnpjMapCount {
   @@map("cnpj_map_counts")
 }
 
+/// Precomputed map counts per CNAE and municipality (main alone and main+secondary deduplicated per establishment),
+/// so CNAE-filtered UF, municipality and grid map views stay fast without per-CEP disk explosion.
+model CnpjMapCnaeCount {
+  cnae        String
+  state       String
+  cityCode    String
+  lat         Float?
+  lng         Float?
+  nMain       Int
+  nMainHq     Int
+  nMainPriv   Int
+  nMainHqPriv Int
+  nAny        Int
+  nAnyHq      Int
+  nAnyPriv    Int
+  nAnyHqPriv  Int
+
+  @@id([cnae, state, cityCode])
+  @@index([cnae, lat, lng])
+  @@index([state])
+  @@map("cnpj_map_cnae_counts")
+}
+
 model PublicDatasetImport {
   id         String    @id
   dataset    String

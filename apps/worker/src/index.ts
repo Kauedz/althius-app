@@ -64,9 +64,7 @@ import {
   createBackgroundJobHandlers,
   createCloudAgentConnection,
   createCnpjBaseUpdater,
-  createPublicDatasetLoader,
   createCompanyEnrichmentWorker,
-  createMetaAdLibraryIndexer,
   createConnectorStack,
   createDeadJobPruner,
   createIdleComputerSweeper,
@@ -76,6 +74,7 @@ import {
   createPaymentWalletProvider,
   createPostgresReconciliationLeadership,
   createProductAnalytics,
+  createPublicDatasetLoader,
   createReservedGraphileJobWorkerHost,
   createRoutineRetryNoticeReconciler,
   createRunExecutor,
@@ -122,14 +121,14 @@ import {
   sandboxProviderOptionsFromEnv,
   shutdownPiTelemetry,
   telegramFromVault,
-  withWorkspaceTelegramBots,
-  WorkspaceTelegramSettings,
   telegramSettings,
   UserDevices,
   userDeviceForwardSecret,
+  WorkspaceTelegramSettings,
   whatsappLineSurfaces,
   withRunWorker,
   withSecretPersistence,
+  withWorkspaceTelegramBots,
 } from "@althius/adapters";
 import { resolveEncryptionKey, resolveSupervisorToken, uploadSizeFromEnv } from "@althius/core";
 import { signArtifactDownloadUrl } from "@althius/core/node/artifact-url";
@@ -768,10 +767,7 @@ async function main() {
       const result = await worker.tick();
       if (result.processed > 0) getLogger().info("company enrichment tick", result);
     },
-    reconcileMetaAdLibraryIndex: createMetaAdLibraryIndexer({
-      prisma,
-      token: () => new ApifySettings(prisma, secrets).resolve(),
-    }),
+    // Meta Ad Library nightly indexing is off until it uses the official Meta token (no Apify for Meta).
     reconcileMarketing: async () => {
       if (process.env.MARKETING_POST_PUBLISHING_ENABLED === "true") {
         try {

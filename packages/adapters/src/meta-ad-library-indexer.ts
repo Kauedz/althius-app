@@ -2,23 +2,19 @@ import type { PrismaClient } from "@althius/db";
 import {
   finishMetaAdIndexRun,
   heartbeatMetaAdIndexRun,
-  latestSuccessfulMetaAdIndexRun,
-  metaAdIndexIsFresh,
-  metaAdIndexIsRunning,
   startMetaAdIndexRun,
-  takeQueuedMetaAdIndexRun,
   upsertMetaAdIndexAdvertisers,
 } from "@althius/db";
 import { getLogger } from "@althius/logging";
-import { runApifyActorCollect, APIFY_DEFAULT_TIMEOUT_SECONDS } from "./apify-client.js";
+import { APIFY_DEFAULT_TIMEOUT_SECONDS, runApifyActorCollect } from "./apify-client.js";
+import { ADS_ACTOR, curiousCoderSegmentAdsInput } from "./platform-ads-discovery.js";
+import type { SegmentAdvertiser } from "./registry-first-ads.js";
 import {
   ACCOUNTING_SEGMENT_KEYWORDS,
   advertiserOfMetaAd,
   dedupeAdvertisersByPage,
   foldName,
-  type SegmentAdvertiser,
 } from "./registry-first-ads.js";
-import { ADS_ACTOR, curiousCoderSegmentAdsInput } from "./platform-ads-discovery.js";
 
 /** How long a successful segment index remains fresh enough to skip a live Apify top-up. */
 export const META_AD_INDEX_STALE_MS = 24 * 60 * 60 * 1000;
@@ -74,7 +70,12 @@ export async function buildMetaAdLibraryIndex(input: {
   triggeredBy?: string;
   fetchImpl?: typeof fetch;
   runId?: string;
-}): Promise<{ adsSeen: number; pagesSeen: number; costUsd: number; status: "succeeded" | "partial" | "failed" }> {
+}): Promise<{
+  adsSeen: number;
+  pagesSeen: number;
+  costUsd: number;
+  status: "succeeded" | "partial" | "failed";
+}> {
   const segment = input.segment ?? "contabilidade";
   const country = input.country ?? "BR";
   const keywords = input.keywords?.length ? input.keywords : defaultSegmentKeywords(segment);
@@ -108,13 +109,18 @@ export async function buildMetaAdLibraryIndex(input: {
         token: input.token,
         actorId: ADS_ACTOR,
         input: curiousCoderSegmentAdsInput([keyword], adsPerTerm, country),
-        timeoutSeconds: Math.max(APIFY_DEFAULT_TIMEOUT_SECONDS, Math.ceil(TERM_DEADLINE_MS / 1000) + 30),
+        timeoutSeconds: Math.max(
+          APIFY_DEFAULT_TIMEOUT_SECONDS,
+          Math.ceil(TERM_DEADLINE_MS / 1000) + 30,
+        ),
         deadlineMs: TERM_DEADLINE_MS,
         maxChargeUsd: Math.max(0.05, maxChargeUsd - spentUsd),
         fetcher: fetchImpl,
       });
       const advertisers = dedupeAdvertisersByPage(
-        collected.rows.map(advertiserOfMetaAd).filter((row): row is SegmentAdvertiser => Boolean(row)),
+        collected.rows
+          .map(advertiserOfMetaAd)
+          .filter((row): row is SegmentAdvertiser => Boolean(row)),
       );
       const estimate = 0.0008 * Math.max(collected.rows.length, advertisers.length);
       spentUsd += estimate;
@@ -147,7 +153,8 @@ export async function buildMetaAdLibraryIndex(input: {
     }
 
     const { pages } = await countPages(input.prisma, segment, country);
-    const status = pages > 0 ? (spentUsd >= maxChargeUsd || lastError ? "partial" : "succeeded") : "failed";
+    const status =
+      pages > 0 ? (spentUsd >= maxChargeUsd || lastError ? "partial" : "succeeded") : "failed";
     await finishMetaAdIndexRun(input.prisma, runId, {
       status: status === "failed" && lastError ? "failed" : status,
       adsSeen,
@@ -169,11 +176,20 @@ export async function buildMetaAdLibraryIndex(input: {
       error: message,
     });
     log.error("meta ad index build failed", error);
-    return { adsSeen, pagesSeen: pages, costUsd: spentUsd, status: pages > 0 ? "partial" : "failed" };
+    return {
+      adsSeen,
+      pagesSeen: pages,
+      costUsd: spentUsd,
+      status: pages > 0 ? "partial" : "failed",
+    };
   }
 }
 
-async function countPages(prisma: PrismaClient, segment: string, country: string): Promise<{ pages: number }> {
+async function countPages(
+  prisma: PrismaClient,
+  segment: string,
+  country: string,
+): Promise<{ pages: number }> {
   const pages = await prisma.metaAdLibraryAdvertiser.count({ where: { segment, country } });
   return { pages };
 }
@@ -192,94 +208,23 @@ export function isMetaIndexNightlyWindow(at: Date, timeZone = META_INDEX_NIGHTLY
   return hour === 4;
 }
 
-export function createMetaAdLibraryIndexer(deps: {
+/**
+ * Nightly Meta Ad Library indexer is disabled while it still depends on Apify scraping.
+ * Keep it off until the official Meta Ad Library API token (`META_AD_LIBRARY_ACCESS_TOKEN`) replaces Apify.
+ */
+export function createMetaAdLibraryIndexer(_deps: {
   prisma: PrismaClient;
   token: () => Promise<string | undefined>;
   fetchImpl?: typeof fetch;
   now?: () => number;
   maxChargeUsd?: number;
 }): (options?: { force?: boolean; segment?: string; deeperOnline?: boolean }) => Promise<void> {
-  const now = deps.now ?? Date.now;
-  const log = (message: string) => getLogger().info(`meta ad index: ${message}`);
-  let running = false;
-
-  return async (options) => {
-    if (running) return;
-    const segment = options?.segment ?? "contabilidade";
-    if (await metaAdIndexIsRunning(deps.prisma)) return;
-
-    const queued = await takeQueuedMetaAdIndexRun(deps.prisma);
-    if (!options?.force && !queued && !isMetaIndexNightlyWindow(new Date(now()))) return;
-    const last = await latestSuccessfulMetaAdIndexRun(deps.prisma, segment);
-    const stale = !metaAdIndexIsFresh(last?.finishedAt ?? null, new Date(now()));
-    const pages = await deps.prisma.metaAdLibraryAdvertiser.count({ where: { segment, country: "BR" } });
-    const planned = defaultSegmentKeywords(segment);
-    const alreadyCompleted: string[] = Array.isArray(last?.completedKeywords) ? [...last.completedKeywords] : [];
-    const missing = planned.filter((keyword) => !alreadyCompleted.includes(keyword));
-    const deeperOnline = Boolean(options?.deeperOnline && alreadyCompleted.includes("contabilidade online"));
-    if (!options?.force && !queued && pages > 0 && !stale && missing.length === 0 && !deeperOnline) return;
-
-    const token = await deps.token().catch(() => undefined);
-    if (!token) {
-      getLogger().warn("meta ad index skipped: no Apify token");
-      return;
-    }
-
-    let runId = queued?.id;
-    if (!runId) {
-      const started = await startMetaAdIndexRun(deps.prisma, {
-        segment,
-        country: "BR",
-        keywords: defaultSegmentKeywords(segment),
-        triggeredBy: options?.force ? "manual" : "schedule",
-      });
-      const older = await deps.prisma.metaAdLibraryIndexRun.findFirst({
-        where: {
-          id: { not: started.id },
-          status: "running",
-          heartbeatAt: { gte: new Date(now() - 30 * 60 * 1000) },
-        },
-        select: { id: true },
-      });
-      if (older) {
-        await finishMetaAdIndexRun(deps.prisma, started.id, {
-          status: "failed",
-          adsSeen: 0,
-          pagesSeen: pages,
-          costMicros: 0,
-          error: "already running",
-        });
-        return;
-      }
-      runId = started.id;
-    }
-
-    running = true;
-    log(`building ${segment}${queued ? " (queued)" : stale || pages === 0 ? " (stale or missing)" : ""}`);
-    const keywords = [
-      ...missing,
-      ...(deeperOnline ? ["contabilidade online"] : []),
-    ];
-    void buildMetaAdLibraryIndex({
-      prisma: deps.prisma,
-      token,
-      segment,
-      keywords: keywords.length > 0 ? keywords : planned,
-      alreadyCompleted,
-      adsPerTerm: deeperOnline && missing.length === 0 ? 1_500 : META_AD_INDEX_ADS_PER_TERM,
-      triggeredBy: queued ? "manual" : options?.force || deeperOnline ? "manual" : "schedule",
-      maxChargeUsd: deps.maxChargeUsd,
-      fetchImpl: deps.fetchImpl,
-      runId,
-    })
-      .then((result) =>
-        log(
-          `${segment} ${result.status}: ${result.pagesSeen} pages, ${result.adsSeen} ads, $${result.costUsd.toFixed(4)}`,
-        ),
-      )
-      .catch((error: unknown) => getLogger().error("meta ad index failed", error))
-      .finally(() => {
-        running = false;
-      });
+  let warned = false;
+  return async () => {
+    if (warned) return;
+    warned = true;
+    getLogger().info(
+      "meta ad index disabled: Apify is not used for Meta Ad Library (awaiting official Meta token)",
+    );
   };
 }
