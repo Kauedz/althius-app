@@ -361,7 +361,9 @@ export async function mapCountByMunicipality(
       }[]
     >`
     SELECT e."state" AS state, e."cityCode" AS "cityCode", ci."name" AS city,
-      MIN(${POINT_LAT}) AS latitude, MIN(${POINT_LNG}) AS longitude, COUNT(*)::bigint AS count
+      COALESCE(MIN(geo."lat"), AVG(${POINT_LAT})) AS latitude,
+      COALESCE(MIN(geo."lng"), AVG(${POINT_LNG})) AS longitude,
+      COUNT(*)::bigint AS count
     FROM "cnpj_establishments" e
     JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
     ${needsCompanyJoin ? Prisma.sql`JOIN "cnpj_companies" c ON c."root" = e."root"` : Prisma.empty}
