@@ -269,20 +269,34 @@ export function geoCityPrefilter(box: {
       AND g."lng" BETWEEN ${box.west - m} AND ${box.east + m}))`;
 }
 
+export type CnpjBaseWhereOptions = {
+  cnaeMode?: "main" | "secondary" | undefined;
+  domainMode?: "emailDomain" | "enrichmentWebsite" | undefined;
+};
+
 /**
  * Shared WHERE of a company-base search, also used by Descoberta map and radar queries.
  */
-export function buildCnpjBaseWhere(query: CnpjBaseQuery): {
+export function buildCnpjBaseWhere(
+  query: CnpjBaseQuery,
+  options: CnpjBaseWhereOptions = {},
+): {
   where: Prisma.Sql;
   needsCompanyJoin: boolean;
 } {
   const where: Prisma.Sql[] = [Prisma.sql`TRUE`];
   if (query.cnaes.length > 0) {
-    where.push(
-      query.anyCnae
-        ? Prisma.sql`(e."mainCnae" = ANY(${query.cnaes}::text[]) OR e."secondaryCnaes" && ${query.cnaes}::text[])`
-        : Prisma.sql`e."mainCnae" = ANY(${query.cnaes}::text[])`,
-    );
+    if (options.cnaeMode === "main") {
+      where.push(Prisma.sql`e."mainCnae" = ANY(${query.cnaes}::text[])`);
+    } else if (options.cnaeMode === "secondary") {
+      where.push(Prisma.sql`e."secondaryCnaes" && ${query.cnaes}::text[]`);
+    } else {
+      where.push(
+        query.anyCnae
+          ? Prisma.sql`(e."mainCnae" = ANY(${query.cnaes}::text[]) OR e."secondaryCnaes" && ${query.cnaes}::text[])`
+          : Prisma.sql`e."mainCnae" = ANY(${query.cnaes}::text[])`,
+      );
+    }
   }
   if (query.otherStateThanHeadOffice) {
     where.push(Prisma.sql`EXISTS (
@@ -569,10 +583,18 @@ export function buildCnpjBaseWhere(query: CnpjBaseQuery): {
   }
   if (query.domainKey) {
     const pattern = `%${query.domainKey.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
-    where.push(Prisma.sql`(
-      lower(e."emailDomain") LIKE ${pattern}
-      OR ${enrichedWith(Prisma.sql`lower(en."website") LIKE ${pattern}`)}
-    )`);
+    // Partial trigram index `cnpj_establishments_emailDomain_trgm_idx` is predicated on `WHERE "emailDomain" IS NOT NULL`.
+    const emailMatch = Prisma.sql`(e."emailDomain" IS NOT NULL AND lower(e."emailDomain") LIKE ${pattern})`;
+    const websiteMatch = enrichedWith(
+      Prisma.sql`en."website" IS NOT NULL AND lower(en."website") LIKE ${pattern}`,
+    );
+    if (options.domainMode === "emailDomain") {
+      where.push(emailMatch);
+    } else if (options.domainMode === "enrichmentWebsite") {
+      where.push(websiteMatch);
+    } else {
+      where.push(Prisma.sql`(${emailMatch} OR ${websiteMatch})`);
+    }
   }
   if (query.knownRoots.length > 0) {
     where.push(Prisma.sql`NOT (e."root" = ANY(${query.knownRoots}::text[]))`);
