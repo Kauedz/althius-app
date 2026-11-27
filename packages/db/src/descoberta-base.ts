@@ -411,12 +411,11 @@ export async function mapPoints(db: ReadDb, query: CnpjBaseQuery, bbox: BBox, ti
       SELECT e."cnpj", e."openedAt"
       ${KEY_JOINS(needsCompanyJoin)}
       WHERE ${where} AND ${bboxWhere(bbox)}
-      ORDER BY e."openedAt" DESC NULLS LAST, e."cnpj"
+      -- No ORDER BY: any pins in the box will do, so the scan stops at the limit instead of sorting a whole city.
       LIMIT ${query.limit + 1}
     )
     SELECT ${RESULT_COLUMNS}
-    ${HYDRATE_JOINS}
-    ORDER BY p."openedAt" DESC NULLS LAST, p."cnpj"`,
+    ${HYDRATE_JOINS}`,
   );
   const truncated = rows.length > query.limit;
   const page = truncated ? rows.slice(0, query.limit) : rows;
@@ -859,7 +858,7 @@ export async function countDescobertaListAdds(
 }
 
 /** Companies a name search looks through at most: a very common name narrows by the other filters within these. */
-const PEOPLE_NAME_ROOTS = 3000;
+const PEOPLE_NAME_ROOTS = 1000;
 
 /**
  * "Maria  Silva" → "maria & silva:*": every word, accents folded, the last one as a prefix so a name being typed
