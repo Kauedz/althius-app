@@ -534,6 +534,8 @@ export async function mapCountByGrid(
   cellDegrees: number,
   timeoutMs = DESCOBERTA_AGGREGATE_TIMEOUT_MS,
 ) {
+  // Typed: an untyped parameter in "cell / 2" is read as an integer and a fractional cell fails.
+  const cell = Prisma.sql`${cellDegrees}::float8`;
   const column = mapCountColumn(query);
   if (column && (await hasMapCounts(db))) {
     return aggregate(
@@ -541,8 +543,8 @@ export async function mapCountByGrid(
       timeoutMs,
       (tx) => tx.$queryRaw<{ latitude: number; longitude: number; count: bigint }[]>`
       SELECT
-        (FLOOR(m."lat" / ${cellDegrees}) * ${cellDegrees} + ${cellDegrees} / 2) AS latitude,
-        (FLOOR(m."lng" / ${cellDegrees}) * ${cellDegrees} + ${cellDegrees} / 2) AS longitude,
+        (FLOOR(m."lat" / ${cell}) * ${cell} + ${cell} / 2) AS latitude,
+        (FLOOR(m."lng" / ${cell}) * ${cell} + ${cell} / 2) AS longitude,
         SUM(${column})::bigint AS count
       FROM "cnpj_map_counts" m
       WHERE ${mapStatesWhere(query)} AND ${mapBBoxWhere(bbox)} AND ${column} > 0
@@ -557,8 +559,8 @@ export async function mapCountByGrid(
     timeoutMs,
     (tx) => tx.$queryRaw<{ latitude: number; longitude: number; count: bigint }[]>`
     SELECT
-      (FLOOR(${POINT_LAT} / ${cellDegrees}) * ${cellDegrees} + ${cellDegrees} / 2) AS latitude,
-      (FLOOR(${POINT_LNG} / ${cellDegrees}) * ${cellDegrees} + ${cellDegrees} / 2) AS longitude,
+      (FLOOR(${POINT_LAT} / ${cell}) * ${cell} + ${cell} / 2) AS latitude,
+      (FLOOR(${POINT_LNG} / ${cell}) * ${cell} + ${cell} / 2) AS longitude,
       COUNT(*)::bigint AS count
     FROM "cnpj_establishments" e
     ${needsCompanyJoin ? Prisma.sql`JOIN "cnpj_companies" c ON c."root" = e."root"` : Prisma.empty}
