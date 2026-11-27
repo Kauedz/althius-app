@@ -34,8 +34,8 @@ msgstr "{0, plural, one {# bot tem o próprio modelo:} other {# bots têm o pró
 
 #. placeholder {0}: result.added
 #: src/features/descoberta/descoberta-page.tsx
-msgid "{0, plural, one {# company added to the list.} other {# companies added to the list.}}"
-msgstr "{0, plural, one {# empresa adicionada à lista.} other {# empresas adicionadas à lista.}}"
+msgid "{0, plural, one {# company added to My Accounts.} other {# companies added to My Accounts.}}"
+msgstr "{0, plural, one {# empresa adicionada às Minhas Contas.} other {# empresas adicionadas às Minhas Contas.}}"
 
 #. placeholder {0}: result.queued
 #: src/features/descoberta/descoberta-page.tsx
@@ -173,11 +173,6 @@ msgstr "{0} empresas importadas"
 #: src/features/descoberta/descoberta-table.tsx
 msgid "{0} companies on this page"
 msgstr "{0} empresas nesta página"
-
-#. placeholder {0}: createdAccountIds.length
-#: src/features/descoberta/descoberta-page.tsx
-msgid "{0} companies sent to My Accounts."
-msgstr "{0} empresas enviadas para Minhas Contas."
 
 #. placeholder {0}: data.openRunsOver6h.length
 #: src/pages/AdminComputerCostCard.tsx
@@ -333,16 +328,16 @@ msgstr "{0} não identificado"
 
 #. placeholder {0}: result.added
 #. placeholder {1}: result.requested
-#. placeholder {2}: result.monthlyQuota
 #: src/features/descoberta/descoberta-page.tsx
-msgid "{0} of {1} added. The monthly quota is used up ({2} per month)."
-msgstr "{0} de {1} adicionadas. A cota do mês acabou ({2} por mês)."
+msgid "{0} of {1} added to My Accounts. {already} were already there; the rest were excluded or could not be added."
+msgstr "{0} de {1} adicionadas às Minhas Contas. {already} já estavam lá; as demais foram excluídas ou não puderam ser adicionadas."
 
 #. placeholder {0}: result.added
 #. placeholder {1}: result.requested
+#. placeholder {2}: result.monthlyQuota
 #: src/features/descoberta/descoberta-page.tsx
-msgid "{0} of {1} added. The rest were already on the list, are already accounts or were excluded."
-msgstr "{0} de {1} adicionadas. As demais já estavam na lista, já são contas ou foram excluídas."
+msgid "{0} of {1} added to My Accounts. The monthly quota is used up ({2} per month)."
+msgstr "{0} de {1} adicionadas às Minhas Contas. A cota mensal acabou ({2} por mês)."
 
 #. placeholder {0}: signalHits.size
 #. placeholder {1}: signalScan.cnpjs.length
@@ -502,12 +497,12 @@ msgid "{active} active monitors"
 msgstr "{active} monitoramentos ativos"
 
 #: src/features/descoberta/mapa/DescobertaMapaTab.tsx
-msgid "{added, plural, one {# company added to the list.} other {# companies added to the list.}}"
-msgstr "{added, plural, one {# empresa adicionada à lista.} other {# empresas adicionadas à lista.}}"
+msgid "{added, plural, one {# company added to My Accounts.} other {# companies added to My Accounts.}}"
+msgstr "{added, plural, one {# empresa adicionada às Minhas Contas.} other {# empresas adicionadas às Minhas Contas.}}"
 
 #: src/features/descoberta/mapa/DescobertaMapaTab.tsx
-msgid "{added} of {requested} added to the list. The rest were already on the list, are already accounts, were excluded or went over the monthly quota."
-msgstr "{added} de {requested} adicionadas à lista. As demais já estavam na lista, já são contas, foram excluídas ou passaram da cota do mês."
+msgid "{added} of {requested} added to My Accounts. The rest were already there, were excluded or went over the monthly quota."
+msgstr "{added} de {requested} adicionadas às Minhas Contas. As demais já estavam lá, foram excluídas ou passaram da cota mensal."
 
 #: src/lib/billing.ts
 msgid "{amount} / {period}"
@@ -1432,6 +1427,7 @@ msgid "Ad accounts"
 msgstr "Contas de anúncios"
 
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/features/descoberta/descoberta-table.tsx
 #: src/features/descoberta/filter-groups-cadastral.tsx
 #: src/pages/accounts/account-notes.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
@@ -1445,16 +1441,22 @@ msgstr "Contas de anúncios"
 msgid "Add"
 msgstr "Adicionar"
 
+#. placeholder {0}: addableCount.toLocaleString("pt-BR")
+#. placeholder {0}: selectedRows.length
+#: src/features/descoberta/descoberta-table.tsx
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Add {0} to My Accounts"
+msgstr "Adicionar {0} às Minhas Contas"
+
 #. placeholder {0}: bot.name
 #. placeholder {0}: person.name
 #: src/pages/GroupPanel.tsx
 msgid "Add {0} to the group"
 msgstr "Adicionar {0} ao grupo"
 
-#. placeholder {0}: addableCount.toLocaleString("pt-BR")
-#: src/features/descoberta/mapa/components/RadarPanel.tsx
-msgid "Add {0} to the list"
-msgstr "Adicionar {0} à lista"
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Add {primaryName} to My Accounts"
+msgstr "Adicionar {primaryName} às Minhas Contas"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Add a command to run"
@@ -1623,16 +1625,18 @@ msgid "Add step"
 msgstr "Adicionar passo"
 
 #: src/features/descoberta/descoberta-table.tsx
-msgid "Add tag / list"
-msgstr "Adicionar etiqueta / lista"
+msgid "Add tag"
+msgstr "Adicionar etiqueta"
 
 #: src/pages/accounts/account-registry.tsx
 msgid "Add the company's CNPJ to look it up."
 msgstr "Adicione o CNPJ da empresa para consultar."
 
+#: src/features/descoberta/descoberta-table.tsx
+#: src/features/descoberta/mapa/components/PointPopover.tsx
 #: src/features/descoberta/mapa/components/RadarPanel.tsx
-msgid "Add to list"
-msgstr "Adicionar à lista"
+msgid "Add to My Accounts"
+msgstr "Adicionar às Minhas Contas"
 
 #: src/features/descoberta/mapa/components/PointPopover.tsx
 #: src/features/descoberta/mapa/components/RadarPanel.tsx
@@ -1642,10 +1646,6 @@ msgstr "Adicionar à rota"
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Add to routine"
 msgstr "Adicionar à rotina"
-
-#: src/features/descoberta/descoberta-table.tsx
-msgid "Add to the Descoberta list"
-msgstr "Adicionar à lista da Descoberta"
 
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
@@ -1690,6 +1690,10 @@ msgstr "Adiciona uma empresa às contas. Se já existir, completa os campos vazi
 #: src/lib/builtin-tool-text.ts
 msgid "Adds a person to the buying committee of an account."
 msgstr "Inclui uma pessoa no comitê de compra de uma conta."
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Adds the companies to My Accounts. Each one counts against the monthly quota."
+msgstr "Adiciona as empresas às Minhas Contas. Cada uma conta na cota mensal."
 
 #: src/pages/AdminCredits.tsx
 msgid "Adjust credits and limit"
@@ -1902,8 +1906,9 @@ msgid "Already have an account?"
 msgstr "Você já tem cadastro?"
 
 #: src/features/descoberta/descoberta-table.tsx
-msgid "Already in My Accounts"
-msgstr "Já cadastrada em Minhas Contas"
+#: src/features/descoberta/mapa/components/PointPopover.tsx
+msgid "Already in your accounts"
+msgstr "Já nas suas contas"
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Also looked in {widened}."
@@ -3988,10 +3993,6 @@ msgstr "Empresas que você ganhou e o que elas têm em comum."
 msgid "Company"
 msgstr "Empresa"
 
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Company added to My Accounts."
-msgstr "Empresa adicionada em Minhas Contas."
-
 #: src/components/CreditLedgerCard.tsx
 msgid "Company discovery"
 msgstr "Descoberta de empresas"
@@ -4033,10 +4034,6 @@ msgstr "Dores da empresa"
 #: src/features/descoberta/mapa/components/MapRightControls.tsx
 msgid "Company points"
 msgstr "Pontos de empresas"
-
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Company sent to Accounts and enrichment started."
-msgstr "Empresa enviada para Contas e enriquecimento iniciado."
 
 #: src/pages/memory/memory-grifo-page.tsx
 msgid "Company size"
@@ -4752,10 +4749,6 @@ msgstr "Não foi possível concluir a ação"
 #: src/pages/McpOAuthCallback.tsx
 msgid "Could not complete OAuth"
 msgstr "Não foi possível concluir o OAuth"
-
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Could not complete the action on the selected companies."
-msgstr "Não foi possível concluir a ação nas empresas selecionadas."
 
 #: src/components/DesktopUpdates.tsx
 msgid "Could not complete the update. Try again."
@@ -6759,11 +6752,6 @@ msgstr "Enriquecendo contatos…"
 msgid "Enrichment"
 msgstr "Enriquecimento"
 
-#. placeholder {0}: createdAccountIds.length
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Enrichment started for {0} companies."
-msgstr "Enriquecimento iniciado para {0} empresas."
-
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Enter a name for this trigger."
 msgstr "Informe um nome para este gatilho."
@@ -6839,8 +6827,8 @@ msgstr "Erro"
 
 #: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/mapa/DescobertaMapaTab.tsx
-msgid "Error adding companies to the list."
-msgstr "Erro ao adicionar empresas à lista."
+msgid "Error adding companies to My Accounts."
+msgstr "Erro ao adicionar empresas às Minhas Contas."
 
 #: src/components/McpServerHealthLine.tsx
 msgid "Error details"
@@ -8122,6 +8110,10 @@ msgstr "Oculto durante controle"
 msgid "Hide"
 msgstr "Ocultar"
 
+#: src/features/descoberta/descoberta-filters-panel.tsx
+msgid "Hide companies already in my accounts"
+msgstr "Ocultar empresas já nas minhas contas"
+
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Hide details"
 msgstr "Ocultar detalhes"
@@ -8437,7 +8429,6 @@ msgstr "No {0}"
 msgid "In a chat with Grok Bot, ask it to add a custom MCP connector and paste the address."
 msgstr "Em uma conversa com o Grok Bot, peça para adicionar um conector MCP personalizado e cole o endereço."
 
-#: src/features/descoberta/descoberta-table.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "In Accounts"
 msgstr "Em Contas"
@@ -9076,7 +9067,6 @@ msgstr "Tipo no LinkedIn"
 msgid "Links"
 msgstr "Links"
 
-#: src/features/descoberta/descoberta-table.tsx
 #: src/pages/automations/AutomationsPage.tsx
 msgid "List"
 msgstr "Lista"
@@ -10562,10 +10552,6 @@ msgstr "Nova liderança"
 msgid "New LinkedIn profile"
 msgstr "Novo perfil do LinkedIn"
 
-#: src/features/descoberta/descoberta-table.tsx
-msgid "New list or tag…"
-msgstr "Nova lista ou etiqueta…"
-
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/hub/hub-page.tsx
 msgid "New meeting"
@@ -10634,8 +10620,12 @@ msgid "New step"
 msgstr "Novo passo"
 
 #: src/features/descoberta/descoberta-table.tsx
-msgid "New tag or list"
-msgstr "Nova etiqueta ou lista"
+msgid "New tag"
+msgstr "Nova etiqueta"
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "New tag…"
+msgstr "Nova etiqueta…"
 
 #: src/pages/Board.tsx
 msgid "New ticket"
@@ -14681,10 +14671,6 @@ msgstr "Enviar para todos os {confirmPendingCount} assistentes?"
 msgid "Send to CRM"
 msgstr "Enviar ao CRM"
 
-#: src/features/descoberta/descoberta-table.tsx
-msgid "Send to My Accounts"
-msgstr "Enviar para Minhas Contas"
-
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Send WhatsApp reminder when connected and number given"
@@ -16206,6 +16192,10 @@ msgstr "Há mais empresas no trajeto do que as listadas. Estreite o corredor ou 
 #: src/components/ComputerModeCard.tsx
 msgid "There is no separate desktop or browser screen to watch."
 msgstr "Não há uma área de trabalho nem uma tela de navegador separada para acompanhar."
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "These companies are already in your accounts."
+msgstr "Essas empresas já estão nas suas contas."
 
 #: src/features/descoberta/descoberta-page.tsx
 msgid "These companies were enriched recently or are already in the queue."
