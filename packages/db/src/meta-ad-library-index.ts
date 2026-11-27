@@ -221,6 +221,21 @@ export async function listMetaAdIndexAdvertisers(
   }));
 }
 
+/** Lists recent persisted Meta Ad Library advertisers across all segments for a country. */
+export async function listAllMetaAdIndexAdvertisers(
+  db: Db,
+  country = "BR",
+  limit = 5_000,
+): Promise<Array<{ pageName: string; domains: string[]; adLibraryUrl: string | null }>> {
+  const rows = await db.metaAdLibraryAdvertiser.findMany({
+    where: { country },
+    select: { pageName: true, domains: true, adLibraryUrl: true },
+    orderBy: { lastSeenAt: "desc" },
+    take: limit,
+  });
+  return rows;
+}
+
 export async function countMetaAdIndex(
   db: Db,
   segment: string,

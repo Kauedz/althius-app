@@ -135,6 +135,8 @@ import {
   UpdateAccountNoteInput,
 } from "./crm.js";
 import {
+  DescobertaAddTagInput,
+  DescobertaAddTagOutput,
   DescobertaAddToListInput,
   DescobertaAddToListOutput,
   DescobertaCatalogOutput,
@@ -154,8 +156,14 @@ import {
   DescobertaPeopleOutput,
   DescobertaRadarInput,
   DescobertaRadarOutput,
+  DescobertaRemoveTagInput,
+  DescobertaRemoveTagOutput,
+  DescobertaScanSignalsInput,
+  DescobertaScanSignalsOutput,
   DescobertaSearchInput,
   DescobertaSearchOutput,
+  DescobertaTagListInput,
+  DescobertaTagListOutput,
 } from "./descoberta.js";
 import {
   AcceptLgpdInput,
@@ -1541,6 +1549,15 @@ export const appContract = {
     enqueueEnrichment: oc
       .input(DescobertaEnqueueEnrichmentInput)
       .output(DescobertaEnqueueEnrichmentOutput),
+    /**
+     * Dedicated signal scan over up to 200 filtered companies: checks the nightly 04:00 index and Receita registry
+     * first, then queues live checks for the remaining companies on the server.
+     */
+    scanSignals: oc.input(DescobertaScanSignalsInput).output(DescobertaScanSignalsOutput),
+    /** Workspace-scoped company tags persisted on the server. */
+    listTags: oc.input(DescobertaTagListInput.optional()).output(DescobertaTagListOutput),
+    addTag: oc.input(DescobertaAddTagInput).output(DescobertaAddTagOutput),
+    removeTag: oc.input(DescobertaRemoveTagInput).output(DescobertaRemoveTagOutput),
   },
   /** The CRMs connected in Composio, and sending accounts to one of them. */
   crm: {

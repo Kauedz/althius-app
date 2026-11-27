@@ -1,8 +1,15 @@
 import type {
   CompanyBaseFilter,
+  DescobertaAddTagInput,
+  DescobertaAddTagOutput,
   DescobertaCatalogOutput,
   DescobertaCompany,
   DescobertaMapBucketSchema,
+  DescobertaRemoveTagInput,
+  DescobertaRemoveTagOutput,
+  DescobertaScanSignalsInput,
+  DescobertaScanSignalsOutput,
+  DescobertaTagListOutput,
 } from "@althius/contracts";
 import { descobertaCatalog, descobertaCnaeOptions } from "@althius/contracts";
 import { useQuery } from "@tanstack/react-query";
@@ -96,6 +103,34 @@ export const descobertaApi = {
     }
     return [];
   },
+
+  async scanSignals(input: DescobertaScanSignalsInput): Promise<DescobertaScanSignalsOutput> {
+    if (typeof rpc.descoberta?.scanSignals === "function") {
+      return rpc.descoberta.scanSignals(input);
+    }
+    return { roundId: null, cnpjs: [], indexHits: [], pendingLiveCount: 0, estimatedCredits: 0 };
+  },
+
+  async listTags(cnpjs?: readonly string[]): Promise<DescobertaTagListOutput> {
+    if (typeof rpc.descoberta?.listTags === "function") {
+      return rpc.descoberta.listTags(cnpjs ? { cnpjs: [...cnpjs] } : undefined);
+    }
+    return { tagsByCnpj: {}, availableTags: [] };
+  },
+
+  async addTag(input: DescobertaAddTagInput): Promise<DescobertaAddTagOutput> {
+    if (typeof rpc.descoberta?.addTag === "function") {
+      return rpc.descoberta.addTag(input);
+    }
+    return { added: 0 };
+  },
+
+  async removeTag(input: DescobertaRemoveTagInput): Promise<DescobertaRemoveTagOutput> {
+    if (typeof rpc.descoberta?.removeTag === "function") {
+      return rpc.descoberta.removeTag(input);
+    }
+    return { removed: 0 };
+  },
 };
 
 export function useDescobertaCatalog() {
@@ -159,5 +194,16 @@ export function useDescobertaUfAggregates(filters: CompanyBaseFilter, enabled: b
     queryFn: () => descobertaApi.ufAggregates(filters),
     enabled,
     staleTime: 60_000,
+  });
+}
+
+export function useDescobertaTags(cnpjs: readonly string[], enabled: boolean) {
+  const space = selectedSpaceId() ?? "default";
+  const key = cnpjs.join(",");
+  return useQuery({
+    queryKey: ["descoberta", "tags", space, key],
+    queryFn: () => descobertaApi.listTags(cnpjs.length > 0 ? cnpjs : undefined),
+    enabled,
+    staleTime: 30_000,
   });
 }

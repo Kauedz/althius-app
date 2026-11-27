@@ -37,6 +37,7 @@ export * from "./database-access.js";
 export * from "./deferred-migrations.js";
 export * from "./descoberta-accounts.js";
 export * from "./descoberta-base.js";
+export * from "./descoberta-tags.js";
 export * from "./discovery.js";
 export * from "./discovery-actors.js";
 export * from "./discovery-entities.js";

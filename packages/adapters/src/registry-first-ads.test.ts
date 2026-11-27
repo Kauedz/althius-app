@@ -478,4 +478,57 @@ describe("related domains and pool join", () => {
     expect(notDax).toBeUndefined();
     expect(brandTokens("Alldax Contabilidade")).toEqual(["alldax"]);
   });
+
+  it("bypasses shared poolCache when criteria.cnpjs targets an explicit CNPJ list", async () => {
+    const target: FoundCompany = {
+      name: "EXEMPLO ALVO LTDA",
+      cnpj: "12345678000195",
+      domain: "exemplo-alvo.example.test",
+      state: "SP",
+    };
+    const loadPool = vi.fn(async () => [{ name: "STALE CACHED CO", cnpj: "99999999000199" }]);
+    const savePool = vi.fn(async () => undefined);
+    const poolCache = {
+      load: async <T,>(_key: string): Promise<T[] | null> => (await loadPool()) as unknown as T[],
+      save: async <T,>(_key: string, _items: T[]): Promise<void> => {
+        await savePool();
+      },
+    };
+    const registrySearch = vi.fn(async () => [target]);
+    const keywordSearch = vi.fn(async () => []);
+    const provider = createRegistryFirstAdsDiscovery({
+      registryBase: { covers: async () => true, search: registrySearch },
+      keywordAds: { search: keywordSearch } as DiscoveryProvider,
+      poolCache,
+      pullSegmentAds: vi.fn(async () => ({
+        advertisers: [
+          advertiser({
+            name: "Exemplo Alvo",
+            pageId: "10001",
+            domains: ["exemplo-alvo.example.test"],
+            adLibraryUrl: "https://www.facebook.com/ads/library/?id=100000000000002",
+          }),
+        ],
+        costUsd: 0,
+        complete: true,
+      })),
+    });
+
+    const found = await provider.search(
+      {
+        signal: "anuncios-meta",
+        signals: ["anuncios-meta"],
+        state: "SP",
+        cnaes: ["6920601"],
+        cnpjs: ["12345678000195"],
+        country: "BR",
+      },
+      10,
+    );
+
+    expect(loadPool).not.toHaveBeenCalled();
+    expect(savePool).not.toHaveBeenCalled();
+    expect(registrySearch).toHaveBeenCalledTimes(1);
+    expect(found.map((row) => row.cnpj)).toEqual(["12345678000195"]);
+  });
 });

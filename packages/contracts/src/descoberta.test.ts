@@ -2,8 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   BBoxSchema,
   CompanyBaseFilterSchema,
+  DESCOBERTA_SIGNAL_SCAN_MAX,
+  DescobertaAddTagInput,
   DescobertaRadarInput,
+  DescobertaRemoveTagInput,
+  DescobertaScanSignalsInput,
   DescobertaSearchInput,
+  DescobertaTagListInput,
   descobertaCatalog,
   descobertaCnaeOptions,
   gridCellDegrees,
@@ -12,6 +17,7 @@ import {
   receitaEmailPreview,
   withReceitaContactMask,
 } from "./descoberta.js";
+import { CreateRoundInput, ROUND_MAX_RESULTS, RoundSchema } from "./discovery-rounds.js";
 
 describe("gridCellDegrees", () => {
   it("halves the cell at each zoom step", () => {
@@ -148,5 +154,73 @@ describe("Receita contact mask", () => {
       emailDomain: "acme.com.br",
       contactMasked: false,
     });
+  });
+});
+
+describe("DescobertaScanSignalsInput and round limits", () => {
+  it("accepts up to 200 companies in a dedicated signal scan while keeping generic round creation capped at 25", () => {
+    expect(DESCOBERTA_SIGNAL_SCAN_MAX).toBe(200);
+    expect(ROUND_MAX_RESULTS).toBe(25);
+    const parsed = DescobertaScanSignalsInput.parse({
+      filters: { states: ["SP"], cnaes: ["6920-6/01"] },
+      signals: ["anuncios-meta"],
+      limit: 200,
+    });
+    expect(parsed.limit).toBe(200);
+    expect(parsed.filters?.cnaes).toEqual(["6920601"]);
+    expect(() =>
+      DescobertaScanSignalsInput.parse({ signals: ["anuncios-meta"], limit: 201 }),
+    ).toThrow();
+    expect(() => DescobertaScanSignalsInput.parse({ signals: [] })).toThrow();
+
+    expect(() =>
+      CreateRoundInput.parse({
+        name: "Regular round",
+        criteria: { signal: "anuncios-meta", state: "SP" },
+        maxResults: 26,
+      }),
+    ).toThrow();
+    expect(
+      RoundSchema.parse({
+        id: "round-200",
+        name: "Signals in 200 companies",
+        criteria: { signal: "anuncios-meta", state: "SP" },
+        frequency: "manual",
+        maxResults: 200,
+        enabled: true,
+        nextRunAt: null,
+        lastRunAt: null,
+        lastRunStatus: null,
+        lastRunFound: 0,
+        lastRunStats: null,
+        runRequested: true,
+        createdByBotId: null,
+        createdAt: "2026-11-27T12:00:00.000Z",
+      }).maxResults,
+    ).toBe(200);
+  });
+});
+
+describe("Descoberta company tag schemas", () => {
+  it("normalizes CNPJs, trims tags, and rejects blank or oversized tags", () => {
+    const added = DescobertaAddTagInput.parse({
+      cnpjs: ["12.345.678/0001-95"],
+      tag: "  Prioridade Q4  ",
+    });
+    expect(added).toEqual({ cnpjs: ["12345678000195"], tag: "Prioridade Q4" });
+
+    const removed = DescobertaRemoveTagInput.parse({
+      cnpj: "12.345.678/0001-95",
+      tag: "  Prioridade Q4 ",
+    });
+    expect(removed).toEqual({ cnpj: "12345678000195", tag: "Prioridade Q4" });
+
+    expect(DescobertaTagListInput.parse({ cnpjs: ["12.345.678/0001-95"] })).toEqual({
+      cnpjs: ["12345678000195"],
+    });
+    expect(() => DescobertaAddTagInput.parse({ cnpjs: ["12345678000195"], tag: "   " })).toThrow();
+    expect(() =>
+      DescobertaAddTagInput.parse({ cnpjs: ["12345678000195"], tag: "x".repeat(61) }),
+    ).toThrow();
   });
 });
