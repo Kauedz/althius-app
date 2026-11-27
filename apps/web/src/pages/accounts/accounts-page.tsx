@@ -37,7 +37,6 @@ import {
 } from "../../lib/column-filters";
 import { useCopyText } from "../../lib/copy-text";
 import { useCrm } from "../../lib/crm/use-crm";
-import { useAddCandidate } from "../../lib/discovery/use-discovery";
 import { AGENDA_ENABLED, INBOX_ENABLED } from "../../lib/features";
 import { canTransferAccount } from "./account-parts";
 import { AccountsBoard } from "./accounts-board";
@@ -50,7 +49,6 @@ import { EditContactDialog } from "./edit-contact-dialog";
 import { FilterChips, FiltersMenu } from "./filters-menu";
 import { ImportDialog } from "./import-dialog";
 import { NewAccountDialog } from "./new-account-dialog";
-import { NewCandidateDialog } from "./new-candidate-dialog";
 import { NewContactDialog } from "./new-contact-dialog";
 import { SelectionBar } from "./selection-bar";
 
@@ -78,7 +76,6 @@ function AccountsPageContent() {
   const tab: Tab =
     tabParam === "contacts" ? "contacts" : tabParam === "accounts" ? "accounts" : "discovery";
   const navigate = useNavigate();
-  const addCandidate = useAddCandidate();
   const [showArchived, setShowArchived] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const archivedView = tab === "accounts" && showArchived;
@@ -89,7 +86,6 @@ function AccountsPageContent() {
   const { filters, order } = readFilters(params);
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState<"accounts" | "contacts" | null>(null);
-  const [proposing, setProposing] = useState(false);
   const [editingContact, setEditingContact] = useState<Contact | null>(null);
   const [importing, setImporting] = useState(false);
   const [importingFromCrm, setImportingFromCrm] = useState(false);
@@ -177,11 +173,7 @@ function AccountsPageContent() {
           <Button onClick={() => setCreating("accounts")}>
             <Trans>New account</Trans>
           </Button>
-        ) : tab === "discovery" ? (
-          <Button onClick={() => setProposing(true)}>
-            <Trans>Add a company</Trans>
-          </Button>
-        ) : (
+        ) : tab === "discovery" ? null : (
           <Button disabled={data.accounts.length === 0} onClick={() => setCreating("contacts")}>
             <Trans>New contact</Trans>
           </Button>
@@ -539,7 +531,6 @@ function AccountsPageContent() {
         </div>
       ) : null}
 
-      <NewCandidateDialog open={proposing} onOpenChange={setProposing} onAdd={addCandidate} />
       <NewAccountDialog
         open={creating === "accounts"}
         onOpenChange={(open) => setCreating(open ? "accounts" : null)}

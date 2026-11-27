@@ -204,7 +204,7 @@ export function descobertaRoutes(ctx: RouterContext) {
         const page = await descobertaPeople(
           deps.prisma,
           query,
-          { qualifications: input.qualifications, ageBands: input.ageBands },
+          { qualifications: input.qualifications, ageBands: input.ageBands, name: input.name },
           cursor ?? undefined,
         ).catch((error: unknown) => {
           if (error instanceof DescobertaTimeoutError) {

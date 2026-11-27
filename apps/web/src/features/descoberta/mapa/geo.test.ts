@@ -172,3 +172,20 @@ describe("descoberta/mapa geo utilities", () => {
     });
   });
 });
+
+describe("map fetch area", () => {
+  it("grows the viewport to a fixed grid so nearby views share a cache entry", async () => {
+    const { snapBBox, POINTS_CELL_DEGREES } = await import("./geo");
+    const a = snapBBox(
+      { south: -23.561, west: -46.661, north: -23.541, east: -46.631 },
+      POINTS_CELL_DEGREES,
+    );
+    const b = snapBBox(
+      { south: -23.558, west: -46.655, north: -23.543, east: -46.64 },
+      POINTS_CELL_DEGREES,
+    );
+    expect(a).toEqual(b);
+    expect(a.south).toBeLessThanOrEqual(-23.561);
+    expect(a.north).toBeGreaterThanOrEqual(-23.541);
+  });
+});

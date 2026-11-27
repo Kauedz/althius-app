@@ -73,6 +73,26 @@ export function PointPopover({
         </Button>
       </div>
 
+      {(() => {
+        const precision = companies[0]?.geoPrecision;
+        const note =
+          precision === "address"
+            ? null
+            : precision === "cep"
+              ? isMulti
+                ? t`Approximate location: these companies share a CEP and are placed at its centre, not at their street number.`
+                : t`Approximate location: centre of the CEP, not the street number.`
+              : t`Approximate location: centre of the city.`;
+        return note ? (
+          <p
+            data-testid="map-point-precision"
+            className="border-b border-border/60 px-3.5 py-1.5 text-[11px] text-muted-foreground"
+          >
+            {note}
+          </p>
+        ) : null;
+      })()}
+
       {isMulti ? (
         <ul className="flex max-h-64 flex-col divide-y divide-border/50 overflow-y-auto px-1.5 py-1">
           {companies.map((company) => {

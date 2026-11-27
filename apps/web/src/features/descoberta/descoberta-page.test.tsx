@@ -613,6 +613,23 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
       container.querySelector('[data-testid="descoberta-people-section"]')?.textContent,
     ).not.toMatch(/@|\(\d{2}\)/);
 
+    // Name search: words in any order, applied once typing pauses.
+    const nameInput = container.querySelector<HTMLInputElement>(
+      '[data-testid="descoberta-people-name"]',
+    )!;
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    await act(async () => {
+      setValue?.call(nameInput, "maria silva");
+      nameInput.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+    });
+    await settle();
+    expect(api.descoberta.people).toHaveBeenLastCalledWith(
+      expect.objectContaining({ name: "maria silva", limit: 25 }),
+    );
+
     await act(async () =>
       rows[0]?.querySelector<HTMLElement>('[data-testid="descoberta-person-add"]')?.click(),
     );

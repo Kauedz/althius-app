@@ -858,6 +858,25 @@ export async function countDescobertaListAdds(
   });
 }
 
+/** Companies a name search looks through at most: a very common name narrows by the other filters within these. */
+const PEOPLE_NAME_ROOTS = 3000;
+
+/**
+ * "Maria  Silva" → "maria & silva:*": every word, accents folded, the last one as a prefix so a name being typed
+ * already finds the person. Null when no word is left.
+ */
+export function partnerNameTsQuery(name: string | undefined): string | null {
+  const words = (name ?? "")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word.length > 0)
+    .slice(0, 8);
+  if (words.length === 0) return null;
+  return words.map((word, index) => (index === words.length - 1 ? `${word}:*` : word)).join(" & ");
+}
+
 export type DescobertaPartnerRow = {
   id: bigint;
   root: string;
@@ -877,7 +896,11 @@ export type DescobertaPartnerRow = {
 export async function descobertaPeople(
   db: ReadDb,
   query: CnpjBaseQuery,
-  options: { qualifications?: string[] | undefined; ageBands?: string[] | undefined },
+  options: {
+    qualifications?: string[] | undefined;
+    ageBands?: string[] | undefined;
+    name?: string | undefined;
+  },
   cursor?: { openedAt: string | null; cnpj: string },
 ): Promise<{
   companies: DescobertaCompany[];
@@ -886,10 +909,26 @@ export async function descobertaPeople(
 }> {
   const qualifications = options.qualifications?.filter(Boolean) ?? [];
   const ageBands = options.ageBands?.filter(Boolean) ?? [];
+  const nameQuery = partnerNameTsQuery(options.name);
+  let nameRoots: string[] | undefined;
+  if (nameQuery) {
+    // The people with that name first (full-text index on the folded name), then their companies through the filters.
+    const rows = await withTimeout(
+      db,
+      DESCOBERTA_SEARCH_TIMEOUT_MS,
+      (tx) => tx.$queryRaw<{ root: string }[]>`
+        SELECT DISTINCT p."root" FROM "cnpj_partners" p
+        WHERE to_tsvector('simple', p."nameKey") @@ to_tsquery('simple', ${nameQuery})
+        LIMIT ${PEOPLE_NAME_ROOTS}`,
+    );
+    nameRoots = rows.map((row) => row.root);
+    if (nameRoots.length === 0) return { companies: [], partners: [], nextCursor: null };
+  }
   const page = await searchDescoberta(
     db,
     {
       ...query,
+      ...(nameRoots ? { cnpjs: nameRoots } : {}),
       headOffice: true,
       hasPartners: true,
       ...(qualifications.length > 0 ? { partnerQualifications: qualifications } : {}),
@@ -904,6 +943,11 @@ export async function descobertaPeople(
     filters.push(Prisma.sql`p."qualification" = ANY(${qualifications}::text[])`);
   }
   if (ageBands.length > 0) filters.push(Prisma.sql`p."ageBand" = ANY(${ageBands}::text[])`);
+  if (nameQuery) {
+    filters.push(
+      Prisma.sql`to_tsvector('simple', p."nameKey") @@ to_tsquery('simple', ${nameQuery})`,
+    );
+  }
   const partners = await withTimeout(
     db,
     DESCOBERTA_SEARCH_TIMEOUT_MS,

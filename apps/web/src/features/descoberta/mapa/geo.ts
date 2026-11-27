@@ -531,3 +531,27 @@ export function polylineCorridorBBox(
     east: Math.min(179.9, east + padLng),
   };
 }
+
+/**
+ * The bbox a map fetch asks for: the viewport grown outward to a fixed grid, so a small pan or a zoom inside the same
+ * cells asks for the same area again and reads it from the cache instead of the server.
+ */
+export function snapBBox(bbox: BBox, cellDegrees: number): BBox {
+  const down = (value: number) => Math.floor(value / cellDegrees) * cellDegrees;
+  const up = (value: number) => Math.ceil(value / cellDegrees) * cellDegrees;
+  const round = (value: number) => Math.round(value * 1e6) / 1e6;
+  return {
+    south: round(Math.max(-89.9, down(bbox.south))),
+    west: round(Math.max(-179.9, down(bbox.west))),
+    north: round(Math.min(89.9, up(bbox.north))),
+    east: round(Math.min(179.9, up(bbox.east))),
+  };
+}
+
+/** Grid cell for cluster fetches at a zoom: about a quarter of a 256-px tile. */
+export function clusterCellDegrees(zoom: number): number {
+  return 360 / 2 ** Math.max(0, Math.floor(zoom)) / 4;
+}
+
+/** Points are only fetched from street zoom up; one cell size keeps their cache across those zooms. */
+export const POINTS_CELL_DEGREES = 0.05;

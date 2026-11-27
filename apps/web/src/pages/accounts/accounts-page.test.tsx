@@ -259,7 +259,8 @@ describe("AccountsPage", () => {
     });
     await mount("/app/contas?tab=discovery");
     expect(buttonByText("Descobrir")).toBeDefined();
-    expect(buttonByText("Add a company")).toBeDefined();
+    // Every active company is already in the base: Descobrir has no "Add a company" button.
+    expect(buttonByText("Add a company")).toBeUndefined();
     expect(document.body.querySelector('[data-testid="descoberta-page"]')).not.toBeNull();
     expect(document.body.textContent).toContain("Beta Cargas");
     expect(document.body.textContent).not.toContain("Acme");

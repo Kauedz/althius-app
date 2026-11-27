@@ -1,6 +1,6 @@
 import type { CompanyBaseFilter, DescobertaPerson } from "@althius/contracts";
 import { RECEITA_AGE_BANDS } from "@althius/contracts";
-import { Badge, Button, NativeSelect, NativeSelectOption, Spinner } from "@althius/ui-web";
+import { Badge, Button, Input, NativeSelect, NativeSelectOption, Spinner } from "@althius/ui-web";
 import {
   Table,
   TableBody,
@@ -49,6 +49,13 @@ export function DescobertaPeopleList({
   const { t } = useLingui();
   const [qualification, setQualification] = useState("");
   const [ageBand, setAgeBand] = useState("");
+  const [nameInput, setNameInput] = useState("");
+  const [name, setName] = useState("");
+  // The name applies once typing pauses, not on every key.
+  useEffect(() => {
+    const timer = setTimeout(() => setName(nameInput.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [nameInput]);
   const [cursors, setCursors] = useState<string[]>([]);
   const [pageIndex, setPageIndex] = useState(0);
   const space = selectedSpaceId() ?? "default";
@@ -58,17 +65,27 @@ export function DescobertaPeopleList({
   useEffect(() => {
     setCursors([]);
     setPageIndex(0);
-  }, [filters, qualification, ageBand]);
+  }, [filters, qualification, ageBand, name]);
 
   const cursor = pageIndex > 0 ? cursors[pageIndex] : undefined;
   const query = useQuery({
-    queryKey: ["descoberta", "people", space, filters, qualification, ageBand, cursor ?? null],
+    queryKey: [
+      "descoberta",
+      "people",
+      space,
+      filters,
+      qualification,
+      ageBand,
+      name,
+      cursor ?? null,
+    ],
     queryFn: () =>
       rpc.descoberta.people({
         filters,
         limit: 25,
         ...(qualification ? { qualifications: [qualification] } : {}),
         ...(ageBand ? { ageBands: [ageBand] } : {}),
+        ...(name ? { name } : {}),
         ...(cursor ? { cursor } : {}),
       }),
     enabled: !disabled,
@@ -83,6 +100,15 @@ export function DescobertaPeopleList({
       className="ui-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-[14px]"
     >
       <div className="flex flex-wrap items-center gap-2 border-b border-border/60 bg-card/80 px-4 py-2.5">
+        <Input
+          type="search"
+          aria-label={t`Search people by name`}
+          placeholder={t`Name and surname`}
+          value={nameInput}
+          onChange={(event) => setNameInput(event.target.value)}
+          data-testid="descoberta-people-name"
+          className="h-8 w-56 text-xs"
+        />
         <NativeSelect
           aria-label={t`Partner qualification`}
           value={qualification}

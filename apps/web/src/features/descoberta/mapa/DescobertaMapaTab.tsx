@@ -17,10 +17,13 @@ import { RoutePanel } from "./components/RoutePanel";
 import { defaultDescobertaMapAdapter } from "./data-adapter";
 import {
   BRAZIL_DEFAULT_BBOX,
+  clusterCellDegrees,
   computeChoroplethBands,
   groupCompaniesByCoordinate,
+  POINTS_CELL_DEGREES,
   pointInPolygon,
   polygonBBox,
+  snapBBox,
   stateCenterLngLat,
   zoomTierFor,
 } from "./geo";
@@ -222,7 +225,12 @@ export function DescobertaMapaTab({
   const rawZoomTier = zoomTierFor(viewport.zoom, false);
 
   // 4. Individual points (loaded at street/city zoom OR when a drawn polygon is closed)
-  const activePointsBBox = drawnArea.closed && drawnArea.bbox ? drawnArea.bbox : viewport.bbox;
+  // Snapped to a grid: small pans and zooms within the same cells reuse the cached answer.
+  const snappedPointsBBox = useMemo(
+    () => snapBBox(viewport.bbox, POINTS_CELL_DEGREES),
+    [viewport.bbox],
+  );
+  const activePointsBBox = drawnArea.closed && drawnArea.bbox ? drawnArea.bbox : snappedPointsBBox;
   // When a bbox came back truncated, do not ask again for 2,000 points on every pan at that zoom:
   // stay on clusters until the user zooms in further (or the filters change).
   const [truncatedAt, setTruncatedAt] = useState<{ zoom: number; filtersKey: string } | null>(null);
@@ -249,7 +257,7 @@ export function DescobertaMapaTab({
       adapter.mapPoints({ filters: stableFilters, bbox: activePointsBBox, limit: 2_000 }, signal),
     enabled: shouldFetchPoints,
     placeholderData: keepPreviousData,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
 
   const lastPointsTruncated = mapPointsQuery.data?.truncated === true;
@@ -275,6 +283,10 @@ export function DescobertaMapaTab({
   const clusterLevel: "municipality" | "grid" = viewport.zoom < 9 ? "municipality" : "grid";
   const gridZoom = Math.max(2, Math.min(16, roundedZoom + 2));
 
+  const clusterBBox = useMemo(
+    () => snapBBox(viewport.bbox, clusterCellDegrees(viewport.zoom)),
+    [viewport.bbox, viewport.zoom],
+  );
   const clusterAggregatesQuery = useQuery({
     queryKey: [
       "descoberta",
@@ -283,16 +295,16 @@ export function DescobertaMapaTab({
       spaceKey,
       filtersKey,
       clusterLevel === "grid" ? gridZoom : 0,
-      viewport.bbox.south.toFixed(2),
-      viewport.bbox.west.toFixed(2),
-      viewport.bbox.north.toFixed(2),
-      viewport.bbox.east.toFixed(2),
+      clusterBBox.south,
+      clusterBBox.west,
+      clusterBBox.north,
+      clusterBBox.east,
     ],
     queryFn: ({ signal }) =>
       adapter.mapAggregates(
         clusterLevel === "grid"
-          ? { filters: stableFilters, level: "grid", bbox: viewport.bbox, zoom: gridZoom }
-          : { filters: stableFilters, level: "municipality", bbox: viewport.bbox },
+          ? { filters: stableFilters, level: "grid", bbox: clusterBBox, zoom: gridZoom }
+          : { filters: stableFilters, level: "municipality", bbox: clusterBBox },
         signal,
       ),
     enabled: shouldFetchClusters,

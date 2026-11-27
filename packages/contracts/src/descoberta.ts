@@ -345,6 +345,8 @@ export const DescobertaPeopleInput = z.object({
   filters: CompanyBaseFilterSchema.optional(),
   qualifications: z.array(z.string().trim().min(1).max(4)).max(30).optional(),
   ageBands: z.array(z.string().regex(/^\d$/)).max(10).optional(),
+  /** A person's name, words in any order ("maria silva" finds MARIA DA SILVA); the last word may be partial. */
+  name: z.string().trim().max(120).optional(),
   /** Companies per page; each brings all its matching partners. */
   limit: z.number().int().min(1).max(100).default(25),
   cursor: z.string().max(400).optional(),
