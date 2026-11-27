@@ -36,7 +36,6 @@ import {
   ExternalLink,
   MoreHorizontal,
   Plus,
-  Send,
   Tag,
   X,
 } from "lucide-react";
@@ -52,7 +51,7 @@ import { ExclusionsSheet } from "../../pages/accounts/exclusions-sheet";
 import { FIRST_CELL, FIRST_HEAD, HEAD } from "../../pages/accounts/table-style";
 import { bareDomain, formatCnpjDisplay, formatCompactBrl, formatCompactCount } from "./format";
 import type { SocialLinkKind } from "./scribbles";
-import { ListScribbleIcon, SocialScribbleIcon } from "./scribbles";
+import { SocialScribbleIcon } from "./scribbles";
 
 export const PAGE_SIZE_OPTIONS = [25, 50, 100, 200] as const;
 
@@ -77,20 +76,15 @@ function googleMapsUrlOf(company: DescobertaCompany): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
-function ListAndTagsMenu({
+function TagsMenu({
   label,
   availableTags,
-  onSendToAccounts,
-  onAddToList,
   onApplyTag,
   busy,
   compact = false,
 }: {
   label: string;
   availableTags: readonly string[];
-  onSendToAccounts: () => void;
-  /** Adds to the Descoberta list, counted against the monthly list quota. */
-  onAddToList?: () => void;
   onApplyTag: (tag: string) => void;
   busy: boolean;
   compact?: boolean;
@@ -124,44 +118,13 @@ function ListAndTagsMenu({
           />
         }
       >
-        <ListScribbleIcon size={compact ? 12 : 14} />
+        <Tag aria-hidden="true" className={compact ? "size-3" : "size-3.5"} />
         <span>{label}</span>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 gap-2 p-2.5">
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={busy}
-          onClick={() => {
-            setOpen(false);
-            onSendToAccounts();
-          }}
-          className="w-full justify-start gap-2 text-xs font-medium"
-        >
-          <Send aria-hidden="true" className="size-3.5" />
-          <Trans>Send to My Accounts</Trans>
-        </Button>
-        {onAddToList ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={busy}
-            onClick={() => {
-              setOpen(false);
-              onAddToList();
-            }}
-            className="w-full justify-start gap-2 text-xs font-medium"
-          >
-            <ListScribbleIcon size={14} />
-            <Trans>Add to the Descoberta list</Trans>
-          </Button>
-        ) : null}
-
-        <div className="border-t border-border/60 pt-2">
+        <div>
           <span className="px-1 text-[11px] font-medium text-muted-foreground">
-            <Trans>Add tag / list</Trans>
+            <Trans>Add tag</Trans>
           </span>
           {availableTags.length > 0 ? (
             <div className="mt-1.5 flex flex-wrap gap-1">
@@ -185,8 +148,8 @@ function ListAndTagsMenu({
           ) : null}
           <form onSubmit={handleCreate} className="mt-2 flex items-center gap-1">
             <Input
-              aria-label={t`New tag or list`}
-              placeholder={t`New list or tag…`}
+              aria-label={t`New tag`}
+              placeholder={t`New tag…`}
               value={newTag}
               onChange={(event) => setNewTag(event.target.value)}
               className="h-7 flex-1 text-xs"
@@ -219,8 +182,7 @@ export function DescobertaCompaniesTable({
   onAddTagToCompanies,
   onRemoveTagFromCompany,
   onEnrichCompanies,
-  onSendCompaniesToAccounts,
-  onAddCompaniesToList,
+  onAddCompaniesToAccounts,
   onExcludeCompanies,
   onExportCompanies,
   exclusions,
@@ -255,8 +217,8 @@ export function DescobertaCompaniesTable({
   onAddTagToCompanies: (cnpjs: readonly string[], tag: string) => void;
   onRemoveTagFromCompany: (cnpj: string, tag: string) => void;
   onEnrichCompanies: (companies: readonly DescobertaCompany[]) => void;
-  onSendCompaniesToAccounts: (companies: readonly DescobertaCompany[]) => void;
-  onAddCompaniesToList?: (companies: readonly DescobertaCompany[]) => void;
+  /** Adds to Minhas Contas, counted against the monthly quota. Companies already there are never passed. */
+  onAddCompaniesToAccounts: (companies: readonly DescobertaCompany[]) => void;
   onExcludeCompanies: (companies: readonly DescobertaCompany[]) => void;
   onExportCompanies: (companies: readonly DescobertaCompany[]) => void;
   exclusions: Exclusion[];
@@ -278,8 +240,15 @@ export function DescobertaCompaniesTable({
   const locale = i18n.locale || "pt-BR";
   const [, copyText] = useCopyText();
 
-  const allSelected = items.length > 0 && items.every((item) => picked.has(item.cnpj));
-  const selectedRows = items.filter((item) => picked.has(item.cnpj));
+  const isInAccounts = (company: DescobertaCompany) => {
+    if (company.inAccounts === true) return true;
+    const domain = bareDomain(company.website);
+    return knownAccountKeys.has(company.root) || (domain ? knownAccountKeys.has(domain) : false);
+  };
+  // Companies already in Minhas Contas stay visible but are never selected, added again or counted.
+  const selectable = items.filter((item) => !isInAccounts(item));
+  const allSelected = selectable.length > 0 && selectable.every((item) => picked.has(item.cnpj));
+  const selectedRows = selectable.filter((item) => picked.has(item.cnpj));
 
   const receitaTooltip = receitaPeriod
     ? t`Source: Federal Revenue · Base ${receitaPeriod}`
@@ -294,7 +263,7 @@ export function DescobertaCompaniesTable({
 
   function toggleAll(checked: boolean) {
     if (checked) {
-      onPickedChange(new Set(items.map((item) => item.cnpj)));
+      onPickedChange(new Set(selectable.map((item) => item.cnpj)));
     } else {
       onPickedChange(new Set());
     }
@@ -319,7 +288,7 @@ export function DescobertaCompaniesTable({
           <Checkbox
             aria-label={t`Select all on the page`}
             checked={allSelected}
-            disabled={items.length === 0}
+            disabled={selectable.length === 0}
             onCheckedChange={(on) => toggleAll(Boolean(on))}
           />
           {selectedRows.length > 0 ? (
@@ -353,14 +322,26 @@ export function DescobertaCompaniesTable({
               <Trans>Enrich</Trans>
             </Button>
 
-            <ListAndTagsMenu
-              label={t`List`}
+            <Button
+              type="button"
+              size="sm"
+              variant={selectedRows.length > 0 ? "default" : "outline"}
+              disabled={selectedRows.length === 0 || busy}
+              onClick={() => onAddCompaniesToAccounts(selectedRows)}
+              title={t`Adds the companies to My Accounts. Each one counts against the monthly quota.`}
+              data-testid="descoberta-add-accounts"
+              className="h-8 gap-1.5 rounded-full px-3 text-xs"
+            >
+              <Plus aria-hidden="true" className="size-3.5" />
+              {selectedRows.length > 0
+                ? t`Add ${selectedRows.length} to My Accounts`
+                : t`Add to My Accounts`}
+            </Button>
+
+            <TagsMenu
+              label={t`Tags`}
               availableTags={availableTags}
               busy={selectedRows.length === 0 || busy}
-              onSendToAccounts={() => onSendCompaniesToAccounts(selectedRows)}
-              {...(onAddCompaniesToList
-                ? { onAddToList: () => onAddCompaniesToList(selectedRows) }
-                : {})}
               onApplyTag={(tag) =>
                 onAddTagToCompanies(
                   selectedRows.map((row) => row.cnpj),
@@ -487,9 +468,7 @@ export function DescobertaCompaniesTable({
                 const cnaeTitle =
                   company.cnaeText ?? cnaeByCode(company.cnae)?.description ?? company.cnae;
 
-                const inAccounts =
-                  knownAccountKeys.has(company.root) ||
-                  (domain ? knownAccountKeys.has(domain) : false);
+                const inAccounts = isInAccounts(company);
                 const customTags = tagsByCnpj[company.cnpj] ?? [];
 
                 const links: ReadonlyArray<{
@@ -528,7 +507,8 @@ export function DescobertaCompaniesTable({
                       <div className="flex min-w-0 items-center gap-2.5">
                         <Checkbox
                           aria-label={t`Select ${primaryName}`}
-                          checked={isSelected}
+                          checked={isSelected && !inAccounts}
+                          disabled={inAccounts}
                           onCheckedChange={(on) => toggleRow(company.cnpj, Boolean(on))}
                         />
                         <CompanyMark
@@ -544,6 +524,15 @@ export function DescobertaCompaniesTable({
                               <span className="truncate text-[13px] font-medium text-foreground">
                                 {primaryName}
                               </span>
+                              {inAccounts ? (
+                                <Badge
+                                  variant="secondary"
+                                  data-testid="descoberta-in-accounts"
+                                  className="h-4 shrink-0 rounded-full px-1.5 text-[10px]"
+                                >
+                                  <Trans>Already in your accounts</Trans>
+                                </Badge>
+                              ) : null}
                               {signalHits?.has(company.cnpj) ? (
                                 <Badge
                                   data-testid="descoberta-signal-hit"
@@ -567,7 +556,7 @@ export function DescobertaCompaniesTable({
                       </div>
                     </TableCell>
 
-                    {/* 2. Ações (Enriquecer, Lista, …) */}
+                    {/* 2. Ações (Enriquecer, Adicionar, Etiquetas, …) */}
                     <TableCell className="py-2">
                       <div className="flex items-center gap-1">
                         <IconTooltip label={t`Enrich contacts and data for ${primaryName}`}>
@@ -584,15 +573,28 @@ export function DescobertaCompaniesTable({
                           </Button>
                         </IconTooltip>
 
-                        <ListAndTagsMenu
-                          label={t`List`}
+                        {inAccounts ? null : (
+                          <IconTooltip label={t`Add ${primaryName} to My Accounts`}>
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="outline"
+                              disabled={busy}
+                              data-testid="descoberta-row-add-accounts"
+                              onClick={() => onAddCompaniesToAccounts([company])}
+                              className="h-7 gap-1 rounded-full px-2.5 text-xs"
+                            >
+                              <Plus aria-hidden="true" className="size-3" />
+                              <Trans>Add</Trans>
+                            </Button>
+                          </IconTooltip>
+                        )}
+
+                        <TagsMenu
+                          label={t`Tags`}
                           compact
                           availableTags={availableTags}
                           busy={busy}
-                          onSendToAccounts={() => onSendCompaniesToAccounts([company])}
-                          {...(onAddCompaniesToList
-                            ? { onAddToList: () => onAddCompaniesToList([company]) }
-                            : {})}
                           onApplyTag={(tag) => onAddTagToCompanies([company.cnpj], tag)}
                         />
 
@@ -615,10 +617,12 @@ export function DescobertaCompaniesTable({
                               <Copy aria-hidden="true" className="size-3.5" />
                               <Trans>Copy CNPJ</Trans>
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => onSendCompaniesToAccounts([company])}>
-                              <Send aria-hidden="true" className="size-3.5" />
-                              <Trans>Send to My Accounts</Trans>
-                            </DropdownMenuItem>
+                            {inAccounts ? null : (
+                              <DropdownMenuItem onClick={() => onAddCompaniesToAccounts([company])}>
+                                <Plus aria-hidden="true" className="size-3.5" />
+                                <Trans>Add to My Accounts</Trans>
+                              </DropdownMenuItem>
+                            )}
                             <DropdownMenuItem
                               onClick={() =>
                                 window.open(
@@ -741,14 +745,6 @@ export function DescobertaCompaniesTable({
                     {/* 6. Etiquetas */}
                     <TableCell className="py-2 pr-4">
                       <div className="flex flex-wrap items-center gap-1">
-                        {inAccounts ? (
-                          <IconTooltip label={t`Already in My Accounts`}>
-                            <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
-                              <Trans>In Accounts</Trans>
-                            </Badge>
-                          </IconTooltip>
-                        ) : null}
-
                         {company.mei ? (
                           <IconTooltip label={receitaTooltip}>
                             <Badge variant="outline" className="h-5 px-1.5 text-[10px]">

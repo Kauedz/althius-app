@@ -121,6 +121,8 @@ export const CompanyBaseFilterSchema = z.object({
   radiusKm: z.number().positive().max(1000).optional(),
   /** When true, drop companies already in the workspace (candidates, accounts, exclusions). Default false. */
   excludeKnown: z.boolean().optional(),
+  /** When true, drop companies already in the workspace's accounts (Minhas Contas). Default false. */
+  hideAccounts: z.boolean().optional(),
 });
 export type CompanyBaseFilter = z.infer<typeof CompanyBaseFilterSchema>;
 
@@ -176,6 +178,8 @@ export const DescobertaCompanySchema = z.object({
   instagram: z.string().nullable().optional(),
   linkedin: z.string().nullable().optional(),
   facebook: z.string().nullable().optional(),
+  /** True when the company (any branch of its CNPJ root) is already one of the workspace's accounts. */
+  inAccounts: z.boolean().optional(),
 });
 export type DescobertaCompany = z.infer<typeof DescobertaCompanySchema>;
 
@@ -299,8 +303,11 @@ export const DescobertaListQuotaOutput = z.object({
 export const DescobertaAddToListOutput = z.object({
   /** Companies the source offered, up to `max`. */
   requested: z.number().int().nonnegative(),
+  /** Companies that became accounts (Minhas Contas) now; each one counts against the monthly quota. */
   added: z.number().int().nonnegative(),
-  /** Already in the list, already accounts, excluded, dismissed recently, or failed. */
+  /** Already in Minhas Contas: not added again and not counted. */
+  alreadyInAccounts: z.number().int().nonnegative().default(0),
+  /** Excluded, dismissed recently, not found, or failed. */
   skipped: z.number().int().nonnegative(),
   /** Left out because the monthly quota ran out. */
   overQuota: z.number().int().nonnegative(),

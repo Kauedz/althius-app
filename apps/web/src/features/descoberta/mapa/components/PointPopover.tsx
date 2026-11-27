@@ -1,6 +1,6 @@
 import { Badge, Button, cn } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ExternalLink, Radar, Route, X } from "lucide-react";
+import { ExternalLink, Plus, Radar, Route, X } from "lucide-react";
 import { companyAddressLine, companyDisplayName, formatCnpj } from "../geo";
 import { PinScribbleIcon } from "../scribble-icons";
 import type { DescobertaCompany, SelectedPointPopover } from "../types";
@@ -18,6 +18,7 @@ export function PointPopover({
   routeFull,
   onClose,
   onOpenCompany,
+  onAddToAccounts,
   onAddToRoute,
   onOpenRadarHere,
 }: {
@@ -26,6 +27,8 @@ export function PointPopover({
   routeFull: boolean;
   onClose: () => void;
   onOpenCompany?: (company: DescobertaCompany) => void;
+  /** Adds the company to Minhas Contas; companies already there show a badge instead. */
+  onAddToAccounts?: (company: DescobertaCompany) => void;
   onAddToRoute: (company: DescobertaCompany) => void;
   onOpenRadarHere: (latitude: number, longitude: number, label?: string) => void;
 }) {
@@ -120,6 +123,11 @@ export function PointPopover({
                     {company.cnaeText}
                   </Badge>
                 ) : null}
+                {company.inAccounts ? (
+                  <Badge variant="secondary" data-testid="map-point-in-accounts">
+                    <Trans>Already in your accounts</Trans>
+                  </Badge>
+                ) : null}
               </div>
               {address ? <p className="text-xs text-muted-foreground">{address}</p> : null}
               <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -132,6 +140,19 @@ export function PointPopover({
                   >
                     <ExternalLink className="size-3" />
                     <Trans>View profile</Trans>
+                  </Button>
+                ) : null}
+                {onAddToAccounts && !company.inAccounts ? (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    className="rounded-full"
+                    data-testid="map-point-add-accounts"
+                    onClick={() => onAddToAccounts(company)}
+                  >
+                    <Plus className="size-3" />
+                    <Trans>Add to My Accounts</Trans>
                   </Button>
                 ) : null}
                 <Button

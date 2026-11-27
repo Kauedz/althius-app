@@ -9,6 +9,7 @@ import {
 import { Badge, Button, Spinner, Tabs, TabsList, TabsTrigger, toast } from "@althius/ui-web";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { useQueryClient } from "@tanstack/react-query";
 import { BarChart3, Building2, Map as MapIcon, PanelLeftOpen, UsersRound } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { downloadCsv } from "../../lib/accounts/csv";
@@ -36,7 +37,8 @@ import {
   setCompanyTagsMap,
   toRoundCriteria,
 } from "./filters-model";
-import { bareDomain, descobertaCompaniesToCsv, formatCompactCount } from "./format";
+import { descobertaCompaniesToCsv, formatCompactCount } from "./format";
+import type { DescobertaAddToListInput, DescobertaAddToListOutput } from "./mapa/types";
 import { FilterScribbleIcon } from "./scribbles";
 
 // The map pulls in MapLibre (WebGL); load it only when the Mapa tab opens.
@@ -81,7 +83,6 @@ function summarizeFilters(ui: DescobertaUiFilters): string {
 }
 
 export function DescobertaPage({
-  onOpenAccount,
   initialSignal,
   initialCnaes,
   initialState,
@@ -129,11 +130,12 @@ export function DescobertaPage({
     loadCompanyTags(spaceKey),
   );
 
-  // Pending LGPD-gated operation (send to accounts or enrich)
+  // Adding to Minhas Contas waits for the LGPD term when it was not accepted with "don't show again".
   const [pendingLgpdAction, setPendingLgpdAction] = useState<{
-    kind: "send" | "enrich";
-    companies: readonly DescobertaCompany[];
+    source: DescobertaAddToListInput["source"];
+    max: number;
   } | null>(null);
+  const queryClient = useQueryClient();
 
   const filterResult = useMemo(() => buildCompanyBaseFilter(filters), [filters]);
   const filterFieldLabel = (field: string): string =>
@@ -318,74 +320,56 @@ export function DescobertaPage({
     setSavedPresets(deleteSavedPreset(spaceKey, id));
   }
 
-  async function sendOrEnrichCompanies(
-    companies: readonly DescobertaCompany[],
-    mode: "send" | "enrich",
-  ) {
-    if (busy || companies.length === 0) return;
-    setBusy(true);
-    try {
-      const createdAccountIds: Array<{ accountId: string; company: DescobertaCompany }> = [];
-      for (const idx of companies.keys()) {
-        const company = companies[idx]!;
-        const added = await discovery.add(candidateInputOfCompany(company));
-        if (added.result === "in_accounts") {
-          const domain = bareDomain(company.website);
-          const match = accountsData.accounts.find(
-            (acc) =>
-              (domain && acc.domain?.toLowerCase() === domain) ||
-              acc.name.toLowerCase() ===
-                (company.tradeName ?? company.legalName ?? "").trim().toLowerCase(),
-          );
-          if (match) createdAccountIds.push({ accountId: match.id, company });
-          continue;
-        }
-        const candId =
-          added.candidate?.id ??
-          discovery.candidates.find((cand) => cnpjRootOf(cand.legalIdentifier) === company.root)
-            ?.id;
-        if (!candId) continue;
-        try {
-          const accountId = await discovery.send(candId);
-          createdAccountIds.push({ accountId, company });
-        } catch (error) {
-          if ((error as { message?: string }).message === TERM_REQUIRED) {
-            setPendingLgpdAction({ kind: mode, companies: companies.slice(idx) });
-            return;
-          }
-          throw error;
-        }
-      }
-
-      setPicked(new Set());
-      if (createdAccountIds.length === 1 && companies.length === 1) {
-        toast.success(
-          mode === "enrich"
-            ? t`Company sent to Accounts and enrichment started.`
-            : t`Company added to My Accounts.`,
-        );
-        onOpenAccount(createdAccountIds[0]!.accountId);
-      } else if (createdAccountIds.length > 0) {
-        toast.success(
-          mode === "enrich"
-            ? t`Enrichment started for ${createdAccountIds.length} companies.`
-            : t`${createdAccountIds.length} companies sent to My Accounts.`,
-        );
-      }
-    } catch {
-      toast.error(t`Could not complete the action on the selected companies.`);
-    } finally {
-      setBusy(false);
+  function reportAccountsAdd(result: DescobertaAddToListOutput) {
+    const already = result.alreadyInAccounts ?? 0;
+    if (result.added > 0 && result.added === result.requested) {
+      toast.success(
+        t`${plural(result.added, { one: "# company added to My Accounts.", other: "# companies added to My Accounts." })}`,
+      );
+    } else if (result.overQuota > 0) {
+      toast.warning(
+        t`${result.added} of ${result.requested} added to My Accounts. The monthly quota is used up (${result.monthlyQuota} per month).`,
+      );
+    } else if (result.added === 0 && already > 0 && already === result.requested) {
+      toast.info(t`These companies are already in your accounts.`);
+    } else {
+      toast.warning(
+        t`${result.added} of ${result.requested} added to My Accounts. ${already} were already there; the rest were excluded or could not be added.`,
+      );
     }
   }
 
-  function requestSendOrEnrich(companies: readonly DescobertaCompany[], mode: "send" | "enrich") {
-    if (companies.length === 0) return;
-    if (lgpd.remembered) {
-      void sendOrEnrichCompanies(companies, mode);
-    } else {
-      setPendingLgpdAction({ kind: mode, companies });
+  /** The one Descoberta action: companies become accounts, counted against the monthly quota on the server. */
+  async function addToAccounts(source: DescobertaAddToListInput["source"], max: number) {
+    if (busy || max <= 0) return;
+    if (!lgpd.remembered) {
+      setPendingLgpdAction({ source, max });
+      return;
     }
+    setBusy(true);
+    try {
+      const result = await rpc.descoberta.addToList({ source, max });
+      setPicked(new Set());
+      reportAccountsAdd(result);
+    } catch (error) {
+      if ((error as { message?: string }).message === TERM_REQUIRED) {
+        setPendingLgpdAction({ source, max });
+        return;
+      }
+      toast.error(t`Error adding companies to My Accounts.`);
+    } finally {
+      setBusy(false);
+      void queryClient.invalidateQueries({ queryKey: ["descoberta"] });
+    }
+  }
+
+  function addCompaniesToAccounts(companies: readonly DescobertaCompany[]) {
+    const cnpjs = companies.filter((company) => company.inAccounts !== true).map((c) => c.cnpj);
+    if (cnpjs.length === 0) return;
+    void addToAccounts(
+      { kind: "cnpjs", cnpjs: cnpjs.slice(0, DESCOBERTA_MONTHLY_LIST_QUOTA) },
+      Math.min(cnpjs.length, DESCOBERTA_MONTHLY_LIST_QUOTA),
+    );
   }
 
   async function excludeCompanies(companies: readonly DescobertaCompany[]) {
@@ -411,35 +395,6 @@ export function DescobertaPage({
       }
     } catch {
       toast.error(t`Could not add to the exclusion list.`);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function addCompaniesToList(companies: readonly DescobertaCompany[]) {
-    if (busy || companies.length === 0) return;
-    setBusy(true);
-    try {
-      const result = await rpc.descoberta.addToList({
-        source: { kind: "cnpjs", cnpjs: companies.map((company) => company.cnpj) },
-        max: Math.min(companies.length, DESCOBERTA_MONTHLY_LIST_QUOTA),
-      });
-      setPicked(new Set());
-      if (result.added === result.requested) {
-        toast.success(
-          t`${plural(result.added, { one: "# company added to the list.", other: "# companies added to the list." })}`,
-        );
-      } else if (result.overQuota > 0) {
-        toast.warning(
-          t`${result.added} of ${result.requested} added. The monthly quota is used up (${result.monthlyQuota} per month).`,
-        );
-      } else {
-        toast.warning(
-          t`${result.added} of ${result.requested} added. The rest were already on the list, are already accounts or were excluded.`,
-        );
-      }
-    } catch {
-      toast.error(t`Error adding companies to the list.`);
     } finally {
       setBusy(false);
     }
@@ -681,6 +636,19 @@ export function DescobertaPage({
               ) : (
                 <DescobertaMapaTab
                   filters={searchFilters}
+                  onAddRadarToList={({ anchor, radiusKm, limit }) =>
+                    addToAccounts(
+                      {
+                        kind: "radar",
+                        latitude: anchor.latitude,
+                        longitude: anchor.longitude,
+                        radiusKm,
+                        ...(searchFilters ? { filters: searchFilters } : {}),
+                      },
+                      limit,
+                    )
+                  }
+                  onAddCompanyToAccounts={(company) => addCompaniesToAccounts([company])}
                   className="min-h-[32rem] flex-1"
                   onOpenCompany={(company) => {
                     replaceFilters({ ...EMPTY_DESCOBERTA_FILTERS, nameInput: company.cnpj });
@@ -708,8 +676,7 @@ export function DescobertaPage({
               onAddTagToCompanies={addTagToCompanies}
               onRemoveTagFromCompany={removeTagFromCompany}
               onEnrichCompanies={(rows) => void enqueueEnrichment(rows)}
-              onSendCompaniesToAccounts={(rows) => requestSendOrEnrich(rows, "send")}
-              onAddCompaniesToList={(rows) => void addCompaniesToList(rows)}
+              onAddCompaniesToAccounts={addCompaniesToAccounts}
               onExcludeCompanies={(rows) => void excludeCompanies(rows)}
               onExportCompanies={exportCompanies}
               exclusions={discovery.exclusions}
@@ -755,7 +722,17 @@ export function DescobertaPage({
           if (!pending) return;
           await lgpd.accept(remember);
           setPendingLgpdAction(null);
-          await sendOrEnrichCompanies(pending.companies, pending.kind);
+          setBusy(true);
+          try {
+            const result = await rpc.descoberta.addToList(pending);
+            setPicked(new Set());
+            reportAccountsAdd(result);
+          } catch {
+            toast.error(t`Error adding companies to My Accounts.`);
+          } finally {
+            setBusy(false);
+            void queryClient.invalidateQueries({ queryKey: ["descoberta"] });
+          }
         }}
       />
     </div>

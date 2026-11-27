@@ -84,8 +84,8 @@ export type DescobertaMapaTabProps = {
   /** Opens a company profile / ficha when clicked from a pin popover, radar, or corridor list. */
   onOpenCompany?: (company: DescobertaCompany) => void;
   /**
-   * Custom handler for Radar "Adicionar N à lista". When omitted, the server adds the nearest `limit`
-   * companies in the radius through `descoberta.addToList`, enforcing the monthly list quota.
+   * Custom handler for Radar "Adicionar N às Minhas Contas". When omitted, the server adds the nearest `limit`
+   * companies in the radius not yet in Minhas Contas through `descoberta.addToList`, enforcing the monthly quota.
    */
   onAddRadarToList?: (input: {
     companies: DescobertaCompany[];
@@ -94,6 +94,8 @@ export type DescobertaMapaTabProps = {
     anchor: RadarAnchor;
     radiusKm: number;
   }) => Promise<void> | void;
+  /** Adds one company from a pin popover to Minhas Contas. Hidden when omitted. */
+  onAddCompanyToAccounts?: (company: DescobertaCompany) => void;
   /** Custom handler for the credit-limit Upgrade CTA. Defaults to opening billing portal/checkout. */
   onUpgrade?: () => void;
   /** Notifies parent when the user picks a state on the choropleth or summary card. */
@@ -113,6 +115,7 @@ export function DescobertaMapaTab({
   osrmUrl,
   onOpenCompany,
   onAddRadarToList,
+  onAddCompanyToAccounts,
   onUpgrade,
   onSelectState,
   className,
@@ -561,16 +564,16 @@ export function DescobertaMapaTab({
           const added = result.added;
           if (added === requested) {
             toast.success(
-              t`${plural(added, { one: "# company added to the list.", other: "# companies added to the list." })}`,
+              t`${plural(added, { one: "# company added to My Accounts.", other: "# companies added to My Accounts." })}`,
             );
           } else {
             toast.warning(
-              t`${added} of ${requested} added to the list. The rest were already on the list, are already accounts, were excluded or went over the monthly quota.`,
+              t`${added} of ${requested} added to My Accounts. The rest were already there, were excluded or went over the monthly quota.`,
             );
           }
         }
       } catch {
-        toast.error(t`Error adding companies to the list.`);
+        toast.error(t`Error adding companies to My Accounts.`);
       } finally {
         setAddingRadar(false);
         void listQuotaQuery.refetch();
@@ -851,6 +854,7 @@ export function DescobertaMapaTab({
           routeFull={routeStops.length >= MAX_ROUTE_STOPS}
           onClose={() => setPointSelection(null)}
           onOpenCompany={onOpenCompany}
+          {...(onAddCompanyToAccounts ? { onAddToAccounts: onAddCompanyToAccounts } : {})}
           onAddToRoute={handleAddToRoute}
           onOpenRadarHere={handleOpenRadarAt}
         />

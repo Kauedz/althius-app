@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
     search: vi.fn(),
     mapAggregates: vi.fn(),
     enqueueEnrichment: vi.fn(),
+    addToList: vi.fn(),
   },
   discovery: {
     list: vi.fn(),
@@ -409,6 +410,69 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
       cursor: "cursor-page-2",
     });
   });
+  it("adds to My Accounts as the one action, keeping companies already there visible, badged and out of the selection", async () => {
+    api.descoberta.search.mockResolvedValue({
+      items: [
+        companyDto(),
+        companyDto({
+          cnpj: "98765432000188",
+          root: "98765432",
+          legalName: "BETA LOGISTICA LTDA",
+          tradeName: "Beta Cargas",
+          inAccounts: true,
+        }),
+      ],
+      nextCursor: null,
+      total: 2,
+      totalIsExact: true,
+    });
+    api.descoberta.addToList.mockResolvedValue({
+      requested: 1,
+      added: 1,
+      alreadyInAccounts: 0,
+      skipped: 0,
+      overQuota: 0,
+      remainingQuota: 999,
+      monthlyQuota: 1000,
+      resetsAt: "2026-12-01T03:00:00.000Z",
+    });
+
+    await mount();
+
+    expect(container.querySelectorAll('[data-testid="descoberta-in-accounts"]')).toHaveLength(1);
+    expect(container.textContent).toContain("Already in your accounts");
+    expect(
+      container.querySelector<HTMLButtonElement>('[aria-label="Select Beta Cargas"]')?.hasAttribute(
+        "data-disabled",
+      ) ||
+        container.querySelector<HTMLButtonElement>('[aria-label="Select Beta Cargas"]')?.disabled,
+    ).toBe(true);
+    // Only the company not yet in Minhas Contas offers the row action.
+    expect(container.querySelectorAll('[data-testid="descoberta-row-add-accounts"]')).toHaveLength(1);
+    expect(container.textContent).not.toContain("Descoberta list");
+
+    await act(async () =>
+      container.querySelector<HTMLElement>('[aria-label="Select all on the page"]')?.click(),
+    );
+    expect(container.textContent).toContain("1 selected");
+
+    await act(async () =>
+      container.querySelector<HTMLElement>('[data-testid="descoberta-add-accounts"]')?.click(),
+    );
+    await settle();
+    const agree = [...document.body.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("Agree"),
+    );
+    expect(agree).toBeTruthy();
+    await act(async () => agree?.click());
+    await settle();
+
+    expect(api.descoberta.addToList).toHaveBeenCalledWith({
+      source: { kind: "cnpjs", cnpjs: ["12345678000195"] },
+      max: 1,
+    });
+  });
+
   it("checks signals only over the filtered companies, marking rows as the round confirms them", async () => {
     api.discovery.createRound.mockResolvedValue({ id: "round-1" });
     api.discovery.runRound.mockResolvedValue({ ok: true });

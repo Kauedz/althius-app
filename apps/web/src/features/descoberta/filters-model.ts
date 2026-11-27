@@ -30,6 +30,8 @@ export type TriBool = "" | "yes" | "no";
 
 export interface DescobertaUiFilters {
   base: DescobertaBaseId;
+  /** Hide companies already in Minhas Contas. */
+  hideAccounts?: boolean;
   // 1. Nome ou CNPJ (com busca em massa)
   nameInput: string;
   names: string[];
@@ -332,6 +334,7 @@ export function buildCompanyBaseFilter(ui: DescobertaUiFilters): CompanyBaseFilt
 
   const raw: Record<string, unknown> = {
     ...(ui.base === "ineditas" ? { excludeKnown: true } : {}),
+    ...(ui.hideAccounts ? { hideAccounts: true } : {}),
     ...(combinedCnaes.length > 0 ? { cnaes: combinedCnaes, cnaeScope } : {}),
     ...(combinedStates.length > 0 ? { states: combinedStates } : {}),
     ...(ui.cities.length > 0 ? { cities: ui.cities.slice(0, 30) } : {}),
@@ -411,6 +414,7 @@ export function toCompanyBaseFilter(ui: DescobertaUiFilters): CompanyBaseFilter 
 export function countActiveFilters(ui: DescobertaUiFilters): number {
   let count = 0;
   if (ui.base === "ineditas") count += 1;
+  if (ui.hideAccounts) count += 1;
   if (ui.nameInput.trim() || ui.names.length > 0 || ui.cnpjs.length > 0 || ui.bulkText.trim()) {
     count += 1;
   }

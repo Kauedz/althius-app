@@ -162,6 +162,18 @@ export function DescobertaFiltersPanel({
           </IconTooltip>
         </div>
 
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor="descoberta-hide-accounts" className="cursor-pointer text-xs">
+            <Trans>Hide companies already in my accounts</Trans>
+          </label>
+          <Switch
+            id="descoberta-hide-accounts"
+            data-testid="descoberta-hide-accounts"
+            checked={filters.hideAccounts === true}
+            onCheckedChange={(checked) => onChange({ hideAccounts: checked })}
+          />
+        </div>
+
         {/* Counter "Filtros (n)" + Clear + Collapse */}
         <div className="flex items-center justify-between gap-2">
           <div className="inline-flex flex-col">

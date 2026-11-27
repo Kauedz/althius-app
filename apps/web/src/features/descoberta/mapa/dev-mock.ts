@@ -441,6 +441,7 @@ export function createDevMockDescobertaMapAdapter(
       return {
         requested,
         added,
+        alreadyInAccounts: 0,
         skipped: 0,
         overQuota: requested - added,
         remainingQuota: Math.max(0, 1_000 - quotaUsed),

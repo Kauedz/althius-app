@@ -426,6 +426,7 @@ describe("Descoberta map backend wiring", () => {
     const addSpy = vi.spyOn(adapter, "addToList").mockResolvedValue({
       requested: 5,
       added: 3,
+      alreadyInAccounts: 0,
       skipped: 2,
       overQuota: 0,
       remainingQuota: 247,

@@ -19,7 +19,7 @@ export const RADAR_RADIUS_PRESETS_KM = [0.5, 1, 2, 5, 10, 25] as const;
  * - Total matching companies within radius
  * - Slider (0.5–25 km) + quick shortcuts (500 m / 1 / 2 / 5 / 10 / 25 km)
  * - Nearest companies with distance
- * - Credit-capped "Adicionar N à lista" with "Você tem X créditos este mês" and upgrade CTA
+ * - Quota-capped "Adicionar N às Minhas Contas" with "Você tem X créditos este mês" and upgrade CTA
  */
 export function RadarPanel({
   anchor,
@@ -249,7 +249,7 @@ export function RadarPanel({
         ) : null}
       </div>
 
-      {/* Credit balance + capped "Adicionar N à lista" footer */}
+      {/* Credit balance + capped "Adicionar N às Minhas Contas" footer */}
       <div className="flex flex-col gap-2 border-t border-border/60 bg-muted/30 px-3.5 py-3">
         <div className="flex items-center justify-between gap-2 text-[11px]">
           <span data-testid="radar-credit-balance" className="text-muted-foreground tabular-nums">
@@ -309,9 +309,9 @@ export function RadarPanel({
             <Plus className="size-3.5" />
           )}
           {addableCount > 0 ? (
-            t`Add ${addableCount.toLocaleString("pt-BR")} to the list`
+            t`Add ${addableCount.toLocaleString("pt-BR")} to My Accounts`
           ) : (
-            <Trans>Add to list</Trans>
+            <Trans>Add to My Accounts</Trans>
           )}
         </Button>
       </div>

@@ -582,6 +582,24 @@ export async function searchCnpjBase(db: Db, query: CnpjBaseQuery): Promise<Cnpj
     LIMIT ${query.limit}`;
 }
 
+/** The CNPJ roots of the workspace's accounts (Minhas Contas). */
+export async function accountCnpjRoots(
+  prisma: Pick<PrismaClient, "targetAccount">,
+  spaceId: string,
+): Promise<string[]> {
+  const accounts = await prisma.targetAccount.findMany({
+    where: { spaceId, legalIdentifier: { not: null } },
+    select: { legalIdentifier: true },
+  });
+  return [
+    ...new Set(
+      accounts
+        .map((row) => row.legalIdentifier?.replace(/\D/g, "").slice(0, 8))
+        .filter((root): root is string => Boolean(root && root.length === 8)),
+    ),
+  ];
+}
+
 /** The CNPJ roots a workspace already has: its candidates, its exclusions and its accounts. */
 export async function knownCnpjRoots(
   prisma: Pick<PrismaClient, "discoveryCandidate" | "discoveryExclusion" | "targetAccount">,

@@ -824,7 +824,10 @@ export function saoPauloMonthWindow(now = new Date()): { start: Date; next: Date
   };
 }
 
-/** How many companies the workspace added to its Descoberta list since `since`. */
+/**
+ * How many companies the workspace added from Descoberta since `since`: every Descoberta addition goes to Minhas
+ * Contas through a candidate with source "descoberta", so the candidates created in the month are the quota used.
+ */
 export async function countDescobertaListAdds(
   prisma: Pick<PrismaClient, "discoveryCandidate">,
   spaceId: string,

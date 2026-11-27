@@ -5,8 +5,10 @@ import {
   descobertaCatalog,
   descobertaCnaeOptions,
   gridCellDegrees,
+  LGPD_TERM_VERSION,
 } from "@althius/contracts";
 import {
+  accountCnpjRoots,
   addCandidate,
   bestGeoPrecision,
   corridorCompanies,
@@ -16,6 +18,7 @@ import {
   decodeSearchCursor,
   descobertaGeoCoverage,
   enqueueEnrichmentCnpjs,
+  isLgpdCovered,
   knownCnpjRoots,
   listCitiesByState,
   listDescobertaDatasets,
@@ -28,11 +31,12 @@ import {
   radarCompanies,
   saoPauloMonthWindow,
   searchDescoberta,
+  sendCandidateToAccounts,
 } from "@althius/db";
 import { ORPCError } from "@orpc/server";
 import type { RouterContext } from "./context.js";
 
-/** What a company from the preloaded base becomes when it joins the Descoberta list. */
+/** What a company from the preloaded base becomes on its way to Minhas Contas. */
 
 /** A map or dashboard count that took too long says so in words, instead of failing as a server error. */
 function aggregateTimeout(error: unknown): never {
@@ -103,9 +107,22 @@ export function descobertaRoutes(ctx: RouterContext) {
     limit: number,
     spaceId: string,
   ) => {
-    const knownRoots =
-      filters?.excludeKnown === true ? await knownCnpjRoots(deps.prisma, spaceId) : [];
+    const [known, accounts] = await Promise.all([
+      filters?.excludeKnown === true ? knownCnpjRoots(deps.prisma, spaceId) : [],
+      filters?.hideAccounts === true ? accountCnpjRoots(deps.prisma, spaceId) : [],
+    ]);
+    const knownRoots = [...new Set([...known, ...accounts])];
     return companyBaseQueryOf(filters, { knownRoots, limit });
+  };
+
+  /** Marks the companies already in Minhas Contas, so the screen shows the badge and keeps them out of a selection. */
+  const markAccounts = async <T extends DescobertaCompany>(
+    spaceId: string,
+    items: readonly T[],
+  ): Promise<T[]> => {
+    if (items.length === 0) return [...items];
+    const inAccounts = new Set(await accountCnpjRoots(deps.prisma, spaceId));
+    return items.map((item) => ({ ...item, inAccounts: inAccounts.has(item.root) }));
   };
 
   return {
@@ -164,7 +181,7 @@ export function descobertaRoutes(ctx: RouterContext) {
         ]);
         const known = counted.exact || counted.atLeast === true || counted.total > 0;
         return {
-          items: page.items,
+          items: await markAccounts(context.actor.spaceId, page.items),
           nextCursor: page.nextCursor,
           ...(known ? { total: counted.total } : {}),
           totalIsExact: counted.exact,
@@ -238,7 +255,8 @@ export function descobertaRoutes(ctx: RouterContext) {
         const query = await queryOf(input.filters, input.limit, context.actor.spaceId);
         try {
           const result = await mapPoints(deps.prisma, query, input.bbox);
-          return { ...result, geoPrecision };
+          const items = await markAccounts(context.actor.spaceId, result.items);
+          return { ...result, items, geoPrecision };
         } catch {
           return { items: [], truncated: true, geoPrecision };
         }
@@ -256,7 +274,8 @@ export function descobertaRoutes(ctx: RouterContext) {
             longitude: input.longitude,
             radiusKm: input.radiusKm,
           });
-          return { ...result, geoPrecision };
+          const nearest = await markAccounts(context.actor.spaceId, result.nearest);
+          return { ...result, nearest, geoPrecision };
         } catch {
           throw new ORPCError("SERVICE_UNAVAILABLE", {
             message:
@@ -275,7 +294,8 @@ export function descobertaRoutes(ctx: RouterContext) {
         if (geoPrecision === "none") return { items: [], truncated: false, geoPrecision };
         try {
           const result = await corridorCompanies(deps.prisma, query, input.path, input.corridorKm);
-          return { ...result, geoPrecision };
+          const items = await markAccounts(context.actor.spaceId, result.items);
+          return { ...result, items, geoPrecision };
         } catch {
           // Too many companies along the way to rank in time: say so instead of failing the route.
           return { items: [], truncated: true, geoPrecision };
@@ -299,14 +319,29 @@ export function descobertaRoutes(ctx: RouterContext) {
         return { queued, skipped: cnpjs.length - queued };
       }),
 
+      /**
+       * The one Descoberta action: the companies become accounts (Minhas Contas). Each new account counts against the
+       * monthly quota; companies already in Minhas Contas are skipped and never counted.
+       */
       addToList: authed.descoberta.addToList.handler(async ({ context, input }) => {
         const { spaceId, userId } = context.actor;
-        return withListLock(spaceId, async () => {
+        // Same term as sending a candidate to Accounts: without it nothing becomes an account.
+        const accepted = await isLgpdCovered(deps.prisma, {
+          spaceId,
+          userId,
+          kind: "discovery_send",
+          version: LGPD_TERM_VERSION,
+        });
+        if (!accepted) {
+          throw new ORPCError("FORBIDDEN", { message: "LGPD_ACCEPTANCE_REQUIRED" });
+        }
+        const result = await withListLock(spaceId, async () => {
           const { start, next } = saoPauloMonthWindow();
           const used = await countDescobertaListAdds(deps.prisma, spaceId, start);
           let remaining = Math.max(0, DESCOBERTA_MONTHLY_LIST_QUOTA - used);
           const source = input.source;
           let companies: DescobertaCompany[];
+          let missing = 0;
           if (source.kind === "radar") {
             if ((await bestGeoPrecision(deps.prisma)) === "none") {
               throw new ORPCError("PRECONDITION_FAILED", {
@@ -314,45 +349,71 @@ export function descobertaRoutes(ctx: RouterContext) {
                   "Company locations are not loaded yet, so the radar cannot pick companies.",
               });
             }
-            const query = await queryOf(source.filters, input.max, spaceId);
-            const result = await radarCompanies(deps.prisma, query, {
+            // The nearest companies not yet in Minhas Contas, so the quota goes to new ones.
+            const query = await queryOf(
+              { ...(source.filters ?? {}), hideAccounts: true },
+              input.max,
+              spaceId,
+            );
+            const found = await radarCompanies(deps.prisma, query, {
               latitude: source.latitude,
               longitude: source.longitude,
               radiusKm: source.radiusKm,
             });
-            companies = result.nearest;
+            companies = found.nearest.slice(0, input.max);
           } else {
             const cnpjs = [...new Set(source.cnpjs)].slice(0, input.max);
             const query = await queryOf({ cnpjs }, cnpjs.length, spaceId);
             const page = await searchDescoberta(deps.prisma, query);
             const byCnpj = new Map(page.items.map((item) => [item.cnpj, item]));
             companies = cnpjs.flatMap((cnpj) => {
-              const found = byCnpj.get(cnpj);
-              return found ? [found] : [];
+              const item = byCnpj.get(cnpj);
+              return item ? [item] : [];
             });
+            missing = cnpjs.length - companies.length;
           }
-          const offered = companies.slice(0, input.max);
+          const accountRoots = new Set(await accountCnpjRoots(deps.prisma, spaceId));
           let added = 0;
-          let skipped = 0;
+          let alreadyInAccounts = 0;
+          let skipped = missing;
           let overQuota = 0;
-          for (const company of offered) {
+          for (const company of companies) {
+            if (accountRoots.has(company.root)) {
+              alreadyInAccounts += 1;
+              continue;
+            }
             if (remaining <= 0) {
               overQuota += 1;
               continue;
             }
             try {
-              const result = await addCandidate(
+              const proposed = await addCandidate(
                 deps.prisma,
                 spaceId,
                 candidateOfBaseCompany(company),
-                {
-                  source: "descoberta",
-                  createdByUserId: userId,
-                },
+                { source: "descoberta", createdByUserId: userId },
               );
-              if (!("error" in result) && result.result === "added") {
+              if ("error" in proposed) {
+                skipped += 1;
+                continue;
+              }
+              if (proposed.result === "in_accounts") {
+                alreadyInAccounts += 1;
+                continue;
+              }
+              const candidateId =
+                proposed.result === "added" || proposed.result === "exists"
+                  ? proposed.candidate?.id
+                  : undefined;
+              if (!candidateId) {
+                skipped += 1;
+                continue;
+              }
+              const sent = await sendCandidateToAccounts(deps.prisma, spaceId, candidateId, userId);
+              if (sent.ok) {
                 added += 1;
                 remaining -= 1;
+                accountRoots.add(company.root);
               } else {
                 skipped += 1;
               }
@@ -360,21 +421,19 @@ export function descobertaRoutes(ctx: RouterContext) {
               skipped += 1;
             }
           }
-          if (source.kind === "cnpjs")
-            skipped += Math.min(input.max, source.cnpjs.length) - offered.length;
           return {
-            requested: Math.max(
-              offered.length,
-              source.kind === "cnpjs" ? Math.min(input.max, new Set(source.cnpjs).size) : 0,
-            ),
+            requested: companies.length + missing,
             added,
-            skipped: Math.max(0, skipped),
+            alreadyInAccounts,
+            skipped,
             overQuota,
             remainingQuota: remaining,
             monthlyQuota: DESCOBERTA_MONTHLY_LIST_QUOTA,
             resetsAt: next.toISOString(),
           };
         });
+        if (result.added > 0) await deps.accountEvents.notify(spaceId);
+        return result;
       }),
     },
   };
