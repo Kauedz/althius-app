@@ -6,6 +6,38 @@ import type { DescobertaCatalogData, DescobertaUfBucket } from "./api";
 import { formatCompactCount } from "./format";
 import { ScribbleUnderline } from "./scribbles";
 
+type RegionId = "norte" | "nordeste" | "centro-oeste" | "sudeste" | "sul";
+
+const REGION_OF_STATE: Record<string, RegionId> = {
+  AC: "norte",
+  AP: "norte",
+  AM: "norte",
+  PA: "norte",
+  RO: "norte",
+  RR: "norte",
+  TO: "norte",
+  AL: "nordeste",
+  BA: "nordeste",
+  CE: "nordeste",
+  MA: "nordeste",
+  PB: "nordeste",
+  PE: "nordeste",
+  PI: "nordeste",
+  RN: "nordeste",
+  SE: "nordeste",
+  DF: "centro-oeste",
+  GO: "centro-oeste",
+  MT: "centro-oeste",
+  MS: "centro-oeste",
+  ES: "sudeste",
+  MG: "sudeste",
+  RJ: "sudeste",
+  SP: "sudeste",
+  PR: "sul",
+  RS: "sul",
+  SC: "sul",
+};
+
 export function DescobertaDashboard({
   total,
   activeFilterCount,
@@ -35,6 +67,27 @@ export function DescobertaDashboard({
     .sort((a, b) => b.count - a.count)
     .slice(0, 10);
   const maxUfCount = topUfs[0]?.count ?? 1;
+
+  // Regions from the state totals already loaded: no extra query.
+  const regionCounts = new Map<RegionId, number>();
+  for (const bucket of ufBuckets) {
+    const region = bucket.state ? REGION_OF_STATE[bucket.state.toUpperCase()] : undefined;
+    if (region && bucket.count > 0) {
+      regionCounts.set(region, (regionCounts.get(region) ?? 0) + bucket.count);
+    }
+  }
+  const regions = [...regionCounts.entries()]
+    .map(([id, count]) => ({ id, count }))
+    .sort((a, b) => b.count - a.count);
+  const regionTotal = regions.reduce((sum, region) => sum + region.count, 0);
+  const regionLabel = (id: RegionId) =>
+    ({
+      sudeste: t`Southeast`,
+      sul: t`South`,
+      nordeste: t`Northeast`,
+      norte: t`North`,
+      "centro-oeste": t`Center-West`,
+    })[id];
 
   return (
     <section
@@ -122,37 +175,45 @@ export function DescobertaDashboard({
           )}
         </div>
 
-        <div className="ui-card flex flex-col gap-3 p-4">
+        <div className="ui-card flex flex-col gap-3 p-4" data-testid="descoberta-regions">
           <div className="inline-flex flex-col self-start">
             <h2 className="text-sm font-medium text-foreground">
-              <Trans>Public sources loaded</Trans>
+              <Trans>Distribution by region</Trans>
             </h2>
             <ScribbleUnderline className="mt-0.5 w-full" />
           </div>
 
-          {catalog && catalog.datasets.length > 0 ? (
-            <ul className="flex flex-col gap-2 text-xs">
-              {catalog.datasets.map((ds) => (
-                <li
-                  key={ds.dataset}
-                  className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2"
-                >
-                  <div className="flex min-w-0 flex-col">
-                    <span className="truncate font-medium text-foreground">{ds.dataset}</span>
-                    {ds.period ? (
-                      <span className="text-[11px] text-muted-foreground">{ds.period}</span>
-                    ) : null}
-                  </div>
-                  <span className="text-muted-foreground tabular-nums">
-                    {formatCompactCount(ds.rows, locale)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
+          {regions.length === 0 ? (
             <p className="py-4 text-xs text-muted-foreground">
-              <Trans>Catalog connected to the Federal Revenue, PGFN and web enrichment.</Trans>
+              {loadingUfs ? (
+                <Trans>Calculating geographic distribution…</Trans>
+              ) : (
+                <Trans>Adjust the filters to see the distribution by state.</Trans>
+              )}
             </p>
+          ) : (
+            <ul className="flex flex-col gap-2.5 text-xs">
+              {regions.map((region) => {
+                const pct = regionTotal > 0 ? (region.count / regionTotal) * 100 : 0;
+                return (
+                  <li key={region.id} className="flex flex-col gap-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium text-foreground">{regionLabel(region.id)}</span>
+                      <span className="text-muted-foreground tabular-nums">
+                        {formatCompactCount(region.count, locale)} · {pct.toFixed(pct < 10 ? 1 : 0)}
+                        %
+                      </span>
+                    </div>
+                    <span className="h-2 overflow-hidden rounded-full bg-muted">
+                      <span
+                        className="block h-full rounded-full bg-primary/80"
+                        style={{ width: `${Math.max(2, Math.round(pct))}%` }}
+                      />
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </div>
       </div>

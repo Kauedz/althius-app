@@ -2639,12 +2639,12 @@ msgid "Base URL"
 msgstr "서버 주소"
 
 #: src/features/descoberta/descoberta-filters-panel.tsx
-msgid "Base: Companies in Brazil (Federal Revenue)"
-msgstr ""
+#~ msgid "Base: Companies in Brazil (Federal Revenue)"
+#~ msgstr ""
 
 #: src/features/descoberta/descoberta-filters-panel.tsx
-msgid "Base: New to the workspace"
-msgstr ""
+#~ msgid "Base: New to the workspace"
+#~ msgstr ""
 
 #: src/components/VaultSettings.tsx
 msgid "Basic auth"
@@ -3279,12 +3279,16 @@ msgid "Cases where the company is plaintiff or defendant, in the courts."
 msgstr ""
 
 #: src/features/descoberta/descoberta-dashboard.tsx
-msgid "Catalog connected to the Federal Revenue, PGFN and web enrichment."
-msgstr ""
+#~ msgid "Catalog connected to the Federal Revenue, PGFN and web enrichment."
+#~ msgstr ""
 
 #: src/components/approval-ask-text.ts
 msgid "Cc"
 msgstr "참조"
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Center-West"
+msgstr ""
 
 #: src/features/descoberta/filter-groups-advanced.tsx
 #: src/pages/accounts/account-location.tsx
@@ -5913,8 +5917,8 @@ msgid "Data source connected"
 msgstr ""
 
 #: src/features/descoberta/descoberta-filters-panel.tsx
-msgid "Database"
-msgstr ""
+#~ msgid "Database"
+#~ msgstr ""
 
 #: src/components/CreditLedgerCard.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -6319,6 +6323,10 @@ msgstr "지금은 연결하지 않았습니다. MCP 설정에서 언제든 다�
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Distance in km from a CNPJ, by municipality (IBGE)"
+msgstr ""
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Distribution by region"
 msgstr ""
 
 #: src/features/descoberta/filter-groups-advanced.tsx
@@ -11227,6 +11235,14 @@ msgstr ""
 msgid "Normal"
 msgstr ""
 
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "North"
+msgstr ""
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Northeast"
+msgstr ""
+
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "NoShow"
@@ -12691,8 +12707,8 @@ msgid "Public records"
 msgstr ""
 
 #: src/features/descoberta/descoberta-dashboard.tsx
-msgid "Public sources loaded"
-msgstr ""
+#~ msgid "Public sources loaded"
+#~ msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Public tenders"
@@ -15378,7 +15394,6 @@ msgstr "{column} 기준 정렬됨, 내림차순"
 msgid "Source: {source}"
 msgstr ""
 
-#: src/features/descoberta/descoberta-filters-panel.tsx
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Source: Federal Revenue"
 msgstr ""
@@ -15389,8 +15404,8 @@ msgstr ""
 
 #. placeholder {0}: receitaDataset.period
 #: src/features/descoberta/descoberta-filters-panel.tsx
-msgid "Source: Federal Revenue · Period {0}"
-msgstr ""
+#~ msgid "Source: Federal Revenue · Period {0}"
+#~ msgstr ""
 
 #: src/features/descoberta/descoberta-people.tsx
 msgid "Source: Federal Revenue (sócios). People have no phone or e-mail."
@@ -15402,6 +15417,14 @@ msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Sources:"
+msgstr ""
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "South"
+msgstr ""
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Southeast"
 msgstr ""
 
 #: src/lib/identity-display.ts

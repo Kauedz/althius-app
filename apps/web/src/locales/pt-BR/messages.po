@@ -2639,12 +2639,12 @@ msgid "Base URL"
 msgstr "URL Base"
 
 #: src/features/descoberta/descoberta-filters-panel.tsx
-msgid "Base: Companies in Brazil (Federal Revenue)"
-msgstr "Base: Empresas do Brasil (Receita)"
+#~ msgid "Base: Companies in Brazil (Federal Revenue)"
+#~ msgstr "Base: Empresas do Brasil (Receita)"
 
 #: src/features/descoberta/descoberta-filters-panel.tsx
-msgid "Base: New to the workspace"
-msgstr "Base: Inéditas no workspace"
+#~ msgid "Base: New to the workspace"
+#~ msgstr "Base: Inéditas no workspace"
 
 #: src/components/VaultSettings.tsx
 msgid "Basic auth"
@@ -3279,12 +3279,16 @@ msgid "Cases where the company is plaintiff or defendant, in the courts."
 msgstr "Ações em que a empresa é autora ou ré, nos tribunais."
 
 #: src/features/descoberta/descoberta-dashboard.tsx
-msgid "Catalog connected to the Federal Revenue, PGFN and web enrichment."
-msgstr "Catálogo conectado à Receita Federal, PGFN e enriquecimento web."
+#~ msgid "Catalog connected to the Federal Revenue, PGFN and web enrichment."
+#~ msgstr "Catálogo conectado à Receita Federal, PGFN e enriquecimento web."
 
 #: src/components/approval-ask-text.ts
 msgid "Cc"
 msgstr "Cc"
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Center-West"
+msgstr "Centro-Oeste"
 
 #: src/features/descoberta/filter-groups-advanced.tsx
 #: src/pages/accounts/account-location.tsx
@@ -5913,8 +5917,8 @@ msgid "Data source connected"
 msgstr "Fonte de dados conectada"
 
 #: src/features/descoberta/descoberta-filters-panel.tsx
-msgid "Database"
-msgstr "Base de dados"
+#~ msgid "Database"
+#~ msgstr "Base de dados"
 
 #: src/components/CreditLedgerCard.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -6320,6 +6324,10 @@ msgstr "Dispensado. Reconecte a qualquer momento a partir das configurações do
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Distance in km from a CNPJ, by municipality (IBGE)"
 msgstr "Distância em km a partir de um CNPJ, pelo município (IBGE)"
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Distribution by region"
+msgstr "Distribuição por região"
 
 #: src/features/descoberta/filter-groups-advanced.tsx
 #: src/pages/accounts/account-location.tsx
@@ -11227,6 +11235,14 @@ msgstr "Não previdenciária"
 msgid "Normal"
 msgstr "Normal"
 
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "North"
+msgstr "Norte"
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Northeast"
+msgstr "Nordeste"
+
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "NoShow"
@@ -12691,8 +12707,8 @@ msgid "Public records"
 msgstr "Registros públicos"
 
 #: src/features/descoberta/descoberta-dashboard.tsx
-msgid "Public sources loaded"
-msgstr "Fontes públicas carregadas"
+#~ msgid "Public sources loaded"
+#~ msgstr "Fontes públicas carregadas"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Public tenders"
@@ -15378,7 +15394,6 @@ msgstr "Ordenado por {column}, decrescente"
 msgid "Source: {source}"
 msgstr "Fonte: {source}"
 
-#: src/features/descoberta/descoberta-filters-panel.tsx
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Source: Federal Revenue"
 msgstr "Fonte: Receita Federal"
@@ -15389,8 +15404,8 @@ msgstr "Fonte: Receita Federal · Base {receitaPeriod}"
 
 #. placeholder {0}: receitaDataset.period
 #: src/features/descoberta/descoberta-filters-panel.tsx
-msgid "Source: Federal Revenue · Period {0}"
-msgstr "Fonte: Receita Federal · Período {0}"
+#~ msgid "Source: Federal Revenue · Period {0}"
+#~ msgstr "Fonte: Receita Federal · Período {0}"
 
 #: src/features/descoberta/descoberta-people.tsx
 msgid "Source: Federal Revenue (sócios). People have no phone or e-mail."
@@ -15403,6 +15418,14 @@ msgstr "Fontes"
 #: src/pages/signals/signal-collector.tsx
 msgid "Sources:"
 msgstr "Fontes:"
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "South"
+msgstr "Sul"
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Southeast"
+msgstr "Sudeste"
 
 #: src/lib/identity-display.ts
 #: src/pages/SettingsOverlay.tsx

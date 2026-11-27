@@ -6,22 +6,20 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
-  NativeSelect,
-  NativeSelectOption,
   Popover,
   PopoverContent,
   PopoverTrigger,
   Switch,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { BookmarkPlus, Clock, Database, PanelLeftClose, Search, Trash2, X } from "lucide-react";
+import { BookmarkPlus, Clock, PanelLeftClose, Search, Trash2, X } from "lucide-react";
 import type { FormEvent } from "react";
 import { useMemo, useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
 import type { DescobertaCatalogData } from "./api";
 import { FilterGroupsAdvanced } from "./filter-groups-advanced";
 import { FilterGroupsCadastral } from "./filter-groups-cadastral";
-import type { DescobertaBaseId, DescobertaUiFilters, SavedDescobertaPreset } from "./filters-model";
+import type { DescobertaUiFilters, SavedDescobertaPreset } from "./filters-model";
 import {
   countActiveFilters,
   EMPTY_DESCOBERTA_FILTERS,
@@ -105,11 +103,6 @@ export function DescobertaFiltersPanel({
   const activeCount = useMemo(() => countActiveFilters(filters), [filters]);
   const basicActive = isBasicFiltersActive(filters);
 
-  const receitaDataset = catalog?.datasets.find((ds) => ds.dataset === "receita-cnpj");
-  const datasetTooltip = receitaDataset?.period
-    ? t`Source: Federal Revenue · Period ${receitaDataset.period}`
-    : t`Source: Federal Revenue`;
-
   const visibleGroupIds = useMemo<ReadonlySet<string> | null>(() => {
     const needle = fold(filterSearch);
     if (!needle) return null;
@@ -135,33 +128,8 @@ export function DescobertaFiltersPanel({
       data-testid="descoberta-filters-panel"
       className="ui-card flex min-h-0 w-full flex-col overflow-hidden rounded-[14px] lg:w-[300px] lg:shrink-0"
     >
-      {/* Top Base Selector */}
+      {/* Hide accounts (the old base selector duplicated it) */}
       <div className="flex flex-col gap-2.5 border-b border-border/60 p-3">
-        <div className="flex items-center gap-1.5">
-          <NativeSelect
-            aria-label={t`Database`}
-            value={filters.base}
-            onChange={(event) => onChange({ base: event.target.value as DescobertaBaseId })}
-            className="min-w-0 flex-1 text-xs"
-          >
-            <NativeSelectOption value="receita">
-              {t`Base: Companies in Brazil (Federal Revenue)`}
-            </NativeSelectOption>
-            <NativeSelectOption value="ineditas">
-              {t`Base: New to the workspace`}
-            </NativeSelectOption>
-          </NativeSelect>
-          <IconTooltip label={datasetTooltip}>
-            <button
-              type="button"
-              aria-label={datasetTooltip}
-              className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-muted-foreground hover:text-foreground focus-brand"
-            >
-              <Database aria-hidden="true" className="size-3.5" />
-            </button>
-          </IconTooltip>
-        </div>
-
         <div className="flex items-center justify-between gap-2">
           <label htmlFor="descoberta-hide-accounts" className="cursor-pointer text-xs">
             <Trans>Hide companies already in my accounts</Trans>

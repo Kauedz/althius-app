@@ -2639,12 +2639,12 @@ msgid "Base URL"
 msgstr "Base URL"
 
 #: src/features/descoberta/descoberta-filters-panel.tsx
-msgid "Base: Companies in Brazil (Federal Revenue)"
-msgstr "Base: Companies in Brazil (Federal Revenue)"
+#~ msgid "Base: Companies in Brazil (Federal Revenue)"
+#~ msgstr "Base: Companies in Brazil (Federal Revenue)"
 
 #: src/features/descoberta/descoberta-filters-panel.tsx
-msgid "Base: New to the workspace"
-msgstr "Base: New to the workspace"
+#~ msgid "Base: New to the workspace"
+#~ msgstr "Base: New to the workspace"
 
 #: src/components/VaultSettings.tsx
 msgid "Basic auth"
@@ -3279,12 +3279,16 @@ msgid "Cases where the company is plaintiff or defendant, in the courts."
 msgstr "Cases where the company is plaintiff or defendant, in the courts."
 
 #: src/features/descoberta/descoberta-dashboard.tsx
-msgid "Catalog connected to the Federal Revenue, PGFN and web enrichment."
-msgstr "Catalog connected to the Federal Revenue, PGFN and web enrichment."
+#~ msgid "Catalog connected to the Federal Revenue, PGFN and web enrichment."
+#~ msgstr "Catalog connected to the Federal Revenue, PGFN and web enrichment."
 
 #: src/components/approval-ask-text.ts
 msgid "Cc"
 msgstr "Cc"
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Center-West"
+msgstr "Center-West"
 
 #: src/features/descoberta/filter-groups-advanced.tsx
 #: src/pages/accounts/account-location.tsx
@@ -5913,8 +5917,8 @@ msgid "Data source connected"
 msgstr "Data source connected"
 
 #: src/features/descoberta/descoberta-filters-panel.tsx
-msgid "Database"
-msgstr "Database"
+#~ msgid "Database"
+#~ msgstr "Database"
 
 #: src/components/CreditLedgerCard.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -6320,6 +6324,10 @@ msgstr "Dismissed. Reconnect anytime from MCP settings."
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Distance in km from a CNPJ, by municipality (IBGE)"
 msgstr ""
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Distribution by region"
+msgstr "Distribution by region"
 
 #: src/features/descoberta/filter-groups-advanced.tsx
 #: src/pages/accounts/account-location.tsx
@@ -11227,6 +11235,14 @@ msgstr "Non-social-security"
 msgid "Normal"
 msgstr "Normal"
 
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "North"
+msgstr "North"
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Northeast"
+msgstr "Northeast"
+
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "NoShow"
@@ -12691,8 +12707,8 @@ msgid "Public records"
 msgstr "Public records"
 
 #: src/features/descoberta/descoberta-dashboard.tsx
-msgid "Public sources loaded"
-msgstr "Public sources loaded"
+#~ msgid "Public sources loaded"
+#~ msgstr "Public sources loaded"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Public tenders"
@@ -15378,7 +15394,6 @@ msgstr "Sorted by {column}, descending"
 msgid "Source: {source}"
 msgstr "Source: {source}"
 
-#: src/features/descoberta/descoberta-filters-panel.tsx
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Source: Federal Revenue"
 msgstr "Source: Federal Revenue"
@@ -15389,8 +15404,8 @@ msgstr "Source: Federal Revenue · Base {receitaPeriod}"
 
 #. placeholder {0}: receitaDataset.period
 #: src/features/descoberta/descoberta-filters-panel.tsx
-msgid "Source: Federal Revenue · Period {0}"
-msgstr "Source: Federal Revenue · Period {0}"
+#~ msgid "Source: Federal Revenue · Period {0}"
+#~ msgstr "Source: Federal Revenue · Period {0}"
 
 #: src/features/descoberta/descoberta-people.tsx
 msgid "Source: Federal Revenue (sócios). People have no phone or e-mail."
@@ -15403,6 +15418,14 @@ msgstr "Sources"
 #: src/pages/signals/signal-collector.tsx
 msgid "Sources:"
 msgstr "Sources:"
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "South"
+msgstr "South"
+
+#: src/features/descoberta/descoberta-dashboard.tsx
+msgid "Southeast"
+msgstr "Southeast"
 
 #: src/lib/identity-display.ts
 #: src/pages/SettingsOverlay.tsx
