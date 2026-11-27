@@ -16,6 +16,9 @@ import { loadRootEnv } from "@althius/core/node/load-root-env";
 import {
   createDb,
   finishCnpjImport,
+  pruneStaleCnpjGeocodes,
+  refreshCnpjMapCnaeCounts,
+  refreshCnpjMapCounts,
   startCnpjImport,
   sweepCnpjBase,
   updateCnpjSimples,
@@ -31,6 +34,7 @@ const { values } = parseArgs({
     month: { type: "string" },
     states: { type: "string" },
     "start-at": { type: "string" },
+    "skip-map-counts": { type: "boolean", default: false },
   },
   allowPositionals: true,
 });
@@ -41,13 +45,18 @@ if (values.month && !/^\d{4}-\d{2}$/.test(values.month)) throw new Error("--mont
 const { prisma, pool } = createDb(url);
 try {
   const started = Date.now();
+  const states = values.states
+    ?.split(",")
+    .map((state) => state.trim())
+    .filter(Boolean);
+  const log = (message: string) => process.stdout.write(`${message}\n`);
   const result = await importCnpjBase({
     month: values.month,
-    states: values.states?.split(","),
+    states,
     startAt: values["start-at"],
-    log: (message) => process.stdout.write(`${message}\n`),
+    log,
     writes: {
-      start: (month, states) => startCnpjImport(prisma, month, states),
+      start: (month, importedStates) => startCnpjImport(prisma, month, importedStates),
       finish: (id, rows) => finishCnpjImport(prisma, id, rows),
       cities: (rows) => upsertCnpjCities(prisma, rows),
       establishments: (rows) => upsertCnpjEstablishments(prisma, rows),
@@ -60,6 +69,17 @@ try {
   process.stdout.write(
     `${result.month}: ${result.establishments.toLocaleString("pt-BR")} active establishments in ${minutes} min\n`,
   );
+  if (!values["skip-map-counts"]) {
+    const baseRows = await refreshCnpjMapCounts(prisma);
+    log(`cnpj_map_counts refreshed: ${baseRows.toLocaleString("pt-BR")} rows`);
+    const cnae = await refreshCnpjMapCnaeCounts(prisma, { states, log });
+    log(
+      `cnpj_map_cnae_counts refreshed: ${cnae.rows.toLocaleString("pt-BR")} rows across ${cnae.states} state(s)`,
+    );
+    const pruned = await pruneStaleCnpjGeocodes(prisma);
+    if (pruned > 0)
+      log(`cnpj_geocodes pruned: ${pruned.toLocaleString("pt-BR")} closed establishment(s)`);
+  }
 } finally {
   await prisma.$disconnect();
   await pool.end();

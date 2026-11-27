@@ -1,8 +1,11 @@
+import type { PrismaClient } from "@althius/db";
 import {
   cnpjImportRunning,
   finishCnpjImport,
   latestFinishedCnpjImport,
-  type PrismaClient,
+  pruneStaleCnpjGeocodes,
+  refreshCnpjMapCnaeCounts,
+  refreshCnpjMapCounts,
   startCnpjImport,
   sweepCnpjBase,
   updateCnpjSimples,
@@ -68,6 +71,8 @@ export function createCnpjBaseUpdater(deps: {
     const hasStarted = new Promise<void>((resolve) => {
       started = resolve;
     });
+    const scopedStates = last.states.filter((state) => state && state !== "*");
+    const refreshStates = scopedStates.length > 0 ? scopedStates : undefined;
     const finished = importCnpjBase({
       month,
       states: last.states,
@@ -87,7 +92,28 @@ export function createCnpjBaseUpdater(deps: {
         sweep: (id) => sweepCnpjBase(prisma, id),
       },
     })
-      .then((result) => log(`${result.month} imported: ${result.establishments} establishments`))
+      .then(async (result) => {
+        log(`${result.month} imported: ${result.establishments} establishments`);
+        try {
+          const rows = await refreshCnpjMapCounts(prisma);
+          log(`cnpj_map_counts refreshed: ${rows} rows`);
+        } catch (error: unknown) {
+          getLogger().error("cnpj_map_counts refresh failed", error);
+        }
+        try {
+          const cnae = await refreshCnpjMapCnaeCounts(prisma, { states: refreshStates, log });
+          log(`cnpj_map_cnae_counts refreshed: ${cnae.rows} rows across ${cnae.states} state(s)`);
+        } catch (error: unknown) {
+          getLogger().error("cnpj_map_cnae_counts refresh failed", error);
+        }
+        try {
+          const pruned = await pruneStaleCnpjGeocodes(prisma);
+          if (pruned > 0) log(`cnpj_geocodes pruned: ${pruned} closed establishment(s)`);
+        } catch (error: unknown) {
+          getLogger().error("cnpj_geocodes prune failed", error);
+        }
+        // New street-number coordinates (`cnpj_geocodes`) still come from the offline OSM pipeline outside the worker.
+      })
       .catch((error: unknown) => getLogger().error("cnpj base import failed", error))
       .finally(() => {
         running = false;
