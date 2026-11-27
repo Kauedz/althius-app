@@ -576,7 +576,8 @@ export function createRegistryFirstAdsDiscovery(deps: {
         return deps.keywordAds.search(criteria, limit, onCost, onStats, scope);
       }
       const cnaes = cadastralCnaesForAds(criteria);
-      const invert = hasCadastralAdsCut(criteria) && cnaes.length > 0;
+      const hasExplicitCnpjs = Boolean(criteria.cnpjs?.length);
+      const invert = hasExplicitCnpjs || (hasCadastralAdsCut(criteria) && cnaes.length > 0);
       if (!invert || !(await deps.registryBase.covers({ ...criteria, signal: undefined, cnaes }))) {
         return deps.keywordAds.search(criteria, limit, onCost, onStats, scope);
       }
@@ -590,6 +591,7 @@ export function createRegistryFirstAdsDiscovery(deps: {
         cnaes,
       };
       let registryStats: SearchStats | undefined;
+      const usePoolCache = Boolean(deps.poolCache && !hasExplicitCnpjs);
       const poolKey = receitaPoolCacheKey({
         cnaes,
         state: criteria.state,
@@ -601,7 +603,8 @@ export function createRegistryFirstAdsDiscovery(deps: {
         limit: poolSize,
       });
       const poolStarted = Date.now();
-      let pool: FoundCompany[] = (deps.poolCache ? await deps.poolCache.load<FoundCompany>(poolKey) : null) ?? [];
+      let pool: FoundCompany[] =
+        (usePoolCache ? await deps.poolCache?.load<FoundCompany>(poolKey) : null) ?? [];
       let fromPoolCache = pool.length > 0;
       if (pool.length === 0) {
         pool = await deps.registryBase.search(
@@ -613,8 +616,8 @@ export function createRegistryFirstAdsDiscovery(deps: {
           },
           scope,
         );
-        if (deps.poolCache && pool.length > 0) {
-          await deps.poolCache.save(poolKey, pool, { segment: "contabilidade", state: criteria.state });
+        if (usePoolCache && pool.length > 0) {
+          await deps.poolCache?.save(poolKey, pool, { segment: "contabilidade", state: criteria.state });
         }
       } else {
         registryStats = { returned: pool.length, named: pool.length, inPlace: pool.length };

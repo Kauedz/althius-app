@@ -17,6 +17,10 @@ const api = vi.hoisted(() => ({
     enqueueEnrichment: vi.fn(),
     addToList: vi.fn(),
     people: vi.fn(),
+    scanSignals: vi.fn(),
+    listTags: vi.fn(),
+    addTag: vi.fn(),
+    removeTag: vi.fn(),
   },
   discovery: {
     list: vi.fn(),
@@ -197,6 +201,9 @@ beforeEach(() => {
       { state: "MG", count: 3_100_000 },
     ],
   });
+  api.descoberta.listTags.mockResolvedValue({ tagsByCnpj: {}, availableTags: [] });
+  api.descoberta.addTag.mockResolvedValue({ added: 1 });
+  api.descoberta.removeTag.mockResolvedValue({ removed: 1 });
 
   api.discovery.list.mockResolvedValue([]);
   api.discovery.exclusions.mockResolvedValue([]);
@@ -471,9 +478,21 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
     });
   });
 
-  it("checks signals only over the filtered companies, marking rows as the round confirms them", async () => {
-    api.discovery.createRound.mockResolvedValue({ id: "round-1" });
-    api.discovery.runRound.mockResolvedValue({ ok: true });
+  it("uses the dedicated descoberta.scanSignals endpoint up to 200 companies, combining 04:00 index hits and live round hits", async () => {
+    api.descoberta.scanSignals.mockResolvedValue({
+      roundId: "round-200",
+      cnpjs: ["12345678000195", "98765432000188"],
+      indexHits: [
+        {
+          cnpj: "98765432000188",
+          signal: "abertura-de-vagas",
+          source: "index",
+          phrase: "Confirmado no índice",
+        },
+      ],
+      pendingLiveCount: 1,
+      estimatedCredits: 1,
+    });
     await mount({ initialSignal: "abertura-de-vagas" });
 
     const searchInput = container.querySelector<HTMLInputElement>('[aria-label="Search filters"]')!;
@@ -487,25 +506,99 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
     )!;
     expect(run.textContent).toContain("Find signals in 200 companies");
 
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+    api.descoberta.scanSignals
+      .mockRejectedValueOnce(
+        Object.assign(new Error("Limite excedido"), { data: { code: "member_credit_limit" } }),
+      )
+      .mockResolvedValueOnce({
+        roundId: "round-200",
+        cnpjs: ["12345678000195", "98765432000188"],
+        indexHits: [
+          {
+            cnpj: "98765432000188",
+            signal: "abertura-de-vagas",
+            source: "index",
+            phrase: "Confirmado no índice",
+          },
+        ],
+        pendingLiveCount: 1,
+        estimatedCredits: 1,
+      });
+
     api.discovery.rounds.mockResolvedValue([
-      { id: "round-1", runRequested: true, lastRunStatus: null },
+      { id: "round-200", runRequested: true, lastRunStatus: null },
     ]);
     api.discovery.list.mockResolvedValue([
-      { id: "cand-1", legalIdentifier: "12345678000195", roundId: "round-1", status: "new" },
+      { id: "cand-1", legalIdentifier: "12345678000195", roundId: "round-200", status: "new" },
     ]);
+    const roundsBefore = api.discovery.rounds.mock.calls.length;
     await act(async () => run.click());
     await settle();
     await settle();
+    confirmSpy.mockRestore();
 
-    expect(api.descoberta.search).toHaveBeenLastCalledWith(expect.objectContaining({ limit: 200 }));
-    const created = api.discovery.createRound.mock.calls[0]?.[0];
-    expect(created.criteria.cnpjs).toEqual(["12345678000195", "98765432000188"]);
-    expect(created.maxResults).toBe(25);
-    expect(api.discovery.runRound).toHaveBeenCalledWith(expect.objectContaining({ id: "round-1" }));
+    expect(api.descoberta.scanSignals).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        signals: ["abertura-de-vagas"],
+        limit: 200,
+      }),
+    );
+    expect(api.descoberta.scanSignals).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        signals: ["abertura-de-vagas"],
+        limit: 200,
+        confirmOverLimit: true,
+      }),
+    );
+    expect(api.discovery.rounds.mock.calls.length).toBeGreaterThan(roundsBefore);
+    expect(api.discovery.createRound).not.toHaveBeenCalled();
+    expect(api.discovery.runRound).not.toHaveBeenCalled();
     expect(api.threads.send).not.toHaveBeenCalled();
     const progress = container.querySelector('[data-testid="descoberta-signal-progress"]');
     expect(progress?.textContent).toContain("Finding signals in 2 companies");
-    expect(container.querySelectorAll('[data-testid="descoberta-signal-hit"]').length).toBe(1);
+    // Both the immediate index hit and the live candidate hit are marked on rows.
+    expect(container.querySelectorAll('[data-testid="descoberta-signal-hit"]').length).toBe(2);
+  });
+
+  it("loads company tags from the server, removes them via RPC, and migrates legacy localStorage tags once", async () => {
+    window.localStorage.setItem(
+      "althius.descoberta.tags.space-1",
+      JSON.stringify({
+        "98765432000188": ["Legada"],
+        "invalid-key": ["Ignorar"],
+      }),
+    );
+    api.descoberta.listTags.mockResolvedValue({
+      tagsByCnpj: { "12345678000195": ["Prioridade"] },
+      availableTags: ["Prioridade"],
+    });
+    await mount();
+    await settle();
+
+    expect(api.descoberta.listTags).toHaveBeenCalledWith({
+      cnpjs: ["12345678000195", "98765432000188"],
+    });
+    expect(api.descoberta.addTag).toHaveBeenCalledTimes(1);
+    expect(api.descoberta.addTag).toHaveBeenCalledWith({
+      cnpjs: ["98765432000188"],
+      tag: "Legada",
+    });
+    expect(container.textContent).toContain("Prioridade");
+
+    const removeBtn = container.querySelector<HTMLButtonElement>(
+      '[aria-label="Remove tag Prioridade"]',
+    );
+    expect(removeBtn).not.toBeNull();
+    await act(async () => removeBtn?.click());
+    await settle();
+
+    expect(api.descoberta.removeTag).toHaveBeenCalledWith({
+      cnpj: "12345678000195",
+      tag: "Prioridade",
+    });
   });
 
   it("shows the Receita phone and e-mail masked until the company is in My Accounts", async () => {

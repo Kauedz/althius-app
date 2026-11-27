@@ -2,7 +2,6 @@ import type {
   AddCandidateInput,
   CompanyBaseFilter,
   CompanySize,
-  CreateRoundInput,
   DescobertaCompany,
   DiscoverySegmentId,
   PostedWithin,
@@ -459,48 +458,6 @@ export function countActiveFilters(ui: DescobertaUiFilters): number {
   if (ui.simplesAnnex.length > 0) count += 1;
   if (ui.signals.length > 0) count += 1;
   return count;
-}
-
-/** Converts UI filters to `CreateRoundInput["criteria"]` when saving a search or running a live signal round. */
-export function toRoundCriteria(ui: DescobertaUiFilters): CreateRoundInput["criteria"] {
-  const base = toCompanyBaseFilter(ui);
-  const firstSegment = ui.segments[0];
-  const seg = firstSegment ? segmentById(firstSegment) : undefined;
-  const queryText =
-    ui.nameInput.trim() ||
-    ui.names[0] ||
-    seg?.pt ||
-    (base.cnaes?.[0] ? `CNAE ${base.cnaes[0]}` : "Empresas ativas");
-
-  return {
-    query: queryText.slice(0, 300),
-    ...(firstSegment ? { segment: firstSegment } : {}),
-    ...(ui.signals[0] ? { signal: ui.signals[0] } : {}),
-    ...(ui.signals.length > 1 ? { signals: ui.signals.slice(0, 6) } : {}),
-    ...(ui.jobRoles.length > 0 ? { jobRoles: ui.jobRoles.slice(0, 6) } : {}),
-    ...(ui.postedWithin ? { postedWithin: ui.postedWithin } : {}),
-    ...(base.cnaes ? { cnaes: base.cnaes } : {}),
-    ...(base.cnaeScope ? { cnaeScope: base.cnaeScope } : {}),
-    ...(base.states?.[0] ? { state: base.states[0] } : {}),
-    ...(base.cities ? { cities: base.cities } : {}),
-    ...(base.districts ? { districts: base.districts } : {}),
-    ...(base.excludeCities ? { excludeCities: base.excludeCities } : {}),
-    ...(base.excludeDistricts ? { excludeDistricts: base.excludeDistricts } : {}),
-    ...(base.sizes ? { sizes: base.sizes } : {}),
-    ...(base.capitalMin !== undefined ? { capitalMin: base.capitalMin } : {}),
-    ...(base.capitalMax !== undefined ? { capitalMax: base.capitalMax } : {}),
-    ...(base.branch ? { branch: base.branch } : {}),
-    ...(base.openedFrom ? { openedFrom: base.openedFrom } : {}),
-    ...(base.openedTo ? { openedTo: base.openedTo } : {}),
-    ...(base.simples !== undefined ? { simples: base.simples } : {}),
-    ...(base.mei !== undefined ? { mei: base.mei } : {}),
-    ...(base.legalNatureKind ? { legalNatureKind: base.legalNatureKind } : {}),
-    ...(base.employeesMin !== undefined ? { employeesMin: base.employeesMin } : {}),
-    ...(base.employeesMax !== undefined ? { employeesMax: base.employeesMax } : {}),
-    ...(base.hasWebsite ? { hasWebsite: true } : {}),
-    ...(base.hasPhone ? { hasPhone: true } : {}),
-    country: "BR",
-  };
 }
 
 /** Converts a `DescobertaCompany` row into `AddCandidateInput` for sending to Contas or Exclusions. */

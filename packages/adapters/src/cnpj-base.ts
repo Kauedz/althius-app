@@ -402,7 +402,9 @@ export class RegistryBaseDiscovery implements DiscoveryProvider {
     const effectiveCnaes = criteria.cnaes?.length
       ? criteria.cnaes
       : [...segmentCnaes(criteria.segment)];
-    if (criteria.signal ? !recipe : effectiveCnaes.length === 0) return false;
+    if (criteria.signal ? !recipe : effectiveCnaes.length === 0 && !criteria.cnpjs?.length) {
+      return false;
+    }
     const states = await cnpjBaseStates(this.prisma);
     return states.includes("*") || Boolean(criteria.state && states.includes(criteria.state));
   }

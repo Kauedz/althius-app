@@ -802,6 +802,14 @@ export function registryRejectionReason(
   company: FoundCompany,
   criteria: DiscoveryCriteria,
 ): LeftReason | null {
+  if (criteria.cnpjs?.length) {
+    const clean = company.cnpj?.replace(/\D/g, "") ?? "";
+    if (!clean) return "not_in_registry";
+    const allowed = criteria.cnpjs.some((wanted) =>
+      wanted.length === 8 ? clean.startsWith(wanted) : clean === wanted,
+    );
+    if (!allowed) return "not_in_registry";
+  }
   const profile = company.profile ?? {};
   const sizes = criteria.sizes ?? [];
   const effectiveCnaes = criteria.cnaes?.length ? criteria.cnaes : segmentCnaes(criteria.segment);

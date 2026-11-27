@@ -24,6 +24,8 @@ export function nextRunAfter(frequency: RoundFrequency, from: Date): Date | null
 
 export const ROUND_NAME_MAX_LENGTH = 120;
 export const ROUND_MAX_RESULTS = 25;
+/** Upper bound for Descoberta's dedicated "Find signals in N companies" scan. */
+export const DESCOBERTA_SIGNAL_SCAN_MAX = 200;
 export const ROUND_DEFAULT_RESULTS = 10;
 
 /**
@@ -248,8 +250,8 @@ export const RoundSchema = z.object({
   name: z.string(),
   criteria: DiscoveryCriteriaSchema,
   frequency: RoundFrequencySchema,
-  /** The most companies one run keeps: the price dial of a search. */
-  maxResults: z.number().int().min(1).max(ROUND_MAX_RESULTS),
+  /** The most companies one run keeps: generic rounds cap at 25, dedicated Descoberta signal scans at 200. */
+  maxResults: z.number().int().min(1).max(DESCOBERTA_SIGNAL_SCAN_MAX),
   enabled: z.boolean(),
   costCapBrlCents: z.number().int().positive().nullable().optional(),
   nextRunAt: z.string().nullable(),

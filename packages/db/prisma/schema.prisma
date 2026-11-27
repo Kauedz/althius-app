@@ -623,6 +623,7 @@ model Space {
   lgpdAcceptances             LgpdAcceptance[]
   discoveryRounds             DiscoveryRound[]
   discoveryMatchEvents        DiscoveryMatchEvent[]
+  descobertaCompanyTags       DescobertaCompanyTag[]
   agentSkillSpaces            AgentSkillSpace[]
   mcpServerSpaces             McpServerSpace[]
   capabilityInstallSpaces     CapabilityInstallSpace[]
@@ -4341,4 +4342,18 @@ model CompanyEnrichment {
   @@index([segment, status])
   @@index([root])
   @@map("company_enrichments")
+}
+
+/// Workspace-scoped tags applied to companies on Descoberta, shared across all members of the space.
+model DescobertaCompanyTag {
+  spaceId         String
+  space           Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  cnpj            String
+  tag             String
+  createdByUserId String?
+  createdAt       DateTime @default(now())
+
+  @@id([spaceId, cnpj, tag])
+  @@index([spaceId, tag])
+  @@map("descoberta_company_tags")
 }

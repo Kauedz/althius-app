@@ -135,6 +135,7 @@ export function useAddCandidate(): (input: AddCandidateInput) => Promise<AddCand
 export interface RoundsData {
   rounds: Round[];
   loading: boolean;
+  reload(): Promise<void>;
   create(input: CreateRoundInput): Promise<Round>;
   /** Runs a search now, at the cost the person confirmed. */
   run(id: string, credits: number): Promise<void>;
@@ -158,6 +159,7 @@ export function useRounds(): RoundsData {
   return {
     rounds: rounds.data ?? [],
     loading: rounds.isPending,
+    reload: refresh,
     async create(input) {
       const round = await rpc.discovery.createRound(input);
       await refresh();
@@ -170,7 +172,8 @@ export function useRounds(): RoundsData {
         // Above the member's own monthly limit the person confirms before spending.
         const data = (error as { data?: { code?: string } } | null)?.data;
         if (data?.code !== "member_credit_limit") throw error;
-        const message = error instanceof Error ? error.message : "Esta busca passa do seu limite do mês.";
+        const message =
+          error instanceof Error ? error.message : "Esta busca passa do seu limite do mês.";
         if (typeof window === "undefined" || !window.confirm(message)) throw error;
         await rpc.discovery.runRound({ id, credits, confirmOverLimit: true });
       }

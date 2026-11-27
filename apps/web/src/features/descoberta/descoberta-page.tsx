@@ -1,10 +1,10 @@
-import type { CompanyBaseFilter, DescobertaCompany } from "@althius/contracts";
+import type { CompanyBaseFilter, DescobertaCompany, PostedWithin } from "@althius/contracts";
 import {
-  applyDiscoveryDefaults,
   cnpjRootOf,
   DESCOBERTA_MONTHLY_LIST_QUOTA,
-  discoveryCredits,
-  ROUND_MAX_RESULTS,
+  DESCOBERTA_SIGNAL_SCAN_MAX,
+  DESCOBERTA_TAG_BATCH_MAX,
+  DESCOBERTA_TAG_MAX_LENGTH,
 } from "@althius/contracts";
 import { Badge, Button, Spinner, Tabs, TabsList, TabsTrigger, toast } from "@althius/ui-web";
 import { plural } from "@lingui/core/macro";
@@ -17,7 +17,13 @@ import { useAccounts } from "../../lib/accounts/use-accounts";
 import { useDiscovery, useLgpd, useRounds } from "../../lib/discovery/use-discovery";
 import { rpc, selectedSpaceId } from "../../lib/rpc";
 import { LgpdDialog } from "../../pages/accounts/lgpd-dialog";
-import { useDescobertaCatalog, useDescobertaSearch, useDescobertaUfAggregates } from "./api";
+import {
+  descobertaApi,
+  useDescobertaCatalog,
+  useDescobertaSearch,
+  useDescobertaTags,
+  useDescobertaUfAggregates,
+} from "./api";
 import { DescobertaDashboard } from "./descoberta-dashboard";
 import { DescobertaFiltersPanel } from "./descoberta-filters-panel";
 import { DescobertaPeopleList } from "./descoberta-people";
@@ -36,7 +42,6 @@ import {
   pushRecentSearch,
   saveFilterPreset,
   setCompanyTagsMap,
-  toRoundCriteria,
 } from "./filters-model";
 import { descobertaCompaniesToCsv, formatCompactCount } from "./format";
 import type { DescobertaAddToListInput, DescobertaAddToListOutput } from "./mapa/types";
@@ -54,7 +59,7 @@ const TERM_REQUIRED = "LGPD_ACCEPTANCE_REQUIRED";
 /** Filters wait this long after the last change before they search, so typing does not fire a search per key. */
 const FILTER_DEBOUNCE_MS = 450;
 /** The most filtered companies one signal search checks. */
-export const SIGNAL_SCAN_MAX = 200;
+export const SIGNAL_SCAN_MAX = DESCOBERTA_SIGNAL_SCAN_MAX;
 
 /** The value, once it has stayed the same for `delayMs` (compared by content, not identity). */
 function useDebouncedValue<T>(value: T, delayMs: number): T {
@@ -118,8 +123,12 @@ export function DescobertaPage({
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [runningSignalRound, setRunningSignalRound] = useState(false);
-  // The signal search over the filtered companies: which round, and which CNPJs it checks.
-  const [signalScan, setSignalScan] = useState<{ roundId: string; cnpjs: string[] } | null>(null);
+  // The signal search over up to 200 filtered companies: index hits arrive immediately and live hits follow from roundId.
+  const [signalScan, setSignalScan] = useState<{
+    roundId: string | null;
+    cnpjs: string[];
+    indexHitCnpjs: string[];
+  } | null>(null);
 
   const [recentSearches, setRecentSearches] = useState<SavedDescobertaPreset[]>(() =>
     loadRecentSearches(spaceKey),
@@ -127,9 +136,9 @@ export function DescobertaPage({
   const [savedPresets, setSavedPresets] = useState<SavedDescobertaPreset[]>(() =>
     loadSavedPresets(spaceKey),
   );
-  const [tagsByCnpj, setTagsByCnpj] = useState<Record<string, string[]>>(() =>
-    loadCompanyTags(spaceKey),
-  );
+  const [tagsByCnpj, setTagsByCnpj] = useState<Record<string, string[]>>({});
+  const [serverAvailableTags, setServerAvailableTags] = useState<string[]>([]);
+  const migratedTagsSpaceRef = useRef<string | null>(null);
 
   // Adding to Minhas Contas waits for the LGPD term when it was not accepted with "don't show again".
   const [pendingLgpdAction, setPendingLgpdAction] = useState<{
@@ -184,15 +193,65 @@ export function DescobertaPage({
     subTab === "dashboard" && !filterInvalid,
   );
 
+  const filteredItems = filterInvalid ? [] : (searchQuery.data?.items ?? []);
+  const visibleCnpjs = useMemo(() => filteredItems.map((company) => company.cnpj), [filteredItems]);
+  const tagsQuery = useDescobertaTags(visibleCnpjs, !filterInvalid && visibleCnpjs.length > 0);
+
+  useEffect(() => {
+    if (!tagsQuery.data) return;
+    setTagsByCnpj(tagsQuery.data.tagsByCnpj);
+    setServerAvailableTags(tagsQuery.data.availableTags);
+  }, [tagsQuery.data]);
+
+  // One-time silent migration of legacy browser-only tags onto the workspace server store.
+  useEffect(() => {
+    if (!tagsQuery.isSuccess || migratedTagsSpaceRef.current === spaceKey) return;
+    migratedTagsSpaceRef.current = spaceKey;
+    const legacy = loadCompanyTags(spaceKey);
+    const byTag = new Map<string, string[]>();
+    for (const [rawCnpj, list] of Object.entries(legacy)) {
+      const cnpj = rawCnpj.replace(/\D/g, "");
+      if (cnpj.length !== 14) continue;
+      for (const raw of list) {
+        const tag = raw.trim().slice(0, DESCOBERTA_TAG_MAX_LENGTH);
+        if (!tag) continue;
+        const bucket = byTag.get(tag) ?? [];
+        if (!bucket.includes(cnpj)) bucket.push(cnpj);
+        byTag.set(tag, bucket);
+      }
+    }
+    if (byTag.size === 0) {
+      if (Object.keys(legacy).length > 0) setCompanyTagsMap(spaceKey, {});
+      return;
+    }
+    void (async () => {
+      try {
+        for (const [tag, cnpjs] of byTag) {
+          for (let i = 0; i < cnpjs.length; i += DESCOBERTA_TAG_BATCH_MAX) {
+            await descobertaApi.addTag({
+              cnpjs: cnpjs.slice(i, i + DESCOBERTA_TAG_BATCH_MAX),
+              tag,
+            });
+          }
+        }
+        setCompanyTagsMap(spaceKey, {});
+        void queryClient.invalidateQueries({ queryKey: ["descoberta", "tags", spaceKey] });
+      } catch {
+        // Keep legacy tags intact to retry on next load if the network request fails.
+        migratedTagsSpaceRef.current = null;
+      }
+    })();
+  }, [queryClient, spaceKey, tagsQuery.isSuccess]);
+
   const rounds = useRounds();
-  const scanRound = signalScan
+  const scanRound = signalScan?.roundId
     ? rounds.rounds.find((round) => round.id === signalScan.roundId)
     : undefined;
-  const scanRunning = Boolean(signalScan && (!scanRound || scanRound.runRequested));
+  const scanRunning = Boolean(signalScan?.roundId && (!scanRound || scanRound.runRequested));
   const discovery = useDiscovery({ live: scanRunning });
   const signalHits = useMemo(() => {
-    const hits = new Set<string>();
-    if (!signalScan) return hits;
+    const hits = new Set<string>(signalScan?.indexHitCnpjs ?? []);
+    if (!signalScan?.roundId) return hits;
     const scanned = new Set(signalScan.cnpjs);
     for (const candidate of discovery.candidates) {
       const cnpj = candidate.legalIdentifier;
@@ -219,14 +278,12 @@ export function DescobertaPage({
   }, [accountsData.accounts, discovery.candidates]);
 
   const availableTags = useMemo(() => {
-    const set = new Set<string>();
+    const set = new Set<string>(serverAvailableTags);
     for (const list of Object.values(tagsByCnpj)) {
       for (const tag of list) set.add(tag);
     }
     return [...set].sort();
-  }, [tagsByCnpj]);
-
-  const filteredItems = filterInvalid ? [] : (searchQuery.data?.items ?? []);
+  }, [serverAvailableTags, tagsByCnpj]);
   const searchTimedOut =
     searchQuery.isError && (searchQuery.error as { code?: string } | null)?.code === "TIMEOUT";
   const listError = filterInvalid
@@ -283,8 +340,9 @@ export function DescobertaPage({
   }
 
   function addTagToCompanies(cnpjs: readonly string[], tag: string) {
-    const trimmed = tag.trim();
+    const trimmed = tag.trim().slice(0, DESCOBERTA_TAG_MAX_LENGTH);
     if (!trimmed || cnpjs.length === 0) return;
+    const previous = tagsByCnpj;
     setTagsByCnpj((prev) => {
       const next = { ...prev };
       for (const cnpj of cnpjs) {
@@ -293,22 +351,44 @@ export function DescobertaPage({
           next[cnpj] = [...current, trimmed];
         }
       }
-      setCompanyTagsMap(spaceKey, next);
       return next;
     });
-    toast.success(t`Tag "${trimmed}" applied.`);
+    void (async () => {
+      try {
+        for (let i = 0; i < cnpjs.length; i += DESCOBERTA_TAG_BATCH_MAX) {
+          await descobertaApi.addTag({
+            cnpjs: cnpjs.slice(i, i + DESCOBERTA_TAG_BATCH_MAX),
+            tag: trimmed,
+          });
+        }
+        toast.success(t`Tag "${trimmed}" applied.`);
+        void queryClient.invalidateQueries({ queryKey: ["descoberta", "tags", spaceKey] });
+      } catch {
+        setTagsByCnpj(previous);
+        toast.error(t`Could not save the tag.`);
+      }
+    })();
   }
 
   function removeTagFromCompany(cnpj: string, tag: string) {
+    const previous = tagsByCnpj;
     setTagsByCnpj((prev) => {
       const current = prev[cnpj] ?? [];
       const updated = current.filter((item) => item !== tag);
       const next = { ...prev };
       if (updated.length > 0) next[cnpj] = updated;
       else delete next[cnpj];
-      setCompanyTagsMap(spaceKey, next);
       return next;
     });
+    void (async () => {
+      try {
+        await descobertaApi.removeTag({ cnpj, tag });
+        void queryClient.invalidateQueries({ queryKey: ["descoberta", "tags", spaceKey] });
+      } catch {
+        setTagsByCnpj(previous);
+        toast.error(t`Could not remove the tag.`);
+      }
+    })();
   }
 
   async function savePreset(name: string) {
@@ -413,33 +493,48 @@ export function DescobertaPage({
       : Math.min(displayTotal, SIGNAL_SCAN_MAX);
 
   /**
-   * Signals are checked only over the companies the cadastral and contact filters left: up to
-   * {@link SIGNAL_SCAN_MAX} of them go to a prospecting round that keeps only those CNPJs, and each
-   * row is marked as the round confirms it.
+   * Calls the dedicated server-side signal scan over up to {@link SIGNAL_SCAN_MAX} filtered companies:
+   * checks the nightly 04:00 index and Receita registry first, then queues live checks for the rest.
    */
   async function handleRunSignalRound() {
-    if (runningSignalRound || filterInvalid) return;
+    if (runningSignalRound || filterInvalid || filters.signals.length === 0) return;
     setRunningSignalRound(true);
     try {
-      const page = await rpc.descoberta.search({ filters: searchFilters, limit: SIGNAL_SCAN_MAX });
-      const cnpjs = page.items.map((company) => company.cnpj).slice(0, SIGNAL_SCAN_MAX);
-      if (cnpjs.length === 0) {
+      const summary = summarizeFilters(filters);
+      const scanInput = {
+        filters: searchFilters,
+        signals: filters.signals.slice(0, 6),
+        ...(filters.allSignalsRequired ? { allSignalsRequired: true } : {}),
+        ...(filters.jobRoles.length > 0 ? { jobRoles: filters.jobRoles.slice(0, 6) } : {}),
+        ...(filters.postedWithin ? { postedWithin: filters.postedWithin as PostedWithin } : {}),
+        ...(filters.newCompanyDays ? { signalWindowDays: filters.newCompanyDays } : {}),
+        limit: SIGNAL_SCAN_MAX,
+        ...(summary ? { summary: summary.slice(0, 120) } : {}),
+      };
+      let result: Awaited<ReturnType<typeof descobertaApi.scanSignals>>;
+      try {
+        result = await descobertaApi.scanSignals(scanInput);
+      } catch (error) {
+        const data = (error as { data?: { code?: string } } | null)?.data;
+        if (data?.code !== "member_credit_limit") throw error;
+        const message =
+          error instanceof Error ? error.message : t`This search exceeds your monthly limit.`;
+        if (typeof window === "undefined" || !window.confirm(message)) return;
+        result = await descobertaApi.scanSignals({ ...scanInput, confirmOverLimit: true });
+      }
+      if (result.cnpjs.length === 0) {
         toast.info(t`No companies to check: widen the filters.`);
         return;
       }
-      const criteria = { ...applyDiscoveryDefaults(toRoundCriteria(filters)), cnpjs };
-      const cost = discoveryCredits({ requested: ROUND_MAX_RESULTS, criteria }).estimate;
-      const summary = summarizeFilters(filters) || t`Signal search`;
-      const created = await rounds.create({
-        name: t`Signals in ${cnpjs.length} companies · ${summary}`.slice(0, 80),
-        criteria,
-        frequency: "manual",
-        maxResults: ROUND_MAX_RESULTS,
-        enabled: true,
+      setSignalScan({
+        roundId: result.roundId,
+        cnpjs: result.cnpjs,
+        indexHitCnpjs: result.indexHits.map((hit) => hit.cnpj),
       });
-      await rounds.run(created.id, cost);
-      setSignalScan({ roundId: created.id, cnpjs });
-      void discovery.reload();
+      if (result.roundId) {
+        void rounds.reload();
+        void discovery.reload();
+      }
     } catch {
       toast.error(t`Could not start the signal search.`);
     } finally {
