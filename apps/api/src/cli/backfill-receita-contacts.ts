@@ -5,7 +5,7 @@
  *   node dist/cli/backfill-receita-contacts.js [spaceId]
  */
 import { loadRootEnv } from "@althius/core/node/load-root-env";
-import { backfillReceitaPhones, createDb } from "@althius/db";
+import { backfillReceitaPhones, createDb, runAsSystem } from "@althius/db";
 
 loadRootEnv();
 
@@ -15,7 +15,10 @@ if (!url) throw new Error("DATABASE_URL is required");
 const { prisma, pool } = createDb(url);
 try {
   const spaceId = process.argv[2];
-  const result = await backfillReceitaPhones(prisma, spaceId ? { spaceId } : {});
+  // Every space's accounts: row security hides them from a login with no space unless run as the system.
+  const result = await runAsSystem("copy Receita phones onto existing accounts", () =>
+    backfillReceitaPhones(prisma, spaceId ? { spaceId } : {}),
+  );
   process.stdout.write(
     `receita backfill: ${result.scanned} accounts with a CNPJ, ${result.updated} got the Receita phone\n`,
   );
