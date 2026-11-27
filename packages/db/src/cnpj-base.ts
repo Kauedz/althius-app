@@ -193,6 +193,8 @@ export type CnpjBaseQuery = {
   partnerQualifications?: string[] | undefined;
   /** Receita age bands of a partner, any of them. */
   partnerAgeBands?: string[] | undefined;
+  /** Only companies with at least one Receita partner (Lista de Pessoas). */
+  hasPartners?: boolean | undefined;
   partnerCountMin?: number | undefined;
   partnerCountMax?: number | undefined;
   foreignPartner?: boolean | undefined;
@@ -397,6 +399,7 @@ export function buildCnpjBaseWhere(query: CnpjBaseQuery): {
     )`);
   }
   if (
+    query.hasPartners === true ||
     (query.partnerQualifications && query.partnerQualifications.length > 0) ||
     (query.partnerAgeBands && query.partnerAgeBands.length > 0)
   ) {

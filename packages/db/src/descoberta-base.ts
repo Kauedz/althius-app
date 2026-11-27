@@ -891,6 +891,7 @@ export async function descobertaPeople(
     {
       ...query,
       headOffice: true,
+      hasPartners: true,
       ...(qualifications.length > 0 ? { partnerQualifications: qualifications } : {}),
       ...(ageBands.length > 0 ? { partnerAgeBands: ageBands } : {}),
     },
