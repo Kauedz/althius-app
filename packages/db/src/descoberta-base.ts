@@ -20,6 +20,9 @@ const POINT_PRECISION = Prisma.sql`CASE
   ELSE 'none'
 END`;
 
+/** Street-number coordinates from the offline OSM geocoder (São Paulo capital first); results only. */
+const ADDRESS_JOIN = Prisma.sql`LEFT JOIN "cnpj_geocodes" gc ON gc."cnpj" = e."cnpj"`;
+
 const GEO_JOINS = Prisma.sql`
   LEFT JOIN "cnpj_city_geo" geo ON geo."code" = e."cityCode"
   LEFT JOIN "cep_geo" cep ON cep."cep" = e."postalCode"`;
@@ -30,9 +33,9 @@ const RESULT_COLUMNS = Prisma.sql`
   e."postalCode", e."phone", e."emailDomain",
   ci."name" AS "cityName",
   c."legalName", c."size", c."capital", c."simples", c."mei",
-  ${POINT_LAT} AS "latitude",
-  ${POINT_LNG} AS "longitude",
-  ${POINT_PRECISION} AS "geoPrecision",
+  COALESCE(gc."lat", ${POINT_LAT}) AS "latitude",
+  COALESCE(gc."lng", ${POINT_LNG}) AS "longitude",
+  CASE WHEN gc."lat" IS NOT NULL THEN 'address' ELSE ${POINT_PRECISION} END AS "geoPrecision",
   en."website", en."instagram", en."linkedin", en."facebook",
   d."total" AS "debtTotal", d."fgts" AS "debtFgts",
   d."previdenciaria" AS "debtPrevidenciaria", d."naoPrevidenciaria" AS "debtNaoPrevidenciaria"`;
@@ -54,6 +57,7 @@ const HYDRATE_JOINS = Prisma.sql`
   JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
   LEFT JOIN "cnpj_companies" c ON c."root" = e."root"
   ${GEO_JOINS}
+  ${ADDRESS_JOIN}
   LEFT JOIN "company_enrichments" en ON en."cnpj" = e."cnpj"
   LEFT JOIN "pgfn_debts" d ON d."cnpj" = e."cnpj"`;
 
@@ -259,6 +263,7 @@ export async function searchDescoberta(
       JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
       LEFT JOIN "cnpj_companies" c ON c."root" = e."root"
       ${GEO_JOINS}
+      ${ADDRESS_JOIN}
       LEFT JOIN "company_enrichments" en ON en."cnpj" = e."cnpj"
       LEFT JOIN "pgfn_debts" d ON d."cnpj" = e."cnpj"
       ORDER BY e."openedAt" DESC NULLS LAST, e."cnpj"`,
@@ -574,6 +579,10 @@ export async function mapCountByGrid(
 
 /** The most pins one map view gets; past it the view says so and the clusters show the rest. */
 export const MAP_POINTS_MAX = 500;
+/** A box at most this tall (and twice as wide), about zoom 15 and closer, gets every company in it. */
+export const MAP_ALL_SPAN_DEG = 0.04;
+/** Safety cap for a zoomed-in box; a street block holds far fewer. */
+export const MAP_ALL_MAX = 5_000;
 
 /**
  * Pins in a box, at most {@link MAP_POINTS_MAX}, picked by CEP so they spread over the box instead of piling up in
@@ -599,6 +608,40 @@ export async function mapPoints(db: ReadDb, query: CnpjBaseQuery, bbox: BBox, ti
     );
   let rows: DescobertaRow[];
   let truncated: boolean | null = null;
+  if (
+    bbox.north - bbox.south <= MAP_ALL_SPAN_DEG &&
+    bbox.east - bbox.west <= 2 * MAP_ALL_SPAN_DEG
+  ) {
+    // Zoomed in: every company in the box, not a sample. Those with a street-number coordinate are found by it;
+    // the rest by their CEP centroid, unless their own coordinate puts them elsewhere.
+    const boxCeps = await db.$queryRaw<{ cep: string }[]>`
+      SELECT g."cep" FROM "cep_geo" g
+      WHERE g."lat" BETWEEN ${bbox.south} AND ${bbox.north}
+        AND g."lng" BETWEEN ${bbox.west} AND ${bbox.east}
+      LIMIT 20000`;
+    const cepList = boxCeps.map((row) => row.cep);
+    rows = await hydrate(Prisma.sql`
+      SELECT k."cnpj" FROM (
+        SELECT e."cnpj"
+        FROM "cnpj_geocodes" g
+        JOIN "cnpj_establishments" e ON e."cnpj" = g."cnpj"
+        ${companyJoin}
+        WHERE g."lat" BETWEEN ${bbox.south} AND ${bbox.north}
+          AND g."lng" BETWEEN ${bbox.west} AND ${bbox.east}
+          AND ${where}
+        UNION ALL
+        SELECT e."cnpj"
+        FROM "cnpj_establishments" e
+        ${companyJoin}
+        WHERE e."postalCode" = ANY(${cepList}::text[])
+          AND NOT EXISTS (SELECT 1 FROM "cnpj_geocodes" g2 WHERE g2."cnpj" = e."cnpj")
+          AND ${where}
+      ) k
+      LIMIT ${MAP_ALL_MAX + 1}`);
+    const more = rows.length > MAP_ALL_MAX;
+    const page = more ? rows.slice(0, MAP_ALL_MAX) : rows;
+    return { items: page.map(companyToDto), truncated: more };
+  }
   if (query.cnaes.length === 0 && (await hasMapCounts(db))) {
     const base = mapBaseColumn(query);
     const exact = mapCountColumn(query);

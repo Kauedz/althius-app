@@ -555,3 +555,6 @@ export function clusterCellDegrees(zoom: number): number {
 
 /** Points are only fetched from street zoom up; one cell size keeps their cache across those zooms. */
 export const POINTS_CELL_DEGREES = 0.05;
+/** Zoomed in (zoom 15+), the box snaps to a fine grid so the server returns every company in the view. */
+export const POINTS_FINE_CELL_DEGREES = 0.005;
+export const POINTS_FINE_ZOOM = 15;

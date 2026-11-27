@@ -4235,6 +4235,17 @@ model CepGeo {
   @@map("cep_geo")
 }
 
+/// Street-number coordinates from the offline OSM geocoder (method: exact, interpolated, metric).
+model CnpjGeocode {
+  cnpj   String @id
+  lat    Float
+  lng    Float
+  method String
+
+  @@index([lat, lng])
+  @@map("cnpj_geocodes")
+}
+
 /// Precomputed map counts per municipality and CEP ("" = establishments placed only by their municipality).
 model CnpjMapCount {
   cityCode String

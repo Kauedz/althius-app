@@ -21,6 +21,8 @@ import {
   computeChoroplethBands,
   groupCompaniesByCoordinate,
   POINTS_CELL_DEGREES,
+  POINTS_FINE_CELL_DEGREES,
+  POINTS_FINE_ZOOM,
   pointInPolygon,
   polygonBBox,
   snapBBox,
@@ -234,8 +236,12 @@ export function DescobertaMapaTab({
   // 4. Individual points (loaded at street/city zoom OR when a drawn polygon is closed)
   // Snapped to a grid: small pans and zooms within the same cells reuse the cached answer.
   const snappedPointsBBox = useMemo(
-    () => snapBBox(viewport.bbox, POINTS_CELL_DEGREES),
-    [viewport.bbox],
+    () =>
+      snapBBox(
+        viewport.bbox,
+        viewport.zoom >= POINTS_FINE_ZOOM ? POINTS_FINE_CELL_DEGREES : POINTS_CELL_DEGREES,
+      ),
+    [viewport.bbox, viewport.zoom],
   );
   const activePointsBBox = drawnArea.closed && drawnArea.bbox ? drawnArea.bbox : snappedPointsBBox;
   // When a bbox came back truncated, do not ask again for 2,000 points on every pan at that zoom:
