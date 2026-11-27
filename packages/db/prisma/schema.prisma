@@ -4304,11 +4304,13 @@ model PublicDatasetImport {
 
 /// A weekly-expandable list of CNAE segments to enrich with website and social pages.
 model EnrichmentSegment {
-  id          String   @id
+  id          String    @id
   cnaes       String[]
-  nonMeiFirst Boolean  @default(true)
-  enabled     Boolean  @default(true)
+  nonMeiFirst Boolean   @default(true)
+  enabled     Boolean   @default(true)
   position    Int
+  enabledAt   DateTime?
+  enqueuedAt  DateTime?
 
   @@map("enrichment_segments")
 }

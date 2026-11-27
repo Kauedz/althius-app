@@ -223,6 +223,42 @@ describe("map counts", () => {
     expect(gridSql).not.toContain('FROM "cnpj_map_cnae_counts"');
   });
 
+  it("switches dense urban CNAE grid views (> 2,000 CEPs) to the cityCode + CNAE index path", async () => {
+    const manyCeps = Array.from({ length: 2_001 }, (_, i) => String(1000000 + i).padStart(8, "0"));
+    const queries: string[] = [];
+    const runner = {
+      $queryRaw: vi.fn(async (input: unknown, ...values: unknown[]) => {
+        const sql = sqlText(input, values).trim();
+        queries.push(sql);
+        if (sql.includes('SELECT g."cep" FROM "cep_geo"')) {
+          return manyCeps.map((cep) => ({ cep }));
+        }
+        if (sql.includes('SELECT g."code" FROM "cnpj_city_geo"')) {
+          return [{ code: "7107" }];
+        }
+        return [];
+      }),
+    };
+    const db = {
+      ...runner,
+      $transaction: vi.fn(async (fn: (tx: typeof runner) => Promise<unknown>) => fn(runner)),
+    };
+
+    await mapCountByGrid(
+      db as never,
+      { ...base, cnaes: ["5611201"], anyCnae: false, states: ["SP"] },
+      { south: -23.66, west: -46.75, north: -23.46, east: -46.55 },
+      0.02,
+    );
+
+    const gridSql = queries.find((sql) => sql.includes("WITH matched AS MATERIALIZED")) ?? "";
+    expect(gridSql).toContain("WITH matched AS MATERIALIZED");
+    expect(gridSql).toContain('e."cityCode" = ANY(');
+    expect(gridSql).toContain('e."mainCnae" = ANY(');
+    expect(gridSql).toContain('JOIN "cep_geo" cep ON cep."cep" = m."postalCode"');
+    expect(gridSql).not.toContain('e."postalCode" = ANY(');
+  });
+
   it("rebuilds cnpj_map_cnae_counts one state at a time in transactions without TRUNCATE", async () => {
     const { db, queries, executes, getTxCount } = fakeMapDb({
       loadedCnaeStates: ["RJ", "SP"],

@@ -12,6 +12,7 @@ import type {
 import {
   cnpjBaseStates,
   cnpjCandidatesForPlaces,
+  FREE_EMAIL_DOMAINS,
   isCnpjPlaceholderName,
   knownCnpjRoots,
   searchCnpjBase,
@@ -70,37 +71,7 @@ const cnae = (value: string | undefined) => {
 /** Situação cadastral 02: active. */
 const ACTIVE = "02";
 
-const FREE_EMAIL_DOMAINS = new Set([
-  "gmail.com",
-  "googlemail.com",
-  "hotmail.com",
-  "hotmail.com.br",
-  "outlook.com",
-  "outlook.com.br",
-  "live.com",
-  "msn.com",
-  "yahoo.com",
-  "yahoo.com.br",
-  "ymail.com",
-  "uol.com.br",
-  "bol.com.br",
-  "terra.com.br",
-  "ig.com.br",
-  "globo.com",
-  "globomail.com",
-  "icloud.com",
-  "me.com",
-  "mac.com",
-  "proton.me",
-  "protonmail.com",
-  "r7.com",
-  "oi.com.br",
-  "zipmail.com.br",
-  "pop.com.br",
-  "superig.com.br",
-  "ibest.com.br",
-  "folha.com.br",
-]);
+const FREE_EMAIL_DOMAIN_SET = new Set<string>(FREE_EMAIL_DOMAINS);
 
 /**
  * Extracts only the corporate domain from Federal Revenue field 27, discarding the personal/local address part and
@@ -116,7 +87,7 @@ export function extractCorporateEmailDomain(raw: string | undefined): string | n
     .replace(/^www\./, "")
     .replace(/\.+$/, "");
   if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9-]+)+$/.test(host)) return null;
-  if (FREE_EMAIL_DOMAINS.has(host)) return null;
+  if (FREE_EMAIL_DOMAIN_SET.has(host)) return null;
   return host;
 }
 

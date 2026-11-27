@@ -6,6 +6,7 @@ import {
   decodeSearchCursor,
   encodeSearchCursor,
   mapCountByMunicipality,
+  mapPoints,
   resetMapCountsCache,
   searchDescoberta,
 } from "./descoberta-base.js";
@@ -178,5 +179,103 @@ describe("broad filter query plans", () => {
     expect(countSql).toContain("UNION");
     expect(countSql).toContain('e."emailDomain" IS NOT NULL AND lower(e."emailDomain") LIKE');
     expect(countSql).toContain('FROM "company_enrichments" en');
+  });
+
+  it("bypasses the global emailDomain trigram index when the probe confirms a dense fragment like contab", async () => {
+    const queries: string[] = [];
+    const runner = {
+      $queryRaw: vi.fn(async (input: unknown, ...values: unknown[]) => {
+        const sql = sqlText(input, values).trim();
+        queries.push(sql);
+        if (sql.includes("SELECT 1 AS dense")) return [{ dense: 1 }];
+        return [];
+      }),
+    };
+    const db = {
+      ...runner,
+      $transaction: vi.fn(async (fn: (tx: typeof runner) => Promise<unknown>) => fn(runner)),
+    };
+
+    await searchDescoberta(db as never, {
+      ...baseQuery,
+      state: "SP",
+      domainKey: "contab",
+    });
+
+    expect(
+      queries.some((sql) => sql.includes("SELECT 1 AS dense") && sql.includes("OFFSET 5000")),
+    ).toBe(true);
+    const searchSql = queries.find((sql) => sql.includes("WITH page AS MATERIALIZED")) ?? "";
+    expect(searchSql).toContain("(lower(e.\"emailDomain\") || '') LIKE");
+    expect(searchSql).toContain('FROM "company_enrichments" en');
+  });
+
+  it("keeps the emailDomain trigram index when the density probe times out on a rare fragment", async () => {
+    const queries: string[] = [];
+    const runner = {
+      $queryRaw: vi.fn(async (input: unknown, ...values: unknown[]) => {
+        const sql = sqlText(input, values).trim();
+        queries.push(sql);
+        if (sql.includes("SELECT 1 AS dense")) {
+          throw new Error("canceling statement due to statement timeout");
+        }
+        return [];
+      }),
+    };
+    const db = {
+      ...runner,
+      $transaction: vi.fn(async (fn: (tx: typeof runner) => Promise<unknown>) => fn(runner)),
+    };
+
+    await searchDescoberta(db as never, {
+      ...baseQuery,
+      state: "SP",
+      domainKey: "contabraro",
+    });
+
+    const searchSql = queries.find((sql) => sql.includes("WITH page AS MATERIALIZED")) ?? "";
+    expect(searchSql).toContain('e."emailDomain" IS NOT NULL AND lower(e."emailDomain") LIKE');
+    expect(searchSql).not.toContain("(lower(e.\"emailDomain\") || '') LIKE");
+  });
+
+  it("intersects materialized (cityCode, CNAE) with box geocodes/CEPs then PK-hydrates for zoomed-in CNAE mapPoints", async () => {
+    const queries: string[] = [];
+    const runner = {
+      $queryRaw: vi.fn(async (input: unknown, ...values: unknown[]) => {
+        const sql = sqlText(input, values).trim();
+        queries.push(sql);
+        if (sql.includes('SELECT g."cep" FROM "cep_geo"')) {
+          return [{ cep: "01310100" }, { cep: "01310200" }];
+        }
+        if (sql.includes('SELECT g."code" FROM "cnpj_city_geo"')) {
+          return [{ code: "7107" }];
+        }
+        if (sql.includes("WITH cnae_base AS MATERIALIZED")) {
+          return [{ cnpj: "12345678000195" }];
+        }
+        return [];
+      }),
+    };
+    const db = {
+      ...runner,
+      $transaction: vi.fn(async (fn: (tx: typeof runner) => Promise<unknown>) => fn(runner)),
+    };
+
+    await mapPoints(
+      db as never,
+      { ...baseQuery, cnaes: ["5611201"], anyCnae: true },
+      { south: -23.565, west: -46.66, north: -23.56, east: -46.655 },
+    );
+
+    const keySql = queries.find((sql) => sql.includes("WITH cnae_base AS MATERIALIZED")) ?? "";
+    expect(keySql).toContain('e."cityCode" = ANY(');
+    expect(keySql).toContain('e."mainCnae" = ANY(');
+    expect(keySql).toContain('e."secondaryCnaes" &&');
+    expect(keySql).toContain("box_geo AS MATERIALIZED");
+    expect(keySql).toContain('FROM "cnpj_geocodes" g');
+    expect(keySql).toContain('cb."postalCode" = ANY(');
+
+    const hydrateSql = queries.find((sql) => sql.includes("WITH page AS MATERIALIZED")) ?? "";
+    expect(hydrateSql).toContain("SELECT unnest(");
   });
 });
