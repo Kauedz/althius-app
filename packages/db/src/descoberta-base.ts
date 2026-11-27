@@ -37,10 +37,22 @@ const RESULT_COLUMNS = Prisma.sql`
   d."total" AS "debtTotal", d."fgts" AS "debtFgts",
   d."previdenciaria" AS "debtPrevidenciaria", d."naoPrevidenciaria" AS "debtNaoPrevidenciaria"`;
 
-const RESULT_JOINS = (needsCompanyJoin: boolean) => Prisma.sql`
+/**
+ * The narrow first phase of a map, radar or corridor query: only the establishment, its company when a filter needs
+ * it, and the coordinates. The (city, CNAE) geo indexes carry the CEP, so this reads no table rows for the usual
+ * filters; the full rows are read afterwards for the page only ({@link HYDRATE_JOINS}).
+ */
+const KEY_JOINS = (needsCompanyJoin: boolean) => Prisma.sql`
   FROM "cnpj_establishments" e
+  ${needsCompanyJoin ? Prisma.sql`JOIN "cnpj_companies" c ON c."root" = e."root"` : Prisma.empty}
+  ${GEO_JOINS}`;
+
+/** The second phase: full rows for the keys a first phase kept, as `page p`. */
+const HYDRATE_JOINS = Prisma.sql`
+  FROM page p
+  JOIN "cnpj_establishments" e ON e."cnpj" = p."cnpj"
   JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
-  ${needsCompanyJoin ? Prisma.sql`JOIN "cnpj_companies" c ON c."root" = e."root"` : Prisma.sql`LEFT JOIN "cnpj_companies" c ON c."root" = e."root"`}
+  LEFT JOIN "cnpj_companies" c ON c."root" = e."root"
   ${GEO_JOINS}
   LEFT JOIN "company_enrichments" en ON en."cnpj" = e."cnpj"
   LEFT JOIN "pgfn_debts" d ON d."cnpj" = e."cnpj"`;
@@ -166,12 +178,6 @@ export function companyToDto(row: DescobertaRow): DescobertaCompany {
     linkedin: listed(row.linkedin) ?? null,
     facebook: listed(row.facebook) ?? null,
   };
-}
-
-function companyJoinOf(needsCompanyJoin: boolean): Prisma.Sql {
-  return needsCompanyJoin
-    ? Prisma.sql`JOIN "cnpj_companies" c ON c."root" = e."root"`
-    : Prisma.sql`LEFT JOIN "cnpj_companies" c ON c."root" = e."root"`;
 }
 
 async function withTimeout<T>(
@@ -399,11 +405,16 @@ export async function mapPoints(db: ReadDb, query: CnpjBaseQuery, bbox: BBox, ti
     db,
     timeoutMs,
     (tx) => tx.$queryRaw<DescobertaRow[]>`
+    WITH page AS MATERIALIZED (
+      SELECT e."cnpj", e."openedAt"
+      ${KEY_JOINS(needsCompanyJoin)}
+      WHERE ${where} AND ${bboxWhere(bbox)}
+      ORDER BY e."openedAt" DESC NULLS LAST, e."cnpj"
+      LIMIT ${query.limit + 1}
+    )
     SELECT ${RESULT_COLUMNS}
-    ${RESULT_JOINS(needsCompanyJoin)}
-    WHERE ${where} AND ${bboxWhere(bbox)}
-    ORDER BY e."openedAt" DESC NULLS LAST, e."cnpj"
-    LIMIT ${query.limit + 1}`,
+    ${HYDRATE_JOINS}
+    ORDER BY p."openedAt" DESC NULLS LAST, p."cnpj"`,
   );
   const truncated = rows.length > query.limit;
   const page = truncated ? rows.slice(0, query.limit) : rows;
@@ -436,11 +447,16 @@ export async function radarCompanies(
     db,
     timeoutMs + 5_000,
     (tx) => tx.$queryRaw<(DescobertaRow & { distanceKm: number })[]>`
-    SELECT ${RESULT_COLUMNS}, ${distance} AS "distanceKm"
-    ${RESULT_JOINS(needsCompanyJoin)}
-    WHERE ${where}
-    ORDER BY "distanceKm" ASC, e."cnpj"
-    LIMIT ${query.limit}`,
+    WITH page AS MATERIALIZED (
+      SELECT e."cnpj", ${distance} AS "distanceKm"
+      ${KEY_JOINS(needsCompanyJoin)}
+      WHERE ${where}
+      ORDER BY "distanceKm" ASC, e."cnpj"
+      LIMIT ${query.limit}
+    )
+    SELECT ${RESULT_COLUMNS}, p."distanceKm"
+    ${HYDRATE_JOINS}
+    ORDER BY p."distanceKm" ASC, p."cnpj"`,
   );
   let count = nearest.length;
   let countIsExact = nearest.length < query.limit;
@@ -451,10 +467,7 @@ export async function radarCompanies(
         timeoutMs,
         (tx) => tx.$queryRaw<{ total: bigint }[]>`
         SELECT COUNT(*)::bigint AS total
-        FROM "cnpj_establishments" e
-        JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
-        ${companyJoinOf(needsCompanyJoin)}
-        ${GEO_JOINS}
+        ${KEY_JOINS(needsCompanyJoin)}
         WHERE ${where}`,
       );
       count = Number(rows[0]?.total ?? nearest.length);
@@ -783,18 +796,23 @@ export async function corridorCompanies(
     db,
     timeoutMs,
     (tx) => tx.$queryRaw<(DescobertaRow & { approxKm: number })[]>`
-    SELECT * FROM (
-      SELECT ${RESULT_COLUMNS},
-        sqrt((SELECT MIN(
-          power(110.57 * (v.lat - ${POINT_LAT}), 2) +
-          power(111.32 * cos(radians(v.lat)) * (v.lng - ${POINT_LNG}), 2)
-        ) FROM (VALUES ${values}) AS v(lat, lng))) AS "approxKm"
-      ${RESULT_JOINS(needsCompanyJoin)}
-      WHERE ${where} AND ${pathCities} AND ${POINT_LAT} IS NOT NULL AND (${Prisma.join(boxes, " OR ")})
-    ) s
-    WHERE s."approxKm" <= ${reach}
-    ORDER BY s."approxKm" ASC, s."cnpj"
-    LIMIT ${fetch}`,
+    WITH page AS MATERIALIZED (
+      SELECT s."cnpj", s."approxKm" FROM (
+        SELECT e."cnpj",
+          sqrt((SELECT MIN(
+            power(110.57 * (v.lat - ${POINT_LAT}), 2) +
+            power(111.32 * cos(radians(v.lat)) * (v.lng - ${POINT_LNG}), 2)
+          ) FROM (VALUES ${values}) AS v(lat, lng))) AS "approxKm"
+        ${KEY_JOINS(needsCompanyJoin)}
+        WHERE ${where} AND ${pathCities} AND ${POINT_LAT} IS NOT NULL AND (${Prisma.join(boxes, " OR ")})
+      ) s
+      WHERE s."approxKm" <= ${reach}
+      ORDER BY s."approxKm" ASC, s."cnpj"
+      LIMIT ${fetch}
+    )
+    SELECT ${RESULT_COLUMNS}, p."approxKm"
+    ${HYDRATE_JOINS}
+    ORDER BY p."approxKm" ASC, p."cnpj"`,
   );
   const measured = rows
     .filter((row) => row.latitude !== null && row.longitude !== null)

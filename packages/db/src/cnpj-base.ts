@@ -445,14 +445,16 @@ export function buildCnpjBaseWhere(query: CnpjBaseQuery): {
         east: query.radiusLng + dLng,
       }),
     );
+    // Coordinates from the row's own CEP and city (both in the geo indexes), never a second read of the row.
     where.push(Prisma.sql`EXISTS (
       SELECT 1
       FROM (SELECT COALESCE(cep."lat", geo."lat") AS lat, COALESCE(cep."lng", geo."lng") AS lng
-            FROM "cnpj_establishments" er
-            LEFT JOIN "cep_geo" cep ON cep."cep" = er."postalCode"
-            LEFT JOIN "cnpj_city_geo" geo ON geo."code" = er."cityCode"
-            WHERE er."cnpj" = e."cnpj") pt
+            FROM (SELECT e."postalCode" AS pc, e."cityCode" AS cc) k
+            LEFT JOIN "cep_geo" cep ON cep."cep" = k.pc
+            LEFT JOIN "cnpj_city_geo" geo ON geo."code" = k.cc) pt
       WHERE pt.lat IS NOT NULL
+        AND pt.lat BETWEEN ${query.radiusLat - dLat} AND ${query.radiusLat + dLat}
+        AND pt.lng BETWEEN ${query.radiusLng - dLng} AND ${query.radiusLng + dLng}
         AND 6371 * acos(LEAST(1, GREATEST(-1,
           cos(radians(${query.radiusLat})) * cos(radians(pt.lat)) *
           cos(radians(pt.lng) - radians(${query.radiusLng})) +
