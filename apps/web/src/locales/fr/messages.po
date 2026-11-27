@@ -37,11 +37,6 @@ msgstr ""
 msgid "{0, plural, one {# company added to My Accounts.} other {# companies added to My Accounts.}}"
 msgstr ""
 
-#. placeholder {0}: result.queued
-#: src/features/descoberta/descoberta-page.tsx
-msgid "{0, plural, one {# company queued for enrichment (website and social profiles).} other {# companies queued for enrichment (website and social profiles).}}"
-msgstr ""
-
 #. placeholder {0}: servers.length
 #: src/pages/PluginsOverlay.tsx
 msgid "{0, plural, one {# connector} other {# connectors}}"
@@ -381,6 +376,12 @@ msgstr ""
 msgid "{0} of {total} accounts"
 msgstr ""
 
+#. placeholder {0}: items.length
+#. placeholder {1}: query.data.companies
+#: src/features/descoberta/descoberta-people.tsx
+msgid "{0} people in {1} companies on this page"
+msgstr ""
+
 #. placeholder {0}: result.rejected.length
 #: src/pages/accounts/import-dialog.tsx
 msgid "{0} rejected"
@@ -466,6 +467,11 @@ msgstr "{0} souhaite se connecter"
 #: src/pages/ExternalConversationSettings.tsx
 msgid "{0} will still respond to direct mentions."
 msgstr "{0} répondra toujours aux mentions directes."
+
+#. placeholder {0}: RECEITA_AGE_BANDS[person.ageBand]
+#: src/features/descoberta/descoberta-people.tsx
+msgid "{0} years"
+msgstr ""
 
 #. placeholder {0}: entry.label
 #. placeholder {1}: entry.url
@@ -755,6 +761,10 @@ msgstr ""
 
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "{label} needs an OAuth app configured on this server before it can connect."
+msgstr ""
+
+#: src/features/descoberta/descoberta-people.tsx
+msgid "{label} years"
 msgstr ""
 
 #: src/components/markdown-copy.tsx
@@ -1632,6 +1642,7 @@ msgstr ""
 msgid "Add the company's CNPJ to look it up."
 msgstr ""
 
+#: src/features/descoberta/descoberta-people.tsx
 #: src/features/descoberta/descoberta-table.tsx
 #: src/features/descoberta/mapa/components/PointPopover.tsx
 #: src/features/descoberta/mapa/components/RadarPanel.tsx
@@ -1682,6 +1693,11 @@ msgstr ""
 #: src/components/approval-ask-text.ts
 msgid "Address"
 msgstr "Adresse"
+
+#. placeholder {0}: person.company.name
+#: src/features/descoberta/descoberta-people.tsx
+msgid "Adds {0} and all its partners to My Accounts (1 credit)."
+msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Adds a company to the accounts. If it is already there, it fills the empty fields without duplicating it."
@@ -1750,6 +1766,10 @@ msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "After silent days with no inbound reply, drafts a brief nudge or suggests pausing."
+msgstr ""
+
+#: src/features/descoberta/descoberta-people.tsx
+msgid "Age band"
 msgstr ""
 
 #: src/pages/hub/hub-page.tsx
@@ -1905,6 +1925,7 @@ msgstr ""
 msgid "Already have an account?"
 msgstr "Vous avez déjà un compte ?"
 
+#: src/features/descoberta/descoberta-people.tsx
 #: src/features/descoberta/descoberta-table.tsx
 #: src/features/descoberta/mapa/components/PointPopover.tsx
 msgid "Already in your accounts"
@@ -2108,6 +2129,10 @@ msgstr "Répondu : {answer}"
 msgid "Anthropic API"
 msgstr ""
 
+#: src/features/descoberta/descoberta-people.tsx
+msgid "Any age band"
+msgstr ""
+
 #: src/pages/sequences/new-sequence-dialog.tsx
 msgid "Any contact"
 msgstr ""
@@ -2130,6 +2155,10 @@ msgstr ""
 
 #: src/pages/accounts/signal-picker.tsx
 msgid "Any of these"
+msgstr ""
+
+#: src/features/descoberta/descoberta-people.tsx
+msgid "Any qualification"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -3855,7 +3884,6 @@ msgstr ""
 msgid "Comfortable"
 msgstr ""
 
-#: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "coming soon"
 msgstr ""
@@ -3981,6 +4009,7 @@ msgstr ""
 msgid "Companies you won, and what they have in common."
 msgstr "Les entreprises que vous avez gagnées et ce qu'elles ont en commun."
 
+#: src/features/descoberta/descoberta-people.tsx
 #: src/features/descoberta/descoberta-table.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
@@ -4669,7 +4698,7 @@ msgstr "Copiez l’adresse."
 msgid "Core business and revenue strategy documents. Items in the vault are always included in bot context."
 msgstr ""
 
-#. placeholder {0}: company.emailDomain
+#. placeholder {0}: company.emailDomain ?? ""
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Corporate domain (@{0}) · {receitaTooltip}"
 msgstr ""
@@ -5037,6 +5066,10 @@ msgstr "Impossible de charger la compétence"
 msgid "Could not load the company list."
 msgstr ""
 
+#: src/features/descoberta/descoberta-people.tsx
+msgid "Could not load the people list. Narrow the filters and try again."
+msgstr ""
+
 #: src/pages/Artifacts.tsx
 msgid "Could not load this artifact."
 msgstr "Impossible de charger cet artefact."
@@ -5100,10 +5133,6 @@ msgstr ""
 
 #: src/features/descoberta/mapa/components/RadarPanel.tsx
 msgid "Could not query the radar right now. Try again."
-msgstr ""
-
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Could not queue the companies for enrichment."
 msgstr ""
 
 #: src/lib/model-connection-preflight.ts
@@ -6716,32 +6745,12 @@ msgstr "Répondre quand... Ignorer..."
 msgid "Engagement"
 msgstr ""
 
-#: src/features/descoberta/descoberta-table.tsx
-msgid "Enrich"
-msgstr ""
-
 #: src/pages/accounts/account-actions.tsx
 msgid "Enrich {name}: find the website, CNPJ, company size and the buying committee with verified contacts."
 msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Enrich account"
-msgstr ""
-
-#: src/features/descoberta/descoberta-table.tsx
-msgid "Enrich contacts and data for {primaryName}"
-msgstr ""
-
-#: src/features/descoberta/descoberta-table.tsx
-msgid "Enrich the company to find verified e-mails"
-msgstr ""
-
-#: src/features/descoberta/descoberta-table.tsx
-msgid "Enrich the company to reveal phones and decision makers"
-msgstr ""
-
-#: src/features/descoberta/descoberta-table.tsx
-msgid "Enrich to see"
 msgstr ""
 
 #: src/lib/work-status-label.ts
@@ -10309,6 +10318,7 @@ msgstr ""
 
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
+#: src/features/descoberta/descoberta-people.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/contacts-table.tsx
@@ -10645,6 +10655,7 @@ msgid "News and presence"
 msgstr ""
 
 #: src/docs/DocsPortal.tsx
+#: src/features/descoberta/descoberta-people.tsx
 #: src/features/descoberta/descoberta-table.tsx
 #: src/pages/sequences/sequence-timeline.tsx
 #: src/pages/signals/signals-hero.tsx
@@ -11022,6 +11033,10 @@ msgstr "Aucun fichier OpenClaw, Hermes ou document d'agent trouvé."
 
 #: src/features/descoberta/mapa/components/RoutePanel.tsx
 msgid "No other company found in this corridor."
+msgstr ""
+
+#: src/features/descoberta/descoberta-people.tsx
+msgid "No partners found for these filters."
 msgstr ""
 
 #: src/pages/PublishedApps.tsx
@@ -11991,8 +12006,13 @@ msgid "Partner or administrator name…"
 msgstr ""
 
 #: src/features/descoberta/descoberta-page.tsx
+#: src/features/descoberta/descoberta-people.tsx
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Partner qualification"
+msgstr ""
+
+#: src/features/descoberta/descoberta-people.tsx
+msgid "Partner since"
 msgstr ""
 
 #: src/features/descoberta/filter-groups-advanced.tsx
@@ -12158,6 +12178,7 @@ msgid "People and teams"
 msgstr ""
 
 #: src/features/descoberta/descoberta-page.tsx
+#: src/features/descoberta/descoberta-people.tsx
 msgid "People list"
 msgstr ""
 
@@ -12411,6 +12432,7 @@ msgid "Previews or imports accounts and contacts from CSV or XLSX into the space
 msgstr ""
 
 #: src/docs/DocsPortal.tsx
+#: src/features/descoberta/descoberta-people.tsx
 #: src/features/descoberta/descoberta-table.tsx
 #: src/pages/signals/signals-hero.tsx
 msgid "Previous"
@@ -12718,6 +12740,10 @@ msgstr ""
 msgid "QR code to open WhatsApp"
 msgstr ""
 
+#: src/features/descoberta/descoberta-people.tsx
+msgid "Qualification"
+msgstr ""
+
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Qualification: all"
 msgstr ""
@@ -12736,10 +12762,6 @@ msgstr ""
 #: src/pages/MetaAdLibraryIndexPanel.tsx
 msgid "Queued"
 msgstr "En file d'attente"
-
-#: src/features/descoberta/descoberta-table.tsx
-msgid "Queues the companies to look up their website and social profiles, at no cost. Buying committee contacts: coming soon."
-msgstr ""
 
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -12911,6 +12933,14 @@ msgstr "Rappel uniquement"
 
 #: src/lib/work-status-label.ts
 msgid "Recalling the conversation…"
+msgstr ""
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Receita e-mail preview. Add the company to My Accounts to see it."
+msgstr ""
+
+#: src/features/descoberta/descoberta-table.tsx
+msgid "Receita phone preview. Add the company to My Accounts to see the full number."
 msgstr ""
 
 #: src/features/descoberta/descoberta-filters-panel.tsx
@@ -15343,6 +15373,10 @@ msgstr ""
 msgid "Source: Federal Revenue · Period {0}"
 msgstr ""
 
+#: src/features/descoberta/descoberta-people.tsx
+msgid "Source: Federal Revenue (sócios). People have no phone or e-mail."
+msgstr ""
+
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Sources"
 msgstr ""
@@ -16195,10 +16229,6 @@ msgstr ""
 
 #: src/features/descoberta/descoberta-page.tsx
 msgid "These companies are already in your accounts."
-msgstr ""
-
-#: src/features/descoberta/descoberta-page.tsx
-msgid "These companies were enriched recently or are already in the queue."
 msgstr ""
 
 #: src/components/VaultSettings.tsx
