@@ -8,6 +8,9 @@ import {
   descobertaCnaeOptions,
   gridCellDegrees,
   haversineKm,
+  maskReceitaPhone,
+  receitaEmailPreview,
+  withReceitaContactMask,
 } from "./descoberta.js";
 
 describe("gridCellDegrees", () => {
@@ -59,18 +62,15 @@ describe("CompanyBaseFilterSchema", () => {
 
 describe("BBoxSchema", () => {
   it("rejects inverted boxes", () => {
-    expect(() =>
-      BBoxSchema.parse({ south: 0, west: 0, north: -1, east: 1 }),
-    ).toThrow();
-    expect(() =>
-      BBoxSchema.parse({ south: -30, west: -40, north: -20, east: -50 }),
-    ).toThrow();
+    expect(() => BBoxSchema.parse({ south: 0, west: 0, north: -1, east: 1 })).toThrow();
+    expect(() => BBoxSchema.parse({ south: -30, west: -40, north: -20, east: -50 })).toThrow();
   });
 
   it("accepts a box over São Paulo", () => {
-    expect(
-      BBoxSchema.parse({ south: -24, west: -47, north: -23, east: -46 }),
-    ).toMatchObject({ south: -24, west: -47 });
+    expect(BBoxSchema.parse({ south: -24, west: -47, north: -23, east: -46 })).toMatchObject({
+      south: -24,
+      west: -47,
+    });
   });
 });
 
@@ -87,27 +87,33 @@ describe("descobertaCatalog", () => {
   it("exposes stable group and field ids the search body accepts", () => {
     const catalog = descobertaCatalog();
     const ids = catalog.groups.flatMap((group) => group.fields.map((field) => field.id));
-    expect(ids).toEqual(expect.arrayContaining([
-      "cnaes",
-      "states",
-      "cities",
-      "legalNatureKind",
-      "employeesMin",
-      "simplesAnnex",
-      "hasDebt",
-      "hasWebsite",
-      "importer",
-    ]));
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        "cnaes",
+        "states",
+        "cities",
+        "legalNatureKind",
+        "employeesMin",
+        "simplesAnnex",
+        "hasDebt",
+        "hasWebsite",
+        "importer",
+      ]),
+    );
     const trade = catalog.groups.find((group) => group.id === "trade");
     expect(trade?.unavailable).toBe(true);
     const estimates = catalog.groups.find((group) => group.id === "estimates");
     expect(estimates?.badge).toBe("estimado");
-    expect(catalog.groups.find((group) => group.id === "location")?.fields.some((f) => f.id === "states")).toBe(
-      true,
-    );
+    expect(
+      catalog.groups
+        .find((group) => group.id === "location")
+        ?.fields.some((f) => f.id === "states"),
+    ).toBe(true);
     for (const field of catalog.groups.flatMap((group) => group.fields)) {
       if (field.options) {
-        expect(new Set(field.options.map((option) => option.value)).size).toBe(field.options.length);
+        expect(new Set(field.options.map((option) => option.value)).size).toBe(
+          field.options.length,
+        );
       }
     }
   });
@@ -118,5 +124,29 @@ describe("descobertaCnaeOptions", () => {
     expect(descobertaCnaeOptions(undefined, 3).length).toBe(3);
     const legal = descobertaCnaeOptions("691", 10);
     expect(legal.some((item) => item.value.startsWith("691"))).toBe(true);
+  });
+});
+
+describe("Receita contact mask", () => {
+  it("masks the phone and keeps only an e-mail preview outside the accounts", () => {
+    expect(maskReceitaPhone("1134567890")).toBe("(11) 3456-••••");
+    expect(maskReceitaPhone("11987654321")).toBe("(11) 98765-••••");
+    expect(maskReceitaPhone(null)).toBeNull();
+    expect(receitaEmailPreview("Acme.com.br")).toBe("••••@acme.com.br");
+    const company = { phone: "1134567890", emailDomain: "acme.com.br" } as never;
+    const masked = withReceitaContactMask(company, false) as unknown as Record<string, unknown>;
+    expect(masked).toMatchObject({
+      phone: "(11) 3456-••••",
+      emailDomain: null,
+      emailPreview: "••••@acme.com.br",
+      contactMasked: true,
+      inAccounts: false,
+    });
+    expect(JSON.stringify(masked)).not.toContain("7890");
+    expect(withReceitaContactMask(company, true)).toMatchObject({
+      phone: "1134567890",
+      emailDomain: "acme.com.br",
+      contactMasked: false,
+    });
   });
 });

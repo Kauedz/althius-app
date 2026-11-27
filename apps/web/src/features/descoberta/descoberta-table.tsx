@@ -44,7 +44,6 @@ import { useState } from "react";
 import { LoadingState } from "../../components/ai/primitives";
 import { IconTooltip } from "../../components/IconTooltip";
 import { EmptyState } from "../../components/list-toolbar";
-import { EnrichScribble } from "../../components/scribble/enrich-scribble";
 import { useCopyText } from "../../lib/copy-text";
 import { CompanyMark } from "../../pages/accounts/account-parts";
 import { ExclusionsSheet } from "../../pages/accounts/exclusions-sheet";
@@ -181,7 +180,6 @@ export function DescobertaCompaniesTable({
   availableTags,
   onAddTagToCompanies,
   onRemoveTagFromCompany,
-  onEnrichCompanies,
   onAddCompaniesToAccounts,
   onExcludeCompanies,
   onExportCompanies,
@@ -216,7 +214,6 @@ export function DescobertaCompaniesTable({
   availableTags: readonly string[];
   onAddTagToCompanies: (cnpjs: readonly string[], tag: string) => void;
   onRemoveTagFromCompany: (cnpj: string, tag: string) => void;
-  onEnrichCompanies: (companies: readonly DescobertaCompany[]) => void;
   /** Adds to Minhas Contas, counted against the monthly quota. Companies already there are never passed. */
   onAddCompaniesToAccounts: (companies: readonly DescobertaCompany[]) => void;
   onExcludeCompanies: (companies: readonly DescobertaCompany[]) => void;
@@ -308,20 +305,6 @@ export function DescobertaCompaniesTable({
           )}
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <Button
-              type="button"
-              size="sm"
-              variant={selectedRows.length > 0 ? "default" : "outline"}
-              disabled={selectedRows.length === 0 || busy}
-              onClick={() => onEnrichCompanies(selectedRows)}
-              title={t`Queues the companies to look up their website and social profiles, at no cost. Buying committee contacts: coming soon.`}
-              data-testid="descoberta-enrich"
-              className="h-8 gap-1.5 rounded-full px-3 text-xs"
-            >
-              <EnrichScribble size={14} />
-              <Trans>Enrich</Trans>
-            </Button>
-
             <Button
               type="button"
               size="sm"
@@ -556,23 +539,9 @@ export function DescobertaCompaniesTable({
                       </div>
                     </TableCell>
 
-                    {/* 2. Ações (Enriquecer, Adicionar, Etiquetas, …) */}
+                    {/* 2. Ações (Adicionar, Etiquetas, …) */}
                     <TableCell className="py-2">
                       <div className="flex items-center gap-1">
-                        <IconTooltip label={t`Enrich contacts and data for ${primaryName}`}>
-                          <Button
-                            type="button"
-                            size="xs"
-                            variant="outline"
-                            disabled={busy}
-                            onClick={() => onEnrichCompanies([company])}
-                            className="h-7 gap-1 rounded-full px-2.5 text-xs"
-                          >
-                            <EnrichScribble size={13} />
-                            <Trans>Enrich</Trans>
-                          </Button>
-                        </IconTooltip>
-
                         {inAccounts ? null : (
                           <IconTooltip label={t`Add ${primaryName} to My Accounts`}>
                             <Button
@@ -648,50 +617,44 @@ export function DescobertaCompaniesTable({
                       </div>
                     </TableCell>
 
-                    {/* 3. Telefone / E-mail ("Enriqueça para ver") */}
+                    {/* 3. Telefone / E-mail da Receita: prévia mascarada até a empresa estar nas contas */}
                     <TableCell className="py-2">
                       <div className="flex min-w-0 flex-col items-start gap-0.5 text-xs">
                         {company.phone ? (
-                          <IconTooltip label={receitaTooltip}>
-                            <span className="truncate text-foreground tabular-nums">
+                          <IconTooltip
+                            label={
+                              company.contactMasked
+                                ? t`Receita phone preview. Add the company to My Accounts to see the full number.`
+                                : receitaTooltip
+                            }
+                          >
+                            <span
+                              data-testid="descoberta-phone"
+                              className="truncate text-foreground tabular-nums"
+                            >
                               {formatPhoneBr(company.phone)}
                             </span>
                           </IconTooltip>
                         ) : (
-                          <IconTooltip
-                            label={t`Enrich the company to reveal phones and decision makers`}
-                          >
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => onEnrichCompanies([company])}
-                              className="inline-flex items-center gap-1 text-left text-[11.5px] text-muted-foreground underline decoration-dotted underline-offset-3 hover:text-foreground"
-                            >
-                              <Trans>Enrich to see</Trans>
-                            </button>
-                          </IconTooltip>
+                          <span className="text-[11.5px] text-muted-foreground">—</span>
                         )}
 
-                        {company.emailDomain ? (
+                        {company.emailPreview || company.emailDomain ? (
                           <IconTooltip
-                            label={t`Corporate domain (@${company.emailDomain}) · ${receitaTooltip}`}
+                            label={
+                              company.contactMasked
+                                ? t`Receita e-mail preview. Add the company to My Accounts to see it.`
+                                : t`Corporate domain (@${company.emailDomain ?? ""}) · ${receitaTooltip}`
+                            }
                           >
-                            <span className="truncate text-[11px] text-muted-foreground">
-                              @{company.emailDomain}
+                            <span
+                              data-testid="descoberta-email"
+                              className="truncate text-[11px] text-muted-foreground"
+                            >
+                              {company.emailPreview ?? `@${company.emailDomain}`}
                             </span>
                           </IconTooltip>
-                        ) : (
-                          <IconTooltip label={t`Enrich the company to find verified e-mails`}>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => onEnrichCompanies([company])}
-                              className="inline-flex items-center gap-1 text-left text-[11px] text-muted-foreground/80 underline decoration-dotted underline-offset-3 hover:text-foreground"
-                            >
-                              <Trans>Enrich to see</Trans>
-                            </button>
-                          </IconTooltip>
-                        )}
+                        ) : null}
                       </div>
                     </TableCell>
 

@@ -4151,6 +4151,10 @@ model CnpjPartner {
   foreign       Boolean @default(false)
   /// yyyy-mm-dd
   enteredAt     String?
+  /// The partner's CPF or CNPJ as the Receita publishes it: a CPF comes masked (***123456**).
+  document      String?
+  /// The Receita age band: 1 (0-12) … 9 (over 80), 0 not applicable.
+  ageBand       String?
 
   @@index([root])
   @@index([nameKey])

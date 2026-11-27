@@ -857,3 +857,90 @@ export async function countDescobertaListAdds(
     where: { spaceId, source: "descoberta", createdAt: { gte: since } },
   });
 }
+
+export type DescobertaPartnerRow = {
+  id: bigint;
+  root: string;
+  kind: string;
+  name: string;
+  qualification: string | null;
+  qualificationText: string | null;
+  ageBand: string | null;
+  enteredAt: string | null;
+  document: string | null;
+};
+
+/**
+ * Lista de Pessoas: the Receita partners of the head offices the company filters keep, a page of companies at a time
+ * (the company search's own cursor), each with every partner that fits the qualification and age band asked for.
+ */
+export async function descobertaPeople(
+  db: ReadDb,
+  query: CnpjBaseQuery,
+  options: { qualifications?: string[] | undefined; ageBands?: string[] | undefined },
+  cursor?: { openedAt: string | null; cnpj: string },
+): Promise<{
+  companies: DescobertaCompany[];
+  partners: DescobertaPartnerRow[];
+  nextCursor: string | null;
+}> {
+  const qualifications = options.qualifications?.filter(Boolean) ?? [];
+  const ageBands = options.ageBands?.filter(Boolean) ?? [];
+  const page = await searchDescoberta(
+    db,
+    {
+      ...query,
+      headOffice: true,
+      ...(qualifications.length > 0 ? { partnerQualifications: qualifications } : {}),
+      ...(ageBands.length > 0 ? { partnerAgeBands: ageBands } : {}),
+    },
+    cursor,
+  );
+  const roots = [...new Set(page.items.map((item) => item.root))];
+  if (roots.length === 0) return { companies: [], partners: [], nextCursor: page.nextCursor };
+  const filters: Prisma.Sql[] = [Prisma.sql`p."root" = ANY(${roots}::text[])`];
+  if (qualifications.length > 0) {
+    filters.push(Prisma.sql`p."qualification" = ANY(${qualifications}::text[])`);
+  }
+  if (ageBands.length > 0) filters.push(Prisma.sql`p."ageBand" = ANY(${ageBands}::text[])`);
+  const partners = await withTimeout(
+    db,
+    DESCOBERTA_SEARCH_TIMEOUT_MS,
+    (tx) => tx.$queryRaw<DescobertaPartnerRow[]>`
+    SELECT p."id", p."root", p."kind", p."name", p."qualification", q."description" AS "qualificationText",
+      p."ageBand", p."enteredAt", p."document"
+    FROM "cnpj_partners" p
+    LEFT JOIN "cnpj_partner_qualifications" q ON q."code" = p."qualification"
+    WHERE ${Prisma.join(filters, " AND ")}
+    ORDER BY p."root", p."name"
+    LIMIT 2000`,
+  );
+  return { companies: page.items, partners, nextCursor: page.nextCursor };
+}
+
+/** The Receita partners of a company (its CNPJ root), for the people of a new account. */
+export async function receitaPartnersOf(
+  db: ReadDb,
+  root: string,
+): Promise<Array<{ name: string; qualificationText: string | null; kind: string }>> {
+  return db.$queryRaw`
+    SELECT p."name", q."description" AS "qualificationText", p."kind"
+    FROM "cnpj_partners" p
+    LEFT JOIN "cnpj_partner_qualifications" q ON q."code" = p."qualification"
+    WHERE p."root" = ${root}
+    ORDER BY p."name"
+    LIMIT 200`;
+}
+
+/** The Receita phone of an establishment, or of its company's head office when the CNPJ is a root or has none. */
+export async function receitaPhoneOf(db: ReadDb, cnpj: string): Promise<string | null> {
+  const digits = cnpj.replace(/\D/g, "");
+  const root = digits.slice(0, 8);
+  if (root.length !== 8) return null;
+  const rows = await db.$queryRaw<{ phone: string | null }[]>`
+    SELECT "phone" FROM "cnpj_establishments"
+    WHERE "root" = ${root} AND "phone" IS NOT NULL
+    ORDER BY ("cnpj" = ${digits}) DESC, "headOffice" DESC
+    LIMIT 1`;
+  return rows[0]?.phone ?? null;
+}

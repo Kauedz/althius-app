@@ -20,6 +20,7 @@ import { LgpdDialog } from "../../pages/accounts/lgpd-dialog";
 import { useDescobertaCatalog, useDescobertaSearch, useDescobertaUfAggregates } from "./api";
 import { DescobertaDashboard } from "./descoberta-dashboard";
 import { DescobertaFiltersPanel } from "./descoberta-filters-panel";
+import { DescobertaPeopleList } from "./descoberta-people";
 import { DescobertaCompaniesTable } from "./descoberta-table";
 import type { DescobertaUiFilters, SavedDescobertaPreset } from "./filters-model";
 import {
@@ -400,33 +401,6 @@ export function DescobertaPage({
     }
   }
 
-  // Enrichment runs on the server's queue (site and social profiles, no paid provider), one request for
-  // the whole selection: no chat message per company.
-  async function enqueueEnrichment(companies: readonly DescobertaCompany[]) {
-    if (busy || companies.length === 0) return;
-    setBusy(true);
-    try {
-      const result = await rpc.descoberta.enqueueEnrichment({
-        cnpjs: companies.map((company) => company.cnpj).slice(0, 200),
-      });
-      setPicked(new Set());
-      if (result.queued > 0) {
-        toast.success(
-          t`${plural(result.queued, {
-            one: "# company queued for enrichment (website and social profiles).",
-            other: "# companies queued for enrichment (website and social profiles).",
-          })}`,
-        );
-      } else {
-        toast.info(t`These companies were enriched recently or are already in the queue.`);
-      }
-    } catch {
-      toast.error(t`Could not queue the companies for enrichment.`);
-    } finally {
-      setBusy(false);
-    }
-  }
-
   function exportCompanies(companies: readonly DescobertaCompany[]) {
     if (companies.length === 0) return;
     const csv = descobertaCompaniesToCsv(companies, tagsByCnpj);
@@ -535,7 +509,12 @@ export function DescobertaPage({
           <Tabs
             value={subTab}
             onValueChange={(next) => {
-              if (next === "dashboard" || next === "mapa" || next === "empresas") {
+              if (
+                next === "dashboard" ||
+                next === "mapa" ||
+                next === "empresas" ||
+                next === "pessoas"
+              ) {
                 setSubTab(next);
               }
             }}
@@ -565,17 +544,9 @@ export function DescobertaPage({
                 ) : null}
               </TabsTrigger>
 
-              <TabsTrigger
-                value="pessoas"
-                disabled
-                data-testid="descoberta-tab-pessoas"
-                className="gap-1.5"
-              >
+              <TabsTrigger value="pessoas" data-testid="descoberta-tab-pessoas" className="gap-1.5">
                 <UsersRound aria-hidden="true" className="size-3.5" />
                 <Trans>People list</Trans>
-                <Badge variant="neutral" className="h-4 px-1.5 text-[10px] font-normal">
-                  <Trans>coming soon</Trans>
-                </Badge>
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -657,6 +628,17 @@ export function DescobertaPage({
                 />
               )}
             </Suspense>
+          ) : subTab === "pessoas" ? (
+            <DescobertaPeopleList
+              filters={searchFilters}
+              disabled={filterInvalid}
+              busy={busy}
+              onAddCompany={(cnpj) => void addToAccounts({ kind: "cnpjs", cnpjs: [cnpj] }, 1)}
+              onOpenCompany={(cnpj) => {
+                replaceFilters({ ...EMPTY_DESCOBERTA_FILTERS, nameInput: cnpj });
+                setSubTab("empresas");
+              }}
+            />
           ) : (
             <DescobertaCompaniesTable
               items={filteredItems}
@@ -675,7 +657,6 @@ export function DescobertaPage({
               availableTags={availableTags}
               onAddTagToCompanies={addTagToCompanies}
               onRemoveTagFromCompany={removeTagFromCompany}
-              onEnrichCompanies={(rows) => void enqueueEnrichment(rows)}
               onAddCompaniesToAccounts={addCompaniesToAccounts}
               onExcludeCompanies={(rows) => void excludeCompanies(rows)}
               onExportCompanies={exportCompanies}

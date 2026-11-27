@@ -132,3 +132,28 @@ describe("nextPublicDatasetAction", () => {
     ).toEqual({ type: "pgfn", importId: undefined });
   });
 });
+
+describe("partners without CPF and age band", () => {
+  const base = {
+    natures: 71_068_579,
+    partners: 25_000_000,
+    geos: 5_570,
+    ceps: 900_000,
+    lastMonth: "2026-11",
+  };
+  it("reloads sócios once PGFN is in", () => {
+    expect(
+      nextPublicDatasetAction({ ...base, debts: 0, inFlight: [], partnersStale: true }).type,
+    ).toBe("pgfn");
+    expect(
+      nextPublicDatasetAction({ ...base, debts: 1_000, inFlight: [], partnersStale: true }),
+    ).toEqual({
+      type: "cnpj-extras",
+      stage: "partners",
+      month: "2026-11",
+    });
+    expect(nextPublicDatasetAction({ ...base, debts: 1_000, inFlight: [] })).toEqual({
+      type: "idle",
+    });
+  });
+});

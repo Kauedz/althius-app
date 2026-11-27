@@ -6,10 +6,12 @@ import {
   descobertaCnaeOptions,
   gridCellDegrees,
   LGPD_TERM_VERSION,
+  withReceitaContactMask,
 } from "@althius/contracts";
 import {
   accountCnpjRoots,
   addCandidate,
+  addReceitaDetailsToAccount,
   bestGeoPrecision,
   corridorCompanies,
   countDescoberta,
@@ -17,6 +19,7 @@ import {
   DescobertaTimeoutError,
   decodeSearchCursor,
   descobertaGeoCoverage,
+  descobertaPeople,
   enqueueEnrichmentCnpjs,
   isLgpdCovered,
   knownCnpjRoots,
@@ -33,6 +36,7 @@ import {
   searchDescoberta,
   sendCandidateToAccounts,
 } from "@althius/db";
+import { getLogger } from "@althius/logging";
 import { ORPCError } from "@orpc/server";
 import type { RouterContext } from "./context.js";
 
@@ -122,7 +126,8 @@ export function descobertaRoutes(ctx: RouterContext) {
   ): Promise<T[]> => {
     if (items.length === 0) return [...items];
     const inAccounts = new Set(await accountCnpjRoots(deps.prisma, spaceId));
-    return items.map((item) => ({ ...item, inAccounts: inAccounts.has(item.root) }));
+    // Receita phone and e-mail stay masked until the company is in the space's accounts.
+    return items.map((item) => withReceitaContactMask(item, inAccounts.has(item.root)));
   };
 
   return {
@@ -187,6 +192,56 @@ export function descobertaRoutes(ctx: RouterContext) {
           totalIsExact: counted.exact,
           ...(counted.atLeast ? { totalIsLowerBound: true } : {}),
         };
+      }),
+
+      people: authed.descoberta.people.handler(async ({ context, input }) => {
+        const spaceId = context.actor.spaceId;
+        const query = await queryOf(input.filters, input.limit, spaceId);
+        const cursor = input.cursor ? decodeSearchCursor(input.cursor) : undefined;
+        if (input.cursor && !cursor) {
+          throw new ORPCError("BAD_REQUEST", { message: "The search cursor is not valid." });
+        }
+        const page = await descobertaPeople(
+          deps.prisma,
+          query,
+          { qualifications: input.qualifications, ageBands: input.ageBands },
+          cursor ?? undefined,
+        ).catch((error: unknown) => {
+          if (error instanceof DescobertaTimeoutError) {
+            throw new ORPCError("TIMEOUT", {
+              message:
+                "This search is taking too long. Add a state, city or activity (CNAE) to narrow it.",
+            });
+          }
+          throw error;
+        });
+        const accounts = new Set(await accountCnpjRoots(deps.prisma, spaceId));
+        const byRoot = new Map(page.companies.map((company) => [company.root, company]));
+        const items = page.partners.flatMap((partner) => {
+          const company = byRoot.get(partner.root);
+          if (!company) return [];
+          return [
+            {
+              id: String(partner.id),
+              name: partner.name,
+              kind: partner.kind,
+              qualification: partner.qualification,
+              qualificationText: partner.qualificationText,
+              ageBand: partner.ageBand && partner.ageBand !== "0" ? partner.ageBand : null,
+              enteredAt: partner.enteredAt,
+              document: partner.document,
+              company: {
+                cnpj: company.cnpj,
+                root: company.root,
+                name: company.tradeName?.trim() || company.legalName?.trim() || company.cnpj,
+                city: company.city,
+                state: company.state,
+                inAccounts: accounts.has(company.root),
+              },
+            },
+          ];
+        });
+        return { items, companies: page.companies.length, nextCursor: page.nextCursor };
       }),
 
       mapAggregates: authed.descoberta.mapAggregates.handler(async ({ context, input }) => {
@@ -414,6 +469,15 @@ export function descobertaRoutes(ctx: RouterContext) {
                 added += 1;
                 remaining -= 1;
                 accountRoots.add(company.root);
+                // The full Receita phone and every partner go onto the account now that it is theirs.
+                await addReceitaDetailsToAccount(deps.prisma, {
+                  spaceId,
+                  accountId: sent.value.accountId,
+                  cnpj: company.cnpj,
+                  userId,
+                }).catch((error: unknown) => {
+                  getLogger().error("descoberta: Receita details not copied", error);
+                });
               } else {
                 skipped += 1;
               }

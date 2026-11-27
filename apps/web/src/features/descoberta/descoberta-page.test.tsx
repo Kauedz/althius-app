@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
     mapAggregates: vi.fn(),
     enqueueEnrichment: vi.fn(),
     addToList: vi.fn(),
+    people: vi.fn(),
   },
   discovery: {
     list: vi.fn(),
@@ -218,7 +219,7 @@ afterEach(async () => {
 });
 
 describe("DescobertaPage (Driva layout · Parte 1)", () => {
-  it("renders top tabs with formatted total counter ('27,3M'), disabled Pessoas ('em breve'), and lazy-mounts the map with shared filters on Mapa", async () => {
+  it("renders top tabs with formatted total counter ('27,3M'), the Pessoas tab, and lazy-mounts the map with shared filters on Mapa", async () => {
     await mount();
 
     const dashboardTab = container.querySelector<HTMLElement>(
@@ -237,8 +238,8 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
     expect(empresasTab?.textContent).toContain("Company list");
     expect(empresasTab?.textContent).toContain("27,3M");
     expect(pessoasTab?.textContent).toContain("People list");
-    expect(pessoasTab?.textContent).toContain("coming soon");
-    expect(pessoasTab?.disabled || pessoasTab?.getAttribute("aria-disabled") === "true").toBe(true);
+    expect(pessoasTab?.textContent).not.toContain("coming soon");
+    expect(pessoasTab?.disabled).toBe(false);
 
     // Switch to Mapa tab -> lazy-mounts the map with the shared filters
     await act(async () => mapaTab?.click());
@@ -306,7 +307,7 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
     expect(container.querySelector('[data-testid="descoberta-filters-panel"]')).not.toBeNull();
   });
 
-  it("renders company table rows with formatted CNPJ, 'Enriqueça para ver', lit/dimmed scribble links, CNAE activities, and PGFN/Simples tags", async () => {
+  it("renders company table rows with formatted CNPJ, masked Receita contacts and no Enrich action, lit/dimmed scribble links, CNAE activities, and PGFN/Simples tags", async () => {
     await mount();
 
     const rows = container.querySelectorAll("tbody tr");
@@ -317,7 +318,8 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
     expect(firstRow.textContent).toContain("Acme Cloud");
     expect(firstRow.textContent).toContain("ACME TECNOLOGIA E SISTEMAS S.A.");
     expect(firstRow.textContent).toContain("12.345.678/0001-95");
-    expect(firstRow.textContent).toContain("Enrich to see");
+    expect(firstRow.textContent).not.toContain("Enrich");
+    expect(container.querySelector('[data-testid="descoberta-enrich"]')).toBeNull();
     expect(firstRow.textContent).toContain("6201-5/01");
     expect(firstRow.textContent).toContain("Simples");
 
@@ -345,7 +347,7 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
     );
   });
 
-  it("handles bulk selection, CSV export, LGPD-gated enrichment, and cursor pagination with 'Itens por página'", async () => {
+  it("handles bulk selection, CSV export, and cursor pagination with 'Itens por página'", async () => {
     api.discovery.add.mockResolvedValue({
       result: "added",
       candidate: {
@@ -382,17 +384,11 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
     expect(csv.downloadCsv).toHaveBeenCalledOnce();
     expect((csv.downloadCsv.mock.calls[0] as [string, string])[1]).toContain("Acme Cloud");
 
-    // Bulk Enriquecer queues the selection on the server once: no account, no chat message per company.
-    api.descoberta.enqueueEnrichment.mockResolvedValue({ queued: 1, skipped: 0 });
-    const enrichBtn = [...bulkBar.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("Enrich"),
-    );
-    await act(async () => enrichBtn?.click());
-    await settle();
-
-    expect(api.descoberta.enqueueEnrichment).toHaveBeenCalledWith({ cnpjs: ["12345678000195"] });
-    expect(api.threads.send).not.toHaveBeenCalled();
-    expect(api.discovery.add).not.toHaveBeenCalled();
+    // Enrichment lives only in Minhas Contas: Descoberta offers no Enrich action.
+    expect(
+      [...bulkBar.querySelectorAll("button")].some((b) => b.textContent?.includes("Enrich")),
+    ).toBe(false);
+    expect(api.descoberta.enqueueEnrichment).not.toHaveBeenCalled();
 
     // Cursor pagination: click Próxima
     const nextBtn = [...container.querySelectorAll("button")].find((b) =>
@@ -442,13 +438,15 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
     expect(container.querySelectorAll('[data-testid="descoberta-in-accounts"]')).toHaveLength(1);
     expect(container.textContent).toContain("Already in your accounts");
     expect(
-      container.querySelector<HTMLButtonElement>('[aria-label="Select Beta Cargas"]')?.hasAttribute(
-        "data-disabled",
-      ) ||
+      container
+        .querySelector<HTMLButtonElement>('[aria-label="Select Beta Cargas"]')
+        ?.hasAttribute("data-disabled") ||
         container.querySelector<HTMLButtonElement>('[aria-label="Select Beta Cargas"]')?.disabled,
     ).toBe(true);
     // Only the company not yet in Minhas Contas offers the row action.
-    expect(container.querySelectorAll('[data-testid="descoberta-row-add-accounts"]')).toHaveLength(1);
+    expect(container.querySelectorAll('[data-testid="descoberta-row-add-accounts"]')).toHaveLength(
+      1,
+    );
     expect(container.textContent).not.toContain("Descoberta list");
 
     await act(async () =>
@@ -508,5 +506,120 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
     const progress = container.querySelector('[data-testid="descoberta-signal-progress"]');
     expect(progress?.textContent).toContain("Finding signals in 2 companies");
     expect(container.querySelectorAll('[data-testid="descoberta-signal-hit"]').length).toBe(1);
+  });
+
+  it("shows the Receita phone and e-mail masked until the company is in My Accounts", async () => {
+    api.descoberta.search.mockResolvedValue({
+      items: [
+        companyDto({
+          phone: "(11) 3456-••••",
+          emailDomain: null,
+          emailPreview: "••••@acmecloud.com.br",
+          contactMasked: true,
+        }),
+      ],
+      nextCursor: null,
+      total: 1,
+      totalIsExact: true,
+    });
+    await mount();
+    const row = container.querySelector("tbody tr")!;
+    expect(row.querySelector('[data-testid="descoberta-phone"]')?.textContent).toBe(
+      "(11) 3456-••••",
+    );
+    expect(row.querySelector('[data-testid="descoberta-email"]')?.textContent).toBe(
+      "••••@acmecloud.com.br",
+    );
+    expect(row.textContent).not.toContain("3456-7890");
+  });
+
+  it("lists Receita partners with their company and adds the company with its partners to My Accounts", async () => {
+    api.descoberta.people.mockResolvedValue({
+      items: [
+        {
+          id: "p-1",
+          name: "MARIA DA SILVA",
+          kind: "2",
+          qualification: "49",
+          qualificationText: "Sócio-Administrador",
+          ageBand: "5",
+          enteredAt: "2019-03-04",
+          document: "***123456**",
+          company: {
+            cnpj: "12345678000195",
+            root: "12345678",
+            name: "Acme Cloud",
+            city: "São Paulo",
+            state: "SP",
+            inAccounts: false,
+          },
+        },
+        {
+          id: "p-2",
+          name: "JOAO SOUZA",
+          kind: "2",
+          qualification: "22",
+          qualificationText: "Sócio",
+          ageBand: null,
+          enteredAt: null,
+          document: null,
+          company: {
+            cnpj: "98765432000188",
+            root: "98765432",
+            name: "Beta Cargas",
+            city: "Campinas",
+            state: "SP",
+            inAccounts: true,
+          },
+        },
+      ],
+      companies: 2,
+      nextCursor: null,
+    });
+    api.lgpd.status.mockResolvedValue({ kind: "discovery_send", version: "v1", accepted: true });
+    api.descoberta.addToList.mockResolvedValue({
+      requested: 1,
+      added: 1,
+      alreadyInAccounts: 0,
+      skipped: 0,
+      overQuota: 0,
+      remainingQuota: 999,
+      monthlyQuota: 1000,
+      resetsAt: "2026-12-01T03:00:00.000Z",
+    });
+    await mount();
+    await act(async () =>
+      container.querySelector<HTMLElement>('[data-testid="descoberta-tab-pessoas"]')?.click(),
+    );
+    await settle();
+
+    expect(api.descoberta.people).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filters: expect.objectContaining({ branch: "matriz" }),
+        limit: 25,
+      }),
+    );
+    const rows = container.querySelectorAll('[data-testid="descoberta-person-row"]');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.textContent).toContain("MARIA DA SILVA");
+    expect(rows[0]?.textContent).toContain("Sócio-Administrador");
+    expect(rows[0]?.textContent).toContain("41-50 years");
+    expect(rows[0]?.textContent).toContain("04/03/2019");
+    expect(rows[0]?.textContent).toContain("***123456**");
+    expect(rows[0]?.textContent).toContain("12.345.678/0001-95");
+    expect(rows[1]?.querySelector('[data-testid="descoberta-person-in-accounts"]')).not.toBeNull();
+    expect(rows[1]?.querySelector('[data-testid="descoberta-person-add"]')).toBeNull();
+    expect(
+      container.querySelector('[data-testid="descoberta-people-section"]')?.textContent,
+    ).not.toMatch(/@|\(\d{2}\)/);
+
+    await act(async () =>
+      rows[0]?.querySelector<HTMLElement>('[data-testid="descoberta-person-add"]')?.click(),
+    );
+    await settle();
+    expect(api.descoberta.addToList).toHaveBeenCalledWith({
+      source: { kind: "cnpjs", cnpjs: ["12345678000195"] },
+      max: 1,
+    });
   });
 });

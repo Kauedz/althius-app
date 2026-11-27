@@ -7,4 +7,8 @@ export type CnpjPartnerRow = {
   country: string | null;
   foreign: boolean;
   enteredAt: string | null;
+  /** CPF/CNPJ as published (CPF masked by the Receita). */
+  document: string | null;
+  /** Receita age band code, "0" to "9". */
+  ageBand: string | null;
 };

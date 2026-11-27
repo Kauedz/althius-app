@@ -59,6 +59,8 @@ export const CompanyBaseFilterSchema = z.object({
   names: z.array(z.string().trim().min(2).max(120)).max(50).optional(),
   partnerName: z.string().trim().min(2).max(120).optional(),
   partnerQualification: z.string().trim().min(1).max(4).optional(),
+  /** Receita age bands ("1".."9") of at least one partner. */
+  partnerAgeBands: z.array(z.string().regex(/^\d$/)).max(10).optional(),
   partnerCountMin: z.number().int().nonnegative().optional(),
   partnerCountMax: z.number().int().nonnegative().optional(),
   foreignPartner: z.boolean().optional(),
@@ -156,8 +158,17 @@ export const DescobertaCompanySchema = z.object({
   size: z.string().nullable(),
   simples: z.boolean().nullable(),
   mei: z.boolean().nullable(),
+  /**
+   * The Receita phone. Masked by the server ("(11) 3456-••••") unless the company is already in the space's accounts;
+   * the full number never reaches the browser before that.
+   */
   phone: z.string().nullable().optional(),
+  /** The corporate e-mail domain, sent only for companies already in the space's accounts. */
   emailDomain: z.string().nullable().optional(),
+  /** A preview of the Receita e-mail ("••••@acme.com.br"), for companies not yet in the accounts. */
+  emailPreview: z.string().nullable().optional(),
+  /** True when phone/e-mail are masked previews. */
+  contactMasked: z.boolean().optional(),
   latitude: z.number().nullable(),
   longitude: z.number().nullable(),
   geoPrecision: GeoPrecisionSchema,
@@ -314,6 +325,58 @@ export const DescobertaAddToListOutput = z.object({
   remainingQuota: z.number().int().nonnegative(),
   monthlyQuota: z.number().int().nonnegative(),
   resetsAt: z.string(),
+});
+
+/** Receita age bands of a partner, as the Socios file codes them. */
+export const RECEITA_AGE_BANDS: Readonly<Record<string, string>> = {
+  "1": "0-12",
+  "2": "13-20",
+  "3": "21-30",
+  "4": "31-40",
+  "5": "41-50",
+  "6": "51-60",
+  "7": "61-70",
+  "8": "71-80",
+  "9": "80+",
+};
+
+export const DescobertaPeopleInput = z.object({
+  /** The company filters; people are the partners of the companies they keep. */
+  filters: CompanyBaseFilterSchema.optional(),
+  qualifications: z.array(z.string().trim().min(1).max(4)).max(30).optional(),
+  ageBands: z.array(z.string().regex(/^\d$/)).max(10).optional(),
+  /** Companies per page; each brings all its matching partners. */
+  limit: z.number().int().min(1).max(100).default(25),
+  cursor: z.string().max(400).optional(),
+});
+
+export const DescobertaPersonSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** 1 company, 2 person, 3 foreigner, as the Receita codes it. */
+  kind: z.string(),
+  qualification: z.string().nullable(),
+  qualificationText: z.string().nullable(),
+  ageBand: z.string().nullable(),
+  enteredAt: z.string().nullable(),
+  /** CPF/CNPJ exactly as the Receita publishes it (a CPF comes masked). */
+  document: z.string().nullable(),
+  company: z.object({
+    cnpj: z.string(),
+    root: z.string(),
+    name: z.string(),
+    city: z.string(),
+    state: z.string(),
+    inAccounts: z.boolean(),
+  }),
+});
+export type DescobertaPerson = z.infer<typeof DescobertaPersonSchema>;
+
+export const DescobertaPeopleOutput = z.object({
+  items: z.array(DescobertaPersonSchema),
+  /** Companies on this page (people are grouped by company). */
+  companies: z.number().int().nonnegative(),
+  nextCursor: z.string().nullable(),
 });
 
 export const DescobertaGeoCoverageOutput = z.object({
@@ -644,3 +707,38 @@ export const DescobertaEnqueueEnrichmentOutput = z.object({
   /** Already in the queue, being looked up, or looked up in the last 7 days. */
   skipped: z.number().int().nonnegative(),
 });
+
+/** "(11) 3456-••••": the DDD and the first digits of a Receita phone, the rest hidden. */
+export function maskReceitaPhone(phone: string | null | undefined): string | null {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  if (digits.length < 8) return digits ? "••••" : null;
+  const ddd = digits.length >= 10 ? digits.slice(0, 2) : "";
+  const local = ddd ? digits.slice(2) : digits;
+  const head = local.slice(0, local.length - 4);
+  return `${ddd ? `(${ddd}) ` : ""}${head}-••••`;
+}
+
+/** "••••@acme.com.br": the base keeps only the corporate domain of a Receita e-mail, so the preview shows that. */
+export function receitaEmailPreview(domain: string | null | undefined): string | null {
+  const clean = (domain ?? "").trim().toLowerCase();
+  return clean ? `••••@${clean}` : null;
+}
+
+/**
+ * What a Descoberta company may show: Receita phone and e-mail masked unless the company is already in the space's
+ * accounts. Applied on the server to every company sent to the browser.
+ */
+export function withReceitaContactMask<T extends DescobertaCompany>(
+  company: T,
+  inAccounts: boolean,
+): T {
+  if (inAccounts) return { ...company, inAccounts: true, contactMasked: false };
+  return {
+    ...company,
+    inAccounts: false,
+    phone: maskReceitaPhone(company.phone),
+    emailDomain: null,
+    emailPreview: receitaEmailPreview(company.emailDomain),
+    contactMasked: true,
+  };
+}

@@ -189,6 +189,10 @@ export type CnpjBaseQuery = {
   nameKeys?: string[] | undefined;
   partnerNameKey?: string | undefined;
   partnerQualification?: string | undefined;
+  /** Partner qualifications, any of them (Lista de Pessoas). */
+  partnerQualifications?: string[] | undefined;
+  /** Receita age bands of a partner, any of them. */
+  partnerAgeBands?: string[] | undefined;
   partnerCountMin?: number | undefined;
   partnerCountMax?: number | undefined;
   foreignPartner?: boolean | undefined;
@@ -391,6 +395,21 @@ export function buildCnpjBaseWhere(query: CnpjBaseQuery): {
       SELECT 1 FROM "cnpj_partners" p
       WHERE p."root" = e."root" AND p."qualification" = ${query.partnerQualification}
     )`);
+  }
+  if (
+    (query.partnerQualifications && query.partnerQualifications.length > 0) ||
+    (query.partnerAgeBands && query.partnerAgeBands.length > 0)
+  ) {
+    const parts: Prisma.Sql[] = [Prisma.sql`p."root" = e."root"`];
+    if (query.partnerQualifications && query.partnerQualifications.length > 0) {
+      parts.push(Prisma.sql`p."qualification" = ANY(${query.partnerQualifications}::text[])`);
+    }
+    if (query.partnerAgeBands && query.partnerAgeBands.length > 0) {
+      parts.push(Prisma.sql`p."ageBand" = ANY(${query.partnerAgeBands}::text[])`);
+    }
+    where.push(
+      Prisma.sql`EXISTS (SELECT 1 FROM "cnpj_partners" p WHERE ${Prisma.join(parts, " AND ")})`,
+    );
   }
   if (query.foreignPartner === true) {
     where.push(Prisma.sql`EXISTS (

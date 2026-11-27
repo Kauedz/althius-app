@@ -1,5 +1,5 @@
 import type { CnpjPartnerRow } from "./cnpj-partner-row.js";
-import { Prisma, type PrismaClient } from "./generated/prisma/client.js";
+import type { PrismaClient } from "./generated/prisma/client.js";
 
 type Db = Pick<PrismaClient, "$executeRaw" | "$queryRaw">;
 
@@ -36,13 +36,17 @@ export async function upsertCnpjPartnerQualifications(
 /** Batch size for DELETE clears. TRUNCATE is not used: althius_app is not the table owner. */
 const CLEAR_BATCH = 20_000;
 
+/** Empties the partners table at once and gives its space back (a row-by-row delete took hours and left bloat). */
 export async function truncateCnpjPartners(db: Db) {
-  for (;;) {
-    const deleted = await db.$executeRaw`
-      DELETE FROM "cnpj_partners"
-      WHERE "id" IN (SELECT "id" FROM "cnpj_partners" LIMIT ${CLEAR_BATCH})`;
-    if (!deleted) break;
-  }
+  await db.$executeRaw`TRUNCATE TABLE "cnpj_partners"`;
+}
+
+/** True when partners are loaded but some were read before the CPF and age band were kept, so they need reloading. */
+export async function partnersNeedDetails(db: Db): Promise<boolean> {
+  // The oldest row tells: a reload truncates first, and every row read since carries an age band.
+  const rows = await db.$queryRaw<{ ageBand: string | null }[]>`
+    SELECT "ageBand" FROM "cnpj_partners" ORDER BY "id" LIMIT 1`;
+  return rows.length > 0 && rows[0]!.ageBand === null;
 }
 
 /** Inserts partners. Call `truncateCnpjPartners` first when reloading the whole file. */
@@ -50,12 +54,14 @@ export async function insertCnpjPartners(db: Db, rows: CnpjPartnerRow[]) {
   if (rows.length === 0) return 0;
   return db.$executeRaw`
     INSERT INTO "cnpj_partners" (
-      "root", "kind", "name", "nameKey", "qualification", "country", "foreign", "enteredAt"
+      "root", "kind", "name", "nameKey", "qualification", "country", "foreign", "enteredAt",
+      "document", "ageBand"
     )
     SELECT * FROM unnest(
       ${column(rows, "root")}::text[], ${column(rows, "kind")}::text[], ${column(rows, "name")}::text[],
       ${column(rows, "nameKey")}::text[], ${column(rows, "qualification")}::text[],
-      ${column(rows, "country")}::text[], ${column(rows, "foreign")}::bool[], ${column(rows, "enteredAt")}::text[]
+      ${column(rows, "country")}::text[], ${column(rows, "foreign")}::bool[], ${column(rows, "enteredAt")}::text[],
+      ${column(rows, "document")}::text[], ${column(rows, "ageBand")}::text[]
     )`;
 }
 

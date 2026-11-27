@@ -45,6 +45,25 @@ describe("natureza jurídica and sócios", () => {
     ]);
     expect(foreign).toMatchObject({ name: "JOHN DOE", foreign: true, country: "249", kind: "3" });
   });
+
+  it("keeps the masked CPF as Receita gives it and the age band", () => {
+    const row = partnerOfRow([
+      "12345678",
+      "2",
+      "MARIA SILVA",
+      "***123456**",
+      "49",
+      "20200115",
+      "",
+      "",
+      "",
+      "",
+      "5",
+    ]);
+    expect(row).toMatchObject({ document: "***123456**", ageBand: "5" });
+    const noBand = partnerOfRow(["12345678", "2", "JOSE", "", "22", "20200115", "", "", "", ""]);
+    expect(noBand).toMatchObject({ document: null, ageBand: "0" });
+  });
 });
 
 describe("resuming sócios", () => {

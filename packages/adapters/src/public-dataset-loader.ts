@@ -6,6 +6,7 @@ import {
   insertCnpjPartnersWithProgress,
   latestFinishedCnpjImport,
   type PrismaClient,
+  partnersNeedDetails,
   readPartnerProgress,
   startPublicDatasetImport,
   truncateCnpjPartners,
@@ -46,6 +47,8 @@ export function nextPublicDatasetAction(state: {
   inFlight: PublicDatasetInFlight[];
   /** Sócios failed recently: let PGFN go first instead of blocking on the same file. */
   skipExtras?: boolean;
+  /** Sócios were read before their CPF and age band were kept: reload them once PGFN is in. */
+  partnersStale?: boolean;
 }): PublicDatasetAction {
   const extrasOpen = state.inFlight.find((row) => row.dataset === "cnpj-extras");
   const monthOf = (row: PublicDatasetInFlight | undefined, fallback: string) =>
@@ -75,6 +78,9 @@ export function nextPublicDatasetAction(state: {
   if (state.debts === 0) {
     const open = state.inFlight.find((row) => row.dataset === "pgfn");
     return { type: "pgfn", importId: open?.id };
+  }
+  if (!state.skipExtras && state.partnersStale && state.lastMonth && state.natures > 0) {
+    return { type: "cnpj-extras", stage: "partners", month: state.lastMonth };
   }
   return { type: "idle" };
 }
@@ -255,6 +261,10 @@ export function createPublicDatasetLoader(deps: {
       }
       // One heavy load at a time: sócios or PGFN.
       if (started.has("cnpj-extras") || started.has("pgfn")) return;
+      const partnersStale =
+        partners > 0 && debts > 0 && !inFlight.some((row) => row.dataset === "cnpj-extras")
+          ? await partnersNeedDetails(deps.prisma)
+          : false;
       const action = nextPublicDatasetAction({
         natures,
         partners,
@@ -264,6 +274,7 @@ export function createPublicDatasetLoader(deps: {
         lastMonth: last?.month ?? null,
         inFlight,
         skipExtras: Date.now() < extrasCooldownUntil,
+        partnersStale,
       });
       if (action.type === "idle" || started.has(action.type)) return;
       await startAction(action);

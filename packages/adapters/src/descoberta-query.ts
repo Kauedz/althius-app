@@ -62,6 +62,9 @@ export function companyBaseQueryOf(
     nameKeys: criteria.names?.map((name) => foldKey(name)).filter(Boolean),
     partnerNameKey: criteria.partnerName ? foldKey(criteria.partnerName) : undefined,
     partnerQualification: criteria.partnerQualification,
+    ...(criteria.partnerAgeBands && criteria.partnerAgeBands.length > 0
+      ? { partnerAgeBands: criteria.partnerAgeBands }
+      : {}),
     partnerCountMin: criteria.partnerCountMin,
     partnerCountMax: criteria.partnerCountMax,
     foreignPartner: criteria.foreignPartner,

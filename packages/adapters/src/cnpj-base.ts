@@ -1,5 +1,5 @@
 import type { CompanySize, DiscoveryCriteria } from "@althius/contracts";
-import { segmentCnaes, splitCityPlace } from "@althius/contracts";
+import { highReceitaMatch, segmentCnaes, splitCityPlace } from "@althius/contracts";
 import { CNAE_SUBCLASSES, cnaeByCode } from "@althius/contracts/cnae-catalog";
 import type { SignalDiscoveryRecipe } from "@althius/core/signal-catalog";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
@@ -9,9 +9,14 @@ import type {
   CnpjEstablishmentRow,
   PrismaClient,
 } from "@althius/db";
-import { cnpjBaseStates, cnpjCandidatesForPlaces, isCnpjPlaceholderName, knownCnpjRoots, searchCnpjBase } from "@althius/db";
+import {
+  cnpjBaseStates,
+  cnpjCandidatesForPlaces,
+  isCnpjPlaceholderName,
+  knownCnpjRoots,
+  searchCnpjBase,
+} from "@althius/db";
 import type { DiscoveryProvider, FoundCompany } from "./discovery-provider.js";
-import { highReceitaMatch } from "@althius/contracts";
 
 /** A field list from one line of the Federal Revenue's files: semicolons outside quotes, quotes taken off. */
 export function csvFields(line: string): string[] {
@@ -198,7 +203,9 @@ export function legalNatureOfRow(fields: string[]): { root: string; code: string
 }
 
 /** A line of Naturezas.zip or Qualificacoes.zip: code and description. */
-export function codeDescriptionOfRow(fields: string[]): { code: string; description: string } | null {
+export function codeDescriptionOfRow(
+  fields: string[],
+): { code: string; description: string } | null {
   const code = (fields[0] ?? "").replace(/\D/g, "");
   const description = text(fields[1]);
   return code && description ? { code, description } : null;
@@ -213,6 +220,10 @@ export type CnpjPartnerRow = {
   country: string | null;
   foreign: boolean;
   enteredAt: string | null;
+  /** CPF/CNPJ as Receita publishes it (CPF already masked, e.g. ***123456**). */
+  document: string | null;
+  /** Receita age band code: 1 (0–12) … 9 (80+), 0 when not given. */
+  ageBand: string | null;
 };
 
 /**
@@ -236,6 +247,9 @@ export function partnerOfRow(fields: string[]): CnpjPartnerRow | null {
     country,
     foreign,
     enteredAt: isoDate(fields[5]),
+    document: text(fields[3] ?? "") ?? null,
+    // Always set ("0" when the file gives none), so a row without it is one read before it was kept.
+    ageBand: /^\d$/.test((fields[10] ?? "").trim()) ? (fields[10] ?? "").trim() : "0",
   };
 }
 
@@ -491,4 +505,3 @@ export async function lookupReceitaByDistinctiveToken(
   });
   return rows.map((row) => companyOfBase(row));
 }
-

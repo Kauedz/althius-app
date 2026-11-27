@@ -150,6 +150,8 @@ import {
   DescobertaMapPointsOutput,
   DescobertaOptionsInput,
   DescobertaOptionsOutput,
+  DescobertaPeopleInput,
+  DescobertaPeopleOutput,
   DescobertaRadarInput,
   DescobertaRadarOutput,
   DescobertaSearchInput,
@@ -1529,9 +1531,11 @@ export const appContract = {
     corridor: oc.input(DescobertaCorridorInput).output(DescobertaCorridorOutput),
     /** This month's Descoberta list quota for the workspace. */
     listQuota: oc.output(DescobertaListQuotaOutput),
+    /** Receita partners of the companies the filters keep (Lista de Pessoas). No phone or e-mail on people. */
+    people: oc.input(DescobertaPeopleInput).output(DescobertaPeopleOutput),
     /**
-     * Adds companies from the preloaded base to the workspace's Descoberta list (discovery candidates).
-     * Stops at the monthly list quota, which is counted and enforced here, not in the browser.
+     * Adds companies from the preloaded base to Minhas Contas, with their Receita phone and their partners as people.
+     * One quota credit per company, counted and enforced here, not in the browser.
      */
     addToList: oc.input(DescobertaAddToListInput).output(DescobertaAddToListOutput),
     enqueueEnrichment: oc

@@ -174,6 +174,19 @@ export const CompanyRegistrySchema = z.object({
   email: z.string().optional(),
   /** DDD and number, digits only, as the registry keeps them. */
   phone: z.string().optional(),
+  /**
+   * Every company phone and e-mail known, with where each came from ("receita", a provider, "manual"). New ones are
+   * appended; the primary `phone`/`email` above is never overwritten by a later source.
+   */
+  contacts: z
+    .array(
+      z.object({
+        kind: z.enum(["phone", "email"]),
+        value: z.string(),
+        source: z.string(),
+      }),
+    )
+    .optional(),
   /** The main CNAE code, digits only. */
   cnaeCode: z.string().optional(),
   /** The size as the registry words it, such as "MICRO EMPRESA". */
@@ -195,6 +208,55 @@ export const CompanyRegistrySchema = z.object({
   instagram: z.string().optional(),
 });
 export type CompanyRegistry = z.infer<typeof CompanyRegistrySchema>;
+
+/**
+ * Adds a company phone or e-mail to a registry record: appended to `contacts` with its source when new, and made the
+ * primary only when there is none yet. Nothing already there is overwritten.
+ */
+export function withRegistryContact<T extends Partial<CompanyRegistry>>(
+  registry: T,
+  kind: "phone" | "email",
+  value: string | null | undefined,
+  source: string,
+): T {
+  const clean =
+    kind === "phone" ? (value ?? "").replace(/\D/g, "") : (value ?? "").trim().toLowerCase();
+  if (!clean) return registry;
+  const contacts = registry.contacts ?? [];
+  const known = contacts.some((entry) => entry.kind === kind && entry.value === clean);
+  if (known && registry[kind]) return registry;
+  return {
+    ...registry,
+    ...(registry[kind] ? {} : { [kind]: clean }),
+    contacts: known ? contacts : [...contacts, { kind, value: clean, source }],
+  };
+}
+
+/** Keeps every contact of the record before when a new registry answer replaces it. */
+export function mergeRegistryContacts<T extends Partial<CompanyRegistry>>(
+  before: Partial<CompanyRegistry> | null | undefined,
+  next: T,
+  source: string,
+): T {
+  let merged: T = { ...next, contacts: before?.contacts ?? next.contacts };
+  if (before?.phone)
+    merged = withRegistryContact(
+      { ...merged, phone: before.phone },
+      "phone",
+      before.phone,
+      "registry",
+    );
+  if (before?.email)
+    merged = withRegistryContact(
+      { ...merged, email: before.email },
+      "email",
+      before.email,
+      "registry",
+    );
+  merged = withRegistryContact(merged, "phone", next.phone, source);
+  merged = withRegistryContact(merged, "email", next.email, source);
+  return merged;
+}
 
 export const AccountDetailSchema = AccountSchema.extend({
   createdByName: z.string().nullable(),

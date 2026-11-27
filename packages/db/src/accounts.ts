@@ -30,6 +30,7 @@ import {
   isSignalValid,
   locationFromRegistry,
   mergeLocation,
+  mergeRegistryContacts,
   normalizeCnpj,
   normalizeCompanyName,
   normalizeDomain,
@@ -212,11 +213,17 @@ export async function setAccountRegistry(
   const location = found
     ? mergeLocation(AccountLocationSchema.safeParse(before.location).data ?? null, found)
     : undefined;
+  // A later lookup appends its phone and e-mail; the ones already there (from the Receita base) stay primary.
+  const merged = mergeRegistryContacts(
+    CompanyRegistrySchema.safeParse(before.registryData).data ?? null,
+    registry,
+    "registry",
+  );
   const { count } = await prisma.targetAccount.updateMany({
     where: { id, spaceId },
     data: {
       legalIdentifier: cnpj,
-      registryData: registry,
+      registryData: merged,
       ...(location ? { location } : {}),
     },
   });
