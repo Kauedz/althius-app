@@ -8,7 +8,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@althius/ui-web";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import type { MailboxProvider } from "../../lib/sequences/mailbox";
 import { MAILBOXES } from "../../lib/sequences/mailbox";
@@ -32,9 +33,11 @@ function ChannelRow({
   onDisconnect: (channel: SequenceChannel) => Promise<void>;
 }) {
   const labels = useChannelLabels();
+  const { i18n } = useLingui();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [bridging, setBridging] = useState(false);
+  const [open, setOpen] = useState(false);
 
   async function run(action: () => Promise<void>) {
     if (busy) return;
@@ -51,77 +54,111 @@ function ChannelRow({
 
   const status = account?.status;
   const canConnect = channel === "email" || Boolean(bridge);
+  const since = account?.connectedAt
+    ? new Intl.DateTimeFormat(i18n.locale, { dateStyle: "medium" }).format(
+        new Date(account.connectedAt),
+      )
+    : null;
+  const connectLabel = status === "attention" ? <Trans>Reconnect</Trans> : <Trans>Connect</Trans>;
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm transition-colors duration-150 hover:bg-foreground/[0.03] motion-reduce:transition-none">
-      <div className="flex min-w-0 items-center gap-3">
-        <ChannelMark channel={channel} size={18} />
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate text-sm text-foreground">{labels[channel]}</span>
-          {status ? (
-            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <span
+    <li className="flex flex-col">
+      <div className="flex items-center gap-3 px-4 py-3">
+        <ChannelMark channel={channel} size={26} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-[15px] font-medium text-foreground">
+            {labels[channel]}
+          </span>
+          {status === "connected" && since ? (
+            <span className="truncate text-[13px] text-muted-foreground tabular-nums">{since}</span>
+          ) : null}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {status === "connected" || status === "attention" ? (
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => setOpen((current) => !current)}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full py-1 pr-1.5 pl-2 text-sm transition-colors hover:bg-foreground/[0.05] focus-brand",
+                status === "connected" ? "text-success" : "text-warning",
+              )}
+            >
+              {status === "connected" ? (
+                <>
+                  <Check aria-hidden="true" className="size-4" />
+                  <Trans>Connected</Trans>
+                </>
+              ) : (
+                <>
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-warning" />
+                  <Trans>Needs attention</Trans>
+                </>
+              )}
+              <ChevronDown
                 aria-hidden="true"
                 className={cn(
-                  "size-1.5 rounded-full",
-                  status === "connected" && "bg-success",
-                  status === "attention" && "bg-warning",
-                  status === "pending" && "bg-muted-foreground",
+                  "size-4 text-muted-foreground transition-transform motion-reduce:transition-none",
+                  open && "rotate-180",
                 )}
               />
-              {status === "connected" ? <Trans>Connected</Trans> : null}
-              {status === "attention" ? <Trans>Needs attention</Trans> : null}
-              {status === "pending" ? <Trans>Connecting</Trans> : null}
+            </button>
+          ) : null}
+          {status === "pending" ? (
+            <span className="text-sm text-muted-foreground">
+              <Trans>Connecting</Trans>
             </span>
+          ) : null}
+          {status === "connected" || status === "pending" ? null : channel === "email" ? (
+            // E-mail goes out from the person's own mailbox: they pick which one.
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    className="h-9 rounded-full bg-muted px-4 text-foreground hover:bg-muted/70"
+                    disabled={busy}
+                  />
+                }
+              >
+                {connectLabel}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-auto min-w-36">
+                {(Object.keys(MAILBOXES) as MailboxProvider[]).map((provider) => (
+                  <DropdownMenuItem
+                    key={provider}
+                    onClick={() => void run(() => onConnect(channel, provider))}
+                  >
+                    {MAILBOXES[provider].displayName}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : (
-            <span className="text-xs text-muted-foreground">—</span>
+            <Button
+              variant="ghost"
+              className="h-9 rounded-full bg-muted px-4 text-foreground hover:bg-muted/70"
+              disabled={busy || !canConnect}
+              onClick={() => (bridge ? setBridging(true) : void run(() => onConnect(channel)))}
+            >
+              {connectLabel}
+            </Button>
           )}
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-1.5">
-        {status === "connected" ? null : channel === "email" ? (
-          // E-mail goes out from the person's own mailbox: they pick which one.
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={<Button variant="ghost" size="sm" className="rounded-full" disabled={busy} />}
-            >
-              {status === "attention" ? <Trans>Reconnect</Trans> : <Trans>Connect</Trans>}
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-auto min-w-36">
-              {(Object.keys(MAILBOXES) as MailboxProvider[]).map((provider) => (
-                <DropdownMenuItem
-                  key={provider}
-                  onClick={() => void run(() => onConnect(channel, provider))}
-                >
-                  {MAILBOXES[provider].displayName}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : (
+      {(status === "connected" || status === "attention") && open ? (
+        <div className="flex items-center justify-end gap-3 border-t border-border/50 bg-muted/40 px-4 py-3">
           <Button
-            variant="ghost"
-            size="sm"
-            className="rounded-full"
-            disabled={busy || !canConnect}
-            onClick={() => (bridge ? setBridging(true) : void run(() => onConnect(channel)))}
-          >
-            {status === "attention" ? <Trans>Reconnect</Trans> : <Trans>Connect</Trans>}
-          </Button>
-        )}
-        {status === "connected" || status === "attention" ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-muted-foreground hover:text-foreground"
+            variant="outline"
+            className="h-9 rounded-full"
             disabled={busy}
             onClick={() => void run(() => onDisconnect(channel))}
           >
             <Trans>Disconnect</Trans>
           </Button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
       {failed ? (
-        <span role="alert" className="w-full text-[13px] text-destructive">
+        <span role="alert" className="px-4 pb-3 text-[13px] text-destructive">
           <Trans>Couldn't do it. Try again.</Trans>
         </span>
       ) : null}
@@ -139,8 +176,8 @@ function ChannelRow({
 }
 
 /**
- * Sender accounts as one segmented strip (square-ui segmented summary pattern). E-mail connects via Gmail or Outlook;
- * WhatsApp and LinkedIn through Matrix bridges.
+ * Sender accounts as one quiet list in a single card: the channel, its state, and Connect or Disconnect where it
+ * applies. E-mail connects via Gmail or Outlook; WhatsApp and LinkedIn through Matrix bridges.
  */
 export function SenderAccounts({
   accounts,
@@ -159,12 +196,11 @@ export function SenderAccounts({
   onDisconnect: (channel: SequenceChannel) => Promise<void>;
 }) {
   return (
-    <section aria-label="Sender accounts" className="flex flex-col gap-2">
+    <section aria-label="Sender accounts" className="flex w-full max-w-xl flex-col gap-2">
       <h2 className="label-brand">
         <Trans>Sender accounts</Trans>
       </h2>
-      {/* One segmented strip instead of three cards: hairline dividers, no card-in-card. */}
-      <ul className="grid grid-cols-1 divide-y divide-border/50 overflow-hidden rounded-xl border border-border/60 md:grid-cols-3 md:divide-x md:divide-y-0 rtl:md:divide-x-reverse">
+      <ul className="ui-card flex flex-col divide-y divide-border/50 overflow-hidden rounded-2xl">
         {SEQUENCE_CHANNELS.map((channel) => (
           <ChannelRow
             key={channel}
