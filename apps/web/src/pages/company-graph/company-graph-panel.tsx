@@ -4,9 +4,9 @@ import { Button, cn, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { GraphMark } from "./graph-mark";
 import type { GraphNodeCategory } from "./layout";
 import { CATEGORY_COLOR_CLASS, formatProfileItemText, isListCategory } from "./layout";
-import { ScribbleDot } from "./scribble-dot";
 
 export function useCategoryLabels() {
   const { t } = useLingui();
@@ -92,7 +92,7 @@ export function CompanyGraphPanel({
         className="flex w-full flex-col border-t border-border bg-card p-5 @5xl:w-[300px] @5xl:shrink-0 @5xl:border-s @5xl:border-t-0"
       >
         <div className="flex items-center gap-2">
-          <ScribbleDot className="size-3.5 shrink-0 fill-current text-foreground" seed="center" />
+          <GraphMark className="size-3.5 shrink-0 text-foreground" />
           <h4 className="truncate text-[15px] font-medium text-foreground">{companyName}</h4>
         </div>
 
@@ -121,20 +121,13 @@ export function CompanyGraphPanel({
           <div className="mt-4 space-y-2">
             {profile.website ? (
               <div className="flex items-start gap-2.5 rounded-xl bg-muted p-3 text-[13px] text-foreground">
-                <ScribbleDot
-                  className={cn(
-                    "mt-1 size-2.5 shrink-0 fill-current",
-                    CATEGORY_COLOR_CLASS.website,
-                  )}
-                />
+                <GraphMark className={cn("mt-1 size-2.5 shrink-0", CATEGORY_COLOR_CLASS.website)} />
                 <span className="min-w-0 flex-1 break-all">{profile.website}</span>
               </div>
             ) : null}
             {profile.sector ? (
               <div className="flex items-start gap-2.5 rounded-xl bg-muted p-3 text-[13px] text-foreground">
-                <ScribbleDot
-                  className={cn("mt-1 size-2.5 shrink-0 fill-current", CATEGORY_COLOR_CLASS.sector)}
-                />
+                <GraphMark className={cn("mt-1 size-2.5 shrink-0", CATEGORY_COLOR_CLASS.sector)} />
                 <span className="min-w-0 flex-1 break-words">{profile.sector}</span>
               </div>
             ) : null}
@@ -174,7 +167,7 @@ export function CompanyGraphPanel({
         className="flex w-full flex-col border-t border-border bg-card p-5 @5xl:w-[300px] @5xl:shrink-0 @5xl:border-s @5xl:border-t-0"
       >
         <div className="flex items-center gap-2">
-          <ScribbleDot className={cn("size-3.5 shrink-0 fill-current", colorClass)} />
+          <GraphMark className={cn("size-3.5 shrink-0", colorClass)} />
           <h4 className="text-[15px] font-medium text-foreground">{categoryTitle}</h4>
         </div>
         <p className="mt-1.5 text-[13px] text-muted-foreground">{categoryDescription}</p>
@@ -200,7 +193,7 @@ export function CompanyGraphPanel({
           </form>
         ) : currentValue ? (
           <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-muted p-3.5 text-[13px] leading-relaxed text-foreground">
-            <ScribbleDot className={cn("mt-1 size-2.5 shrink-0 fill-current", colorClass)} />
+            <GraphMark className={cn("mt-1 size-2.5 shrink-0", colorClass)} />
             <span className="min-w-0 flex-1 break-words">{currentValue}</span>
           </div>
         ) : null}
@@ -275,10 +268,7 @@ export function CompanyGraphPanel({
       className="flex max-h-[520px] w-full flex-col border-t border-border bg-card p-5 @5xl:w-[300px] @5xl:shrink-0 @5xl:border-s @5xl:border-t-0"
     >
       <div className="flex items-center gap-2">
-        <ScribbleDot
-          className={cn("size-3.5 shrink-0 fill-current", colorClass)}
-          seed={colorClass}
-        />
+        <GraphMark className={cn("size-3.5 shrink-0", colorClass)} />
         <h4 className="text-[15px] font-medium text-foreground">{categoryTitle}</h4>
       </div>
 
@@ -335,7 +325,7 @@ export function CompanyGraphPanel({
               data-testid={`graph-panel-item-${listNode}-${idx}`}
               className="group flex items-start gap-2.5 rounded-xl bg-muted p-3.5 text-[13px] leading-relaxed text-foreground"
             >
-              <ScribbleDot className={cn("mt-1 size-2.5 shrink-0 fill-current", colorClass)} />
+              <GraphMark className={cn("mt-1 size-2.5 shrink-0", colorClass)} />
               <span className="min-w-0 flex-1 break-words">{fullText}</span>
               {canEdit ? (
                 <div className="flex shrink-0 items-center gap-1">

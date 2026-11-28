@@ -21,6 +21,8 @@ import { useSpaceQueries } from "../lib/query";
 import { useSpaceRpc } from "../lib/space-rpc";
 
 const NO_DOCS: MemoryDocument[] = [];
+/** The cadence rules are edited from their own card in Memória, not from this list. */
+const FILE_DEFS = SPACE_KNOWLEDGE_DOCUMENTS.filter((def) => def.id !== "cadence");
 const fieldClass = "mt-2.5 w-full font-mono text-[13px] leading-relaxed";
 
 export function SpaceKnowledgeSection({
@@ -52,7 +54,7 @@ export function SpaceKnowledgeSection({
     return writeSaved(queryClient, list.queryKey, (current) => update(current ?? []));
   }
 
-  const configuredKnowledgeDocs = SPACE_KNOWLEDGE_DOCUMENTS.flatMap((def) => {
+  const configuredKnowledgeDocs = FILE_DEFS.flatMap((def) => {
     const found = docs.find((doc) => doc.path === def.vaultPath || doc.path === def.unvaultPath);
     return found ? [found] : [];
   });
@@ -109,7 +111,7 @@ export function SpaceKnowledgeSection({
 
       {!loading ? (
         <div className="mt-4 divide-y divide-border rounded-lg border border-border">
-          {SPACE_KNOWLEDGE_DOCUMENTS.map((def) => {
+          {FILE_DEFS.map((def) => {
             const existingDoc = docs.find(
               (doc) => doc.path === def.vaultPath || doc.path === def.unvaultPath,
             );

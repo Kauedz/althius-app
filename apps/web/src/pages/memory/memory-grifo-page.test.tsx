@@ -119,7 +119,10 @@ describe("MemoryGrifoPage", () => {
 
     await vi.waitFor(() => {
       expect(container.querySelector('[data-testid="mock-company-graph"]')).not.toBeNull();
-      expect(container.textContent).toContain("Logística B2B");
+      // One card per section, each with how much of it is filled.
+      expect(container.querySelector('[data-testid="memory-card-icp"]')?.textContent).toContain(
+        "1/10",
+      );
     });
 
     // Fill company website and start Grill me interview with Orbe
@@ -149,20 +152,26 @@ describe("MemoryGrifoPage", () => {
     );
     expect(navigateSpy).toHaveBeenCalledWith("/app/orbe");
 
-    // The five tabs of Memória; "Anotações compartilhadas" renders the real SpaceMemorySection
-    expect([...container.querySelectorAll('[role="tab"]')].map((b) => b.textContent)).toEqual([
-      "Empresa",
-      "ICP",
-      "Personas",
-      "Anotações compartilhadas",
-      "Arquivos",
+    // The five section cards open their editors in a side sheet; the notes card shows the real notes list.
+    expect(
+      [...container.querySelectorAll('[data-testid^="memory-card-"]')]
+        .map((card) => card.getAttribute("data-testid"))
+        .filter((id) => id !== "memory-card-grill-me")
+        .sort(),
+    ).toEqual([
+      "memory-card-cadence",
+      "memory-card-files",
+      "memory-card-icp",
+      "memory-card-notes",
+      "memory-card-personas",
     ]);
-    const memoryTab = [...container.querySelectorAll('[role="tab"]')].find((b) =>
-      b.textContent?.includes("Anotações compartilhadas"),
+    expect(container.querySelector('[data-testid="memory-card-notes"]')?.textContent).toContain(
+      "2",
     );
+    expect(document.body.querySelector('[data-testid="mock-space-memory"]')).toBeNull();
     await act(async () => {
-      (memoryTab as HTMLButtonElement | undefined)?.click();
+      container.querySelector<HTMLButtonElement>('[data-testid="memory-card-notes"]')?.click();
     });
-    expect(container.querySelector('[data-testid="mock-space-memory"]')).not.toBeNull();
+    expect(document.body.querySelector('[data-testid="mock-space-memory"]')).not.toBeNull();
   });
 });

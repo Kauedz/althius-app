@@ -140,7 +140,9 @@ export const memoryTools: ToolHandlers = {
     };
     const personasRaw = call.args.personas as Record<string, unknown> | undefined;
     const patch: IcpGrifoPatch = {
-      ...(pick(call.args.organizacaoAlvo) ? { organizacaoAlvo: pick(call.args.organizacaoAlvo) } : {}),
+      ...(pick(call.args.organizacaoAlvo)
+        ? { organizacaoAlvo: pick(call.args.organizacaoAlvo) }
+        : {}),
       ...(pick(call.args.perfilConsumidor)
         ? { perfilConsumidor: pick(call.args.perfilConsumidor) }
         : {}),
@@ -178,7 +180,8 @@ export const memoryTools: ToolHandlers = {
     const def = SPACE_KNOWLEDGE_DOCUMENTS.find((doc) => doc.id === documentId);
     if (!def) {
       return call.finish({
-        error: "document must be one of: icp, personas, offer, cases, objections, tone",
+        error:
+          "document must be one of: icp, personas, offer, cases, objections, tone, brand, cadence",
       });
     }
     if (!content.trim()) return call.finish({ error: "content is required" });

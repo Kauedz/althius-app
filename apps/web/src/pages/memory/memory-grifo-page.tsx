@@ -1,18 +1,28 @@
-import { emptyIcpGrifo, ICP_GRIFO_PATH, parseIcpGrifo } from "@althius/contracts";
-import { Button, Input, Tabs, TabsList, TabsTrigger, toast } from "@althius/ui-web";
-import { Trans, useLingui } from "@lingui/react/macro";
+import {
+  CADENCE_RULES_PATH,
+  countCadenceRules,
+  emptyIcpGrifo,
+  ICP_GRIFO_PATH,
+  isKnowledgeProposalPath,
+  isSpaceKnowledgePath,
+  parseCadenceRules,
+  parseIcpGrifo,
+  SPACE_KNOWLEDGE_DOCUMENTS,
+} from "@althius/contracts";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, toast } from "@althius/ui-web";
+import { useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import { Sparkles } from "lucide-react";
+import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSpaceQueries } from "../../lib/query";
 import { useSpaceRpc } from "../../lib/space-rpc";
 import { CompanyGraphSection, findPrimaryBotId } from "../company-graph";
 import { SpaceKnowledgeSection, SpaceMemorySection } from "../KnowledgeSection";
-import { IcpTab, PersonasTab } from "./memory-icp-tabs";
-
-/** Abas da Memória (spec 25/11): Empresa, ICP, Personas, Anotações compartilhadas e Arquivos. */
-type MemorySubTab = "graph" | "icp" | "personas" | "memory" | "files";
+import { CadenceRulesEditor } from "./memory-cadence-rules";
+import { IcpTab, icpProgress, PersonasTab } from "./memory-icp-tabs";
+import type { MemorySection } from "./memory-overview";
+import { MemoryOverview } from "./memory-overview";
 
 const NO_DOCS: Array<{
   id: string;
@@ -60,7 +70,7 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
   const navigate = useNavigate();
   const queries = useSpaceQueries();
   const rpc = useSpaceRpc();
-  const [subTab, setSubTab] = useState<MemorySubTab>("graph");
+  const [openSection, setOpenSection] = useState<MemorySection | null>(null);
   const [websiteDraft, setWebsiteDraft] = useState("");
   const [startingInterview, setStartingInterview] = useState(false);
 
@@ -72,25 +82,22 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
   const bots = botsQuery.data ?? [];
 
   const grifoDoc = useMemo(() => docs.find((d) => d.path === ICP_GRIFO_PATH), [docs]);
-  const grifoSummary = useMemo(() => {
-    if (!grifoDoc) return [];
-    const parsed = parseIcpGrifo(grifoDoc.content);
-    const empty = emptyIcpGrifo();
-    const entries: Array<{ label: string; value: string }> = [
-      { label: t`Segment / Industry`, value: parsed.organizacaoAlvo.segmentoIndustria },
-      { label: t`Region`, value: parsed.organizacaoAlvo.regiaoAtuacao },
-      { label: t`Company size`, value: parsed.organizacaoAlvo.numeroColaboradores },
-      { label: t`Annual revenue`, value: parsed.organizacaoAlvo.receitaAnual },
-      { label: t`Company pains`, value: parsed.organizacaoAlvo.doresEmpresa },
-      { label: t`Target role`, value: parsed.perfilConsumidor.cargoFuncao },
-      { label: t`Buying role`, value: parsed.perfilConsumidor.papelProcessoCompra },
-      { label: t`Frequent objections`, value: parsed.processoCompra.objecoesFrequentes },
-    ];
-    return entries.filter(
-      (item) =>
-        item.value.trim().length > 0 && item.value !== empty.organizacaoAlvo.segmentoIndustria,
-    );
-  }, [grifoDoc, t]);
+  const progress = useMemo(
+    () => icpProgress(grifoDoc ? parseIcpGrifo(grifoDoc.content) : emptyIcpGrifo()),
+    [grifoDoc],
+  );
+  const cadenceDoc = docs.find(
+    (doc) => doc.path === CADENCE_RULES_PATH || doc.path === "cadence-rules.md",
+  );
+  const cadenceCount = cadenceDoc ? countCadenceRules(parseCadenceRules(cadenceDoc.content)) : 0;
+  const notes = docs.filter(
+    (doc) => !isSpaceKnowledgePath(doc.path) && !isKnowledgeProposalPath(doc.path),
+  ).length;
+  // The cadence rules have their own card, so they are not counted among the files.
+  const fileDefs = SPACE_KNOWLEDGE_DOCUMENTS.filter((def) => def.id !== "cadence");
+  const files = fileDefs.filter((def) =>
+    docs.some((doc) => doc.path === def.vaultPath || doc.path === def.unvaultPath),
+  ).length;
 
   async function handleStartGrillMe(e?: React.FormEvent) {
     e?.preventDefault();
@@ -115,93 +122,48 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
     }
   }
 
+  const sections: Record<MemorySection, { title: string; width: string; body: ReactNode }> = {
+    icp: { title: t`ICP`, width: "sm:max-w-3xl", body: <IcpTab /> },
+    personas: { title: t`Personas`, width: "sm:max-w-5xl", body: <PersonasTab /> },
+    cadence: {
+      title: t`Regras de cadência`,
+      width: "sm:max-w-2xl",
+      body: <CadenceRulesEditor />,
+    },
+    notes: {
+      title: t`Anotações compartilhadas`,
+      width: "sm:max-w-2xl",
+      body: <SpaceMemorySection plain />,
+    },
+    files: { title: t`Arquivos`, width: "sm:max-w-2xl", body: <SpaceKnowledgeSection /> },
+  };
+  const current = openSection ? sections[openSection] : null;
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pb-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs value={subTab} onValueChange={(next) => setSubTab(next as MemorySubTab)}>
-          <TabsList variant="line" aria-label={t`Seções da memória`}>
-            {(
-              [
-                ["graph", t`Empresa`],
-                ["icp", t`ICP`],
-                ["personas", t`Personas`],
-                ["memory", t`Anotações compartilhadas`],
-                ["files", t`Arquivos`],
-              ] as const
-            ).map(([id, label]) => (
-              <TabsTrigger key={id} value={id} data-testid={`memory-tab-${id}`}>
-                {label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-        {subTab === "graph" ? (
-          <form
-            onSubmit={(e) => void handleStartGrillMe(e)}
-            className="flex flex-wrap items-center gap-2"
-            data-testid="memory-grill-me-card"
-          >
-            <Input
-              value={websiteDraft}
-              onChange={(e) => setWebsiteDraft(e.target.value)}
-              placeholder={t`https://yourcompany.com.br`}
-              aria-label={t`Company website`}
-              className="h-9 w-full rounded-full text-[13px] sm:w-64"
-            />
-            <Button
-              type="submit"
-              disabled={startingInterview}
-              data-testid="memory-grill-me-button"
-              className="h-9 rounded-full"
-            >
-              <Sparkles aria-hidden="true" className="size-4" />
-              {startingInterview ? <Trans>Opening Orbe…</Trans> : <Trans>Design with Orbe</Trans>}
-            </Button>
-          </form>
-        ) : null}
-      </div>
+      <MemoryOverview
+        icp={progress.icp}
+        personas={progress.personas}
+        cadence={{ filled: cadenceCount }}
+        notes={{ filled: notes }}
+        files={{ filled: files, total: fileDefs.length }}
+        onOpen={setOpenSection}
+        website={websiteDraft}
+        onWebsiteChange={setWebsiteDraft}
+        onDesign={(event) => void handleStartGrillMe(event)}
+        designing={startingInterview}
+      />
 
-      {subTab === "graph" ? (
-        <div className="flex flex-col gap-5">
-          <CompanyGraphSection workspaceName={workspaceName} />
+      <CompanyGraphSection workspaceName={workspaceName} />
 
-          {grifoSummary.length > 0 ? (
-            <section
-              className="ui-card flex flex-col gap-3 p-4"
-              aria-label={t`ICP summary saved in memory`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-foreground">
-                  <Trans>Target Organization and Buyer Profile</Trans>
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setSubTab("icp")}
-                  className="text-xs font-medium text-primary hover:underline"
-                >
-                  <Trans>Abrir ICP</Trans>
-                </button>
-              </div>
-              <dl className="grid gap-3 md:grid-cols-2">
-                {grifoSummary.map((item) => (
-                  <div key={item.label} className="rounded-lg bg-muted/50 px-3 py-2">
-                    <dt className="text-[11px] font-medium text-muted-foreground">{item.label}</dt>
-                    <dd className="mt-0.5 text-xs text-foreground">{item.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ) : null}
-        </div>
-      ) : subTab === "icp" ? (
-        <IcpTab />
-      ) : subTab === "personas" ? (
-        <PersonasTab />
-      ) : subTab === "files" ? (
-        <SpaceKnowledgeSection />
-      ) : (
-        <SpaceMemorySection plain />
-      )}
+      <Sheet open={openSection !== null} onOpenChange={(open) => !open && setOpenSection(null)}>
+        <SheetContent side="right" className={`w-full ${current?.width ?? ""}`}>
+          <SheetHeader>
+            <SheetTitle>{current?.title}</SheetTitle>
+          </SheetHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">{current?.body}</div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
