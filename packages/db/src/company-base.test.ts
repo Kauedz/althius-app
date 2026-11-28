@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   cleanLowConfidenceEnrichmentWebsites,
+  listEnrichmentsMissingSocials,
+  listEstablishmentsByEmailDomain,
   reconcileEnrichmentSegments,
   reprioritizePendingEnrichments,
   takeEnrichmentBatch,
   truncateCnpjPartners,
   truncatePgfnDebts,
+  upsertDiscoveredEnrichment,
 } from "./company-base.js";
 
 function sqlText(strings: TemplateStringsArray, values: unknown[]): string {
@@ -131,5 +134,57 @@ describe("company enrichment queue & weekly segments", () => {
     const { db, queries } = recorder();
     await takeEnrichmentBatch(db, 4);
     expect(queries[0]).toContain('est."emailDomain"');
+  });
+
+  it("pages companies missing socials in cnpj keyset order", async () => {
+    const { db, queries } = recorder();
+    await listEnrichmentsMissingSocials(db, { afterCnpj: "12345678000195", limit: 50 });
+    expect(queries[0]).toContain('"website" IS NOT NULL');
+    expect(queries[0]).toContain('"instagram" IS NULL');
+    expect(queries[0]).toContain('ORDER BY "cnpj" ASC');
+  });
+
+  it("walks corporate email domains using the (emailDomain, root) tuple cursor", async () => {
+    const { db, queries } = recorder();
+    await listEstablishmentsByEmailDomain(db, {
+      afterDomain: "aurora.test",
+      afterRoot: "12345678",
+      limit: 200,
+    });
+    expect(queries[0]).toContain('est."emailDomain" IS NOT NULL');
+    expect(queries[0]).toContain('(est."emailDomain", est."root") >');
+    expect(queries[0]).toContain('ORDER BY est."emailDomain" ASC, est."root" ASC');
+  });
+
+  it("skips empty upserts and uses non-destructive COALESCE updates when saving discovered rows", async () => {
+    const empty = recorder();
+    const skipped = await upsertDiscoveredEnrichment(empty.db, {
+      cnpj: "12345678000195",
+      root: "12345678",
+      segment: "receita_email_domain",
+    });
+    expect(skipped).toBe(0);
+    expect(empty.statements).toHaveLength(0);
+
+    const live = recorder({ executeResult: 1 });
+    const saved = await upsertDiscoveredEnrichment(live.db, {
+      cnpj: "12345678000195",
+      root: "12345678",
+      segment: "receita_email_domain",
+      website: { value: "https://aurora.test", source: "receita_email_domain", confidence: 0.9 },
+      instagram: {
+        value: "https://www.instagram.com/aurora.ofc",
+        source: "website_html",
+        confidence: 0.9,
+      },
+    });
+    expect(saved).toBe(1);
+    expect(live.statements[0]).toContain('ON CONFLICT ("cnpj") DO UPDATE SET');
+    expect(live.statements[0]).toContain(
+      'COALESCE("company_enrichments"."website", EXCLUDED."website")',
+    );
+    expect(live.statements[0]).toContain(
+      'COALESCE("company_enrichments"."instagram", EXCLUDED."instagram")',
+    );
   });
 });

@@ -1,15 +1,24 @@
-import type { EnrichmentJob, PrismaClient } from "@althius/db";
+import type {
+  EmailDomainCandidate,
+  EnrichmentJob,
+  PrismaClient,
+  WebsiteSocialsRow,
+} from "@althius/db";
 import {
   FREE_EMAIL_DOMAINS,
+  listEnrichmentsMissingSocials,
+  listEstablishmentsByEmailDomain,
   reconcileEnrichmentSegments,
   saveCompanyEnrichment,
   takeEnrichmentBatch,
+  upsertDiscoveredEnrichment,
 } from "@althius/db";
 import {
   parseSearxngUrl,
   SEARXNG_DEFAULT_URL,
   SearxngWebSearchProvider,
 } from "./searxng-web-search.js";
+import { fetchSafeWebText } from "./web-ssrf.js";
 
 const SOCIAL_HOSTS = {
   instagram: /(^|\.)instagram\.com$/i,
@@ -423,6 +432,212 @@ export function fieldsFromHits(
   return fields;
 }
 
+const GENERIC_SOCIAL_HANDLES = new Set([
+  "wix",
+  "wordpress",
+  "wordpressdotcom",
+  "elementor",
+  "shopify",
+  "rdstation",
+  "webflow",
+  "squarespace",
+  "godaddy",
+  "locaweb",
+  "hostgator",
+  "traytecnologia",
+  "nuvemshop",
+  "vtex",
+  "meta",
+  "facebook",
+  "instagram",
+  "linkedin",
+  "google",
+  "whatsapp",
+  "sharer",
+  "sharer.php",
+  "share",
+  "share.php",
+  "intent",
+  "home",
+  "pages",
+  "profile.php",
+  "dialog",
+  "plugins",
+  "policies",
+  "privacy",
+  "terms",
+  "help",
+  "about",
+  "company",
+  "in",
+  "tr",
+]);
+
+const SOCIAL_URL_RE =
+  /https?:\/\/(?:www\.|m\.|br\.)?(?:instagram\.com|facebook\.com|fb\.com|linkedin\.com)\/[^\s"'<>\\)]+/gi;
+
+const LEGAL_SUFFIX_RE =
+  /(?:\s*[-–]\s*|\s+)(?:sociedade\s+unipessoal\s+de\s+advocacia|sociedade\s+simples\s+pura|sociedade\s+simples|sociedade\s+individual\s+de\s+advocacia|ltda\.?|eireli|limitada|s\/a|s\.a\.|me|epp)\s*$/i;
+
+/** Returns true when the exact 14-digit CNPJ appears (formatted or bare) in the page HTML. */
+export function cnpjFoundInHtml(html: string, cnpj?: string | null): boolean {
+  const digits = (cnpj ?? "").replace(/\D/g, "");
+  if (digits.length !== 14) return false;
+  const formatted = `${digits.slice(0, 2)}\\.?${digits.slice(2, 5)}\\.?${digits.slice(5, 8)}\\/?${digits.slice(8, 12)}-?${digits.slice(12, 14)}`;
+  return new RegExp(`(?<!\\d)${formatted}(?!\\d)`).test(html);
+}
+
+function isGenericSocialHandle(canonicalUrl: string): boolean {
+  try {
+    const parts = new URL(canonicalUrl).pathname.split("/").filter(Boolean);
+    const handle = (parts[parts.length - 1] ?? "").toLowerCase();
+    return handle.length < 2 || GENERIC_SOCIAL_HANDLES.has(handle);
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Extracts canonical Instagram, Facebook, and LinkedIn company links from a company's homepage HTML,
+ * rejecting website-builder boilerplate links and non-profile URLs.
+ */
+export function extractSocialLinksFromHtml(
+  html: string,
+  options?: { expectedCnpj?: string | null },
+): {
+  fields: Pick<EnrichmentFields, "instagram" | "facebook" | "linkedin">;
+  cnpjMatched: boolean;
+} {
+  const normalized = html.replace(/\\\//g, "/");
+  const cnpjMatched = cnpjFoundInHtml(normalized, options?.expectedCnpj);
+  const confidence = cnpjMatched ? 0.95 : 0.9;
+  const source = "website_html";
+  const fields: Pick<EnrichmentFields, "instagram" | "facebook" | "linkedin"> = {};
+
+  for (const match of normalized.matchAll(SOCIAL_URL_RE)) {
+    const raw = match[0].replace(/(?:&quot;|&amp;|[,.;)\\])+$/gi, "");
+    if (!fields.instagram) {
+      const ig = canonicalizeEnrichmentUrl(raw, "instagram");
+      if (ig && !isGenericSocialHandle(ig)) {
+        fields.instagram = { value: ig, source, confidence };
+      }
+    }
+    if (!fields.facebook) {
+      const fb = canonicalizeEnrichmentUrl(raw, "facebook");
+      if (fb && !isGenericSocialHandle(fb)) {
+        fields.facebook = { value: fb, source, confidence };
+      }
+    }
+    if (!fields.linkedin) {
+      const li = canonicalizeEnrichmentUrl(raw, "linkedin");
+      if (li && !isGenericSocialHandle(li)) {
+        fields.linkedin = { value: li, source, confidence };
+      }
+    }
+    if (fields.instagram && fields.facebook && fields.linkedin) break;
+  }
+
+  return { fields, cnpjMatched };
+}
+
+export type HomepageFetchResult = {
+  url: string;
+  body: string;
+  contentType: string | null;
+};
+
+export type HomepageFetcher = (
+  url: string,
+  options: { timeoutMs: number; maxBytes: number },
+) => Promise<HomepageFetchResult>;
+
+export type HomepageSocialsResult = {
+  finalUrl: string;
+  cnpjMatched: boolean;
+  fields: Pick<EnrichmentFields, "instagram" | "facebook" | "linkedin">;
+};
+
+const HOMEPAGE_TIMEOUT_MS = 6_000;
+const HOMEPAGE_MAX_BYTES = 256 * 1024;
+
+const defaultHomepageFetcher: HomepageFetcher = (url, opts) =>
+  fetchSafeWebText(url, {
+    timeoutMs: opts.timeoutMs,
+    maxBytes: opts.maxBytes,
+    truncate: true,
+    maxRedirects: 3,
+    allowedPorts: [80, 443],
+    headers: { Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1" },
+  });
+
+/**
+ * Fetches a company's homepage over SSRF-safe HTTP(S) and extracts canonical social links
+ * and optional CNPJ confirmation. Returns undefined on unreachable, blocked, or non-HTML pages.
+ */
+export async function fetchHomepageSocials(
+  websiteUrl: string,
+  options: {
+    expectedCnpj?: string | null;
+    timeoutMs?: number;
+    allowHttpFallback?: boolean;
+    fetchPage?: HomepageFetcher;
+  } = {},
+): Promise<HomepageSocialsResult | undefined> {
+  const fetcher = options.fetchPage ?? defaultHomepageFetcher;
+  const timeoutMs = options.timeoutMs ?? HOMEPAGE_TIMEOUT_MS;
+  const normalizedUrl = /^https?:\/\//i.test(websiteUrl) ? websiteUrl : `https://${websiteUrl}`;
+  const candidates = [normalizedUrl];
+  if ((options.allowHttpFallback ?? true) && /^https:\/\//i.test(normalizedUrl)) {
+    candidates.push(normalizedUrl.replace(/^https:\/\//i, "http://"));
+  }
+
+  let page: HomepageFetchResult | undefined;
+  for (const candidate of candidates) {
+    try {
+      page = await fetcher(candidate, { timeoutMs, maxBytes: HOMEPAGE_MAX_BYTES });
+      break;
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      if (/private|internal|metadata|egress|not allowed/i.test(msg)) return undefined;
+    }
+  }
+  if (!page) return undefined;
+  if (page.contentType && !/html|xhtml|xml|text\/plain/i.test(page.contentType)) return undefined;
+
+  const finalHost = hostOf(page.url);
+  if (!finalHost || SKIP_HOSTS.test(finalHost)) return undefined;
+
+  const canonicalFinal = canonicalizeEnrichmentUrl(page.url, "website");
+  if (!canonicalFinal) return undefined;
+
+  const extracted = extractSocialLinksFromHtml(page.body, { expectedCnpj: options.expectedCnpj });
+  return {
+    finalUrl: canonicalFinal,
+    cnpjMatched: extracted.cnpjMatched,
+    fields: extracted.fields,
+  };
+}
+
+/** Picks the cleanest company brand phrase for search (prefers trade name, strips trailing legal suffixes). */
+export function brandQueryPhrase(company: {
+  legalName: string | null;
+  tradeName: string | null;
+}): string {
+  const trade = company.tradeName?.trim();
+  if (trade && fold(trade).split(" ").some(isDistinctiveWord)) {
+    return trade;
+  }
+  const legal = company.legalName?.trim() ?? trade ?? "";
+  if (!legal) return "";
+  let stripped = legal;
+  for (let i = 0; i < 3; i += 1) {
+    const next = stripped.replace(LEGAL_SUFFIX_RE, "").trim();
+    if (next === stripped) break;
+    stripped = next;
+  }
+  return stripped && fold(stripped).split(" ").some(isDistinctiveWord) ? stripped : legal;
+}
+
 export function enrichmentQueriesOf(job: {
   legalName: string | null;
   tradeName: string | null;
@@ -431,21 +646,24 @@ export function enrichmentQueriesOf(job: {
   state: string;
 }): string[] {
   const place = [job.cityName, job.state].filter(Boolean).join(" ");
-  const primary = job.tradeName?.trim() || job.legalName?.trim();
-  if (!primary) return [];
-  const corporateDomain = brandMatchedEmailDomain(job);
-  const queries: string[] = [
-    `"${primary}" ${place}`.trim(),
-    `"${primary}" instagram ${place}`.trim(),
-    corporateDomain ? `"${corporateDomain}" instagram` : `"${primary}" site oficial`.trim(),
-    `"${primary}" linkedin`,
-  ];
-  return [...new Set(queries)].slice(0, 4);
+  const phrase = brandQueryPhrase(job);
+  if (!phrase) return [];
+  const queries: string[] = [`"${phrase}" ${place}`.trim(), `${phrase} instagram ${place}`.trim()];
+  return [...new Set(queries)];
+}
+
+function mergeEnrichmentFields(base: EnrichmentFields, extra: EnrichmentFields): EnrichmentFields {
+  return {
+    website: base.website ?? extra.website,
+    instagram: base.instagram ?? extra.instagram,
+    facebook: base.facebook ?? extra.facebook,
+    linkedin: base.linkedin ?? extra.linkedin,
+  };
 }
 
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 const SEGMENT_RECONCILE_INTERVAL_MS = 60 * 60 * 1000;
-const DEFAULT_GAP_MS = 2_500;
+const DEFAULT_GAP_MS = 1_000;
 
 export type EnrichmentWorkerOptions = {
   prisma: PrismaClient;
@@ -456,17 +674,18 @@ export type EnrichmentWorkerOptions = {
   gapMs?: number;
   now?: () => Date;
   search?: (query: string) => Promise<EnrichmentHit[]>;
+  fetchPage?: HomepageFetcher;
   log?: (message: string, extra?: Record<string, unknown>) => void;
 };
 
 /**
  * One tick of the enrichment worker: reconciles weekly segment release (throttled hourly),
- * takes a prioritized batch, searches SearXNG for site + Instagram/LinkedIn/Facebook,
- * stores only verified matches, and spaces requests to avoid self-hosted search rate limits.
+ * takes a prioritized batch, checks corporate emailDomain + homepage HTML first, uses adaptive
+ * SearXNG queries (1–2 instead of 4) only for missing fields, and stores verified matches.
  */
 export function createCompanyEnrichmentWorker(options: EnrichmentWorkerOptions) {
   const gapMs = options.gapMs ?? DEFAULT_GAP_MS;
-  const batchSize = options.batchSize ?? 4;
+  const batchSize = options.batchSize ?? 8;
   const now = options.now ?? (() => new Date());
   const log = options.log ?? (() => {});
   let running = false;
@@ -521,11 +740,63 @@ export function createCompanyEnrichmentWorker(options: EnrichmentWorkerOptions) 
         for (const job of batch) {
           processed += 1;
           try {
-            const hits: EnrichmentHit[] = [];
-            for (const query of enrichmentQueriesOf(job)) {
-              hits.push(...(await search(query)));
+            let fields: EnrichmentFields = {};
+            let fetchedHost: string | undefined;
+            let didSearch = false;
+
+            const corporateDomain = brandMatchedEmailDomain(job);
+            if (corporateDomain) {
+              const home = await fetchHomepageSocials(`https://${corporateDomain}`, {
+                expectedCnpj: job.cnpj,
+                fetchPage: options.fetchPage,
+              });
+              if (home) {
+                fetchedHost = hostOf(home.finalUrl);
+                fields = mergeEnrichmentFields(fields, {
+                  website: {
+                    value: home.finalUrl,
+                    source: "receita_email_domain",
+                    confidence: home.cnpjMatched ? 0.98 : 0.9,
+                  },
+                  ...home.fields,
+                });
+              }
             }
-            const fields = fieldsFromHits(hits, job);
+
+            const queries = enrichmentQueriesOf(job);
+            if (!fields.website && queries[0]) {
+              didSearch = true;
+              const hits = await search(queries[0]);
+              fields = mergeEnrichmentFields(fields, fieldsFromHits(hits, job));
+            }
+
+            if (fields.website && hostOf(fields.website.value) !== fetchedHost) {
+              const home = await fetchHomepageSocials(fields.website.value, {
+                expectedCnpj: job.cnpj,
+                fetchPage: options.fetchPage,
+              });
+              if (home) {
+                if (home.cnpjMatched && fields.website.confidence < 0.98) {
+                  fields.website = { ...fields.website, confidence: 0.98 };
+                }
+                fields = mergeEnrichmentFields(fields, home.fields);
+              }
+            }
+
+            if (!fields.instagram && queries[1]) {
+              didSearch = true;
+              const hits = await search(queries[1]);
+              fields = mergeEnrichmentFields(fields, fieldsFromHits(hits, job));
+            }
+
+            if (!fields.website && corporateDomain) {
+              fields.website = {
+                value: `https://${corporateDomain}`,
+                source: "receita_email_domain",
+                confidence: 0.85,
+              };
+            }
+
             const any = Boolean(
               fields.website || fields.instagram || fields.facebook || fields.linkedin,
             );
@@ -541,6 +812,9 @@ export function createCompanyEnrichmentWorker(options: EnrichmentWorkerOptions) 
               linkedin: fields.linkedin,
               nextCheckAt: new Date(now().getTime() + MONTH_MS),
             });
+            if (didSearch && gapMs > 0) {
+              await new Promise((resolve) => setTimeout(resolve, gapMs));
+            }
           } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
             const captcha = /captcha|429|too many|blocked/i.test(message);
@@ -555,7 +829,6 @@ export function createCompanyEnrichmentWorker(options: EnrichmentWorkerOptions) 
             });
             if (captcha) break;
           }
-          await new Promise((resolve) => setTimeout(resolve, gapMs));
         }
       } finally {
         running = false;
@@ -563,4 +836,279 @@ export function createCompanyEnrichmentWorker(options: EnrichmentWorkerOptions) 
       return { processed, found };
     },
   };
+}
+
+async function runWithConcurrency<T>(
+  items: readonly T[],
+  concurrency: number,
+  worker: (item: T) => Promise<void>,
+): Promise<void> {
+  const limit = Math.max(1, Math.min(concurrency, items.length));
+  let index = 0;
+  await Promise.all(
+    Array.from({ length: limit }, async () => {
+      while (index < items.length) {
+        const current = items[index];
+        index += 1;
+        if (current !== undefined) await worker(current);
+      }
+    }),
+  );
+}
+
+export type BackfillWebsiteSocialsStats = {
+  scanned: number;
+  fetched: number;
+  updated: number;
+  instagramAdded: number;
+  facebookAdded: number;
+  linkedinAdded: number;
+  lastCnpj: string;
+};
+
+/**
+ * Backfills Instagram, Facebook, and LinkedIn by fetching the homepages of companies in
+ * `company_enrichments` that already have a website, without touching SearXNG or overwriting values.
+ */
+export async function backfillWebsiteSocials(options: {
+  prisma: PrismaClient;
+  afterCnpj?: string;
+  limit?: number;
+  pageSize?: number;
+  concurrency?: number;
+  dryRun?: boolean;
+  fetchPage?: HomepageFetcher;
+  onPage?: (stats: BackfillWebsiteSocialsStats) => void;
+}): Promise<BackfillWebsiteSocialsStats> {
+  const stats: BackfillWebsiteSocialsStats = {
+    scanned: 0,
+    fetched: 0,
+    updated: 0,
+    instagramAdded: 0,
+    facebookAdded: 0,
+    linkedinAdded: 0,
+    lastCnpj: options.afterCnpj ?? "",
+  };
+  const pageSize = options.pageSize ?? 200;
+  const concurrency = options.concurrency ?? 12;
+
+  while (options.limit === undefined || stats.scanned < options.limit) {
+    const remaining =
+      options.limit === undefined ? pageSize : Math.min(pageSize, options.limit - stats.scanned);
+    const rows: WebsiteSocialsRow[] = await listEnrichmentsMissingSocials(options.prisma, {
+      afterCnpj: stats.lastCnpj,
+      limit: remaining,
+    });
+    if (rows.length === 0) break;
+
+    await runWithConcurrency(rows, concurrency, async (row) => {
+      stats.scanned += 1;
+      const home = await fetchHomepageSocials(row.website, {
+        expectedCnpj: row.cnpj,
+        fetchPage: options.fetchPage,
+      });
+      if (!home) return;
+      stats.fetched += 1;
+      const instagram = row.instagram ? undefined : home.fields.instagram;
+      const facebook = row.facebook ? undefined : home.fields.facebook;
+      const linkedin = row.linkedin ? undefined : home.fields.linkedin;
+      if (!instagram && !facebook && !linkedin) return;
+
+      if (!options.dryRun) {
+        await saveCompanyEnrichment(options.prisma, {
+          cnpj: row.cnpj,
+          root: row.root,
+          segment: row.segment,
+          status: "done",
+          instagram,
+          facebook,
+          linkedin,
+          nextCheckAt: new Date(Date.now() + MONTH_MS),
+        });
+      }
+      stats.updated += 1;
+      if (instagram) stats.instagramAdded += 1;
+      if (facebook) stats.facebookAdded += 1;
+      if (linkedin) stats.linkedinAdded += 1;
+    });
+
+    stats.lastCnpj = rows[rows.length - 1]!.cnpj;
+    options.onPage?.({ ...stats });
+  }
+
+  return stats;
+}
+
+export type EmailDomainSweepStats = {
+  rowsScanned: number;
+  domainsChecked: number;
+  domainsSkippedShared: number;
+  domainsLive: number;
+  companiesUpserted: number;
+  instagramAdded: number;
+  facebookAdded: number;
+  linkedinAdded: number;
+  cnpjVerified: number;
+  afterDomain: string;
+  afterRoot: string;
+};
+
+/**
+ * Layer 1 nationwide sweep: walks active Receita establishments with corporate email domains in
+ * index order, deduplicates and filters out shared accountant domains, fetches each live company
+ * homepage once, extracts social links + CNPJ confirmation, and persists only verified hits.
+ */
+export async function sweepReceitaEmailDomains(options: {
+  prisma: PrismaClient;
+  afterDomain?: string;
+  afterRoot?: string;
+  limitDomains?: number;
+  pageSize?: number;
+  concurrency?: number;
+  maxRootsPerDomain?: number;
+  dryRun?: boolean;
+  fetchPage?: HomepageFetcher;
+  onPage?: (stats: EmailDomainSweepStats) => void;
+}): Promise<EmailDomainSweepStats> {
+  const stats: EmailDomainSweepStats = {
+    rowsScanned: 0,
+    domainsChecked: 0,
+    domainsSkippedShared: 0,
+    domainsLive: 0,
+    companiesUpserted: 0,
+    instagramAdded: 0,
+    facebookAdded: 0,
+    linkedinAdded: 0,
+    cnpjVerified: 0,
+    afterDomain: options.afterDomain ?? "",
+    afterRoot: options.afterRoot ?? "",
+  };
+  const pageSize = options.pageSize ?? 500;
+  const concurrency = options.concurrency ?? 20;
+  const maxRootsPerDomain = options.maxRootsPerDomain ?? 5;
+  let skippedSharedDomain = "";
+  const domainRootsSeen = new Map<string, Set<string>>();
+
+  while (options.limitDomains === undefined || stats.domainsChecked < options.limitDomains) {
+    const rows: EmailDomainCandidate[] = await listEstablishmentsByEmailDomain(options.prisma, {
+      afterDomain: stats.afterDomain,
+      afterRoot: stats.afterRoot,
+      limit: pageSize,
+    });
+    if (rows.length === 0) break;
+    stats.rowsScanned += rows.length;
+
+    const groups = new Map<string, EmailDomainCandidate[]>();
+    for (const row of rows) {
+      const domain = row.emailDomain
+        .trim()
+        .toLowerCase()
+        .replace(/^www\./, "")
+        .replace(/\.+$/, "");
+      if (
+        !domain ||
+        FREEMAIL_SET.has(domain) ||
+        SKIP_HOSTS.test(domain) ||
+        domain === skippedSharedDomain
+      ) {
+        continue;
+      }
+      let roots = domainRootsSeen.get(domain);
+      if (!roots) {
+        roots = new Set();
+        domainRootsSeen.set(domain, roots);
+      }
+      roots.add(row.root);
+      if (roots.size > maxRootsPerDomain) {
+        skippedSharedDomain = domain;
+        groups.delete(domain);
+        stats.domainsSkippedShared += 1;
+        continue;
+      }
+      const list = groups.get(domain) ?? [];
+      list.push(row);
+      groups.set(domain, list);
+    }
+
+    // Keep memory bounded: only the last domain in sorted index order can span into the next page.
+    const lastRow = rows[rows.length - 1]!;
+    const lastDomain = lastRow.emailDomain
+      .trim()
+      .toLowerCase()
+      .replace(/^www\./, "")
+      .replace(/\.+$/, "");
+    for (const key of domainRootsSeen.keys()) {
+      if (key !== lastDomain) domainRootsSeen.delete(key);
+    }
+
+    const domainEntries: Array<{ domain: string; matched: EmailDomainCandidate[] }> = [];
+    let truncatedByLimit = false;
+    for (const [domain, candidates] of groups) {
+      const matched = candidates.filter(
+        (c) =>
+          (!c.alreadyHasWebsite || !c.alreadyHasInstagram) &&
+          brandMatchedEmailDomain({
+            legalName: c.legalName,
+            tradeName: c.tradeName,
+            emailDomain: domain,
+          }) !== undefined,
+      );
+      if (matched.length === 0) continue;
+      if (
+        options.limitDomains !== undefined &&
+        stats.domainsChecked + domainEntries.length >= options.limitDomains
+      ) {
+        truncatedByLimit = true;
+        break;
+      }
+      domainEntries.push({ domain, matched });
+    }
+
+    await runWithConcurrency(domainEntries, concurrency, async ({ domain, matched }) => {
+      stats.domainsChecked += 1;
+      const primaryCnpj = matched[0]!.cnpj;
+      const home = await fetchHomepageSocials(`https://${domain}`, {
+        expectedCnpj: primaryCnpj,
+        fetchPage: options.fetchPage,
+      });
+      if (!home) return;
+      stats.domainsLive += 1;
+      if (home.cnpjMatched) stats.cnpjVerified += 1;
+
+      for (const company of matched) {
+        const websiteField = {
+          value: home.finalUrl,
+          source: "receita_email_domain",
+          confidence: home.cnpjMatched ? 0.98 : 0.9,
+        };
+        if (!options.dryRun) {
+          await upsertDiscoveredEnrichment(options.prisma, {
+            cnpj: company.cnpj,
+            root: company.root,
+            segment: "receita_email_domain",
+            website: websiteField,
+            instagram: home.fields.instagram,
+            facebook: home.fields.facebook,
+            linkedin: home.fields.linkedin,
+            nextCheckAt: new Date(Date.now() + MONTH_MS),
+          });
+        }
+        stats.companiesUpserted += 1;
+        if (home.fields.instagram) stats.instagramAdded += 1;
+        if (home.fields.facebook) stats.facebookAdded += 1;
+        if (home.fields.linkedin) stats.linkedinAdded += 1;
+      }
+    });
+
+    const lastProcessed =
+      truncatedByLimit && domainEntries.length > 0
+        ? domainEntries[domainEntries.length - 1]!.matched.at(-1)!
+        : lastRow;
+    stats.afterDomain = lastProcessed.emailDomain;
+    stats.afterRoot = lastProcessed.root;
+    options.onPage?.({ ...stats });
+    if (truncatedByLimit) break;
+  }
+
+  return stats;
 }

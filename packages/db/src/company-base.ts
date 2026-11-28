@@ -539,3 +539,157 @@ export async function takeEnrichmentBatch(db: Db, limit: number): Promise<Enrich
     LEFT JOIN "cnpj_companies" c ON c."root" = est."root"
     LEFT JOIN "cnpj_cities" ci ON ci."code" = est."cityCode"`;
 }
+
+export type WebsiteSocialsRow = {
+  cnpj: string;
+  root: string;
+  segment: string;
+  website: string;
+  instagram: string | null;
+  facebook: string | null;
+  linkedin: string | null;
+};
+
+/** Keyset page of enriched companies that already have a website but are still missing one or more social links. */
+export async function listEnrichmentsMissingSocials(
+  db: Db,
+  options: { afterCnpj?: string; limit: number },
+): Promise<WebsiteSocialsRow[]> {
+  const after = options.afterCnpj ?? "";
+  return db.$queryRaw<WebsiteSocialsRow[]>`
+    SELECT "cnpj", "root", "segment", "website", "instagram", "facebook", "linkedin"
+    FROM "company_enrichments"
+    WHERE "cnpj" > ${after}
+      AND "website" IS NOT NULL
+      AND ("instagram" IS NULL OR "facebook" IS NULL OR "linkedin" IS NULL)
+    ORDER BY "cnpj" ASC
+    LIMIT ${options.limit}`;
+}
+
+export type EmailDomainCandidate = {
+  cnpj: string;
+  root: string;
+  tradeName: string | null;
+  legalName: string | null;
+  emailDomain: string;
+  headOffice: boolean;
+  alreadyHasWebsite: boolean;
+  alreadyHasInstagram: boolean;
+};
+
+/**
+ * Walks active establishments with a corporate Receita emailDomain in index order
+ * (`cnpj_establishments_emailDomain_root_idx`), grouping naturally by domain so shared
+ * domains can be skipped and live company homepages fetched once per domain.
+ */
+export async function listEstablishmentsByEmailDomain(
+  db: Db,
+  options: { afterDomain?: string; afterRoot?: string; limit: number },
+): Promise<EmailDomainCandidate[]> {
+  const afterDomain = options.afterDomain ?? "";
+  const afterRoot = options.afterRoot ?? "";
+  return db.$queryRaw<EmailDomainCandidate[]>`
+    WITH page AS (
+      SELECT est."cnpj", est."root", est."tradeName", est."emailDomain", est."headOffice"
+      FROM "cnpj_establishments" est
+      WHERE est."emailDomain" IS NOT NULL
+        AND est."emailDomain" <> ALL(${FREE_EMAIL_DOMAINS}::text[])
+        AND (est."emailDomain", est."root") > (${afterDomain}, ${afterRoot})
+      ORDER BY est."emailDomain" ASC, est."root" ASC
+      LIMIT ${options.limit}
+    )
+    SELECT page."cnpj", page."root", page."tradeName", c."legalName",
+      page."emailDomain", page."headOffice",
+      (enr."website" IS NOT NULL) AS "alreadyHasWebsite",
+      (enr."instagram" IS NOT NULL) AS "alreadyHasInstagram"
+    FROM page
+    LEFT JOIN "cnpj_companies" c ON c."root" = page."root"
+    LEFT JOIN "company_enrichments" enr ON enr."cnpj" = page."cnpj"
+    ORDER BY page."emailDomain" ASC, page."root" ASC, page."headOffice" DESC, page."cnpj" ASC`;
+}
+
+/**
+ * Inserts or fills missing digital-presence fields without ever overwriting existing non-null values
+ * and without writing empty rows (keeps disk usage bounded when sweeping millions of establishments).
+ */
+export async function upsertDiscoveredEnrichment(
+  db: Db,
+  row: {
+    cnpj: string;
+    root: string;
+    segment: string;
+    website?: EnrichmentField;
+    instagram?: EnrichmentField;
+    facebook?: EnrichmentField;
+    linkedin?: EnrichmentField;
+    nextCheckAt?: Date | null;
+  },
+) {
+  const website = row.website ?? { value: null, source: null, confidence: null };
+  const instagram = row.instagram ?? { value: null, source: null, confidence: null };
+  const facebook = row.facebook ?? { value: null, source: null, confidence: null };
+  const linkedin = row.linkedin ?? { value: null, source: null, confidence: null };
+  if (!website.value && !instagram.value && !facebook.value && !linkedin.value) {
+    return 0;
+  }
+  return db.$executeRaw`
+    INSERT INTO "company_enrichments" (
+      "cnpj", "root", "segment", "priority", "status",
+      "website", "websiteSource", "websiteConfidence",
+      "instagram", "instagramSource", "instagramConfidence",
+      "facebook", "facebookSource", "facebookConfidence",
+      "linkedin", "linkedinSource", "linkedinConfidence",
+      "checkedAt", "nextCheckAt", "updatedAt"
+    )
+    VALUES (
+      ${row.cnpj}, ${row.root}, ${row.segment}, ${ENRICHMENT_PRIORITY.DEFAULT}, 'done',
+      ${website.value}, ${website.source}, ${website.confidence},
+      ${instagram.value}, ${instagram.source}, ${instagram.confidence},
+      ${facebook.value}, ${facebook.source}, ${facebook.confidence},
+      ${linkedin.value}, ${linkedin.source}, ${linkedin.confidence},
+      now(), ${row.nextCheckAt ?? null}, now()
+    )
+    ON CONFLICT ("cnpj") DO UPDATE SET
+      "status" = CASE
+        WHEN "company_enrichments"."status" = 'pending' THEN 'done'
+        ELSE "company_enrichments"."status"
+      END,
+      "website" = COALESCE("company_enrichments"."website", EXCLUDED."website"),
+      "websiteSource" = CASE
+        WHEN "company_enrichments"."website" IS NULL THEN EXCLUDED."websiteSource"
+        ELSE "company_enrichments"."websiteSource"
+      END,
+      "websiteConfidence" = CASE
+        WHEN "company_enrichments"."website" IS NULL THEN EXCLUDED."websiteConfidence"
+        ELSE "company_enrichments"."websiteConfidence"
+      END,
+      "instagram" = COALESCE("company_enrichments"."instagram", EXCLUDED."instagram"),
+      "instagramSource" = CASE
+        WHEN "company_enrichments"."instagram" IS NULL THEN EXCLUDED."instagramSource"
+        ELSE "company_enrichments"."instagramSource"
+      END,
+      "instagramConfidence" = CASE
+        WHEN "company_enrichments"."instagram" IS NULL THEN EXCLUDED."instagramConfidence"
+        ELSE "company_enrichments"."instagramConfidence"
+      END,
+      "facebook" = COALESCE("company_enrichments"."facebook", EXCLUDED."facebook"),
+      "facebookSource" = CASE
+        WHEN "company_enrichments"."facebook" IS NULL THEN EXCLUDED."facebookSource"
+        ELSE "company_enrichments"."facebookSource"
+      END,
+      "facebookConfidence" = CASE
+        WHEN "company_enrichments"."facebook" IS NULL THEN EXCLUDED."facebookConfidence"
+        ELSE "company_enrichments"."facebookConfidence"
+      END,
+      "linkedin" = COALESCE("company_enrichments"."linkedin", EXCLUDED."linkedin"),
+      "linkedinSource" = CASE
+        WHEN "company_enrichments"."linkedin" IS NULL THEN EXCLUDED."linkedinSource"
+        ELSE "company_enrichments"."linkedinSource"
+      END,
+      "linkedinConfidence" = CASE
+        WHEN "company_enrichments"."linkedin" IS NULL THEN EXCLUDED."linkedinConfidence"
+        ELSE "company_enrichments"."linkedinConfidence"
+      END,
+      "checkedAt" = COALESCE("company_enrichments"."checkedAt", now()),
+      "updatedAt" = now()`;
+}
