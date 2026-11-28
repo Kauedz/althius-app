@@ -166,7 +166,7 @@ export function SequencesTable({
           <TableHead className={cn(HEAD, "w-[11%] min-w-[6.5rem]")}>
             {title("status", t`Status`)}
           </TableHead>
-          <TableHead className={cn(STICKY_ACTIONS_HEAD, "w-[11rem] min-w-[11rem]")}>
+          <TableHead className={cn(STICKY_ACTIONS_HEAD, "w-[14rem] min-w-[14rem]")}>
             <span className="sr-only">
               <Trans>Actions</Trans>
             </span>
@@ -291,7 +291,7 @@ export function SequencesTable({
                 </TableCell>
                 <TableCell className={STICKY_ACTIONS_CELL}>
                   <div className="flex justify-end">
-                    <SequenceActions quiet sequence={sequence} onAction={onAction} />
+                    <SequenceActions quiet nowrap sequence={sequence} onAction={onAction} />
                   </div>
                 </TableCell>
               </TableRow>

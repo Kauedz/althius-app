@@ -1,5 +1,5 @@
 import { emptyIcpGrifo, ICP_GRIFO_PATH, parseIcpGrifo } from "@althius/contracts";
-import { Button, Input, toast } from "@althius/ui-web";
+import { Button, Input, Tabs, TabsList, TabsTrigger, toast } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Sparkles } from "lucide-react";
@@ -117,76 +117,52 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pb-10">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label={t`Seções da memória`}>
-          {(
-            [
-              ["graph", t`Empresa`],
-              ["icp", t`ICP`],
-              ["personas", t`Personas`],
-              ["memory", t`Anotações compartilhadas`],
-              ["files", t`Arquivos`],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              data-testid={`memory-tab-${id}`}
-              aria-selected={subTab === id}
-              onClick={() => setSubTab(id)}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                subTab === id
-                  ? "bg-primary/15 text-foreground"
-                  : "text-muted-foreground hover:bg-foreground/[0.05]"
-              }`}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Tabs value={subTab} onValueChange={(next) => setSubTab(next as MemorySubTab)}>
+          <TabsList variant="line" aria-label={t`Seções da memória`}>
+            {(
+              [
+                ["graph", t`Empresa`],
+                ["icp", t`ICP`],
+                ["personas", t`Personas`],
+                ["memory", t`Anotações compartilhadas`],
+                ["files", t`Arquivos`],
+              ] as const
+            ).map(([id, label]) => (
+              <TabsTrigger key={id} value={id} data-testid={`memory-tab-${id}`}>
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+        {subTab === "graph" ? (
+          <form
+            onSubmit={(e) => void handleStartGrillMe(e)}
+            className="flex flex-wrap items-center gap-2"
+            data-testid="memory-grill-me-card"
+          >
+            <Input
+              value={websiteDraft}
+              onChange={(e) => setWebsiteDraft(e.target.value)}
+              placeholder={t`https://yourcompany.com.br`}
+              aria-label={t`Company website`}
+              className="h-9 w-full rounded-full text-[13px] sm:w-64"
+            />
+            <Button
+              type="submit"
+              disabled={startingInterview}
+              data-testid="memory-grill-me-button"
+              className="h-9 rounded-full"
             >
-              {label}
-            </button>
-          ))}
-        </div>
+              <Sparkles aria-hidden="true" className="size-4" />
+              {startingInterview ? <Trans>Opening Orbe…</Trans> : <Trans>Design with Orbe</Trans>}
+            </Button>
+          </form>
+        ) : null}
       </div>
 
       {subTab === "graph" ? (
         <div className="flex flex-col gap-5">
-          <form
-            onSubmit={(e) => void handleStartGrillMe(e)}
-            className="ui-card flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between"
-            data-testid="memory-grill-me-card"
-          >
-            <div className="min-w-0 flex-1 space-y-1">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                <Sparkles aria-hidden="true" className="size-4 text-primary" />
-                <Trans>Design your ICP and memory with Orbe</Trans>
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                <Trans>
-                  Share your company website and Orbe will research it, ask targeted questions one
-                  by one, and build your Company Graph, Target Organization, and Buyer Profile
-                  directly in workspace memory.
-                </Trans>
-              </p>
-            </div>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <Input
-                value={websiteDraft}
-                onChange={(e) => setWebsiteDraft(e.target.value)}
-                placeholder={t`https://yourcompany.com.br`}
-                aria-label={t`Company website`}
-                className="h-9 w-full sm:w-60"
-              />
-              <Button
-                type="submit"
-                size="sm"
-                disabled={startingInterview}
-                data-testid="memory-grill-me-button"
-              >
-                <Sparkles aria-hidden="true" className="size-3.5" />
-                {startingInterview ? <Trans>Opening Orbe…</Trans> : <Trans>Design with Orbe</Trans>}
-              </Button>
-            </div>
-          </form>
-
           <CompanyGraphSection workspaceName={workspaceName} />
 
           {grifoSummary.length > 0 ? (
@@ -224,7 +200,7 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
       ) : subTab === "files" ? (
         <SpaceKnowledgeSection />
       ) : (
-        <SpaceMemorySection />
+        <SpaceMemorySection plain />
       )}
     </div>
   );

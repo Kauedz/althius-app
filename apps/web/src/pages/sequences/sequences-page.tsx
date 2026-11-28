@@ -1,5 +1,5 @@
 import type { Sequence, SequenceStatus } from "@althius/contracts";
-import { Button, Tabs, TabsList, TabsTrigger } from "@althius/ui-web";
+import { Button, ToggleGroup, ToggleGroupItem } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Plus, Send } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -98,6 +98,13 @@ export function SequencesPage() {
     }),
     [sorted],
   );
+  const DIVISIONS: [SequenceDivision, string][] = [
+    ["all", t`All`],
+    ["to_approve", t`To approve`],
+    ["running", t`In cadence`],
+    ["completed", t`Completed`],
+    ["ended", t`Ended`],
+  ];
   const activeFilterCount = filteredColumns(columnFilters);
   const resetFilters = () => {
     setQuery("");
@@ -124,25 +131,24 @@ export function SequencesPage() {
       <SequenceAgenda sequences={sequences} />
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2">
-        <Tabs value={division} onValueChange={(next) => setDivision(next as SequenceDivision)}>
-          <TabsList variant="line">
-            <TabsTrigger value="all">
-              {t`All`} ({counts.all})
-            </TabsTrigger>
-            <TabsTrigger value="to_approve">
-              {t`To approve`} ({counts.to_approve})
-            </TabsTrigger>
-            <TabsTrigger value="running">
-              {t`In cadence`} ({counts.running})
-            </TabsTrigger>
-            <TabsTrigger value="completed">
-              {t`Completed`} ({counts.completed})
-            </TabsTrigger>
-            <TabsTrigger value="ended">
-              {t`Ended`} ({counts.ended})
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <ToggleGroup
+          aria-label={t`View`}
+          value={[division]}
+          onValueChange={([next]) => {
+            if (next) setDivision(next as SequenceDivision);
+          }}
+          className="rounded-full border border-border/60 bg-muted/60 p-1"
+        >
+          {DIVISIONS.map(([value, label]) => (
+            <ToggleGroupItem
+              key={value}
+              value={value}
+              className="rounded-full text-[13px] aria-pressed:bg-panel aria-pressed:shadow-sm"
+            >
+              {label} ({counts[value]})
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
         <div className="ml-auto flex flex-wrap items-center gap-3">
           <ToolbarSearch
             aria-label={t`Search sequences`}

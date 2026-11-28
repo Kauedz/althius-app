@@ -1,5 +1,5 @@
 import type { Sequence, SequenceStatus } from "@althius/contracts";
-import { Button } from "@althius/ui-web";
+import { Button, cn } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import { useState } from "react";
@@ -19,6 +19,7 @@ export function SequenceActions({
   onAction,
   disabled = false,
   quiet = false,
+  nowrap = false,
   children,
 }: {
   sequence: Pick<Sequence, "id" | "status" | "pauseReason">;
@@ -27,6 +28,8 @@ export function SequenceActions({
   disabled?: boolean;
   /** No pink action: for lists, where the screen already has its one primary. */
   quiet?: boolean;
+  /** Keeps the decisions side by side on one line, for a table row that must stay slim. */
+  nowrap?: boolean;
   children?: ReactNode;
 }) {
   const { t } = useLingui();
@@ -61,7 +64,7 @@ export function SequenceActions({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className={cn("flex items-center gap-2", !nowrap && "flex-wrap")}>
       {confirming ? (
         <>
           <Button

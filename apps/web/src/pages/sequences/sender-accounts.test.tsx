@@ -10,7 +10,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@lingui/react/macro", () => {
   const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
     parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
-  return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
+  return {
+    useLingui: () => ({ t, i18n: { locale: "en" } }),
+    Trans: ({ children }: { children: ReactNode }) => children,
+  };
 });
 
 import { SenderAccounts } from "./sender-accounts";
@@ -110,6 +113,9 @@ describe("SenderAccounts", () => {
       bridged: ["whatsapp", "linkedin"],
       bridge: { start: vi.fn(), submit: vi.fn(), wait: vi.fn(), cancel: vi.fn() },
     });
+    // The state opens a small panel with the way out, so a connected account is not one click from leaving.
+    expect(button(row("Email"), "Disconnect")).toBeUndefined();
+    await act(async () => button(row("Email"), "Connected")?.click());
     await act(async () => button(row("Email"), "Disconnect")?.click());
     expect(props.onDisconnect).toHaveBeenCalledWith("email");
   });
