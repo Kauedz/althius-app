@@ -727,13 +727,13 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "propose_knowledge_update",
     description:
-      "Propose an update to a space knowledge-base document (ICP, personas, offer, cases, objections, or tone). The user reviews and approves it in Settings â†’ Memory; nothing is written to the vault until they approve.",
+      "Propose an update to a space knowledge-base document (ICP, personas, offer, cases, objections, tone, brand, or cadence rules). The user reviews and approves it in Settings â†’ Memory; nothing is written to the vault until they approve.",
     inputSchema: {
       type: "object",
       properties: {
         document: {
           type: "string",
-          description: "One of: icp, personas, offer, cases, objections, tone.",
+          description: "One of: icp, personas, offer, cases, objections, tone, brand, cadence.",
         },
         content: {
           type: "string",
@@ -2059,7 +2059,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "sequence_propose",
     description:
-      "Propose an outreach sequence for an account. It waits as proposed until the user approves it once; nothing is sent before that. An account can have several sequences, and each step can use a different channel. For multi-channel sequences (such as WhatsApp + LinkedIn, or Email + WhatsApp), include automatic conditional branches on follow-up steps using condition ('connection_accepted' after a LinkedIn invite, or 'replied' otherwise) with branch 'yes' and branch 'no' steps so replies or acceptances switch paths automatically. Write each step as a consultative seller: a question or an insight tied to the account's signal, never a generic pitch. Format by channel: e-mail direct with a short subject; WhatsApp as short blocks separated by blank lines; LinkedIn brief, and a connection note of up to 300 characters with no pitch. Use the account's contacts and their committee role, and variables instead of invented details. The app checks the cadence for the company's sector: a sequence shorter than its minimum is refused with a recommended cadence, so follow it (channels, spacing in business days, one purpose per step). Pass shortOnPurpose true only if the person explicitly asked for a short sequence. The result may carry scheduleAdvice: tell the person about it before they approve.",
+      "Propose an outreach sequence for an account. Read vault/cadence-rules.md first: its rules beat your default writing style and decide spacing, periods and quantities. It waits as proposed until the user approves it once; nothing is sent before that. An account can have several sequences, and each step can use a different channel. For multi-channel sequences (such as WhatsApp + LinkedIn, or Email + WhatsApp), include automatic conditional branches on follow-up steps using condition ('connection_accepted' after a LinkedIn invite, or 'replied' otherwise) with branch 'yes' and branch 'no' steps so replies or acceptances switch paths automatically. Write each step as a consultative seller: a question or an insight tied to the account's signal, never a generic pitch. Format by channel: e-mail direct with a short subject; WhatsApp as short blocks separated by blank lines; LinkedIn brief, and a connection note of up to 300 characters with no pitch. Use the account's contacts and their committee role, and variables instead of invented details. The app checks the cadence for the company's sector: a sequence shorter than its minimum is refused with a recommended cadence, so follow it (channels, spacing in business days, one purpose per step). Pass shortOnPurpose true only if the person explicitly asked for a short sequence. The result may carry scheduleAdvice: tell the person about it before they approve.",
     inputSchema: {
       type: "object",
       properties: {

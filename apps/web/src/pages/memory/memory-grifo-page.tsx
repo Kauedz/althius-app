@@ -1,8 +1,11 @@
 import {
+  CADENCE_RULES_PATH,
+  countCadenceRules,
   emptyIcpGrifo,
   ICP_GRIFO_PATH,
   isKnowledgeProposalPath,
   isSpaceKnowledgePath,
+  parseCadenceRules,
   parseIcpGrifo,
   SPACE_KNOWLEDGE_DOCUMENTS,
 } from "@althius/contracts";
@@ -16,6 +19,7 @@ import { useSpaceQueries } from "../../lib/query";
 import { useSpaceRpc } from "../../lib/space-rpc";
 import { CompanyGraphSection, findPrimaryBotId } from "../company-graph";
 import { SpaceKnowledgeSection, SpaceMemorySection } from "../KnowledgeSection";
+import { CadenceRulesEditor } from "./memory-cadence-rules";
 import { IcpTab, icpProgress, PersonasTab } from "./memory-icp-tabs";
 import type { MemorySection } from "./memory-overview";
 import { MemoryOverview } from "./memory-overview";
@@ -82,10 +86,16 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
     () => icpProgress(grifoDoc ? parseIcpGrifo(grifoDoc.content) : emptyIcpGrifo()),
     [grifoDoc],
   );
+  const cadenceDoc = docs.find(
+    (doc) => doc.path === CADENCE_RULES_PATH || doc.path === "cadence-rules.md",
+  );
+  const cadenceCount = cadenceDoc ? countCadenceRules(parseCadenceRules(cadenceDoc.content)) : 0;
   const notes = docs.filter(
     (doc) => !isSpaceKnowledgePath(doc.path) && !isKnowledgeProposalPath(doc.path),
   ).length;
-  const files = SPACE_KNOWLEDGE_DOCUMENTS.filter((def) =>
+  // The cadence rules have their own card, so they are not counted among the files.
+  const fileDefs = SPACE_KNOWLEDGE_DOCUMENTS.filter((def) => def.id !== "cadence");
+  const files = fileDefs.filter((def) =>
     docs.some((doc) => doc.path === def.vaultPath || doc.path === def.unvaultPath),
   ).length;
 
@@ -115,6 +125,11 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
   const sections: Record<MemorySection, { title: string; width: string; body: ReactNode }> = {
     icp: { title: t`ICP`, width: "sm:max-w-3xl", body: <IcpTab /> },
     personas: { title: t`Personas`, width: "sm:max-w-5xl", body: <PersonasTab /> },
+    cadence: {
+      title: t`Regras de cadência`,
+      width: "sm:max-w-2xl",
+      body: <CadenceRulesEditor />,
+    },
     notes: {
       title: t`Anotações compartilhadas`,
       width: "sm:max-w-2xl",
@@ -129,8 +144,9 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
       <MemoryOverview
         icp={progress.icp}
         personas={progress.personas}
+        cadence={{ filled: cadenceCount }}
         notes={{ filled: notes }}
-        files={{ filled: files, total: SPACE_KNOWLEDGE_DOCUMENTS.length }}
+        files={{ filled: files, total: fileDefs.length }}
         onOpen={setOpenSection}
         website={websiteDraft}
         onWebsiteChange={setWebsiteDraft}

@@ -1,3 +1,9 @@
+import {
+  DEFAULT_CADENCE_RULES_EN,
+  DEFAULT_CADENCE_RULES_PT,
+  writeCadenceRules,
+} from "./cadence-rules.js";
+
 export type SpaceKnowledgeDocId =
   | "icp"
   | "personas"
@@ -5,7 +11,8 @@ export type SpaceKnowledgeDocId =
   | "cases"
   | "objections"
   | "tone"
-  | "brand";
+  | "brand"
+  | "cadence";
 
 export interface SpaceKnowledgeDocDef {
   readonly id: SpaceKnowledgeDocId;
@@ -348,6 +355,20 @@ export const SPACE_KNOWLEDGE_DOCUMENTS: readonly SpaceKnowledgeDocDef[] = [
 - Formato retrato 4:5 (1080x1350) para Instagram; uma ideia central por slide.
 - Manter margens amplas e texto enxuto, sem poluição visual.
 `,
+  },
+  {
+    id: "cadence",
+    filename: "cadence-rules.md",
+    vaultPath: "vault/cadence-rules.md",
+    unvaultPath: "cadence-rules.md",
+    defaultTitle: "Cadence rules",
+    defaultTitlePt: "Regras de cadência",
+    defaultDescription:
+      "How messages are written and how a cadence runs: what to say and not say, spacing, periods and quantities.",
+    defaultDescriptionPt:
+      "Como as mensagens são escritas e como a cadência corre: o que dizer e não dizer, espaçamentos, períodos e quantidades.",
+    seedTemplateEn: writeCadenceRules(DEFAULT_CADENCE_RULES_EN, "en"),
+    seedTemplatePt: writeCadenceRules(DEFAULT_CADENCE_RULES_PT, "pt"),
   },
 ] as const;
 

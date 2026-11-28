@@ -152,13 +152,14 @@ describe("MemoryGrifoPage", () => {
     );
     expect(navigateSpy).toHaveBeenCalledWith("/app/orbe");
 
-    // The four section cards open their editors in a side sheet; the notes card shows the real notes list.
+    // The five section cards open their editors in a side sheet; the notes card shows the real notes list.
     expect(
       [...container.querySelectorAll('[data-testid^="memory-card-"]')]
         .map((card) => card.getAttribute("data-testid"))
         .filter((id) => id !== "memory-card-grill-me")
         .sort(),
     ).toEqual([
+      "memory-card-cadence",
       "memory-card-files",
       "memory-card-icp",
       "memory-card-notes",

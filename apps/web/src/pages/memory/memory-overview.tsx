@@ -4,6 +4,7 @@ import {
   Building2,
   ChevronRight,
   FileText,
+  ListChecks,
   NotebookText,
   Sparkles,
   Target,
@@ -11,7 +12,7 @@ import {
 } from "lucide-react";
 import type { FormEvent, ReactNode } from "react";
 
-export type MemorySection = "icp" | "personas" | "notes" | "files";
+export type MemorySection = "icp" | "personas" | "cadence" | "notes" | "files";
 
 /** How much of a section is filled: "3/10", or a bare count when there is no total. */
 export type MemoryProgress = { filled: number; total?: number };
@@ -84,6 +85,7 @@ function SectionCard({
 export function MemoryOverview({
   icp,
   personas,
+  cadence,
   notes,
   files,
   onOpen,
@@ -94,6 +96,7 @@ export function MemoryOverview({
 }: {
   icp: MemoryProgress;
   personas: MemoryProgress;
+  cadence: MemoryProgress;
   notes: MemoryProgress;
   files: MemoryProgress;
   onOpen: (section: MemorySection) => void;
@@ -122,6 +125,14 @@ export function MemoryOverview({
         onOpen={onOpen}
       />
       <SectionCard
+        section="cadence"
+        title={t`Regras de cadência`}
+        description={t`Como as mensagens são escritas e como a cadência corre.`}
+        icon={<ListChecks aria-hidden="true" className="size-4" />}
+        progress={cadence}
+        onOpen={onOpen}
+      />
+      <SectionCard
         section="notes"
         title={t`Anotações compartilhadas`}
         description={t`O que os agentes aprenderam e guardaram para todos.`}
@@ -140,7 +151,7 @@ export function MemoryOverview({
       <form
         onSubmit={onDesign}
         data-testid="memory-grill-me-card"
-        className="ui-card flex flex-col gap-3 rounded-2xl p-4 sm:col-span-2"
+        className="ui-card flex flex-col gap-3 rounded-2xl p-4 sm:col-span-2 xl:col-span-1"
       >
         <span className="flex items-center gap-3">
           <IconTile>
