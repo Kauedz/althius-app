@@ -971,6 +971,10 @@ msgstr "남은 시간 {remaining}"
 msgid "{roles} job openings"
 msgstr ""
 
+#: src/pages/signals/signal-dialog.tsx
+msgid "{runCredits, plural, one {Up to # credit each run} other {Up to # credits each run}}"
+msgstr ""
+
 #: src/pages/BillingSettingsPanel.tsx
 msgid "{seats, plural, one {# seat} other {# seats}}"
 msgstr ""

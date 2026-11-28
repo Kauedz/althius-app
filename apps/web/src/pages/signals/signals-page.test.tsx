@@ -31,6 +31,8 @@ vi.mock("@lingui/react/macro", () => {
   };
   return {
     useLingui: () => ({ t: translate, _: translate, i18n: { _: translate, t: translate } }),
+    Plural: (props: { value: number; one: string; other: string }) =>
+      (props.value === 1 ? props.one : props.other).replace("#", String(props.value)),
     Trans: (props: {
       children?: ReactNode;
       message?: string;
@@ -736,8 +738,13 @@ describe("SignalsPage", () => {
       await act(async () => option?.click());
     };
 
+    // Every account is checked by default: a credit each, at most, on every run.
+    const cost = () => opened.querySelector('[data-testid="signal-run-cost"]')?.textContent;
+    expect(cost()).toBe("Up to 2 credits each run");
+
     await pickOption("Bot", "Radar");
     await pickOption("Accounts to monitor", "Specific accounts");
+    expect(cost()).toBeUndefined();
 
     // Monitor stays disabled until at least one account is ticked
     expect(button(opened, "Monitor")?.hasAttribute("disabled")).toBe(true);
@@ -745,6 +752,7 @@ describe("SignalsPage", () => {
     expect(acmeCheckbox).not.toBeNull();
     await act(async () => acmeCheckbox?.click());
     expect(button(opened, "Monitor")?.hasAttribute("disabled")).toBe(false);
+    expect(cost()).toBe("Up to 1 credit each run");
 
     await act(async () => button(opened, "Monitor")?.click());
     expect(api.routines.create).toHaveBeenCalledTimes(1);

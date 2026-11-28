@@ -971,6 +971,10 @@ msgstr "{remaining} left"
 msgid "{roles} job openings"
 msgstr "{roles} job openings"
 
+#: src/pages/signals/signal-dialog.tsx
+msgid "{runCredits, plural, one {Up to # credit each run} other {Up to # credits each run}}"
+msgstr "{runCredits, plural, one {Up to # credit each run} other {Up to # credits each run}}"
+
 #: src/pages/BillingSettingsPanel.tsx
 msgid "{seats, plural, one {# seat} other {# seats}}"
 msgstr "{seats, plural, one {# seat} other {# seats}}"
