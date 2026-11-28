@@ -154,6 +154,21 @@ const BUYER_FORM: ReadonlyArray<readonly [BuyerField, string, boolean]> = [
   ["maioresDesafios", "Maiores desafios", true],
 ];
 
+/** How much of the ICP form is filled, and how many of the three personas have anything in them. */
+export function icpProgress(grifo: IcpGrifo) {
+  const filled = [
+    ...ORG_FORM.map(([f]) => grifo.organizacaoAlvo[f]),
+    ...BUYER_FORM.map(([f]) => grifo.perfilConsumidor[f]),
+  ].filter((value) => value.trim().length > 0).length;
+  const personas = GRIFO_PERSONA_KEYS.filter((key) =>
+    Object.values(grifo.personas[key]).some((value) => value.trim().length > 0),
+  ).length;
+  return {
+    icp: { filled, total: ORG_FORM.length + BUYER_FORM.length },
+    personas: { filled: personas, total: GRIFO_PERSONA_KEYS.length },
+  };
+}
+
 /** Aba ICP: a form the bot fills live in the conversation, and the person can edit directly. */
 export function IcpTab() {
   const { t } = useLingui();

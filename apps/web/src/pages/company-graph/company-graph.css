@@ -33,7 +33,32 @@
   animation: cg-edge-draw 460ms var(--ease-out-soft) var(--cg-delay, 0ms) backwards;
 }
 
+/* A short pulse travels each link from the company outward; pathLength is 1, so 0.12 is a tenth of the line. */
+@keyframes cg-pulse {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+
+.cg-pulse {
+  stroke-dasharray: 0.1 0.9;
+  animation: cg-pulse 5.5s linear var(--cg-pulse-delay, 0ms) infinite backwards;
+  pointer-events: none;
+}
+
+/* The pulse follows its link when something is pointed at: lit with it, dimmed with it. */
+.cg-edge[data-focus="dim"] + .cg-pulse {
+  opacity: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .cg-pulse {
+    display: none;
+  }
+
   .cg-node,
   .cg-edge {
     animation: cg-fade-in 120ms linear backwards;
