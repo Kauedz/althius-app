@@ -24,7 +24,6 @@ import { useContactWatching } from "../../lib/accounts/use-reply-notices";
 import { authClient } from "../../lib/auth";
 import { useCrm } from "../../lib/crm/use-crm";
 import type { RunnerBot } from "../../lib/discovery/use-discovery";
-import { INBOX_ENABLED } from "../../lib/features";
 import { rpc } from "../../lib/rpc";
 import { useGmailConnected } from "../../lib/sequences/use-sender-accounts";
 import { useSequences } from "../../lib/sequences/use-sequences";
@@ -371,17 +370,6 @@ export function AccountPage({ accountId }: { accountId: string }) {
                   id="interactions"
                   title={<Trans>Interactions</Trans>}
                   count={interactions.length || undefined}
-                  action={
-                    INBOX_ENABLED ? (
-                      <Link
-                        to="/app/memoria"
-                        className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-                      >
-                        <Trans>Abrir caixa de entrada</Trans>
-                        <ArrowUpRight size={13} aria-hidden="true" />
-                      </Link>
-                    ) : undefined
-                  }
                   className="border-b-0"
                 >
                   {callInteractions.length > 0 ? (

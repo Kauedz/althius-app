@@ -1,15 +1,19 @@
 import { Button } from "@althius/ui-web";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@althius/ui-web/components/ui/table";
 import { Trans, useLingui } from "@lingui/react/macro";
+import type { LucideIcon } from "lucide-react";
+import { Building2, Coins, Radar, RotateCcw, SlidersHorizontal, Sparkles } from "lucide-react";
 import type { CreditLedgerView } from "../lib/credit-ledger";
 import { SettingsSectionHeading } from "./SettingsSectionHeading";
+
+/** What kind of movement a ledger key is, as the icon beside it. */
+function iconFor(key: string): LucideIcon {
+  if (key.startsWith("discovery")) return Building2;
+  if (key.startsWith("signal")) return Radar;
+  if (key.startsWith("enrich")) return Sparkles;
+  if (key === "refund") return RotateCcw;
+  if (key.startsWith("allowance")) return SlidersHorizontal;
+  return Coins;
+}
 
 type CreditLedgerCardProps = Omit<CreditLedgerView, "loadMore"> & { onLoadMore: () => void };
 
@@ -52,9 +56,18 @@ export function CreditLedgerCard({
         return key;
     }
   };
-  const when = new Intl.DateTimeFormat(i18n.locale, { dateStyle: "medium", timeStyle: "short" });
+  const day = new Intl.DateTimeFormat(i18n.locale, { dateStyle: "long" });
+  const time = new Intl.DateTimeFormat(i18n.locale, { timeStyle: "short" });
   const signed = new Intl.NumberFormat(i18n.locale, { signDisplay: "exceptZero" });
-  const showBot = items.some((item) => item.botName);
+  // Newest first, as the server sends them, grouped by the day they happened.
+  const days: Array<{ key: string; label: string; items: typeof items }> = [];
+  for (const item of items) {
+    const at = new Date(item.at);
+    const key = `${at.getFullYear()}-${at.getMonth()}-${at.getDate()}`;
+    const last = days.at(-1);
+    if (last?.key === key) last.items.push(item);
+    else days.push({ key, label: day.format(at), items: [item] });
+  }
   return (
     <section data-testid="credit-ledger" className="mt-6">
       <div className="mb-3 flex items-center gap-2">
@@ -62,7 +75,7 @@ export function CreditLedgerCard({
           <Trans>Credit history</Trans>
         </SettingsSectionHeading>
       </div>
-      <div className="ui-card px-2">
+      <div className="ui-card overflow-hidden">
         {isLoading ? (
           <div role="status" aria-label={t`Loading credit history`} className="px-2 py-3">
             <span className="sr-only">{t`Loading credit history`}</span>
@@ -83,44 +96,43 @@ export function CreditLedgerCard({
             <Trans>No credit movements yet.</Trans>
           </p>
         ) : (
-          <Table className="text-[13.5px]">
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="text-muted-foreground">
-                  <Trans>Date</Trans>
-                </TableHead>
-                <TableHead className="text-muted-foreground">
-                  <Trans>Description</Trans>
-                </TableHead>
-                {showBot ? (
-                  <TableHead className="text-muted-foreground">
-                    <Trans>Bot</Trans>
-                  </TableHead>
-                ) : null}
-                <TableHead className="text-right text-muted-foreground">
-                  <Trans>Credits</Trans>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((item) => (
-                <TableRow key={item.id} className="hover:bg-transparent">
-                  <TableCell className="whitespace-nowrap text-muted-foreground">
-                    {when.format(new Date(item.at))}
-                  </TableCell>
-                  <TableCell>{label(item.description)}</TableCell>
-                  {showBot ? <TableCell>{item.botName ?? ""}</TableCell> : null}
-                  <TableCell
-                    className={`text-right tabular-nums ${
-                      item.credits < 0 ? "text-muted-foreground" : "text-foreground"
-                    }`}
-                  >
-                    {signed.format(item.credits)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <div>
+            {days.map((group) => (
+              <div key={group.key}>
+                <h4 className="bg-muted/40 px-4 py-1.5 text-[12px] font-normal text-muted-foreground">
+                  {group.label}
+                </h4>
+                <ul className="divide-y divide-border/50">
+                  {group.items.map((item) => {
+                    const Icon = iconFor(item.description);
+                    return (
+                      <li key={item.id} className="flex items-center gap-3 px-4 py-3">
+                        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+                          <Icon aria-hidden="true" className="size-4" />
+                        </span>
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <span className="truncate text-[14px] text-foreground">
+                            {label(item.description)}
+                          </span>
+                          <span className="truncate text-[12.5px] text-muted-foreground tabular-nums">
+                            {time.format(new Date(item.at))}
+                            {item.botName ? ` · ${item.botName}` : ""}
+                          </span>
+                        </span>
+                        <span
+                          className={`text-[14px] font-medium tabular-nums ${
+                            item.credits > 0 ? "text-success" : "text-foreground"
+                          }`}
+                        >
+                          {signed.format(item.credits)}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
         )}
         {nextCursor ? (
           <div className="px-2 py-3">

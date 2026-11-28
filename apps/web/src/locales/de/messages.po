@@ -1205,14 +1205,6 @@ msgstr ""
 msgid "Abrir"
 msgstr ""
 
-#: src/pages/accounts/account-page.tsx
-msgid "Abrir caixa de entrada"
-msgstr ""
-
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Abrir ICP"
-msgstr ""
-
 #: src/pages/accounts/account-committee.tsx
 msgid "Accept"
 msgstr ""
@@ -1307,6 +1299,7 @@ msgid "Accounting firms and the reform"
 msgstr ""
 
 #: src/pages/accounts/account-page.tsx
+#: src/pages/shell/command-palette.tsx
 msgid "Accounts"
 msgstr ""
 
@@ -2067,15 +2060,12 @@ msgstr ""
 msgid "Announcements"
 msgstr ""
 
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Annual revenue"
-msgstr ""
-
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "Annual revenue range"
 msgstr ""
 
 #: src/pages/memory/memory-grifo-page.tsx
+#: src/pages/memory/memory-overview.tsx
 msgid "Anotações compartilhadas"
 msgstr ""
 
@@ -2356,6 +2346,7 @@ msgid "Arguments"
 msgstr "Argumente"
 
 #: src/pages/memory/memory-grifo-page.tsx
+#: src/pages/memory/memory-overview.tsx
 msgid "Arquivos"
 msgstr ""
 
@@ -2748,7 +2739,6 @@ msgstr "Live-Desktop wird gestartet…"
 msgid "bot"
 msgstr "Bot"
 
-#: src/components/CreditLedgerCard.tsx
 #: src/lib/identity-display.ts
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/committee-search.tsx
@@ -2953,10 +2943,6 @@ msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Buying committee roles and priorities."
-msgstr ""
-
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Buying role"
 msgstr ""
 
 #: src/pages/AdminComputerCostCard.tsx
@@ -3300,6 +3286,10 @@ msgstr ""
 
 #: src/pages/accounts/account-committee.tsx
 msgid "Champion"
+msgstr ""
+
+#: src/pages/memory/memory-overview.tsx
+msgid "Champion, decisor e influenciador de cada compra."
 msgstr ""
 
 #: src/pages/ProfilePhotoRow.tsx
@@ -3943,6 +3933,10 @@ msgstr ""
 msgid "Community discussions"
 msgstr ""
 
+#: src/pages/memory/memory-overview.tsx
+msgid "Como as mensagens são escritas e como a cadência corre."
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Compact"
 msgstr ""
@@ -4059,19 +4053,11 @@ msgstr ""
 msgid "Company name"
 msgstr ""
 
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Company pains"
-msgstr ""
-
 #: src/features/descoberta/mapa/components/MapRightControls.tsx
 msgid "Company points"
 msgstr ""
 
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Company size"
-msgstr ""
-
-#: src/pages/memory/memory-grifo-page.tsx
+#: src/pages/memory/memory-overview.tsx
 msgid "Company website"
 msgstr ""
 
@@ -4116,10 +4102,6 @@ msgstr ""
 #: src/pages/sequences/sequences-page.tsx
 msgid "Completed"
 msgstr "Abgeschlossen"
-
-#: src/pages/company-graph/company-graph.tsx
-msgid "Completo"
-msgstr ""
 
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "Comprador"
@@ -4507,6 +4489,7 @@ msgstr ""
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
+#: src/pages/shell/command-palette.tsx
 msgid "Contacts"
 msgstr ""
 
@@ -4572,10 +4555,6 @@ msgstr ""
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Conversations"
-msgstr ""
-
-#: src/pages/memory/memory-icp-tabs.tsx
-msgid "Converse com o Orbe (6 a 8 perguntas) e veja o formulário se preencher ao vivo, ou edite direto aqui. {filled} de {total} campos preenchidos."
 msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
@@ -4696,10 +4675,6 @@ msgstr "Zeilen kopieren"
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Copy the address."
 msgstr "Kopiere die Adresse."
-
-#: src/pages/SpaceKnowledgeSection.tsx
-msgid "Core business and revenue strategy documents. Items in the vault are always included in bot context."
-msgstr ""
 
 #. placeholder {0}: company.emailDomain ?? ""
 #: src/features/descoberta/descoberta-table.tsx
@@ -5782,7 +5757,6 @@ msgstr ""
 msgid "Credit top-up"
 msgstr ""
 
-#: src/components/CreditLedgerCard.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminCredits.tsx
 msgid "Credits"
@@ -5912,7 +5886,6 @@ msgstr ""
 msgid "Data source connected"
 msgstr ""
 
-#: src/components/CreditLedgerCard.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Date"
 msgstr ""
@@ -6126,6 +6099,7 @@ msgstr "Abgelehnt"
 msgid "Deny"
 msgstr "Ablehnen"
 
+#: src/pages/memory/memory-cadence-rules.tsx
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "Descartar"
 msgstr ""
@@ -6146,7 +6120,6 @@ msgstr ""
 msgid "Describe the company profile you're looking for"
 msgstr ""
 
-#: src/components/CreditLedgerCard.tsx
 #: src/pages/Board.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "Description"
@@ -6156,12 +6129,8 @@ msgstr "Beschreibung"
 msgid "Design"
 msgstr ""
 
-#: src/pages/memory/memory-grifo-page.tsx
+#: src/pages/memory/memory-overview.tsx
 msgid "Design with Orbe"
-msgstr ""
-
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Design your ICP and memory with Orbe"
 msgstr ""
 
 #: src/components/DesktopUpdates.tsx
@@ -6347,6 +6316,10 @@ msgstr "Docker begrenzt für mehr Sicherheit den Zugriff auf deinen Computer. We
 #: src/pages/KnowledgeSection.tsx
 msgid "Document changed. Reopen to edit the latest version."
 msgstr "Das Dokument wurde geändert. Öffne es erneut, um die neueste Version zu bearbeiten."
+
+#: src/pages/memory/memory-overview.tsx
+msgid "Documentos que os agentes sempre levam em conta."
+msgstr ""
 
 #: src/features/descoberta/descoberta-page.tsx
 msgid "Domain"
@@ -6682,7 +6655,7 @@ msgstr "E-Mail-Verifizierung erforderlich"
 msgid "Employee range"
 msgstr ""
 
-#: src/pages/memory/memory-grifo-page.tsx
+#: src/pages/memory/memory-overview.tsx
 msgid "Empresa"
 msgstr ""
 
@@ -6854,8 +6827,16 @@ msgstr ""
 msgid "Error details"
 msgstr "Fehlerdetails"
 
+#: src/pages/memory/memory-cadence-rules.tsx
+msgid "Escreva do jeito que fala. Toda cadência nova e toda reescrita leem isto antes, e uma regra daqui vence o jeito padrão do escritor."
+msgstr ""
+
 #: src/pages/sequences/step-preview.tsx
 msgid "Escreva uma mensagem..."
+msgstr ""
+
+#: src/pages/memory/memory-cadence-rules.tsx
+msgid "Escrita"
 msgstr ""
 
 #: src/pages/sequences/step-preview.tsx
@@ -7130,7 +7111,6 @@ msgstr ""
 msgid "Expires {reset}"
 msgstr ""
 
-#: src/features/descoberta/descoberta-table.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Export"
@@ -7230,11 +7210,6 @@ msgstr "Fehlgeschlagen."
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Failure handling"
 msgstr "Fehlerbehandlung"
-
-#: src/pages/company-graph/company-graph.tsx
-#: src/pages/memory/memory-icp-tabs.tsx
-msgid "Falta preencher"
-msgstr ""
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Fast replies"
@@ -7591,6 +7566,10 @@ msgstr ""
 msgid "Fit not evaluated"
 msgstr ""
 
+#: src/pages/memory/memory-cadence-rules.tsx
+msgid "Fluxo"
+msgstr ""
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Follow space setting"
 msgstr ""
@@ -7704,10 +7683,6 @@ msgstr "Kostenloser Tarif endet am {day}"
 
 #: src/lib/voice-description.ts
 msgid "French"
-msgstr ""
-
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Frequent objections"
 msgstr ""
 
 #: src/pages/accounts/agenda-tab.tsx
@@ -8271,7 +8246,7 @@ msgstr ""
 msgid "HTTPS link"
 msgstr ""
 
-#: src/pages/memory/memory-grifo-page.tsx
+#: src/pages/memory/memory-overview.tsx
 msgid "https://yourcompany.com.br"
 msgstr ""
 
@@ -8310,15 +8285,12 @@ msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/memory/memory-grifo-page.tsx
+#: src/pages/memory/memory-overview.tsx
 msgid "ICP"
 msgstr ""
 
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "ICP salvo"
-msgstr ""
-
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "ICP summary saved in memory"
 msgstr ""
 
 #: src/pages/Auth.tsx
@@ -9200,6 +9172,7 @@ msgid "Loading API balances…"
 msgstr ""
 
 #: src/features/descoberta/descoberta-table.tsx
+#: src/features/descoberta/tags-sheet.tsx
 msgid "Loading companies…"
 msgstr ""
 
@@ -10409,6 +10382,10 @@ msgstr ""
 msgid "Não foi possível salvar a persona"
 msgstr ""
 
+#: src/pages/memory/memory-cadence-rules.tsx
+msgid "Não foi possível salvar as regras"
+msgstr ""
+
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "Não foi possível salvar o ICP"
 msgstr ""
@@ -11423,6 +11400,14 @@ msgstr "Benachrichtigungen"
 msgid "Notify me when they reply"
 msgstr ""
 
+#: src/pages/memory/memory-cadence-rules.tsx
+msgid "Nova regra"
+msgstr ""
+
+#: src/pages/memory/memory-cadence-rules.tsx
+msgid "Nova regra…"
+msgstr ""
+
 #: src/pages/published-forms-section.tsx
 msgid "Novo formulário"
 msgstr ""
@@ -11446,6 +11431,14 @@ msgstr ""
 
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "O comitê de cada conta é montado a partir destas personas. Quem não se encaixa entra como Outros."
+msgstr ""
+
+#: src/pages/memory/memory-overview.tsx
+msgid "O Orbe lê o site e monta o grafo com você."
+msgstr ""
+
+#: src/pages/memory/memory-overview.tsx
+msgid "O que os agentes aprenderam e guardaram para todos."
 msgstr ""
 
 #: src/pages/MessagingSettingsPanel.tsx
@@ -11788,7 +11781,7 @@ msgstr ""
 msgid "Opening date"
 msgstr ""
 
-#: src/pages/memory/memory-grifo-page.tsx
+#: src/pages/memory/memory-overview.tsx
 msgid "Opening Orbe…"
 msgstr ""
 
@@ -12247,6 +12240,7 @@ msgid "Personal account"
 msgstr ""
 
 #: src/pages/memory/memory-grifo-page.tsx
+#: src/pages/memory/memory-overview.tsx
 msgid "Personas"
 msgstr ""
 
@@ -12772,6 +12766,10 @@ msgstr ""
 msgid "quality {0}/5"
 msgstr ""
 
+#: src/pages/memory/memory-overview.tsx
+msgid "Quem é o cliente ideal: a empresa-alvo e o comprador."
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Query table with SQL"
 msgstr ""
@@ -13159,7 +13157,6 @@ msgid "Refund requests and offset declarations the company filed with the tax au
 msgstr ""
 
 #: src/features/descoberta/filter-groups-advanced.tsx
-#: src/pages/memory/memory-grifo-page.tsx
 msgid "Region"
 msgstr ""
 
@@ -13185,6 +13182,15 @@ msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Registry status"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+#: src/pages/memory/memory-overview.tsx
+msgid "Regras de cadência"
+msgstr ""
+
+#: src/pages/memory/memory-cadence-rules.tsx
+msgid "Regras salvas"
 msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
@@ -13358,6 +13364,10 @@ msgstr ""
 msgid "Remove stop {0}"
 msgstr ""
 
+#: src/features/descoberta/tags-sheet.tsx
+msgid "Remove tag {current}"
+msgstr ""
+
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Remove tag {tag}"
 msgstr ""
@@ -13385,6 +13395,10 @@ msgstr "Als Geheimnis entfernt"
 #: src/pages/ScratchpadSection.tsx
 msgid "Removed, but list refresh failed"
 msgstr "Entfernt, aber die Liste konnte nicht aktualisiert werden"
+
+#: src/pages/memory/memory-cadence-rules.tsx
+msgid "Remover regra"
+msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Removes a saved credential."
@@ -13944,6 +13958,7 @@ msgstr ""
 msgid "Sales, marketing, and RevOps"
 msgstr ""
 
+#: src/pages/memory/memory-cadence-rules.tsx
 #: src/pages/memory/memory-icp-tabs.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Salvar"
@@ -14067,7 +14082,6 @@ msgstr ""
 #: src/components/AskCard.tsx
 #: src/components/teach/SkillDraftCard.tsx
 #: src/pages/ExternalConversationSettings.tsx
-#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Saved"
 msgstr "Gespeichert"
 
@@ -14428,10 +14442,6 @@ msgstr "Suche…"
 msgid "Seats"
 msgstr ""
 
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Seções da memória"
-msgstr ""
-
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "Secondary CNAE"
 msgstr ""
@@ -14549,10 +14559,6 @@ msgstr ""
 #: src/pages/accounts/new-account-dialog.tsx
 #: src/pages/accounts/new-candidate-dialog.tsx
 msgid "Segment"
-msgstr ""
-
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Segment / Industry"
 msgstr ""
 
 #. placeholder {0}: account.segment
@@ -14937,10 +14943,6 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Share progress"
-msgstr ""
-
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Share your company website and Orbe will research it, ask targeted questions one by one, and build your Company Graph, Target Organization, and Buyer Profile directly in workspace memory."
 msgstr ""
 
 #: src/pages/MemorySettingsOverlay.tsx
@@ -15410,10 +15412,6 @@ msgstr "Bereich"
 msgid "Space default"
 msgstr "Space-Standard"
 
-#: src/pages/SpaceKnowledgeSection.tsx
-msgid "Space knowledge base"
-msgstr ""
-
 #: src/pages/SettingsOverlay.tsx
 msgid "Spaces"
 msgstr "Spaces"
@@ -15828,6 +15826,7 @@ msgid "Tag @bot, @team, or @everyone to choose recipients"
 msgstr ""
 
 #: src/features/descoberta/descoberta-table.tsx
+#: src/features/descoberta/tags-sheet.tsx
 msgid "Tags"
 msgstr ""
 
@@ -15846,14 +15845,6 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Talking to you"
-msgstr ""
-
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Target Organization and Buyer Profile"
-msgstr ""
-
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Target role"
 msgstr ""
 
 #: src/features/descoberta/filter-groups-advanced.tsx
@@ -17370,7 +17361,9 @@ msgstr ""
 msgid "Videos and podcasts"
 msgstr ""
 
+#: src/features/descoberta/descoberta-page.tsx
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/sequences/sequences-page.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "View"
 msgstr ""
