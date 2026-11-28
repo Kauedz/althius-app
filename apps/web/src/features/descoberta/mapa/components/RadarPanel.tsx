@@ -2,7 +2,6 @@ import { DESCOBERTA_MONTHLY_LIST_QUOTA } from "@althius/contracts";
 import { Badge, Button, cn, Slider, Spinner } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { AlertTriangle, ArrowUpRight, Crosshair, Plus, Route, X } from "lucide-react";
-import { ScribbleUnderline } from "../../scribbles";
 import { companyDisplayName, formatCnpj, formatCompactCount, formatDistanceKm } from "../geo";
 import { RadarScribbleIcon } from "../scribble-icons";
 import type {
@@ -84,7 +83,6 @@ export function RadarPanel({
             <h3 className="truncate text-xs font-semibold text-foreground">
               <Trans>Point on the map</Trans>
             </h3>
-            <ScribbleUnderline className="mt-0.5 w-full text-primary" />
             {anchor ? (
               <span className="truncate text-[11px] text-muted-foreground tabular-nums">
                 {anchor.label ?? `${anchor.latitude.toFixed(4)}, ${anchor.longitude.toFixed(4)}`}

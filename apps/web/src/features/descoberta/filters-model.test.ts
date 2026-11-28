@@ -12,7 +12,6 @@ import {
   withBasicFilters,
 } from "./filters-model";
 import {
-  descobertaCompaniesToCsv,
   formatCepDisplay,
   formatCnpjDisplay,
   formatCompactCount,
@@ -52,47 +51,6 @@ describe("Descoberta formatting & parsers", () => {
     );
     expect(bulk.cnpjs).toEqual(["12345678000195", "11222333"]);
     expect(bulk.names).toEqual(["Acme Logística Ltda", "Transportadora Sul"]);
-  });
-
-  it("serializes companies to CSV with escaped quotes and tags", () => {
-    const csv = descobertaCompaniesToCsv(
-      [
-        {
-          cnpj: "12345678000195",
-          root: "12345678",
-          legalName: 'Acme "Brasil" S.A.',
-          tradeName: "Acme Tech",
-          headOffice: true,
-          cnae: "6201501",
-          cnaeText: "Desenvolvimento de programas",
-          state: "SP",
-          city: "São Paulo",
-          cityCode: "7107",
-          district: "Bela Vista",
-          postalCode: "01310100",
-          street: "Av. Paulista",
-          number: "1000",
-          openedAt: "2020-01-15",
-          capital: 500_000,
-          size: "03",
-          simples: true,
-          mei: false,
-          phone: "1133334444",
-          emailDomain: "acme.com.br",
-          latitude: -23.56,
-          longitude: -46.65,
-          geoPrecision: "cep",
-          website: "https://acme.com.br",
-          instagram: null,
-          linkedin: "https://www.linkedin.com/company/acme",
-          facebook: null,
-        },
-      ],
-      { "12345678000195": ["Prioridade", "SaaS"] },
-    );
-    expect(csv).toContain("12.345.678/0001-95");
-    expect(csv).toContain('"Acme ""Brasil"" S.A."');
-    expect(csv).toContain("Prioridade; SaaS");
   });
 });
 

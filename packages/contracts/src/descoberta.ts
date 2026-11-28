@@ -828,3 +828,22 @@ export const DescobertaRemoveTagOutput = z.object({
   removed: z.number().int().nonnegative(),
 });
 export type DescobertaRemoveTagOutput = z.infer<typeof DescobertaRemoveTagOutput>;
+
+/** The workspace's tags with how many companies each holds, and the companies under one tag (the first when none is asked for). */
+export const DescobertaTaggedInput = z.object({
+  tag: companyTagSchema.optional(),
+});
+export type DescobertaTaggedInput = z.input<typeof DescobertaTaggedInput>;
+
+export const DescobertaTaggedOutput = z.object({
+  tags: z.array(z.object({ tag: z.string(), count: z.number().int().nonnegative() })),
+  companies: z.array(
+    z.object({
+      cnpj: z.string(),
+      name: z.string(),
+      city: z.string(),
+      state: z.string(),
+    }),
+  ),
+});
+export type DescobertaTaggedOutput = z.infer<typeof DescobertaTaggedOutput>;

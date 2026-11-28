@@ -21,6 +21,7 @@ const api = vi.hoisted(() => ({
     listTags: vi.fn(),
     addTag: vi.fn(),
     removeTag: vi.fn(),
+    listTagged: vi.fn(),
   },
   discovery: {
     list: vi.fn(),
@@ -66,12 +67,6 @@ vi.mock("@lingui/react/macro", () => {
     Trans: ({ children }: { children: ReactNode }) => children,
   };
 });
-
-const csv = vi.hoisted(() => ({ downloadCsv: vi.fn() }));
-vi.mock("../../lib/accounts/csv", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/accounts/csv")>()),
-  downloadCsv: csv.downloadCsv,
-}));
 
 import { descobertaCatalog } from "@althius/contracts";
 import { DescobertaPage } from "./descoberta-page";
@@ -153,7 +148,6 @@ beforeEach(() => {
   for (const group of Object.values(api)) {
     for (const fn of Object.values(group)) fn.mockReset();
   }
-  csv.downloadCsv.mockReset();
   onOpenAccount.mockReset();
 
   api.descoberta.catalog.mockResolvedValue(
@@ -204,6 +198,7 @@ beforeEach(() => {
   api.descoberta.listTags.mockResolvedValue({ tagsByCnpj: {}, availableTags: [] });
   api.descoberta.addTag.mockResolvedValue({ added: 1 });
   api.descoberta.removeTag.mockResolvedValue({ removed: 1 });
+  api.descoberta.listTagged.mockResolvedValue({ tags: [], companies: [] });
 
   api.discovery.list.mockResolvedValue([]);
   api.discovery.exclusions.mockResolvedValue([]);
@@ -354,7 +349,7 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
     );
   });
 
-  it("handles bulk selection, CSV export, and cursor pagination with 'Itens por página'", async () => {
+  it("handles bulk selection, offers no export, and paginates by cursor with 'Itens por página'", async () => {
     api.discovery.add.mockResolvedValue({
       result: "added",
       candidate: {
@@ -377,19 +372,17 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
 
     await mount();
 
-    // Select first row and export CSV
+    // Select the first row
     await act(async () =>
       container.querySelector<HTMLElement>('[aria-label="Select Acme Cloud"]')?.click(),
     );
     expect(container.textContent).toContain("1 selected");
 
     const bulkBar = container.querySelector('[data-testid="descoberta-bulk-bar"]')!;
-    const exportBtn = [...bulkBar.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("Export"),
-    );
-    await act(async () => exportBtn?.click());
-    expect(csv.downloadCsv).toHaveBeenCalledOnce();
-    expect((csv.downloadCsv.mock.calls[0] as [string, string])[1]).toContain("Acme Cloud");
+    // Companies leave Descobrir only by being added to My Accounts, which counts against the quota.
+    expect(
+      [...bulkBar.querySelectorAll("button")].some((b) => b.textContent?.includes("Export")),
+    ).toBe(false);
 
     // Enrichment lives only in Minhas Contas: Descoberta offers no Enrich action.
     expect(
@@ -595,6 +588,96 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
     await act(async () => removeBtn?.click());
     await settle();
 
+    expect(api.descoberta.removeTag).toHaveBeenCalledWith({
+      cnpj: "12345678000195",
+      tag: "Prioridade",
+    });
+  });
+
+  it("keeps Receita facts out of the Tags column and toggles a workspace tag from the row's own menu", async () => {
+    api.descoberta.listTags.mockResolvedValue({
+      tagsByCnpj: { "12345678000195": ["Prioridade"] },
+      availableTags: ["Prioridade", "Parceiro"],
+    });
+    await mount();
+    await settle();
+
+    const rows = container.querySelectorAll("tbody tr");
+    const betaCells = rows[1]!.querySelectorAll("td");
+    // PGFN and the regime describe the company: they sit with its activity, never among the tags.
+    expect(betaCells[4]?.textContent).toContain("PGFN");
+    expect(betaCells[5]?.textContent).not.toContain("PGFN");
+    expect(betaCells[5]?.textContent).not.toContain("Simples");
+
+    const firstCells = rows[0]!.querySelectorAll("td");
+    expect(firstCells[5]?.textContent).toContain("Prioridade");
+    const open = firstCells[5]?.querySelector<HTMLButtonElement>('button[aria-label="Tags"]');
+    expect(open).not.toBeNull();
+    await act(async () => open?.click());
+    await settle();
+
+    const pressed = [...document.body.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")];
+    const prioridade = pressed.find((button) => button.textContent?.includes("Prioridade"));
+    const parceiro = pressed.find((button) => button.textContent?.includes("Parceiro"));
+    expect(prioridade?.getAttribute("aria-pressed")).toBe("true");
+    expect(parceiro?.getAttribute("aria-pressed")).toBe("false");
+
+    await act(async () => parceiro?.click());
+    await settle();
+    expect(api.descoberta.addTag).toHaveBeenCalledWith({
+      cnpjs: ["12345678000195"],
+      tag: "Parceiro",
+    });
+    await act(async () => prioridade?.click());
+    await settle();
+    expect(api.descoberta.removeTag).toHaveBeenCalledWith({
+      cnpj: "12345678000195",
+      tag: "Prioridade",
+    });
+  });
+
+  it("opens the workspace's tags like the exclusion list, shows who has each one and removes a tag from there", async () => {
+    api.descoberta.listTags.mockResolvedValue({
+      tagsByCnpj: {},
+      availableTags: ["Prioridade", "Parceiro"],
+    });
+    api.descoberta.listTagged.mockResolvedValue({
+      tags: [
+        { tag: "Parceiro", count: 1 },
+        { tag: "Prioridade", count: 2 },
+      ],
+      companies: [{ cnpj: "12345678000195", name: "Acme Cloud", city: "SAO PAULO", state: "SP" }],
+    });
+    await mount();
+    await settle();
+
+    const trigger = [...container.querySelectorAll<HTMLButtonElement>("button")].find((b) =>
+      b.textContent?.includes("Tags · 2"),
+    );
+    expect(trigger).not.toBeUndefined();
+    await act(async () => trigger?.click());
+    await settle();
+
+    const list = document.body.querySelectorAll('[data-testid="descoberta-tagged-company"]');
+    expect(list).toHaveLength(1);
+    expect(list[0]?.textContent).toContain("Acme Cloud");
+    expect(list[0]?.textContent).toContain("12.345.678/0001-95");
+    expect(document.body.textContent).toContain("Prioridade · 2");
+
+    await act(async () =>
+      [...document.body.querySelectorAll<HTMLButtonElement>("button")]
+        .find((b) => b.textContent?.includes("Prioridade · 2"))
+        ?.click(),
+    );
+    await settle();
+    expect(api.descoberta.listTagged).toHaveBeenLastCalledWith({ tag: "Prioridade" });
+
+    await act(async () =>
+      document.body
+        .querySelector<HTMLButtonElement>('[data-testid="descoberta-tagged-company"] button')
+        ?.click(),
+    );
+    await settle();
     expect(api.descoberta.removeTag).toHaveBeenCalledWith({
       cnpj: "12345678000195",
       tag: "Prioridade",

@@ -26,7 +26,7 @@ import {
   isBasicFiltersActive,
   withBasicFilters,
 } from "./filters-model";
-import { FilterScribbleIcon, ScribbleUnderline } from "./scribbles";
+import { FilterScribbleIcon } from "./scribbles";
 
 const GROUP_SEARCH_KEYWORDS: ReadonlyArray<{ id: string; terms: string }> = [
   { id: "nome-cnpj", terms: "nome razao social fantasia cnpj raiz lista massa" },
@@ -144,13 +144,10 @@ export function DescobertaFiltersPanel({
 
         {/* Counter "Filtros (n)" + Clear + Collapse */}
         <div className="flex items-center justify-between gap-2">
-          <div className="inline-flex flex-col">
-            <span className="flex items-center gap-1.5 text-sm font-medium text-foreground tabular-nums">
-              <FilterScribbleIcon size={15} className="text-primary" />
-              {t`Filters (${activeCount})`}
-            </span>
-            <ScribbleUnderline className="mt-0.5 w-full" />
-          </div>
+          <span className="flex items-center gap-1.5 text-sm font-medium text-foreground tabular-nums">
+            <FilterScribbleIcon size={15} className="text-primary" />
+            {t`Filters (${activeCount})`}
+          </span>
 
           <div className="flex items-center gap-1">
             {activeCount > 0 ? (

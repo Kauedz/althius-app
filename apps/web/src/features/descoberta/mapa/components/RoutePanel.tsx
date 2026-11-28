@@ -13,7 +13,6 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
-import { ScribbleUnderline } from "../../scribbles";
 import { companyDisplayName, formatDistanceKm, formatDurationSeconds } from "../geo";
 import { buildGoogleMapsDirectionsUrl, MAX_ROUTE_STOPS } from "../routing";
 import { RouteScribbleIcon } from "../scribble-icons";
@@ -96,7 +95,6 @@ export function RoutePanel({
             <h3 className="truncate text-xs font-semibold text-foreground">
               <Trans>Visit route</Trans>
             </h3>
-            <ScribbleUnderline className="mt-0.5 w-full text-primary" />
             <Badge variant="neutral" className="tabular-nums">
               {stops.length}/{MAX_ROUTE_STOPS}
             </Badge>

@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { addDescobertaTag, listDescobertaTags, removeDescobertaTag } from "./descoberta-tags.js";
+import {
+  addDescobertaTag,
+  listDescobertaTags,
+  listTaggedDescobertaCompanies,
+  removeDescobertaTag,
+} from "./descoberta-tags.js";
 import { ROW_SECURITY_MODELS } from "./row-security.js";
 
 type StoredTag = {
@@ -127,6 +132,66 @@ describe("descoberta server-side company tags", () => {
       tagsByCnpj: { "12345678000195": ["VIP"] },
       availableTags: ["VIP"],
     });
+  });
+
+  it("lists the workspace's tags with their counts and the companies of one tag, by name", async () => {
+    const rows = [
+      { spaceId: "space-1", cnpj: "11111111000111", tag: "VIP", createdAt: 3 },
+      { spaceId: "space-1", cnpj: "22222222000122", tag: "VIP", createdAt: 2 },
+      { spaceId: "space-1", cnpj: "33333333000133", tag: "SP", createdAt: 1 },
+      { spaceId: "space-2", cnpj: "44444444000144", tag: "Outro", createdAt: 9 },
+    ];
+    const db = {
+      descobertaCompanyTag: {
+        groupBy: async (args: { where: { spaceId: string } }) => {
+          const counts = new Map<string, number>();
+          for (const row of rows.filter((r) => r.spaceId === args.where.spaceId)) {
+            counts.set(row.tag, (counts.get(row.tag) ?? 0) + 1);
+          }
+          return [...counts]
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([tag, count]) => ({ tag, _count: { _all: count } }));
+        },
+        findMany: async (args: { where: { spaceId: string; tag: string } }) =>
+          rows
+            .filter((r) => r.spaceId === args.where.spaceId && r.tag === args.where.tag)
+            .sort((a, b) => b.createdAt - a.createdAt)
+            .map((r) => ({ cnpj: r.cnpj })),
+      },
+      $queryRaw: async () => [
+        {
+          cnpj: "11111111000111",
+          tradeName: "Alfa",
+          legalName: "ALFA LTDA",
+          state: "SP",
+          cityName: "SAO PAULO",
+        },
+        {
+          cnpj: "22222222000122",
+          tradeName: null,
+          legalName: "BETA SA",
+          state: "RJ",
+          cityName: "NITEROI",
+        },
+      ],
+    } as never;
+
+    const first = await listTaggedDescobertaCompanies(db, "space-1");
+    expect(first.tags).toEqual([
+      { tag: "SP", count: 1 },
+      { tag: "VIP", count: 2 },
+    ]);
+    // With no tag asked for, the first one's companies come along.
+    expect(first.companies.map((c) => c.cnpj)).toEqual(["33333333000133"]);
+    expect(first.companies[0]?.name).toBe("33333333000133");
+
+    const vip = await listTaggedDescobertaCompanies(db, "space-1", "VIP");
+    expect(vip.companies).toEqual([
+      { cnpj: "11111111000111", name: "Alfa", city: "SAO PAULO", state: "SP" },
+      { cnpj: "22222222000122", name: "BETA SA", city: "NITEROI", state: "RJ" },
+    ]);
+    // Another workspace's tags never show.
+    expect(vip.tags.map((t) => t.tag)).not.toContain("Outro");
   });
 
   it("enables row-level security in the migration and registers DescobertaCompanyTag", () => {

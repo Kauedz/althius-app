@@ -6,13 +6,12 @@ import {
   DESCOBERTA_TAG_BATCH_MAX,
   DESCOBERTA_TAG_MAX_LENGTH,
 } from "@althius/contracts";
-import { Badge, Button, Spinner, Tabs, TabsList, TabsTrigger, toast } from "@althius/ui-web";
+import { Button, Spinner, ToggleGroup, ToggleGroupItem, toast } from "@althius/ui-web";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
-import { BarChart3, Building2, Map as MapIcon, PanelLeftOpen, UsersRound } from "lucide-react";
+import { PanelLeftOpen } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { downloadCsv } from "../../lib/accounts/csv";
 import { useAccounts } from "../../lib/accounts/use-accounts";
 import { useDiscovery, useLgpd, useRounds } from "../../lib/discovery/use-discovery";
 import { rpc, selectedSpaceId } from "../../lib/rpc";
@@ -43,7 +42,7 @@ import {
   saveFilterPreset,
   setCompanyTagsMap,
 } from "./filters-model";
-import { descobertaCompaniesToCsv, formatCompactCount } from "./format";
+import { formatCompactCount } from "./format";
 import type { DescobertaAddToListInput, DescobertaAddToListOutput } from "./mapa/types";
 import { FilterScribbleIcon } from "./scribbles";
 
@@ -55,6 +54,9 @@ const DescobertaMapaTab = lazy(() =>
 export type DescobertaSubTab = "dashboard" | "mapa" | "empresas" | "pessoas";
 
 const TERM_REQUIRED = "LGPD_ACCEPTANCE_REQUIRED";
+
+/** The same quiet selector items as the Table / Kanban switch on Minhas contas. */
+const VIEW_ITEM = "rounded-full text-[13px] aria-pressed:bg-panel aria-pressed:shadow-sm";
 
 /** Filters wait this long after the last change before they search, so typing does not fire a search per key. */
 const FILTER_DEBOUNCE_MS = 450;
@@ -236,6 +238,7 @@ export function DescobertaPage({
         }
         setCompanyTagsMap(spaceKey, {});
         void queryClient.invalidateQueries({ queryKey: ["descoberta", "tags", spaceKey] });
+        void queryClient.invalidateQueries({ queryKey: ["descoberta", "tagged"] });
       } catch {
         // Keep legacy tags intact to retry on next load if the network request fails.
         migratedTagsSpaceRef.current = null;
@@ -363,6 +366,7 @@ export function DescobertaPage({
         }
         toast.success(t`Tag "${trimmed}" applied.`);
         void queryClient.invalidateQueries({ queryKey: ["descoberta", "tags", spaceKey] });
+        void queryClient.invalidateQueries({ queryKey: ["descoberta", "tagged"] });
       } catch {
         setTagsByCnpj(previous);
         toast.error(t`Could not save the tag.`);
@@ -384,6 +388,7 @@ export function DescobertaPage({
       try {
         await descobertaApi.removeTag({ cnpj, tag });
         void queryClient.invalidateQueries({ queryKey: ["descoberta", "tags", spaceKey] });
+        void queryClient.invalidateQueries({ queryKey: ["descoberta", "tagged"] });
       } catch {
         setTagsByCnpj(previous);
         toast.error(t`Could not remove the tag.`);
@@ -479,12 +484,6 @@ export function DescobertaPage({
     } finally {
       setBusy(false);
     }
-  }
-
-  function exportCompanies(companies: readonly DescobertaCompany[]) {
-    if (companies.length === 0) return;
-    const csv = descobertaCompaniesToCsv(companies, tagsByCnpj);
-    downloadCsv(`descoberta-empresas-${new Date().toISOString().slice(0, 10)}.csv`, csv);
   }
 
   const signalScanCount =
@@ -583,8 +582,8 @@ export function DescobertaPage({
       data-testid="descoberta-page"
       className="flex min-h-[36rem] flex-1 flex-col gap-3 pb-2 lg:h-full"
     >
-      {/* Top Bar with Sub-tabs: Dashboard · Mapa · Lista de Empresas (27,3M) · Lista de Pessoas (em breve) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
+      {/* Top bar: filters toggle and the view selector (Dashboard · Mapa · Lista de Empresas · Lista de Pessoas) */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {!filtersOpen ? (
             <Button
@@ -601,9 +600,10 @@ export function DescobertaPage({
             </Button>
           ) : null}
 
-          <Tabs
-            value={subTab}
-            onValueChange={(next) => {
+          <ToggleGroup
+            aria-label={t`View`}
+            value={[subTab]}
+            onValueChange={([next]) => {
               if (
                 next === "dashboard" ||
                 next === "mapa" ||
@@ -613,38 +613,41 @@ export function DescobertaPage({
                 setSubTab(next);
               }
             }}
+            className="rounded-full border border-border/60 bg-muted/60 p-1"
           >
-            <TabsList variant="line">
-              <TabsTrigger value="dashboard" data-testid="descoberta-tab-dashboard">
-                <BarChart3 aria-hidden="true" className="size-3.5" />
-                <Trans>Dashboard</Trans>
-              </TabsTrigger>
-
-              <TabsTrigger value="mapa" data-testid="descoberta-tab-mapa">
-                <MapIcon aria-hidden="true" className="size-3.5" />
-                <Trans>Map</Trans>
-              </TabsTrigger>
-
-              <TabsTrigger value="empresas" data-testid="descoberta-tab-empresas">
-                <Building2 aria-hidden="true" className="size-3.5" />
-                <Trans>Company list</Trans>
-                {displayTotal !== undefined ? (
-                  <Badge
-                    variant="secondary"
-                    data-testid="descoberta-total-badge"
-                    className="ml-1 h-5 rounded-full px-2 text-[11px] font-medium tabular-nums"
-                  >
-                    {formatCompactCount(displayTotal, locale)}
-                  </Badge>
-                ) : null}
-              </TabsTrigger>
-
-              <TabsTrigger value="pessoas" data-testid="descoberta-tab-pessoas" className="gap-1.5">
-                <UsersRound aria-hidden="true" className="size-3.5" />
-                <Trans>People list</Trans>
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
+            <ToggleGroupItem
+              value="dashboard"
+              data-testid="descoberta-tab-dashboard"
+              className={VIEW_ITEM}
+            >
+              <Trans>Dashboard</Trans>
+            </ToggleGroupItem>
+            <ToggleGroupItem value="mapa" data-testid="descoberta-tab-mapa" className={VIEW_ITEM}>
+              <Trans>Map</Trans>
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="empresas"
+              data-testid="descoberta-tab-empresas"
+              className={VIEW_ITEM}
+            >
+              <Trans>Company list</Trans>
+              {displayTotal !== undefined ? (
+                <span
+                  data-testid="descoberta-total-badge"
+                  className="ml-1.5 text-[11px] text-muted-foreground tabular-nums"
+                >
+                  {formatCompactCount(displayTotal, locale)}
+                </span>
+              ) : null}
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="pessoas"
+              data-testid="descoberta-tab-pessoas"
+              className={VIEW_ITEM}
+            >
+              <Trans>People list</Trans>
+            </ToggleGroupItem>
+          </ToggleGroup>
         </div>
       </div>
 
@@ -754,7 +757,6 @@ export function DescobertaPage({
               onRemoveTagFromCompany={removeTagFromCompany}
               onAddCompaniesToAccounts={addCompaniesToAccounts}
               onExcludeCompanies={(rows) => void excludeCompanies(rows)}
-              onExportCompanies={exportCompanies}
               exclusions={discovery.exclusions}
               onRestoreExclusion={discovery.restoreExclusion}
               busy={busy}

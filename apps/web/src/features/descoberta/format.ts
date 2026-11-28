@@ -1,5 +1,3 @@
-import type { DescobertaCompany } from "@althius/contracts";
-
 /**
  * Parses compact Brazilian and international numeric shorthand such as
  * "500K", "500 mil", "3,5M", "3.5M", "3,5 mi", "1,2B", "R$ 250.000", or "81000".
@@ -140,79 +138,4 @@ export function parseBulkIdentifiers(raw: string): { cnpjs: string[]; names: str
     }
   }
   return { cnpjs: [...cnpjs], names: [...names] };
-}
-
-function csvCell(value: string | number | boolean | null | undefined): string {
-  if (value === null || value === undefined) return "";
-  const text = String(value);
-  if (/[",\r\n]/.test(text)) {
-    return `"${text.replace(/"/g, '""')}"`;
-  }
-  return text;
-}
-
-/** Serializes Descoberta company rows to UTF-8 CSV for spreadsheet export. */
-export function descobertaCompaniesToCsv(
-  rows: readonly DescobertaCompany[],
-  tagsByCnpj: Readonly<Record<string, readonly string[]>> = {},
-): string {
-  const headers = [
-    "CNPJ",
-    "Nome Fantasia",
-    "Razão Social",
-    "Matriz/Filial",
-    "UF",
-    "Município",
-    "Bairro",
-    "CEP",
-    "CNAE Principal",
-    "Atividade",
-    "Porte",
-    "Simples Nacional",
-    "MEI",
-    "Capital Social (R$)",
-    "Funcionários (Estimado)",
-    "Telefone (Receita)",
-    "Domínio E-mail",
-    "Site",
-    "LinkedIn",
-    "Instagram",
-    "Facebook",
-    "Dívida Ativa PGFN (R$)",
-    "Etiquetas",
-  ];
-  const lines = [headers.join(",")];
-  for (const row of rows) {
-    const tags = (tagsByCnpj[row.cnpj] ?? []).join("; ");
-    lines.push(
-      [
-        formatCnpjDisplay(row.cnpj),
-        row.tradeName ?? "",
-        row.legalName ?? "",
-        row.headOffice ? "Matriz" : "Filial",
-        row.state,
-        row.city,
-        row.district ?? "",
-        row.postalCode ? formatCepDisplay(row.postalCode) : "",
-        row.cnae,
-        row.cnaeText ?? "",
-        row.size ?? "",
-        row.simples === true ? "Sim" : row.simples === false ? "Não" : "",
-        row.mei === true ? "Sim" : row.mei === false ? "Não" : "",
-        row.capital ?? "",
-        row.employeeBand?.label ?? "",
-        row.phone ?? "",
-        row.emailDomain ?? "",
-        row.website ?? "",
-        row.linkedin ?? "",
-        row.instagram ?? "",
-        row.facebook ?? "",
-        row.debtTotal ?? "",
-        tags,
-      ]
-        .map(csvCell)
-        .join(","),
-    );
-  }
-  return lines.join("\n");
 }
