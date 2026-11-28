@@ -44,6 +44,8 @@ export function CreditLedgerCard({
         return t`Email enrichment`;
       case "enrich.committee_member":
         return t`Buying committee enrichment`;
+      case "signal.check":
+        return t`Companies checked for signals`;
       case "signal.source":
         return t`Signal check`;
       case "signal.probe":

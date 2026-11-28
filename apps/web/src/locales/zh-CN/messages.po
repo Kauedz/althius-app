@@ -333,12 +333,6 @@ msgstr ""
 msgid "{0} of {1} added to My Accounts. Your credits do not cover the rest."
 msgstr ""
 
-#. placeholder {0}: signalHits.size
-#. placeholder {1}: signalScan.cnpjs.length
-#: src/features/descoberta/descoberta-page.tsx
-msgid "{0} of {1} companies with a signal."
-msgstr ""
-
 #. placeholder {0}: shownContacts.length
 #. placeholder {1}: data.contacts.length
 #: src/pages/accounts/accounts-page.tsx
@@ -701,7 +695,6 @@ msgstr ""
 msgid "{days} days ago"
 msgstr ""
 
-#: src/features/descoberta/filter-groups-advanced.tsx
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "{days}d"
 msgstr ""
@@ -1937,10 +1930,6 @@ msgstr ""
 
 #: src/lib/accounts/contact-origin.ts
 msgid "Althius Intelligence"
-msgstr ""
-
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Althius Signal Catalog"
 msgstr ""
 
 #: src/lib/localized-provider-hint.ts
@@ -3621,10 +3610,6 @@ msgstr ""
 msgid "Clear filters"
 msgstr ""
 
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Clear marks"
-msgstr ""
-
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Clear search"
 msgstr ""
@@ -3963,6 +3948,10 @@ msgstr ""
 
 #: src/features/descoberta/mapa/components/ChoroplethLegend.tsx
 msgid "Companies by state"
+msgstr ""
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Companies checked for signals"
 msgstr ""
 
 #: src/pages/accounts/company-panel.tsx
@@ -5374,10 +5363,6 @@ msgstr "无法开始教学"
 msgid "Could not start the index update."
 msgstr ""
 
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Could not start the signal search."
-msgstr ""
-
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Could not stop autopilot"
 msgstr ""
@@ -6488,10 +6473,6 @@ msgstr ""
 msgid "E.g. Mid-size industries in the South"
 msgstr ""
 
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "E.g. SDR, Account Executive…"
-msgstr ""
-
 #: src/pages/McpServersOverlay.tsx
 msgid "Each name can be used once."
 msgstr "每个名称只能使用一次。"
@@ -7453,10 +7434,6 @@ msgstr "查找模型"
 msgid "Find new companies with this signal"
 msgstr ""
 
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Find signals in {signalScanCount} companies"
-msgstr ""
-
 #. placeholder {0}: block.searchRun.name
 #: src/components/AskCard.tsx
 msgid "Find the buying committee of “{0}”?"
@@ -7468,12 +7445,6 @@ msgstr ""
 
 #: src/lib/work-status-label.ts
 msgid "Finding companies…"
-msgstr ""
-
-#. placeholder {0}: signalScan.cnpjs.length
-#. placeholder {1}: signalHits.size
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Finding signals in {0} companies… {1} with a signal so far."
 msgstr ""
 
 #: src/pages/model-settings/compatible-model-fields.tsx
@@ -8742,10 +8713,6 @@ msgstr ""
 
 #: src/lib/signals/signal-source.ts
 msgid "Job postings"
-msgstr ""
-
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Job titles"
 msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
@@ -10398,10 +10365,6 @@ msgid "Não foi possível salvar o limite"
 msgstr ""
 
 #: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Narrow the filters to find signals"
-msgstr ""
-
-#: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Nature of the public debt"
 msgstr ""
 
@@ -10520,10 +10483,6 @@ msgstr "新建日历"
 
 #: src/lib/signals/localized-signals.ts
 msgid "New company opened"
-msgstr ""
-
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "New company window"
 msgstr ""
 
 #: src/pages/accounts/account-contacts.tsx
@@ -10847,10 +10806,6 @@ msgstr ""
 
 #: src/pages/accounts/saved-searches.tsx
 msgid "No companies running Meta ads were found for these filters."
-msgstr ""
-
-#: src/features/descoberta/descoberta-page.tsx
-msgid "No companies to check: widen the filters."
 msgstr ""
 
 #: src/pages/accounts/company-panel.tsx
@@ -15124,10 +15079,6 @@ msgstr "注册"
 msgid "Sign-in cancelled. Try again."
 msgstr "登录已取消。请重试。"
 
-#: src/features/descoberta/descoberta-table.tsx
-msgid "signal"
-msgstr ""
-
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/signal-picker.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
@@ -15151,20 +15102,11 @@ msgstr ""
 msgid "signals"
 msgstr ""
 
-#: src/features/descoberta/filter-groups-advanced.tsx
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Signals"
-msgstr ""
-
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Signals are checked only on the companies the other filters left, last night's index first and then live, within your plan credits."
-msgstr ""
-
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Signals are checked only on the companies the other filters left."
 msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
@@ -15515,10 +15457,6 @@ msgstr ""
 #: src/pages/screens/ScreensPage.tsx
 msgid "Starting"
 msgstr "正在开始"
-
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Starting signal search…"
-msgstr ""
 
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/lib/roster-status.ts
@@ -16191,12 +16129,6 @@ msgstr ""
 msgid "the shown limit"
 msgstr ""
 
-#. placeholder {0}: signalHits.size
-#. placeholder {1}: signalScan.cnpjs.length
-#: src/features/descoberta/descoberta-page.tsx
-msgid "The signal search stopped before the end. {0} of {1} companies with a signal."
-msgstr ""
-
 #: src/pages/accounts/discovery-tab.tsx
 msgid "the Simples Nacional filter"
 msgstr ""
@@ -16486,10 +16418,6 @@ msgstr "这会从所有工作区移除这个连接。"
 #: src/pages/Auth.tsx
 msgid "This reset link is invalid or expired"
 msgstr "此重置链接无效或已过期"
-
-#: src/features/descoberta/descoberta-page.tsx
-msgid "This search exceeds your monthly limit."
-msgstr ""
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "This search was removed."
@@ -18048,12 +17976,6 @@ msgstr "你的 OpenAI"
 #: src/lib/run-error.ts
 msgid "Your OpenRouter"
 msgstr "你的 OpenRouter"
-
-#. placeholder {0}: signalHits.size
-#. placeholder {1}: signalScan.cnpjs.length
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Your plan credits ran out before the end. {0} of {1} companies with a signal."
-msgstr ""
 
 #: src/components/integrations/skills-dialog.tsx
 msgid "Your skills"

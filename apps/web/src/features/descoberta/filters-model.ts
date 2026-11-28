@@ -4,7 +4,6 @@ import type {
   CompanySize,
   DescobertaCompany,
   DiscoverySegmentId,
-  PostedWithin,
 } from "@althius/contracts";
 import { CompanyBaseFilterSchema, isoDateDaysAgo, segmentById } from "@althius/contracts";
 import { revenueCeilings } from "../../lib/discovery/revenue-bands";
@@ -95,11 +94,7 @@ export interface DescobertaUiFilters {
   tradeYearInput: string;
   // 15. Tributação (anexo do Simples I–V)
   simplesAnnex: number[];
-  // 16. Sinais
-  signals: string[];
-  allSignalsRequired: boolean;
-  jobRoles: string[];
-  postedWithin: PostedWithin | "";
+  // 16. Empresas abertas há pouco
   newCompanyDays: 30 | 60 | 90 | null;
 }
 
@@ -155,10 +150,6 @@ export const EMPTY_DESCOBERTA_FILTERS: DescobertaUiFilters = {
   tradeMode: "",
   tradeYearInput: "",
   simplesAnnex: [],
-  signals: [],
-  allSignalsRequired: false,
-  jobRoles: [],
-  postedWithin: "",
   newCompanyDays: null,
 };
 
@@ -312,19 +303,11 @@ export function buildCompanyBaseFilter(ui: DescobertaUiFilters): CompanyBaseFilt
   const hasFacebook = !anyMode && channels.includes("facebook");
   const domain = ui.domainQuery.trim();
 
-  // Signals that map onto registry fields:
   let openedFrom = ui.openedFrom;
   const openedTo = ui.openedTo;
   if (!openedFrom && ui.newCompanyDays) {
     openedFrom = isoDateDaysAgo(new Date(), ui.newCompanyDays);
-  } else if (!openedFrom && ui.signals.includes("nova-empresa-aberta")) {
-    openedFrom = isoDateDaysAgo(new Date(), 30);
   }
-  const effectiveBranch =
-    ui.branch ||
-    (ui.signals.includes("nova-filial-ou-sede") || ui.signals.includes("expansao-geografica")
-      ? "filial"
-      : "");
 
   const postalCodes = ui.postalCodes
     .map((cep) => cep.replace(/\D/g, ""))
@@ -356,7 +339,7 @@ export function buildCompanyBaseFilter(ui: DescobertaUiFilters): CompanyBaseFilt
     ...(triToBool(ui.foreignPartner) !== undefined
       ? { foreignPartner: triToBool(ui.foreignPartner) }
       : {}),
-    ...(effectiveBranch ? { branch: effectiveBranch } : {}),
+    ...(ui.branch ? { branch: ui.branch } : {}),
     ...(branchCountMin !== undefined ? { branchCountMin } : {}),
     ...(branchCountMax !== undefined ? { branchCountMax } : {}),
     ...(openedFrom ? { openedFrom } : {}),
@@ -456,7 +439,6 @@ export function countActiveFilters(ui: DescobertaUiFilters): number {
   if (ui.socialChannels.length > 0 || ui.hasPhone || ui.hasEmailDomain) count += 1;
   if (ui.hasDebt || ui.debtKind || ui.debtMinInput.trim()) count += 1;
   if (ui.simplesAnnex.length > 0) count += 1;
-  if (ui.signals.length > 0) count += 1;
   return count;
 }
 

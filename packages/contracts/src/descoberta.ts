@@ -2,10 +2,6 @@ import * as z from "zod";
 import { BRAZIL_STATES } from "./brazil-states-list.js";
 import { CNAE_DIVISION_NAMES, searchCnaes } from "./cnae-catalog.js";
 import { CompanySizeSchema } from "./discovery.js";
-import { DESCOBERTA_SIGNAL_SCAN_MAX } from "./discovery-rounds.js";
-import { PostedWithinSchema } from "./discovery-search-request.js";
-
-export { DESCOBERTA_SIGNAL_SCAN_MAX };
 
 /** A north-south, west-east box in WGS84. Crossing the antimeridian is not accepted. */
 export const BBoxSchema = z
@@ -754,48 +750,6 @@ export function withReceitaContactMask<T extends DescobertaCompany>(
     contactMasked: true,
   };
 }
-
-/** A signal confirmed locally (from the nightly 04:00 index or Receita registry) before live checks run. */
-export const DescobertaSignalHitSchema = z.object({
-  cnpj: cnpj14,
-  signal: z.string().trim().min(1).max(80),
-  source: z.enum(["index", "registry"]),
-  url: z.string().max(500).optional(),
-  phrase: z.string().max(300).optional(),
-});
-export type DescobertaSignalHit = z.infer<typeof DescobertaSignalHitSchema>;
-
-export const DescobertaScanSignalsInput = z.object({
-  filters: CompanyBaseFilterSchema.optional(),
-  signals: z.array(z.string().trim().min(1).max(80)).min(1).max(6),
-  allSignalsRequired: z.boolean().optional(),
-  jobRoles: z.array(z.string().trim().min(1).max(80)).max(6).optional(),
-  postedWithin: PostedWithinSchema.optional(),
-  signalWindowDays: z.number().int().min(1).max(365).optional(),
-  limit: z
-    .number()
-    .int()
-    .min(1)
-    .max(DESCOBERTA_SIGNAL_SCAN_MAX)
-    .default(DESCOBERTA_SIGNAL_SCAN_MAX),
-  confirmOverLimit: z.boolean().optional(),
-  summary: z.string().trim().max(120).optional(),
-});
-export type DescobertaScanSignalsInput = z.input<typeof DescobertaScanSignalsInput>;
-
-export const DescobertaScanSignalsOutput = z.object({
-  /** Round id queued for live signal checks, or null when all signals resolved locally or 0 companies matched. */
-  roundId: z.string().nullable(),
-  /** Up to 200 CNPJs evaluated by this signal scan. */
-  cnpjs: z.array(z.string()),
-  /** Signals confirmed immediately from the nightly 04:00 index or local Receita registry. */
-  indexHits: z.array(DescobertaSignalHitSchema),
-  /** How many of the scanned companies were queued for live signal verification. */
-  pendingLiveCount: z.number().int().nonnegative(),
-  /** Credit estimate for the live portion (0 when resolved locally). */
-  estimatedCredits: z.number().int().nonnegative(),
-});
-export type DescobertaScanSignalsOutput = z.infer<typeof DescobertaScanSignalsOutput>;
 
 export const DESCOBERTA_TAG_MAX_LENGTH = 60;
 export const DESCOBERTA_TAG_BATCH_MAX = 200;

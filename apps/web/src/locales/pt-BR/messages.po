@@ -333,12 +333,6 @@ msgstr "{0} de {1} adicionadas às Minhas Contas. {already} já estavam lá; as 
 msgid "{0} of {1} added to My Accounts. Your credits do not cover the rest."
 msgstr "{0} de {1} adicionadas às Minhas Contas. Seus créditos não cobrem o restante."
 
-#. placeholder {0}: signalHits.size
-#. placeholder {1}: signalScan.cnpjs.length
-#: src/features/descoberta/descoberta-page.tsx
-msgid "{0} of {1} companies with a signal."
-msgstr "{0} de {1} empresas com sinal."
-
 #. placeholder {0}: shownContacts.length
 #. placeholder {1}: data.contacts.length
 #: src/pages/accounts/accounts-page.tsx
@@ -701,7 +695,6 @@ msgstr "{days} dias úteis"
 msgid "{days} days ago"
 msgstr "há {days} dias"
 
-#: src/features/descoberta/filter-groups-advanced.tsx
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "{days}d"
 msgstr "{days}d"
@@ -1938,10 +1931,6 @@ msgstr "Inteligência Althius"
 #: src/lib/accounts/contact-origin.ts
 msgid "Althius Intelligence"
 msgstr "Inteligência Althius"
-
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Althius Signal Catalog"
-msgstr "Catálogo de Sinais Althius"
 
 #: src/lib/localized-provider-hint.ts
 msgid "Althius voices"
@@ -3621,10 +3610,6 @@ msgstr "Limpar busca de filtro"
 msgid "Clear filters"
 msgstr "Limpar filtros"
 
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Clear marks"
-msgstr "Limpar marcações"
-
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Clear search"
 msgstr "Limpar busca"
@@ -3964,6 +3949,10 @@ msgstr "empresas já no espaço"
 #: src/features/descoberta/mapa/components/ChoroplethLegend.tsx
 msgid "Companies by state"
 msgstr "Empresas por UF"
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Companies checked for signals"
+msgstr "Empresas verificadas em sinais"
 
 #: src/pages/accounts/company-panel.tsx
 msgid "Companies found"
@@ -5374,10 +5363,6 @@ msgstr "Não foi possível iniciar o ensino"
 msgid "Could not start the index update."
 msgstr "Não foi possível iniciar a atualização do índice."
 
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Could not start the signal search."
-msgstr "Não foi possível iniciar a busca por sinais."
-
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Could not stop autopilot"
 msgstr "Não foi possível parar o autopilot"
@@ -6488,10 +6473,6 @@ msgstr "Ex.: distribuidoras de alimentos em São Paulo, porte pequeno, matriz, c
 msgid "E.g. Mid-size industries in the South"
 msgstr "Ex: Indústrias médias no Sul"
 
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "E.g. SDR, Account Executive…"
-msgstr "Ex: SDR, Executivo de Contas…"
-
 #: src/pages/McpServersOverlay.tsx
 msgid "Each name can be used once."
 msgstr "Cada nome só pode ser usado uma vez."
@@ -7453,10 +7434,6 @@ msgstr "Encontrar modelos"
 msgid "Find new companies with this signal"
 msgstr "Procurar empresas novas com este sinal"
 
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Find signals in {signalScanCount} companies"
-msgstr "Buscar sinais em {signalScanCount} empresas"
-
 #. placeholder {0}: block.searchRun.name
 #: src/components/AskCard.tsx
 msgid "Find the buying committee of “{0}”?"
@@ -7469,12 +7446,6 @@ msgstr "Buscando empresas próximas ao trajeto…"
 #: src/lib/work-status-label.ts
 msgid "Finding companies…"
 msgstr "Procurando empresas…"
-
-#. placeholder {0}: signalScan.cnpjs.length
-#. placeholder {1}: signalHits.size
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Finding signals in {0} companies… {1} with a signal so far."
-msgstr "Buscando sinais em {0} empresas… {1} com sinal até agora."
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -8743,10 +8714,6 @@ msgstr "Contratação aberta por cargo"
 #: src/lib/signals/signal-source.ts
 msgid "Job postings"
 msgstr "Vagas de emprego"
-
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Job titles"
-msgstr "Cargos das vagas"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Jobs"
@@ -10398,10 +10365,6 @@ msgid "Não foi possível salvar o limite"
 msgstr "Não foi possível salvar o limite"
 
 #: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Narrow the filters to find signals"
-msgstr "Refine os filtros para buscar sinais"
-
-#: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Nature of the public debt"
 msgstr "Natureza da dívida pública"
 
@@ -10521,10 +10484,6 @@ msgstr "Novo calendário"
 #: src/lib/signals/localized-signals.ts
 msgid "New company opened"
 msgstr "Empresa nova"
-
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "New company window"
-msgstr "Janela de nova empresa"
 
 #: src/pages/accounts/account-contacts.tsx
 #: src/pages/accounts/accounts-page.tsx
@@ -10848,10 +10807,6 @@ msgstr "Nenhuma empresa corresponde a estes filtros"
 #: src/pages/accounts/saved-searches.tsx
 msgid "No companies running Meta ads were found for these filters."
 msgstr "Nenhuma empresa anunciando na Meta foi encontrada com estes filtros."
-
-#: src/features/descoberta/descoberta-page.tsx
-msgid "No companies to check: widen the filters."
-msgstr "Nenhuma empresa para verificar: amplie os filtros."
 
 #: src/pages/accounts/company-panel.tsx
 msgid "No companies to review"
@@ -15124,10 +15079,6 @@ msgstr "Cadastre-se"
 msgid "Sign-in cancelled. Try again."
 msgstr "Login cancelado. Tente de novo."
 
-#: src/features/descoberta/descoberta-table.tsx
-msgid "signal"
-msgstr "sinal"
-
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/signal-picker.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
@@ -15151,21 +15102,12 @@ msgstr "Sondagem de sinal"
 msgid "signals"
 msgstr "sinais"
 
-#: src/features/descoberta/filter-groups-advanced.tsx
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Signals"
 msgstr "Sinais"
-
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Signals are checked only on the companies the other filters left, last night's index first and then live, within your plan credits."
-msgstr "Os sinais são verificados só nas empresas que os outros filtros deixaram: primeiro no índice da madrugada, depois ao vivo, dentro dos créditos do seu plano."
-
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Signals are checked only on the companies the other filters left."
-msgstr "Os sinais são verificados só nas empresas que os outros filtros deixaram."
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Signals:"
@@ -15515,10 +15457,6 @@ msgstr "Começar com o Orbe"
 #: src/pages/screens/ScreensPage.tsx
 msgid "Starting"
 msgstr "Iniciando"
-
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Starting signal search…"
-msgstr "Iniciando busca por sinais…"
 
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/lib/roster-status.ts
@@ -16191,12 +16129,6 @@ msgstr "A conta remetente precisa de atenção"
 msgid "the shown limit"
 msgstr "o limite de resultados exibidos"
 
-#. placeholder {0}: signalHits.size
-#. placeholder {1}: signalScan.cnpjs.length
-#: src/features/descoberta/descoberta-page.tsx
-msgid "The signal search stopped before the end. {0} of {1} companies with a signal."
-msgstr "A busca de sinais parou antes do fim. {0} de {1} empresas com sinal."
-
 #: src/pages/accounts/discovery-tab.tsx
 msgid "the Simples Nacional filter"
 msgstr "o filtro do Simples Nacional"
@@ -16486,10 +16418,6 @@ msgstr "Isto remove a conexão de todos os espaços."
 #: src/pages/Auth.tsx
 msgid "This reset link is invalid or expired"
 msgstr "Este link de redefinição é inválido ou expirou"
-
-#: src/features/descoberta/descoberta-page.tsx
-msgid "This search exceeds your monthly limit."
-msgstr "Esta busca passa do seu limite do mês."
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "This search was removed."
@@ -18048,12 +17976,6 @@ msgstr "Seu OpenAI"
 #: src/lib/run-error.ts
 msgid "Your OpenRouter"
 msgstr "Seu OpenRouter"
-
-#. placeholder {0}: signalHits.size
-#. placeholder {1}: signalScan.cnpjs.length
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Your plan credits ran out before the end. {0} of {1} companies with a signal."
-msgstr "Os créditos do plano acabaram antes do fim. {0} de {1} empresas com sinal."
 
 #: src/components/integrations/skills-dialog.tsx
 msgid "Your skills"

@@ -1924,7 +1924,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "signal_collect",
     description:
-      "Check one company for one signal of the catalog through its sources (news, jobs, posts, ads, reviews, social): job openings at a company, its ads, its reviews, its news. The company is an account (accountId) or, when it is not one yet, just its name (company): never refuse or ask the person to create the account first. The platform's sources are tried first and the workspace's connected sources after them. Returns new evidence items only; record the real ones with signal_add when the company is an account. When found is 0, follow next: say what was checked and offer the way to see more, never a bare failure. Check each company once per run. For a list of new companies use discovery_search first and check the companies it delivers; only a few companies outside the workspace can be checked per run.",
+      "Check one of the workspace's accounts (Minhas contas) for one signal of the catalog through its sources (news, jobs, posts, ads, reviews, social): job openings at a company, its ads, its reviews, its news. Pass the account's id (accountId) or its exact name (company). A company that is not an account is refused: signals are checked only on the accounts. Each account checked costs 1 credit per run, however many signals are checked on it, and the credit goes back when no source could answer. The platform's sources are tried first and the workspace's connected sources after them. Returns new evidence items only; record the real ones with signal_add. When found is 0, follow next: say what was checked and offer the way to see more, never a bare failure. Check each account once per run.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1932,19 +1932,19 @@ export const builtinAgentTools: ConnectorTool[] = [
           type: "string",
           description: "The catalog signal id, such as abertura-de-vagas.",
         },
-        accountId: { type: "string", description: "Account id, when the company is an account." },
+        accountId: { type: "string", description: "The account's id." },
         company: {
           type: "string",
-          description: "The company's name, when it is not an account yet or its id is unknown.",
+          description: "The account's exact name, when its id is unknown.",
         },
         cnpj: {
           type: "string",
           description:
-            "The company's CNPJ, for the checks by CNPJ, when it is not an account or the account has none. Only a CNPJ that matches the company without doubt.",
+            "The company's CNPJ, for the checks by CNPJ, when the account has none. Only a CNPJ that matches the company without doubt.",
         },
         domain: {
           type: "string",
-          description: "The company's website domain, when known and it is not an account.",
+          description: "The company's website domain, when the account has none.",
         },
         topic: {
           type: "string",

@@ -1,22 +1,14 @@
-import {
-  buildDescobertaSignalCriteria,
-  companyBaseQueryOf,
-  matchDescobertaSignalsFromIndex,
-} from "@althius/adapters";
+import { companyBaseQueryOf } from "@althius/adapters";
 import type { AddCandidateInput, DescobertaCompany } from "@althius/contracts";
 import {
   DESCOBERTA_ADD_ACTION,
-  DESCOBERTA_ADD_BATCH_MAX,
-  DESCOBERTA_SIGNAL_SCAN_MAX,
   DISCOVERY_CREDITS_PER_COMPANY,
   descobertaCatalog,
   descobertaCnaeOptions,
-  discoveryCredits,
   gridCellDegrees,
   LGPD_TERM_VERSION,
   withReceitaContactMask,
 } from "@althius/contracts";
-import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import {
   accountCnpjRoots,
   addCandidate,
@@ -25,7 +17,6 @@ import {
   bestGeoPrecision,
   corridorCompanies,
   countDescoberta,
-  createRound,
   DescobertaTimeoutError,
   decodeSearchCursor,
   descobertaGeoCoverage,
@@ -34,7 +25,6 @@ import {
   getPlatformCredits,
   isLgpdCovered,
   knownCnpjRoots,
-  listAllMetaAdIndexAdvertisers,
   listCitiesByState,
   listDescobertaDatasets,
   listDescobertaTags,
@@ -48,7 +38,6 @@ import {
   radarCompanies,
   refundPlatformCredits,
   removeDescobertaTag,
-  requestRoundRun,
   searchDescoberta,
   sendCandidateToAccounts,
   spendPlatformCredits,
@@ -56,7 +45,6 @@ import {
 import { getLogger } from "@althius/logging";
 import { ORPCError } from "@orpc/server";
 import type { RouterContext } from "./context.js";
-import { enforceMemberCreditAllowance, wakeDiscoveryWorker } from "./discovery.js";
 
 /** What a company from the preloaded base becomes on its way to Minhas Contas. */
 
@@ -547,113 +535,6 @@ export function descobertaRoutes(ctx: RouterContext) {
         });
         if (result.added > 0) await deps.accountEvents.notify(spaceId);
         return result;
-      }),
-
-      /**
-       * Dedicated signal scan over up to 200 filtered companies:
-       * checks the nightly 04:00 index and local Receita registry first, then queues live verification
-       * only for the companies that still need it — without the generic 25-company round cap.
-       */
-      scanSignals: authed.descoberta.scanSignals.handler(async ({ context, input }) => {
-        const { spaceId, userId } = context.actor;
-        const unknown = input.signals.find((signal) => !SIGNAL_DISCOVERY_RECIPES[signal]);
-        if (unknown) {
-          throw new ORPCError("BAD_REQUEST", { message: `Unknown signal: ${unknown}` });
-        }
-
-        const limit = Math.min(
-          input.limit ?? DESCOBERTA_SIGNAL_SCAN_MAX,
-          DESCOBERTA_SIGNAL_SCAN_MAX,
-        );
-        const query = await queryOf(input.filters, limit, spaceId);
-        const page = await searchDescoberta(deps.prisma, query).catch((error: unknown) => {
-          if (error instanceof DescobertaTimeoutError) {
-            throw new ORPCError("TIMEOUT", {
-              message:
-                "This search is taking too long. Add a state, city or activity (CNAE) to narrow it.",
-            });
-          }
-          throw error;
-        });
-
-        const companies = page.items.slice(0, limit);
-        const cnpjs = companies.map((company) => company.cnpj);
-        if (companies.length === 0) {
-          return {
-            roundId: null,
-            cnpjs: [],
-            indexHits: [],
-            pendingLiveCount: 0,
-            estimatedCredits: 0,
-          };
-        }
-
-        const metaAdvertisers =
-          input.signals.includes("anuncios-meta") && deps.prisma.metaAdLibraryAdvertiser
-            ? await listAllMetaAdIndexAdvertisers(deps.prisma, "BR", 5_000).catch(() => [])
-            : [];
-
-        const matched = matchDescobertaSignalsFromIndex({
-          companies,
-          signals: input.signals,
-          allSignalsRequired: input.allSignalsRequired,
-          signalWindowDays: input.signalWindowDays,
-          metaAdvertisers,
-        });
-
-        if (matched.pendingLiveCnpjs.length === 0 || matched.liveSignals.length === 0) {
-          return {
-            roundId: null,
-            cnpjs,
-            indexHits: matched.indexHits,
-            pendingLiveCount: 0,
-            estimatedCredits: 0,
-          };
-        }
-
-        const criteria = buildDescobertaSignalCriteria({
-          filters: input.filters,
-          signals: matched.liveSignals,
-          allSignalsRequired: input.allSignalsRequired,
-          jobRoles: input.jobRoles,
-          postedWithin: input.postedWithin,
-          cnpjs: matched.pendingLiveCnpjs,
-        });
-        const estimatedCredits = discoveryCredits({
-          requested: matched.pendingLiveCnpjs.length,
-          criteria,
-        }).estimate;
-
-        await enforceMemberCreditAllowance(deps.prisma, {
-          spaceId,
-          userId,
-          cost: estimatedCredits,
-          confirmOverLimit: input.confirmOverLimit,
-        });
-
-        const label = input.summary?.trim() || matched.liveSignals.join(", ");
-        const created = await createRound(
-          deps.prisma,
-          spaceId,
-          {
-            name: `Signals in ${matched.pendingLiveCnpjs.length} companies · ${label}`.slice(0, 80),
-            criteria,
-            frequency: "manual",
-            maxResults: matched.pendingLiveCnpjs.length,
-            enabled: true,
-          },
-          { createdByUserId: userId },
-        );
-        await requestRoundRun(deps.prisma, spaceId, created.id);
-        await wakeDiscoveryWorker(deps, spaceId);
-
-        return {
-          roundId: created.id,
-          cnpjs,
-          indexHits: matched.indexHits,
-          pendingLiveCount: matched.pendingLiveCnpjs.length,
-          estimatedCredits,
-        };
       }),
 
       listTags: authed.descoberta.listTags.handler(async ({ context, input }) =>

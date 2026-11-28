@@ -17,7 +17,6 @@ const api = vi.hoisted(() => ({
     enqueueEnrichment: vi.fn(),
     addToList: vi.fn(),
     people: vi.fn(),
-    scanSignals: vi.fn(),
     listTags: vi.fn(),
     addTag: vi.fn(),
     removeTag: vi.fn(),
@@ -124,12 +123,12 @@ async function settleDebounce() {
   });
 }
 
-async function mount(props: { initialSignal?: string } = {}) {
+async function mount() {
   await act(async () => {
     root.render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter>
-          <DescobertaPage onOpenAccount={onOpenAccount} {...props} />
+          <DescobertaPage onOpenAccount={onOpenAccount} />
         </MemoryRouter>
       </QueryClientProvider>,
     );
@@ -471,89 +470,16 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
     });
   });
 
-  it("uses the dedicated descoberta.scanSignals endpoint up to 200 companies, combining 04:00 index hits and live round hits", async () => {
-    api.descoberta.scanSignals.mockResolvedValue({
-      roundId: "round-200",
-      cnpjs: ["12345678000195", "98765432000188"],
-      indexHits: [
-        {
-          cnpj: "98765432000188",
-          signal: "abertura-de-vagas",
-          source: "index",
-          phrase: "Confirmado no índice",
-        },
-      ],
-      pendingLiveCount: 1,
-      estimatedCredits: 1,
-    });
-    await mount({ initialSignal: "abertura-de-vagas" });
-
+  it("is only the base of companies: no signals among the filters", async () => {
+    await mount();
     const searchInput = container.querySelector<HTMLInputElement>('[aria-label="Search filters"]')!;
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
     await act(async () => {
       setter?.call(searchInput, "sinais");
       searchInput.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    const run = container.querySelector<HTMLButtonElement>(
-      '[data-testid="descoberta-signal-scan-run"]',
-    )!;
-    expect(run.textContent).toContain("Find signals in 200 companies");
-
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
-    api.descoberta.scanSignals
-      .mockRejectedValueOnce(
-        Object.assign(new Error("Limite excedido"), { data: { code: "member_credit_limit" } }),
-      )
-      .mockResolvedValueOnce({
-        roundId: "round-200",
-        cnpjs: ["12345678000195", "98765432000188"],
-        indexHits: [
-          {
-            cnpj: "98765432000188",
-            signal: "abertura-de-vagas",
-            source: "index",
-            phrase: "Confirmado no índice",
-          },
-        ],
-        pendingLiveCount: 1,
-        estimatedCredits: 1,
-      });
-
-    api.discovery.rounds.mockResolvedValue([
-      { id: "round-200", runRequested: true, lastRunStatus: null },
-    ]);
-    api.discovery.list.mockResolvedValue([
-      { id: "cand-1", legalIdentifier: "12345678000195", roundId: "round-200", status: "new" },
-    ]);
-    const roundsBefore = api.discovery.rounds.mock.calls.length;
-    await act(async () => run.click());
-    await settle();
-    await settle();
-    confirmSpy.mockRestore();
-
-    expect(api.descoberta.scanSignals).toHaveBeenNthCalledWith(
-      1,
-      expect.objectContaining({
-        signals: ["abertura-de-vagas"],
-        limit: 200,
-      }),
-    );
-    expect(api.descoberta.scanSignals).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({
-        signals: ["abertura-de-vagas"],
-        limit: 200,
-        confirmOverLimit: true,
-      }),
-    );
-    expect(api.discovery.rounds.mock.calls.length).toBeGreaterThan(roundsBefore);
-    expect(api.discovery.createRound).not.toHaveBeenCalled();
-    expect(api.discovery.runRound).not.toHaveBeenCalled();
-    expect(api.threads.send).not.toHaveBeenCalled();
-    const progress = container.querySelector('[data-testid="descoberta-signal-progress"]');
-    expect(progress?.textContent).toContain("Finding signals in 2 companies");
-    // Both the immediate index hit and the live candidate hit are marked on rows.
-    expect(container.querySelectorAll('[data-testid="descoberta-signal-hit"]').length).toBe(2);
+    expect(container.querySelector('[data-testid="descoberta-signal-scan-run"]')).toBeNull();
+    expect(container.textContent).not.toContain("Find signals");
   });
 
   it("loads company tags from the server, removes them via RPC, and migrates legacy localStorage tags once", async () => {
