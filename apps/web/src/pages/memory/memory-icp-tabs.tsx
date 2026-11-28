@@ -21,17 +21,41 @@ import { findPrimaryBotId } from "../company-graph";
 type MemoryDoc = { id: string; path: string; content: string; revision: number };
 
 const UF_BY_NAME: Record<string, string> = {
-  acre: "AC", alagoas: "AL", amapa: "AP", amazonas: "AM", bahia: "BA", ceara: "CE",
-  "distrito federal": "DF", "espirito santo": "ES", goias: "GO", maranhao: "MA",
-  "mato grosso do sul": "MS", "mato grosso": "MT", "minas gerais": "MG", para: "PA",
-  paraiba: "PB", parana: "PR", pernambuco: "PE", piaui: "PI", "rio de janeiro": "RJ",
-  "rio grande do norte": "RN", "rio grande do sul": "RS", rondonia: "RO", roraima: "RR",
-  "santa catarina": "SC", "sao paulo": "SP", sergipe: "SE", tocantins: "TO",
+  acre: "AC",
+  alagoas: "AL",
+  amapa: "AP",
+  amazonas: "AM",
+  bahia: "BA",
+  ceara: "CE",
+  "distrito federal": "DF",
+  "espirito santo": "ES",
+  goias: "GO",
+  maranhao: "MA",
+  "mato grosso do sul": "MS",
+  "mato grosso": "MT",
+  "minas gerais": "MG",
+  para: "PA",
+  paraiba: "PB",
+  parana: "PR",
+  pernambuco: "PE",
+  piaui: "PI",
+  "rio de janeiro": "RJ",
+  "rio grande do norte": "RN",
+  "rio grande do sul": "RS",
+  rondonia: "RO",
+  roraima: "RR",
+  "santa catarina": "SC",
+  "sao paulo": "SP",
+  sergipe: "SE",
+  tocantins: "TO",
 };
 const UFS = new Set(Object.values(UF_BY_NAME));
 
 function fold(value: string): string {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 }
 
 /** The state (UF) an ICP region names, if exactly one is clear: "SP", "São Paulo", "interior de SP". */
@@ -168,41 +192,37 @@ export function IcpTab() {
       setSaving(false);
     }
   }
-  const filled = [...ORG_FORM.map(([f]) => draft.organizacaoAlvo[f]), ...BUYER_FORM.map(([f]) => draft.perfilConsumidor[f])].filter(
-    (v) => v.trim().length > 0,
-  ).length;
+  const filled = [
+    ...ORG_FORM.map(([f]) => draft.organizacaoAlvo[f]),
+    ...BUYER_FORM.map(([f]) => draft.perfilConsumidor[f]),
+  ].filter((v) => v.trim().length > 0).length;
   const total = ORG_FORM.length + BUYER_FORM.length;
 
   return (
     <div className="flex flex-col gap-4" data-testid="memory-icp-tab">
-      <div className="ui-card flex flex-wrap items-center justify-between gap-3 p-4">
-        <div className="min-w-0 space-y-1">
-          <h2 className="text-sm font-semibold text-foreground">
-            <Trans>Perfil de cliente ideal (ICP)</Trans>
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            <Trans>
-              Converse com o Orbe (6 a 8 perguntas) e veja o formulário se preencher ao vivo, ou edite
-              direto aqui. {filled} de {total} campos preenchidos.
-            </Trans>
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="flex items-baseline gap-2 text-base font-medium text-foreground">
+          <Trans>Perfil de cliente ideal (ICP)</Trans>
+          <span className="text-[13px] font-normal text-muted-foreground tabular-nums">
+            {filled}/{total}
+          </span>
+        </h2>
         <div className="flex flex-wrap gap-2">
           <Button
-            size="sm"
-            variant="secondary"
+            variant="outline"
+            className="h-9 rounded-full"
             disabled={bot.busy}
             onClick={() => void bot.start(buildIcpInterviewPrompt())}
           >
-            <MessageCircle aria-hidden="true" className="size-3.5" />
+            <MessageCircle aria-hidden="true" className="size-4" />
             <Trans>Montar com o Orbe</Trans>
           </Button>
           <Button
-            size="sm"
+            className="h-9 rounded-full"
             data-testid="memory-icp-search"
             onClick={() => navigate(discoveryUrlFromIcp(draft))}
           >
-            <Search aria-hidden="true" className="size-3.5" />
+            <Search aria-hidden="true" className="size-4" />
             <Trans>Buscar pelo ICP</Trans>
           </Button>
         </div>
@@ -210,7 +230,7 @@ export function IcpTab() {
       {loading ? null : (
         <div className="grid gap-4 md:grid-cols-2">
           <section className="ui-card flex flex-col gap-3 p-4">
-            <h3 className="text-sm font-semibold text-foreground">
+            <h3 className="text-sm font-medium text-foreground">
               <Trans>Empresa-alvo</Trans>
             </h3>
             {ORG_FORM.map(([field, label, long]) => (
@@ -224,7 +244,7 @@ export function IcpTab() {
             ))}
           </section>
           <section className="ui-card flex flex-col gap-3 p-4">
-            <h3 className="text-sm font-semibold text-foreground">
+            <h3 className="text-sm font-medium text-foreground">
               <Trans>Comprador</Trans>
             </h3>
             {BUYER_FORM.map(([field, label, long]) => (
@@ -271,16 +291,9 @@ function IcpField({
   long: boolean;
   onChange: (value: string) => void;
 }) {
-  const filled = value.trim().length > 0;
   return (
-    <label className="flex flex-col gap-1 text-[12.5px] text-muted-foreground">
-      <span className="flex items-center gap-1.5">
-        <span
-          aria-hidden="true"
-          className={`inline-block size-1.5 rounded-full ${filled ? "bg-emerald-500" : "bg-amber-500"}`}
-        />
-        {label}
-      </span>
+    <label className="flex flex-col gap-1.5 text-[13px] text-muted-foreground">
+      <span>{label}</span>
       {long ? (
         <Textarea rows={3} value={value} onChange={(event) => onChange(event.target.value)} />
       ) : (
@@ -338,7 +351,7 @@ export function PersonasTab() {
           return (
             <section key={key} className="ui-card flex flex-col gap-2 p-4">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-foreground">{PERSONA_TITLES[key]}</h3>
+                <h3 className="text-sm font-medium text-foreground">{PERSONA_TITLES[key]}</h3>
                 {isEditing ? null : (
                   <Button
                     variant="ghost"
@@ -365,7 +378,7 @@ export function PersonasTab() {
                   <div key={field} className="text-[12.5px]">
                     <p className="text-muted-foreground">{label}</p>
                     <p className="whitespace-pre-wrap text-foreground">
-                      {persona[field].trim() || <span className="text-amber-600">{t`Falta preencher`}</span>}
+                      {persona[field].trim() || <span className="text-muted-foreground">—</span>}
                     </p>
                   </div>
                 ),
