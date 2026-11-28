@@ -158,8 +158,6 @@ import {
   DescobertaRadarOutput,
   DescobertaRemoveTagInput,
   DescobertaRemoveTagOutput,
-  DescobertaScanSignalsInput,
-  DescobertaScanSignalsOutput,
   DescobertaSearchInput,
   DescobertaSearchOutput,
   DescobertaTaggedInput,
@@ -1555,7 +1553,6 @@ export const appContract = {
      * Dedicated signal scan over up to 200 filtered companies: checks the nightly 04:00 index and Receita registry
      * first, then queues live checks for the remaining companies on the server.
      */
-    scanSignals: oc.input(DescobertaScanSignalsInput).output(DescobertaScanSignalsOutput),
     /** Workspace-scoped company tags persisted on the server. */
     listTags: oc.input(DescobertaTagListInput.optional()).output(DescobertaTagListOutput),
     addTag: oc.input(DescobertaAddTagInput).output(DescobertaAddTagOutput),

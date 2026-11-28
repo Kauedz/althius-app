@@ -39,7 +39,7 @@ import {
   Tag,
   X,
 } from "lucide-react";
-import type { FormEvent, ReactNode } from "react";
+import type { FormEvent } from "react";
 import { useState } from "react";
 import { LoadingState } from "../../components/ai/primitives";
 import { IconTooltip } from "../../components/IconTooltip";
@@ -227,8 +227,6 @@ export function DescobertaCompaniesTable({
   onPrevPage,
   onNextPage,
   onClearFilters,
-  signalHits,
-  signalScanBanner,
 }: {
   items: readonly DescobertaCompany[];
   loading: boolean;
@@ -261,10 +259,6 @@ export function DescobertaCompaniesTable({
   onPrevPage: () => void;
   onNextPage: () => void;
   onClearFilters: () => void;
-  /** CNPJs a signal search over this list has marked so far. */
-  signalHits?: ReadonlySet<string> | undefined;
-  /** Progress of a signal search over the filtered companies, shown above the rows. */
-  signalScanBanner?: ReactNode;
 }) {
   const { t, i18n } = useLingui();
   const locale = i18n.locale || "pt-BR";
@@ -308,7 +302,6 @@ export function DescobertaCompaniesTable({
       data-testid="descoberta-companies-section"
       className="flex min-h-0 flex-1 flex-col gap-3"
     >
-      {signalScanBanner}
       {/* Toolbar: the same row as on Minhas contas */}
       <ListToolbar
         testId="descoberta-bulk-bar"
@@ -351,7 +344,7 @@ export function DescobertaCompaniesTable({
           variant={selectedRows.length > 0 ? "default" : "outline"}
           disabled={selectedRows.length === 0 || busy}
           onClick={() => onAddCompaniesToAccounts(selectedRows)}
-          title={t`Adds the companies to My Accounts. Each one counts against the monthly quota.`}
+          title={t`Adds the companies to My Accounts. Each one costs 1 credit.`}
           data-testid="descoberta-add-accounts"
           className="h-9 gap-1.5 rounded-full"
         >
@@ -534,14 +527,6 @@ export function DescobertaCompaniesTable({
                                   className="h-4 shrink-0 rounded-full px-1.5 text-[10px]"
                                 >
                                   <Trans>Already in your accounts</Trans>
-                                </Badge>
-                              ) : null}
-                              {signalHits?.has(company.cnpj) ? (
-                                <Badge
-                                  data-testid="descoberta-signal-hit"
-                                  className="h-4 shrink-0 rounded-full px-1.5 text-[10px]"
-                                >
-                                  <Trans>signal</Trans>
                                 </Badge>
                               ) : null}
                             </span>

@@ -17,7 +17,7 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@althius/ui-web";
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useLocalizedSignals } from "../../lib/signals/localized-signals";
@@ -94,6 +94,8 @@ function MonitorForm({
   const selectedAccounts = usingSpecificAccounts
     ? accounts.filter((item) => pickedAccountIds.has(item.id))
     : [];
+  // One credit per account checked in a run: the most a run can cost.
+  const runCredits = usingSpecificAccounts ? selectedAccounts.length : accounts.length;
 
   async function add() {
     if (!chosen || busy || (usingSpecificAccounts && selectedAccounts.length === 0)) return;
@@ -221,6 +223,15 @@ function MonitorForm({
             )}
           </div>
         </fieldset>
+      ) : null}
+      {runCredits > 0 ? (
+        <p data-testid="signal-run-cost" className="text-xs text-muted-foreground">
+          <Plural
+            value={runCredits}
+            one="Up to # credit each run"
+            other="Up to # credits each run"
+          />
+        </p>
       ) : null}
       {failed ? (
         <p role="alert" className="text-[13px] text-destructive">

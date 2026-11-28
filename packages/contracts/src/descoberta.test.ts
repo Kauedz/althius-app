@@ -2,11 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   BBoxSchema,
   CompanyBaseFilterSchema,
-  DESCOBERTA_SIGNAL_SCAN_MAX,
   DescobertaAddTagInput,
   DescobertaRadarInput,
   DescobertaRemoveTagInput,
-  DescobertaScanSignalsInput,
   DescobertaSearchInput,
   DescobertaTagListInput,
   descobertaCatalog,
@@ -17,7 +15,12 @@ import {
   receitaEmailPreview,
   withReceitaContactMask,
 } from "./descoberta.js";
-import { CreateRoundInput, ROUND_MAX_RESULTS, RoundSchema } from "./discovery-rounds.js";
+import {
+  CreateRoundInput,
+  DESCOBERTA_SIGNAL_SCAN_MAX,
+  ROUND_MAX_RESULTS,
+  RoundSchema,
+} from "./discovery-rounds.js";
 
 describe("gridCellDegrees", () => {
   it("halves the cell at each zoom step", () => {
@@ -157,22 +160,10 @@ describe("Receita contact mask", () => {
   });
 });
 
-describe("DescobertaScanSignalsInput and round limits", () => {
-  it("accepts up to 200 companies in a dedicated signal scan while keeping generic round creation capped at 25", () => {
+describe("round limits", () => {
+  it("keeps generic round creation capped at 25 while a signal round may reach 200", () => {
     expect(DESCOBERTA_SIGNAL_SCAN_MAX).toBe(200);
     expect(ROUND_MAX_RESULTS).toBe(25);
-    const parsed = DescobertaScanSignalsInput.parse({
-      filters: { states: ["SP"], cnaes: ["6920-6/01"] },
-      signals: ["anuncios-meta"],
-      limit: 200,
-    });
-    expect(parsed.limit).toBe(200);
-    expect(parsed.filters?.cnaes).toEqual(["6920601"]);
-    expect(() =>
-      DescobertaScanSignalsInput.parse({ signals: ["anuncios-meta"], limit: 201 }),
-    ).toThrow();
-    expect(() => DescobertaScanSignalsInput.parse({ signals: [] })).toThrow();
-
     expect(() =>
       CreateRoundInput.parse({
         name: "Regular round",

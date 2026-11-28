@@ -58,11 +58,6 @@ const GROUP_SEARCH_KEYWORDS: ReadonlyArray<{ id: string; terms: string }> = [
   { id: "dividas", terms: "dividas publicas ativa pgfn fgts previdenciaria uniao fiscal" },
   { id: "comex", terms: "comercio exterior comex importa importador exporta exportador mdic ano" },
   { id: "tributacao", terms: "tributacao anexo simples nacional fator r regime" },
-  {
-    id: "sinais",
-    terms:
-      "sinais anuncios meta google linkedin vagas contratando nova empresa filial licitacoes bndes finep",
-  },
 ];
 
 const fold = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
@@ -77,9 +72,6 @@ export function DescobertaFiltersPanel({
   onSavePreset,
   onDeletePreset,
   onCollapse,
-  onRunSignalRound,
-  runningSignalRound,
-  signalScanCount,
 }: {
   filters: DescobertaUiFilters;
   onChange: (patch: Partial<DescobertaUiFilters>) => void;
@@ -90,9 +82,6 @@ export function DescobertaFiltersPanel({
   onSavePreset: (name: string) => Promise<void> | void;
   onDeletePreset: (id: string) => void;
   onCollapse?: () => void;
-  onRunSignalRound?: () => void;
-  runningSignalRound?: boolean;
-  signalScanCount?: number | undefined;
 }) {
   const { t } = useLingui();
   const [filterSearch, setFilterSearch] = useState("");
@@ -343,9 +332,6 @@ export function DescobertaFiltersPanel({
               catalog={catalog}
               visibleGroupIds={visibleGroupIds}
               forceExpand={Boolean(filterSearch.trim())}
-              onRunSignalRound={onRunSignalRound}
-              runningSignalRound={runningSignalRound}
-              signalScanCount={signalScanCount}
             />
           </>
         )}

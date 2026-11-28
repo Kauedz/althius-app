@@ -1,4 +1,4 @@
-import { DESCOBERTA_MONTHLY_LIST_QUOTA } from "@althius/contracts";
+import { DESCOBERTA_ADD_BATCH_MAX } from "@althius/contracts";
 import { Badge, Button, cn, Slider, Spinner } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { AlertTriangle, ArrowUpRight, Crosshair, Plus, Route, X } from "lucide-react";
@@ -65,7 +65,7 @@ export function RadarPanel({
   const exceedsCredits = !quotaLoading && totalInRadius > availableCredits;
   const addableCount = quotaLoading
     ? 0
-    : Math.min(totalInRadius, availableCredits, DESCOBERTA_MONTHLY_LIST_QUOTA);
+    : Math.min(totalInRadius, availableCredits, DESCOBERTA_ADD_BATCH_MAX);
   const formattedCredits = availableCredits.toLocaleString("pt-BR");
 
   const presetLabel = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km} km`);
@@ -252,7 +252,7 @@ export function RadarPanel({
         <div className="flex items-center justify-between gap-2 text-[11px]">
           <span data-testid="radar-credit-balance" className="text-muted-foreground tabular-nums">
             {quotaLoading
-              ? t`Loading your monthly quota…`
+              ? t`Loading your credits…`
               : t`You can add ${formattedCredits} more companies this month`}
           </span>
           {exceedsCredits ? (
@@ -277,8 +277,8 @@ export function RadarPanel({
             <div className="flex flex-col gap-1">
               <span>
                 {availableCredits > 0
-                  ? t`Your monthly quota lets you add only ${formattedCredits} of the ${formatCompactCount(totalInRadius)} companies found.`
-                  : t`Your quota for this month is used up. Upgrade to add these companies.`}
+                  ? t`Your credits cover only ${formattedCredits} of the ${formatCompactCount(totalInRadius)} companies found.`
+                  : t`You are out of credits. Top up to add these companies.`}
               </span>
               <Button
                 type="button"

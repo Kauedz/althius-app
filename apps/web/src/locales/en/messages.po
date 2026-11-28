@@ -329,16 +329,9 @@ msgstr "{0} of {1} added to My Accounts. {already} were already there; the rest 
 
 #. placeholder {0}: result.added
 #. placeholder {1}: result.requested
-#. placeholder {2}: result.monthlyQuota
 #: src/features/descoberta/descoberta-page.tsx
-msgid "{0} of {1} added to My Accounts. The monthly quota is used up ({2} per month)."
-msgstr "{0} of {1} added to My Accounts. The monthly quota is used up ({2} per month)."
-
-#. placeholder {0}: signalHits.size
-#. placeholder {1}: signalScan.cnpjs.length
-#: src/features/descoberta/descoberta-page.tsx
-msgid "{0} of {1} companies with a signal."
-msgstr "{0} of {1} companies with a signal."
+msgid "{0} of {1} added to My Accounts. Your credits do not cover the rest."
+msgstr "{0} of {1} added to My Accounts. Your credits do not cover the rest."
 
 #. placeholder {0}: shownContacts.length
 #. placeholder {1}: data.contacts.length
@@ -702,7 +695,6 @@ msgstr "{days} business days"
 msgid "{days} days ago"
 msgstr "{days} days ago"
 
-#: src/features/descoberta/filter-groups-advanced.tsx
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "{days}d"
 msgstr "{days}d"
@@ -979,6 +971,10 @@ msgstr "{remaining} left"
 msgid "{roles} job openings"
 msgstr "{roles} job openings"
 
+#: src/pages/signals/signal-dialog.tsx
+msgid "{runCredits, plural, one {Up to # credit each run} other {Up to # credits each run}}"
+msgstr "{runCredits, plural, one {Up to # credit each run} other {Up to # credits each run}}"
+
 #: src/pages/BillingSettingsPanel.tsx
 msgid "{seats, plural, one {# seat} other {# seats}}"
 msgstr "{seats, plural, one {# seat} other {# seats}}"
@@ -1205,14 +1201,6 @@ msgstr "about {person}"
 msgid "Abrir"
 msgstr "Abrir"
 
-#: src/pages/accounts/account-page.tsx
-msgid "Abrir caixa de entrada"
-msgstr "Abrir caixa de entrada"
-
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Abrir ICP"
-msgstr "Abrir ICP"
-
 #: src/pages/accounts/account-committee.tsx
 msgid "Accept"
 msgstr "Accept"
@@ -1307,6 +1295,7 @@ msgid "Accounting firms and the reform"
 msgstr "Accounting firms and the reform"
 
 #: src/pages/accounts/account-page.tsx
+#: src/pages/shell/command-palette.tsx
 msgid "Accounts"
 msgstr "Accounts"
 
@@ -1707,8 +1696,8 @@ msgid "Adds a person to the buying committee of an account."
 msgstr "Adds a person to the buying committee of an account."
 
 #: src/features/descoberta/descoberta-table.tsx
-msgid "Adds the companies to My Accounts. Each one counts against the monthly quota."
-msgstr "Adds the companies to My Accounts. Each one counts against the monthly quota."
+msgid "Adds the companies to My Accounts. Each one costs 1 credit."
+msgstr "Adds the companies to My Accounts. Each one costs 1 credit."
 
 #: src/pages/AdminCredits.tsx
 msgid "Adjust credits and limit"
@@ -1947,10 +1936,6 @@ msgstr "Althius intelligence"
 msgid "Althius Intelligence"
 msgstr "Althius Intelligence"
 
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Althius Signal Catalog"
-msgstr "Althius Signal Catalog"
-
 #: src/lib/localized-provider-hint.ts
 msgid "Althius voices"
 msgstr "Althius voices"
@@ -2067,15 +2052,12 @@ msgstr "Announced migration"
 msgid "Announcements"
 msgstr "Announcements"
 
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Annual revenue"
-msgstr "Annual revenue"
-
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "Annual revenue range"
 msgstr "Annual revenue range"
 
 #: src/pages/memory/memory-grifo-page.tsx
+#: src/pages/memory/memory-overview.tsx
 msgid "Anotações compartilhadas"
 msgstr "Anotações compartilhadas"
 
@@ -2356,6 +2338,7 @@ msgid "Arguments"
 msgstr "Arguments"
 
 #: src/pages/memory/memory-grifo-page.tsx
+#: src/pages/memory/memory-overview.tsx
 msgid "Arquivos"
 msgstr "Arquivos"
 
@@ -2748,7 +2731,6 @@ msgstr "Booting live desktop…"
 msgid "bot"
 msgstr "bot"
 
-#: src/components/CreditLedgerCard.tsx
 #: src/lib/identity-display.ts
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/accounts/committee-search.tsx
@@ -2954,10 +2936,6 @@ msgstr "Buying committee enrichment"
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Buying committee roles and priorities."
 msgstr "Buying committee roles and priorities."
-
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Buying role"
-msgstr "Buying role"
 
 #: src/pages/AdminComputerCostCard.tsx
 msgid "By bot (approximate)"
@@ -3302,6 +3280,10 @@ msgstr "Certification"
 msgid "Champion"
 msgstr "Champion"
 
+#: src/pages/memory/memory-overview.tsx
+msgid "Champion, decisor e influenciador de cada compra."
+msgstr "Champion, decisor e influenciador de cada compra."
+
 #: src/pages/ProfilePhotoRow.tsx
 msgid "Change"
 msgstr "Change"
@@ -3632,10 +3614,6 @@ msgstr "Clear filter search"
 msgid "Clear filters"
 msgstr "Clear filters"
 
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Clear marks"
-msgstr "Clear marks"
-
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Clear search"
 msgstr "Clear search"
@@ -3943,6 +3921,10 @@ msgstr "Communication"
 msgid "Community discussions"
 msgstr "Community discussions"
 
+#: src/pages/memory/memory-overview.tsx
+msgid "Como as mensagens são escritas e como a cadência corre."
+msgstr "Como as mensagens são escritas e como a cadência corre."
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Compact"
 msgstr "Compact"
@@ -3956,6 +3938,10 @@ msgstr "companies"
 msgid "Companies"
 msgstr "Companies"
 
+#: src/components/CreditLedgerCard.tsx
+msgid "Companies added to accounts"
+msgstr "Companies added to accounts"
+
 #: src/features/descoberta/mapa/components/MapRightControls.tsx
 msgid "Companies along the route"
 msgstr "Companies along the route"
@@ -3967,6 +3953,10 @@ msgstr "companies already in the workspace"
 #: src/features/descoberta/mapa/components/ChoroplethLegend.tsx
 msgid "Companies by state"
 msgstr "Companies by state"
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Companies checked for signals"
+msgstr "Companies checked for signals"
 
 #: src/pages/accounts/company-panel.tsx
 msgid "Companies found"
@@ -4059,19 +4049,11 @@ msgstr "company match"
 msgid "Company name"
 msgstr "Company name"
 
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Company pains"
-msgstr "Company pains"
-
 #: src/features/descoberta/mapa/components/MapRightControls.tsx
 msgid "Company points"
 msgstr "Company points"
 
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Company size"
-msgstr "Company size"
-
-#: src/pages/memory/memory-grifo-page.tsx
+#: src/pages/memory/memory-overview.tsx
 msgid "Company website"
 msgstr "Company website"
 
@@ -4116,10 +4098,6 @@ msgstr "Complete from CNPJ"
 #: src/pages/sequences/sequences-page.tsx
 msgid "Completed"
 msgstr "Completed"
-
-#: src/pages/company-graph/company-graph.tsx
-msgid "Completo"
-msgstr "Completo"
 
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "Comprador"
@@ -4507,6 +4485,7 @@ msgstr "Contact without a name"
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/filters-menu.tsx
+#: src/pages/shell/command-palette.tsx
 msgid "Contacts"
 msgstr "Contacts"
 
@@ -4573,10 +4552,6 @@ msgstr "Contrato público assinado e BNDES ou FINEP contratado entram aqui assim
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Conversations"
 msgstr "Conversations"
-
-#: src/pages/memory/memory-icp-tabs.tsx
-msgid "Converse com o Orbe (6 a 8 perguntas) e veja o formulário se preencher ao vivo, ou edite direto aqui. {filled} de {total} campos preenchidos."
-msgstr "Converse com o Orbe (6 a 8 perguntas) e veja o formulário se preencher ao vivo, ou edite direto aqui. {filled} de {total} campos preenchidos."
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Conversive: asked about the need or offered a next step"
@@ -4696,10 +4671,6 @@ msgstr "Copy rows"
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Copy the address."
 msgstr "Copy the address."
-
-#: src/pages/SpaceKnowledgeSection.tsx
-msgid "Core business and revenue strategy documents. Items in the vault are always included in bot context."
-msgstr "Core business and revenue strategy documents. Items in the vault are always included in bot context."
 
 #. placeholder {0}: company.emailDomain ?? ""
 #: src/features/descoberta/descoberta-table.tsx
@@ -5396,10 +5367,6 @@ msgstr "Could not start teaching"
 msgid "Could not start the index update."
 msgstr "Could not start the index update."
 
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Could not start the signal search."
-msgstr "Could not start the signal search."
-
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Could not stop autopilot"
 msgstr "Could not stop autopilot"
@@ -5782,7 +5749,6 @@ msgstr "Credit spent"
 msgid "Credit top-up"
 msgstr "Credit top-up"
 
-#: src/components/CreditLedgerCard.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/AdminCredits.tsx
 msgid "Credits"
@@ -5912,7 +5878,6 @@ msgstr "Data service"
 msgid "Data source connected"
 msgstr "Data source connected"
 
-#: src/components/CreditLedgerCard.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Date"
 msgstr "Date"
@@ -6126,6 +6091,7 @@ msgstr "Denied"
 msgid "Deny"
 msgstr "Deny"
 
+#: src/pages/memory/memory-cadence-rules.tsx
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "Descartar"
 msgstr "Descartar"
@@ -6146,7 +6112,6 @@ msgstr "Desconectar"
 msgid "Describe the company profile you're looking for"
 msgstr "Describe the company profile you're looking for"
 
-#: src/components/CreditLedgerCard.tsx
 #: src/pages/Board.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "Description"
@@ -6156,13 +6121,9 @@ msgstr "Description"
 msgid "Design"
 msgstr "Design"
 
-#: src/pages/memory/memory-grifo-page.tsx
+#: src/pages/memory/memory-overview.tsx
 msgid "Design with Orbe"
 msgstr "Design with Orbe"
-
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Design your ICP and memory with Orbe"
-msgstr "Design your ICP and memory with Orbe"
 
 #: src/components/DesktopUpdates.tsx
 msgid "Desktop app"
@@ -6348,6 +6309,10 @@ msgstr "Docker limits access to your computer for added security. Using {hostLab
 msgid "Document changed. Reopen to edit the latest version."
 msgstr "Document changed. Reopen to edit the latest version."
 
+#: src/pages/memory/memory-overview.tsx
+msgid "Documentos que os agentes sempre levam em conta."
+msgstr "Documentos que os agentes sempre levam em conta."
+
 #: src/features/descoberta/descoberta-page.tsx
 msgid "Domain"
 msgstr "Domain"
@@ -6511,10 +6476,6 @@ msgstr "E.g. food distributors in São Paulo, small size, head office, with a we
 #: src/features/descoberta/descoberta-filters-panel.tsx
 msgid "E.g. Mid-size industries in the South"
 msgstr "E.g. Mid-size industries in the South"
-
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "E.g. SDR, Account Executive…"
-msgstr "E.g. SDR, Account Executive…"
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Each name can be used once."
@@ -6682,7 +6643,7 @@ msgstr "Email verification required"
 msgid "Employee range"
 msgstr "Employee range"
 
-#: src/pages/memory/memory-grifo-page.tsx
+#: src/pages/memory/memory-overview.tsx
 msgid "Empresa"
 msgstr "Empresa"
 
@@ -6854,9 +6815,17 @@ msgstr "Error adding companies to My Accounts."
 msgid "Error details"
 msgstr "Error details"
 
+#: src/pages/memory/memory-cadence-rules.tsx
+msgid "Escreva do jeito que fala. Toda cadência nova e toda reescrita leem isto antes, e uma regra daqui vence o jeito padrão do escritor."
+msgstr "Escreva do jeito que fala. Toda cadência nova e toda reescrita leem isto antes, e uma regra daqui vence o jeito padrão do escritor."
+
 #: src/pages/sequences/step-preview.tsx
 msgid "Escreva uma mensagem..."
 msgstr "Escreva uma mensagem..."
+
+#: src/pages/memory/memory-cadence-rules.tsx
+msgid "Escrita"
+msgstr "Escrita"
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Especialista em"
@@ -7130,7 +7099,6 @@ msgstr "Expired"
 msgid "Expires {reset}"
 msgstr "Expires {reset}"
 
-#: src/features/descoberta/descoberta-table.tsx
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Export"
@@ -7230,11 +7198,6 @@ msgstr "Failed."
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Failure handling"
 msgstr "Failure handling"
-
-#: src/pages/company-graph/company-graph.tsx
-#: src/pages/memory/memory-icp-tabs.tsx
-msgid "Falta preencher"
-msgstr "Falta preencher"
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Fast replies"
@@ -7475,10 +7438,6 @@ msgstr "Find models"
 msgid "Find new companies with this signal"
 msgstr "Find new companies with this signal"
 
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Find signals in {signalScanCount} companies"
-msgstr "Find signals in {signalScanCount} companies"
-
 #. placeholder {0}: block.searchRun.name
 #: src/components/AskCard.tsx
 msgid "Find the buying committee of “{0}”?"
@@ -7491,12 +7450,6 @@ msgstr "Finding companies near the route…"
 #: src/lib/work-status-label.ts
 msgid "Finding companies…"
 msgstr "Finding companies…"
-
-#. placeholder {0}: signalScan.cnpjs.length
-#. placeholder {1}: signalHits.size
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Finding signals in {0} companies… {1} with a signal so far."
-msgstr "Finding signals in {0} companies… {1} with a signal so far."
 
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -7590,6 +7543,10 @@ msgstr "Fit not confirmed"
 #: src/pages/accounts/account-parts.tsx
 msgid "Fit not evaluated"
 msgstr "Fit not evaluated"
+
+#: src/pages/memory/memory-cadence-rules.tsx
+msgid "Fluxo"
+msgstr "Fluxo"
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Follow space setting"
@@ -7705,10 +7662,6 @@ msgstr "Free plan ends {day}"
 #: src/lib/voice-description.ts
 msgid "French"
 msgstr "French"
-
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Frequent objections"
-msgstr "Frequent objections"
 
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -8271,7 +8224,7 @@ msgstr "How will you use Althius?"
 msgid "HTTPS link"
 msgstr "HTTPS link"
 
-#: src/pages/memory/memory-grifo-page.tsx
+#: src/pages/memory/memory-overview.tsx
 msgid "https://yourcompany.com.br"
 msgstr "https://yourcompany.com.br"
 
@@ -8310,16 +8263,13 @@ msgstr "Icon set"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 #: src/pages/memory/memory-grifo-page.tsx
+#: src/pages/memory/memory-overview.tsx
 msgid "ICP"
 msgstr "ICP"
 
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "ICP salvo"
 msgstr "ICP salvo"
-
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "ICP summary saved in memory"
-msgstr "ICP summary saved in memory"
 
 #: src/pages/Auth.tsx
 msgid "ICP, personas, target accounts, signals and sequences in one workspace, with you approving what matters."
@@ -8769,10 +8719,6 @@ msgstr "Job openings by role"
 msgid "Job postings"
 msgstr "Job postings"
 
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Job titles"
-msgstr "Job titles"
-
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Jobs"
 msgstr "Jobs"
@@ -9200,6 +9146,7 @@ msgid "Loading API balances…"
 msgstr "Loading API balances…"
 
 #: src/features/descoberta/descoberta-table.tsx
+#: src/features/descoberta/tags-sheet.tsx
 msgid "Loading companies…"
 msgstr "Loading companies…"
 
@@ -9243,8 +9190,8 @@ msgid "Loading voice providers…"
 msgstr "Loading voice providers…"
 
 #: src/features/descoberta/mapa/components/RadarPanel.tsx
-msgid "Loading your monthly quota…"
-msgstr "Loading your monthly quota…"
+msgid "Loading your credits…"
+msgstr "Loading your credits…"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/PageLoading.tsx
@@ -10409,6 +10356,10 @@ msgstr "Não foi possível mudar o papel"
 msgid "Não foi possível salvar a persona"
 msgstr "Não foi possível salvar a persona"
 
+#: src/pages/memory/memory-cadence-rules.tsx
+msgid "Não foi possível salvar as regras"
+msgstr "Não foi possível salvar as regras"
+
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "Não foi possível salvar o ICP"
 msgstr "Não foi possível salvar o ICP"
@@ -10416,10 +10367,6 @@ msgstr "Não foi possível salvar o ICP"
 #: src/pages/SpaceMembersSection.tsx
 msgid "Não foi possível salvar o limite"
 msgstr "Não foi possível salvar o limite"
-
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Narrow the filters to find signals"
-msgstr "Narrow the filters to find signals"
 
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Nature of the public debt"
@@ -10541,10 +10488,6 @@ msgstr "New calendar"
 #: src/lib/signals/localized-signals.ts
 msgid "New company opened"
 msgstr "New company opened"
-
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "New company window"
-msgstr "New company window"
 
 #: src/pages/accounts/account-contacts.tsx
 #: src/pages/accounts/accounts-page.tsx
@@ -10868,10 +10811,6 @@ msgstr "No companies match these filters"
 #: src/pages/accounts/saved-searches.tsx
 msgid "No companies running Meta ads were found for these filters."
 msgstr "No companies running Meta ads were found for these filters."
-
-#: src/features/descoberta/descoberta-page.tsx
-msgid "No companies to check: widen the filters."
-msgstr "No companies to check: widen the filters."
 
 #: src/pages/accounts/company-panel.tsx
 msgid "No companies to review"
@@ -11423,6 +11362,14 @@ msgstr "Notifications"
 msgid "Notify me when they reply"
 msgstr "Notify me when they reply"
 
+#: src/pages/memory/memory-cadence-rules.tsx
+msgid "Nova regra"
+msgstr "Nova regra"
+
+#: src/pages/memory/memory-cadence-rules.tsx
+msgid "Nova regra…"
+msgstr "Nova regra…"
+
 #: src/pages/published-forms-section.tsx
 msgid "Novo formulário"
 msgstr "Novo formulário"
@@ -11447,6 +11394,14 @@ msgstr "Number of partners"
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "O comitê de cada conta é montado a partir destas personas. Quem não se encaixa entra como Outros."
 msgstr "O comitê de cada conta é montado a partir destas personas. Quem não se encaixa entra como Outros."
+
+#: src/pages/memory/memory-overview.tsx
+msgid "O Orbe lê o site e monta o grafo com você."
+msgstr "O Orbe lê o site e monta o grafo com você."
+
+#: src/pages/memory/memory-overview.tsx
+msgid "O que os agentes aprenderam e guardaram para todos."
+msgstr "O que os agentes aprenderam e guardaram para todos."
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "O Telegram não aceitou este token"
@@ -11788,7 +11743,7 @@ msgstr "Opening copies the message"
 msgid "Opening date"
 msgstr "Opening date"
 
-#: src/pages/memory/memory-grifo-page.tsx
+#: src/pages/memory/memory-overview.tsx
 msgid "Opening Orbe…"
 msgstr "Opening Orbe…"
 
@@ -12247,6 +12202,7 @@ msgid "Personal account"
 msgstr "Personal account"
 
 #: src/pages/memory/memory-grifo-page.tsx
+#: src/pages/memory/memory-overview.tsx
 msgid "Personas"
 msgstr "Personas"
 
@@ -12772,6 +12728,10 @@ msgstr "Qualification: all"
 msgid "quality {0}/5"
 msgstr "quality {0}/5"
 
+#: src/pages/memory/memory-overview.tsx
+msgid "Quem é o cliente ideal: a empresa-alvo e o comprador."
+msgstr "Quem é o cliente ideal: a empresa-alvo e o comprador."
+
 #: src/lib/builtin-tool-text.ts
 msgid "Query table with SQL"
 msgstr "Query table with SQL"
@@ -13159,7 +13119,6 @@ msgid "Refund requests and offset declarations the company filed with the tax au
 msgstr "Refund requests and offset declarations the company filed with the tax authority."
 
 #: src/features/descoberta/filter-groups-advanced.tsx
-#: src/pages/memory/memory-grifo-page.tsx
 msgid "Region"
 msgstr "Region"
 
@@ -13186,6 +13145,15 @@ msgstr "registry matching"
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Registry status"
 msgstr "Registry status"
+
+#: src/pages/memory/memory-grifo-page.tsx
+#: src/pages/memory/memory-overview.tsx
+msgid "Regras de cadência"
+msgstr "Regras de cadência"
+
+#: src/pages/memory/memory-cadence-rules.tsx
+msgid "Regras salvas"
+msgstr "Regras salvas"
 
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/approvals/approvals-page.tsx
@@ -13358,6 +13326,10 @@ msgstr "Remove skills"
 msgid "Remove stop {0}"
 msgstr "Remove stop {0}"
 
+#: src/features/descoberta/tags-sheet.tsx
+msgid "Remove tag {current}"
+msgstr "Remove tag {current}"
+
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Remove tag {tag}"
 msgstr "Remove tag {tag}"
@@ -13385,6 +13357,10 @@ msgstr "Removed as a secret"
 #: src/pages/ScratchpadSection.tsx
 msgid "Removed, but list refresh failed"
 msgstr "Removed, but list refresh failed"
+
+#: src/pages/memory/memory-cadence-rules.tsx
+msgid "Remover regra"
+msgstr "Remover regra"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Removes a saved credential."
@@ -13944,6 +13920,7 @@ msgstr "Sales & CRM"
 msgid "Sales, marketing, and RevOps"
 msgstr "Sales, marketing, and RevOps"
 
+#: src/pages/memory/memory-cadence-rules.tsx
 #: src/pages/memory/memory-icp-tabs.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Salvar"
@@ -14067,7 +14044,6 @@ msgstr "Save trigger"
 #: src/components/AskCard.tsx
 #: src/components/teach/SkillDraftCard.tsx
 #: src/pages/ExternalConversationSettings.tsx
-#: src/pages/SpaceKnowledgeSection.tsx
 msgid "Saved"
 msgstr "Saved"
 
@@ -14428,10 +14404,6 @@ msgstr "Searching…"
 msgid "Seats"
 msgstr "Seats"
 
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Seções da memória"
-msgstr "Seções da memória"
-
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "Secondary CNAE"
 msgstr "Secondary CNAE"
@@ -14550,10 +14522,6 @@ msgstr "Seed template"
 #: src/pages/accounts/new-candidate-dialog.tsx
 msgid "Segment"
 msgstr "Segment"
-
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Segment / Industry"
-msgstr "Segment / Industry"
 
 #. placeholder {0}: account.segment
 #: src/pages/accounts/account-actions.tsx
@@ -14939,10 +14907,6 @@ msgstr "Share capital: any"
 msgid "Share progress"
 msgstr "Share progress"
 
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Share your company website and Orbe will research it, ask targeted questions one by one, and build your Company Graph, Target Organization, and Buyer Profile directly in workspace memory."
-msgstr "Share your company website and Orbe will research it, ask targeted questions one by one, and build your Company Graph, Target Organization, and Buyer Profile directly in workspace memory."
-
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/shell/bot-panel.tsx
 msgid "Shared"
@@ -15119,10 +15083,6 @@ msgstr "Sign up"
 msgid "Sign-in cancelled. Try again."
 msgstr "Sign-in cancelled. Try again."
 
-#: src/features/descoberta/descoberta-table.tsx
-msgid "signal"
-msgstr "signal"
-
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/signal-picker.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
@@ -15146,21 +15106,12 @@ msgstr "Signal probe"
 msgid "signals"
 msgstr "signals"
 
-#: src/features/descoberta/filter-groups-advanced.tsx
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Signals"
 msgstr "Signals"
-
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Signals are checked only on the companies the other filters left, last night's index first and then live, within your plan credits."
-msgstr "Signals are checked only on the companies the other filters left, last night's index first and then live, within your plan credits."
-
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Signals are checked only on the companies the other filters left."
-msgstr "Signals are checked only on the companies the other filters left."
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Signals:"
@@ -15410,10 +15361,6 @@ msgstr "Space"
 msgid "Space default"
 msgstr "Space default"
 
-#: src/pages/SpaceKnowledgeSection.tsx
-msgid "Space knowledge base"
-msgstr "Space knowledge base"
-
 #: src/pages/SettingsOverlay.tsx
 msgid "Spaces"
 msgstr "Spaces"
@@ -15514,10 +15461,6 @@ msgstr "Start with Orbe"
 #: src/pages/screens/ScreensPage.tsx
 msgid "Starting"
 msgstr "Starting"
-
-#: src/features/descoberta/filter-groups-advanced.tsx
-msgid "Starting signal search…"
-msgstr "Starting signal search…"
 
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/lib/roster-status.ts
@@ -15828,6 +15771,7 @@ msgid "Tag @bot, @team, or @everyone to choose recipients"
 msgstr "Tag @bot, @team, or @everyone to choose recipients"
 
 #: src/features/descoberta/descoberta-table.tsx
+#: src/features/descoberta/tags-sheet.tsx
 msgid "Tags"
 msgstr "Tags"
 
@@ -15847,14 +15791,6 @@ msgstr "Takes a screenshot of the bot's computer."
 #: src/lib/builtin-tool-text.ts
 msgid "Talking to you"
 msgstr "Talking to you"
-
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Target Organization and Buyer Profile"
-msgstr "Target Organization and Buyer Profile"
-
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Target role"
-msgstr "Target role"
 
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Tax debt status"
@@ -16197,12 +16133,6 @@ msgstr "The sender account needs attention"
 msgid "the shown limit"
 msgstr "the shown limit"
 
-#. placeholder {0}: signalHits.size
-#. placeholder {1}: signalScan.cnpjs.length
-#: src/features/descoberta/descoberta-page.tsx
-msgid "The signal search stopped before the end. {0} of {1} companies with a signal."
-msgstr "The signal search stopped before the end. {0} of {1} companies with a signal."
-
 #: src/pages/accounts/discovery-tab.tsx
 msgid "the Simples Nacional filter"
 msgstr "the Simples Nacional filter"
@@ -16492,10 +16422,6 @@ msgstr "This removes the connection from every space."
 #: src/pages/Auth.tsx
 msgid "This reset link is invalid or expired"
 msgstr "This reset link is invalid or expired"
-
-#: src/features/descoberta/descoberta-page.tsx
-msgid "This search exceeds your monthly limit."
-msgstr "This search exceeds your monthly limit."
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "This search was removed."
@@ -17370,7 +17296,9 @@ msgstr "Video"
 msgid "Videos and podcasts"
 msgstr "Videos and podcasts"
 
+#: src/features/descoberta/descoberta-page.tsx
 #: src/pages/accounts/accounts-page.tsx
+#: src/pages/sequences/sequences-page.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "View"
 msgstr "View"
@@ -17947,6 +17875,10 @@ msgstr "Yesterday"
 msgid "You"
 msgstr "You"
 
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "You are out of credits. Top up to add these companies."
+msgstr "You are out of credits. Top up to add these companies."
+
 #: src/pages/accounts/lgpd-dialog.tsx
 msgid "You are responsible for the personal data you add to Althius, including having a legal basis for it under the LGPD (Lei 13.709/2018). Althius is only the channel that handles it on your instructions."
 msgstr "You are responsible for the personal data you add to Althius, including having a legal basis for it under the LGPD (Lei 13.709/2018). Althius is only the channel that handles it on your instructions."
@@ -18013,6 +17945,11 @@ msgstr "Your business"
 msgid "Your computer's terminal"
 msgstr "Your computer's terminal"
 
+#. placeholder {0}: formatCompactCount(totalInRadius)
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Your credits cover only {formattedCredits} of the {0} companies found."
+msgstr "Your credits cover only {formattedCredits} of the {0} companies found."
+
 #: src/pages/signals/signal-collector.tsx
 msgid "Your data"
 msgstr "Your data"
@@ -18030,11 +17967,6 @@ msgstr "Your email address"
 msgid "Your model provider"
 msgstr "Your model provider"
 
-#. placeholder {0}: formatCompactCount(totalInRadius)
-#: src/features/descoberta/mapa/components/RadarPanel.tsx
-msgid "Your monthly quota lets you add only {formattedCredits} of the {0} companies found."
-msgstr "Your monthly quota lets you add only {formattedCredits} of the {0} companies found."
-
 #: src/pages/Auth.tsx
 msgid "Your name"
 msgstr "Your name"
@@ -18048,16 +17980,6 @@ msgstr "Your OpenAI"
 #: src/lib/run-error.ts
 msgid "Your OpenRouter"
 msgstr "Your OpenRouter"
-
-#. placeholder {0}: signalHits.size
-#. placeholder {1}: signalScan.cnpjs.length
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Your plan credits ran out before the end. {0} of {1} companies with a signal."
-msgstr "Your plan credits ran out before the end. {0} of {1} companies with a signal."
-
-#: src/features/descoberta/mapa/components/RadarPanel.tsx
-msgid "Your quota for this month is used up. Upgrade to add these companies."
-msgstr "Your quota for this month is used up. Upgrade to add these companies."
 
 #: src/components/integrations/skills-dialog.tsx
 msgid "Your skills"

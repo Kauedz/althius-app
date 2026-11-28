@@ -7,8 +7,6 @@ import type {
   DescobertaMapBucketSchema,
   DescobertaRemoveTagInput,
   DescobertaRemoveTagOutput,
-  DescobertaScanSignalsInput,
-  DescobertaScanSignalsOutput,
   DescobertaTaggedOutput,
   DescobertaTagListOutput,
 } from "@althius/contracts";
@@ -103,13 +101,6 @@ export const descobertaApi = {
       return res.buckets;
     }
     return [];
-  },
-
-  async scanSignals(input: DescobertaScanSignalsInput): Promise<DescobertaScanSignalsOutput> {
-    if (typeof rpc.descoberta?.scanSignals === "function") {
-      return rpc.descoberta.scanSignals(input);
-    }
-    return { roundId: null, cnpjs: [], indexHits: [], pendingLiveCount: 0, estimatedCredits: 0 };
   },
 
   async listTags(cnpjs?: readonly string[]): Promise<DescobertaTagListOutput> {

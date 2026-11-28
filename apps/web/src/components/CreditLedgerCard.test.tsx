@@ -94,12 +94,16 @@ it("renders rows with description, bot name and signed credits", async () => {
   try {
     await render();
     expect(host.querySelector('[data-testid="credit-ledger"]')).not.toBeNull();
-    const cells = [...host.querySelectorAll("tbody tr")].map((row) =>
-      [...row.querySelectorAll("td")].map((cell) => cell.textContent),
-    );
-    expect(cells).toHaveLength(2);
-    expect(cells[0]).toEqual([expect.any(String), "Person enrichment", "Scout", "-3"]);
-    expect(cells[1]).toEqual([expect.any(String), "Credit top-up", "", "+50"]);
+    const rows = [...host.querySelectorAll("li")];
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.textContent).toContain("Person enrichment");
+    expect(rows[0]?.textContent).toContain("Scout");
+    expect(rows[0]?.textContent).toContain("-3");
+    expect(rows[1]?.textContent).toContain("Credit top-up");
+    expect(rows[1]?.textContent).toContain("+50");
+    // Movements are listed under the day they happened, not in a table.
+    expect(host.querySelector("table")).toBeNull();
+    expect(host.querySelectorAll("h4").length).toBeGreaterThan(0);
   } finally {
     await act(async () => root.unmount());
     vi.unstubAllGlobals();

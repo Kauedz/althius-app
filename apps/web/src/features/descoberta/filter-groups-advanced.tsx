@@ -1,6 +1,4 @@
-import type { PostedWithin } from "@althius/contracts";
-import { BRAZIL_STATES, isoDateDaysAgo, POSTED_WITHIN_VALUES } from "@althius/contracts";
-import { discoverableSignalsForSegment, nichesForDiscovery } from "@althius/core/signal-catalog";
+import { BRAZIL_STATES } from "@althius/contracts";
 import {
   Badge,
   Button,
@@ -13,7 +11,6 @@ import {
   ToggleGroupItem,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Play } from "lucide-react";
 import { useState } from "react";
 import { useCities } from "../../lib/places/use-cities";
 import type { DescobertaCatalogData } from "./api";
@@ -39,35 +36,18 @@ const REGIONS: readonly BrazilMacroRegion[] = [
   "Norte",
 ];
 
-const LIVE_SIGNAL_IDS = new Set([
-  "anuncios-meta",
-  "anuncios-google",
-  "anuncios-linkedin",
-  "abertura-de-vagas",
-  "crescimento-de-equipes",
-  "licitacoes",
-  "financiamento-bndes-finep",
-]);
-
 export function FilterGroupsAdvanced({
   filters,
   onChange,
   catalog: _catalog,
   visibleGroupIds,
   forceExpand,
-  onRunSignalRound,
-  runningSignalRound = false,
-  signalScanCount,
 }: {
   filters: DescobertaUiFilters;
   onChange: (patch: Partial<DescobertaUiFilters>) => void;
   catalog: DescobertaCatalogData | undefined;
   visibleGroupIds: ReadonlySet<string> | null;
   forceExpand: boolean;
-  onRunSignalRound?: () => void;
-  runningSignalRound?: boolean;
-  /** How many of the filtered companies a signal search would check (capped). */
-  signalScanCount?: number | undefined;
 }) {
   const { t } = useLingui();
   const [showExclusionsLoc, setShowExclusionsLoc] = useState(false);
@@ -92,25 +72,12 @@ export function FilterGroupsAdvanced({
     limit: 80,
   });
 
-  const signalsCatalog = discoverableSignalsForSegment(filters.segments[0], filters.primaryCnaes);
-  const nicheRoles = nichesForDiscovery(filters.segments[0], filters.primaryCnaes);
-  const suggestedRoles = [
-    ...new Set(nicheRoles.recommended.flatMap((niche) => niche.suggestedRoles)),
-  ].slice(0, 10);
-
-  const jobsSelected =
-    filters.signals.includes("abertura-de-vagas") ||
-    filters.signals.includes("crescimento-de-equipes");
-  const newCompanySelected = filters.signals.includes("nova-empresa-aberta");
-  const hasLiveSignalSelected = filters.signals.some((id) => LIVE_SIGNAL_IDS.has(id));
-
   const receitaSource = t`Federal Revenue`;
   const geoSource = t`Federal Revenue / IBGE / CEPs`;
   const pgfnSource = t`PGFN (Open Data)`;
   const mdicSource = t`MDIC / Siscomex`;
   const estimateSource = t`Estimate (CNAE / Federal Revenue)`;
   const digitalSource = t`Web enrichment and Federal Revenue`;
-  const signalsSource = t`Althius Signal Catalog`;
 
   const socialChannelsList: ReadonlyArray<{ id: SocialChannel; label: string }> = [
     { id: "instagram", label: "Instagram" },
@@ -127,14 +94,6 @@ export function FilterGroupsAdvanced({
     { value: 4, label: t`Annex IV — Construction, security and cleaning` },
     { value: 5, label: t`Annex V — Intellectual services` },
   ] as const;
-
-  const postedLabels: Record<PostedWithin, string> = {
-    "24h": "24h",
-    "48h": "48h",
-    "3d": "3d",
-    "7d": "7d",
-    "30d": "30d",
-  };
 
   return (
     <>
@@ -658,153 +617,6 @@ export function FilterGroupsAdvanced({
               );
             })}
           </div>
-        </FilterAccordionGroup>
-      ) : null}
-
-      {show("sinais") ? (
-        <FilterAccordionGroup
-          id="sinais"
-          title={t`Signals`}
-          source={signalsSource}
-          forceOpen={forceExpand}
-          activeCount={filters.signals.length}
-          onClear={() =>
-            onChange({
-              signals: [],
-              allSignalsRequired: false,
-              jobRoles: [],
-              postedWithin: "",
-              newCompanyDays: null,
-            })
-          }
-        >
-          <div className="flex flex-col gap-1.5">
-            {signalsCatalog.map((signal) => {
-              const checked = filters.signals.includes(signal.id);
-              const sigId = `descoberta-signal-${signal.id}`;
-              return (
-                <label
-                  key={signal.id}
-                  htmlFor={sigId}
-                  className="flex cursor-pointer items-start gap-2 text-xs leading-snug"
-                >
-                  <Checkbox
-                    id={sigId}
-                    checked={checked}
-                    onCheckedChange={(on) => {
-                      const nextSignals = on
-                        ? [...filters.signals, signal.id].slice(0, 6)
-                        : filters.signals.filter((id) => id !== signal.id);
-                      onChange({
-                        signals: nextSignals,
-                        ...(signal.id === "nova-empresa-aberta" && on && !filters.newCompanyDays
-                          ? {
-                              newCompanyDays: 30,
-                              openedFrom: isoDateDaysAgo(new Date(), 30),
-                            }
-                          : {}),
-                      });
-                    }}
-                    className="mt-0.5 shrink-0"
-                  />
-                  <span>{signal.name}</span>
-                </label>
-              );
-            })}
-          </div>
-
-          {newCompanySelected ? (
-            <div className="flex flex-col gap-1 rounded-lg bg-muted/50 p-2">
-              <span className="text-[11px] text-muted-foreground">
-                <Trans>New company window</Trans>
-              </span>
-              <div className="flex gap-1">
-                {([30, 60, 90] as const).map((days) => (
-                  <Button
-                    key={days}
-                    type="button"
-                    size="xs"
-                    variant={filters.newCompanyDays === days ? "default" : "outline"}
-                    className="h-6 flex-1 rounded-full text-[11px]"
-                    onClick={() =>
-                      onChange({
-                        newCompanyDays: days,
-                        openedFrom: isoDateDaysAgo(new Date(), days),
-                        openedTo: "",
-                      })
-                    }
-                  >
-                    {t`${days}d`}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-          {jobsSelected ? (
-            <div className="flex flex-col gap-2 rounded-lg bg-muted/50 p-2">
-              <span className="text-[11px] text-muted-foreground">
-                <Trans>Job titles</Trans>
-              </span>
-              <TagMultiInput
-                label={t`Job titles`}
-                placeholder={t`E.g. SDR, Account Executive…`}
-                values={filters.jobRoles}
-                onChange={(jobRoles) => onChange({ jobRoles })}
-                maxItems={6}
-                suggestions={suggestedRoles.map((role) => ({ value: role, label: role }))}
-              />
-              <div className="flex flex-wrap gap-1">
-                {POSTED_WITHIN_VALUES.map((windowVal) => (
-                  <Button
-                    key={windowVal}
-                    type="button"
-                    size="xs"
-                    variant={(filters.postedWithin || "30d") === windowVal ? "default" : "outline"}
-                    className="h-6 rounded-full px-2 text-[11px]"
-                    onClick={() => onChange({ postedWithin: windowVal === "30d" ? "" : windowVal })}
-                  >
-                    {postedLabels[windowVal]}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-          {filters.signals.length > 0 && onRunSignalRound ? (
-            <div
-              data-testid="descoberta-signal-scan"
-              className="flex flex-col gap-1.5 rounded-lg border border-border/70 bg-background/70 p-2"
-            >
-              <p className="text-[11px] text-muted-foreground">
-                {hasLiveSignalSelected ? (
-                  <Trans>
-                    Signals are checked only on the companies the other filters left, last night's
-                    index first and then live, within your plan credits.
-                  </Trans>
-                ) : (
-                  <Trans>Signals are checked only on the companies the other filters left.</Trans>
-                )}
-              </p>
-              <Button
-                type="button"
-                size="xs"
-                data-testid="descoberta-signal-scan-run"
-                disabled={runningSignalRound || !signalScanCount}
-                onClick={onRunSignalRound}
-                className="w-full gap-1.5 rounded-full"
-              >
-                <Play aria-hidden="true" className="size-3" />
-                {runningSignalRound ? (
-                  <Trans>Starting signal search…</Trans>
-                ) : signalScanCount ? (
-                  <Trans>Find signals in {signalScanCount} companies</Trans>
-                ) : (
-                  <Trans>Narrow the filters to find signals</Trans>
-                )}
-              </Button>
-            </div>
-          ) : null}
         </FilterAccordionGroup>
       ) : null}
     </>

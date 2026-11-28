@@ -103,7 +103,6 @@ export * from "./daytona-sandbox.js";
 export * from "./decision-models.js";
 export * from "./deployment-model.js";
 export * from "./descoberta-query.js";
-export * from "./descoberta-signals.js";
 export * from "./desktop-sandbox.js";
 export * from "./destination-emulator.js";
 export * from "./discovery-actor-mappers.js";

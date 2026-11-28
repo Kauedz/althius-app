@@ -2,10 +2,6 @@ import * as z from "zod";
 import { BRAZIL_STATES } from "./brazil-states-list.js";
 import { CNAE_DIVISION_NAMES, searchCnaes } from "./cnae-catalog.js";
 import { CompanySizeSchema } from "./discovery.js";
-import { DESCOBERTA_SIGNAL_SCAN_MAX } from "./discovery-rounds.js";
-import { PostedWithinSchema } from "./discovery-search-request.js";
-
-export { DESCOBERTA_SIGNAL_SCAN_MAX };
 
 /** A north-south, west-east box in WGS84. Crossing the antimeridian is not accepted. */
 export const BBoxSchema = z
@@ -278,8 +274,8 @@ export const DescobertaCorridorOutput = z.object({
   geoPrecision: GeoPrecisionSchema,
 });
 
-/** Companies a workspace may add to its Descoberta list each month (America/Sao_Paulo calendar month). */
-export const DESCOBERTA_MONTHLY_LIST_QUOTA = 1000;
+/** The most companies one add to Minhas Contas takes. What it can afford is decided by the credits, not by this. */
+export const DESCOBERTA_ADD_BATCH_MAX = 1000;
 
 const cnpj14 = z
   .string()
@@ -297,36 +293,42 @@ export const DescobertaAddToListSource = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("cnpjs"),
-    cnpjs: z.array(cnpj14).min(1).max(DESCOBERTA_MONTHLY_LIST_QUOTA),
+    cnpjs: z.array(cnpj14).min(1).max(DESCOBERTA_ADD_BATCH_MAX),
   }),
 ]);
 
 export const DescobertaAddToListInput = z.object({
   source: DescobertaAddToListSource,
-  /** At most this many companies; the server also stops at the remaining monthly quota. */
-  max: z.number().int().min(1).max(DESCOBERTA_MONTHLY_LIST_QUOTA),
+  /** At most this many companies; the server also stops when the credits run out. */
+  max: z.number().int().min(1).max(DESCOBERTA_ADD_BATCH_MAX),
 });
 
+/** The credits a workspace has to bring companies into Minhas Contas (one credit each). */
 export const DescobertaListQuotaOutput = z.object({
+  /** The monthly allowance of credits, which renews and does not accumulate. */
   monthlyQuota: z.number().int().nonnegative(),
+  /** Credits of the monthly allowance already spent this month. */
   used: z.number().int().nonnegative(),
+  /** Credits left to spend now: the month's remainder plus top-ups. */
   remaining: z.number().int().nonnegative(),
-  /** ISO instant when the quota starts again. */
+  /** ISO instant when the monthly allowance starts again. */
   resetsAt: z.string(),
 });
 
 export const DescobertaAddToListOutput = z.object({
   /** Companies the source offered, up to `max`. */
   requested: z.number().int().nonnegative(),
-  /** Companies that became accounts (Minhas Contas) now; each one counts against the monthly quota. */
+  /** Companies that became accounts (Minhas Contas) now; each one cost a credit. */
   added: z.number().int().nonnegative(),
   /** Already in Minhas Contas: not added again and not counted. */
   alreadyInAccounts: z.number().int().nonnegative().default(0),
   /** Excluded, dismissed recently, not found, or failed. */
   skipped: z.number().int().nonnegative(),
-  /** Left out because the monthly quota ran out. */
+  /** Left out because the credits ran out. */
   overQuota: z.number().int().nonnegative(),
+  /** Credits left after this add. */
   remainingQuota: z.number().int().nonnegative(),
+  /** The monthly allowance of credits. */
   monthlyQuota: z.number().int().nonnegative(),
   resetsAt: z.string(),
 });
@@ -748,48 +750,6 @@ export function withReceitaContactMask<T extends DescobertaCompany>(
     contactMasked: true,
   };
 }
-
-/** A signal confirmed locally (from the nightly 04:00 index or Receita registry) before live checks run. */
-export const DescobertaSignalHitSchema = z.object({
-  cnpj: cnpj14,
-  signal: z.string().trim().min(1).max(80),
-  source: z.enum(["index", "registry"]),
-  url: z.string().max(500).optional(),
-  phrase: z.string().max(300).optional(),
-});
-export type DescobertaSignalHit = z.infer<typeof DescobertaSignalHitSchema>;
-
-export const DescobertaScanSignalsInput = z.object({
-  filters: CompanyBaseFilterSchema.optional(),
-  signals: z.array(z.string().trim().min(1).max(80)).min(1).max(6),
-  allSignalsRequired: z.boolean().optional(),
-  jobRoles: z.array(z.string().trim().min(1).max(80)).max(6).optional(),
-  postedWithin: PostedWithinSchema.optional(),
-  signalWindowDays: z.number().int().min(1).max(365).optional(),
-  limit: z
-    .number()
-    .int()
-    .min(1)
-    .max(DESCOBERTA_SIGNAL_SCAN_MAX)
-    .default(DESCOBERTA_SIGNAL_SCAN_MAX),
-  confirmOverLimit: z.boolean().optional(),
-  summary: z.string().trim().max(120).optional(),
-});
-export type DescobertaScanSignalsInput = z.input<typeof DescobertaScanSignalsInput>;
-
-export const DescobertaScanSignalsOutput = z.object({
-  /** Round id queued for live signal checks, or null when all signals resolved locally or 0 companies matched. */
-  roundId: z.string().nullable(),
-  /** Up to 200 CNPJs evaluated by this signal scan. */
-  cnpjs: z.array(z.string()),
-  /** Signals confirmed immediately from the nightly 04:00 index or local Receita registry. */
-  indexHits: z.array(DescobertaSignalHitSchema),
-  /** How many of the scanned companies were queued for live signal verification. */
-  pendingLiveCount: z.number().int().nonnegative(),
-  /** Credit estimate for the live portion (0 when resolved locally). */
-  estimatedCredits: z.number().int().nonnegative(),
-});
-export type DescobertaScanSignalsOutput = z.infer<typeof DescobertaScanSignalsOutput>;
 
 export const DESCOBERTA_TAG_MAX_LENGTH = 60;
 export const DESCOBERTA_TAG_BATCH_MAX = 200;

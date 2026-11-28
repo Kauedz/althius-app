@@ -109,6 +109,17 @@ describe("signal_collect", () => {
       costMicros: 800,
       source: "signal:fx-1:news",
     });
+    // The one credit of the company for this run, under the run's key so a replay or a second signal is not charged again.
+    expect(meter.spend).toHaveBeenCalledWith({
+      organizationId: "org_1",
+      credits: 1,
+      action: "signal.check",
+      spaceId: "ws_1",
+      userId: "u1",
+      botId: "bot-1",
+      runId: "run-1",
+      source: "signal-check:run-1:acc-1",
+    });
     expect(meter.refund).not.toHaveBeenCalled();
     expect(collector.collect).toHaveBeenCalledWith(
       { name: "Acme", domain: "acme.com.br", topic: "rodada de investimento captação" },
@@ -116,7 +127,7 @@ describe("signal_collect", () => {
       { organizationId: "org_1", spaceId: "ws_1" },
     );
     expect(result).toMatchObject({
-      creditsSpent: 0,
+      creditsSpent: 1,
       sources: [{ items: [{ dedupeKey: "news:b" }] }],
     });
   });
@@ -171,7 +182,7 @@ describe("signal_collect", () => {
     ]);
   });
 
-  it("runs a monitoring source for free and does not refund when it fails", async () => {
+  it("gives the company's credit back when no source could answer", async () => {
     const collector: SignalCollectorProvider = {
       collect: vi.fn(async () => ({
         sourceId: "news" as const,
@@ -188,8 +199,7 @@ describe("signal_collect", () => {
       credits: meter,
       args: { typeId: "rodadas", accountId: "acc-1" },
     });
-    expect(meter.spend).toHaveBeenCalledWith(expect.objectContaining({ credits: 0 }));
-    expect(meter.refund).not.toHaveBeenCalled();
+    expect(meter.refund).toHaveBeenCalledWith("e1");
     expect(meter.recordCost).not.toHaveBeenCalled();
     expect(result).toMatchObject({ creditsSpent: 0 });
   });
@@ -207,37 +217,23 @@ describe("signal_collect", () => {
     expect(collector.collect).not.toHaveBeenCalled();
   });
 
-  it("checks only a few companies outside the workspace per run: a list of new companies is a search", async () => {
-    const asked = ["Vizzela", "Simple Organic", "Boca Rosa", "Mari Maria", "Ruby Rose"].map(
-      (company) => ({
-        request: { typeId: "anuncios", company },
-      }),
-    );
+  it("checks only companies already in Minhas contas, and charges nothing for another", async () => {
     const db = {
       targetAccount: { findFirst: vi.fn(), findMany: vi.fn(async () => []) },
       targetAccountSignal: { findMany: vi.fn(async () => []) },
-      discoveryCandidate: {
-        findFirst: vi.fn(async (query: { where: { name: { equals: string } } }) =>
-          query.where.name.equals === "Ruby Rose" ? { id: "c1" } : null,
-        ),
-      },
-      externalEffect: { findMany: vi.fn(async () => asked) },
     } as never;
-    const collector: SignalCollectorProvider = {
-      collect: vi.fn(async () => ({ sourceId: "news" as const, items: [], costMicros: 0 })),
-    };
-    const run = (company: string) =>
-      collectSignal({
-        ...base,
-        prisma: db,
-        collector,
-        credits: credits(),
-        args: { typeId: "anuncios", company },
-      });
-    expect(await run("Simple Organic")).not.toHaveProperty("error");
-    expect(await run("Mari Maria")).toEqual({ error: expect.stringContaining("discovery_search") });
-    // A company Discovery already delivered is in the workspace: checking it is always fine.
-    expect(await run("Ruby Rose")).not.toHaveProperty("error");
+    const collector: SignalCollectorProvider = { collect: vi.fn() };
+    const meter = credits();
+    const result = await collectSignal({
+      ...base,
+      prisma: db,
+      collector,
+      credits: meter,
+      args: { typeId: "anuncios", company: "Vizzela" },
+    });
+    expect(result).toEqual({ error: expect.stringContaining("Minhas contas") });
+    expect(collector.collect).not.toHaveBeenCalled();
+    expect(meter.spend).not.toHaveBeenCalled();
   });
 
   it("sends the hidden-customer signal to its own tools", async () => {
@@ -251,7 +247,7 @@ describe("signal_collect", () => {
     expect(result).toEqual({ error: expect.stringContaining("probe_propose") });
   });
 
-  it("reads the sources only Apify reaches through the workspace's Apify, charging no credits", async () => {
+  it("reads the sources only Apify reaches through the workspace's Apify, charging only the company's credit", async () => {
     const collector: SignalCollectorProvider = {
       collect: vi.fn(async () => ({
         sourceId: "reclame-aqui" as const,
@@ -267,9 +263,9 @@ describe("signal_collect", () => {
       credits: meter,
       args: { typeId: "avaliacoes", accountId: "acc-1" },
     });
-    expect(meter.spend).not.toHaveBeenCalled();
+    expect(meter.spend).toHaveBeenCalledTimes(1);
     expect(result).toMatchObject({
-      creditsSpent: 0,
+      creditsSpent: 1,
       sources: [{ sourceId: "reclame-aqui", items: [{ dedupeKey: "ra:a" }] }],
     });
   });

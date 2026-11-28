@@ -134,7 +134,13 @@ const api = vi.hoisted(() => ({
   threads: {
     send: vi.fn(),
     head: vi.fn(async () => ({ threadId: "t-1", cursor: 1 })),
-    get: vi.fn(async () => ({ threadId: "t-1", cursor: 1, messages: [], hasMore: false, activeRun: null })),
+    get: vi.fn(async () => ({
+      threadId: "t-1",
+      cursor: 1,
+      messages: [],
+      hasMore: false,
+      activeRun: null,
+    })),
     subscribe: vi.fn(async () => ({
       [Symbol.asyncIterator]: () => ({ next: () => new Promise(() => {}) }),
     })),
@@ -683,7 +689,8 @@ describe("AccountPage", () => {
     expect(container.querySelector('[data-testid="inbox-no-sender-fallback"]')).toBeNull();
     expect(container.querySelector('[data-testid="inbox-mark-read"]')).toBeNull();
     expect(container.querySelector('[data-testid="inbox-assign-member"]')).toBeNull();
-    const memoryLink = container.querySelector<HTMLAnchorElement>('a[href="/app/memoria"]');
-    expect(memoryLink?.textContent).toContain("Abrir caixa de entrada");
+    // The interactions section has no link out to an inbox.
+    expect(container.querySelector('a[href="/app/memoria"]')).toBeNull();
+    expect(container.textContent).not.toContain("Abrir caixa de entrada");
   });
 });
