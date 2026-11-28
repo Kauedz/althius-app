@@ -9,6 +9,7 @@ import type {
   DescobertaRemoveTagOutput,
   DescobertaScanSignalsInput,
   DescobertaScanSignalsOutput,
+  DescobertaTaggedOutput,
   DescobertaTagListOutput,
 } from "@althius/contracts";
 import { descobertaCatalog, descobertaCnaeOptions } from "@althius/contracts";
@@ -130,6 +131,13 @@ export const descobertaApi = {
       return rpc.descoberta.removeTag(input);
     }
     return { removed: 0 };
+  },
+
+  async listTagged(tag?: string): Promise<DescobertaTaggedOutput> {
+    if (typeof rpc.descoberta?.listTagged === "function") {
+      return rpc.descoberta.listTagged(tag ? { tag } : undefined);
+    }
+    return { tags: [], companies: [] };
   },
 };
 

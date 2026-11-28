@@ -38,6 +38,7 @@ import {
   listDescobertaTags,
   listNatureCodes,
   listPartnerQualifications,
+  listTaggedDescobertaCompanies,
   mapCountByGrid,
   mapCountByMunicipality,
   mapCountByState,
@@ -638,6 +639,10 @@ export function descobertaRoutes(ctx: RouterContext) {
           cnpj: input.cnpj,
           tag: input.tag,
         }),
+      ),
+
+      listTagged: authed.descoberta.listTagged.handler(async ({ context, input }) =>
+        listTaggedDescobertaCompanies(deps.prisma, context.actor.spaceId, input?.tag),
       ),
     },
   };

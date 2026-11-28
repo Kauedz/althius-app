@@ -3,7 +3,6 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useCnaeCatalog } from "../../../../lib/discovery/use-cnae-catalog";
-import { ScribbleUnderline } from "../../scribbles";
 import { formatCompactCount, stateNameOf } from "../geo";
 import { AnalysisScribbleIcon } from "../scribble-icons";
 import type {
@@ -113,7 +112,6 @@ export function AnalysisSummaryCard({
             <span className="truncate text-xs font-semibold tracking-tight text-foreground">
               <Trans>Analysis summaries</Trans>
             </span>
-            <ScribbleUnderline className="mt-0.5 w-full text-primary" />
             <span className="text-[11px] text-muted-foreground tabular-nums">
               {loading ? (
                 <Trans>Calculating…</Trans>

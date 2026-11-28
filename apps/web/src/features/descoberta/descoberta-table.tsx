@@ -33,7 +33,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
-  Download,
   ExternalLink,
   MoreHorizontal,
   Plus,
@@ -52,6 +51,7 @@ import { FIRST_CELL, FIRST_HEAD, HEAD } from "../../pages/accounts/table-style";
 import { bareDomain, formatCnpjDisplay, formatCompactBrl, formatCompactCount } from "./format";
 import type { SocialLinkKind } from "./scribbles";
 import { SocialScribbleIcon } from "./scribbles";
+import { TagsSheet } from "./tags-sheet";
 
 export const PAGE_SIZE_OPTIONS = [25, 50, 100, 200] as const;
 
@@ -217,7 +217,6 @@ export function DescobertaCompaniesTable({
   onRemoveTagFromCompany,
   onAddCompaniesToAccounts,
   onExcludeCompanies,
-  onExportCompanies,
   exclusions,
   onRestoreExclusion,
   busy,
@@ -252,7 +251,6 @@ export function DescobertaCompaniesTable({
   /** Adds to Minhas Contas, counted against the monthly quota. Companies already there are never passed. */
   onAddCompaniesToAccounts: (companies: readonly DescobertaCompany[]) => void;
   onExcludeCompanies: (companies: readonly DescobertaCompany[]) => void;
-  onExportCompanies: (companies: readonly DescobertaCompany[]) => void;
   exclusions: Exclusion[];
   onRestoreExclusion: (id: string) => Promise<void>;
   busy: boolean;
@@ -326,6 +324,7 @@ export function DescobertaCompaniesTable({
                 <Trans>Clear selection</Trans>
               </Button>
             ) : null}
+            <TagsSheet tagCount={availableTags.length} onRemoveTag={onRemoveTagFromCompany} />
             <ExclusionsSheet exclusions={exclusions} onRestore={onRestoreExclusion} />
           </>
         }
@@ -372,16 +371,6 @@ export function DescobertaCompaniesTable({
             )
           }
         />
-        <Button
-          type="button"
-          variant="outline"
-          disabled={items.length === 0}
-          onClick={() => onExportCompanies(selectedRows.length > 0 ? selectedRows : items)}
-          className="h-9 gap-1.5 rounded-full"
-        >
-          <Download aria-hidden="true" className="size-4" />
-          <Trans>Export</Trans>
-        </Button>
         <Button
           type="button"
           variant="outline"

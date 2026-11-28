@@ -162,6 +162,8 @@ import {
   DescobertaScanSignalsOutput,
   DescobertaSearchInput,
   DescobertaSearchOutput,
+  DescobertaTaggedInput,
+  DescobertaTaggedOutput,
   DescobertaTagListInput,
   DescobertaTagListOutput,
 } from "./descoberta.js";
@@ -1558,6 +1560,8 @@ export const appContract = {
     listTags: oc.input(DescobertaTagListInput.optional()).output(DescobertaTagListOutput),
     addTag: oc.input(DescobertaAddTagInput).output(DescobertaAddTagOutput),
     removeTag: oc.input(DescobertaRemoveTagInput).output(DescobertaRemoveTagOutput),
+    /** The workspace's tags with their company counts, and the companies under one tag. */
+    listTagged: oc.input(DescobertaTaggedInput.optional()).output(DescobertaTaggedOutput),
   },
   /** The CRMs connected in Composio, and sending accounts to one of them. */
   crm: {

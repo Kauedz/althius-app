@@ -12,7 +12,6 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { PanelLeftOpen } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { downloadCsv } from "../../lib/accounts/csv";
 import { useAccounts } from "../../lib/accounts/use-accounts";
 import { useDiscovery, useLgpd, useRounds } from "../../lib/discovery/use-discovery";
 import { rpc, selectedSpaceId } from "../../lib/rpc";
@@ -43,7 +42,7 @@ import {
   saveFilterPreset,
   setCompanyTagsMap,
 } from "./filters-model";
-import { descobertaCompaniesToCsv, formatCompactCount } from "./format";
+import { formatCompactCount } from "./format";
 import type { DescobertaAddToListInput, DescobertaAddToListOutput } from "./mapa/types";
 import { FilterScribbleIcon } from "./scribbles";
 
@@ -239,6 +238,7 @@ export function DescobertaPage({
         }
         setCompanyTagsMap(spaceKey, {});
         void queryClient.invalidateQueries({ queryKey: ["descoberta", "tags", spaceKey] });
+        void queryClient.invalidateQueries({ queryKey: ["descoberta", "tagged"] });
       } catch {
         // Keep legacy tags intact to retry on next load if the network request fails.
         migratedTagsSpaceRef.current = null;
@@ -366,6 +366,7 @@ export function DescobertaPage({
         }
         toast.success(t`Tag "${trimmed}" applied.`);
         void queryClient.invalidateQueries({ queryKey: ["descoberta", "tags", spaceKey] });
+        void queryClient.invalidateQueries({ queryKey: ["descoberta", "tagged"] });
       } catch {
         setTagsByCnpj(previous);
         toast.error(t`Could not save the tag.`);
@@ -387,6 +388,7 @@ export function DescobertaPage({
       try {
         await descobertaApi.removeTag({ cnpj, tag });
         void queryClient.invalidateQueries({ queryKey: ["descoberta", "tags", spaceKey] });
+        void queryClient.invalidateQueries({ queryKey: ["descoberta", "tagged"] });
       } catch {
         setTagsByCnpj(previous);
         toast.error(t`Could not remove the tag.`);
@@ -482,12 +484,6 @@ export function DescobertaPage({
     } finally {
       setBusy(false);
     }
-  }
-
-  function exportCompanies(companies: readonly DescobertaCompany[]) {
-    if (companies.length === 0) return;
-    const csv = descobertaCompaniesToCsv(companies, tagsByCnpj);
-    downloadCsv(`descoberta-empresas-${new Date().toISOString().slice(0, 10)}.csv`, csv);
   }
 
   const signalScanCount =
@@ -761,7 +757,6 @@ export function DescobertaPage({
               onRemoveTagFromCompany={removeTagFromCompany}
               onAddCompaniesToAccounts={addCompaniesToAccounts}
               onExcludeCompanies={(rows) => void excludeCompanies(rows)}
-              onExportCompanies={exportCompanies}
               exclusions={discovery.exclusions}
               onRestoreExclusion={discovery.restoreExclusion}
               busy={busy}

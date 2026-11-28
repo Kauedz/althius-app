@@ -2,6 +2,9 @@ import { DESCOBERTA_TAG_MAX_LENGTH } from "@althius/contracts";
 import type { PrismaClient } from "./client.js";
 
 type TagDb = Pick<PrismaClient, "descobertaCompanyTag">;
+type TaggedDb = Pick<PrismaClient, "descobertaCompanyTag" | "$queryRaw">;
+
+const MAX_TAGGED_COMPANIES = 200;
 
 const MAX_LISTED_TAG_ROWS = 5_000;
 
@@ -94,4 +97,65 @@ export async function removeDescobertaTag(
     where: { spaceId, cnpj, tag },
   });
   return { removed: result.count };
+}
+
+/**
+ * The workspace's tags with how many companies each holds, and the most recently tagged companies of one tag (the
+ * first when none is asked for), with a name and place read by primary key.
+ */
+export async function listTaggedDescobertaCompanies(
+  db: TaggedDb,
+  spaceId: string,
+  tag?: string,
+): Promise<{
+  tags: { tag: string; count: number }[];
+  companies: { cnpj: string; name: string; city: string; state: string }[];
+}> {
+  const groups = await db.descobertaCompanyTag.groupBy({
+    by: ["tag"],
+    where: { spaceId },
+    _count: { _all: true },
+    orderBy: { tag: "asc" },
+    take: 500,
+  });
+  const tags = groups.map((group) => ({ tag: group.tag, count: group._count._all }));
+  // With no tag asked for, the first one's companies come with the list, so a sheet opens on something.
+  const wanted = tag?.trim().slice(0, DESCOBERTA_TAG_MAX_LENGTH) || tags[0]?.tag;
+  const tagged = wanted
+    ? await db.descobertaCompanyTag.findMany({
+        where: { spaceId, tag: wanted },
+        select: { cnpj: true },
+        orderBy: { createdAt: "desc" },
+        take: MAX_TAGGED_COMPANIES,
+      })
+    : [];
+  const cnpjs = tagged.map((row) => row.cnpj);
+  if (cnpjs.length === 0) return { tags, companies: [] };
+
+  const rows = await db.$queryRaw<
+    {
+      cnpj: string;
+      tradeName: string | null;
+      legalName: string | null;
+      state: string;
+      cityName: string | null;
+    }[]
+  >`
+    SELECT e."cnpj", e."tradeName", c."legalName", e."state", ci."name" AS "cityName"
+    FROM "cnpj_establishments" e
+    LEFT JOIN "cnpj_companies" c ON c."root" = e."root"
+    LEFT JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
+    WHERE e."cnpj" = ANY(${cnpjs}::text[])`;
+  const byCnpj = new Map(rows.map((row) => [row.cnpj, row]));
+  // Keeps the order they were tagged in; a company the base no longer lists still shows by its CNPJ.
+  const companies = cnpjs.map((cnpj) => {
+    const row = byCnpj.get(cnpj);
+    return {
+      cnpj,
+      name: row?.tradeName?.trim() || row?.legalName?.trim() || cnpj,
+      city: row?.cityName ?? "",
+      state: row?.state ?? "",
+    };
+  });
+  return { tags, companies };
 }
