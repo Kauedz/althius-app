@@ -14,7 +14,7 @@ import {
   renderSequenceText,
 } from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
-import { outcomesOf, replanSender, scheduleOf } from "@althius/db";
+import { outcomesOf, pauseSequencesForInteraction, replanSender, scheduleOf } from "@althius/db";
 
 export interface SequenceMessage {
   channel: SequenceChannel;
@@ -109,6 +109,7 @@ function refusalBlocker(error: SequenceSendRefused): {
 type ActiveSequenceOverview = {
   id: string;
   spaceId: string;
+  accountId?: string;
   approvedByUserId: string | null;
   outcomes?: unknown;
   steps?: Array<{
@@ -123,10 +124,13 @@ type ActiveSequenceOverview = {
 
 /**
  * Resolves timed-out `no` branches automatically once the preceding trunk steps have all finished sending and the `no`
- * branch wait window (at least 1 business day) has elapsed with no recorded answer.
+ * branch wait window (at least 1 business day) has elapsed. Before it follows No, it reads the account's history: if
+ * anyone replied or called since the last step went out, the sequence pauses for a person instead, because No means
+ * nothing happened.
  */
 async function resolveDueBranchTimeouts(
-  prisma: Pick<PrismaClient, "targetSequence" | "targetSequenceStep">,
+  prisma: Pick<PrismaClient, "targetSequence" | "targetSequenceStep"> &
+    Partial<Pick<PrismaClient, "targetInteraction">>,
   sequences: ActiveSequenceOverview[],
   now: Date,
 ): Promise<void> {
@@ -157,6 +161,22 @@ async function resolveDueBranchTimeouts(
       const waitDays = Math.max(1, firstNoStep.delayDays);
       const cutoff = new Date(addBusinessDays(lastSentAt.toISOString(), waitDays));
       if (now.getTime() < cutoff.getTime()) continue;
+
+      if (seq.accountId && prisma.targetInteraction) {
+        const touched = await prisma.targetInteraction.findFirst({
+          where: {
+            spaceId: seq.spaceId,
+            accountId: seq.accountId,
+            occurredAt: { gt: lastSentAt },
+            kind: { in: ["email_received", "message_received", "call"] },
+          },
+          select: { id: true },
+        });
+        if (touched) {
+          await pauseSequencesForInteraction(prisma, seq.spaceId, seq.accountId, now);
+          break;
+        }
+      }
 
       updatedOutcomes[condition] = "no";
       changed = true;
@@ -214,6 +234,7 @@ export async function dispatchDueSteps(deps: {
     select: {
       id: true,
       spaceId: true,
+      accountId: true,
       approvedByUserId: true,
       outcomes: true,
       steps: {

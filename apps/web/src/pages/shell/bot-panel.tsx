@@ -10,6 +10,7 @@ import {
   BOT_COMPUTER_MODES,
   BOT_DESCRIPTION_MAX_LENGTH,
   BOT_NAME_MAX_LENGTH,
+  isPrimaryBot,
   resolveBotAvatarSet,
 } from "@althius/contracts";
 import {
@@ -806,7 +807,7 @@ export function BotSettings({
                 />
               </div>
             </SettingsGroup>
-            <InstructionSettings key={bot.id} bot={bot} />
+            {isPrimaryBot(bot) ? null : <InstructionSettings key={bot.id} bot={bot} />}
             <SettingsGroup label={t`How other bots see it`} plain>
               <Textarea
                 id={`${ids}-description`}

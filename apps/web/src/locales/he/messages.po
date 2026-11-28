@@ -1166,6 +1166,10 @@ msgstr ""
 msgid "A post that is being published can't be deleted right now."
 msgstr ""
 
+#: src/pages/sequences/sequence-page.tsx
+msgid "A reply or any other interaction pauses it; continuing follows the Yes branch. With no interaction, it follows the No branch."
+msgstr ""
+
 #. placeholder {0}: oauth.verificationUri.replace(/^https:\/\//, "")
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -4518,6 +4522,7 @@ msgstr "מגבלת הקשר"
 #: src/components/SignupSurvey.tsx
 #: src/pages/Auth.tsx
 #: src/pages/Onboarding.tsx
+#: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/dialogs.tsx
 msgid "Continue"
@@ -13445,10 +13450,6 @@ msgstr ""
 msgid "Replies"
 msgstr ""
 
-#: src/pages/sequences/sequence-page.tsx
-msgid "Replies follow the Yes branch; no reply moves to the No branch."
-msgstr ""
-
 #: src/pages/shell/message-hover-actions.tsx
 #: src/pages/shell/quote-selection-button.tsx
 msgid "Reply"
@@ -16127,6 +16128,11 @@ msgstr "ספק הזיכרון שנבחר אינו זמין בגרסה הזו."
 
 #: src/pages/sequences/sequence-labels.ts
 msgid "The sender account needs attention"
+msgstr ""
+
+#. placeholder {0}: note.note
+#: src/pages/accounts/interaction-timeline.tsx
+msgid "The sequence \"{0}\" paused after an interaction. Continue it to follow the Yes path."
 msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx

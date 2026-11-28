@@ -3,6 +3,7 @@ import {
   answerSequence,
   markStepSent,
   outcomesOf,
+  resumeSequence,
   toSequenceDto,
   updateSequence,
 } from "./sequences.js";
@@ -239,5 +240,43 @@ describe("the tree in the sequence the screen reads", () => {
       error: "Answer the sequence question before marking this step as sent.",
     });
     expect(stepUpdate).not.toHaveBeenCalled();
+  });
+});
+
+describe("resuming a sequence that paused because the contact interacted", () => {
+  const repliedTree = () => [
+    stepRow(1, { status: "sent", sentAt: now }),
+    stepRow(2, { condition: "replied", branch: "yes" }),
+    stepRow(3, { condition: "replied", branch: "no" }),
+  ];
+
+  it("goes on by the Yes path and leaves the No steps out", async () => {
+    const row = { ...sequenceRow("paused", repliedTree()), pauseReason: "replied" };
+    const { prisma, sequenceUpdate, stepUpdate } = setup(row);
+    const result = await resumeSequence(prisma, "ws", "seq-1");
+    expect(result.ok).toBe(true);
+    expect(sequenceUpdate).toHaveBeenCalledWith({
+      where: { id: "seq-1", spaceId: "ws" },
+      data: { outcomes: { replied: "yes" } },
+    });
+    expect(stepUpdate).toHaveBeenCalledWith({
+      where: {
+        sequenceId: "seq-1",
+        spaceId: "ws",
+        status: "pending",
+        condition: "replied",
+        branch: "no",
+      },
+      data: { status: "skipped", scheduledAt: null, waitReason: null, waitDetail: null },
+    });
+  });
+
+  it("does not answer anything for a sequence paused by hand", async () => {
+    const row = { ...sequenceRow("paused", repliedTree()), pauseReason: "manual" };
+    const { prisma, stepUpdate } = setup(row);
+    await resumeSequence(prisma, "ws", "seq-1");
+    expect(stepUpdate).not.toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: "skipped" }) }),
+    );
   });
 });

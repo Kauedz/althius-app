@@ -261,11 +261,14 @@ function EntryTitle({
 
 function TimelineMessageRow({
   note,
+  text,
   speaker,
   locale,
   onFlip,
 }: {
   note: TimelineNote;
+  /** What to read instead of the stored text, when the sequence wrote it. */
+  text?: string;
   speaker: string;
   locale?: string;
   onFlip?: (id: string) => Promise<void>;
@@ -289,7 +292,7 @@ function TimelineMessageRow({
         </span>
       </div>
       <p className="text-[13px] leading-relaxed whitespace-pre-line text-foreground/90">
-        {note.note}
+        {text ?? note.note}
       </p>
     </li>
   );
@@ -360,6 +363,11 @@ function Entry({
     (entry.kind === "call" && !archived && Boolean(callActions?.onUploadAudio));
   const hasDetail = thread.length > 0 || hasCallCard;
   const preview = entry.notes[0];
+  // A note a sequence wrote when it paused holds only the sequence's name; the sentence is the screen's.
+  const sequencePaused = (note: TimelineNote) =>
+    entry.kind === "note" && note.origin === "sequence"
+      ? t`The sequence "${note.note}" paused after an interaction. Continue it to follow the Yes path.`
+      : undefined;
   const summaryPreview = entry.callAnalysis?.summary ?? null;
   const time = formatEntryTime(entry.at, nowMs, isToday, locale);
   const tone = entry.voice === "person" ? "success" : "neutral";
@@ -477,7 +485,7 @@ function Entry({
         {!expanded && (summaryPreview || preview) ? (
           <div className="mt-1.5 flex items-center justify-between gap-2 border-l-2 border-border pl-3">
             <p className="line-clamp-2 text-[13px] text-muted-foreground">
-              {summaryPreview ?? preview?.note}
+              {summaryPreview ?? (preview ? (sequencePaused(preview) ?? preview.note) : undefined)}
             </p>
             {entry.notes.length === 1 && preview ? (
               <FlipButton note={preview} onFlip={onFlip} />
@@ -496,6 +504,7 @@ function Entry({
                   <TimelineMessageRow
                     key={note.id}
                     note={note}
+                    {...(sequencePaused(note) ? { text: sequencePaused(note) } : {})}
                     speaker={speakerOf(note)}
                     locale={locale}
                     {...(onFlip ? { onFlip } : {})}

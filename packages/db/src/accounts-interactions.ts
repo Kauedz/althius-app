@@ -28,6 +28,7 @@ import type {
 } from "./client.js";
 import { contactAddressesSelect, findContactAddress, saveHandle } from "./contact-handles.js";
 import { emitFunnelEvent } from "./funnel-events.js";
+import { pauseSequencesForInteraction } from "./sequences.js";
 
 type Creator = {
   createdByBotId?: string | null;
@@ -443,75 +444,26 @@ function addressKinds(input: CreateInteractionInput) {
 }
 
 /**
- * Resolves `replied` branches automatically when an inbound reply lands on a branched sequence, keeping the `yes`
- * branch active; sequences without pending `replied` `yes` steps pause for a person to review. A booked meeting ends
- * every live sequence.
+ * A reply, a call or any other interaction with the account stops its running sequences for a person to decide: each
+ * one pauses with the reason "replied" and leaves a note in the account's history, and resuming it follows the Yes
+ * path. A booked meeting ends every live sequence.
  */
 async function stopSequenceFor(
-  prisma: Pick<PrismaClient, "targetSequence"> & Partial<Pick<PrismaClient, "targetSequenceStep">>,
+  prisma: Pick<PrismaClient, "targetSequence"> &
+    Partial<Pick<PrismaClient, "targetSequenceStep" | "targetInteraction">>,
   spaceId: string,
   accountId: string,
   kind: InteractionKind,
 ) {
-  if (kind === "email_received" || kind === "message_received") {
-    if (typeof prisma.targetSequence.findMany === "function" && prisma.targetSequenceStep) {
-      const active = await prisma.targetSequence.findMany({
-        where: { accountId, spaceId, status: "active" },
-        select: {
-          id: true,
-          outcomes: true,
-          steps: {
-            select: { status: true, condition: true, branch: true },
-          },
-        },
-      });
-      const linearIds: string[] = [];
-      for (const seq of active) {
-        const outcomes =
-          seq.outcomes && typeof seq.outcomes === "object" && !Array.isArray(seq.outcomes)
-            ? (seq.outcomes as Record<string, string>)
-            : {};
-        const hasPendingYesReplied = seq.steps.some(
-          (s) =>
-            s.status === "pending" && s.condition === "replied" && (s.branch ?? "yes") === "yes",
-        );
-        if (hasPendingYesReplied && outcomes.replied === undefined) {
-          await prisma.targetSequenceStep.updateMany({
-            where: {
-              sequenceId: seq.id,
-              spaceId,
-              status: "pending",
-              condition: "replied",
-              branch: "no",
-            },
-            data: { status: "skipped", scheduledAt: null, waitReason: null, waitDetail: null },
-          });
-          await prisma.targetSequence.updateMany({
-            where: { id: seq.id, spaceId, status: "active" },
-            data: { outcomes: { ...outcomes, replied: "yes" } },
-          });
-        } else {
-          linearIds.push(seq.id);
-        }
-      }
-      if (linearIds.length > 0) {
-        await prisma.targetSequence.updateMany({
-          where: { id: { in: linearIds }, accountId, spaceId, status: "active" },
-          data: { status: "paused", pauseReason: "replied" },
-        });
-      }
-      return;
-    }
-    await prisma.targetSequence.updateMany({
-      where: { accountId, spaceId, status: "active" },
-      data: { status: "paused", pauseReason: "replied" },
-    });
-  } else if (kind === "meeting") {
+  if (kind === "meeting") {
     await prisma.targetSequence.updateMany({
       where: { accountId, spaceId, status: { in: ["active", "paused"] } },
       data: { status: "ended", endedBy: "meeting" },
     });
+    return;
   }
+  if (kind === "email_sent" || kind === "message_sent" || kind === "note") return;
+  await pauseSequencesForInteraction(prisma, spaceId, accountId);
 }
 
 /** Writes what a voice message said, once it is transcribed, as the interaction's text. */

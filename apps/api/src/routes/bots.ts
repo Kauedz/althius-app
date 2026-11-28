@@ -253,6 +253,16 @@ export function refuseMainBot(bot: { spawnKey?: string | null }): void {
   }
 }
 
+/** The Orbe's instructions are Althius's own and fixed: nobody edits or restores them. */
+export function refuseMainBotInstructions(
+  bot: { spawnKey?: string | null },
+  instructions: string | undefined,
+): void {
+  if (instructions !== undefined && isPrimaryBot(bot)) {
+    throw new ORPCError("BAD_REQUEST", { message: "The main bot's instructions are fixed." });
+  }
+}
+
 /** A workspace has a single primary orchestrator (Orbe); it cannot be duplicated. */
 export function refuseMainBotDuplicate(bot: { spawnKey?: string | null }): void {
   if (isPrimaryBot(bot)) {
@@ -368,6 +378,7 @@ export function botsRoutes(ctx: RouterContext) {
       }),
       update: authed.bots.update.handler(async ({ context, input }) => {
         const existing = await repos.getBot(context.actor, input.botId);
+        refuseMainBotInstructions(existing, input.instructions);
         if (input.name !== undefined && input.name !== existing.name) {
           refuseReservedPrimaryBotName({ name: input.name, spawnKey: existing.spawnKey });
         }
@@ -446,6 +457,7 @@ export function botsRoutes(ctx: RouterContext) {
       }),
       restoreInstructions: authed.bots.restoreInstructions.handler(async ({ context, input }) => {
         const bot = await repos.getBot(context.actor, input.botId);
+        refuseMainBotInstructions(bot, "");
         if (!bot.thread) throw new IsolationError();
         try {
           await commitBotUpdate({
