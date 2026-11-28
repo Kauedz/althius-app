@@ -601,6 +601,48 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
     });
   });
 
+  it("keeps Receita facts out of the Tags column and toggles a workspace tag from the row's own menu", async () => {
+    api.descoberta.listTags.mockResolvedValue({
+      tagsByCnpj: { "12345678000195": ["Prioridade"] },
+      availableTags: ["Prioridade", "Parceiro"],
+    });
+    await mount();
+    await settle();
+
+    const rows = container.querySelectorAll("tbody tr");
+    const betaCells = rows[1]!.querySelectorAll("td");
+    // PGFN and the regime describe the company: they sit with its activity, never among the tags.
+    expect(betaCells[4]?.textContent).toContain("PGFN");
+    expect(betaCells[5]?.textContent).not.toContain("PGFN");
+    expect(betaCells[5]?.textContent).not.toContain("Simples");
+
+    const firstCells = rows[0]!.querySelectorAll("td");
+    expect(firstCells[5]?.textContent).toContain("Prioridade");
+    const open = firstCells[5]?.querySelector<HTMLButtonElement>('button[aria-label="Tags"]');
+    expect(open).not.toBeNull();
+    await act(async () => open?.click());
+    await settle();
+
+    const pressed = [...document.body.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")];
+    const prioridade = pressed.find((button) => button.textContent?.includes("Prioridade"));
+    const parceiro = pressed.find((button) => button.textContent?.includes("Parceiro"));
+    expect(prioridade?.getAttribute("aria-pressed")).toBe("true");
+    expect(parceiro?.getAttribute("aria-pressed")).toBe("false");
+
+    await act(async () => parceiro?.click());
+    await settle();
+    expect(api.descoberta.addTag).toHaveBeenCalledWith({
+      cnpjs: ["12345678000195"],
+      tag: "Parceiro",
+    });
+    await act(async () => prioridade?.click());
+    await settle();
+    expect(api.descoberta.removeTag).toHaveBeenCalledWith({
+      cnpj: "12345678000195",
+      tag: "Prioridade",
+    });
+  });
+
   it("shows the Receita phone and e-mail masked until the company is in My Accounts", async () => {
     api.descoberta.search.mockResolvedValue({
       items: [

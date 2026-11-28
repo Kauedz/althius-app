@@ -29,6 +29,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import {
   Ban,
   Building2,
+  Check,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -43,7 +44,7 @@ import type { FormEvent, ReactNode } from "react";
 import { useState } from "react";
 import { LoadingState } from "../../components/ai/primitives";
 import { IconTooltip } from "../../components/IconTooltip";
-import { EmptyState } from "../../components/list-toolbar";
+import { EmptyState, ListToolbar } from "../../components/list-toolbar";
 import { useCopyText } from "../../lib/copy-text";
 import { CompanyMark } from "../../pages/accounts/account-parts";
 import { ExclusionsSheet } from "../../pages/accounts/exclusions-sheet";
@@ -75,22 +76,31 @@ function googleMapsUrlOf(company: DescobertaCompany): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
+/**
+ * One place for tag logic. In a row (`applied` given) every workspace tag is a toggle, ticked when the company has it;
+ * in the toolbar (no `applied`) a tag is applied to all the selected rows and the menu closes.
+ */
 function TagsMenu({
   label,
   availableTags,
+  applied,
   onApplyTag,
+  onRemoveTag,
   busy,
-  compact = false,
+  iconOnly = false,
 }: {
   label: string;
   availableTags: readonly string[];
+  applied?: readonly string[];
   onApplyTag: (tag: string) => void;
+  onRemoveTag?: (tag: string) => void;
   busy: boolean;
-  compact?: boolean;
+  iconOnly?: boolean;
 }) {
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const [newTag, setNewTag] = useState("");
+  const toggles = applied !== undefined && onRemoveTag !== undefined;
 
   function handleCreate(event: FormEvent) {
     event.preventDefault();
@@ -98,27 +108,40 @@ function TagsMenu({
     if (!clean) return;
     onApplyTag(clean);
     setNewTag("");
-    setOpen(false);
+    if (!toggles) setOpen(false);
   }
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
-          <Button
-            type="button"
-            size={compact ? "xs" : "sm"}
-            variant="outline"
-            disabled={busy}
-            className={cn(
-              "gap-1.5 rounded-full",
-              compact ? "h-7 px-2.5 text-xs" : "h-8 px-3 text-xs",
-            )}
-          />
+          iconOnly ? (
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="ghost"
+              disabled={busy}
+              aria-label={label}
+              className="rounded-full"
+            />
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              className="h-9 gap-1.5 rounded-full"
+            />
+          )
         }
       >
-        <Tag aria-hidden="true" className={compact ? "size-3" : "size-3.5"} />
-        <span>{label}</span>
+        {iconOnly ? (
+          <Plus aria-hidden="true" className="size-3.5" />
+        ) : (
+          <>
+            <Tag aria-hidden="true" className="size-4" />
+            <span>{label}</span>
+          </>
+        )}
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 gap-2 p-2.5">
         <div>
@@ -127,22 +150,34 @@ function TagsMenu({
           </span>
           {availableTags.length > 0 ? (
             <div className="mt-1.5 flex flex-wrap gap-1">
-              {availableTags.map((tag) => (
-                <Button
-                  key={tag}
-                  type="button"
-                  size="xs"
-                  variant="secondary"
-                  onClick={() => {
-                    onApplyTag(tag);
-                    setOpen(false);
-                  }}
-                  className="h-6 rounded-full px-2 text-[11px]"
-                >
-                  <Tag aria-hidden="true" className="size-2.5" />
-                  {tag}
-                </Button>
-              ))}
+              {availableTags.map((tag) => {
+                const on = applied?.includes(tag) === true;
+                return (
+                  <Button
+                    key={tag}
+                    type="button"
+                    size="xs"
+                    variant={on ? "default" : "secondary"}
+                    aria-pressed={toggles ? on : undefined}
+                    onClick={() => {
+                      if (toggles && on) {
+                        onRemoveTag(tag);
+                        return;
+                      }
+                      onApplyTag(tag);
+                      if (!toggles) setOpen(false);
+                    }}
+                    className="h-6 rounded-full px-2 text-[11px]"
+                  >
+                    {on ? (
+                      <Check aria-hidden="true" className="size-2.5" />
+                    ) : (
+                      <Tag aria-hidden="true" className="size-2.5" />
+                    )}
+                    {tag}
+                  </Button>
+                );
+              })}
             </div>
           ) : null}
           <form onSubmit={handleCreate} className="mt-2 flex items-center gap-1">
@@ -273,107 +308,91 @@ export function DescobertaCompaniesTable({
     <section
       aria-label={t`Company list`}
       data-testid="descoberta-companies-section"
-      className="ui-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-[14px]"
+      className="flex min-h-0 flex-1 flex-col gap-3"
     >
       {signalScanBanner}
-      {/* Top Bulk Actions Bar */}
-      <div
-        data-testid="descoberta-bulk-bar"
-        className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card/80 px-4 py-2.5"
+      {/* Toolbar: the same row as on Minhas contas */}
+      <ListToolbar
+        testId="descoberta-bulk-bar"
+        actions={
+          <>
+            {selectedRows.length > 0 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => onPickedChange(new Set())}
+                className="rounded-full"
+              >
+                <Trans>Clear selection</Trans>
+              </Button>
+            ) : null}
+            <ExclusionsSheet exclusions={exclusions} onRestore={onRestoreExclusion} />
+          </>
+        }
       >
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Checkbox
-            aria-label={t`Select all on the page`}
-            checked={allSelected}
-            disabled={selectable.length === 0}
-            onCheckedChange={(on) => toggleAll(Boolean(on))}
-          />
-          {selectedRows.length > 0 ? (
-            <span className="rounded-full bg-primary/12 px-2.5 py-0.5 text-xs font-medium text-primary tabular-nums">
-              {t`${selectedRows.length} selected`}
-            </span>
-          ) : (
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {total !== undefined
-                ? totalIsLowerBound
-                  ? t`${formatCompactCount(total, locale)}+ companies found`
-                  : totalIsExact
-                    ? t`${formatCompactCount(total, locale)} companies found`
-                    : t`About ${formatCompactCount(total, locale)} companies`
-                : t`${items.length} companies on this page`}
-            </span>
-          )}
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Button
-              type="button"
-              size="sm"
-              variant={selectedRows.length > 0 ? "default" : "outline"}
-              disabled={selectedRows.length === 0 || busy}
-              onClick={() => onAddCompaniesToAccounts(selectedRows)}
-              title={t`Adds the companies to My Accounts. Each one counts against the monthly quota.`}
-              data-testid="descoberta-add-accounts"
-              className="h-8 gap-1.5 rounded-full px-3 text-xs"
-            >
-              <Plus aria-hidden="true" className="size-3.5" />
-              {selectedRows.length > 0
-                ? t`Add ${selectedRows.length} to My Accounts`
-                : t`Add to My Accounts`}
-            </Button>
-
-            <TagsMenu
-              label={t`Tags`}
-              availableTags={availableTags}
-              busy={selectedRows.length === 0 || busy}
-              onApplyTag={(tag) =>
-                onAddTagToCompanies(
-                  selectedRows.map((row) => row.cnpj),
-                  tag,
-                )
-              }
-            />
-
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={items.length === 0}
-              onClick={() => onExportCompanies(selectedRows.length > 0 ? selectedRows : items)}
-              className="h-8 gap-1.5 rounded-full px-3 text-xs"
-            >
-              <Download aria-hidden="true" className="size-3.5" />
-              <Trans>Export</Trans>
-            </Button>
-
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={selectedRows.length === 0 || busy}
-              onClick={() => onExcludeCompanies(selectedRows)}
-              className="h-8 gap-1.5 rounded-full px-3 text-xs"
-            >
-              <Ban aria-hidden="true" className="size-3.5" />
-              <Trans>Exclusion list</Trans>
-            </Button>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          {selectedRows.length > 0 ? (
-            <Button
-              type="button"
-              size="xs"
-              variant="ghost"
-              onClick={() => onPickedChange(new Set())}
-              className="rounded-full text-xs"
-            >
-              <Trans>Clear selection</Trans>
-            </Button>
-          ) : null}
-          <ExclusionsSheet exclusions={exclusions} onRestore={onRestoreExclusion} />
-        </div>
-      </div>
+        <Checkbox
+          aria-label={t`Select all on the page`}
+          checked={allSelected}
+          disabled={selectable.length === 0}
+          onCheckedChange={(on) => toggleAll(Boolean(on))}
+        />
+        <span className="text-[13px] whitespace-nowrap text-muted-foreground tabular-nums">
+          {selectedRows.length > 0
+            ? t`${selectedRows.length} selected`
+            : total !== undefined
+              ? totalIsLowerBound
+                ? t`${formatCompactCount(total, locale)}+ companies found`
+                : totalIsExact
+                  ? t`${formatCompactCount(total, locale)} companies found`
+                  : t`About ${formatCompactCount(total, locale)} companies`
+              : t`${items.length} companies on this page`}
+        </span>
+        <Button
+          type="button"
+          variant={selectedRows.length > 0 ? "default" : "outline"}
+          disabled={selectedRows.length === 0 || busy}
+          onClick={() => onAddCompaniesToAccounts(selectedRows)}
+          title={t`Adds the companies to My Accounts. Each one counts against the monthly quota.`}
+          data-testid="descoberta-add-accounts"
+          className="h-9 gap-1.5 rounded-full"
+        >
+          <Plus aria-hidden="true" className="size-4" />
+          {selectedRows.length > 0
+            ? t`Add ${selectedRows.length} to My Accounts`
+            : t`Add to My Accounts`}
+        </Button>
+        <TagsMenu
+          label={t`Tags`}
+          availableTags={availableTags}
+          busy={selectedRows.length === 0 || busy}
+          onApplyTag={(tag) =>
+            onAddTagToCompanies(
+              selectedRows.map((row) => row.cnpj),
+              tag,
+            )
+          }
+        />
+        <Button
+          type="button"
+          variant="outline"
+          disabled={items.length === 0}
+          onClick={() => onExportCompanies(selectedRows.length > 0 ? selectedRows : items)}
+          className="h-9 gap-1.5 rounded-full"
+        >
+          <Download aria-hidden="true" className="size-4" />
+          <Trans>Export</Trans>
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={selectedRows.length === 0 || busy}
+          onClick={() => onExcludeCompanies(selectedRows)}
+          className="h-9 gap-1.5 rounded-full"
+        >
+          <Ban aria-hidden="true" className="size-4" />
+          <Trans>Exclusion list</Trans>
+        </Button>
+      </ListToolbar>
 
       {/* Table Content */}
       {loading && items.length === 0 ? (
@@ -408,26 +427,26 @@ export function DescobertaCompaniesTable({
           />
         </div>
       ) : (
-        <div className="rk-scroll min-h-0 flex-1 overflow-auto">
-          <Table className="w-full min-w-[64rem] table-fixed">
+        <div className="rk-scroll min-h-0 flex-1 overflow-auto [&_[data-slot=table-container]]:overflow-visible">
+          <Table className="w-full min-w-[68rem] table-fixed">
             <TableHeader>
               <TableRow>
-                <TableHead className={cn(FIRST_HEAD, "w-[26%] pl-4")}>
+                <TableHead className={cn(FIRST_HEAD, "w-[27%]")}>
                   <Trans>Company</Trans>
                 </TableHead>
-                <TableHead className={cn(HEAD, "w-[17%]")}>
+                <TableHead className={cn(HEAD, "w-[10rem]")}>
                   <Trans>Actions</Trans>
                 </TableHead>
-                <TableHead className={cn(HEAD, "w-[16%]")}>
+                <TableHead className={cn(HEAD, "w-[15%]")}>
                   <Trans>Phone / E-mail</Trans>
                 </TableHead>
-                <TableHead className={cn(HEAD, "w-[12%]")}>
+                <TableHead className={cn(HEAD, "w-[10rem]")}>
                   <Trans>Links</Trans>
                 </TableHead>
-                <TableHead className={cn(HEAD, "w-[16%]")}>
+                <TableHead className={cn(HEAD, "w-[19%]")}>
                   <Trans>Activities</Trans>
                 </TableHead>
-                <TableHead className={cn(HEAD, "w-[13%] pr-4")}>
+                <TableHead className={cn(HEAD, "w-[15%]")}>
                   <Trans>Tags</Trans>
                 </TableHead>
               </TableRow>
@@ -474,7 +493,19 @@ export function DescobertaCompaniesTable({
                   company.capital !== null
                     ? t`Share capital: ${formatCompactBrl(company.capital, locale)}`
                     : null,
+                  company.debtTotal && company.debtTotal > 0
+                    ? t`Tax debt: ${formatCompactBrl(company.debtTotal, locale)} · Source: PGFN`
+                    : null,
                   receitaTooltip,
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+                const regime = company.mei ? "MEI" : company.simples ? t`Simples` : null;
+                const activityFacts = [
+                  cnaeFormatted,
+                  company.employeeBand ? `~${company.employeeBand.label} func.` : null,
+                  regime,
+                  company.debtTotal && company.debtTotal > 0 ? "PGFN" : null,
                 ]
                   .filter(Boolean)
                   .join(" · ");
@@ -486,7 +517,7 @@ export function DescobertaCompaniesTable({
                     className="group/row h-16 align-middle"
                   >
                     {/* 1. Checkbox + Empresa */}
-                    <TableCell className={cn(FIRST_CELL, "py-2 pl-4")}>
+                    <TableCell className={cn(FIRST_CELL, "py-2")}>
                       <div className="flex min-w-0 items-center gap-2.5">
                         <Checkbox
                           aria-label={t`Select ${primaryName}`}
@@ -558,14 +589,6 @@ export function DescobertaCompaniesTable({
                             </Button>
                           </IconTooltip>
                         )}
-
-                        <TagsMenu
-                          label={t`Tags`}
-                          compact
-                          availableTags={availableTags}
-                          busy={busy}
-                          onApplyTag={(tag) => onAddTagToCompanies([company.cnpj], tag)}
-                        />
 
                         <DropdownMenu>
                           <DropdownMenuTrigger
@@ -698,40 +721,15 @@ export function DescobertaCompaniesTable({
                         <div className="flex min-w-0 flex-col">
                           <span className="truncate text-xs text-foreground">{cnaeTitle}</span>
                           <span className="truncate text-[11px] text-muted-foreground tabular-nums">
-                            {cnaeFormatted}
-                            {company.employeeBand ? ` · ~${company.employeeBand.label} func.` : ""}
+                            {activityFacts}
                           </span>
                         </div>
                       </IconTooltip>
                     </TableCell>
 
-                    {/* 6. Etiquetas */}
-                    <TableCell className="py-2 pr-4">
+                    {/* 6. Etiquetas: only the workspace's own tags, added and removed right here */}
+                    <TableCell className="py-2">
                       <div className="flex flex-wrap items-center gap-1">
-                        {company.mei ? (
-                          <IconTooltip label={receitaTooltip}>
-                            <Badge variant="outline" className="h-5 px-1.5 text-[10px]">
-                              MEI
-                            </Badge>
-                          </IconTooltip>
-                        ) : company.simples ? (
-                          <IconTooltip label={receitaTooltip}>
-                            <Badge variant="outline" className="h-5 px-1.5 text-[10px]">
-                              <Trans>Simples</Trans>
-                            </Badge>
-                          </IconTooltip>
-                        ) : null}
-
-                        {company.debtTotal && company.debtTotal > 0 ? (
-                          <IconTooltip
-                            label={t`Tax debt: ${formatCompactBrl(company.debtTotal, locale)} · Source: PGFN`}
-                          >
-                            <Badge variant="warning" className="h-5 px-1.5 text-[10px]">
-                              PGFN
-                            </Badge>
-                          </IconTooltip>
-                        ) : null}
-
                         {customTags.map((tag) => (
                           <span
                             key={tag}
@@ -748,6 +746,15 @@ export function DescobertaCompaniesTable({
                             </button>
                           </span>
                         ))}
+                        <TagsMenu
+                          label={t`Tags`}
+                          iconOnly
+                          availableTags={availableTags}
+                          applied={customTags}
+                          busy={busy}
+                          onApplyTag={(tag) => onAddTagToCompanies([company.cnpj], tag)}
+                          onRemoveTag={(tag) => onRemoveTagFromCompany(company.cnpj, tag)}
+                        />
                       </div>
                     </TableCell>
                   </TableRow>
@@ -761,7 +768,7 @@ export function DescobertaCompaniesTable({
       {/* Bottom Pagination Bar with "Itens por página" */}
       <div
         data-testid="descoberta-pagination"
-        className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 bg-card/80 px-4 py-2 text-xs"
+        className="flex flex-wrap items-center justify-between gap-3 text-[13px]"
       >
         <div className="flex items-center gap-2">
           <label htmlFor="descoberta-page-size" className="text-muted-foreground">
