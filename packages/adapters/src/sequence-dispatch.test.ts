@@ -333,6 +333,88 @@ describe("dispatchDueSteps", () => {
     expect(failing.send).toHaveBeenCalledTimes(2);
   });
 
+  it.each([
+    [true, "pauses for a person when the account replied or called since the last step"],
+    [false, "follows the No path when nothing happened since the last step"],
+  ] as const)("reads the account's history before the No path: %s (%s)", async (touched) => {
+    const stepUpdateMany = vi.fn(async () => ({ count: 1 }));
+    const seqUpdateMany = vi.fn(async () => ({ count: 1 }));
+    const interactionFind = vi.fn(async () => (touched ? { id: "i-1" } : null));
+    const prisma = {
+      targetSequence: {
+        findMany: vi
+          .fn()
+          .mockResolvedValueOnce([
+            {
+              id: "seq-branch",
+              spaceId: "ws",
+              accountId: "acc-1",
+              approvedByUserId: "user-1",
+              outcomes: {},
+              steps: [
+                {
+                  order: 1,
+                  status: "sent",
+                  sentAt: new Date("2026-11-04T13:00:00.000Z"),
+                  delayDays: 0,
+                  condition: null,
+                  branch: null,
+                },
+                {
+                  order: 2,
+                  status: "pending",
+                  sentAt: null,
+                  delayDays: 2,
+                  condition: "replied",
+                  branch: "yes",
+                },
+                {
+                  order: 3,
+                  status: "pending",
+                  sentAt: null,
+                  delayDays: 3,
+                  condition: "replied",
+                  branch: "no",
+                },
+              ],
+            },
+          ])
+          .mockResolvedValue([{ id: "seq-branch", name: "Follow-up" }]),
+        updateMany: seqUpdateMany,
+      },
+      targetSequenceStep: {
+        findMany: vi.fn(async () => []),
+        updateMany: stepUpdateMany,
+        count: vi.fn(async () => 1),
+      },
+      targetInteraction: { findFirst: interactionFind, create: vi.fn(async () => ({})) },
+    } as never;
+
+    await dispatchDueSteps({
+      prisma,
+      now: NOW,
+      replan: vi.fn(async () => ({ limitHits: [] })) as never,
+      sender: { send: vi.fn() },
+    });
+
+    expect(interactionFind).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          accountId: "acc-1",
+          kind: { in: ["email_received", "message_received", "call"] },
+        }),
+      }),
+    );
+    const paused = seqUpdateMany.mock.calls.some(
+      ([call]) => (call as { data: { status?: string } }).data.status === "paused",
+    );
+    const followedNo = seqUpdateMany.mock.calls.some(
+      ([call]) => (call as { data: { outcomes?: unknown } }).data.outcomes !== undefined,
+    );
+    expect(paused).toBe(touched);
+    expect(followedNo).toBe(!touched);
+  });
+
   it("writes blocking waitReason on refusal, calls onAccountLost/onRefused, and resolves timed-out no branches automatically", async () => {
     const stepUpdateMany = vi.fn(async () => ({ count: 1 }));
     const seqUpdateMany = vi.fn(async () => ({ count: 1 }));

@@ -419,6 +419,10 @@ describe("AccountPage", () => {
       (b) => b.textContent === "Search for new signals",
     );
     await act(async () => search?.click());
+    const go = [...document.body.querySelectorAll("button")].find(
+      (b) => b.textContent?.trim() === "Search now",
+    );
+    await act(async () => go?.click());
     const sent = api.threads.send.mock.calls[0] as unknown as [{ botId: string; text: string }];
     expect(sent[0].botId).toBe("b-1");
     expect(sent[0].text).toContain("Acme Cargas");

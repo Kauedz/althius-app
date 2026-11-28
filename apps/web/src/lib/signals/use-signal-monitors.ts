@@ -2,15 +2,11 @@ import { ROUTINE_MENTION_BATCH_MAX } from "@althius/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSpaceQueries } from "../query";
 import { rpc } from "../rpc";
+import type { SignalSchedule } from "./signal-schedule";
+import { signalScheduleCron } from "./signal-schedule";
 
 /** A signal monitor is a scheduled routine of a bot whose name starts like this. */
 export const SIGNAL_ROUTINE_PREFIX = "Signal · ";
-
-export const SIGNAL_SCHEDULES = [
-  { id: "business-days", cron: "0 9 * * 1-5" },
-  { id: "weekly", cron: "0 9 * * 1" },
-] as const;
-export type SignalScheduleId = (typeof SIGNAL_SCHEDULES)[number]["id"];
 
 export interface SignalMonitor {
   routineId: string;
@@ -19,6 +15,28 @@ export interface SignalMonitor {
   botName: string;
   active: boolean;
   nextRunAt: string | null;
+  /** The routine's first schedule, as a cron. */
+  cron: string;
+}
+
+/** Puts a signal run on a bot's routines, on the schedule the person chose. */
+export async function createSignalRoutine(input: {
+  botId: string;
+  name: string;
+  prompt: string;
+  agentContext?: string | undefined;
+  schedule: SignalSchedule;
+}): Promise<void> {
+  await rpc.routines.create({
+    botId: input.botId,
+    name: `${SIGNAL_ROUTINE_PREFIX}${input.name}`,
+    prompt: input.prompt,
+    ...(input.agentContext?.trim() ? { agentContext: input.agentContext.trim() } : {}),
+    crons: [signalScheduleCron(input.schedule)],
+    timezone: timezone(),
+    active: true,
+    notify: true,
+  });
 }
 
 const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Sao_Paulo";
@@ -32,7 +50,7 @@ export function useSignalMonitors(): {
     name: string;
     prompt: string;
     agentContext?: string;
-    schedule: SignalScheduleId;
+    schedule: SignalSchedule;
   }): Promise<void>;
   setActive(routineId: string, active: boolean): Promise<void>;
 } {
@@ -55,6 +73,7 @@ export function useSignalMonitors(): {
         botName: names.get(botId) ?? "",
         active: routine.active,
         nextRunAt: routine.nextRunAt,
+        cron: routine.crons[0] ?? "",
       })),
   );
   const refresh = () =>
@@ -62,18 +81,8 @@ export function useSignalMonitors(): {
   return {
     bots,
     monitors,
-    async add({ botId, name, prompt, agentContext, schedule }) {
-      const cron = SIGNAL_SCHEDULES.find((item) => item.id === schedule)?.cron ?? "0 9 * * 1-5";
-      await rpc.routines.create({
-        botId,
-        name: `${SIGNAL_ROUTINE_PREFIX}${name}`,
-        prompt,
-        ...(agentContext?.trim() ? { agentContext: agentContext.trim() } : {}),
-        crons: [cron],
-        timezone: timezone(),
-        active: true,
-        notify: true,
-      });
+    async add(input) {
+      await createSignalRoutine(input);
       await refresh();
     },
     async setActive(routineId, active) {

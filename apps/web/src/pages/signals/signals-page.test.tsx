@@ -326,53 +326,41 @@ describe("SignalsPage", () => {
     expect(api.sequences.list).toHaveBeenCalledWith({ status: "active" }, expect.anything());
   });
 
-  it("offers to find new companies with a signal that can discover them, and not with one that cannot", async () => {
+  it("has one catalog for watching and for prospecting: no tabs and no way into Descoberta", async () => {
     api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
     await mount();
+    expect(container.querySelector('[role="tab"]')).toBeNull();
+    expect(container.querySelector('article[aria-label="Job openings"]')).not.toBeNull();
     await open(container.querySelector('article[aria-label="Job openings"]'));
-    const link = dialog()?.querySelector<HTMLAnchorElement>('a[href*="tab=discovery"]');
-    expect(link?.getAttribute("href")).toBe("/app/contas?tab=discovery&signal=abertura-de-vagas");
-    expect(link?.textContent).toBe("Find new companies with this signal");
-    await act(async () => button(dialog()!, "Close")?.click());
-    await open(container.querySelector('article[aria-label="News"]'));
     expect(dialog()?.querySelector('a[href*="tab=discovery"]')).toBeNull();
   });
 
-  it("splits monitoring the accounts from prospecting new companies, each prospecting kind with its source", async () => {
+  it("runs a signal on the day and time the person picks, with no cron to write", async () => {
+    api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
     await mount();
-    expect(container.querySelector('article[aria-label="Job openings"]')).not.toBeNull();
-    await act(async () =>
-      (
-        [...container.querySelectorAll('[role="tab"]')].find(
-          (tab) => tab.textContent === "Prospecting",
-        ) as HTMLElement
-      ).click(),
+    await open(container.querySelector('article[aria-label="Job openings"]'));
+    const opened = dialog();
+    if (!opened) throw new Error("dialog missing");
+    const trigger = opened.querySelector<HTMLElement>('[aria-label="Frequency"]');
+    await act(async () => trigger?.click());
+    const weekly = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find(
+      (el) => el.textContent?.trim() === "Every week",
     );
-    // The same shelves and cards as monitoring, only for the signals a search can look for.
-    expect(container.querySelector('article[aria-label="News"]')).toBeNull();
-    const names = [...container.querySelectorAll("article")].map((card) =>
-      card.getAttribute("aria-label"),
-    );
-    expect(names).toEqual([
-      "Job openings",
-      "Advertisements",
-      "Federal Revenue records",
-      "Public contracts",
-      "BNDES/Finep financing",
-    ]);
-    expect(container.querySelector('[data-testid="collector-badges"]')).toBeNull();
-    await open(container.querySelector('article[aria-label="Federal Revenue records"]'));
-    const text = dialog()?.textContent ?? "";
-    expect(text).toContain("New company opened");
-    expect(text).toContain("Federal Revenue data");
-    const links = [
-      ...(dialog()?.querySelectorAll<HTMLAnchorElement>('a[href*="tab=discovery"]') ?? []),
-    ].map((link) => link.getAttribute("href"));
-    expect(links).toEqual([
-      "/app/contas?tab=discovery&signal=nova-empresa-aberta",
-      "/app/contas?tab=discovery&signal=nova-filial-ou-sede",
-      "/app/contas?tab=discovery&signal=expansao-geografica",
-    ]);
+    await act(async () => weekly?.click());
+    const days = opened.querySelector('[aria-label="Days of the week"]');
+    // The week reads Monday first: the fifth button is Friday.
+    const day = (index: number) => days?.querySelectorAll("button")[index];
+    await act(async () => day(4)?.click());
+    await act(async () => day(0)?.click());
+    const time = opened.querySelector<HTMLInputElement>('input[type="time"]');
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    await act(async () => {
+      setter?.call(time, "17:30");
+      time?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => button(opened, "Monitor")?.click());
+    const sent = api.routines.create.mock.calls[0]?.[0] as { crons: string[] };
+    expect(sent.crons).toEqual(["30 17 * * 5"]);
   });
 
   it("monitors a catalog signal on a schedule, with the bot's own tools", async () => {

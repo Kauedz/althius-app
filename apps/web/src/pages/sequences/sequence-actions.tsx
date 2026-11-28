@@ -43,7 +43,8 @@ export function SequenceActions({
     approve: t`Approve`,
     reject: t`Reject`,
     pause: t`Pause`,
-    resume: t`Resume`,
+    // After an interaction, going on means taking the Yes path.
+    resume: sequence.pauseReason === "replied" ? t`Continue` : t`Resume`,
     end: t`End`,
     delete: t`Delete`,
   };

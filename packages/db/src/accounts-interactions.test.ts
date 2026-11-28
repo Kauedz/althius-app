@@ -16,7 +16,10 @@ function prismaWith(sequenceUpdate = vi.fn(async () => ({ count: 1 }))) {
           ...data,
         })),
       },
-      targetSequence: { updateMany: sequenceUpdate },
+      targetSequence: {
+        updateMany: sequenceUpdate,
+        findMany: vi.fn(async () => [{ id: "seq-1", name: "Acme" }]),
+      },
     } as never,
   };
 }
@@ -26,14 +29,35 @@ const record = (
 ) => ({ accountId: "acc-1", kind }) as const;
 
 describe("what an interaction does to the account's sequence", () => {
-  it("pauses the active sequence when an e-mail is received", async () => {
+  it("pauses the active sequence when an e-mail is received, and says so in the history", async () => {
     const { prisma, sequenceUpdate } = prismaWith();
     const result = await createInteraction(prisma, "ws", record("email_received"), {});
     expect(result.ok).toBe(true);
     expect(sequenceUpdate).toHaveBeenCalledWith({
-      where: { accountId: "acc-1", spaceId: "ws", status: "active" },
+      where: { id: { in: ["seq-1"] }, accountId: "acc-1", spaceId: "ws", status: "active" },
       data: { status: "paused", pauseReason: "replied" },
     });
+    const created = (
+      prisma as unknown as {
+        targetInteraction: {
+          create: { mock: { calls: Array<[{ data: Record<string, unknown> }]> } };
+        };
+      }
+    ).targetInteraction.create.mock.calls.map(([call]) => call.data);
+    expect(created).toContainEqual(
+      expect.objectContaining({
+        kind: "note",
+        origin: "sequence",
+        note: "Acme",
+        accountId: "acc-1",
+      }),
+    );
+  });
+
+  it("pauses it for a call too: any interaction is for a person to decide", async () => {
+    const { prisma, sequenceUpdate } = prismaWith();
+    await createInteraction(prisma, "ws", record("call"), {});
+    expect(sequenceUpdate).toHaveBeenCalledTimes(1);
   });
 
   it("ends the sequence that is still going when a meeting is recorded", async () => {
@@ -45,7 +69,7 @@ describe("what an interaction does to the account's sequence", () => {
     });
   });
 
-  it.each(["email_sent", "call", "message_sent", "note"] as const)(
+  it.each(["email_sent", "message_sent", "note"] as const)(
     "leaves the sequence alone for %s",
     async (kind) => {
       const { prisma, sequenceUpdate } = prismaWith();
@@ -231,7 +255,7 @@ describe("the address an interaction used", () => {
     expect(dto.address).toBeNull();
   });
 
-  it("resolves replied=yes and skips no steps when an active sequence has pending replied branches", async () => {
+  it("pauses a branched sequence on a reply instead of choosing its path", async () => {
     const seqUpdateMany = vi.fn(async () => ({ count: 1 }));
     const stepUpdateMany = vi.fn(async () => ({ count: 1 }));
     const prisma = {
@@ -245,22 +269,7 @@ describe("the address an interaction used", () => {
         })),
       },
       targetSequence: {
-        findMany: vi.fn(async () => [
-          {
-            id: "seq-branch",
-            outcomes: {},
-            steps: [
-              { status: "sent", condition: null, branch: null },
-              { status: "pending", condition: "replied", branch: "yes" },
-              { status: "pending", condition: "replied", branch: "no" },
-            ],
-          },
-          {
-            id: "seq-linear",
-            outcomes: {},
-            steps: [{ status: "pending", condition: null, branch: null }],
-          },
-        ]),
+        findMany: vi.fn(async () => [{ id: "seq-branch", name: "Follow-up" }]),
         updateMany: seqUpdateMany,
       },
       targetSequenceStep: { updateMany: stepUpdateMany },
@@ -273,22 +282,9 @@ describe("the address an interaction used", () => {
       {},
     );
     expect(result.ok).toBe(true);
-    expect(stepUpdateMany).toHaveBeenCalledWith({
-      where: {
-        sequenceId: "seq-branch",
-        spaceId: "ws",
-        status: "pending",
-        condition: "replied",
-        branch: "no",
-      },
-      data: { status: "skipped", scheduledAt: null, waitReason: null, waitDetail: null },
-    });
+    expect(stepUpdateMany).not.toHaveBeenCalled();
     expect(seqUpdateMany).toHaveBeenCalledWith({
-      where: { id: "seq-branch", spaceId: "ws", status: "active" },
-      data: { outcomes: { replied: "yes" } },
-    });
-    expect(seqUpdateMany).toHaveBeenCalledWith({
-      where: { id: { in: ["seq-linear"] }, accountId: "acc-1", spaceId: "ws", status: "active" },
+      where: { id: { in: ["seq-branch"] }, accountId: "acc-1", spaceId: "ws", status: "active" },
       data: { status: "paused", pauseReason: "replied" },
     });
   });
