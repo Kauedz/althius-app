@@ -329,10 +329,9 @@ msgstr "{0} of {1} added to My Accounts. {already} were already there; the rest 
 
 #. placeholder {0}: result.added
 #. placeholder {1}: result.requested
-#. placeholder {2}: result.monthlyQuota
 #: src/features/descoberta/descoberta-page.tsx
-msgid "{0} of {1} added to My Accounts. The monthly quota is used up ({2} per month)."
-msgstr "{0} of {1} added to My Accounts. The monthly quota is used up ({2} per month)."
+msgid "{0} of {1} added to My Accounts. Your credits do not cover the rest."
+msgstr "{0} of {1} added to My Accounts. Your credits do not cover the rest."
 
 #. placeholder {0}: signalHits.size
 #. placeholder {1}: signalScan.cnpjs.length
@@ -1700,8 +1699,8 @@ msgid "Adds a person to the buying committee of an account."
 msgstr "Adds a person to the buying committee of an account."
 
 #: src/features/descoberta/descoberta-table.tsx
-msgid "Adds the companies to My Accounts. Each one counts against the monthly quota."
-msgstr "Adds the companies to My Accounts. Each one counts against the monthly quota."
+msgid "Adds the companies to My Accounts. Each one costs 1 credit."
+msgstr "Adds the companies to My Accounts. Each one costs 1 credit."
 
 #: src/pages/AdminCredits.tsx
 msgid "Adjust credits and limit"
@@ -3949,6 +3948,10 @@ msgstr "companies"
 #: src/pages/AdminCompanies.tsx
 msgid "Companies"
 msgstr "Companies"
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Companies added to accounts"
+msgstr "Companies added to accounts"
 
 #: src/features/descoberta/mapa/components/MapRightControls.tsx
 msgid "Companies along the route"
@@ -9216,8 +9219,8 @@ msgid "Loading voice providers…"
 msgstr "Loading voice providers…"
 
 #: src/features/descoberta/mapa/components/RadarPanel.tsx
-msgid "Loading your monthly quota…"
-msgstr "Loading your monthly quota…"
+msgid "Loading your credits…"
+msgstr "Loading your credits…"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/PageLoading.tsx
@@ -17940,6 +17943,10 @@ msgstr "Yesterday"
 msgid "You"
 msgstr "You"
 
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "You are out of credits. Top up to add these companies."
+msgstr "You are out of credits. Top up to add these companies."
+
 #: src/pages/accounts/lgpd-dialog.tsx
 msgid "You are responsible for the personal data you add to Althius, including having a legal basis for it under the LGPD (Lei 13.709/2018). Althius is only the channel that handles it on your instructions."
 msgstr "You are responsible for the personal data you add to Althius, including having a legal basis for it under the LGPD (Lei 13.709/2018). Althius is only the channel that handles it on your instructions."
@@ -18006,6 +18013,11 @@ msgstr "Your business"
 msgid "Your computer's terminal"
 msgstr "Your computer's terminal"
 
+#. placeholder {0}: formatCompactCount(totalInRadius)
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Your credits cover only {formattedCredits} of the {0} companies found."
+msgstr "Your credits cover only {formattedCredits} of the {0} companies found."
+
 #: src/pages/signals/signal-collector.tsx
 msgid "Your data"
 msgstr "Your data"
@@ -18022,11 +18034,6 @@ msgstr "Your email address"
 #: src/lib/run-error.ts
 msgid "Your model provider"
 msgstr "Your model provider"
-
-#. placeholder {0}: formatCompactCount(totalInRadius)
-#: src/features/descoberta/mapa/components/RadarPanel.tsx
-msgid "Your monthly quota lets you add only {formattedCredits} of the {0} companies found."
-msgstr "Your monthly quota lets you add only {formattedCredits} of the {0} companies found."
 
 #: src/pages/Auth.tsx
 msgid "Your name"
@@ -18047,10 +18054,6 @@ msgstr "Your OpenRouter"
 #: src/features/descoberta/descoberta-page.tsx
 msgid "Your plan credits ran out before the end. {0} of {1} companies with a signal."
 msgstr "Your plan credits ran out before the end. {0} of {1} companies with a signal."
-
-#: src/features/descoberta/mapa/components/RadarPanel.tsx
-msgid "Your quota for this month is used up. Upgrade to add these companies."
-msgstr "Your quota for this month is used up. Upgrade to add these companies."
 
 #: src/components/integrations/skills-dialog.tsx
 msgid "Your skills"

@@ -1,7 +1,7 @@
 import type { CompanyBaseFilter, DescobertaCompany, PostedWithin } from "@althius/contracts";
 import {
   cnpjRootOf,
-  DESCOBERTA_MONTHLY_LIST_QUOTA,
+  DESCOBERTA_ADD_BATCH_MAX,
   DESCOBERTA_SIGNAL_SCAN_MAX,
   DESCOBERTA_TAG_BATCH_MAX,
   DESCOBERTA_TAG_MAX_LENGTH,
@@ -414,7 +414,7 @@ export function DescobertaPage({
       );
     } else if (result.overQuota > 0) {
       toast.warning(
-        t`${result.added} of ${result.requested} added to My Accounts. The monthly quota is used up (${result.monthlyQuota} per month).`,
+        t`${result.added} of ${result.requested} added to My Accounts. Your credits do not cover the rest.`,
       );
     } else if (result.added === 0 && already > 0 && already === result.requested) {
       toast.info(t`These companies are already in your accounts.`);
@@ -425,7 +425,7 @@ export function DescobertaPage({
     }
   }
 
-  /** The one Descoberta action: companies become accounts, counted against the monthly quota on the server. */
+  /** The one Descoberta action: companies become accounts, one credit each, taken on the server. */
   async function addToAccounts(source: DescobertaAddToListInput["source"], max: number) {
     if (busy || max <= 0) return;
     if (!lgpd.remembered) {
@@ -453,8 +453,8 @@ export function DescobertaPage({
     const cnpjs = companies.filter((company) => company.inAccounts !== true).map((c) => c.cnpj);
     if (cnpjs.length === 0) return;
     void addToAccounts(
-      { kind: "cnpjs", cnpjs: cnpjs.slice(0, DESCOBERTA_MONTHLY_LIST_QUOTA) },
-      Math.min(cnpjs.length, DESCOBERTA_MONTHLY_LIST_QUOTA),
+      { kind: "cnpjs", cnpjs: cnpjs.slice(0, DESCOBERTA_ADD_BATCH_MAX) },
+      Math.min(cnpjs.length, DESCOBERTA_ADD_BATCH_MAX),
     );
   }
 

@@ -351,7 +351,7 @@ export function DescobertaCompaniesTable({
           variant={selectedRows.length > 0 ? "default" : "outline"}
           disabled={selectedRows.length === 0 || busy}
           onClick={() => onAddCompaniesToAccounts(selectedRows)}
-          title={t`Adds the companies to My Accounts. Each one counts against the monthly quota.`}
+          title={t`Adds the companies to My Accounts. Each one costs 1 credit.`}
           data-testid="descoberta-add-accounts"
           className="h-9 gap-1.5 rounded-full"
         >

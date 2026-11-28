@@ -329,9 +329,8 @@ msgstr ""
 
 #. placeholder {0}: result.added
 #. placeholder {1}: result.requested
-#. placeholder {2}: result.monthlyQuota
 #: src/features/descoberta/descoberta-page.tsx
-msgid "{0} of {1} added to My Accounts. The monthly quota is used up ({2} per month)."
+msgid "{0} of {1} added to My Accounts. Your credits do not cover the rest."
 msgstr ""
 
 #. placeholder {0}: signalHits.size
@@ -1700,7 +1699,7 @@ msgid "Adds a person to the buying committee of an account."
 msgstr ""
 
 #: src/features/descoberta/descoberta-table.tsx
-msgid "Adds the companies to My Accounts. Each one counts against the monthly quota."
+msgid "Adds the companies to My Accounts. Each one costs 1 credit."
 msgstr ""
 
 #: src/pages/AdminCredits.tsx
@@ -3948,6 +3947,10 @@ msgstr ""
 #: src/pages/accounts/save-search-dialog.tsx
 #: src/pages/AdminCompanies.tsx
 msgid "Companies"
+msgstr ""
+
+#: src/components/CreditLedgerCard.tsx
+msgid "Companies added to accounts"
 msgstr ""
 
 #: src/features/descoberta/mapa/components/MapRightControls.tsx
@@ -9216,7 +9219,7 @@ msgid "Loading voice providers…"
 msgstr "Загрузка поставщиков голосовой связи…"
 
 #: src/features/descoberta/mapa/components/RadarPanel.tsx
-msgid "Loading your monthly quota…"
+msgid "Loading your credits…"
 msgstr ""
 
 #: src/components/integrations/plugin-marketplace.tsx
@@ -17940,6 +17943,10 @@ msgstr "Вчера"
 msgid "You"
 msgstr "Вы"
 
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "You are out of credits. Top up to add these companies."
+msgstr ""
+
 #: src/pages/accounts/lgpd-dialog.tsx
 msgid "You are responsible for the personal data you add to Althius, including having a legal basis for it under the LGPD (Lei 13.709/2018). Althius is only the channel that handles it on your instructions."
 msgstr ""
@@ -18006,6 +18013,11 @@ msgstr ""
 msgid "Your computer's terminal"
 msgstr ""
 
+#. placeholder {0}: formatCompactCount(totalInRadius)
+#: src/features/descoberta/mapa/components/RadarPanel.tsx
+msgid "Your credits cover only {formattedCredits} of the {0} companies found."
+msgstr ""
+
 #: src/pages/signals/signal-collector.tsx
 msgid "Your data"
 msgstr ""
@@ -18022,11 +18034,6 @@ msgstr "Ваш адрес электронной почты"
 #: src/lib/run-error.ts
 msgid "Your model provider"
 msgstr "Ваш поставщик моделей"
-
-#. placeholder {0}: formatCompactCount(totalInRadius)
-#: src/features/descoberta/mapa/components/RadarPanel.tsx
-msgid "Your monthly quota lets you add only {formattedCredits} of the {0} companies found."
-msgstr ""
 
 #: src/pages/Auth.tsx
 msgid "Your name"
@@ -18046,10 +18053,6 @@ msgstr "Ваш OpenRouter"
 #. placeholder {1}: signalScan.cnpjs.length
 #: src/features/descoberta/descoberta-page.tsx
 msgid "Your plan credits ran out before the end. {0} of {1} companies with a signal."
-msgstr ""
-
-#: src/features/descoberta/mapa/components/RadarPanel.tsx
-msgid "Your quota for this month is used up. Upgrade to add these companies."
 msgstr ""
 
 #: src/components/integrations/skills-dialog.tsx

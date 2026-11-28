@@ -7,7 +7,7 @@ import { SettingsSectionHeading } from "./SettingsSectionHeading";
 
 /** What kind of movement a ledger key is, as the icon beside it. */
 function iconFor(key: string): LucideIcon {
-  if (key.startsWith("discovery")) return Building2;
+  if (key.startsWith("discovery") || key.startsWith("descoberta")) return Building2;
   if (key.startsWith("signal")) return Radar;
   if (key.startsWith("enrich")) return Sparkles;
   if (key === "refund") return RotateCcw;
@@ -50,6 +50,8 @@ export function CreditLedgerCard({
         return t`Signal probe`;
       case "discovery.search":
         return t`Company discovery`;
+      case "descoberta.add":
+        return t`Companies added to accounts`;
       case "spend":
         return t`Credit spent`;
       default:

@@ -5,8 +5,10 @@ import {
 } from "@althius/adapters";
 import type { AddCandidateInput, DescobertaCompany } from "@althius/contracts";
 import {
-  DESCOBERTA_MONTHLY_LIST_QUOTA,
+  DESCOBERTA_ADD_ACTION,
+  DESCOBERTA_ADD_BATCH_MAX,
   DESCOBERTA_SIGNAL_SCAN_MAX,
+  DISCOVERY_CREDITS_PER_COMPANY,
   descobertaCatalog,
   descobertaCnaeOptions,
   discoveryCredits,
@@ -23,13 +25,13 @@ import {
   bestGeoPrecision,
   corridorCompanies,
   countDescoberta,
-  countDescobertaListAdds,
   createRound,
   DescobertaTimeoutError,
   decodeSearchCursor,
   descobertaGeoCoverage,
   descobertaPeople,
   enqueueEnrichmentCnpjs,
+  getPlatformCredits,
   isLgpdCovered,
   knownCnpjRoots,
   listAllMetaAdIndexAdvertisers,
@@ -44,11 +46,12 @@ import {
   mapCountByState,
   mapPoints,
   radarCompanies,
+  refundPlatformCredits,
   removeDescobertaTag,
   requestRoundRun,
-  saoPauloMonthWindow,
   searchDescoberta,
   sendCandidateToAccounts,
+  spendPlatformCredits,
 } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import { ORPCError } from "@orpc/server";
@@ -373,13 +376,16 @@ export function descobertaRoutes(ctx: RouterContext) {
       }),
 
       listQuota: authed.descoberta.listQuota.handler(async ({ context }) => {
-        const { start, next } = saoPauloMonthWindow();
-        const used = await countDescobertaListAdds(deps.prisma, context.actor.spaceId, start);
+        const { organizationId } = await deps.prisma.space.findUniqueOrThrow({
+          where: { id: context.actor.spaceId },
+          select: { organizationId: true },
+        });
+        const credits = await getPlatformCredits(deps.prisma, organizationId, new Date());
         return {
-          monthlyQuota: DESCOBERTA_MONTHLY_LIST_QUOTA,
-          used,
-          remaining: Math.max(0, DESCOBERTA_MONTHLY_LIST_QUOTA - used),
-          resetsAt: next.toISOString(),
+          monthlyQuota: credits.monthlyAllowance,
+          used: Math.max(0, credits.monthlyAllowance - credits.balance.monthlyRemaining),
+          remaining: credits.balance.total,
+          resetsAt: credits.resetsAt.toISOString(),
         };
       }),
 
@@ -390,8 +396,8 @@ export function descobertaRoutes(ctx: RouterContext) {
       }),
 
       /**
-       * The one Descoberta action: the companies become accounts (Minhas Contas). Each new account counts against the
-       * monthly quota; companies already in Minhas Contas are skipped and never counted.
+       * The one Descoberta action: the companies become accounts (Minhas Contas). Each new account costs a credit, taken
+       * before it is made and given back if it is not; companies already in Minhas Contas are skipped and never charged.
        */
       addToList: authed.descoberta.addToList.handler(async ({ context, input }) => {
         const { spaceId, userId } = context.actor;
@@ -406,9 +412,10 @@ export function descobertaRoutes(ctx: RouterContext) {
           throw new ORPCError("FORBIDDEN", { message: "LGPD_ACCEPTANCE_REQUIRED" });
         }
         const result = await withListLock(spaceId, async () => {
-          const { start, next } = saoPauloMonthWindow();
-          const used = await countDescobertaListAdds(deps.prisma, spaceId, start);
-          let remaining = Math.max(0, DESCOBERTA_MONTHLY_LIST_QUOTA - used);
+          const { organizationId } = await deps.prisma.space.findUniqueOrThrow({
+            where: { id: spaceId },
+            select: { organizationId: true },
+          });
           const source = input.source;
           let companies: DescobertaCompany[];
           let missing = 0;
@@ -447,15 +454,37 @@ export function descobertaRoutes(ctx: RouterContext) {
           let alreadyInAccounts = 0;
           let skipped = missing;
           let overQuota = 0;
+          let outOfCredits = false;
           for (const company of companies) {
             if (accountRoots.has(company.root)) {
               alreadyInAccounts += 1;
               continue;
             }
-            if (remaining <= 0) {
+            if (outOfCredits) {
               overQuota += 1;
               continue;
             }
+            // The credit is taken first, named by the company so asking again is not a second charge.
+            const spent = await spendPlatformCredits(
+              deps.prisma,
+              {
+                organizationId,
+                credits: DISCOVERY_CREDITS_PER_COMPANY,
+                action: DESCOBERTA_ADD_ACTION,
+                spaceId,
+                userId,
+                source: `descoberta-add:${spaceId}:${company.root}`,
+              },
+              new Date(),
+            );
+            if (!spent.ok) {
+              outOfCredits = true;
+              overQuota += 1;
+              continue;
+            }
+            const giveBack = async () => {
+              if (spent.entryId) await refundPlatformCredits(deps.prisma, spent.entryId);
+            };
             try {
               const proposed = await addCandidate(
                 deps.prisma,
@@ -464,10 +493,12 @@ export function descobertaRoutes(ctx: RouterContext) {
                 { source: "descoberta", createdByUserId: userId },
               );
               if ("error" in proposed) {
+                await giveBack();
                 skipped += 1;
                 continue;
               }
               if (proposed.result === "in_accounts") {
+                await giveBack();
                 alreadyInAccounts += 1;
                 continue;
               }
@@ -476,13 +507,13 @@ export function descobertaRoutes(ctx: RouterContext) {
                   ? proposed.candidate?.id
                   : undefined;
               if (!candidateId) {
+                await giveBack();
                 skipped += 1;
                 continue;
               }
               const sent = await sendCandidateToAccounts(deps.prisma, spaceId, candidateId, userId);
               if (sent.ok) {
                 added += 1;
-                remaining -= 1;
                 accountRoots.add(company.root);
                 // The full Receita phone and every partner go onto the account now that it is theirs.
                 await addReceitaDetailsToAccount(deps.prisma, {
@@ -494,21 +525,24 @@ export function descobertaRoutes(ctx: RouterContext) {
                   getLogger().error("descoberta: Receita details not copied", error);
                 });
               } else {
+                await giveBack();
                 skipped += 1;
               }
             } catch {
+              await giveBack().catch(() => undefined);
               skipped += 1;
             }
           }
+          const after = await getPlatformCredits(deps.prisma, organizationId, new Date());
           return {
             requested: companies.length + missing,
             added,
             alreadyInAccounts,
             skipped,
             overQuota,
-            remainingQuota: remaining,
-            monthlyQuota: DESCOBERTA_MONTHLY_LIST_QUOTA,
-            resetsAt: next.toISOString(),
+            remainingQuota: after.balance.total,
+            monthlyQuota: after.monthlyAllowance,
+            resetsAt: after.resetsAt.toISOString(),
           };
         });
         if (result.added > 0) await deps.accountEvents.notify(spaceId);

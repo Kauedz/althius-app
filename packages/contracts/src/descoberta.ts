@@ -278,8 +278,8 @@ export const DescobertaCorridorOutput = z.object({
   geoPrecision: GeoPrecisionSchema,
 });
 
-/** Companies a workspace may add to its Descoberta list each month (America/Sao_Paulo calendar month). */
-export const DESCOBERTA_MONTHLY_LIST_QUOTA = 1000;
+/** The most companies one add to Minhas Contas takes. What it can afford is decided by the credits, not by this. */
+export const DESCOBERTA_ADD_BATCH_MAX = 1000;
 
 const cnpj14 = z
   .string()
@@ -297,36 +297,42 @@ export const DescobertaAddToListSource = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("cnpjs"),
-    cnpjs: z.array(cnpj14).min(1).max(DESCOBERTA_MONTHLY_LIST_QUOTA),
+    cnpjs: z.array(cnpj14).min(1).max(DESCOBERTA_ADD_BATCH_MAX),
   }),
 ]);
 
 export const DescobertaAddToListInput = z.object({
   source: DescobertaAddToListSource,
-  /** At most this many companies; the server also stops at the remaining monthly quota. */
-  max: z.number().int().min(1).max(DESCOBERTA_MONTHLY_LIST_QUOTA),
+  /** At most this many companies; the server also stops when the credits run out. */
+  max: z.number().int().min(1).max(DESCOBERTA_ADD_BATCH_MAX),
 });
 
+/** The credits a workspace has to bring companies into Minhas Contas (one credit each). */
 export const DescobertaListQuotaOutput = z.object({
+  /** The monthly allowance of credits, which renews and does not accumulate. */
   monthlyQuota: z.number().int().nonnegative(),
+  /** Credits of the monthly allowance already spent this month. */
   used: z.number().int().nonnegative(),
+  /** Credits left to spend now: the month's remainder plus top-ups. */
   remaining: z.number().int().nonnegative(),
-  /** ISO instant when the quota starts again. */
+  /** ISO instant when the monthly allowance starts again. */
   resetsAt: z.string(),
 });
 
 export const DescobertaAddToListOutput = z.object({
   /** Companies the source offered, up to `max`. */
   requested: z.number().int().nonnegative(),
-  /** Companies that became accounts (Minhas Contas) now; each one counts against the monthly quota. */
+  /** Companies that became accounts (Minhas Contas) now; each one cost a credit. */
   added: z.number().int().nonnegative(),
   /** Already in Minhas Contas: not added again and not counted. */
   alreadyInAccounts: z.number().int().nonnegative().default(0),
   /** Excluded, dismissed recently, not found, or failed. */
   skipped: z.number().int().nonnegative(),
-  /** Left out because the monthly quota ran out. */
+  /** Left out because the credits ran out. */
   overQuota: z.number().int().nonnegative(),
+  /** Credits left after this add. */
   remainingQuota: z.number().int().nonnegative(),
+  /** The monthly allowance of credits. */
   monthlyQuota: z.number().int().nonnegative(),
   resetsAt: z.string(),
 });

@@ -57,6 +57,9 @@ export const SPEND_WITHOUT_CARD_MAX_CREDITS = 3;
  */
 export const DISCOVERY_CREDITS_PER_COMPANY = 1;
 
+/** The ledger key of a company brought from Descoberta into Minhas Contas; it costs DISCOVERY_CREDITS_PER_COMPANY. */
+export const DESCOBERTA_ADD_ACTION = "descoberta.add";
+
 /**
  * What one company costs when the search asks something the Federal Revenue's imported data cannot answer for free: a
  * site, the head count of the company's group, its taxation beyond Simples, a map rating or reviews, or only words. A
