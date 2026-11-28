@@ -1,10 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  backfillWebsiteSocials,
   brandMatchedEmailDomain,
+  brandQueryPhrase,
   canonicalizeEnrichmentUrl,
+  cnpjFoundInHtml,
   createCompanyEnrichmentWorker,
   enrichmentQueriesOf,
+  extractSocialLinksFromHtml,
+  fetchHomepageSocials,
   fieldsFromHits,
+  sweepReceitaEmailDomains,
 } from "./company-enrichment.js";
 
 describe("canonicalizeEnrichmentUrl", () => {
@@ -147,24 +153,107 @@ describe("fieldsFromHits", () => {
   });
 });
 
-describe("enrichmentQueriesOf", () => {
-  it("builds short queries including dedicated Instagram and LinkedIn lookups", () => {
+describe("enrichmentQueriesOf & brandQueryPhrase", () => {
+  it("strips legal suffixes when tradeName is missing and emits 2 adaptive queries", () => {
+    expect(
+      brandQueryPhrase({
+        legalName: "SOLARIS ENGENHARIA E CONSTRUCOES LTDA - EPP",
+        tradeName: null,
+      }),
+    ).toBe("SOLARIS ENGENHARIA E CONSTRUCOES");
+
     const queries = enrichmentQueriesOf({
       legalName: "AURORA CONTABILIDADE LTDA",
       tradeName: "Aurora",
       cityName: "Curitiba",
       state: "PR",
     });
-    expect(queries[0]).toContain("Aurora");
-    expect(queries.some((query) => query.includes("instagram"))).toBe(true);
-    expect(queries.some((query) => query.includes("linkedin"))).toBe(true);
-    expect(queries.length).toBeLessThanOrEqual(4);
+    expect(queries).toHaveLength(2);
+    expect(queries[0]).toBe('"Aurora" Curitiba PR');
+    expect(queries[1]).toBe("Aurora instagram Curitiba PR");
+  });
+});
+
+describe("extractSocialLinksFromHtml & fetchHomepageSocials", () => {
+  it("extracts canonical Instagram, Facebook, LinkedIn, confirms CNPJ, and skips builder boilerplate", () => {
+    const html = `
+      <html>
+        <head>
+          <script type="application/ld+json">
+            {"sameAs": ["https:\\/\\/www.instagram.com\\/wix\\/", "https:\\/\\/www.instagram.com\\/aurora.contabil\\/"]}
+          </script>
+        </head>
+        <body>
+          <footer>
+            <a href="https://www.facebook.com/sharer.php?u=x">Share</a>
+            <a href="https://www.facebook.com/auroracontabil?ref=footer">FB</a>
+            <a href="https://www.linkedin.com/in/pessoa-aleatoria/">Pessoa</a>
+            <a href="https://www.linkedin.com/company/aurora-contabilidade/">LI</a>
+            <p>CNPJ 12.345.678/0001-95</p>
+          </footer>
+        </body>
+      </html>
+    `;
+    expect(cnpjFoundInHtml(html, "12345678000195")).toBe(true);
+    expect(cnpjFoundInHtml(html, "99999999000199")).toBe(false);
+
+    const extracted = extractSocialLinksFromHtml(html, { expectedCnpj: "12345678000195" });
+    expect(extracted.cnpjMatched).toBe(true);
+    expect(extracted.fields.instagram).toEqual({
+      value: "https://www.instagram.com/aurora.contabil",
+      source: "website_html",
+      confidence: 0.95,
+    });
+    expect(extracted.fields.facebook).toEqual({
+      value: "https://www.facebook.com/auroracontabil",
+      source: "website_html",
+      confidence: 0.95,
+    });
+    expect(extracted.fields.linkedin).toEqual({
+      value: "https://www.linkedin.com/company/aurora-contabilidade",
+      source: "website_html",
+      confidence: 0.95,
+    });
+  });
+
+  it("falls back to http on TLS failure, stops on SSRF refusal, and rejects non-HTML", async () => {
+    const seen: string[] = [];
+    const ok = await fetchHomepageSocials("https://aurora.example.test", {
+      expectedCnpj: "12345678000195",
+      fetchPage: async (url) => {
+        seen.push(url);
+        if (url.startsWith("https://")) throw new Error("TLS handshake failed");
+        return {
+          url: "http://aurora.example.test/",
+          contentType: "text/html; charset=utf-8",
+          body: '<a href="https://instagram.com/aurora.oficial">IG</a>',
+        };
+      },
+    });
+    expect(seen).toEqual(["https://aurora.example.test", "http://aurora.example.test"]);
+    expect(ok?.fields.instagram?.value).toBe("https://www.instagram.com/aurora.oficial");
+
+    const blockedSeen: string[] = [];
+    const blocked = await fetchHomepageSocials("https://internal.example.test", {
+      fetchPage: async (url) => {
+        blockedSeen.push(url);
+        throw new Error("URL targets a private or internal host");
+      },
+    });
+    expect(blocked).toBeUndefined();
+    expect(blockedSeen).toEqual(["https://internal.example.test"]);
+
+    const pdf = await fetchHomepageSocials("https://aurora.example.test/doc.pdf", {
+      fetchPage: async (url) => ({ url, contentType: "application/pdf", body: "%PDF-1.7" }),
+    });
+    expect(pdf).toBeUndefined();
   });
 });
 
 describe("createCompanyEnrichmentWorker", () => {
-  it("reconciles weekly segments (throttled hourly), retries after errors, and saves verified Instagram + corporate emailDomain website", async () => {
+  it("reconciles weekly segments (throttled hourly), extracts socials from corporate homepage without SearXNG when complete, and falls back to Instagram search when missing", async () => {
     const queryCalls: string[] = [];
+    const searchCalls: string[] = [];
     const executeValues: unknown[][] = [];
     let failNextSegmentTx = true;
     const runner = {
@@ -209,15 +298,21 @@ describe("createCompanyEnrichmentWorker", () => {
       gapMs: 0,
       batchSize: 1,
       now: () => new Date(currentMs),
-      search: async (query) =>
-        query.includes("instagram")
-          ? [{ url: "https://www.instagram.com/aurora.cont/", title: "Aurora Contabilidade" }]
-          : [],
+      fetchPage: async (url) => ({
+        url,
+        contentType: "text/html",
+        body: '<a href="https://instagram.com/aurora.cont">IG</a><p>12.345.678/0001-95</p>',
+      }),
+      search: async (query) => {
+        searchCalls.push(query);
+        return [];
+      },
     });
 
-    // Tick 1: reconcile fails transiently, batch still runs, and throttle is NOT stamped.
+    // Tick 1: reconcile fails transiently, corporate homepage supplies website + Instagram -> 0 SearXNG calls!
     const first = await worker.tick();
     expect(first).toEqual({ processed: 1, found: 1 });
+    expect(searchCalls).toHaveLength(0);
     expect(queryCalls.filter((sql) => sql.includes('"enrichment_segments"'))).toHaveLength(0);
 
     // Tick 2 (30s later): retries reconcile immediately after prior failure and succeeds.
@@ -228,11 +323,12 @@ describe("createCompanyEnrichmentWorker", () => {
     ).length;
     expect(segmentChecksAfterSecond).toBeGreaterThan(0);
 
-    // Saved row includes verified corporate emailDomain website + verified Instagram.
     const saved = executeValues.find((vals) => vals.includes("12345678000195"));
     expect(saved).toContain("https://auroracontabil.test");
     expect(saved).toContain("receita_email_domain");
+    expect(saved).toContain(0.98);
     expect(saved).toContain("https://www.instagram.com/aurora.cont");
+    expect(saved).toContain("website_html");
 
     // Tick 3 (30s later): now throttled hourly after succeeding on tick 2.
     currentMs += 30_000;
@@ -241,5 +337,164 @@ describe("createCompanyEnrichmentWorker", () => {
       sql.includes('"enrichment_segments"'),
     ).length;
     expect(segmentChecksAfterThird).toBe(segmentChecksAfterSecond);
+  });
+});
+
+describe("backfillWebsiteSocials & sweepReceitaEmailDomains", () => {
+  it("backfills only missing social fields from company homepages", async () => {
+    const writes: unknown[][] = [];
+    let pageCalls = 0;
+    const prisma = {
+      $queryRaw: vi.fn(async () => {
+        pageCalls += 1;
+        if (pageCalls > 1) return [];
+        return [
+          {
+            cnpj: "12345678000195",
+            root: "12345678",
+            segment: "contabilidade",
+            website: "https://aurora.example.test",
+            instagram: null,
+            facebook: "https://www.facebook.com/existing",
+            linkedin: null,
+          },
+        ];
+      }),
+      $executeRaw: vi.fn(async (_s: TemplateStringsArray, ...vals: unknown[]) => {
+        writes.push(vals);
+        return 1;
+      }),
+    };
+
+    const stats = await backfillWebsiteSocials({
+      prisma: prisma as never,
+      concurrency: 2,
+      fetchPage: async (url) => ({
+        url,
+        contentType: "text/html",
+        body: '<a href="https://instagram.com/aurora.ofc">IG</a><a href="https://facebook.com/newfb">FB</a>',
+      }),
+    });
+
+    expect(stats).toMatchObject({
+      scanned: 1,
+      fetched: 1,
+      updated: 1,
+      instagramAdded: 1,
+      facebookAdded: 0,
+      linkedinAdded: 0,
+    });
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).toContain("https://www.instagram.com/aurora.ofc");
+    expect(writes[0]).not.toContain("https://www.facebook.com/newfb");
+  });
+
+  it("sweeps Receita email domains once per unique domain, skips shared accountant domains, and honors limitDomains cursor", async () => {
+    const fetchedUrls: string[] = [];
+    const writes: unknown[][] = [];
+    let pageCalls = 0;
+    const prisma = {
+      $queryRaw: vi.fn(async () => {
+        pageCalls += 1;
+        if (pageCalls > 1) return [];
+        return [
+          // Shared accountant domain (>2 roots with maxRootsPerDomain=2): must be skipped
+          {
+            cnpj: "11111111000101",
+            root: "11111111",
+            tradeName: "Alfa",
+            legalName: "ALFA LTDA",
+            emailDomain: "sharedcontabil.example.test",
+            headOffice: true,
+            alreadyHasWebsite: false,
+            alreadyHasInstagram: false,
+          },
+          {
+            cnpj: "22222222000102",
+            root: "22222222",
+            tradeName: "Beta",
+            legalName: "BETA LTDA",
+            emailDomain: "sharedcontabil.example.test",
+            headOffice: true,
+            alreadyHasWebsite: false,
+            alreadyHasInstagram: false,
+          },
+          {
+            cnpj: "33333333000103",
+            root: "33333333",
+            tradeName: "Gama",
+            legalName: "GAMA LTDA",
+            emailDomain: "sharedcontabil.example.test",
+            headOffice: true,
+            alreadyHasWebsite: false,
+            alreadyHasInstagram: false,
+          },
+          // Brand-matched domain with 2 branches: fetch ONCE, upsert both
+          {
+            cnpj: "44444444000104",
+            root: "44444444",
+            tradeName: "Solaris Engenharia",
+            legalName: "SOLARIS ENGENHARIA LTDA",
+            emailDomain: "solaris.test",
+            headOffice: true,
+            alreadyHasWebsite: false,
+            alreadyHasInstagram: false,
+          },
+          {
+            cnpj: "44444444000285",
+            root: "44444444",
+            tradeName: "Solaris Filial",
+            legalName: "SOLARIS ENGENHARIA LTDA",
+            emailDomain: "solaris.test",
+            headOffice: false,
+            alreadyHasWebsite: false,
+            alreadyHasInstagram: false,
+          },
+          // Second valid domain after limitDomains=1: must NOT be skipped by cursor
+          {
+            cnpj: "55555555000105",
+            root: "55555555",
+            tradeName: "Zenith Labs",
+            legalName: "ZENITH LABS LTDA",
+            emailDomain: "zenithlabs.test",
+            headOffice: true,
+            alreadyHasWebsite: false,
+            alreadyHasInstagram: false,
+          },
+        ];
+      }),
+      $executeRaw: vi.fn(async (_s: TemplateStringsArray, ...vals: unknown[]) => {
+        writes.push(vals);
+        return 1;
+      }),
+    };
+
+    const stats = await sweepReceitaEmailDomains({
+      prisma: prisma as never,
+      maxRootsPerDomain: 2,
+      limitDomains: 1,
+      concurrency: 4,
+      fetchPage: async (url) => {
+        fetchedUrls.push(url);
+        return {
+          url,
+          contentType: "text/html",
+          body: '<a href="https://instagram.com/solaris.eng">IG</a><p>44.444.444/0001-04</p>',
+        };
+      },
+    });
+
+    expect(fetchedUrls).toEqual(["https://solaris.test"]);
+    expect(stats).toMatchObject({
+      domainsChecked: 1,
+      domainsSkippedShared: 1,
+      domainsLive: 1,
+      companiesUpserted: 2,
+      instagramAdded: 2,
+      cnpjVerified: 1,
+      afterDomain: "solaris.test",
+      afterRoot: "44444444",
+    });
+    expect(writes).toHaveLength(2);
   });
 });

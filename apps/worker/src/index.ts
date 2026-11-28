@@ -755,8 +755,8 @@ async function main() {
         prisma,
         searxngUrl: process.env.SEARXNG_URL,
         firecrawlUrl: process.env.FIRECRAWL_API_URL ?? process.env.FIRECRAWL_URL,
-        gapMs: 2_500,
-        batchSize: 4,
+        gapMs: 1_000,
+        batchSize: 8,
         log: (message, extra) => getLogger().info(message, extra),
       });
       return async () => {
