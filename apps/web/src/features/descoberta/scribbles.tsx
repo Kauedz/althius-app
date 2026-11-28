@@ -1,57 +1,7 @@
 import { cn } from "@althius/ui-web";
-import type { Point } from "../../components/scribble/primitives";
-import { curve, Ink, ring, seeded, tierForSize } from "../../components/scribble/primitives";
+import { Ink, ring, tierForSize } from "../../components/scribble/primitives";
 
 export type SocialLinkKind = "website" | "linkedin" | "instagram" | "facebook" | "x";
-
-const UNDERLINE_POINTS: readonly Point[] = (() => {
-  const rand = seeded(47);
-  return [
-    [2, 7 + rand() * 1.4],
-    [26, 4.8 + rand() * 1.6],
-    [54, 6.2 + rand() * 1.6],
-    [79, 4.6 + rand() * 1.5],
-    [98, 6.8 + rand() * 1.4],
-  ];
-})();
-
-const UNDERLINE_WASH_POINTS: readonly Point[] = (() => {
-  const rand = seeded(83);
-  return [
-    [6, 9.2 + rand() * 1.2],
-    [35, 7.6 + rand() * 1.2],
-    [68, 8.8 + rand() * 1.2],
-    [95, 7.9 + rand() * 1.2],
-  ];
-})();
-
-/** Hand-drawn brand underline ("grifo") beneath titles in Althius style. */
-export function ScribbleUnderline({ className }: { className?: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 100 12"
-      preserveAspectRatio="none"
-      className={cn("pointer-events-none block h-2 w-full overflow-visible select-none", className)}
-    >
-      <path
-        d={curve(UNDERLINE_POINTS, false)}
-        fill="none"
-        stroke="var(--primary)"
-        strokeWidth={2.4}
-        strokeLinecap="round"
-      />
-      <path
-        d={curve(UNDERLINE_WASH_POINTS, false)}
-        fill="none"
-        stroke="var(--brand-warm)"
-        strokeWidth={1.5}
-        strokeLinecap="round"
-        opacity={0.55}
-      />
-    </svg>
-  );
-}
 
 /** Hand-drawn scribble filter funnel icon for the Descoberta filter rail. */
 export function FilterScribbleIcon({

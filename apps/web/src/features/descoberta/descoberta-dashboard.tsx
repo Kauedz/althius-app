@@ -4,7 +4,6 @@ import { ArrowRight, Building2, Database, Filter, MapPin } from "lucide-react";
 import { KpiTile } from "../../components/KpiTile";
 import type { DescobertaCatalogData, DescobertaUfBucket } from "./api";
 import { formatCompactCount } from "./format";
-import { ScribbleUnderline } from "./scribbles";
 
 type RegionId = "norte" | "nordeste" | "centro-oeste" | "sudeste" | "sul";
 
@@ -119,12 +118,9 @@ export function DescobertaDashboard({
       <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
         <div className="ui-card flex flex-col gap-3 p-4">
           <div className="flex items-center justify-between gap-2">
-            <div className="inline-flex flex-col">
-              <h2 className="text-sm font-medium text-foreground">
-                <Trans>Concentration by state</Trans>
-              </h2>
-              <ScribbleUnderline className="mt-0.5 w-full" />
-            </div>
+            <h2 className="text-sm font-medium text-foreground">
+              <Trans>Concentration by state</Trans>
+            </h2>
             <Button
               type="button"
               size="xs"
@@ -176,12 +172,9 @@ export function DescobertaDashboard({
         </div>
 
         <div className="ui-card flex flex-col gap-3 p-4" data-testid="descoberta-regions">
-          <div className="inline-flex flex-col self-start">
-            <h2 className="text-sm font-medium text-foreground">
-              <Trans>Distribution by region</Trans>
-            </h2>
-            <ScribbleUnderline className="mt-0.5 w-full" />
-          </div>
+          <h2 className="text-sm font-medium text-foreground">
+            <Trans>Distribution by region</Trans>
+          </h2>
 
           {regions.length === 0 ? (
             <p className="py-4 text-xs text-muted-foreground">
