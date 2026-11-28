@@ -6,6 +6,8 @@ import { ListOrdered, RefreshCw, Send } from "lucide-react";
 import type { FormEvent } from "react";
 import { useState } from "react";
 import { EnrichScribble } from "../../components/scribble/enrich-scribble";
+import type { SignalSchedule } from "../../lib/signals/signal-schedule";
+import { AccountSignalsDialog } from "./account-signals-dialog";
 import { DEFAULT_PEOPLE } from "./committee-search";
 
 export interface ActionBot {
@@ -179,12 +181,23 @@ export function AccountActions({
   canCreateSequence = true,
   showEnrich = true,
   onAsk,
+  onSchedule,
   onMarkInCrm,
 }: {
   account: AccountDetail;
   contacts: Contact[];
   signals: Signal[];
   bots: ActionBot[];
+  /** Repeats a search for signals on a bot's routines; absent where this screen cannot schedule. */
+  onSchedule?:
+    | ((input: {
+        botId: string;
+        name: string;
+        prompt: string;
+        agentContext: string;
+        schedule: SignalSchedule;
+      }) => Promise<void>)
+    | undefined;
   /** The account already has a proposed, active or paused sequence. */
   hasSequence: boolean;
   canCreateSequence?: boolean;
@@ -196,6 +209,7 @@ export function AccountActions({
   const parts = useRequestParts();
   const [open, setOpen] = useState(false);
   const [manual, setManual] = useState(false);
+  const [signalsOpen, setSignalsOpen] = useState(false);
   const [botId, setBotId] = useState("");
   const [crm, setCrm] = useState("");
   const [link, setLink] = useState("");
@@ -294,17 +308,24 @@ export function AccountActions({
           </Button>
         ) : null}
         {chosen ? (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={() => void ask(parts.signals(account, contacts, signals))}
-          >
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => setSignalsOpen(true)}>
             <RefreshCw strokeWidth={1.8} aria-hidden="true" />
             <Trans>Search for new signals</Trans>
           </Button>
         ) : null}
       </div>
+      <AccountSignalsDialog
+        open={signalsOpen}
+        account={{
+          id: account.id,
+          name: accountDisplayName(account, t`this account`),
+          domain: account.domain ?? null,
+        }}
+        bots={bots}
+        onAsk={onAsk}
+        onSchedule={onSchedule}
+        onClose={() => setSignalsOpen(false)}
+      />
       {open && !account.sentToCrmAt ? (
         <section className="flex flex-col gap-3 rounded-lg border border-border p-4">
           <p className="text-sm">

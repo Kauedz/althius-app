@@ -42,6 +42,12 @@ describe("the revenue specialist", () => {
     expect(REVENUE_SPECIALIST_INSTRUCTION).toContain("propose_knowledge_update");
   });
 
+  it("keeps searching however long it takes, explains an empty search after 15 minutes, and never names the engine", () => {
+    expect(REVENUE_SPECIALIST_INSTRUCTION).toContain("Search for as long as it takes");
+    expect(REVENUE_SPECIALIST_INSTRUCTION).toContain("about 15 minutes");
+    expect(REVENUE_SPECIALIST_INSTRUCTION).toContain("Never name it");
+  });
+
   it("protects vault documents from direct bot modification via save_shared_memory", () => {
     const tool = builtinAgentTools.find((item) => item.name === "save_shared_memory");
     expect(tool?.description).toContain("vault/*");

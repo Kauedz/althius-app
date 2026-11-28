@@ -299,7 +299,10 @@ describe("accounts API", () => {
     const { client, notify } = setup({
       targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1", archivedAt: null })) },
       targetInteraction: { create },
-      targetSequence: { updateMany: vi.fn(async () => ({ count: 0 })) },
+      targetSequence: {
+        updateMany: vi.fn(async () => ({ count: 0 })),
+        findMany: vi.fn(async () => []),
+      },
     });
     const item = await client.interactions.create({ accountId: "acc-1", kind: "meeting" });
     expect(item).toMatchObject({ id: "i-1", kind: "meeting", accountId: "acc-1" });
@@ -325,7 +328,10 @@ describe("accounts API", () => {
       },
       targetContactHandle: { create: vi.fn() },
       targetInteraction: { create },
-      targetSequence: { updateMany: vi.fn(async () => ({ count: 0 })) },
+      targetSequence: {
+        updateMany: vi.fn(async () => ({ count: 0 })),
+        findMany: vi.fn(async () => []),
+      },
     });
     const item = await client.interactions.create({
       accountId: "acc-1",
@@ -1075,7 +1081,10 @@ describe("commercial inbox API (threadStates, markThreadRead, assignThread, send
           })),
         },
         targetInteraction: { create: createInteraction },
-        targetSequence: { updateMany: vi.fn(async () => ({ count: 0 })) },
+        targetSequence: {
+          updateMany: vi.fn(async () => ({ count: 0 })),
+          findMany: vi.fn(async () => []),
+        },
         inboxThreadState: { upsert: upsertState },
       },
       undefined,

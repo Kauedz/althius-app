@@ -38,14 +38,19 @@ const tree = () => [
   stepRow(3, { channel: "email", subject: "Oi", condition: "connection_accepted", branch: "no" }),
 ];
 
-function sequenceRow(status: string, steps: ReturnType<typeof stepRow>[], outcomes: unknown = {}) {
+function sequenceRow(
+  status: string,
+  steps: ReturnType<typeof stepRow>[],
+  outcomes: unknown = {},
+  pauseReason: string | null = null,
+) {
   return {
     id: "seq-1",
     spaceId: "ws",
     accountId: "acc-1",
     name: "Acme",
     status,
-    pauseReason: null,
+    pauseReason,
     endedBy: null,
     approvedByUserId: status === "proposed" ? null : "u1",
     approvedAt: status === "proposed" ? null : now,
@@ -251,7 +256,7 @@ describe("resuming a sequence that paused because the contact interacted", () =>
   ];
 
   it("goes on by the Yes path and leaves the No steps out", async () => {
-    const row = { ...sequenceRow("paused", repliedTree()), pauseReason: "replied" };
+    const row = sequenceRow("paused", repliedTree(), {}, "replied");
     const { prisma, sequenceUpdate, stepUpdate } = setup(row);
     const result = await resumeSequence(prisma, "ws", "seq-1");
     expect(result.ok).toBe(true);
@@ -272,7 +277,7 @@ describe("resuming a sequence that paused because the contact interacted", () =>
   });
 
   it("does not answer anything for a sequence paused by hand", async () => {
-    const row = { ...sequenceRow("paused", repliedTree()), pauseReason: "manual" };
+    const row = sequenceRow("paused", repliedTree(), {}, "manual");
     const { prisma, stepUpdate } = setup(row);
     await resumeSequence(prisma, "ws", "seq-1");
     expect(stepUpdate).not.toHaveBeenCalledWith(

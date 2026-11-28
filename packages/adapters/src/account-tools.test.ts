@@ -520,6 +520,7 @@ describe("interactionAdd", () => {
     const { deps: d, onAccountChange } = deps({
       targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1", archivedAt: null })) },
       targetInteraction: { create },
+      targetSequence: { findMany: vi.fn(async () => []), updateMany: vi.fn() },
     });
     const before = Date.now();
     const result = (await interactionAdd(d, {

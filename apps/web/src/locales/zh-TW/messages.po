@@ -1270,10 +1270,6 @@ msgstr "帳號標籤"
 msgid "Account menu for {name}"
 msgstr "{name} 的帳號選單"
 
-#: src/pages/signals/signals-page.tsx
-msgid "Account monitoring"
-msgstr ""
-
 #: src/pages/accounts/account-section.tsx
 msgid "Account not found"
 msgstr ""
@@ -2737,6 +2733,7 @@ msgstr "機器人"
 
 #: src/lib/identity-display.ts
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/account-signals-dialog.tsx
 #: src/pages/accounts/committee-search.tsx
 #: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/saved-searches.tsx
@@ -3399,7 +3396,7 @@ msgstr "再次檢查"
 msgid "Check buying signals"
 msgstr ""
 
-#: src/pages/signals/signals-page.tsx
+#: src/lib/signals/use-monitor-prompt.ts
 msgid "Check each selected account on the web and collect evidence for this signal (add its LinkedIn, Instagram or Facebook when you know them). Record only what really shows this signal since the last run, and tell me how many you recorded."
 msgstr ""
 
@@ -5474,6 +5471,7 @@ msgid "Couldn't delete. Try again."
 msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
+#: src/pages/accounts/account-signals-dialog.tsx
 #: src/pages/accounts/bot-dock.tsx
 #: src/pages/accounts/committee-search.tsx
 #: src/pages/sequences/bridge-connect-dialog.tsx
@@ -5901,6 +5899,14 @@ msgstr "天"
 msgid "Day"
 msgstr ""
 
+#: src/pages/signals/signal-schedule-field.tsx
+msgid "Day {day}"
+msgstr ""
+
+#: src/pages/signals/signal-schedule-field.tsx
+msgid "Day of the month"
+msgstr ""
+
 #: src/pages/hub/agenda-tab.tsx
 msgid "Day schedule"
 msgstr ""
@@ -5912,6 +5918,10 @@ msgstr "日常工作"
 #: src/lib/cron.ts
 msgid "days"
 msgstr "天"
+
+#: src/pages/signals/signal-schedule-field.tsx
+msgid "Days of the week"
+msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Days without reply"
@@ -6494,6 +6504,10 @@ msgstr ""
 msgid "Each person's work e-mail."
 msgstr ""
 
+#: src/pages/accounts/account-signals-dialog.tsx
+msgid "Each run costs 1 credit, however many signals it checks."
+msgstr ""
+
 #: src/components/AskCard.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/call-intelligence.tsx
@@ -6948,13 +6962,14 @@ msgstr "每 {n} 小時 {minute} 分"
 msgid "Every automatic send is recorded in the send log and uses your own connected model in Settings → Models."
 msgstr ""
 
-#: src/pages/signals/signal-dialog.tsx
+#: src/pages/signals/signal-schedule-field.tsx
 msgid "Every business day"
 msgstr ""
 
 #: src/lib/cron.ts
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
+#: src/pages/signals/signal-schedule-field.tsx
 msgid "Every day"
 msgstr "每天"
 
@@ -6975,6 +6990,7 @@ msgstr "每週一"
 
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
+#: src/pages/signals/signal-schedule-field.tsx
 msgid "Every month"
 msgstr "每月"
 
@@ -6984,7 +7000,7 @@ msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
-#: src/pages/signals/signal-dialog.tsx
+#: src/pages/signals/signal-schedule-field.tsx
 msgid "Every week"
 msgstr "每週"
 
@@ -7418,7 +7434,6 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 #: src/pages/accounts/accounts-page.tsx
-#: src/pages/signals/prospecting-signals.tsx
 msgid "Find companies"
 msgstr ""
 
@@ -7438,10 +7453,6 @@ msgstr ""
 #: src/pages/Onboarding.tsx
 msgid "Find models"
 msgstr "查詢模型"
-
-#: src/pages/signals/signal-dialog.tsx
-msgid "Find new companies with this signal"
-msgstr ""
 
 #. placeholder {0}: block.searchRun.name
 #: src/components/AskCard.tsx
@@ -7668,6 +7679,10 @@ msgstr "免費方案將於 {day} 結束"
 msgid "French"
 msgstr ""
 
+#: src/pages/signals/signal-schedule-field.tsx
+msgid "Frequency"
+msgstr ""
+
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Fri"
@@ -7829,11 +7844,11 @@ msgstr "Git 事件"
 msgid "Go home"
 msgstr "返回首頁"
 
-#: src/pages/signals/signals-page.tsx
+#: src/lib/signals/use-monitor-prompt.ts
 msgid "Go through the accounts in my list, check whether the signal happened since the last run, and record each new one with a short phrase and its source. Skip what is already recorded, and tell me how many you recorded."
 msgstr ""
 
-#: src/pages/signals/signals-page.tsx
+#: src/lib/signals/use-monitor-prompt.ts
 msgid "Go through the accounts in my list. For each one, collect evidence for this signal (add its LinkedIn, Instagram or Facebook when you know them). Record only what really shows this signal since the last run, and tell me how many you recorded."
 msgstr ""
 
@@ -10083,13 +10098,13 @@ msgstr ""
 
 #. placeholder {0}: loc.name
 #. placeholder {1}: loc.description
-#: src/pages/signals/signals-page.tsx
+#: src/lib/signals/use-monitor-prompt.ts
 msgid "Monitor this buying signal for the accounts in my account list: {0}. {1}"
 msgstr ""
 
 #. placeholder {0}: loc.name
 #. placeholder {1}: loc.description
-#: src/pages/signals/signals-page.tsx
+#: src/lib/signals/use-monitor-prompt.ts
 msgid "Monitor this buying signal for the selected accounts ({accountNames}): {0}. {1}"
 msgstr ""
 
@@ -10623,6 +10638,11 @@ msgstr ""
 #: src/pages/sequences/sequence-timeline.tsx
 #: src/pages/signals/signals-hero.tsx
 msgid "Next"
+msgstr ""
+
+#. placeholder {0}: formatSignalDate(monitor.nextRunAt, locale)
+#: src/pages/signals/my-signals.tsx
+msgid "Next {0}"
 msgstr ""
 
 #: src/pages/accounts/crm-import-dialog.tsx
@@ -11615,6 +11635,10 @@ msgstr ""
 msgid "Open a ticket"
 msgstr ""
 
+#: src/pages/signals/my-signals.tsx
+msgid "Open automations"
+msgstr ""
+
 #: src/pages/shell/chat-header.tsx
 msgid "Open call"
 msgstr "開啟通話"
@@ -12584,7 +12608,6 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 #: src/pages/signals/signals-hero.tsx
-#: src/pages/signals/signals-page.tsx
 msgid "Prospecting"
 msgstr ""
 
@@ -13831,6 +13854,11 @@ msgstr ""
 msgid "Run {0}"
 msgstr ""
 
+#. placeholder {0}: monitor.name
+#: src/pages/signals/my-signals.tsx
+msgid "Run {0} now"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Run a saved search"
 msgstr ""
@@ -13846,6 +13874,10 @@ msgstr ""
 #: src/pages/RoutineRunHistory.tsx
 msgid "Run history"
 msgstr "執行紀錄"
+
+#: src/pages/signals/my-signals.tsx
+msgid "Run now"
+msgstr ""
 
 #: src/components/AskCard.tsx
 msgid "Run search"
@@ -14122,7 +14154,6 @@ msgstr ""
 
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
-#: src/pages/signals/signal-dialog.tsx
 msgid "Schedule"
 msgstr ""
 
@@ -14130,8 +14161,16 @@ msgstr ""
 msgid "Schedule a meeting on your Agenda with a pasted or automatically generated link."
 msgstr ""
 
+#: src/pages/accounts/account-signals-dialog.tsx
+msgid "Schedule it"
+msgstr ""
+
 #: src/pages/hub/agenda-tab.tsx
 msgid "Schedule meeting"
+msgstr ""
+
+#: src/pages/accounts/account-signals-dialog.tsx
+msgid "Schedule the search"
 msgstr ""
 
 #: src/pages/hub/agenda-tab.tsx
@@ -14175,7 +14214,7 @@ msgstr ""
 msgid "Scopes (optional)"
 msgstr "範圍（選填）"
 
-#: src/pages/signals/signals-page.tsx
+#: src/lib/signals/use-monitor-prompt.ts
 msgid "Score the pending WhatsApp tests: mark replies that look like a bot or auto-responder (instant generic greeting, a \"digite 1\" menu, canned text, nothing about what was asked, repeated templates) and what gave it away, whether a reply used the specifics of the question, the quality of the answer from 1 to 5, whether the answer was conversive (it asked about the need or offered a quote, a visit or a next step) or only simple, and a one-line summary. A bot answering, a slow human or a generic answer make the company a good prospect: say so in the summary."
 msgstr ""
 
@@ -14310,6 +14349,10 @@ msgstr ""
 msgid "Search niche or activity"
 msgstr ""
 
+#: src/pages/accounts/account-signals-dialog.tsx
+msgid "Search now"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Search old chats"
 msgstr ""
@@ -14363,7 +14406,7 @@ msgstr ""
 msgid "Search the web"
 msgstr ""
 
-#: src/pages/signals/signals-page.tsx
+#: src/lib/signals/use-monitor-prompt.ts
 msgid "Search the web for each selected account, check whether the signal happened since the last run, and record each new one with a short phrase and its source. Skip what is already recorded, and tell me how many you recorded."
 msgstr ""
 
@@ -15108,10 +15151,16 @@ msgid "signals"
 msgstr ""
 
 #: src/pages/accounts/account-page.tsx
+#: src/pages/accounts/account-signals-dialog.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Signals"
+msgstr ""
+
+#. placeholder {0}: account.name
+#: src/pages/accounts/account-signals-dialog.tsx
+msgid "Signals for {0}"
 msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
@@ -16167,7 +16216,7 @@ msgstr ""
 msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr "已清除機器人的個別模型設定。你可以隨時為各機器人重新選擇模型。"
 
-#: src/pages/signals/signals-page.tsx
+#: src/lib/signals/use-monitor-prompt.ts
 msgid "Then, within what is left this month, draft one short natural WhatsApp test per account in Portuguese that a real customer of that company would send about its product or service. Never mention Althius or sales. Numbers without WhatsApp are skipped for free. A person approves each test before it is sent, so tell me how many drafts are waiting and how many numbers had no WhatsApp."
 msgstr ""
 
@@ -16510,6 +16559,7 @@ msgid "Time"
 msgstr ""
 
 #: src/pages/RoutineSchedule.tsx
+#: src/pages/signals/signal-schedule-field.tsx
 msgid "Time of day"
 msgstr "時間"
 

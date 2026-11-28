@@ -27,6 +27,7 @@ import type { RunnerBot } from "../../lib/discovery/use-discovery";
 import { rpc } from "../../lib/rpc";
 import { useGmailConnected } from "../../lib/sequences/use-sender-accounts";
 import { useSequences } from "../../lib/sequences/use-sequences";
+import { createSignalRoutine } from "../../lib/signals/use-signal-monitors";
 import { SequenceTimeline } from "../sequences/sequence-timeline";
 import { AccountActions, EnrichAccountAction } from "./account-actions";
 import { AccountCommittee } from "./account-committee";
@@ -275,6 +276,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
               canCreateSequence={canCreateSequence}
               showEnrich={false}
               onAsk={askBot}
+              onSchedule={createSignalRoutine}
               onMarkInCrm={actions.markInCrm}
             />
             {!archived && pendingSuggestions.length > 0 ? (

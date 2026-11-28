@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   refuseMainBot,
   refuseMainBotDuplicate,
+  refuseMainBotInstructions,
   refuseReservedPrimaryBotName,
 } from "./routes/bots.js";
 
@@ -65,5 +66,23 @@ describe("refuseReservedPrimaryBotName", () => {
   it("allows specialist bots with non-reserved names", () => {
     expect(() => refuseReservedPrimaryBotName({ name: "SDR Outbound" })).not.toThrow();
     expect(() => refuseReservedPrimaryBotName({ name: "Scout" })).not.toThrow();
+  });
+});
+
+describe("refuseMainBotInstructions", () => {
+  it("refuses any change to the Orbe's instructions, even an empty one", () => {
+    expect(() => refuseMainBotInstructions({ spawnKey: PRIMARY_BOT_SPAWN_KEY }, "x")).toThrow(
+      ORPCError,
+    );
+    expect(() => refuseMainBotInstructions({ spawnKey: PRIMARY_BOT_SPAWN_KEY }, "")).toThrow(
+      ORPCError,
+    );
+  });
+
+  it("lets the Orbe's other settings change, and any other bot's instructions", () => {
+    expect(() =>
+      refuseMainBotInstructions({ spawnKey: PRIMARY_BOT_SPAWN_KEY }, undefined),
+    ).not.toThrow();
+    expect(() => refuseMainBotInstructions({ spawnKey: null }, "new")).not.toThrow();
   });
 });
