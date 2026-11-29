@@ -5899,10 +5899,12 @@ msgstr "일"
 msgid "Day"
 msgstr ""
 
+#: src/pages/RoutineSchedule.tsx
 #: src/pages/signals/signal-schedule-field.tsx
 msgid "Day {day}"
 msgstr ""
 
+#: src/pages/RoutineSchedule.tsx
 #: src/pages/signals/signal-schedule-field.tsx
 msgid "Day of the month"
 msgstr ""
@@ -5919,7 +5921,7 @@ msgstr ""
 msgid "days"
 msgstr "일"
 
-#: src/pages/signals/signal-schedule-field.tsx
+#: src/components/WeekdayToggle.tsx
 msgid "Days of the week"
 msgstr ""
 

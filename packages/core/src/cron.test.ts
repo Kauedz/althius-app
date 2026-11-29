@@ -3,11 +3,14 @@ import type { CronPreset, CronUnit } from "./cron.js";
 import {
   CRON_INTERVAL_MAX,
   clampIntervalAmount,
+  clockFrom24,
+  clockTo24,
   cronFromPreset,
   cronIntervalAmounts,
   describeCronPreset,
   ENGLISH_CRON_LABELS,
   formatCron,
+  formatSchedule,
   hasMixedOneShotSchedule,
   isOneShotRoutineCrons,
   localizedClock,
@@ -132,6 +135,51 @@ describe("cronFromPreset", () => {
   });
 });
 
+describe("weekly and monthly presets with their own days", () => {
+  it("builds a cron from the chosen weekdays and day of the month", () => {
+    expect(
+      cronFromPreset(preset({ freq: "Every week", time: "5:30 PM", weekdays: [5, 2, 2] })),
+    ).toBe("30 17 * * 2,5");
+    expect(cronFromPreset(preset({ freq: "Every week", time: "9:00 AM" }))).toBe("0 9 * * 1");
+    expect(cronFromPreset(preset({ freq: "Every month", time: "8:05 AM", monthDay: 15 }))).toBe(
+      "5 8 15 * *",
+    );
+    expect(cronFromPreset(preset({ freq: "Every month", time: "8:05 AM", monthDay: 40 }))).toBe(
+      "5 8 28 * *",
+    );
+  });
+
+  it("reads them back from a cron, and leaves Monday and the 1st without extra fields", () => {
+    expect(presetFromCron("30 17 * * 2,5")).toMatchObject({
+      freq: "Every week",
+      time: "5:30 PM",
+      weekdays: [2, 5],
+    });
+    expect(presetFromCron("0 9 * * 0")).toMatchObject({ freq: "Every week", weekdays: [0] });
+    expect(presetFromCron("0 9 * * 1")).not.toHaveProperty("weekdays");
+    expect(presetFromCron("5 8 15 * *")).toMatchObject({
+      freq: "Every month",
+      time: "8:05 AM",
+      monthDay: 15,
+    });
+    expect(presetFromCron("0 9 1 * *")).not.toHaveProperty("monthDay");
+  });
+
+  it("describes them as a sentence", () => {
+    expect(formatSchedule(presetFromCron("30 17 * * 2,5"), ENGLISH_CRON_LABELS)).toContain(
+      "Tuesday",
+    );
+    expect(formatSchedule(presetFromCron("5 8 15 * *"), ENGLISH_CRON_LABELS)).toContain("15th");
+  });
+
+  it("converts a clock to and from the value of a time input", () => {
+    expect(clockTo24("5:30 PM")).toBe("17:30");
+    expect(clockTo24("12:00 AM")).toBe("00:00");
+    expect(clockFrom24("17:30")).toBe("5:30 PM");
+    expect(clockFrom24("25:00")).toBeNull();
+  });
+});
+
 describe("presetFromCron", () => {
   it("reads the previous Monday-morning default as weekly", () => {
     expect(presetFromCron("0 9 * * 1")).toMatchObject({
@@ -150,7 +198,7 @@ describe("presetFromCron", () => {
       preset({ freq: "Interval", n: 10, unit: "minutes" }),
       preset({ freq: "Interval", n: 5, unit: "hours" }),
       preset({ freq: "Interval", n: 2, unit: "days" }),
-      preset({ freq: "Advanced", cron: "0 10 15 * *" }),
+      preset({ freq: "Advanced", cron: "0 10 31 * *" }),
     ];
     for (const input of cases) {
       const cron = cronFromPreset(input);
@@ -170,10 +218,10 @@ describe("presetFromCron", () => {
   });
 
   it("falls back to advanced for expressions the picker cannot represent", () => {
-    expect(presetFromCron("0 9 * * 0")).toMatchObject({ freq: "Advanced", cron: "0 9 * * 0" });
-    expect(presetFromCron("30 14 15 * *")).toMatchObject({
+    expect(presetFromCron("0 9 */2 * *")).toMatchObject({ freq: "Advanced", cron: "0 9 */2 * *" });
+    expect(presetFromCron("30 14 31 * *")).toMatchObject({
       freq: "Advanced",
-      cron: "30 14 15 * *",
+      cron: "30 14 31 * *",
     });
     expect(presetFromCron(ONCE_ROUTINE_CRON)).toMatchObject({
       freq: "Advanced",
@@ -242,7 +290,7 @@ describe("formatCron", () => {
     expect(formatCron("0 * * * *")).toBe("Every hour");
     expect(formatCron("0 9 1 * *")).toBe("Monthly on the 1st at 9:00 AM");
     expect(formatCron("0 6 1 * 0")).toBe("Cron 0 6 1 * 0");
-    expect(presetFromCron("0 6 * * 0")).toMatchObject({ freq: "Advanced", cron: "0 6 * * 0" });
+    expect(presetFromCron("0 6 * * 0")).toMatchObject({ freq: "Every week", weekdays: [0] });
   });
 
   it("describes weekends, day lists and day ranges", () => {
