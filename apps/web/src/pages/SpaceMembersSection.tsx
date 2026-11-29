@@ -1,5 +1,5 @@
 import type { SpaceInvitationSummary, SpaceMemberRole, SpaceMembersView } from "@althius/contracts";
-import { Button, Input, Skeleton, Spinner } from "@althius/ui-web";
+import { Button, Input, OptionSelect, Skeleton, Spinner } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy } from "lucide-react";
@@ -39,6 +39,26 @@ export function roleLabel(
   }
 }
 
+type InviteRole = Extract<SpaceMemberRole, "member" | "viewer">;
+
+/** The role a member is shown with: a stored list of roles reads as the first one it names. */
+function roleOf(role: string): SpaceMemberRole {
+  const first = role.split(",")[0]?.trim();
+  return first === "owner" || first === "admin" || first === "viewer" ? first : "member";
+}
+
+/** The roles a person can be given; an Administrador from before is listed only for the one who is. */
+function roleOptions(
+  t: (parts: TemplateStringsArray, ...values: unknown[]) => string,
+  current?: string,
+): { value: SpaceMemberRole; label: string }[] {
+  const roles: SpaceMemberRole[] =
+    current === undefined
+      ? ["member", "viewer"]
+      : ["owner", ...(roleOf(current) === "admin" ? (["admin"] as const) : []), "member", "viewer"];
+  return roles.map((value) => ({ value, label: roleLabel(value, t) }));
+}
+
 /** Whether the person can take this member out: only an owner can remove an owner, so an admin is not offered it. */
 export function canRemove(yourRole: SpaceMemberRole, memberRole: SpaceMemberRole): boolean {
   return memberRole !== "owner" || yourRole === "owner";
@@ -62,10 +82,12 @@ export function SpaceMembersSection() {
   const data = listQuery.data ?? EMPTY;
   const loading = listQuery.isPending;
   const [email, setEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState<InviteRole>("member");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const emailId = useId();
+  const roleId = useId();
   const emailValid = isValidMemberEmail(email);
 
   async function refresh() {
@@ -78,7 +100,7 @@ export function SpaceMembersSection() {
     setError(null);
     setNotice(null);
     try {
-      const invited = await rpc.spaces.members.invite({ email: email.trim(), role: "member" });
+      const invited = await rpc.spaces.members.invite({ email: email.trim(), role: inviteRole });
       setEmail("");
       await refresh();
       if (invited.emailSent === false) {
@@ -156,13 +178,6 @@ export function SpaceMembersSection() {
         <SettingsSectionHeading className="mb-0">
           <Trans>Members</Trans>
         </SettingsSectionHeading>
-        <p className="mt-1 text-[13px] text-muted-foreground">
-          <Trans>
-            Owner can do everything and sets each member's credit limit. Editor edits memory, ICP,
-            personas and accounts and runs searches within the limit (100 credits a month unless the
-            Owner changes it). Reader views and chats with the bot, without editing.
-          </Trans>
-        </p>
         <p className="mt-1 text-[12.5px] text-muted-foreground" data-testid="space-members-seats">
           {data.seats.limit == null ? (
             <Trans>{data.seats.used} members</Trans>
@@ -227,22 +242,15 @@ export function SpaceMembersSection() {
                 {data.canManage && !member.isYou && canRemove(data.yourRole, member.role) ? (
                   <>
                     {data.yourRole === "owner" ? (
-                      <select
+                      <OptionSelect
                         aria-label={t`Papel`}
-                        className="h-8 rounded-md border border-border bg-background px-2 text-[13px]"
-                        value={member.role}
+                        size="sm"
+                        className="w-32"
+                        value={roleOf(member.role)}
                         disabled={busy}
-                        onChange={(event) =>
-                          void changeRole(member.userId, event.target.value as SpaceMemberRole)
-                        }
-                      >
-                        <option value="owner">{roleLabel("owner", t)}</option>
-                        {member.role === "admin" ? (
-                          <option value="admin">{roleLabel("admin", t)}</option>
-                        ) : null}
-                        <option value="member">{roleLabel("member", t)}</option>
-                        <option value="viewer">{roleLabel("viewer", t)}</option>
-                      </select>
+                        options={roleOptions(t, member.role)}
+                        onValueChange={(next) => void changeRole(member.userId, next)}
+                      />
                     ) : (
                       <span className="text-[13px] capitalize text-muted-foreground">
                         {roleLabel(member.role, t)}
@@ -311,6 +319,19 @@ export function SpaceMembersSection() {
                 className="mt-1"
               />
             </div>
+            <div className="w-32">
+              <label htmlFor={roleId} className="text-[12.5px] text-muted-foreground">
+                <Trans>Papel</Trans>
+              </label>
+              <OptionSelect
+                id={roleId}
+                className="mt-1"
+                value={inviteRole}
+                disabled={busy}
+                options={roleOptions(t)}
+                onValueChange={(next) => setInviteRole(next === "viewer" ? "viewer" : "member")}
+              />
+            </div>
             <Button
               variant="secondary"
               disabled={busy || !emailValid}
@@ -319,6 +340,15 @@ export function SpaceMembersSection() {
               {busy ? <Spinner className="size-4" /> : <Trans>Send invite</Trans>}
             </Button>
           </div>
+          <p className="mt-2 text-[12.5px] text-muted-foreground" data-testid="invite-role-about">
+            {inviteRole === "viewer" ? (
+              <Trans>Views and chats with the bots, without editing.</Trans>
+            ) : (
+              <Trans>
+                Edits ICP, memory and accounts, and runs searches within their credit limit.
+              </Trans>
+            )}
+          </p>
         </div>
       ) : (
         <p className="text-[12.5px] text-muted-foreground">

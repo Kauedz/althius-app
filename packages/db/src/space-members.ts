@@ -1,8 +1,7 @@
 import { randomBytes } from "node:crypto";
+import { effectiveMemberCreditLimit } from "@althius/contracts";
 import type { PrismaClient } from "./client.js";
 import { removePersonFromSpaceGroups } from "./groups.js";
-
-import { effectiveMemberCreditLimit } from "@althius/contracts";
 
 export type ManageableSpaceRole = "owner" | "admin" | "member" | "viewer";
 
@@ -39,7 +38,12 @@ export async function memberCreditsUsedThisMonth(
 export async function memberCreditAllowance(
   prisma: Pick<PrismaClient, "spaceMember" | "platformCreditEntry">,
   input: { spaceId: string; userId: string },
-): Promise<{ limit: number | null; used: number; remaining: number | null; role: ManageableSpaceRole }> {
+): Promise<{
+  limit: number | null;
+  used: number;
+  remaining: number | null;
+  role: ManageableSpaceRole;
+}> {
   const member = await prisma.spaceMember.findUnique({
     where: { spaceId_userId: { spaceId: input.spaceId, userId: input.userId } },
     select: { role: true, creditLimit: true },
@@ -236,7 +240,7 @@ export async function inviteSpaceMember(
     targetSpaceId?: string;
     inviterUserId: string;
     email: string;
-    role: "admin" | "member";
+    role: "admin" | "member" | "viewer";
   },
 ) {
   // The inviter must manage the space the invitation is for, not only the one they are working in.
@@ -315,7 +319,7 @@ export async function inviteSpaceMember(
     id: created.id,
     spaceId: created.spaceId ?? targetSpace.id,
     email: created.email,
-    role: (created.role as "admin" | "member") || "member",
+    role: (created.role as "admin" | "member" | "viewer") || "member",
     status: "pending" as const,
     expiresAt: created.expiresAt.toISOString(),
     createdAt: created.createdAt.toISOString(),
@@ -488,8 +492,17 @@ export async function acceptSpaceInvitation(
   }
 
   const role = (
-    invitation.role === "owner" ? "owner" : invitation.role === "admin" ? "admin" : "member"
+    invitation.role === "owner"
+      ? "owner"
+      : invitation.role === "admin"
+        ? "admin"
+        : invitation.role === "viewer"
+          ? "viewer"
+          : "member"
   ) as ManageableSpaceRole;
+  // A Leitor is a Leitor in the spaces; at the organization level they are an ordinary member.
+  const orgRole = role === "viewer" ? "member" : role;
+  const keepsAdmin = role === "member" || role === "viewer";
 
   // An invitation made for one space joins that space only; an older one, made before invitations
   // named a space, joins every space of the organization.
@@ -520,9 +533,9 @@ export async function acceptSpaceInvitation(
     });
     const finalOrgRole =
       existingMember &&
-      (isOwnerRole(existingMember.role) || (existingMember.role === "admin" && role === "member"))
+      (isOwnerRole(existingMember.role) || (existingMember.role === "admin" && keepsAdmin))
         ? existingMember.role
-        : role;
+        : orgRole;
 
     await tx.member.upsert({
       where: {
@@ -548,7 +561,7 @@ export async function acceptSpaceInvitation(
       const finalSpaceRole =
         existingSpaceMember &&
         (isOwnerRole(existingSpaceMember.role) ||
-          (existingSpaceMember.role === "admin" && role === "member"))
+          (existingSpaceMember.role === "admin" && keepsAdmin))
           ? existingSpaceMember.role
           : role;
 

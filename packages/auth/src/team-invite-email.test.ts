@@ -27,7 +27,9 @@ describe("the invitation e-mail", () => {
     const admin = await teamInviteEmail("a@example.test", { ...input, role: "admin" });
     const member = await teamInviteEmail("b@example.test", { ...input, role: "member" });
     expect(admin.text).toContain("como administrador.");
-    expect(member.text).toContain("como membro.");
+    expect(member.text).toContain("como editor.");
+    const viewer = await teamInviteEmail("c@example.test", { ...input, role: "viewer" });
+    expect(viewer.text).toContain("como leitor.");
   });
 
   it("falls back to a neutral inviter when there is no name", async () => {

@@ -3,6 +3,7 @@ import {
   encodeKnowledgeProposal,
   HistoryReadInputSchema,
   HistorySearchInputSchema,
+  isViewerRole,
   knowledgeProposalPath,
   SPACE_KNOWLEDGE_DOCUMENTS,
 } from "@althius/contracts";
@@ -129,7 +130,15 @@ export const memoryTools: ToolHandlers = {
   },
 
   async update_icp(ctx, call) {
-    const { deps, runId, thread, context } = ctx;
+    const { deps, run, runId, thread, context } = ctx;
+    // A Leitor chats with the bot but never changes the ICP, not even through it.
+    const member = await deps.prisma.spaceMember.findFirst({
+      where: { spaceId: run.spaceId, userId: run.userId },
+      select: { role: true },
+    });
+    if (isViewerRole(member?.role)) {
+      return call.finish({ error: "Leitor cannot change the ICP. Ask an Editor or the Dono." });
+    }
     const pick = (value: unknown): Record<string, string> | undefined => {
       if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
       const out: Record<string, string> = {};

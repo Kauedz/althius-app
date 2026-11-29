@@ -256,6 +256,47 @@ describe("space-members authorization and isolation", () => {
     expect(spaceMemberUpsert).toHaveBeenCalledTimes(1);
   });
 
+  it("acceptSpaceInvitation makes a Leitor a Leitor in the space and an ordinary member of the organization", async () => {
+    const memberUpsert = vi.fn();
+    const spaceMemberUpsert = vi.fn();
+    const prisma = {
+      user: { findUnique: vi.fn(async () => ({ email: "new@example.com", emailVerified: true })) },
+      invitation: {
+        findUnique: vi.fn(async () => ({
+          id: "inv-4",
+          status: "pending",
+          expiresAt: new Date(Date.now() + 100000),
+          email: "new@example.com",
+          role: "viewer",
+          organizationId: "org-1",
+          spaceId: "space-2",
+        })),
+        update: vi.fn(),
+      },
+      space: { findMany: vi.fn(async () => [{ id: "space-2" }]) },
+      $transaction: vi.fn(async (cb: (tx: any) => Promise<any>) =>
+        cb({
+          member: { findUnique: vi.fn(async () => null), upsert: memberUpsert },
+          spaceMember: { findUnique: vi.fn(async () => null), upsert: spaceMemberUpsert },
+          invitation: { update: vi.fn() },
+        }),
+      ),
+    } as unknown as PrismaClient;
+
+    await acceptSpaceInvitation(prisma, {
+      invitationId: "inv-4",
+      userId: "user-new",
+      email: "new@example.com",
+    });
+
+    expect(memberUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({ create: expect.objectContaining({ role: "member" }) }),
+    );
+    expect(spaceMemberUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({ create: expect.objectContaining({ role: "viewer" }) }),
+    );
+  });
+
   it("acceptSpaceInvitation reports a space that is gone instead of joining another", async () => {
     const prisma = {
       user: { findUnique: vi.fn(async () => ({ email: "new@example.com", emailVerified: true })) },
