@@ -3,6 +3,7 @@
 import { SEQUENCE_CHANNELS } from "@althius/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
+import { ConnectorMark } from "../../components/scribble/connector-mark";
 import { ChannelMark } from "./channel-mark";
 
 const mark = (channel: (typeof SEQUENCE_CHANNELS)[number], size?: number) =>
@@ -31,6 +32,21 @@ it("draws every channel as a plain outline with no brand colour", () => {
       expect(html).not.toContain(color);
     }
   }
+});
+
+it("draws LinkedIn and WhatsApp with the same component as their connectors where they are connected", () => {
+  const inner = (html: string) => html.slice(html.indexOf(">") + 1, html.lastIndexOf("</span>"));
+  const strip = (html: string) => html.replace(/id="[^"]*"|url\(#[^)]*\)/g, "");
+  for (const [channel, name] of [
+    ["linkedin", "LinkedIn"],
+    ["whatsapp", "WhatsApp"],
+  ] as const) {
+    const branded = renderToStaticMarkup(<ChannelMark channel={channel} size={20} branded />);
+    const connector = renderToStaticMarkup(<ConnectorMark name={name} slug={channel} size={20} />);
+    expect(strip(inner(branded)), channel).toBe(strip(connector));
+  }
+  // E-mail has no brand: it is the same envelope either way.
+  expect(renderToStaticMarkup(<ChannelMark channel="email" branded />)).toBe(mark("email"));
 });
 
 it("draws the same mark on every render and at the size asked", () => {
