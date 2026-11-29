@@ -276,7 +276,7 @@ def apply_enrichment_rows_to_postgres(
         now(), now() + interval '30 days', now()
       FROM dedup
       ON CONFLICT (cnpj) DO UPDATE SET
-        status = CASE WHEN company_enrichments.status = 'pending' THEN 'done' ELSE company_enrichments.status END,
+        status = CASE WHEN company_enrichments.status IN ('pending', 'running') THEN 'done' ELSE company_enrichments.status END,
         website = COALESCE(company_enrichments.website, EXCLUDED.website),
         "websiteSource" = CASE WHEN company_enrichments.website IS NULL THEN EXCLUDED."websiteSource" ELSE company_enrichments."websiteSource" END,
         "websiteConfidence" = CASE WHEN company_enrichments.website IS NULL THEN EXCLUDED."websiteConfidence" ELSE company_enrichments."websiteConfidence" END,
