@@ -225,6 +225,16 @@ describe("platform credits", () => {
     });
   });
 
+  it("says when a source was already charged, and charges nothing again", async () => {
+    const { prisma, entries } = fakePrisma();
+    const input = { organizationId: ORG, credits: 1, action: "descoberta.add", source: "add:acme" };
+    const first = await spendPlatformCredits(prisma, input, NOW);
+    const again = await spendPlatformCredits(prisma, input, NOW);
+    expect(first).not.toHaveProperty("reused");
+    expect(again).toMatchObject({ ok: true, reused: true });
+    expect(entries.filter((entry) => entry.kind === "spend")).toHaveLength(1);
+  });
+
   it("charges again when a refunded source is asked for later", async () => {
     const { prisma, entries } = fakePrisma();
     const input = { organizationId: ORG, credits: 1, action: "descoberta.add", source: "add:acme" };

@@ -141,7 +141,8 @@ export type PlatformSpendInput = {
 };
 
 export type PlatformSpendResult =
-  | { ok: true; entryId: string | null }
+  /** `reused`: the same source was already spent by an earlier call, so this call did not charge. */
+  | { ok: true; entryId: string | null; reused?: true }
   | { ok: false; balance: PlatformCreditBalance };
 
 /**
@@ -169,7 +170,7 @@ export async function spendPlatformCredits(
     // Under the lock, so two copies of the same call cannot both get past this check.
     if (input.source) {
       const existing = await tx.platformCreditEntry.findUnique({ where: { source: input.source } });
-      if (existing) return { ok: true as const, entryId: existing.id };
+      if (existing) return { ok: true as const, entryId: existing.id, reused: true as const };
     }
     const { balance } = await getPlatformCredits(tx, input.organizationId, now);
     const plan = planPlatformSpend(balance, input.credits);

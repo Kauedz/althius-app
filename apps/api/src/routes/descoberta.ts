@@ -21,7 +21,9 @@ import {
   decodeSearchCursor,
   descobertaGeoCoverage,
   descobertaPeople,
+  ENRICHMENT_ON_DEMAND_BACKLOG_MAX,
   enqueueEnrichmentCnpjs,
+  onDemandEnrichmentBacklog,
   getPlatformCredits,
   isLgpdCovered,
   knownCnpjRoots,
@@ -46,6 +48,7 @@ import { getLogger } from "@althius/logging";
 import { ORPCError } from "@orpc/server";
 import { cachedMapQuery } from "../map-cache.js";
 import type { RouterContext } from "./context.js";
+import type { RouterDeps } from "../router.js";
 
 /** What a company from the preloaded base becomes on its way to Minhas Contas. */
 
@@ -96,18 +99,26 @@ export function candidateOfBaseCompany(company: DescobertaCompany): AddCandidate
   };
 }
 
-/** One list addition at a time per workspace, so two tabs cannot both spend the last of the quota. */
-const listLocks = new Map<string, Promise<unknown>>();
-function withListLock<T>(spaceId: string, run: () => Promise<T>): Promise<T> {
-  const previous = listLocks.get(spaceId) ?? Promise.resolve();
-  const next = previous.catch(() => undefined).then(run);
-  listLocks.set(spaceId, next);
-  void next
-    .finally(() => {
-      if (listLocks.get(spaceId) === next) listLocks.delete(spaceId);
-    })
-    .catch(() => undefined);
-  return next;
+/**
+ * One addition at a time per company and workspace, across every API instance: the lock lives in Postgres and is held
+ * while the credit is taken and the account made, so two tabs on two instances cannot both add (or refund) the same
+ * company. Different companies never wait for each other; the credit balance has its own row lock.
+ */
+function withCompanyLock<T>(
+  prisma: RouterDeps["prisma"],
+  spaceId: string,
+  root: string,
+  run: () => Promise<T>,
+): Promise<T> {
+  return prisma.$transaction(
+    async (tx) => {
+      await tx.$queryRaw`
+        SELECT pg_advisory_xact_lock(hashtextextended(${`descoberta-add:${spaceId}:${root}`}, 0))::text AS "lock"
+      `;
+      return run();
+    },
+    { maxWait: 15_000, timeout: 60_000 },
+  );
 }
 
 export function descobertaRoutes(ctx: RouterContext) {
@@ -388,6 +399,15 @@ export function descobertaRoutes(ctx: RouterContext) {
 
       enqueueEnrichment: authed.descoberta.enqueueEnrichment.handler(async ({ input }) => {
         const cnpjs = [...new Set(input.cnpjs)];
+        // The queue is shared by every workspace: when on-demand requests already fill it, new ones wait.
+        if (
+          (await onDemandEnrichmentBacklog(deps.prisma)) + cnpjs.length >
+          ENRICHMENT_ON_DEMAND_BACKLOG_MAX
+        ) {
+          throw new ORPCError("TOO_MANY_REQUESTS", {
+            message: "Company lookups are busy. Try again in a few minutes.",
+          });
+        }
         const queued = await enqueueEnrichmentCnpjs(deps.prisma, cnpjs);
         return { queued, skipped: cnpjs.length - queued };
       }),
@@ -408,7 +428,7 @@ export function descobertaRoutes(ctx: RouterContext) {
         if (!accepted) {
           throw new ORPCError("FORBIDDEN", { message: "LGPD_ACCEPTANCE_REQUIRED" });
         }
-        const result = await withListLock(spaceId, async () => {
+        const result = await (async () => {
           const { organizationId } = await deps.prisma.space.findUniqueOrThrow({
             where: { id: spaceId },
             select: { organizationId: true },
@@ -461,74 +481,82 @@ export function descobertaRoutes(ctx: RouterContext) {
               overQuota += 1;
               continue;
             }
-            // The credit is taken first, named by the company so asking again is not a second charge.
-            const spent = await spendPlatformCredits(
-              deps.prisma,
-              {
-                organizationId,
-                credits: DISCOVERY_CREDITS_PER_COMPANY,
-                action: DESCOBERTA_ADD_ACTION,
-                spaceId,
-                userId,
-                source: `descoberta-add:${spaceId}:${company.root}`,
-              },
-              new Date(),
-            );
-            if (!spent.ok) {
-              outOfCredits = true;
-              overQuota += 1;
-              continue;
-            }
-            const giveBack = async () => {
-              if (spent.entryId) await refundPlatformCredits(deps.prisma, spent.entryId);
-            };
-            try {
-              const proposed = await addCandidate(
+            await withCompanyLock(deps.prisma, spaceId, company.root, async () => {
+              // The credit is taken first, named by the company so asking again is not a second charge.
+              const spent = await spendPlatformCredits(
                 deps.prisma,
-                spaceId,
-                candidateOfBaseCompany(company),
-                { source: "descoberta", createdByUserId: userId },
-              );
-              if ("error" in proposed) {
-                await giveBack();
-                skipped += 1;
-                continue;
-              }
-              if (proposed.result === "in_accounts") {
-                await giveBack();
-                alreadyInAccounts += 1;
-                continue;
-              }
-              const candidateId =
-                proposed.result === "added" || proposed.result === "exists"
-                  ? proposed.candidate?.id
-                  : undefined;
-              if (!candidateId) {
-                await giveBack();
-                skipped += 1;
-                continue;
-              }
-              const sent = await sendCandidateToAccounts(deps.prisma, spaceId, candidateId, userId);
-              if (sent.ok) {
-                added += 1;
-                accountRoots.add(company.root);
-                // The full Receita phone and every partner go onto the account now that it is theirs.
-                await addReceitaDetailsToAccount(deps.prisma, {
+                {
+                  organizationId,
+                  credits: DISCOVERY_CREDITS_PER_COMPANY,
+                  action: DESCOBERTA_ADD_ACTION,
                   spaceId,
-                  accountId: sent.value.accountId,
-                  cnpj: company.cnpj,
                   userId,
-                }).catch((error: unknown) => {
-                  getLogger().error("descoberta: Receita details not copied", error);
-                });
-              } else {
-                await giveBack();
+                  source: `descoberta-add:${spaceId}:${company.root}`,
+                },
+                new Date(),
+              );
+              if (!spent.ok) {
+                outOfCredits = true;
+                overQuota += 1;
+                return;
+              }
+              const giveBack = async () => {
+                if (spent.entryId && !spent.reused)
+                  await refundPlatformCredits(deps.prisma, spent.entryId);
+              };
+              try {
+                const proposed = await addCandidate(
+                  deps.prisma,
+                  spaceId,
+                  candidateOfBaseCompany(company),
+                  { source: "descoberta", createdByUserId: userId },
+                );
+                if ("error" in proposed) {
+                  await giveBack();
+                  skipped += 1;
+                  return;
+                }
+                if (proposed.result === "in_accounts") {
+                  await giveBack();
+                  alreadyInAccounts += 1;
+                  return;
+                }
+                const candidateId =
+                  proposed.result === "added" || proposed.result === "exists"
+                    ? proposed.candidate?.id
+                    : undefined;
+                if (!candidateId) {
+                  await giveBack();
+                  skipped += 1;
+                  return;
+                }
+                const sent = await sendCandidateToAccounts(
+                  deps.prisma,
+                  spaceId,
+                  candidateId,
+                  userId,
+                );
+                if (sent.ok) {
+                  added += 1;
+                  accountRoots.add(company.root);
+                  // The full Receita phone and every partner go onto the account now that it is theirs.
+                  await addReceitaDetailsToAccount(deps.prisma, {
+                    spaceId,
+                    accountId: sent.value.accountId,
+                    cnpj: company.cnpj,
+                    userId,
+                  }).catch((error: unknown) => {
+                    getLogger().error("descoberta: Receita details not copied", error);
+                  });
+                } else {
+                  await giveBack();
+                  skipped += 1;
+                }
+              } catch {
+                await giveBack().catch(() => undefined);
                 skipped += 1;
               }
-            } catch {
-              await giveBack().catch(() => undefined);
-              skipped += 1;
-            }
+            });
           }
           const after = await getPlatformCredits(deps.prisma, organizationId, new Date());
           return {
@@ -541,7 +569,7 @@ export function descobertaRoutes(ctx: RouterContext) {
             monthlyQuota: after.monthlyAllowance,
             resetsAt: after.resetsAt.toISOString(),
           };
-        });
+        })();
         if (result.added > 0) await deps.accountEvents.notify(spaceId);
         return result;
       }),
