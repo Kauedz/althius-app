@@ -31,7 +31,7 @@ import {
 import { committeeWithPartners, recordPartners } from "./committee-partners.js";
 import { findCommittee } from "./committee-tools.js";
 import { companyPhones } from "./company-phones-tool.js";
-import { companyProfileSet } from "./company-profile-tools.js";
+import { companyProfileSet, onboardingStepDone } from "./company-profile-tools.js";
 import {
   desktopProtectionGuardMessage,
   protectedComputerLifecycleRefusal,
@@ -627,6 +627,17 @@ export const taskTools: ToolHandlers = {
         bot: ctx.bot,
         runId: ctx.runId,
         threadId: ctx.thread.id,
+        args: call.args,
+      }),
+    );
+  },
+  async onboarding_step(ctx, call) {
+    return call.finish(
+      await onboardingStepDone({
+        prisma: ctx.deps.prisma,
+        bot: ctx.bot,
+        spaceId: ctx.run.spaceId,
+        userId: ctx.run.userId,
         args: call.args,
       }),
     );

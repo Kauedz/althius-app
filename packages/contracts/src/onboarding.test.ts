@@ -26,7 +26,8 @@ describe("onboarding steps", () => {
   it("walks each track in order and ends", () => {
     expect(nextOnboardingStep("owner", null)).toBe(ONBOARDING_STEPS.owner[0]);
     expect(nextOnboardingStep("owner", "welcome")).toBe("site");
-    expect(nextOnboardingStep("owner", "icp")).toBeNull();
+    expect(nextOnboardingStep("owner", "icp")).toBe("discovery");
+    expect(nextOnboardingStep("owner", "bots")).toBeNull();
     expect(nextOnboardingStep("member", "welcome")).toBe("connect");
     expect(nextOnboardingStep("member", "connect")).toBeNull();
     expect(nextOnboardingStep("member", "nope")).toBeNull();
