@@ -4348,6 +4348,23 @@ model CompanyEnrichment {
   @@map("company_enrichments")
 }
 
+/// Public website audience band (Tranco / Cloudflare Radar) and detected homepage technologies for an active CNPJ.
+/// Shared across workspaces (no row security).
+model CompanyWebSignal {
+  cnpj        String   @id
+  domain      String
+  /// "top10k" | "top100k" | "top1m" | "unranked"
+  trafficBand String
+  trafficRank Int?
+  techs       String[] @default([])
+  analyzedAt  DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([trafficBand])
+  @@index([domain])
+  @@map("company_web_signals")
+}
+
 /// Workspace-scoped tags applied to companies on Descoberta, shared across all members of the space.
 model DescobertaCompanyTag {
   spaceId         String

@@ -765,3 +765,57 @@ export async function upsertDiscoveredEnrichment(
       "checkedAt" = COALESCE("company_enrichments"."checkedAt", now()),
       "updatedAt" = now()`;
 }
+
+export type CompanyWebSignalInput = {
+  cnpj: string;
+  domain: string;
+  trafficBand: string;
+  trafficRank?: number | null;
+  techs?: readonly string[];
+};
+
+/**
+ * Batch-upserts website audience ranking bands and detected technologies into `company_web_signals`.
+ * Existing non-empty `techs` are preserved when a rank-only pass supplies an empty array.
+ */
+export async function upsertCompanyWebSignals(
+  db: Db,
+  rows: readonly CompanyWebSignalInput[],
+): Promise<number> {
+  if (rows.length === 0) return 0;
+  const cnpjs = rows.map((r) => r.cnpj);
+  const domains = rows.map((r) => r.domain);
+  const bands = rows.map((r) => r.trafficBand);
+  const ranks = rows.map((r) => r.trafficRank ?? null);
+  const techsJoined = rows.map((r) => (r.techs && r.techs.length > 0 ? r.techs.join(",") : ""));
+  const result = await db.$executeRaw`
+    INSERT INTO "company_web_signals" (
+      "cnpj", "domain", "trafficBand", "trafficRank", "techs", "analyzedAt", "updatedAt"
+    )
+    SELECT
+      t."cnpj",
+      t."domain",
+      t."trafficBand",
+      t."trafficRank",
+      CASE WHEN t."techsRaw" = '' THEN ARRAY[]::TEXT[] ELSE string_to_array(t."techsRaw", ',') END,
+      now(),
+      now()
+    FROM unnest(
+      ${cnpjs}::text[],
+      ${domains}::text[],
+      ${bands}::text[],
+      ${ranks}::int4[],
+      ${techsJoined}::text[]
+    ) AS t("cnpj", "domain", "trafficBand", "trafficRank", "techsRaw")
+    ON CONFLICT ("cnpj") DO UPDATE SET
+      "domain" = EXCLUDED."domain",
+      "trafficBand" = EXCLUDED."trafficBand",
+      "trafficRank" = EXCLUDED."trafficRank",
+      "techs" = CASE
+        WHEN cardinality(EXCLUDED."techs") > 0 THEN EXCLUDED."techs"
+        ELSE "company_web_signals"."techs"
+      END,
+      "analyzedAt" = now(),
+      "updatedAt" = now()`;
+  return Number(result);
+}

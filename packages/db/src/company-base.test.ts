@@ -9,6 +9,7 @@ import {
   takeEnrichmentBatch,
   truncateCnpjPartners,
   truncatePgfnDebts,
+  upsertCompanyWebSignals,
   upsertDiscoveredEnrichment,
 } from "./company-base.js";
 
@@ -218,5 +219,31 @@ describe("company enrichment queue & weekly segments", () => {
     expect(live.statements[0]).toContain(
       'COALESCE("company_enrichments"."instagram", EXCLUDED."instagram")',
     );
+  });
+
+  it("batch-upserts company_web_signals and preserves existing techs when incoming array is empty", async () => {
+    const empty = recorder();
+    expect(await upsertCompanyWebSignals(empty.db, [])).toBe(0);
+    expect(empty.statements).toHaveLength(0);
+
+    const live = recorder({ executeResult: 2 });
+    const count = await upsertCompanyWebSignals(live.db, [
+      {
+        cnpj: "11222333000181",
+        domain: "solaris.example.test",
+        trafficBand: "top100k",
+        trafficRank: 42_000,
+        techs: ["shopify", "gtm"],
+      },
+      {
+        cnpj: "12345678000195",
+        domain: "aurora.example.test",
+        trafficBand: "unranked",
+      },
+    ]);
+    expect(count).toBe(2);
+    expect(live.statements[0]).toContain('INSERT INTO "company_web_signals"');
+    expect(live.statements[0]).toContain('ON CONFLICT ("cnpj") DO UPDATE SET');
+    expect(live.statements[0]).toContain('WHEN cardinality(EXCLUDED."techs") > 0');
   });
 });
