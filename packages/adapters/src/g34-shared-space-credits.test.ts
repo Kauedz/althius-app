@@ -95,6 +95,13 @@ function createSharedLedgerPrisma(
         entries.push(row);
         return row;
       }),
+      updateMany: vi.fn(
+        async ({ where, data }: { where: { id: string }; data: { source?: string } }) => {
+          const entry = entries.find((e) => e.id === where.id);
+          if (entry && data.source !== undefined) entry.source = data.source;
+          return { count: entry ? 1 : 0 };
+        },
+      ),
       groupBy: vi.fn(
         async ({ where }: { where: { organizationId: string; createdAt?: { gte: Date } } }) => {
           const matching = entries.filter(
@@ -165,7 +172,7 @@ describe("G34 — créditos de descoberta compartilhados por espaço multiusuár
     const afterA = await getPlatformCredits(prisma, "org-a", now);
     expect(afterA.balance.total).toBe(6);
 
-    // Usuário B tenta reservar 7 -> recusado porque o pool compartilhado só tem 6
+    // Usuário B pede 7 -> a reserva é parcial: só os 6 que o pool compartilhado tem
     const rBTooBig = await reserveDiscoveryCredits(credits, {
       spaceId: "space-team-a",
       requested: 7,
@@ -173,7 +180,11 @@ describe("G34 — créditos de descoberta compartilhados por espaço multiusuár
       userId: "user-b",
       botId: "bot-orb-a",
     });
-    expect(rBTooBig.ok).toBe(false);
+    expect(rBTooBig.ok).toBe(true);
+    if (!rBTooBig.ok) return;
+    expect(rBTooBig.reservation).toMatchObject({ requested: 6, asked: 7, limited: true });
+    // Nada entregue: a reserva inteira volta para o pool antes de B pedir de novo
+    await settleDiscoveryCredits(credits, rBTooBig.reservation, 0);
 
     // Usuário B reserva 5 e recebe 5 -> saldo compartilhado cai para 1
     const rB = await reserveDiscoveryCredits(credits, {

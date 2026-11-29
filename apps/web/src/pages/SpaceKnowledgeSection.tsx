@@ -297,7 +297,7 @@ function KnowledgeCard({
               <span className="text-[14px] font-medium text-foreground">{title}</span>
               {isDocPresent ? (
                 isVaultPath(doc!.path) ? (
-                  <Badge variant="secondary" className="gap-1 text-[11px] font-normal">
+                  <Badge variant="secondary" className="gap-1 text-xs font-normal">
                     <Pin className="size-3" />
                     <Trans>In vault</Trans>
                   </Badge>
@@ -308,7 +308,7 @@ function KnowledgeCard({
                 </span>
               )}
               {!canEdit ? (
-                <Badge variant="outline" className="text-[11px] font-normal text-muted-foreground">
+                <Badge variant="outline" className="text-xs font-normal text-muted-foreground">
                   <Trans>Read-only</Trans>
                 </Badge>
               ) : null}

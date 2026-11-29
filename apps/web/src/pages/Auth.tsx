@@ -666,9 +666,7 @@ function AuthSplitFrame({
         </form>
       </div>
       <aside className="hidden flex-col justify-center gap-6 px-16 lg:flex">
-        <p className="text-label font-medium uppercase tracking-[0.2em] text-muted-foreground">
-          Revenue OS
-        </p>
+        <p className="text-label font-medium tracking-[0.2em] text-muted-foreground">Revenue OS</p>
         <p className="max-w-xl text-balance text-4xl font-light uppercase tracking-tight">
           <Trans>Run your company’s go-to-market with specialist agents.</Trans>
         </p>

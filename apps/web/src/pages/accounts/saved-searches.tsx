@@ -120,7 +120,7 @@ export function useRoundLabels() {
         return t`The Meta Ad Library could not be read from this server. Add an official Ad Library API token to find companies running ads.`;
       case "meta_ad_library_token_unverified":
       case "Token do Meta sem acesso à Biblioteca: conclua a verificação em facebook.com/ads/library/api":
-        return t`Token do Meta sem acesso à Biblioteca: conclua a verificação em facebook.com/ads/library/api`;
+        return t`Meta token without Library access: complete verification at facebook.com/ads/library/api`;
       case "meta_ad_library_empty":
         return t`No companies running Meta ads were found for these filters.`;
       case "google_ads_transparency_unavailable":

@@ -101,8 +101,8 @@ afterEach(() => {
 
 describe("MemoryGrifoPage", () => {
   it("includes the complexity matrix in the Grill me prompt with and without a website", () => {
-    expect(buildGrillMePrompt("https://exemplo.com.br")).toContain("Matriz de Complexidade");
-    expect(buildGrillMePrompt("")).toContain("Matriz de Complexidade");
+    expect(buildGrillMePrompt("https://exemplo.com.br")).toContain("Complexity Matrix");
+    expect(buildGrillMePrompt("")).toContain("Complexity Matrix");
   });
 
   it("renders real CompanyGraphSection, starts Grill me interview with Orbe, and switches to real workspace memory", async () => {

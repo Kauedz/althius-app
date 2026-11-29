@@ -65,12 +65,12 @@ function RuleGroup({
   }
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="flex items-baseline gap-2 text-sm font-medium text-foreground">
+      <h2 className="flex items-baseline gap-2 text-sm font-medium text-foreground">
         {title}
         <span className="text-[12px] font-normal text-muted-foreground tabular-nums">
           {rules.length}
         </span>
-      </h3>
+      </h2>
       <ul className="flex flex-col">
         {rules.map((rule, index) => (
           <li key={index} className="group/rule flex items-center gap-1 border-b border-border/50">
@@ -158,7 +158,7 @@ export function CadenceRulesEditor() {
       setDirty(false);
       toast.success(t`Regras salvas`);
     } catch {
-      toast.error(t`Não foi possível salvar as regras`);
+      toast.error(t`Could not save the rules`);
     } finally {
       setSaving(false);
     }
@@ -169,8 +169,8 @@ export function CadenceRulesEditor() {
     <div className="flex flex-col gap-6" data-testid="memory-cadence-rules">
       <p className="text-[14px] text-muted-foreground">
         <Trans>
-          Escreva do jeito que fala. Toda cadência nova e toda reescrita leem isto antes, e uma
-          regra daqui vence o jeito padrão do escritor.
+          Write the way you talk. Every new cadence and every rewrite reads this first, and a rule
+          here beats the writer's default style.
         </Trans>
       </p>
       <RuleGroup

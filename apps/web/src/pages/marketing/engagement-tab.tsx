@@ -84,7 +84,7 @@ export function MarketingEngagementTab() {
       ) : null}
 
       <section aria-label={t`Matched companies`} className="flex flex-col gap-2">
-        <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <h2 className="text-xs font-medium text-muted-foreground">
           {t`Companies that engaged on Instagram`}
         </h2>
         {summary && summary.matched.length > 0 ? (
@@ -123,7 +123,7 @@ export function MarketingEngagementTab() {
 
       {engagement.unmatched.length > 0 ? (
         <section aria-label={t`Unmatched profiles`} className="flex flex-col gap-2">
-          <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          <h2 className="text-xs font-medium text-muted-foreground">
             {t`Unmatched handles (not added as leads)`}
           </h2>
           <div className="overflow-x-auto ui-card">

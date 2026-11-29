@@ -83,9 +83,7 @@ export function ModulePage({
       </div>
       <h1 className="flex items-center gap-3 px-6 pt-6 pb-4 text-heading2 md:pt-10">
         <Icon aria-hidden="true" weight="light" className="size-6 shrink-0 text-muted-foreground" />
-        <span className="text-brand-gradient font-light tracking-wide uppercase">
-          {titles[module]}
-        </span>
+        <span className="font-light tracking-wide text-foreground uppercase">{titles[module]}</span>
       </h1>
       <div key={`${module}:${itemId ?? ""}`} className="t-page-enter flex min-h-0 flex-1 flex-col">
         {module === "accounts" ? (

@@ -747,7 +747,7 @@ describe("AccountsPage", () => {
     const tabLabels = [...document.body.querySelectorAll('[role="tab"]')].map((el) =>
       el.textContent?.trim(),
     );
-    expect(tabLabels).toEqual(["Descobrir", "Minhas contas", "Contatos"]);
+    expect(tabLabels).toEqual(["Descobrir", "My accounts", "Contatos"]);
     expect(buttonByText("Inbox")).toBeUndefined();
     expect(buttonByText("Agenda")).toBeUndefined();
     expect(buttonByText("New calendar")).toBeUndefined();

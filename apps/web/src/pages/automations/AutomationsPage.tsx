@@ -233,7 +233,7 @@ export function AutomationsPage() {
             className="shrink-0 text-muted-foreground"
             aria-hidden="true"
           />
-          <h1 className="text-heading2 font-light tracking-wide uppercase text-brand-gradient">
+          <h1 className="text-heading2 font-light tracking-wide text-foreground uppercase">
             <Trans>Automations</Trans>
           </h1>
           <Badge variant="secondary" className="rounded-full tabular-nums">

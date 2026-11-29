@@ -19,7 +19,7 @@ export function ComingSoonBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-medium tracking-wide text-primary uppercase ring-1 ring-primary/30 ring-inset",
+        "inline-flex items-center rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-medium text-primary ring-1 ring-primary/30 ring-inset",
         className,
       )}
     >
@@ -178,7 +178,7 @@ export function SignalsHero() {
           />
           <div className="absolute inset-0 -z-10 bg-gradient-to-r from-neutral-950 via-neutral-950/85 to-neutral-950/10" />
           <div className="flex h-full flex-col justify-center gap-3 p-6 md:p-10">
-            <span className="flex items-center gap-2 text-[12px] tracking-wide text-white/60 uppercase">
+            <span className="flex items-center gap-2 text-[12px] text-white/60 ">
               <Scales aria-hidden="true" weight="light" className="size-4" />
               <Trans>Tax Reform</Trans>
             </span>
@@ -254,7 +254,7 @@ export function UpcomingSignalsShelf() {
                 <h3 className="text-base leading-snug font-normal">{signal.name}</h3>
                 <p className="line-clamp-2 text-sm text-muted-foreground">{signal.description}</p>
                 <div className="mt-auto flex w-full items-end justify-between gap-3 pt-2">
-                  <span className="text-label tracking-wide text-muted-foreground uppercase">
+                  <span className="text-label text-muted-foreground ">
                     {signal.use === "monitoring"
                       ? t`Monitoring`
                       : signal.use === "prospecting"

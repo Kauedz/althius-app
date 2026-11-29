@@ -283,7 +283,7 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
   }),
   update_icp: () => ({
     name: t`Preencher o ICP`,
-    about: t`Preenche o ICP e as Personas da Memória enquanto você responde às perguntas do Orbe.`,
+    about: t`Fills in the ICP and Personas in Memory while you answer Orbe's questions.`,
   }),
   search_memory: () => ({ name: t`Search memory` }),
   save_memory: () => ({ name: t`Save to smart memory` }),

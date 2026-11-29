@@ -176,7 +176,7 @@ function DailyPerformanceChart({ daily }: { daily: AdDailyPoint[] }) {
                   key={cur}
                   type="button"
                   onClick={() => setSelectedCurrency(cur)}
-                  className={cn(segmentItemClass(activeCurrency === cur), "h-6 px-2.5 text-[11px]")}
+                  className={cn(segmentItemClass(activeCurrency === cur), "h-6 px-2.5 text-xs")}
                 >
                   {cur}
                 </button>
@@ -185,7 +185,7 @@ function DailyPerformanceChart({ daily }: { daily: AdDailyPoint[] }) {
           ) : (
             <Badge
               variant="outline"
-              className="h-6 rounded-full border-border/60 px-2.5 text-[11px] font-normal text-muted-foreground"
+              className="h-6 rounded-full border-border/60 px-2.5 text-xs font-normal text-muted-foreground"
             >
               {activeCurrency}
             </Badge>
@@ -301,7 +301,7 @@ function DailyPerformanceChart({ daily }: { daily: AdDailyPoint[] }) {
           })}
         </svg>
 
-        <div className="mt-1 flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
+        <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground tabular-nums">
           <span>{points[0]?.date}</span>
           {points.length > 2 ? <span>{points[midIndex]?.date}</span> : null}
           {points.length > 1 ? <span>{points[points.length - 1]?.date}</span> : null}
@@ -886,7 +886,7 @@ export function MarketingCampaignsTab() {
                       <td className="px-4 py-3">
                         <div className="font-medium text-foreground">{cmp.name}</div>
                         {cmp.objective ? (
-                          <div className="text-[11px] text-muted-foreground">{cmp.objective}</div>
+                          <div className="text-xs text-muted-foreground">{cmp.objective}</div>
                         ) : null}
                       </td>
                       <td className="px-3 py-3 text-muted-foreground">

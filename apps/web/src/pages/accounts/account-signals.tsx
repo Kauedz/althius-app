@@ -157,7 +157,7 @@ export function AccountSignals({ signals }: { signals: Signal[] }) {
           <LinkifiedText text={latest.phrase} />
         </p>
         {latest.snippet ? (
-          <blockquote className="border-l-2 border-border pl-3 text-xs text-muted-foreground">
+          <blockquote className="rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
             <LinkifiedText text={latest.snippet} />
           </blockquote>
         ) : null}
@@ -171,7 +171,7 @@ export function AccountSignals({ signals }: { signals: Signal[] }) {
                 <LinkifiedText text={signal.phrase} />
               </p>
               {signal.snippet ? (
-                <blockquote className="border-l-2 border-border pl-3 text-xs text-muted-foreground">
+                <blockquote className="rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
                   <LinkifiedText text={signal.snippet} />
                 </blockquote>
               ) : null}

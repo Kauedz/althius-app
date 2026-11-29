@@ -1227,6 +1227,8 @@ export const appContract = {
         /** Direct connections with the workspace's own keys (not through Composio). */
         lusha: z.boolean().optional(),
         tomba: z.boolean().optional(),
+        /** Providers whose saved key the service turned away since it was saved: they need connecting again. */
+        rejected: z.record(z.string(), z.boolean()).optional(),
       }),
     ),
     saveWorkspaceCommitteeProvider: oc

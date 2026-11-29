@@ -274,14 +274,16 @@ describe("the web before the map", () => {
     expect(found.map((company) => company.domain)).toEqual(["torressantiago.adv.br"]);
   });
 
-  it("keeps the map for what only the map knows, such as a rating", async () => {
+  it("leaves a rating to the Maps rating step of the run, so the map is not asked while the web is enough", async () => {
     const web = search(async () => hitsOf(FIRMS));
     const { provider, asked } = discovery(webCompanySource({ search: web.provider }));
-    await provider.search({ ...criteria, minRating: 4 }, 3, undefined, undefined, {
+    const found = await provider.search({ ...criteria, minRating: 4 }, 3, undefined, undefined, {
       spaceId: "ws",
       target: 3,
     });
-    expect(asked).toHaveLength(1);
+    // A company with no rating yet is kept for the run to rate; only a rating below the filter drops one.
+    expect(found.length).toBeGreaterThan(0);
+    expect(asked).toHaveLength(0);
   });
 });
 

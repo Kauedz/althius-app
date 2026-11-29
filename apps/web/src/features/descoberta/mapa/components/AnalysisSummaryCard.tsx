@@ -112,7 +112,7 @@ export function AnalysisSummaryCard({
             <span className="truncate text-xs font-semibold tracking-tight text-foreground">
               <Trans>Analysis summaries</Trans>
             </span>
-            <span className="text-[11px] text-muted-foreground tabular-nums">
+            <span className="text-xs text-muted-foreground tabular-nums">
               {loading ? (
                 <Trans>Calculating…</Trans>
               ) : (
@@ -145,7 +145,7 @@ export function AnalysisSummaryCard({
                   ? t`${formatCompactCount(drawnAreaCount)}+ in the drawn area`
                   : t`${formatCompactCount(drawnAreaCount)} in the drawn area`}
                 {drawnAreaTruncated ? (
-                  <span className="font-normal text-[11px] text-muted-foreground">
+                  <span className="font-normal text-xs text-muted-foreground">
                     <Trans>
                       Showing only part of the area. Draw a smaller area to see them all.
                     </Trans>
@@ -157,7 +157,7 @@ export function AnalysisSummaryCard({
                   type="button"
                   size="xs"
                   variant="ghost"
-                  className="h-6 rounded-full px-2 text-[11px]"
+                  className="h-6 rounded-full px-2 text-xs"
                   onClick={onClearDrawnArea}
                 >
                   <Trans>Clear</Trans>
@@ -168,10 +168,10 @@ export function AnalysisSummaryCard({
 
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium text-muted-foreground">
+              <span className="text-xs font-medium text-muted-foreground">
                 <Trans>By state</Trans>
               </span>
-              <span className="text-[11px] text-muted-foreground tabular-nums">
+              <span className="text-xs text-muted-foreground tabular-nums">
                 {t`${ufBuckets.length} states`}
               </span>
             </div>
@@ -218,7 +218,7 @@ export function AnalysisSummaryCard({
 
           {segments.length > 0 ? (
             <div className="flex flex-col gap-1.5 border-t border-border/60 pt-2">
-              <span className="text-[11px] font-medium text-muted-foreground">
+              <span className="text-xs font-medium text-muted-foreground">
                 <Trans>Segments (CNAE)</Trans>
               </span>
               <div className="flex flex-wrap gap-1">
@@ -226,7 +226,7 @@ export function AnalysisSummaryCard({
                   <Badge
                     key={segment.code}
                     variant="neutral"
-                    className="max-w-full gap-1 truncate rounded-full text-[11px]"
+                    className="max-w-full gap-1 truncate rounded-full text-xs"
                     title={`${segment.code} — ${segment.label}`}
                   >
                     <span className="truncate">{segment.label}</span>
@@ -242,7 +242,7 @@ export function AnalysisSummaryCard({
           ) : null}
 
           {geoCoverage && geoCoverage.currentPrecision === "none" ? (
-            <p className="rounded-lg bg-warning/10 px-2.5 py-1.5 text-[11px] text-warning">
+            <p className="rounded-lg bg-warning/10 px-2.5 py-1.5 text-xs text-warning">
               <Trans>Geographic base still loading; counts by state are available.</Trans>
             </p>
           ) : null}

@@ -347,6 +347,21 @@ describe("CommitteeSearch (G28)", () => {
     });
   });
 
+  it("says a key the service turned away needs connecting again, and offers to", async () => {
+    render({
+      onSaveByokProvider: vi.fn(async () => {}),
+      connectors: CONNECTORS.map((app) =>
+        app.id === "kipflow" ? { ...app, rejected: true } : { ...app },
+      ),
+    });
+    expect(
+      container.querySelector('[data-testid="committee-key-rejected-kipflow"]')?.textContent,
+    ).toBe("Kipflow stopped accepting its key. Connect it again.");
+    await click(chip("profiles", "Kipflow"));
+    expect(button("Connect again")).toBeDefined();
+    expect(button("Connect with API key")).toBeUndefined();
+  });
+
   it("asks the bot with user-connected providers and cost-disclosure instructions", async () => {
     const { onAsk } = render();
     await choose("People", "4");

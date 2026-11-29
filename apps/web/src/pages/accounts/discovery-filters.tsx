@@ -27,9 +27,9 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import {
   anyFilter,
   type Choice,
-  datesOfOpenedPeriod,
   DEFAULT_OPENED_PERIOD_DAYS,
   type DiscoveryFilters,
+  datesOfOpenedPeriod,
   NO_FILTERS,
   OPENED_PERIOD_DAYS,
   openedPeriodOf,
@@ -356,7 +356,7 @@ export function CnaePicker({
             <ul className="max-h-56 overflow-y-auto rounded-lg border border-border p-1">
               {searchGroups.map((group) => (
                 <li key={group.sector} className="mb-2 last:mb-0">
-                  <div className="px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+                  <div className="px-2.5 py-1 text-xs font-medium text-muted-foreground">
                     {group.sector}
                   </div>
                   <ul className="flex flex-col gap-0.5">{group.items.map(renderActivityItem)}</ul>
@@ -375,7 +375,7 @@ export function CnaePicker({
             </div>
             {popularGroups.map((group) => (
               <div key={group.sector} className="mb-2 last:mb-0">
-                <div className="px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+                <div className="px-2.5 py-1 text-xs font-medium text-muted-foreground">
                   {group.sector}
                 </div>
                 <ul className="flex flex-col gap-0.5">{group.items.map(renderActivityItem)}</ul>
@@ -504,7 +504,7 @@ function FilterGroup({
   const tag = badge ? (
     <span
       data-testid="filter-group-badge"
-      className="ms-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-px text-[11px] font-normal text-amber-700 dark:text-amber-300"
+      className="ms-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-px text-xs font-normal text-amber-700 dark:text-amber-300"
     >
       {badge}
     </span>
@@ -512,10 +512,10 @@ function FilterGroup({
   if (layout === "dialog") {
     return (
       <section aria-label={title} className="flex flex-col gap-2">
-        <h3 className="text-[13px] font-medium">
+        <h2 className="text-[13px] font-medium">
           {title}
           {tag}
-        </h3>
+        </h2>
         {/* Equal-height cards in a two-column grid; an odd last card spans the row instead of floating alone. */}
         <div className="grid items-stretch gap-3 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
           {children}
@@ -568,7 +568,7 @@ function FilterRow({
     return (
       <section aria-label={title} className="ui-card flex h-full min-w-0 flex-col gap-3 p-4">
         <div className="flex items-center justify-between gap-2">
-          <h4 className="text-sm">{title}</h4>
+          <h3 className="font-sans text-sm">{title}</h3>
           {clear}
         </div>
         {children}
@@ -813,7 +813,9 @@ export function DiscoveryFiltersPanel({
       signal: signals[0] ?? "",
       allSignalsRequired: allRequired,
       roles: signals.some((id) => recipeOf(id)?.source === "jobs") ? filters.roles : [],
-      postedWithin: signals.some((id) => recipeOf(id)?.source === "jobs") ? filters.postedWithin : "",
+      postedWithin: signals.some((id) => recipeOf(id)?.source === "jobs")
+        ? filters.postedWithin
+        : "",
       ...(signals.includes("nova-empresa-aberta") && !filters.openedFrom && !filters.openedTo
         ? datesOfOpenedPeriod(DEFAULT_OPENED_PERIOD_DAYS)
         : {}),
@@ -871,10 +873,11 @@ export function DiscoveryFiltersPanel({
   const signalChips: RowChip[] = [
     ...selectedSignals.map((id) => ({
       label: suggestedSignals.find((item) => item.id === id)?.name ?? id,
-      onRemove: () => setSignals(
-        selectedSignals.filter((item) => item !== id),
-        selectedSignals.filter((item) => item !== id).length > 1 && filters.allSignalsRequired,
-      ),
+      onRemove: () =>
+        setSignals(
+          selectedSignals.filter((item) => item !== id),
+          selectedSignals.filter((item) => item !== id).length > 1 && filters.allSignalsRequired,
+        ),
     })),
     ...(filters.postedWithin && jobsSelected
       ? [
@@ -1010,12 +1013,20 @@ export function DiscoveryFiltersPanel({
     onRemove: () => set({ simplesAnnex: filters.simplesAnnex.filter((item) => item !== annex) }),
   }));
   const debtChips: RowChip[] = [
-    ...(filters.hasDebt === "yes" ? [{ label: t`Has active debt`, onRemove: () => set({ hasDebt: "", debtKind: "" }) }] : []),
-    ...(filters.hasDebt === "no" ? [{ label: t`No active debt`, onRemove: () => set({ hasDebt: "", debtKind: "" }) }] : []),
+    ...(filters.hasDebt === "yes"
+      ? [{ label: t`Has active debt`, onRemove: () => set({ hasDebt: "", debtKind: "" }) }]
+      : []),
+    ...(filters.hasDebt === "no"
+      ? [{ label: t`No active debt`, onRemove: () => set({ hasDebt: "", debtKind: "" }) }]
+      : []),
   ];
   const tradeChips: RowChip[] = [
-    ...(filters.importer ? [{ label: t`Importers`, onRemove: () => set({ importer: false }) }] : []),
-    ...(filters.exporter ? [{ label: t`Exporters`, onRemove: () => set({ exporter: false }) }] : []),
+    ...(filters.importer
+      ? [{ label: t`Importers`, onRemove: () => set({ importer: false }) }]
+      : []),
+    ...(filters.exporter
+      ? [{ label: t`Exporters`, onRemove: () => set({ exporter: false }) }]
+      : []),
   ];
   const chosen = [
     activityChips,
@@ -1188,7 +1199,9 @@ export function DiscoveryFiltersPanel({
             title={t`Capital social e Simples`}
             layout={layout}
             chips={capitalChips}
-            onClear={() => set({ capitalMin: undefined, capitalMax: undefined, simples: "", mei: "" })}
+            onClear={() =>
+              set({ capitalMin: undefined, capitalMax: undefined, simples: "", mei: "" })
+            }
           >
             <NativeSelect
               aria-label={t`Minimum share capital`}
@@ -1480,7 +1493,15 @@ export function DiscoveryFiltersPanel({
             title={t`Signal`}
             layout={layout}
             chips={signalChips}
-            onClear={() => set({ signal: "", signals: [], allSignalsRequired: false, roles: [], postedWithin: "" })}
+            onClear={() =>
+              set({
+                signal: "",
+                signals: [],
+                allSignalsRequired: false,
+                roles: [],
+                postedWithin: "",
+              })
+            }
           >
             <SignalPicker
               signals={suggestedSignals}
@@ -1571,7 +1592,7 @@ export function DiscoveryFiltersPanel({
           </FilterRow>
         </FilterGroup>
 
-        <FilterGroup title={t`Presença digital`} layout={layout} defaultOpen={false}>
+        <FilterGroup title={t`Digital presence`} layout={layout} defaultOpen={false}>
           <FilterRow
             title={t`Contact`}
             layout={layout}
@@ -1595,7 +1616,7 @@ export function DiscoveryFiltersPanel({
           </FilterRow>
         </FilterGroup>
 
-        <FilterGroup title={t`Reputação`} layout={layout} defaultOpen={false}>
+        <FilterGroup title={t`Reputation`} layout={layout} defaultOpen={false}>
           <FilterRow
             title={t`Least rating`}
             layout={layout}
@@ -1623,8 +1644,8 @@ export function DiscoveryFiltersPanel({
         <FilterGroup title={t`Eventos oficiais`} layout={layout} defaultOpen={false}>
           <p className="px-3 py-2.5 text-[12.5px] text-muted-foreground">
             <Trans>
-              Contrato público assinado e BNDES ou FINEP contratado entram aqui assim que a fonte
-              oficial estiver ligada. Licitação sozinha não qualifica.
+              Signed public contracts and BNDES or FINEP financing appear here once the official
+              source is connected. A tender alone doesn't qualify.
             </Trans>
           </p>
         </FilterGroup>

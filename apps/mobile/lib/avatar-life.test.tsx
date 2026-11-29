@@ -76,7 +76,14 @@ vi.mock("react-native-reanimated", () => {
 vi.mock("react-native-svg", () => {
   const element = ({ children, fill }: { children?: ReactNode; fill?: string }) =>
     createElement("div", { "data-fill": fill }, children);
-  return { default: element, Ellipse: element, G: element, Path: element, Rect: element };
+  return {
+    default: element,
+    Circle: element,
+    Ellipse: element,
+    G: element,
+    Path: element,
+    Rect: element,
+  };
 });
 vi.mock("react-native", () => ({
   View: ({

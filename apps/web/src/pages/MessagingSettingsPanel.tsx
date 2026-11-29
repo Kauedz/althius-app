@@ -890,7 +890,7 @@ export function MessagingSettingsPanel() {
 
 /**
  * The workspace's own Telegram bot: the Dono pastes the token from @BotFather in a secret field. It is checked with
- * Telegram, kept in the vault and never shown again. Once saved, the bot shows up below as "Telegram do espaço" to
+ * Telegram, kept in the vault and never shown again. Once saved, the bot shows up below as "Workspace Telegram" to
  * link with a code, like the other chat apps.
  */
 function WorkspaceTelegramSetup({ onChanged }: { onChanged: () => void }) {
@@ -928,19 +928,19 @@ function WorkspaceTelegramSetup({ onChanged }: { onChanged: () => void }) {
           label={
             <>
               <p>
-                <Trans>Telegram do espaço</Trans>
+                <Trans>Workspace Telegram</Trans>
               </p>
               <p className="mt-0.5 text-[13px] text-muted-foreground">
                 {data.configured ? (
                   data.username ? (
-                    t`Conectado como @${data.username}. Vincule abaixo com um código.`
+                    t`Connected as @${data.username}. Link below with a code.`
                   ) : (
-                    <Trans>Conectado. Vincule abaixo com um código.</Trans>
+                    <Trans>Connected. Link below with a code.</Trans>
                   )
                 ) : (
                   <Trans>
-                    Use o bot do próprio espaço: crie um no @BotFather e cole o token. Ele fica no cofre e
-                    ninguém consegue ver depois.
+                    Use the workspace's own bot: create one with @BotFather and paste the token. It
+                    stays in the vault and no one can view it afterwards.
                   </Trans>
                 )}
               </p>
@@ -953,10 +953,7 @@ function WorkspaceTelegramSetup({ onChanged }: { onChanged: () => void }) {
                 variant="ghost"
                 disabled={busy}
                 onClick={() =>
-                  void run(
-                    () => rpc.messaging.workspaceTelegram.remove(),
-                    t`Não foi possível desconectar`,
-                  )
+                  void run(() => rpc.messaging.workspaceTelegram.remove(), t`Could not disconnect`)
                 }
               >
                 <Trans>Desconectar</Trans>
@@ -973,15 +970,15 @@ function WorkspaceTelegramSetup({ onChanged }: { onChanged: () => void }) {
             event.preventDefault();
             void run(
               () => rpc.messaging.workspaceTelegram.save({ token: token.trim() }),
-              t`O Telegram não aceitou este token`,
+              t`Telegram didn't accept this token`,
             );
           }}
         >
           <Input
             type="password"
             autoComplete="off"
-            aria-label={t`Token do bot do Telegram`}
-            placeholder={t`Token do @BotFather`}
+            aria-label={t`Telegram bot token`}
+            placeholder={t`@BotFather token`}
             value={token}
             onChange={(event) => setToken(event.target.value)}
           />

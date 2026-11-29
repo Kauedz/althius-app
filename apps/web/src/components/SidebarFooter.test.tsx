@@ -323,7 +323,7 @@ it("draws one line between Help and Log out when there is no invitation to show,
 
 it("shows Operator in the account menu only when onOperator is provided", async () => {
   await render();
-  expect(host.querySelector('[data-testid="operator-nav"]')).toBeNull();
+  expect(document.querySelector('[data-testid="operator-nav"]')).toBeNull();
   const onOperator = vi.fn();
   await act(async () =>
     root.render(
@@ -349,7 +349,7 @@ it("shows Operator in the account menu only when onOperator is provided", async 
       </DesktopUpdatesProvider>,
     ),
   );
-  const row = host.querySelector('[data-testid="operator-nav"]');
+  const row = document.querySelector('[data-testid="operator-nav"]');
   expect(row).not.toBeNull();
   expect(row?.textContent).toContain("Operator");
   await act(async () => {

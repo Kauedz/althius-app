@@ -84,7 +84,7 @@ function EventChip({
       title={`${time} · ${event.routine.name} · ${event.routine.botName}`}
       data-testid="automations-calendar-chip"
       style={chipStyle(event.routine.botColor)}
-      className={`flex w-full min-w-0 items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-start text-[11.5px] leading-tight text-foreground transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default ${
+      className={`flex w-full min-w-0 items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-start text-xs leading-tight text-foreground transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default ${
         event.routine.active ? "" : "opacity-55"
       }`}
     >
@@ -203,7 +203,7 @@ export function AutomationsCalendar({
           {weekdayNames.map((name) => (
             <div
               key={name}
-              className="border-b border-border/60 px-2 py-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground"
+              className="border-b border-border/60 px-2 py-2 text-xs font-medium text-muted-foreground"
             >
               {name}
             </div>
@@ -240,7 +240,7 @@ export function AutomationsCalendar({
                   />
                 ))}
                 {dayEvents.length > MAX_CHIPS_PER_DAY ? (
-                  <span className="px-1.5 text-[11px] text-muted-foreground">
+                  <span className="px-1.5 text-xs text-muted-foreground">
                     {t`+${dayEvents.length - MAX_CHIPS_PER_DAY} more`}
                   </span>
                 ) : null}
@@ -287,7 +287,7 @@ function WeekGrid({
               key={dayKey(day)}
               className="sticky top-0 z-10 flex flex-col items-center gap-0.5 border-b border-s border-border/60 bg-panel py-2"
             >
-              <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {day.toLocaleDateString(locale, { weekday: "short" })}
               </span>
               <span
@@ -304,7 +304,7 @@ function WeekGrid({
         })}
         {hours.map((hour) => (
           <div key={hour} className="contents">
-            <div className="border-b border-border/40 px-2 pt-1 text-end text-[11px] tabular-nums text-muted-foreground">
+            <div className="border-b border-border/40 px-2 pt-1 text-end text-xs tabular-nums text-muted-foreground">
               {`${String(hour).padStart(2, "0")}:00`}
             </div>
             {days.map((day) => {

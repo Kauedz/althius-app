@@ -143,6 +143,8 @@ function fixture(
         update: async () => ({}),
         findUniqueOrThrow: async () => ({
           id: run.botId,
+          // The run's person owns the bot; anyone else is a guest and is offered far fewer tools.
+          userId: run.userId,
           name: "Fixture",
           title: "Fixture",
           description: "Fixture",

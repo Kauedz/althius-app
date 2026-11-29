@@ -165,11 +165,11 @@ export function SequenceTimeline({
     >
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h4 className="text-base font-medium">
+          <h2 className="font-sans text-base font-medium">
             <Link to={`/app/sequencias/${sequence.id}`} className="hover:underline">
               {sequence.name}
             </Link>
-          </h4>
+          </h2>
           <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
             {statuses[sequence.status]}
           </span>

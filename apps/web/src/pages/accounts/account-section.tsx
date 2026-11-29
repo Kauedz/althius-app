@@ -30,7 +30,7 @@ export function AccountSection({
     >
       {title ? (
         <div className="flex items-center justify-between gap-3">
-          <h3
+          <h2
             id={`section-${id}`}
             className="flex items-baseline gap-2 font-sans text-[13px] leading-[18px] font-medium text-foreground"
           >
@@ -40,7 +40,7 @@ export function AccountSection({
                 {count}
               </span>
             ) : null}
-          </h3>
+          </h2>
           {action}
         </div>
       ) : null}

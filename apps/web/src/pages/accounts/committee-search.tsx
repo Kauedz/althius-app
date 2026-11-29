@@ -41,6 +41,8 @@ export interface CommitteeConnector {
   id: string;
   name: string;
   connected: boolean;
+  /** Its saved key stopped being accepted since it was saved: it needs connecting again. */
+  rejected?: boolean;
   authKind?: "oauth" | "api_key";
 }
 
@@ -227,6 +229,7 @@ export function CommitteeSearch({
     list.some((provider) => provider !== "althius"),
   );
   const hasAnyCommitteeConnector = connectors.some((connector) => connector.connected);
+  const rejectedApps = connectors.filter((connector) => connector.rejected);
 
   function chooseProvider(method: CommitteeMethodId, choice: CommitteeChoice) {
     const next = { ...providers, [method]: choice };
@@ -358,7 +361,7 @@ export function CommitteeSearch({
       : Boolean(byokToken.trim());
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
+    <div className="flex flex-col gap-3">
       <ChipGroup
         label={t`Where to look`}
         options={COMMITTEE_METHODS.map((method) => ({
@@ -371,12 +374,19 @@ export function CommitteeSearch({
       />
       {!hasAnyCommitteeConnector ? (
         <p className="text-xs text-muted-foreground" data-testid="committee-no-connectors">
-          <Trans>
-            Connect a provider (Apollo, Clay, Hunter, Lusha, Tomba or your Treg.to, Kipflow or
-            Speedio credentials) to enrich the buying committee on your own account.
-          </Trans>
+          <Trans>Connect a provider to enrich the buying committee on your own account.</Trans>
         </p>
       ) : null}
+      {rejectedApps.map((app) => (
+        <p
+          key={app.id}
+          role="status"
+          data-testid={`committee-key-rejected-${app.id}`}
+          className="text-xs text-destructive"
+        >
+          {t`${app.name} stopped accepting its key. Connect it again.`}
+        </p>
+      ))}
       {on.length > 0 ? (
         <ul className="m-0 flex list-none flex-col rounded-lg border border-border p-0">
           {COMMITTEE_METHODS.filter((method) => on.includes(method.id)).map((method) => {
@@ -409,6 +419,8 @@ export function CommitteeSearch({
                       >
                         {connecting === choice ? (
                           <Trans>Connecting…</Trans>
+                        ) : rejectedApps.some((app) => app.id === choice) ? (
+                          <Trans>Connect again</Trans>
                         ) : choice === "speedio" ? (
                           <Trans>Connect with credentials</Trans>
                         ) : choiceIsByok ? (
@@ -451,7 +463,7 @@ export function CommitteeSearch({
       ) : null}
       {byokOpen && canSaveByok(byokOpen) ? (
         <div
-          className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/40 p-2.5"
+          className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/40 p-2.5"
           data-testid={
             byokOpen === "treg" ? "treg-api-key-form" : `byok-credentials-form-${byokOpen}`
           }
@@ -463,8 +475,8 @@ export function CommitteeSearch({
                 autoComplete="off"
                 value={byokUsername}
                 onChange={(event) => setByokUsername(event.target.value)}
-                placeholder={t`Chave de API do Tomba`}
-                aria-label={t`Chave de API do Tomba`}
+                placeholder={t`Tomba API key`}
+                aria-label={t`Tomba API key`}
                 className="min-w-40 flex-1"
               />
               <Input
@@ -472,8 +484,8 @@ export function CommitteeSearch({
                 autoComplete="off"
                 value={byokPassword}
                 onChange={(event) => setByokPassword(event.target.value)}
-                placeholder={t`Segredo do Tomba`}
-                aria-label={t`Segredo do Tomba`}
+                placeholder={t`Tomba secret`}
+                aria-label={t`Tomba secret`}
                 className="min-w-40 flex-1"
               />
             </>

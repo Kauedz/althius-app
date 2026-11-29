@@ -765,7 +765,7 @@ function AgendaTabContent({
                     {cal.hosts.map((h) => h.name).join(", ")}
                   </span>
                   {cal.hosts.length > 1 ? (
-                    <Badge variant="outline" className="text-[11px]">
+                    <Badge variant="outline" className="text-xs">
                       <Trans>Round-robin</Trans>
                     </Badge>
                   ) : null}

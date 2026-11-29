@@ -86,7 +86,7 @@ export function PointPopover({
         return note ? (
           <p
             data-testid="map-point-precision"
-            className="border-b border-border/60 px-3.5 py-1.5 text-[11px] text-muted-foreground"
+            className="border-b border-border/60 px-3.5 py-1.5 text-xs text-muted-foreground"
           >
             {note}
           </p>
@@ -107,7 +107,7 @@ export function PointPopover({
                   <span className="truncate text-xs font-medium text-foreground">
                     {companyDisplayName(company)}
                   </span>
-                  <span className="truncate text-[11px] text-muted-foreground tabular-nums">
+                  <span className="truncate text-xs text-muted-foreground tabular-nums">
                     {formatCnpj(company.cnpj)}
                   </span>
                 </button>
@@ -193,14 +193,14 @@ export function PointPopover({
       )}
 
       <div className="flex items-center justify-between border-t border-border/60 px-3.5 py-2">
-        <span className="truncate text-[11px] text-muted-foreground">
+        <span className="truncate text-xs text-muted-foreground">
           {companies[0]?.city ? `${companies[0].city} - ${companies[0].state}` : ""}
         </span>
         <Button
           type="button"
           size="xs"
           variant="ghost"
-          className="h-6 rounded-full px-2 text-[11px]"
+          className="h-6 rounded-full px-2 text-xs"
           onClick={() =>
             onOpenRadarHere(
               group.latitude,

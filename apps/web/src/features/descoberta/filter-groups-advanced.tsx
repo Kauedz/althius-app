@@ -130,7 +130,7 @@ export function FilterGroupsAdvanced({
           }
         >
           <div className="flex flex-col gap-1">
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               <Trans>Region</Trans>
             </span>
             <div className="flex flex-wrap gap-1">
@@ -143,7 +143,7 @@ export function FilterGroupsAdvanced({
                     size="xs"
                     variant={active ? "default" : "outline"}
                     aria-pressed={active}
-                    className="h-6 rounded-full px-2.5 text-[11px]"
+                    className="h-6 rounded-full px-2.5 text-xs"
                     onClick={() =>
                       onChange({
                         regions: active
@@ -160,7 +160,7 @@ export function FilterGroupsAdvanced({
           </div>
 
           <div className="flex flex-col gap-1">
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               <Trans>State (UF)</Trans>
             </span>
             <div className="grid grid-cols-6 gap-1">
@@ -184,7 +184,7 @@ export function FilterGroupsAdvanced({
                       })
                     }
                     className={cn(
-                      "flex h-6 items-center justify-center rounded-md border text-[11px] font-medium transition-colors",
+                      "flex h-6 items-center justify-center rounded-md border text-xs font-medium transition-colors",
                       selected
                         ? "border-primary bg-primary text-primary-foreground"
                         : viaRegion
@@ -200,7 +200,7 @@ export function FilterGroupsAdvanced({
           </div>
 
           <div className="flex flex-col gap-1">
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               <Trans>City</Trans>
             </span>
             <TagMultiInput
@@ -213,7 +213,7 @@ export function FilterGroupsAdvanced({
           </div>
 
           <div className="flex flex-col gap-1">
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               <Trans>District</Trans>
             </span>
             <TagMultiInput
@@ -226,7 +226,7 @@ export function FilterGroupsAdvanced({
           </div>
 
           <div className="flex flex-col gap-1">
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               <Trans>CEP</Trans>
             </span>
             <TagMultiInput
@@ -247,7 +247,7 @@ export function FilterGroupsAdvanced({
           </div>
 
           <div className="flex flex-col gap-1">
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               <Trans>Radius (km) from a CNPJ</Trans>
             </span>
             <div className="grid grid-cols-[1fr_5.5rem] gap-1.5">
@@ -342,7 +342,7 @@ export function FilterGroupsAdvanced({
           </NativeSelect>
 
           <div className="flex flex-col gap-1">
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               <Trans>Number of partners</Trans>
             </span>
             <div className="grid grid-cols-2 gap-1.5">
@@ -410,19 +410,19 @@ export function FilterGroupsAdvanced({
           >
             <ToggleGroupItem
               value="must_contain"
-              className="flex-1 rounded-md px-1.5 py-1 text-[11px] aria-pressed:bg-background aria-pressed:shadow-xs"
+              className="flex-1 rounded-md px-1.5 py-1 text-xs aria-pressed:bg-background aria-pressed:shadow-xs"
             >
               <Trans>Must contain</Trans>
             </ToggleGroupItem>
             <ToggleGroupItem
               value="any"
-              className="flex-1 rounded-md px-1.5 py-1 text-[11px] aria-pressed:bg-background aria-pressed:shadow-xs"
+              className="flex-1 rounded-md px-1.5 py-1 text-xs aria-pressed:bg-background aria-pressed:shadow-xs"
             >
               <Trans>Or</Trans>
             </ToggleGroupItem>
             <ToggleGroupItem
               value="all"
-              className="flex-1 rounded-md px-1.5 py-1 text-[11px] aria-pressed:bg-background aria-pressed:shadow-xs"
+              className="flex-1 rounded-md px-1.5 py-1 text-xs aria-pressed:bg-background aria-pressed:shadow-xs"
             >
               <Trans>And</Trans>
             </ToggleGroupItem>
@@ -455,7 +455,7 @@ export function FilterGroupsAdvanced({
                   <SocialScribbleIcon kind={channel.id} active={checked} size={14} />
                   <span>{channel.label}</span>
                   {soon ? (
-                    <Badge variant="neutral" className="h-4 px-1.5 text-[10px] font-normal">
+                    <Badge variant="neutral" className="h-4 px-1.5 text-xs font-normal">
                       <Trans>coming soon</Trans>
                     </Badge>
                   ) : null}

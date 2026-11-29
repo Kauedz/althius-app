@@ -671,13 +671,13 @@ export function BotSettings({
                 >
                   {(bot as { spawnKey?: string | null }).spawnKey === "onboarding:first" ? (
                     <Trans>
-                      Recomendado: um modelo forte para o Orbe, que coordena tudo e confere o
-                      trabalho dos especialistas.
+                      Recommended: a strong model for Orbe, which coordinates everything and checks
+                      the specialists' work.
                     </Trans>
                   ) : (
                     <Trans>
-                      Recomendado: um modelo mais barato e rápido para especialistas; o Orbe revisa
-                      a resposta final.
+                      Recommended: a cheaper, faster model for specialists; Orbe reviews the final
+                      answer.
                     </Trans>
                   )}
                 </p>

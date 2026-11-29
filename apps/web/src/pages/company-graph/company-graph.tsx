@@ -65,7 +65,7 @@ export function OnboardingBadge({
     >
       <Badge
         variant="outline"
-        className="cursor-pointer gap-1.5 text-[11px] font-medium text-foreground hover:bg-muted"
+        className="cursor-pointer gap-1.5 text-xs font-medium text-foreground hover:bg-muted"
       >
         <Trans>Onboarding {percent}%</Trans>
       </Badge>
@@ -294,7 +294,7 @@ export function CompanyGraph({
                       <span
                         data-testid={`graph-category-count-${cat.id}`}
                         className={cn(
-                          "text-[11px] font-normal tabular-nums",
+                          "text-xs font-normal tabular-nums",
                           complete ? "text-muted-foreground" : "text-muted-foreground/50",
                         )}
                       >
@@ -317,7 +317,7 @@ export function CompanyGraph({
                             className={cn(
                               "cg-node",
                               NODE_FOCUS,
-                              "absolute z-10 inline-flex h-6 max-w-[185px] items-center gap-1.5 rounded-full bg-card/80 px-2.5 text-[11px] text-muted-foreground shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--foreground)_14%,transparent)] backdrop-blur-[2px] hover:text-foreground hover:shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--foreground)_30%,transparent)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                              "absolute z-10 inline-flex h-6 max-w-[185px] items-center gap-1.5 rounded-full bg-card/80 px-2.5 text-xs text-muted-foreground shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--foreground)_14%,transparent)] backdrop-blur-[2px] hover:text-foreground hover:shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--foreground)_30%,transparent)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                               selectedCategory === leaf.category &&
                                 "text-foreground shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--primary)_60%,transparent)]",
                             )}

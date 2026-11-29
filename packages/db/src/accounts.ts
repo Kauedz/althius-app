@@ -1466,12 +1466,12 @@ export async function createSignal(
       factId: created.id,
       payload: {
         signalId: created.id,
-        typeId: created.typeId ?? null,
-        phrase: created.phrase,
-        source: created.source ?? null,
-        detector: created.detector ?? null,
+        typeId: data.typeId,
+        phrase: data.phrase,
+        source: data.source,
+        detector: data.detector,
       },
-      occurredAt: created.firedAt.toISOString(),
+      occurredAt: data.firedAt.toISOString(),
     });
     return { ok: true, value: created };
   } catch (error) {

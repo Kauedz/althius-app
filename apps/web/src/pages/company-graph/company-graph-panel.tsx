@@ -17,8 +17,8 @@ export function useCategoryLabels() {
     pains: t`Pains`,
     out_of_target: t`Out of target`,
     ideal_companies: t`Ideal companies`,
-    buying_process: t`Processo de compra`,
-    complexity_matrix: t`Matriz de complexidade`,
+    buying_process: t`Buying process`,
+    complexity_matrix: t`Complexity matrix`,
     sector: t`Sector`,
     website: t`Website`,
   };
@@ -29,8 +29,8 @@ export function useCategoryLabels() {
     pains: t`Problems faced before buying.`,
     out_of_target: t`Accounts outside the target profile.`,
     ideal_companies: t`Companies you won, and what they have in common.`,
-    buying_process: t`Etapas e critérios do primeiro contato até a decisão de compra.`,
-    complexity_matrix: t`Fatores que facilitam ou dificultam fechar o negócio.`,
+    buying_process: t`Stages and criteria from first contact to the buying decision.`,
+    complexity_matrix: t`Factors that make it easier or harder to close the deal.`,
     sector: t`Industry and market segment.`,
     website: t`Company website.`,
   };
@@ -93,7 +93,9 @@ export function CompanyGraphPanel({
       >
         <div className="flex items-center gap-2">
           <GraphMark className="size-3.5 shrink-0 text-foreground" />
-          <h4 className="truncate text-[15px] font-medium text-foreground">{companyName}</h4>
+          <h2 className="font-sans truncate text-[15px] font-medium text-foreground">
+            {companyName}
+          </h2>
         </div>
 
         <p className="mt-1.5 text-[13px] text-muted-foreground">
@@ -168,7 +170,7 @@ export function CompanyGraphPanel({
       >
         <div className="flex items-center gap-2">
           <GraphMark className={cn("size-3.5 shrink-0", colorClass)} />
-          <h4 className="text-[15px] font-medium text-foreground">{categoryTitle}</h4>
+          <h2 className="font-sans text-[15px] font-medium text-foreground">{categoryTitle}</h2>
         </div>
         <p className="mt-1.5 text-[13px] text-muted-foreground">{categoryDescription}</p>
 
@@ -269,7 +271,7 @@ export function CompanyGraphPanel({
     >
       <div className="flex items-center gap-2">
         <GraphMark className={cn("size-3.5 shrink-0", colorClass)} />
-        <h4 className="text-[15px] font-medium text-foreground">{categoryTitle}</h4>
+        <h2 className="font-sans text-[15px] font-medium text-foreground">{categoryTitle}</h2>
       </div>
 
       <p className="mt-1.5 text-[13px] text-muted-foreground">

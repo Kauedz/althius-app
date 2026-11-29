@@ -13,6 +13,14 @@ vi.mock("react-native", () => ({
   Platform: { OS: "ios" },
 }));
 
+/** A callable that also works with `new`, as the real Intl.DateTimeFormat does (an arrow function cannot be built). */
+function dateTimeFormatOf(resolvedOptions: () => unknown) {
+  function DateTimeFormat() {
+    return { resolvedOptions };
+  }
+  return vi.fn(DateTimeFormat);
+}
+
 describe("mobile ui direction", () => {
   beforeEach(() => {
     vi.resetModules();
@@ -27,7 +35,7 @@ describe("mobile ui direction", () => {
     const resolvedOptions = vi.fn().mockReturnValue({ locale: "he-IL" });
     vi.stubGlobal("Intl", {
       ...Intl,
-      DateTimeFormat: vi.fn().mockImplementation(() => ({ resolvedOptions })),
+      DateTimeFormat: dateTimeFormatOf(resolvedOptions),
     });
     const { resolveMobileUiLocale } = await import("./ui-direction");
 
@@ -77,7 +85,7 @@ describe("mobile ui direction", () => {
     const resolvedOptions = vi.fn().mockReturnValue({ locale: "ar-SA" });
     vi.stubGlobal("Intl", {
       ...Intl,
-      DateTimeFormat: vi.fn().mockImplementation(() => ({ resolvedOptions })),
+      DateTimeFormat: dateTimeFormatOf(resolvedOptions),
     });
     const { I18nManager } = await import("react-native");
     const { reloadAppAsync } = await import("expo");

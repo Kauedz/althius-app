@@ -491,7 +491,7 @@ export function SidebarRoster({
                                     ? item.chat.status
                                     : undefined
                               }
-                              className={`mt-0.5 flex items-center gap-1 text-[11.5px] ${
+                              className={`mt-0.5 flex items-center gap-1 text-xs ${
                                 rowError
                                   ? "font-medium text-destructive"
                                   : workStatusLabel

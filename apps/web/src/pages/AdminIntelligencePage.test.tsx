@@ -40,6 +40,8 @@ vi.mock("./AdminComputerCostCard", () => ({ AdminComputerCostCard: () => null })
 vi.mock("../components/PageLoading", () => ({ PageLoading: () => <div>loading</div> }));
 vi.mock("./WindowChrome", () => ({ WindowChrome: () => null }));
 vi.mock("./AdminCredits", () => ({ AdminCredits: () => null }));
+vi.mock("./ApiBalancesPanel", () => ({ ApiBalancesPanel: () => null }));
+vi.mock("./MetaAdLibraryIndexPanel", () => ({ MetaAdLibraryIndexPanel: () => null }));
 vi.mock("./AdminAccess", () => ({ AdminAccess: () => null }));
 vi.mock("./AdminCompanies", () => ({ AdminCompanies: () => null }));
 vi.mock("../lib/rpc", () => ({

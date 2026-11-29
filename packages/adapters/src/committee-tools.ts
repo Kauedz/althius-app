@@ -41,7 +41,7 @@ const ALTHIUS: SourceOrigin = { kind: "althius" };
 
 const NO_PROVIDER_ERROR = "No connected committee provider configured.";
 const NO_PROVIDER_GUIDANCE =
-  "No committee provider is connected in this space. Tell the person, in their language, to connect a provider (Apollo, Clay, Hunter, Lusha, Tomba, or their own API key for Treg.to, Kipflow, Speedio, or Driva.io) before searching for the buying committee.";
+  "No committee provider is connected in this space. Tell the person, in their language, to connect a provider (Apollo, Clay, Hunter, Lusha, Tomba, or their own API key for Treg.to, Kipflow, Speedio) before searching for the buying committee.";
 
 const NOOP_PROVIDER: EnrichmentProvider = {
   person: async () => null,
@@ -612,7 +612,7 @@ async function completeContacts(
       ? { unknownContacts: contactIds.length - rows.length }
       : {}),
     ...(missed.length > 0 ? { notFoundPeople: missed } : {}),
-    next: "The details found are already saved on those people. Tell the person in one sentence who now has an e-mail or a phone and who still has none; for those, say the notFoundPeople message as written (for example \"Não encontrado no Apollo\"). Nothing was charged for them.",
+    next: 'The details found are already saved on those people. Tell the person in one sentence who now has an e-mail or a phone and who still has none; for those, say the notFoundPeople message as written (for example "Não encontrado no Apollo"). Nothing was charged for them.',
   };
 }
 

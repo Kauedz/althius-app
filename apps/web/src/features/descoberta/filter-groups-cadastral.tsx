@@ -1,6 +1,6 @@
 import type { CompanySize, DiscoverySegmentId } from "@althius/contracts";
 import { DISCOVERY_SEGMENTS, isoDateDaysAgo } from "@althius/contracts";
-import { Button, Checkbox, Input, NativeSelect, NativeSelectOption, Switch } from "@althius/ui-web";
+import { Button, Checkbox, Input, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { FilterAccordionGroup, FiveLevelCnaePicker, ValueChips } from "./filter-primitives";
@@ -134,7 +134,7 @@ export function FilterGroupsCadastral({
                   className="min-h-20 w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs outline-none focus-brand"
                 />
                 {bulkParsed.cnpjs.length > 0 || bulkParsed.names.length > 0 ? (
-                  <span className="text-[11px] text-muted-foreground tabular-nums">
+                  <span className="text-xs text-muted-foreground tabular-nums">
                     {t`${bulkParsed.cnpjs.length} CNPJs · ${bulkParsed.names.length} names recognized`}
                   </span>
                 ) : null}
@@ -150,19 +150,9 @@ export function FilterGroupsCadastral({
           title={t`Website/Domain`}
           source={siteSource}
           forceOpen={forceExpand}
-          activeCount={(filters.hasWebsiteOnly ? 1 : 0) + (filters.domainQuery.trim() ? 1 : 0)}
-          onClear={() => onChange({ hasWebsiteOnly: false, domainQuery: "" })}
+          activeCount={filters.domainQuery.trim() ? 1 : 0}
+          onClear={() => onChange({ domainQuery: "" })}
         >
-          <div className="flex items-center justify-between gap-2">
-            <label htmlFor="filter-has-website" className="cursor-pointer text-xs">
-              <Trans>Only companies with a website</Trans>
-            </label>
-            <Switch
-              id="filter-has-website"
-              checked={filters.hasWebsiteOnly}
-              onCheckedChange={(checked) => onChange({ hasWebsiteOnly: checked })}
-            />
-          </div>
           <Input
             aria-label={t`Filter by domain`}
             placeholder={t`E.g. company.com.br`}
@@ -203,12 +193,12 @@ export function FilterGroupsCadastral({
               <Trans>Active (02)</Trans>
             </span>
           </label>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             <Trans>The preloaded Federal Revenue base keeps the active establishments.</Trans>
           </p>
 
           <div className="flex flex-col gap-1.5 pt-1">
-            <span className="text-[11px] font-medium text-muted-foreground">
+            <span className="text-xs font-medium text-muted-foreground">
               <Trans>Opening date</Trans>
             </span>
             <div className="grid grid-cols-2 gap-1.5">
@@ -238,7 +228,7 @@ export function FilterGroupsCadastral({
                   type="button"
                   size="xs"
                   variant="outline"
-                  className="h-6 rounded-full px-2 text-[11px]"
+                  className="h-6 rounded-full px-2 text-xs"
                   onClick={() =>
                     onChange({
                       openedFrom: isoDateDaysAgo(new Date(), days),
@@ -373,7 +363,7 @@ export function FilterGroupsCadastral({
             />
           </div>
           {parsedRevMin !== undefined || parsedRevMax !== undefined ? (
-            <span className="text-[11px] text-muted-foreground tabular-nums">
+            <span className="text-xs text-muted-foreground tabular-nums">
               {parsedRevMin !== undefined && parsedRevMax !== undefined
                 ? `${formatCompactBrl(parsedRevMin, locale)} – ${formatCompactBrl(parsedRevMax, locale)}`
                 : parsedRevMin !== undefined
@@ -395,7 +385,7 @@ export function FilterGroupsCadastral({
                 type="button"
                 size="xs"
                 variant="outline"
-                className="h-6 rounded-full px-2 text-[11px]"
+                className="h-6 rounded-full px-2 text-xs"
                 onClick={() =>
                   onChange({ revenueMinInput: preset.min, revenueMaxInput: preset.max })
                 }
@@ -450,7 +440,7 @@ export function FilterGroupsCadastral({
                 type="button"
                 size="xs"
                 variant="outline"
-                className="h-6 rounded-full px-2 text-[11px]"
+                className="h-6 rounded-full px-2 text-xs"
                 onClick={() =>
                   onChange({ employeesMinInput: band.min, employeesMaxInput: band.max })
                 }
@@ -570,7 +560,7 @@ export function FilterGroupsCadastral({
           </div>
 
           <div className="flex flex-col gap-1">
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               <Trans>Number of branches</Trans>
             </span>
             <div className="grid grid-cols-2 gap-1.5">
@@ -594,7 +584,7 @@ export function FilterGroupsCadastral({
           </div>
 
           <div className="flex flex-col gap-1">
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               <Trans>Share capital (R$)</Trans>
             </span>
             <div className="grid grid-cols-2 gap-1.5">

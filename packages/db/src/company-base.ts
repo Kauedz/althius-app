@@ -483,6 +483,17 @@ export async function reconcileEnrichmentSegments(
   return { enabledSegment, enqueuedSegments };
 }
 
+/** Most on-demand lookups waiting at once; past it, new requests wait so one workspace cannot crowd out the rest. */
+export const ENRICHMENT_ON_DEMAND_BACKLOG_MAX = 2000;
+
+/** How many on-demand lookups are waiting or running right now. */
+export async function onDemandEnrichmentBacklog(db: Db): Promise<number> {
+  const rows = await db.$queryRaw<Array<{ count: bigint }>>`
+    SELECT count(*) AS "count" FROM "company_enrichments"
+    WHERE "priority" = ${ENRICHMENT_PRIORITY.ON_DEMAND} AND "status" IN ('pending', 'running')`;
+  return Number(rows[0]?.count ?? 0);
+}
+
 /**
  * Puts the given establishments at the front of the site/social enrichment queue. One looked up in the last
  * 7 days, or being looked up now, is left alone. Returns how many were queued.

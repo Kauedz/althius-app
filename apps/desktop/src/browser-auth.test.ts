@@ -1,5 +1,6 @@
 import { get } from "node:http";
 import { createServer, Server } from "node:net";
+import { networkInterfaces } from "node:os";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { openBrowserAuth } from "./browser-auth.js";
 
@@ -77,9 +78,13 @@ describe("system browser authentication", () => {
     expect(options.onCallback).toHaveBeenCalledOnce();
   });
 
-  it.each(["127.0.0.1", "::1"])(
-    "uses the remaining loopback family when %s is unavailable",
-    async (unavailable) => {
+  // Without an IPv6 loopback (some containers have none) the "127.0.0.1 is unavailable" case has nothing to fall back to.
+  const hasIpv6Loopback = Object.values(networkInterfaces())
+    .flat()
+    .some((address) => address?.address === "::1");
+  for (const unavailable of ["127.0.0.1", "::1"] as const) {
+    const run = unavailable === "127.0.0.1" && !hasIpv6Loopback ? it.skip : it;
+    run(`uses the remaining loopback family when ${unavailable} is unavailable`, async () => {
       const { authorization, callback, options } = await setup();
       const localCallback = callback.replace("127.0.0.1", "localhost");
       authorization.searchParams.set("redirect_uri", localCallback);
@@ -112,8 +117,8 @@ describe("system browser authentication", () => {
       });
       expect(status).toBe(200);
       expect(options.onCallback).toHaveBeenCalledOnce();
-    },
-  );
+    });
+  }
 
   it("does not open the browser when no loopback family can bind", async () => {
     const { authorization, callback, options } = await setup();

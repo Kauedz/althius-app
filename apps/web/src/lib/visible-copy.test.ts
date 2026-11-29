@@ -23,6 +23,8 @@ const LOCALES = ["en", "pt-BR"] as const;
 
 /** Suppliers and internals a customer is never shown. Apps a person connects themselves are fine to name. */
 const BEHIND_THE_SCENES = /\b(composio|treg|duckduckgo|pipedream|mautrix|unipile)\b/i;
+/** Cookie names a person is asked to copy from their own browser; they are not tool ids. */
+const BROWSER_COOKIES = /\bli_at\b/g;
 /** A tool's id, such as discovery_search: lowercase words joined by underscores. */
 const TOOL_ID = /\b[a-z]{2,}(?:_[a-z]{2,})+\b/;
 /** "Up to 10 companies", "até 10 empresas": a count the person did not ask for. */
@@ -44,7 +46,9 @@ describe("the words on the screens", () => {
       });
 
       it("shows no tool id", () => {
-        const hits = all.filter(({ text }) => TOOL_ID.test(text.replace(/\{[^}]*\}/g, "")));
+        const hits = all.filter(({ text }) =>
+          TOOL_ID.test(text.replace(/\{[^}]*\}/g, "").replace(BROWSER_COOKIES, "")),
+        );
         expect(hits.map(({ text }) => text)).toEqual([]);
       });
 

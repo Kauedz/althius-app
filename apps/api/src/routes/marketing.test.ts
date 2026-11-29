@@ -247,8 +247,8 @@ describe("marketing routes", () => {
       context: { actor },
     });
     expect(noAuthOverview.connectionState).toBe("disconnected");
-    // Google Ads connects without an app of our own; Meta Ads and LinkedIn Ads need one.
-    expect(noAuthOverview.appSetupNeeded).toEqual(["meta_ads", "linkedin_ads"]);
+    // Google Ads and Meta Ads connect without an app of our own; only LinkedIn Ads needs one.
+    expect(noAuthOverview.appSetupNeeded).toEqual(["linkedin_ads"]);
 
     const now = new Date();
     const okRouter = createRouter(

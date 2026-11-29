@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { APIFY_NOT_CONNECTED } from "./composio-apify-collector.js";
-import { collectSignal } from "./signal-tools.js";
+import { collectSignal, SIGNALS_ONLY_ACCOUNTS } from "./signal-tools.js";
 import type { SignalCollectorProvider, SignalEvidence } from "./treg-signal-collector.js";
 
 /**
  * Regression for a real conversation: "busque vaga de BDR na Info 24 horas" was answered "não consegui
- * verificar", and "use o Apify conectado" was answered "não consegui confirmar". The bot had sources it did
- * not use: the company was not an account, so the tool refused it, and when the platform's source came back
- * empty nothing else was tried.
+ * verificar", and "use o Apify conectado" was answered "não consegui confirmar". When the platform's source came
+ * back empty nothing else was tried. Signals are checked only on the companies in Minhas contas, so the company
+ * is an account here; a name that is not one is turned away.
  */
 
 function credits() {
@@ -22,12 +22,12 @@ function credits() {
   };
 }
 
-/** A workspace with no account called Info 24 horas. */
-const prisma = () =>
+/** A workspace whose accounts include Info 24 horas. */
+const prisma = (accounts = [{ id: "acc-9", name: "Info 24 horas", domain: null }]) =>
   ({
     targetAccount: {
       findFirst: vi.fn(async () => null),
-      findMany: vi.fn(async () => [{ id: "acc-9", name: "Informática Sul", domain: null }]),
+      findMany: vi.fn(async () => accounts),
     },
     targetAccountSignal: { findMany: vi.fn(async () => []) },
   }) as never;
@@ -50,7 +50,7 @@ const base = {
 };
 
 describe("job openings at a company the person names", () => {
-  it("finds the openings through the platform's source, with no account needed", async () => {
+  it("finds the openings through the platform's source for the account", async () => {
     const collector: SignalCollectorProvider = {
       collect: vi.fn(async () => ({
         sourceId: "linkedin-jobs" as const,
@@ -71,15 +71,14 @@ describe("job openings at a company the person names", () => {
       expect.anything(),
     );
     expect(result).toMatchObject({
-      account: null,
-      company: "Info 24 horas",
+      account: { id: "acc-9", name: "Info 24 horas" },
       found: 2,
       sources: [
         { sourceId: "linkedin-jobs", items: [{ title: "BDR Pleno" }, { title: "BDR Júnior" }] },
       ],
     });
     expect(result).not.toHaveProperty("error");
-    expect((result as { next: string }).next).toContain("account_create");
+    expect((result as { next: string }).next).toContain("signal_add");
   });
 
   it("tries the workspace's connected source when the platform's finds nothing", async () => {
@@ -146,7 +145,21 @@ describe("job openings at a company the person names", () => {
     expect(result.next).toContain("Info 24 horas");
   });
 
-  it("gives the credit back and still tries the next source when the platform's source fails", async () => {
+  it("turns away a company that is not one of the accounts, without checking or charging anything", async () => {
+    const collector: SignalCollectorProvider = { collect: vi.fn() };
+    const meter = credits();
+    const result = await collectSignal({
+      ...base,
+      prisma: prisma([{ id: "acc-1", name: "Informática Sul", domain: null }]),
+      collector,
+      credits: meter,
+    });
+    expect(result).toEqual({ error: SIGNALS_ONLY_ACCOUNTS });
+    expect(collector.collect).not.toHaveBeenCalled();
+    expect(meter.spend).not.toHaveBeenCalled();
+  });
+
+  it("charges the account's one credit and still tries the next source when the platform's source fails", async () => {
     const meter = credits();
     const collector: SignalCollectorProvider = {
       collect: vi.fn(async (_target, source) =>
@@ -156,8 +169,9 @@ describe("job openings at a company the person names", () => {
       ),
     };
     const result = await collectSignal({ ...base, prisma: prisma(), collector, credits: meter });
+    // The failed source is given back; the run's one credit for the account stands because something was found.
     expect(meter.refund).toHaveBeenCalledWith("entry-1");
-    expect(result).toMatchObject({ found: 1, creditsSpent: 0 });
+    expect(result).toMatchObject({ found: 1, creditsSpent: 1 });
   });
 
   it("uses the account when the name the person gave is one, whatever the accents or case", async () => {

@@ -135,7 +135,7 @@ function TabsList({
           className={cn(
             "pointer-events-none absolute top-0 left-0 motion-reduce:transition-none",
             indicator.animate
-              ? "transition-[transform,width,height] duration-200 ease-out-soft"
+              ? "transition-transform duration-200 ease-out-soft"
               : "transition-none",
             variant === "line"
               ? indicator.vertical

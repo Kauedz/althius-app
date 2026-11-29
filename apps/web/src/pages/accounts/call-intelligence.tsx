@@ -160,7 +160,7 @@ export function CallIntelligenceCard({
             )}
             <Trans>Attach call audio</Trans>
           </Button>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             <Trans>Local Whisper transcription + summary with your connected model</Trans>
           </span>
         </div>
@@ -276,7 +276,7 @@ export function CallIntelligenceCard({
                   <Badge
                     variant="outline"
                     data-testid="call-meeting-agreed"
-                    className="gap-1 text-[11px]"
+                    className="gap-1 text-xs"
                   >
                     <CalendarCheck size={11} aria-hidden="true" />
                     <Trans>Meeting agreed — consider updating stage</Trans>
@@ -293,7 +293,7 @@ export function CallIntelligenceCard({
 
               {analysis.actionItems.length > 0 ? (
                 <div data-testid="call-action-items" className="space-y-1">
-                  <p className="text-[11px] font-medium text-muted-foreground">
+                  <p className="text-xs font-medium text-muted-foreground">
                     <Trans>Action items</Trans>
                   </p>
                   <ul className="list-disc space-y-0.5 pl-4 text-[12px] text-foreground/90">
@@ -317,7 +317,7 @@ export function CallIntelligenceCard({
                   </div>
                   {!archived && actions?.onApplyNextStep ? (
                     nextStepSaved ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                         <Check size={12} aria-hidden="true" />
                         <Trans>Next step saved</Trans>
                       </span>
@@ -358,7 +358,7 @@ export function CallIntelligenceCard({
                   <Badge
                     variant="secondary"
                     data-testid="call-note-accepted"
-                    className="gap-1 text-[11px]"
+                    className="gap-1 text-xs"
                   >
                     <Check size={11} aria-hidden="true" />
                     <Trans>Note saved to account</Trans>
@@ -366,7 +366,7 @@ export function CallIntelligenceCard({
                 ) : analysis.noteStatus === "discarded" ? (
                   <span
                     data-testid="call-note-discarded"
-                    className="text-[11px] text-muted-foreground"
+                    className="text-xs text-muted-foreground"
                   >
                     <Trans>Suggested note discarded</Trans>
                   </span>
@@ -481,7 +481,7 @@ export function CallIntelligenceCard({
                   <Link
                     to={`/app/sequencias/${analysis.followUpSequenceId}`}
                     data-testid="call-followup-link"
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-foreground hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-foreground hover:underline"
                   >
                     <Trans>Review in Approvals</Trans>
                     <ArrowUpRight size={12} aria-hidden="true" />
@@ -504,7 +504,7 @@ export function CallIntelligenceCard({
               <p className="text-[12px] leading-relaxed whitespace-pre-line text-muted-foreground">
                 {analysis.followUpDraft.body}
               </p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 <Trans>Follow-ups always wait in Approvals and are never sent automatically.</Trans>
               </p>
             </div>
@@ -517,7 +517,7 @@ export function CallIntelligenceCard({
                 aria-expanded={transcriptOpen}
                 data-testid="call-transcript-toggle"
                 onClick={() => setTranscriptOpen((open) => !open)}
-                className="flex w-full cursor-pointer items-center justify-between gap-2 text-left text-[11px] font-medium text-muted-foreground hover:text-foreground"
+                className="flex w-full cursor-pointer items-center justify-between gap-2 text-left text-xs font-medium text-muted-foreground hover:text-foreground"
               >
                 <span className="inline-flex items-center gap-1">
                   <FileAudio size={12} aria-hidden="true" />

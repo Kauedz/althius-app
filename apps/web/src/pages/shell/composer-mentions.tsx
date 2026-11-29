@@ -33,14 +33,14 @@ export function MentionOptionIcon({ mention }: { mention: ComposerMention }) {
   }
   if (mention.kind === "group") {
     return (
-      <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-accent text-[9px] text-foreground/75">
+      <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-accent text-xs text-foreground/75">
         G
       </span>
     );
   }
   if (mention.kind === "everyone") {
     return (
-      <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-accent text-[9px] text-foreground/75">
+      <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-accent text-xs text-foreground/75">
         @
       </span>
     );
@@ -70,7 +70,7 @@ function MentionCardIcon({ mention }: { mention: ComposerMention }) {
   }
   if (mention.kind === "group" || mention.kind === "everyone") {
     return (
-      <span className="grid size-3 place-items-center rounded-full bg-accent text-[9px] leading-none text-foreground/75">
+      <span className="grid size-3 place-items-center rounded-full bg-accent text-xs leading-none text-foreground/75">
         {mention.kind === "group" ? "G" : "@"}
       </span>
     );

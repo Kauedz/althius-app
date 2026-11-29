@@ -96,6 +96,20 @@ describe("broad filter query plans", () => {
     expect(sql).toContain('lower(e."emailDomain") LIKE');
   });
 
+  it("matches a site or a social profile with a semi-join the planner can size, never a key list", () => {
+    const { where } = buildCnpjBaseWhere({
+      ...baseQuery,
+      hasWebsite: true,
+      hasInstagram: true,
+    });
+    const sql = sqlText(where);
+    // A list of keys hides how many match, and a search for a site and an Instagram then took eighteen seconds.
+    expect(sql).not.toContain("ANY(ARRAY");
+    expect(
+      sql.match(/e\."cnpj" IN \(SELECT en\."cnpj" FROM "company_enrichments" en/g),
+    ).toHaveLength(2);
+  });
+
   it("splits any-CNAE searches into ordered UNION branches with exact bitmap work_mem", async () => {
     const { db, queries } = fakeSearchDb();
     await searchDescoberta(db as never, {

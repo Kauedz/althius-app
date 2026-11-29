@@ -142,7 +142,7 @@ export function DescobertaPeopleList({
             : null}
         </span>
         {query.isFetching ? <Spinner className="size-3.5" aria-hidden="true" /> : null}
-        <span className="ml-auto text-[11px] text-muted-foreground">
+        <span className="ml-auto text-xs text-muted-foreground">
           <Trans>Source: Federal Revenue (sócios). People have no phone or e-mail.</Trans>
         </span>
       </div>
@@ -181,7 +181,7 @@ export function DescobertaPeopleList({
                     <div className="flex flex-col">
                       <span className="text-[13px] font-medium text-foreground">{person.name}</span>
                       {person.document ? (
-                        <span className="text-[11px] text-muted-foreground tabular-nums">
+                        <span className="text-xs text-muted-foreground tabular-nums">
                           {person.document}
                         </span>
                       ) : null}
@@ -205,7 +205,7 @@ export function DescobertaPeopleList({
                       className="flex flex-col items-start text-left hover:underline"
                     >
                       <span className="font-medium text-foreground">{person.company.name}</span>
-                      <span className="text-[11px] text-muted-foreground tabular-nums">
+                      <span className="text-xs text-muted-foreground tabular-nums">
                         {formatCnpj(person.company.cnpj)} · {person.company.city}/
                         {person.company.state}
                       </span>
@@ -216,7 +216,7 @@ export function DescobertaPeopleList({
                       <Badge
                         variant="secondary"
                         data-testid="descoberta-person-in-accounts"
-                        className="h-5 rounded-full px-1.5 text-[10px]"
+                        className="h-5 rounded-full px-1.5 text-xs"
                       >
                         <Trans>Already in your accounts</Trans>
                       </Badge>

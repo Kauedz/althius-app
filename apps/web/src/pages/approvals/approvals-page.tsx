@@ -148,7 +148,7 @@ function ProspectDraftCard({
             <CompanyMark
               name={draft.accountName}
               domain={draft.accountDomain}
-              className="size-6 text-[11px]"
+              className="size-6 text-xs"
             />
             <span className="truncate text-sm font-medium text-foreground">
               {draft.accountName}
@@ -317,7 +317,7 @@ function ApprovalCard({
             <CompanyMark
               name={sequence.accountName}
               domain={sequence.accountDomain}
-              className="size-6 text-[11px]"
+              className="size-6 text-xs"
             />
             <span className="truncate text-sm text-muted-foreground">{sequence.accountName}</span>
           </span>
@@ -328,14 +328,14 @@ function ApprovalCard({
             {new Date(sequence.createdAt).toLocaleDateString()}
           </time>
         </div>
-        <h3 className="text-base leading-snug font-medium">
+        <h2 className="text-base leading-snug font-medium">
           <Link
             to={`/app/sequencias/${sequence.id}`}
             className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
           >
             {sequence.name}
           </Link>
-        </h3>
+        </h2>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5">
             {channels.map((channel) => (
@@ -431,11 +431,11 @@ function PostProposalCard({
             </time>
           ) : null}
         </div>
-        <h3 className="text-base leading-snug font-medium">
+        <h2 className="text-base leading-snug font-medium">
           <Link to="/app/marketing" className="hover:underline">
             {post.title ?? post.caption.slice(0, 80)}
           </Link>
-        </h3>
+        </h2>
         <p className="line-clamp-3 text-[13px] text-muted-foreground">{post.caption}</p>
         {onApprovePost || onRejectPost || onDeletePost ? (
           <div className="mt-auto flex items-center gap-2 pt-1">

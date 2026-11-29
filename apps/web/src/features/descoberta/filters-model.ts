@@ -37,7 +37,6 @@ export interface DescobertaUiFilters {
   bulkText: string;
   // 2. Site / Domínio
   domainQuery: string;
-  hasWebsiteOnly: boolean;
   // 3. Situação e Abertura
   situations: string[];
   openedFrom: string;
@@ -106,7 +105,6 @@ export const EMPTY_DESCOBERTA_FILTERS: DescobertaUiFilters = {
   cnpjs: [],
   bulkText: "",
   domainQuery: "",
-  hasWebsiteOnly: false,
   situations: [],
   openedFrom: "",
   openedTo: "",
@@ -297,7 +295,7 @@ export function buildCompanyBaseFilter(ui: DescobertaUiFilters): CompanyBaseFilt
     (ch): ch is "website" | "instagram" | "linkedin" | "facebook" => ch !== "x",
   );
   const anyMode = ui.socialMatchMode === "any" && channels.length > 1;
-  const hasWebsite = ui.hasWebsiteOnly || (!anyMode && channels.includes("website"));
+  const hasWebsite = !anyMode && channels.includes("website");
   const hasInstagram = !anyMode && channels.includes("instagram");
   const hasLinkedin = !anyMode && channels.includes("linkedin");
   const hasFacebook = !anyMode && channels.includes("facebook");
@@ -400,7 +398,7 @@ export function countActiveFilters(ui: DescobertaUiFilters): number {
   if (ui.nameInput.trim() || ui.names.length > 0 || ui.cnpjs.length > 0 || ui.bulkText.trim()) {
     count += 1;
   }
-  if (ui.domainQuery.trim() || ui.hasWebsiteOnly) count += 1;
+  if (ui.domainQuery.trim()) count += 1;
   if (ui.situations.length > 0) count += 1;
   if (ui.openedFrom || ui.openedTo || ui.newCompanyDays) count += 1;
   if (ui.segments.length > 0) count += 1;
@@ -498,8 +496,29 @@ function writeJsonStorage(key: string, value: unknown): void {
   }
 }
 
+/**
+ * "Only companies with a website" used to be a switch of its own beside the Site channel. A search saved with it
+ * keeps meaning the same thing: the Site channel is added, so no hidden filter is left behind.
+ */
+function withoutWebsiteSwitch(preset: SavedDescobertaPreset): SavedDescobertaPreset {
+  const { hasWebsiteOnly, ...filters } = preset.filters as DescobertaUiFilters & {
+    hasWebsiteOnly?: boolean;
+  };
+  if (!hasWebsiteOnly) return { ...preset, filters };
+  const channels = filters.socialChannels ?? [];
+  return {
+    ...preset,
+    filters: {
+      ...filters,
+      socialChannels: channels.includes("website") ? channels : [...channels, "website"],
+    },
+  };
+}
+
 export function loadRecentSearches(spaceKey: string): SavedDescobertaPreset[] {
-  return readJsonStorage<SavedDescobertaPreset[]>(`${RECENT_STORAGE_PREFIX}${spaceKey}`, []);
+  return readJsonStorage<SavedDescobertaPreset[]>(`${RECENT_STORAGE_PREFIX}${spaceKey}`, []).map(
+    withoutWebsiteSwitch,
+  );
 }
 
 export function pushRecentSearch(
@@ -522,7 +541,9 @@ export function pushRecentSearch(
 }
 
 export function loadSavedPresets(spaceKey: string): SavedDescobertaPreset[] {
-  return readJsonStorage<SavedDescobertaPreset[]>(`${SAVED_STORAGE_PREFIX}${spaceKey}`, []);
+  return readJsonStorage<SavedDescobertaPreset[]>(`${SAVED_STORAGE_PREFIX}${spaceKey}`, []).map(
+    withoutWebsiteSwitch,
+  );
 }
 
 export function saveFilterPreset(

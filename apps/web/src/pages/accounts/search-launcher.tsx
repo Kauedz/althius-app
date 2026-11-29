@@ -66,7 +66,7 @@ export function SearchLauncher({
           key={exactCount}
           className="text-xs text-muted-foreground tabular-nums animate-in fade-in-0 zoom-in-95 duration-200 motion-reduce:animate-none"
         >
-          {t`Até ${estimate} créditos, só empresas qualificadas. Se os créditos não cobrirem o total, a busca usa o que houver e para quando acabarem.`}
+          {t`Up to ${estimate} credits, qualified companies only. If credits don't cover the total, the search uses what's left and stops when they run out.`}
         </span>
         {!canSearch ? (
           <p className="text-xs leading-snug text-muted-foreground">

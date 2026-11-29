@@ -99,11 +99,11 @@ export function McpServerHealthLine({
             data-testid="mcp-health-details"
             className="mt-1.5"
             summary={<Trans>Error details</Trans>}
-            summaryClassName="text-[11px] text-muted-foreground"
+            summaryClassName="text-xs text-muted-foreground"
           >
             <pre
               dir="ltr"
-              className="rk-scroll mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-muted p-2 text-start font-mono text-[11px] leading-snug text-foreground wrap-anywhere"
+              className="rk-scroll mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-muted p-2 text-start font-mono text-xs leading-snug text-foreground wrap-anywhere"
             >
               {health.message}
             </pre>

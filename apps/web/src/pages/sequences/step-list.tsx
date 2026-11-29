@@ -144,11 +144,11 @@ export function StepList({
               </span>
               <span className="truncate text-xs text-muted-foreground">{subtitle}</span>
               {leftOut ? (
-                <span className="mt-0.5 text-[11px] text-muted-foreground">
+                <span className="mt-0.5 text-xs text-muted-foreground">
                   {t`Left out: the other answer was chosen`}
                 </span>
               ) : planned ? (
-                <span className="mt-0.5 flex flex-wrap items-center gap-x-1 text-[11px] text-muted-foreground">
+                <span className="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
                   {sent[index] && planned.sentAt ? (
                     <span className="text-success">{t`Sent ${when(planned.sentAt)}`}</span>
                   ) : planned.scheduledAt ? (
@@ -166,7 +166,7 @@ export function StepList({
             {step.channel !== "linkedin" && initials ? (
               <span
                 aria-hidden="true"
-                className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-[11px] font-medium text-muted-foreground"
+                className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-xs font-medium text-muted-foreground"
               >
                 {initials}
               </span>
@@ -216,7 +216,7 @@ export function StepList({
       }}
     >
       <div className="flex w-full items-center justify-between gap-2">
-        <p className="text-label tracking-wide text-muted-foreground uppercase">
+        <p className="text-label text-muted-foreground ">
           {count === 1 ? t`${count} step` : t`${count} steps`}
           {" · "}
           {days === 1 ? t`${days} business day` : t`${days} business days`}

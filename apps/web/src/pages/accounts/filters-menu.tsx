@@ -67,7 +67,7 @@ export function FiltersMenu({
         <ListFilter size={16} strokeWidth={1.8} aria-hidden="true" />
         <Trans>Filters</Trans>
         {count > 0 ? (
-          <span className="grid h-4.5 min-w-4.5 place-items-center rounded-full bg-primary px-1 text-[11px] font-medium text-primary-foreground">
+          <span className="grid h-4.5 min-w-4.5 place-items-center rounded-full bg-primary px-1 text-xs font-medium text-primary-foreground">
             {count}
           </span>
         ) : null}

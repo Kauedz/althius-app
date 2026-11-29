@@ -198,7 +198,7 @@ export function DescobertaFiltersPanel({
             size="xs"
             variant="outline"
             onClick={() => setSaveDialogOpen(true)}
-            className="h-7 gap-1 rounded-full text-[11px]"
+            className="h-7 gap-1 rounded-full text-xs"
           >
             <BookmarkPlus aria-hidden="true" className="size-3" />
             <span className="truncate">
@@ -213,7 +213,7 @@ export function DescobertaFiltersPanel({
                   type="button"
                   size="xs"
                   variant="outline"
-                  className="h-7 gap-1 rounded-full text-[11px]"
+                  className="h-7 gap-1 rounded-full text-xs"
                 />
               }
             >
@@ -225,7 +225,7 @@ export function DescobertaFiltersPanel({
             <PopoverContent align="start" className="w-72 gap-2 p-2.5">
               {savedPresets.length > 0 ? (
                 <div className="flex flex-col gap-1">
-                  <span className="px-1.5 text-[11px] font-medium text-muted-foreground">
+                  <span className="px-1.5 text-xs font-medium text-muted-foreground">
                     <Trans>Saved searches</Trans>
                   </span>
                   <ul className="flex max-h-40 flex-col gap-0.5 overflow-y-auto">
@@ -260,7 +260,7 @@ export function DescobertaFiltersPanel({
               ) : null}
 
               <div className="flex flex-col gap-1">
-                <span className="px-1.5 text-[11px] font-medium text-muted-foreground">
+                <span className="px-1.5 text-xs font-medium text-muted-foreground">
                   <Trans>Recent searches</Trans>
                 </span>
                 {recentSearches.length === 0 ? (
@@ -299,7 +299,7 @@ export function DescobertaFiltersPanel({
             <span className="text-xs font-medium text-foreground">
               <Trans>Basic filters</Trans>
             </span>
-            <span className="truncate text-[11px] text-muted-foreground">
+            <span className="truncate text-xs text-muted-foreground">
               <Trans>Active · Private · Head office</Trans>
             </span>
           </label>

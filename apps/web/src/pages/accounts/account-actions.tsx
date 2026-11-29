@@ -118,56 +118,6 @@ function useRequestParts() {
   };
 }
 
-/** Button that asks the workspace bot to enrich an account, showing the credit reservation ceiling. */
-export function EnrichAccountAction({
-  account,
-  bots,
-  onAsk,
-}: {
-  account: AccountDetail;
-  bots: ActionBot[];
-  onAsk: (botId: string, text: string, agentContext?: string) => Promise<void>;
-}) {
-  const { t } = useLingui();
-  const parts = useRequestParts();
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const chosen = bots[0]?.id;
-
-  if (account.archivedAt || !chosen) return null;
-
-  async function runEnrich() {
-    if (busy || !chosen) return;
-    setBusy(true);
-    setFailed(false);
-    try {
-      const request = parts.enrich(account);
-      await onAsk(chosen, request.text, request.agentContext);
-    } catch {
-      setFailed(true);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button variant="outline" size="sm" disabled={busy} onClick={() => void runEnrich()}>
-        <EnrichScribble size={16} />
-        <Trans>Enrich account</Trans>
-      </Button>
-      <span className="text-xs text-muted-foreground">
-        {t`Reserves ${committeeCreditsCeiling(DEFAULT_PEOPLE)} credits`}
-      </span>
-      {failed ? (
-        <p role="alert" className="text-[13px] text-destructive">
-          <Trans>Couldn't do it. Try again.</Trans>
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
 /**
  * Send to CRM and Search for new signals. Both ask a bot, which does the work with its own tools; Send to CRM can
  * also be done by hand, for an account the user already put in the CRM. Nothing here for an archived account.
@@ -265,9 +215,11 @@ export function AccountActions({
               <EnrichScribble size={16} />
               <Trans>Enrich account</Trans>
             </Button>
-            <span className="text-xs text-muted-foreground">
-              {t`Reserves ${committeeCreditsCeiling(DEFAULT_PEOPLE)} credits`}
-            </span>
+            {committeeCreditsCeiling(DEFAULT_PEOPLE) > 0 ? (
+              <span className="text-xs text-muted-foreground">
+                {t`Reserves ${committeeCreditsCeiling(DEFAULT_PEOPLE)} credits`}
+              </span>
+            ) : null}
           </div>
         ) : null}
         {account.sentToCrmAt ? (

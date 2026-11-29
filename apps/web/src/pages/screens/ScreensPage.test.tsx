@@ -5,6 +5,13 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// jsdom has no matchMedia; the avatar's motion hook reads the reduced-motion preference.
+vi.stubGlobal("matchMedia", () => ({
+  matches: false,
+  addEventListener: () => {},
+  removeEventListener: () => {},
+}));
+
 const navigate = vi.fn();
 const framesRpc = vi.fn<(input?: unknown) => Promise<ScreensFramesOutput>>();
 

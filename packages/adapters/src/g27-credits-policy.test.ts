@@ -165,6 +165,7 @@ describe("G27 — Credits charged ONLY on company discovery, never on buying-com
         create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
           id: "cand-1",
           status: "new",
+          createdAt: new Date(),
           ...data,
         })),
       },

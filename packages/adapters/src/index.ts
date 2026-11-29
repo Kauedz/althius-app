@@ -63,6 +63,7 @@ export * from "./cnpj-extras-import.js";
 export * from "./cnpj-import.js";
 export * from "./cnpj-updater.js";
 export * from "./committee-connected-providers.js";
+export * from "./committee-key-health.js";
 export * from "./company-enrichment.js";
 export * from "./company-registry.js";
 export * from "./composio-apify-collector.js";

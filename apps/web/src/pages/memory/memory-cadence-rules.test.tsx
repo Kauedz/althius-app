@@ -76,7 +76,7 @@ const values = () =>
 describe("CadenceRulesEditor", () => {
   it("offers the starter rules until the workspace saves its own, and says they win over the default style", async () => {
     await mount();
-    expect(container.textContent).toContain("uma regra daqui vence o jeito padrão do escritor");
+    expect(container.textContent).toContain("a rule here beats the writer's default style");
     expect(values()).toContain("Sem travessão");
     expect(values()).toContain("Intervalo de 2 a 5 dias entre mensagens");
 

@@ -145,7 +145,7 @@ function TagsMenu({
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 gap-2 p-2.5">
         <div>
-          <span className="px-1 text-[11px] font-medium text-muted-foreground">
+          <span className="px-1 text-xs font-medium text-muted-foreground">
             <Trans>Add tag</Trans>
           </span>
           {availableTags.length > 0 ? (
@@ -167,7 +167,7 @@ function TagsMenu({
                       onApplyTag(tag);
                       if (!toggles) setOpen(false);
                     }}
-                    className="h-6 rounded-full px-2 text-[11px]"
+                    className="h-6 rounded-full px-2 text-xs"
                   >
                     {on ? (
                       <Check aria-hidden="true" className="size-2.5" />
@@ -524,18 +524,18 @@ export function DescobertaCompaniesTable({
                                 <Badge
                                   variant="secondary"
                                   data-testid="descoberta-in-accounts"
-                                  className="h-4 shrink-0 rounded-full px-1.5 text-[10px]"
+                                  className="h-4 shrink-0 rounded-full px-1.5 text-xs"
                                 >
                                   <Trans>Already in your accounts</Trans>
                                 </Badge>
                               ) : null}
                             </span>
                             {secondaryLegal ? (
-                              <span className="truncate text-[11px] text-muted-foreground">
+                              <span className="truncate text-xs text-muted-foreground">
                                 {secondaryLegal}
                               </span>
                             ) : null}
-                            <span className="truncate text-[11px] text-muted-foreground/85 tabular-nums">
+                            <span className="truncate text-xs text-muted-foreground/85 tabular-nums">
                               {formattedCnpj} · {company.headOffice ? t`Head office` : t`Branch`} ·{" "}
                               {company.city}/{company.state}
                             </span>
@@ -633,7 +633,7 @@ export function DescobertaCompaniesTable({
                             </span>
                           </IconTooltip>
                         ) : (
-                          <span className="text-[11.5px] text-muted-foreground">—</span>
+                          <span className="text-xs text-muted-foreground">—</span>
                         )}
 
                         {company.emailPreview || company.emailDomain ? (
@@ -646,7 +646,7 @@ export function DescobertaCompaniesTable({
                           >
                             <span
                               data-testid="descoberta-email"
-                              className="truncate text-[11px] text-muted-foreground"
+                              className="truncate text-xs text-muted-foreground"
                             >
                               {company.emailPreview ?? `@${company.emailDomain}`}
                             </span>
@@ -694,7 +694,7 @@ export function DescobertaCompaniesTable({
                       <IconTooltip label={activityTooltip}>
                         <div className="flex min-w-0 flex-col">
                           <span className="truncate text-xs text-foreground">{cnaeTitle}</span>
-                          <span className="truncate text-[11px] text-muted-foreground tabular-nums">
+                          <span className="truncate text-xs text-muted-foreground tabular-nums">
                             {activityFacts}
                           </span>
                         </div>
@@ -707,7 +707,7 @@ export function DescobertaCompaniesTable({
                         {customTags.map((tag) => (
                           <span
                             key={tag}
-                            className="inline-flex h-5 max-w-28 items-center gap-1 rounded-full bg-primary/12 px-2 text-[10px] font-medium text-primary"
+                            className="inline-flex h-5 max-w-28 items-center gap-1 rounded-full bg-primary/12 px-2 text-xs font-medium text-primary"
                           >
                             <span className="truncate">{tag}</span>
                             <button

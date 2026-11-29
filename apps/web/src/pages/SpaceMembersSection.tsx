@@ -113,7 +113,7 @@ export function SpaceMembersSection() {
       await rpc.spaces.members.setRole({ userId, role });
       await refresh();
     } catch (err) {
-      setError(errorText(err, t`Não foi possível mudar o papel`));
+      setError(errorText(err, t`Could not change the role`));
     } finally {
       setBusy(false);
     }
@@ -130,7 +130,7 @@ export function SpaceMembersSection() {
       await rpc.spaces.members.setCreditLimit({ userId, creditLimit });
       await refresh();
     } catch (err) {
-      setError(errorText(err, t`Não foi possível salvar o limite`));
+      setError(errorText(err, t`Could not save the limit`));
     } finally {
       setBusy(false);
     }
@@ -158,9 +158,9 @@ export function SpaceMembersSection() {
         </SettingsSectionHeading>
         <p className="mt-1 text-[13px] text-muted-foreground">
           <Trans>
-            Dono faz tudo e define o limite de crédito de cada um. Editor edita memória, ICP, personas e
-            contas e roda buscas dentro do limite (100 créditos por mês, se o Dono não mudar). Leitor vê e
-            conversa com o bot, sem editar.
+            Owner can do everything and sets each member's credit limit. Editor edits memory, ICP,
+            personas and accounts and runs searches within the limit (100 credits a month unless the
+            Owner changes it). Reader views and chats with the bot, without editing.
           </Trans>
         </p>
         <p className="mt-1 text-[12.5px] text-muted-foreground" data-testid="space-members-seats">
@@ -411,13 +411,13 @@ function MemberCreditLimit({
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2 text-[12.5px] text-muted-foreground">
       <span>
-        <Trans>Limite mensal de créditos</Trans>
+        <Trans>Monthly credit limit</Trans>
       </span>
       <Input
         type="number"
         min={0}
         inputMode="numeric"
-        aria-label={t`Limite mensal de créditos`}
+        aria-label={t`Monthly credit limit`}
         value={value}
         placeholder={fallback}
         disabled={busy}
@@ -430,7 +430,7 @@ function MemberCreditLimit({
         </Button>
       ) : null}
       <span>
-        <Trans>Usou {used} este mês</Trans>
+        <Trans>Used {used} this month</Trans>
       </span>
     </div>
   );

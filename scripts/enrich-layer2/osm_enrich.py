@@ -227,7 +227,7 @@ def query_receita_candidates(items: list[dict[str, str]], pg_container: str) -> 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Offline OSM Brazil digital-presence enricher")
     parser.add_argument("pbf", help="Path to regional Geofabrik .osm.pbf file")
-    parser.add_argument("--pg-container", default=os.environ.get("POSTGRES_CONTAINER", "althius-prod-postgres-1"))
+    parser.add_argument("--pg-container", default=os.environ.get("POSTGRES_CONTAINER"), required="POSTGRES_CONTAINER" not in os.environ)
     parser.add_argument("--batch-size", type=int, default=2000)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const css = readFileSync(fileURLToPath(new URL("./styles.css", import.meta.url)), "utf8");
 const fontFaces = readFileSync(
-  fileURLToPath(new URL("./fonts/geist-sans.css", import.meta.url)),
+  fileURLToPath(new URL("./fonts/source-sans-3.css", import.meta.url)),
   "utf8",
 );
 const declaration = (name: string) => css.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1] ?? "";
@@ -15,17 +15,17 @@ describe("brand font", () => {
   });
 
   it("uses a neutral, self-hosted sans for running UI text", () => {
-    expect(declaration("--font-sans")).toMatch(/^"Geist Sans"/);
-    expect(css).toContain('@import "./fonts/geist-sans.css";');
+    expect(declaration("--font-sans")).toMatch(/^"Source Sans 3"/);
+    expect(css).toContain('@import "./fonts/source-sans-3.css";');
     for (const weight of [400, 500, 600]) {
-      expect(fontFaces).toContain(`geist-sans-latin-${weight}-normal.woff2`);
+      expect(fontFaces).toContain(`source-sans-3-latin-${weight}-normal.woff2`);
     }
   });
 
-  it("puts titles, brand labels and the gradient title in Oswald", () => {
+  it("puts titles and brand labels in Oswald", () => {
     expect(css).toMatch(/h1,\s*h2,\s*h3\s*\{\s*font-family: var\(--font-heading\);/);
     expect(css).toMatch(/@utility label-brand \{\s*font-family: var\(--font-heading\);/);
-    expect(css).toMatch(/@utility text-brand-gradient \{\s*font-family: var\(--font-heading\);/);
+    expect(css).not.toContain("text-brand-gradient");
   });
 
   it("imports the Oswald weights from the manual", () => {

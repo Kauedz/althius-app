@@ -221,10 +221,10 @@ export function AccountsBoard({
               over === column && "bg-accent",
             )}
           >
-            <h3 className="flex items-center justify-between px-1 py-1 text-sm font-medium text-muted-foreground">
+            <h2 className="flex items-center justify-between px-1 py-1 text-sm font-medium text-muted-foreground">
               <StageMark stage={column} label={columnLabel(column)} />
               <span className="tabular-nums">{cards.length}</span>
-            </h3>
+            </h2>
             {cards.map((account) => (
               <AccountCard
                 key={account.id}

@@ -22,7 +22,7 @@ export function ChoroplethLegend({
       data-testid="map-choropleth-legend"
       className="menu-surface t-panel-reveal pointer-events-auto flex flex-col gap-1.5 rounded-2xl border border-border/70 px-3 py-2.5 text-xs text-popover-foreground"
     >
-      <span className="text-[11px] font-medium tracking-tight text-muted-foreground">
+      <span className="text-xs font-medium tracking-tight text-muted-foreground">
         <Trans>Companies by state</Trans>
       </span>
       <ul className="flex flex-col gap-1">
@@ -33,7 +33,7 @@ export function ChoroplethLegend({
               className="size-3 shrink-0 rounded-[4px] border border-border/50"
               style={{ backgroundColor: palette.choroplethRamp[band.level] }}
             />
-            <span className="text-[11px] text-foreground">{band.label}</span>
+            <span className="text-xs text-foreground">{band.label}</span>
           </li>
         ))}
       </ul>

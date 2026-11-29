@@ -36,7 +36,7 @@ function executorFixture(
     trigger: "user",
     leaseFence: 0,
   };
-  const prisma = {
+  const tables = {
     user: { findUnique: vi.fn<() => Promise<{ timezone: string } | null>>(async () => null) },
     run: {
       findUnique: async () => run,
@@ -49,6 +49,8 @@ function executorFixture(
     bot: {
       findUniqueOrThrow: async () => ({
         id: "bot",
+        // The run's person owns the bot; anyone else is a guest with far fewer tools.
+        userId: run.userId,
         name: "Researcher",
         title: "Researcher",
         description: "Research public sources",
@@ -62,6 +64,7 @@ function executorFixture(
       create: async () => ({ id: "attempt" }),
       update: vi.fn(),
       updateMany: async () => ({ count: 1 }),
+      count: async () => 1,
     },
     thread: { findUniqueOrThrow: async () => ({ id: "thread", groupId: null }) },
     message: { findMany: async () => [] },
@@ -93,6 +96,22 @@ function executorFixture(
     modelCreditEntry: { findUnique: async () => null },
     $transaction: async (work: (tx: unknown) => Promise<unknown>) => work(prisma),
   };
+  // A table the run reads but this test does not care about answers with nothing, as an empty database would.
+  const nothing = {
+    findMany: async () => [],
+    findFirst: async () => null,
+    findUnique: async () => null,
+    count: async () => 0,
+    updateMany: async () => ({ count: 0 }),
+  };
+  const prisma: typeof tables = new Proxy(tables, {
+    get: (target, property) =>
+      property in target
+        ? target[property as keyof typeof target]
+        : typeof property === "string" && !property.startsWith("$") && property !== "then"
+          ? nothing
+          : undefined,
+  });
   const finalizeRun = vi.fn(async () => ({ continuationRunId: null }));
   vi.stubEnv("WEB_PROVIDER", "parallel");
   vi.stubEnv("OPENROUTER_API_KEY", "fixture-openrouter-key");

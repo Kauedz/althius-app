@@ -80,15 +80,15 @@ export function RadarPanel({
         <div className="flex min-w-0 items-center gap-2">
           <RadarScribbleIcon size={18} className="text-primary" />
           <div className="flex min-w-0 flex-col">
-            <h3 className="truncate text-xs font-semibold text-foreground">
+            <h2 className="truncate text-xs font-semibold text-foreground">
               <Trans>Point on the map</Trans>
-            </h3>
+            </h2>
             {anchor ? (
-              <span className="truncate text-[11px] text-muted-foreground tabular-nums">
+              <span className="truncate text-xs text-muted-foreground tabular-nums">
                 {anchor.label ?? `${anchor.latitude.toFixed(4)}, ${anchor.longitude.toFixed(4)}`}
               </span>
             ) : (
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 <Trans>Click the map to set the center</Trans>
               </span>
             )}
@@ -117,7 +117,7 @@ export function RadarPanel({
             size="xs"
             variant="outline"
             disabled={locating}
-            className="h-7 rounded-full text-[11px]"
+            className="h-7 rounded-full text-xs"
             onClick={onUseMyLocation}
           >
             <Crosshair className={cn("size-3", locating && "animate-spin")} />
@@ -149,7 +149,7 @@ export function RadarPanel({
                 aria-pressed={active}
                 onClick={() => onRadiusChange(preset)}
                 className={cn(
-                  "rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors tabular-nums",
+                  "rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors tabular-nums",
                   active
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border/70 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -191,10 +191,10 @@ export function RadarPanel({
         {anchor && data ? (
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium text-muted-foreground">
+              <span className="text-xs font-medium text-muted-foreground">
                 <Trans>Nearest</Trans>
               </span>
-              <span className="text-[11px] text-muted-foreground tabular-nums">
+              <span className="text-xs text-muted-foreground tabular-nums">
                 {data.nearest.length}
               </span>
             </div>
@@ -219,7 +219,7 @@ export function RadarPanel({
                         <span className="truncate text-xs font-medium text-foreground">
                           {companyDisplayName(company)}
                         </span>
-                        <span className="truncate text-[11px] text-muted-foreground tabular-nums">
+                        <span className="truncate text-xs text-muted-foreground tabular-nums">
                           {formatCnpj(company.cnpj)}
                         </span>
                       </button>
@@ -249,7 +249,7 @@ export function RadarPanel({
 
       {/* Credit balance + capped "Adicionar N às Minhas Contas" footer */}
       <div className="flex flex-col gap-2 border-t border-border/60 bg-muted/30 px-3.5 py-3">
-        <div className="flex items-center justify-between gap-2 text-[11px]">
+        <div className="flex items-center justify-between gap-2 text-xs">
           <span data-testid="radar-credit-balance" className="text-muted-foreground tabular-nums">
             {quotaLoading
               ? t`Loading your credits…`
@@ -271,7 +271,7 @@ export function RadarPanel({
           <div
             role="status"
             data-testid="radar-credit-warning"
-            className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/10 px-2.5 py-2 text-[11px] text-warning"
+            className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/10 px-2.5 py-2 text-xs text-warning"
           >
             <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
             <div className="flex flex-col gap-1">
@@ -284,7 +284,7 @@ export function RadarPanel({
                 type="button"
                 size="xs"
                 variant="outline"
-                className="h-6 w-fit rounded-full border-warning/40 px-2.5 text-[11px] text-foreground"
+                className="h-6 w-fit rounded-full border-warning/40 px-2.5 text-xs text-foreground"
                 onClick={onUpgrade}
               >
                 <Trans>Raise plan limit</Trans>

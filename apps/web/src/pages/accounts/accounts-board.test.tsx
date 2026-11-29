@@ -119,7 +119,7 @@ describe("AccountsBoard", () => {
 
   it("renders a StageMark highlighter in every column header", async () => {
     await show([account("a", "hot")]);
-    const stages = [...container.querySelectorAll("section h3 [data-stage]")].map((el) => ({
+    const stages = [...container.querySelectorAll("section h2 [data-stage]")].map((el) => ({
       stage: el.getAttribute("data-stage"),
       hasSvg: el.querySelector("svg") !== null,
       text: el.textContent,

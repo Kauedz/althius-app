@@ -17,6 +17,8 @@ vi.mock("@althius/db", async (original) => ({
   spendPlatformCredits: vi.fn(),
   refundPlatformCredits: vi.fn(async () => undefined),
   getPlatformCredits: vi.fn(),
+  onDemandEnrichmentBacklog: vi.fn(async () => 0),
+  enqueueEnrichmentCnpjs: vi.fn(async (_db: unknown, cnpjs: readonly string[]) => cnpjs.length),
 }));
 
 const actor: Actor = {
@@ -55,9 +57,12 @@ function company(idx: number): DescobertaCompany {
   };
 }
 
-function setup() {
+function setupWithPrisma() {
   const prisma = {
     space: { findUniqueOrThrow: vi.fn(async () => ({ organizationId: "org-1" })) },
+    // The per-company advisory lock opens a transaction and takes the lock with one raw query.
+    $queryRaw: vi.fn(async () => []),
+    $transaction: async (run: (tx: unknown) => unknown) => run(prisma),
   };
   const client = createRouterClient(
     createRouter({
@@ -67,7 +72,11 @@ function setup() {
     } as unknown as RouterDeps),
     { context: { actor } },
   );
-  return client;
+  return { client, prisma };
+}
+
+function setup() {
+  return setupWithPrisma().client;
 }
 
 const companies = [company(1), company(2), company(3)];
@@ -160,6 +169,53 @@ describe("descoberta.addToList spends credits", () => {
 
     expect(result).toMatchObject({ added: 0, skipped: 1 });
     expect(dbModule.refundPlatformCredits).toHaveBeenCalledWith(expect.anything(), "entry-1");
+  });
+
+  it("never gives back a charge that another request made", async () => {
+    vi.mocked(dbModule.spendPlatformCredits).mockResolvedValue({
+      ok: true,
+      entryId: "entry-other",
+      reused: true,
+    });
+    vi.mocked(dbModule.getPlatformCredits).mockResolvedValue(credits(9));
+    vi.mocked(dbModule.addCandidate).mockResolvedValue({ result: "in_accounts" } as never);
+
+    const result = await setup().descoberta.addToList({
+      source: { kind: "cnpjs", cnpjs: [companies[0]!.cnpj] },
+      max: 1,
+    });
+
+    expect(result).toMatchObject({ added: 0, alreadyInAccounts: 1 });
+    expect(dbModule.refundPlatformCredits).not.toHaveBeenCalled();
+  });
+
+  it("takes a database lock for each company it adds, so other instances wait their turn", async () => {
+    vi.mocked(dbModule.spendPlatformCredits).mockResolvedValue({ ok: true, entryId: "e" });
+    vi.mocked(dbModule.getPlatformCredits).mockResolvedValue(credits(9));
+    const { client, prisma } = setupWithPrisma();
+
+    await client.descoberta.addToList({
+      source: { kind: "cnpjs", cnpjs: companies.map((c) => c.cnpj) },
+      max: 3,
+    });
+
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(3);
+  });
+
+  it("queues company lookups, and makes new ones wait while the shared queue is full", async () => {
+    const cnpjs = companies.map((c) => c.cnpj);
+    expect(await setup().descoberta.enqueueEnrichment({ cnpjs })).toEqual({
+      queued: 3,
+      skipped: 0,
+    });
+
+    vi.mocked(dbModule.onDemandEnrichmentBacklog).mockResolvedValue(
+      dbModule.ENRICHMENT_ON_DEMAND_BACKLOG_MAX - 2,
+    );
+    await expect(setup().descoberta.enqueueEnrichment({ cnpjs })).rejects.toMatchObject({
+      code: "TOO_MANY_REQUESTS",
+    });
+    expect(dbModule.enqueueEnrichmentCnpjs).toHaveBeenCalledTimes(1);
   });
 
   it("reads the quota endpoint as credits: the monthly allowance and what can still be spent", async () => {

@@ -96,9 +96,9 @@ export function DiscoveryProfileCard({
       data-testid="discovery-profile"
     >
       <div className="flex flex-col gap-0.5">
-        <h3 className="text-sm font-medium">
+        <h2 className="text-sm font-medium">
           <Trans>Describe the company profile you're looking for</Trans>
-        </h3>
+        </h2>
         <p className="text-[12.5px] text-muted-foreground">
           <Trans>
             In your own words. We turn it into filters you can review, and the bot uses the text to
@@ -163,7 +163,7 @@ export function DiscoveryProfileCard({
             <Trans>Save profile</Trans>
           </Button>
         )}
-        <span className="ms-auto text-[11.5px] tabular-nums text-muted-foreground">
+        <span className="ms-auto text-xs tabular-nums text-muted-foreground">
           {prompt.length}/{MAX_PROFILE_PROMPT}
         </span>
       </div>

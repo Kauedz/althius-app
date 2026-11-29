@@ -120,7 +120,7 @@ function CalendarEventCard({
       />
       <PlatformMark platform={post.platform} size={14} />
       {timeText ? (
-        <span className="shrink-0 text-[11px] font-normal text-muted-foreground tabular-nums">
+        <span className="shrink-0 text-xs font-normal text-muted-foreground tabular-nums">
           {timeText}
         </span>
       ) : null}
@@ -576,7 +576,7 @@ export function MarketingCalendarTab() {
 
                           {overflow > 0 ? (
                             <Popover>
-                              <PopoverTrigger className="focus-brand mt-0.5 self-start rounded-full px-2 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground">
+                              <PopoverTrigger className="focus-brand mt-0.5 self-start rounded-full px-2 py-0.5 text-xs font-medium text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground">
                                 +{overflow}
                               </PopoverTrigger>
                               <PopoverContent align="start" className="w-64 gap-1.5 p-2">
@@ -649,7 +649,7 @@ export function MarketingCalendarTab() {
                         {HOURS_24.map((hour) => (
                           <div
                             key={hour}
-                            className="border-b border-border/40 px-1.5 pt-1 text-end text-[11px] text-muted-foreground tabular-nums last:border-b-0"
+                            className="border-b border-border/40 px-1.5 pt-1 text-end text-xs text-muted-foreground tabular-nums last:border-b-0"
                             style={{ height: `${HOUR_HEIGHT}px` }}
                           >
                             {hour}
@@ -726,7 +726,7 @@ export function MarketingCalendarTab() {
                             {post.title || post.caption}
                           </div>
                           {post.proposedByBotName ? (
-                            <div className="truncate text-[11px] text-muted-foreground">
+                            <div className="truncate text-xs text-muted-foreground">
                               {post.proposedByBotName}
                             </div>
                           ) : null}

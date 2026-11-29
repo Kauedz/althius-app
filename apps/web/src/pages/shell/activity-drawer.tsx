@@ -54,7 +54,7 @@ export function ActivityDrawer({
         className="w-[min(420px,calc(100vw-24px))] gap-3 rounded-e-2xl p-0 sm:max-w-[420px]"
       >
         <SheetHeader className="px-5 pt-5 pb-0">
-          <SheetTitle className="font-heading text-lg uppercase tracking-wide">
+          <SheetTitle className="font-heading text-lg">
             <Trans>Activity</Trans>
           </SheetTitle>
           {view === "runs" ? (
