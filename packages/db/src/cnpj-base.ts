@@ -641,11 +641,26 @@ export function buildCnpjBaseWhere(
   return { where: Prisma.join(where, " AND "), needsCompanyJoin };
 }
 
+/**
+ * Whether the query asks for companies with an active PGFN debt. Brand-new establishments almost never appear
+ * in PGFN yet, so walking `openedAt DESC` probes hundreds of thousands of recent CNPJs and hits timeouts;
+ * walking the exact same composite indexes backwards (`openedAt ASC NULLS FIRST, cnpj DESC`) lands directly
+ * in older establishments where PGFN hit rates are high.
+ */
+export function isDebtPositiveQuery(
+  query: Pick<CnpjBaseQuery, "hasDebt" | "debtKind" | "debtMin">,
+): boolean {
+  return query.hasDebt === true || Boolean(query.debtKind) || query.debtMin !== undefined;
+}
+
 export async function searchCnpjBase(db: Db, query: CnpjBaseQuery): Promise<CnpjBaseResult[]> {
   const { where, needsCompanyJoin } = buildCnpjBaseWhere(query);
   const companyJoin = needsCompanyJoin
     ? Prisma.sql`JOIN "cnpj_companies" c ON c."root" = e."root"`
     : Prisma.sql`LEFT JOIN "cnpj_companies" c ON c."root" = e."root"`;
+  const orderBy = isDebtPositiveQuery(query)
+    ? Prisma.sql`ORDER BY e."openedAt" ASC NULLS FIRST, e."cnpj" DESC`
+    : Prisma.sql`ORDER BY e."openedAt" DESC NULLS LAST, e."cnpj"`;
   return db.$queryRaw<CnpjBaseResult[]>`
     SELECT e."cnpj", e."root", e."headOffice", e."tradeName", e."openedAt", e."mainCnae", e."secondaryCnaes",
       e."state", e."cityCode", e."street", e."number", e."complement", e."district", e."districtKey",
@@ -654,7 +669,7 @@ export async function searchCnpjBase(db: Db, query: CnpjBaseQuery): Promise<Cnpj
     JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
     ${companyJoin}
     WHERE ${where}
-    ORDER BY e."openedAt" DESC NULLS LAST, e."cnpj"
+    ${orderBy}
     LIMIT ${query.limit}`;
 }
 
