@@ -99,11 +99,18 @@ describe("ModulePage", () => {
     },
   );
 
-  it.each(["sequences", "signals"] as const)("shows only the title for %s", async (module) => {
-    await show(module);
-    expect(container.textContent).toBe(module === "sequences" ? "Sequences" : "Signals");
-    expect(container.querySelector('[data-testid="accounts-page"]')).toBeNull();
-  });
+  it.each(["sequences", "signals"] as const)(
+    "shows the title and the first-visit tip for %s",
+    async (module) => {
+      sessionStorage.clear();
+      await show(module);
+      expect(container.querySelector("h1")?.textContent).toBe(
+        module === "sequences" ? "Sequences" : "Signals",
+      );
+      expect(container.querySelector(`[data-testid="first-visit-tip-${module}"]`)).not.toBeNull();
+      expect(container.querySelector('[data-testid="accounts-page"]')).toBeNull();
+    },
+  );
 
   it("opens the account page for an address with an account id", async () => {
     await show("accounts", vi.fn(), "/app/contas/acc-9");

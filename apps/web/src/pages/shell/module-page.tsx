@@ -3,6 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import { Menu } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { useLocation } from "react-router-dom";
+import { FirstVisitTip } from "../../components/FirstVisitTip";
 import { HelpCenter } from "../../docs/DocsPortal";
 import { getMarketingFlags, subscribeMarketingFlags } from "../../lib/bootstrap";
 import { useMarketingPosts } from "../../lib/marketing/use-marketing-calendar";
@@ -49,7 +50,7 @@ export function ModulePage({
   onOpenNavigation: () => void;
 }) {
   const { t } = useLingui();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const marketingFlags = useSyncExternalStore(
     subscribeMarketingFlags,
     getMarketingFlags,
@@ -68,6 +69,18 @@ export function ModulePage({
     help: t`Help center`,
   };
   const Icon = MODULE_ICONS[module];
+  // What each area is for, said once per session the first time it opens.
+  const tips: Partial<Record<ShellPageModuleId, string>> = {
+    accounts: t`Your companies and the people at each one live here. Use the table or the board to follow each stage.`,
+    sequences: t`Sequences are the messages Orbe prepares in steps. Nothing is sent until you approve it.`,
+    signals: t`Signals show when a company may be ready to buy. They tell you the moment; your ICP tells you the fit.`,
+    approvals: t`Everything waiting for your yes shows up here before it goes out.`,
+  };
+  // Discovery, a tab of Accounts, has its own tip.
+  const tip =
+    module === "accounts" && new URLSearchParams(search).get("tab") === "discovery"
+      ? undefined
+      : tips[module];
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center px-3 py-3 md:hidden">
@@ -85,6 +98,7 @@ export function ModulePage({
         <Icon aria-hidden="true" weight="light" className="size-6 shrink-0 text-muted-foreground" />
         <span className="font-light tracking-wide text-foreground uppercase">{titles[module]}</span>
       </h1>
+      {tip && !itemId ? <FirstVisitTip id={module}>{tip}</FirstVisitTip> : null}
       <div key={`${module}:${itemId ?? ""}`} className="t-page-enter flex min-h-0 flex-1 flex-col">
         {module === "accounts" ? (
           itemId ? (
