@@ -348,6 +348,67 @@ export async function enqueueEnrichmentSegment(db: Db, segmentId: string): Promi
   return Number(result);
 }
 
+export type EnqueueMissingCursor = { openedAt?: string; cnpj: string };
+
+/**
+ * Queues active non-MEI head offices that are not in the table yet, whatever their CNAE, one keyset page at a
+ * time. Without `openedSince` it walks the whole base in CNPJ order (first full pass); with it, it walks only
+ * establishments opened on or after that date, in `(openedAt, cnpj)` order, so the monthly top-up stays cheap.
+ * Existing rows are never touched. Returns the page's last cursor, or null when the walk is over.
+ */
+export async function enqueueMissingEnrichments(
+  db: Db,
+  options: { after?: EnqueueMissingCursor; limit: number; openedSince?: string },
+): Promise<{ scanned: number; queued: number; next: EnqueueMissingCursor | null }> {
+  const { after, limit, openedSince } = options;
+  const page = openedSince
+    ? Prisma.sql`
+        SELECT s."cnpj", s."openedAt"
+        FROM "cnpj_establishments" s
+        WHERE s."headOffice" = true AND s."openedAt" >= ${openedSince}
+          AND (s."openedAt", s."cnpj") > (${after?.openedAt ?? openedSince}, ${after?.cnpj ?? ""})
+        ORDER BY s."openedAt" ASC, s."cnpj" ASC
+        LIMIT ${limit}`
+    : Prisma.sql`
+        SELECT s."cnpj", s."openedAt"
+        FROM "cnpj_establishments" s
+        WHERE s."headOffice" = true AND s."cnpj" > ${after?.cnpj ?? ""}
+        ORDER BY s."cnpj" ASC
+        LIMIT ${limit}`;
+  const lastFirst = openedSince
+    ? Prisma.sql`ORDER BY "openedAt" DESC, "cnpj" DESC`
+    : Prisma.sql`ORDER BY "cnpj" DESC`;
+  const rows = await db.$queryRaw<
+    { scanned: bigint; queued: bigint; lastCnpj: string | null; lastOpenedAt: string | null }[]
+  >`
+    WITH page AS (${page}),
+    ins AS (
+      INSERT INTO "company_enrichments" ("cnpj", "root", "segment", "priority", "status", "updatedAt")
+      SELECT e."cnpj", e."root", 'all', ${PRIORITY_EXPR}, 'pending', now()
+      FROM page
+      JOIN "cnpj_establishments" e ON e."cnpj" = page."cnpj"
+      LEFT JOIN "cnpj_companies" c ON c."root" = e."root"
+      WHERE COALESCE(c."mei", false) = false
+      ON CONFLICT ("cnpj") DO NOTHING
+      RETURNING 1
+    )
+    SELECT (SELECT count(*) FROM page) AS "scanned",
+      (SELECT count(*) FROM ins) AS "queued",
+      (SELECT "cnpj" FROM page ${lastFirst} LIMIT 1) AS "lastCnpj",
+      (SELECT "openedAt" FROM page ${lastFirst} LIMIT 1) AS "lastOpenedAt"`;
+  const row = rows[0];
+  const scanned = Number(row?.scanned ?? 0);
+  const queued = Number(row?.queued ?? 0);
+  if (!row || scanned < limit || !row.lastCnpj) return { scanned, queued, next: null };
+  return {
+    scanned,
+    queued,
+    next: openedSince
+      ? { openedAt: row.lastOpenedAt ?? openedSince, cnpj: row.lastCnpj }
+      : { cnpj: row.lastCnpj },
+  };
+}
+
 /**
  * Re-scores pending queue rows (excluding priority-1 on-demand rows) so higher-likelihood companies
  * (EPP/Demais, corporate Receita email domains, and companies with trade names) run first.

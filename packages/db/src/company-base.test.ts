@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   cleanLowConfidenceEnrichmentWebsites,
+  enqueueMissingEnrichments,
   listEnrichmentsMissingSocials,
   listEstablishmentsByEmailDomain,
   reconcileEnrichmentSegments,
@@ -89,6 +90,36 @@ describe("company enrichment queue & weekly segments", () => {
     expect(live.statements[0]).toContain('"websiteConfidence" <= 0.45');
     expect(live.statements[0]).not.toContain('"instagram" = NULL');
     expect(live.statements[0]).not.toContain('"linkedin" = NULL');
+  });
+
+  it("queues non-MEI head offices of any CNAE after the cnpj cursor and never updates existing rows", async () => {
+    const { db, queries } = recorder({
+      onQuery: () => [
+        { scanned: 100n, queued: 80n, lastCnpj: "00000000000200", lastOpenedAt: null },
+      ],
+    });
+    const res = await enqueueMissingEnrichments(db, {
+      limit: 100,
+      after: { cnpj: "00000000000100" },
+    });
+    expect(res).toEqual({ scanned: 100, queued: 80, next: { cnpj: "00000000000200" } });
+    expect(queries[0]).toContain("'all'");
+    expect(queries[0]).toContain('COALESCE(c."mei", false) = false');
+    expect(queries[0]).toContain('ON CONFLICT ("cnpj") DO NOTHING');
+    expect(queries[0]).not.toContain("mainCnae");
+    expect(queries[0]).not.toContain("DO UPDATE");
+  });
+
+  it("walks only recent establishments in (openedAt, cnpj) order for the monthly top-up and ends on a short page", async () => {
+    const { db, queries } = recorder({
+      onQuery: () => [
+        { scanned: 5n, queued: 5n, lastCnpj: "00000000000300", lastOpenedAt: "2026-11-20" },
+      ],
+    });
+    const res = await enqueueMissingEnrichments(db, { limit: 100, openedSince: "2026-10-15" });
+    expect(res.next).toBeNull();
+    expect(queries[0]).toContain('s."openedAt" >= 2026-10-15');
+    expect(queries[0]).toContain('ORDER BY s."openedAt" ASC, s."cnpj" ASC');
   });
 
   it("reprioritizes pending rows while leaving priority-1 on-demand rows untouched", async () => {

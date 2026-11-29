@@ -1,0 +1,10 @@
+[Unit]
+Description=Althius queue new non-MEI companies for site and social enrichment
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# Runs after the Receita refresh window opens; only establishments opened recently are scanned.
+ExecStart=/usr/bin/docker exec althius-prod-api-1 node dist/cli/enqueue-enrichment.js --opened-since-days 45
+Nice=10
