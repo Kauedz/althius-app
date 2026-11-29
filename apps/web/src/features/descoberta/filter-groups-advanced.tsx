@@ -40,7 +40,7 @@ const REGIONS: readonly BrazilMacroRegion[] = [
 export function FilterGroupsAdvanced({
   filters,
   onChange,
-  catalog: _catalog,
+  catalog,
   visibleGroupIds,
   forceExpand,
 }: {
@@ -54,6 +54,10 @@ export function FilterGroupsAdvanced({
   const [showExclusionsLoc, setShowExclusionsLoc] = useState(false);
 
   const show = (id: string) => visibleGroupIds === null || visibleGroupIds.has(id);
+  // Once the catalog has loaded, a debt base that was never imported says so, instead of a filter that matches nothing.
+  const debtsMissing =
+    catalog !== undefined &&
+    !catalog.datasets.some((dataset) => dataset.dataset === "pgfn" && dataset.rows > 0);
 
   const singleState = filters.states.length === 1 ? filters.states[0] : undefined;
   const cityOptionsQuery = useDescobertaOptions({
@@ -557,6 +561,12 @@ export function FilterGroupsAdvanced({
           id="dividas"
           title={t`Public Debts`}
           source={pgfnSource}
+          {...(debtsMissing
+            ? {
+                unavailable: true,
+                unavailableReason: t`The tax debt data has not been loaded into this base yet, so this filter cannot find companies.`,
+              }
+            : {})}
           forceOpen={forceExpand}
           activeCount={
             (filters.hasDebt ? 1 : 0) +

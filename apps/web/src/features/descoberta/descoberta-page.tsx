@@ -5,7 +5,7 @@ import {
   DESCOBERTA_TAG_BATCH_MAX,
   DESCOBERTA_TAG_MAX_LENGTH,
 } from "@althius/contracts";
-import { Button, MorphingInfinity, ToggleGroup, ToggleGroupItem, toast } from "@althius/ui-web";
+import { Button, Spinner, ToggleGroup, ToggleGroupItem, toast } from "@althius/ui-web";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
@@ -565,8 +565,8 @@ export function DescobertaPage({
           ) : subTab === "mapa" ? (
             <Suspense
               fallback={
-                <div className="flex min-h-[28rem] flex-1 items-center justify-center text-muted-foreground">
-                  <MorphingInfinity aria-label={t`Loading map`} className="size-24" />
+                <div className="flex min-h-[28rem] flex-1 items-center justify-center">
+                  <Spinner className="size-5" aria-hidden="true" />
                 </div>
               }
             >

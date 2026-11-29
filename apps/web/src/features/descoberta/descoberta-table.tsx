@@ -489,7 +489,9 @@ export function DescobertaCompaniesTable({
                   cnaeFormatted,
                   company.employeeBand ? `~${company.employeeBand.label} func.` : null,
                   regime,
-                  company.debtTotal && company.debtTotal > 0 ? "PGFN" : null,
+                  company.debtTotal && company.debtTotal > 0
+                    ? t`PGFN debt ${formatCompactBrl(company.debtTotal, locale)}`
+                    : null,
                 ]
                   .filter(Boolean)
                   .join(" · ");

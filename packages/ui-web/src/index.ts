@@ -16,7 +16,6 @@ export { BotAvatarActivityProvider } from "./bot-avatar-activity.js";
 export { BrandPulse } from "./brand-pulse.js";
 export { CelestialBody } from "./celestial-body.js";
 export { CountUp, type CountUpProps } from "./components/motion/CountUp.js";
-export { MorphingInfinity } from "./components/motion/MorphingInfinity.js";
 export * from "./components/ui/alert-dialog.js";
 export * from "./components/ui/badge.js";
 export * from "./components/ui/button.js";

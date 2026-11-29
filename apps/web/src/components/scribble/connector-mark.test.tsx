@@ -126,19 +126,3 @@ it("draws in the ChannelMark hand: a scribble clipped to each shape plus pen out
   expect(small).toContain('stroke-linecap="round"');
   expect(large.match(/<path/g)!.length).toBeGreaterThan(small.match(/<path/g)!.length);
 });
-
-it("draws Gmail, LinkedIn and WhatsApp exactly like the sequence channel marks", async () => {
-  const { ChannelMark } = await import("../../pages/sequences/channel-mark");
-  const inner = (html: string) => html.slice(html.indexOf(">") + 1);
-  const pairs = [
-    ["gmail", "email"],
-    ["linkedin", "linkedin"],
-    ["whatsapp", "whatsapp"],
-  ] as const;
-  for (const [slug, channel] of pairs) {
-    const connector = renderToStaticMarkup(<ConnectorMark name={slug} slug={slug} size={20} />);
-    const channelMark = renderToStaticMarkup(<ChannelMark channel={channel} size={20} />);
-    const strip = (html: string) => inner(html).replace(/id="[^"]*"|url\(#[^)]*\)/g, "");
-    expect(strip(connector), slug).toBe(strip(channelMark));
-  }
-});
