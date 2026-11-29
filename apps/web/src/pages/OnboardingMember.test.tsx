@@ -9,10 +9,13 @@ import { afterEach, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({
   me: vi.fn(),
   botsList: vi.fn(async () => []),
-  botsCreate: vi.fn(async () => ({ id: "bot-1" })),
-  start: vi.fn(async () => ({ ok: true })),
-  promptFocus: vi.fn(async () => ({ ok: true })),
-  startMember: vi.fn(async () => ({ ok: true })),
+  begin: vi.fn(async () => ({
+    status: "active",
+    track: "member",
+    current: null,
+    steps: {},
+    botId: "bot-1",
+  })),
 }));
 
 vi.mock("../lib/rpc", () => ({
@@ -20,12 +23,8 @@ vi.mock("../lib/rpc", () => ({
     me: api.me,
     models: { list: vi.fn(async () => []) },
     memory: { list: vi.fn(async () => []) },
-    bots: { list: api.botsList, create: api.botsCreate },
-    onboarding: {
-      start: api.start,
-      promptFocus: api.promptFocus,
-      startMember: api.startMember,
-    },
+    bots: { list: api.botsList },
+    onboarding: { begin: api.begin },
   },
 }));
 vi.mock("@lingui/react/macro", () => {
@@ -67,15 +66,13 @@ async function arrive(me: Record<string, unknown>) {
 it("greets a person invited into the workspace instead of asking about the business", async () => {
   await arrive({ isSpaceOwner: false, needsSignupSurvey: true });
 
-  expect(api.botsCreate).toHaveBeenCalledWith(expect.objectContaining({ name: "Orbe" }));
-  expect(api.startMember).toHaveBeenCalledWith({ botId: "bot-1", locale: "en" });
-  expect(api.start).not.toHaveBeenCalled();
-  expect(api.promptFocus).not.toHaveBeenCalled();
+  // The server makes the Orbe and picks the onboarding that fits who the person is.
+  expect(api.begin).toHaveBeenCalledWith({ locale: "en" });
   expect(host.querySelector('[data-testid="chat"]')).not.toBeNull();
 });
 
 it("keeps the workspace owner's focus question", async () => {
   await arrive({ isSpaceOwner: true, needsSignupSurvey: false });
   // The owner is asked about the business first, so no bot is created yet.
-  expect(api.startMember).not.toHaveBeenCalled();
+  expect(api.begin).not.toHaveBeenCalled();
 });

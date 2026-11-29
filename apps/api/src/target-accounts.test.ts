@@ -505,9 +505,14 @@ describe("accounts API", () => {
         role: "CFO",
       });
       expect(contact).toMatchObject({ id: "c-1", name: "Rita Souza", email: "rita@acme.example" });
-      const args = updateMany.mock.calls[0] as unknown as [{ where: unknown; data: unknown }];
-      expect(args[0].where).toEqual({ id: "c-1", spaceId: "space-1" });
-      expect(args[0].data).toEqual({ email: "rita@acme.example", phone: null, role: "CFO" });
+      // A changed number forgets what was known of it first; then the contact is changed.
+      const [reset, change] = updateMany.mock.calls as unknown as [
+        [{ data: unknown }],
+        [{ where: unknown; data: unknown }],
+      ];
+      expect(reset[0].data).toEqual({ whatsappStatus: null, whatsappCheckedAt: null });
+      expect(change[0].where).toEqual({ id: "c-1", spaceId: "space-1" });
+      expect(change[0].data).toEqual({ email: "rita@acme.example", phone: null, role: "CFO" });
       expect(notify).toHaveBeenCalledWith("space-1");
     });
 

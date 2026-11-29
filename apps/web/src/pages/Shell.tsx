@@ -109,6 +109,7 @@ import { useComputerControls, useComputerState } from "./shell/use-computer";
 import { useGroupNotices } from "./shell/use-group-notices";
 import { useMessageJump } from "./shell/use-message-jump";
 import { useMobileSidebar } from "./shell/use-mobile-sidebar";
+import { useOnboardingOffer } from "./shell/use-onboarding-offer";
 import { useReadAloud } from "./shell/use-read-aloud";
 import { useRightPanel, useRightPanelRestore } from "./shell/use-right-panel";
 import { useRosterNotices } from "./shell/use-roster-notices";
@@ -345,6 +346,7 @@ function SpaceShell() {
   useEffect(() => {
     if (arrivedWithoutBot) navigate("/onboarding", { replace: true });
   }, [arrivedWithoutBot, navigate]);
+  useOnboardingOffer(initialBotsLoaded && bots.length > 0);
   const { speakingMessageId, speakMessage } = useReadAloud({
     active,
     snapshot,

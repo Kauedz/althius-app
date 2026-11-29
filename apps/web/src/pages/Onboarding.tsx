@@ -7,8 +7,6 @@ import {
   DEFAULT_MODEL_MAX_TOKENS,
   isCloudflareModelProvider,
   isOllamaCloudBaseUrl,
-  isPrimaryBot,
-  isPrimaryBotName,
   MAX_MODEL_CONTEXT_WINDOW,
   MAX_MODEL_MAX_TOKENS,
   ModelHeaderRowsSchema,
@@ -17,8 +15,6 @@ import {
   OPENAI_COMPATIBLE_PROVIDER_ID,
   openAiCompatibleConnectReady,
   openAiCompatibleProbeSuccessMessage,
-  PRIMARY_BOT_NAME,
-  PRIMARY_BOT_SPAWN_KEY,
   parseCompanyProfile,
   parseModelContextWindow,
   parseModelMaxImagesPerPrompt,
@@ -91,64 +87,6 @@ const MAIN_PROVIDER_OPTIONS: ReadonlyArray<{ provider: string; auth?: ProviderAu
 function providerOptionValue(provider: string, auth?: ProviderAuth): string {
   return auth ? `${provider}:${auth}` : provider;
 }
-/** The main orchestrator bot is always named Orbe across workspaces. */
-const firstBotName = () => PRIMARY_BOT_NAME;
-const FIRST_BOT_SPAWN_KEY = PRIMARY_BOT_SPAWN_KEY;
-const FIRST_BOT_LOCK = "althius:onboarding-first-bot";
-
-/** Survives StrictMode remounts; concurrent first-bot creates share one in-flight attempt. */
-let firstBotEnsure: Promise<{ id: string }> | null = null;
-
-function findFirstBot(
-  bots: Array<{ id: string; name: string; spawnKey: string | null }>,
-): { id: string } | undefined {
-  const bySpawnKey = bots.find((bot) => isPrimaryBot(bot));
-  if (bySpawnKey) return { id: bySpawnKey.id };
-  // Legacy first-run Orb/Chief created before spawnKey was standardized.
-  const byName = bots.find((bot) => isPrimaryBotName(bot.name));
-  return byName ? { id: byName.id } : undefined;
-}
-
-async function createOrReuseFirstBot(): Promise<{ id: string }> {
-  const existing = await rpc.bots.list();
-  const reuse = findFirstBot(existing);
-  if (reuse) return reuse;
-  try {
-    const created = await rpc.bots.create({
-      name: firstBotName(),
-      description: "",
-      instructions: "",
-      notifyOnFinish: true,
-      spawnKey: FIRST_BOT_SPAWN_KEY,
-    });
-    return { id: created.id };
-  } catch (error) {
-    // Another tab won the unique (spaceId, spawnKey) race; reuse that bot only.
-    const afterConflict = await rpc.bots.list();
-    const winner = afterConflict.find((bot) => bot.spawnKey === FIRST_BOT_SPAWN_KEY);
-    if (winner) return { id: winner.id };
-    throw error;
-  }
-}
-
-async function withFirstBotLock<T>(run: () => Promise<T>): Promise<T> {
-  const locks = globalThis.navigator?.locks;
-  if (!locks?.request) return run();
-  return locks.request(FIRST_BOT_LOCK, run);
-}
-
-async function ensureFirstBot(): Promise<{ id: string }> {
-  if (firstBotEnsure) return firstBotEnsure;
-  // Web Lock serializes cross-tab creates; module promise covers same-tab StrictMode.
-  // spawnKey makes create idempotent when locks are unavailable.
-  // Clear after settle so a later empty-space visit re-lists instead of reusing a deleted id.
-  firstBotEnsure = withFirstBotLock(createOrReuseFirstBot).finally(() => {
-    firstBotEnsure = null;
-  });
-  return firstBotEnsure;
-}
-
-/** Whether the workspace's company profile already says what it sells or who buys it. */
 async function companyProfileFilled(): Promise<boolean> {
   try {
     const documents = await rpc.memory.list({ scope: "user" });
@@ -564,25 +502,14 @@ export function OnboardingPage() {
     createStartedRef.current = true;
     setError(null);
     try {
-      const bot = await ensureFirstBot();
-      // Onboarding continues conversationally in the thread: greeting first,
-      // then the focus choice (immediate for the first bot).
-      if (isMemberRef.current) {
-        await rpc.onboarding
-          .startMember({
-            botId: bot.id,
+      // The server makes the Orbe and leads the onboarding in its chat: owner and member each get their own.
+      const bot = {
+        id: (
+          await rpc.onboarding.begin({
             locale: getActiveUiLocale() === "pt-BR" ? "pt-BR" : "en",
           })
-          .catch(() => undefined);
-      } else {
-        const started = await rpc.onboarding
-          .start({ botId: bot.id })
-          .then(() => true)
-          .catch(() => false);
-        if (started) {
-          await rpc.onboarding.promptFocus({ botId: bot.id }).catch(() => undefined);
-        }
-      }
+        ).botId,
+      };
       navigate(firstStopRef.current ?? `/app/${bot.id}`);
     } catch (err) {
       createStartedRef.current = false;

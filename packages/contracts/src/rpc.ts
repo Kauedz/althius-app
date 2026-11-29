@@ -333,6 +333,7 @@ import {
 } from "./marketing.js";
 import { ModelHeadersSchema } from "./model-headers.js";
 import { ModelRoleSchema, ModelRoleUpdateSchema, ModelRoleViewSchema } from "./model-roles.js";
+import { OnboardingStateSchema } from "./onboarding.js";
 import { PaymentWalletStatusSchema } from "./payments.js";
 import {
   CreatePublishedFormInput,
@@ -1830,6 +1831,15 @@ export const appContract = {
   onboarding: {
     /** Record the optional signup survey; an empty submission marks it skipped. */
     signupSurvey: oc.input(SignupSurveySchema).output(z.object({ ok: z.literal(true) })),
+    /**
+     * Makes sure the person has their Orbe and starts the guided onboarding that fits who they are in the workspace.
+     * Asking again changes nothing once it was offered.
+     */
+    begin: oc
+      .input(z.object({ locale: z.enum(["pt-BR", "en"]).optional() }))
+      .output(OnboardingStateSchema),
+    /** Where the person is in the guided onboarding. */
+    state: oc.output(OnboardingStateSchema),
     /** Seed the first-run greeting into the bot's thread (focus card is separate). */
     start: oc.input(z.object({ botId: Id })).output(z.object({ ok: z.literal(true) })),
     /** Seed a team member's first conversation: a greeting by name and the basic apps to connect. */
