@@ -7,7 +7,7 @@ Requires=docker.service
 Type=oneshot
 # The API image includes the refresh CLI. The worker also checks every few hours;
 # this timer is the daily guarantee, including after a process restart.
-ExecStart=/usr/bin/docker exec althius-prod-api node apps/api/dist/cli/refresh-cnpj-base.js
+ExecStart=/usr/bin/docker exec althius-prod-api-1 node dist/cli/refresh-cnpj-base.js
 Nice=10
 
 [Install]
