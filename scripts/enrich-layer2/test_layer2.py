@@ -1,5 +1,7 @@
 import gzip
+import io
 import unittest
+import urllib.error
 
 from common import (
     canonicalize_url,
@@ -9,8 +11,13 @@ from common import (
     normalize_br_phone,
     normalize_cep,
 )
-from commoncrawl import extract_homepages_from_cdx_block, parse_warc_html
-from osm_enrich import match_osm_to_receita
+from commoncrawl import (
+    RateLimiter,
+    extract_homepages_from_cdx_block,
+    http_get_bytes,
+    parse_warc_html,
+)
+from osm_enrich import filter_cep_fanout, is_street_cep, match_osm_to_receita
 
 
 class Layer2Tests(unittest.TestCase):
@@ -65,9 +72,46 @@ class Layer2Tests(unittest.TestCase):
         self.assertEqual(len(recs), 1)
         self.assertEqual(recs[0]["host"], "aurora.com.br")
 
+    def test_rate_limiter_and_403_backoff(self):
+        slept: list[float] = []
+        now = [100.0]
+
+        def fake_sleep(sec: float) -> None:
+            slept.append(sec)
+            now[0] += sec
+
+        limiter = RateLimiter(2.0, clock=lambda: now[0], sleeper=fake_sleep)
+        calls = [0]
+
+        class FakeResp(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        def fake_open(req, timeout=25):
+            calls[0] += 1
+            if calls[0] == 1:
+                raise urllib.error.HTTPError(req.full_url, 403, "Forbidden", {}, None)
+            return FakeResp(b"ok")
+
+        body = http_get_bytes(
+            "https://data.commoncrawl.org/test.gz",
+            limiter=limiter,
+            urlopen_fn=fake_open,
+            sleeper=fake_sleep,
+        )
+        self.assertEqual(body, b"ok")
+        self.assertEqual(calls[0], 2)
+        self.assertTrue(any(s >= 15.0 for s in slept))
+
     def test_osm_matching_and_normalizers(self):
         self.assertEqual(normalize_br_phone("+55 (11) 98765-4321"), "11987654321")
         self.assertEqual(normalize_cep("01310-100"), "01310100")
+        self.assertTrue(is_street_cep("01310100"))
+        self.assertFalse(is_street_cep("12300000"))
+        self.assertFalse(is_street_cep("99900000"))
 
         self.assertEqual(
             match_osm_to_receita("Padaria Solaris", "phone", "SOLARIS PAES", "SOLARIS ALIMENTOS LTDA"),
@@ -77,12 +121,53 @@ class Layer2Tests(unittest.TestCase):
             match_osm_to_receita("Padaria Estrela", "phone", "SOLARIS PAES", "SOLARIS ALIMENTOS LTDA"),
         )
         self.assertEqual(
-            match_osm_to_receita("Solaris Engenharia Paulista", "cep", "SOLARIS PAULISTA", "SOLARIS ENGENHARIA PAULISTA LTDA"),
+            match_osm_to_receita(
+                "Solaris Engenharia Paulista",
+                "cep",
+                "SOLARIS PAULISTA",
+                "SOLARIS ENGENHARIA PAULISTA LTDA",
+                city_name="SAO PAULO",
+            ),
             0.88,
         )
         self.assertIsNone(
             match_osm_to_receita("Padaria Central", "cep", "MERCADO CENTRAL", "CENTRAL COMERCIO LTDA"),
         )
+        # Reject city-name and mall false positives on CEP matches
+        self.assertIsNone(
+            match_osm_to_receita(
+                "Faculdade Horizonte - Campus Monte Claro",
+                "cep",
+                "",
+                "PRIMEIRA IGREJA BATISTA DE MONTE CLARO",
+                city_name="MONTE CLARO",
+            ),
+        )
+        self.assertIsNone(
+            match_osm_to_receita(
+                "Monte Claro Shopping",
+                "cep",
+                "AGENCIA NEGOCIOS MONTE CLARO SHOPPING",
+                "BANCO EXEMPLO SA",
+                city_name="MONTE CLARO",
+            ),
+        )
+
+        # Reject CEP fan-out > 3 distinct roots while preserving phone matches and small CEP matches
+        candidates = [
+            (0, "cep", "11111111000101", 0.88),
+            (0, "cep", "22222222000101", 0.88),
+            (0, "cep", "33333333000101", 0.88),
+            (0, "cep", "44444444000101", 0.88),
+            (1, "cep", "55555555000101", 0.88),
+            (1, "cep", "55555555000282", 0.88),
+            (2, "phone", "66666666000101", 0.95),
+            (2, "phone", "77777777000101", 0.95),
+            (2, "phone", "88888888000101", 0.95),
+            (2, "phone", "99999999000101", 0.95),
+        ]
+        filtered = filter_cep_fanout(candidates)
+        self.assertEqual([c[0] for c in filtered], [1, 1, 2, 2, 2, 2])
 
 
 if __name__ == "__main__":

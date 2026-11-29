@@ -10,7 +10,7 @@ verified active CNPJs into `company_enrichments` via COALESCE (never overwrites 
 
 Usage:
   python3 commoncrawl.py --dry-run --limit-hosts 200
-  python3 commoncrawl.py --concurrency 20 --state-file /root/enrichment-state/cc-br.json
+  python3 commoncrawl.py --concurrency 4 --rps 3 --state-file /root/enrichment-state/cc-br.json
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -18,6 +18,7 @@ import gzip
 import json
 import os
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -36,28 +37,99 @@ CC_COLLINFO_URL = "https://index.commoncrawl.org/collinfo.json"
 USER_AGENT = "Althius-Layer2/1.0 (+https://github.com/Kauedz/althius-app)"
 MAX_WARC_HTML_BYTES = 256 * 1024
 MAX_ROOTS_PER_PAGE = 3
+RATE_LIMIT_STATUSES = {403, 429, 503}
 
 
-def http_get_bytes(url: str, *, start: int | None = None, end: int | None = None, timeout: int = 25, retries: int = 3) -> bytes:
+class RateLimiter:
+    """Thread-safe pacer with shared cooldown when CloudFront signals 403/429/503."""
+
+    def __init__(self, rps: float = 3.0, *, clock=time.monotonic, sleeper=time.sleep) -> None:
+        self.interval = (1.0 / rps) if rps > 0 else 0.0
+        self._clock = clock
+        self._sleep = sleeper
+        self._lock = threading.Lock()
+        self._next_at = 0.0
+
+    def acquire(self) -> None:
+        with self._lock:
+            now = self._clock()
+            wait = max(0.0, self._next_at - now)
+            self._next_at = max(now, self._next_at) + self.interval
+        if wait > 0:
+            self._sleep(wait)
+
+    def penalize(self, seconds: float) -> None:
+        with self._lock:
+            until = self._clock() + max(0.0, seconds)
+            if until > self._next_at:
+                self._next_at = until
+
+
+_LIMITER = RateLimiter(3.0)
+
+
+def http_get_bytes(
+    url: str,
+    *,
+    start: int | None = None,
+    end: int | None = None,
+    timeout: int = 25,
+    retries: int = 6,
+    limiter: RateLimiter | None = None,
+    urlopen_fn=urllib.request.urlopen,
+    sleeper=time.sleep,
+) -> bytes:
     headers = {"User-Agent": USER_AGENT}
     if start is not None and end is not None:
         headers["Range"] = f"bytes={start}-{end}"
+    active_limiter = limiter if limiter is not None else _LIMITER
     for attempt in range(retries):
+        active_limiter.acquire()
         req = urllib.request.Request(url, headers=headers)
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
+            with urlopen_fn(req, timeout=timeout) as resp:
                 return resp.read()
+        except urllib.error.HTTPError as exc:
+            if exc.code in RATE_LIMIT_STATUSES and attempt + 1 < retries:
+                cooldown = min(300.0, 15.0 * (2 ** attempt))
+                active_limiter.penalize(cooldown)
+                print(
+                    f"[commoncrawl] HTTP {exc.code} rate limit; backing off {cooldown:.0f}s (attempt {attempt + 1}/{retries})",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                continue
+            raise
         except (urllib.error.URLError, TimeoutError, OSError):
             if attempt + 1 >= retries:
                 raise
-            time.sleep(0.5 * (attempt + 1))
+            sleeper(1.0 * (attempt + 1))
     return b""
 
 
-def http_content_length(url: str, timeout: int = 20) -> int:
-    req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return int(resp.headers["Content-Length"])
+def http_content_length(url: str, timeout: int = 20, retries: int = 6) -> int:
+    for attempt in range(retries):
+        _LIMITER.acquire()
+        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": USER_AGENT})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return int(resp.headers["Content-Length"])
+        except urllib.error.HTTPError as exc:
+            if exc.code in RATE_LIMIT_STATUSES and attempt + 1 < retries:
+                cooldown = min(300.0, 15.0 * (2 ** attempt))
+                _LIMITER.penalize(cooldown)
+                print(
+                    f"[commoncrawl] HEAD HTTP {exc.code} rate limit; backing off {cooldown:.0f}s (attempt {attempt + 1}/{retries})",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                continue
+            raise
+        except (urllib.error.URLError, TimeoutError, OSError):
+            if attempt + 1 >= retries:
+                raise
+            time.sleep(1.0 * (attempt + 1))
+    raise RuntimeError(f"Failed to fetch Content-Length for {url}")
 
 
 def latest_crawl_id() -> str:
@@ -199,7 +271,7 @@ def process_homepage_record(rec: dict[str, str | int]) -> list[dict[str, str | f
     start = int(rec["offset"])
     end = start + int(rec["length"]) - 1
     try:
-        warc_gz = http_get_bytes(url, start=start, end=end, timeout=20, retries=2)
+        warc_gz = http_get_bytes(url, start=start, end=end, timeout=20, retries=5)
         html = parse_warc_html(warc_gz)
     except Exception:
         return []
@@ -233,16 +305,20 @@ def process_homepage_record(rec: dict[str, str | int]) -> list[dict[str, str | f
 
 
 def main() -> None:
+    global _LIMITER
     parser = argparse.ArgumentParser(description="Common Crawl .br CNPJ + social enricher")
     parser.add_argument("--crawl", help="Common Crawl ID (default: latest)")
     parser.add_argument("--surt-prefix", default="br,com,", help="SURT prefix (default: br,com,; use br, for all .br)")
-    parser.add_argument("--concurrency", type=int, default=16)
+    parser.add_argument("--concurrency", type=int, default=4)
+    parser.add_argument("--rps", type=float, default=3.0, help="Max requests per second to data.commoncrawl.org")
     parser.add_argument("--limit-hosts", type=int, default=0, help="Stop after N unique homepages (0 = unlimited)")
     parser.add_argument("--state-file", help="Checkpoint JSON file path")
     parser.add_argument("--pg-container", default=os.environ.get("POSTGRES_CONTAINER"), required="POSTGRES_CONTAINER" not in os.environ)
     parser.add_argument("--min-disk-pct", type=float, default=18.0)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
+
+    _LIMITER = RateLimiter(args.rps)
 
     state: dict = {}
     if args.state_file and os.path.exists(args.state_file):
@@ -259,7 +335,11 @@ def main() -> None:
     else:
         start_offset, total_size = find_cluster_start_offset(cluster_url, prefix)
 
-    print(f"[commoncrawl] crawl={crawl} prefix={prefix} start_offset={start_offset}/{total_size} dry_run={args.dry_run}", flush=True)
+    print(
+        f"[commoncrawl] crawl={crawl} prefix={prefix} rps={args.rps} concurrency={args.concurrency} "
+        f"start_offset={start_offset}/{total_size} dry_run={args.dry_run}",
+        flush=True,
+    )
 
     stats = {
         "blocks": 0,
@@ -274,6 +354,7 @@ def main() -> None:
     seen_hosts: set[str] = set()
     pending_rows: list[dict[str, str | float | None]] = []
     last_offset = start_offset
+    consecutive_block_errors = 0
 
     def flush_batch(next_offset: int) -> None:
         nonlocal pending_rows
@@ -288,25 +369,29 @@ def main() -> None:
             with open(args.state_file, "w", encoding="utf-8") as fh:
                 json.dump({"crawl": crawl, "surt_prefix": prefix, "cluster_offset": next_offset, "stats": stats}, fh, indent=2)
 
-    with ThreadPoolExecutor(max_workers=max(1, min(args.concurrency, 48))) as pool:
+    with ThreadPoolExecutor(max_workers=max(1, min(args.concurrency, 24))) as pool:
         for next_offset, cdx_file, cdx_off, cdx_len in iter_cluster_blocks(cluster_url, prefix, start_offset, total_size):
-            last_offset = next_offset
             if free_disk_pct("/") < args.min_disk_pct:
                 print(f"[commoncrawl] disk free below {args.min_disk_pct}%, stopping safely", flush=True)
-                flush_batch(next_offset)
+                flush_batch(last_offset)
                 break
-            stats["blocks"] += 1
             cdx_url = f"{CC_DATA_BASE}/cc-index/collections/{crawl}/indexes/{cdx_file}"
             try:
                 cdx_gz = http_get_bytes(cdx_url, start=cdx_off, end=cdx_off + cdx_len - 1, timeout=30)
-                # Keep seen_hosts bounded in memory (CDX is sorted alphabetically by host).
+                consecutive_block_errors = 0
                 if len(seen_hosts) > 20_000:
                     seen_hosts.clear()
                 recs = extract_homepages_from_cdx_block(cdx_gz, prefix, seen_hosts)
             except Exception as exc:
+                consecutive_block_errors += 1
                 print(f"[commoncrawl] block error {cdx_file}:{cdx_off}: {exc}", file=sys.stderr, flush=True)
+                if consecutive_block_errors >= 3:
+                    print("[commoncrawl] 3 consecutive block errors; stopping cleanly at last good checkpoint", file=sys.stderr, flush=True)
+                    flush_batch(last_offset)
+                    break
                 continue
 
+            stats["blocks"] += 1
             if args.limit_hosts > 0:
                 rem = args.limit_hosts - stats["hosts_checked"]
                 if rem <= 0:
@@ -329,8 +414,9 @@ def main() -> None:
                             stats["li"] += 1
                     pending_rows.extend(rows)
 
+            last_offset = next_offset
             if len(pending_rows) >= 200 or stats["blocks"] % 5 == 0:
-                flush_batch(next_offset)
+                flush_batch(last_offset)
                 print(
                     f"[commoncrawl] blocks={stats['blocks']} hosts={stats['hosts_checked']} "
                     f"cnpjPages={stats['pages_with_cnpj']} cnpjs={stats['cnpjs_extracted']} "
@@ -339,7 +425,7 @@ def main() -> None:
                 )
 
             if args.limit_hosts > 0 and stats["hosts_checked"] >= args.limit_hosts:
-                flush_batch(next_offset)
+                flush_batch(last_offset)
                 break
 
     flush_batch(last_offset)

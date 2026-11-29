@@ -7443,6 +7443,7 @@ msgid "Filtered out"
 msgstr "Filtered out"
 
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/activity-drawer.tsx

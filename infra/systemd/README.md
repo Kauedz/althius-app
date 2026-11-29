@@ -14,8 +14,11 @@ There is no official national daily dump. `nova-empresa-aberta` (opened in the l
 ```bash
 install -m 644 infra/systemd/althius-cnpj-refresh.service /etc/systemd/system/
 install -m 644 infra/systemd/althius-cnpj-refresh.timer /etc/systemd/system/
+install -m 644 infra/systemd/althius-enrichment-queue.service /etc/systemd/system/
+install -m 644 infra/systemd/althius-enrichment-queue.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now althius-cnpj-refresh.timer
+systemctl enable --now althius-enrichment-queue.timer
 systemctl list-timers althius-cnpj-refresh.timer
 ```
 
