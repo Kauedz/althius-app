@@ -214,7 +214,9 @@ describe("answerOnboardingOption", () => {
     const started = deps({ pending: pendingChoice("step:start") });
     await answerOnboardingOption(started.value, actor, "bot-1", "step:start");
     expect(db.progress).toMatchObject({ status: "active", current: "welcome" });
-    expect(texts()[0]).toContain("I'm Orbe");
+    // The offer already greeted, so the welcome after it does not greet again.
+    expect(texts()[0]).toContain("Great!");
+    expect(texts()[0]).not.toContain("I'm Orbe");
   });
 
   it("ignores an answer to a card that was already answered", async () => {

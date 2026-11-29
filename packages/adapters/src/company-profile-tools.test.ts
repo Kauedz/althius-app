@@ -275,4 +275,30 @@ describe("the guided onboarding the main bot leads", () => {
       nextStep: { step: "discovery", instructions: expect.stringContaining("discovery_search") },
     });
   });
+
+  it("treats what the person writes in the site step as the answer, never as a task", async () => {
+    const { prisma: p } = guided(row("site"));
+    const text = await onboardingContextOf({
+      memory: memoryWith() as never,
+      bot: PRIMARY,
+      context: { spaceId: "ws_1", userId: "u1" } as never,
+      prisma: p,
+    });
+    expect(text).toContain("responde à sua pergunta do site");
+    expect(text).toContain("NUNCA pergunte o que ela quer que você faça com o endereço");
+    expect(text).toContain("node website");
+    expect(text).not.toContain("Em qualquer outro assunto, atenda o que foi pedido normalmente");
+  });
+
+  it("keeps the profile step quick: one answer, one question", async () => {
+    const { prisma: p } = guided(row("icp"));
+    const text = await onboardingContextOf({
+      memory: memoryWith() as never,
+      bot: PRIMARY,
+      context: { spaceId: "ws_1", userId: "u1" } as never,
+      prisma: p,
+    });
+    expect(text).toContain("faça a próxima pergunta, uma por vez");
+    expect(text).toContain("Sem listas de perguntas");
+  });
 });
