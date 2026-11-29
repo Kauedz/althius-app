@@ -5,13 +5,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const confetti = vi.fn();
 vi.mock("canvas-confetti", () => ({ default: confetti }));
 
-import { celebrate } from "./celebrate";
+import { celebrate, warmCelebration } from "./celebrate";
 
 function fakeAudio(play: () => Promise<void> = async () => {}) {
-  const created: { src: string; volume: number; play: ReturnType<typeof vi.fn> }[] = [];
+  const created: {
+    src: string;
+    volume: number;
+    preload: string;
+    currentTime: number;
+    load: ReturnType<typeof vi.fn>;
+    play: ReturnType<typeof vi.fn>;
+  }[] = [];
   class FakeAudio {
     src: string;
     volume = 1;
+    preload = "";
+    currentTime = 0;
+    load = vi.fn();
     play = vi.fn(play);
     constructor(src: string) {
       this.src = src;
@@ -58,6 +68,48 @@ describe("celebrate", () => {
     expect(sounds[0]?.volume).toBeLessThanOrEqual(0.5);
     expect(sounds[0]?.play).toHaveBeenCalledTimes(1);
     await vi.waitFor(() => expect(confetti).toHaveBeenCalledTimes(1));
+  });
+
+  it("preloads once on warmCelebration and reuses the same Audio element across wins", () => {
+    reducedMotion(true);
+    const sounds = fakeAudio();
+    warmCelebration();
+    expect(sounds).toHaveLength(1);
+    expect(sounds[0]?.preload).toBe("auto");
+    sounds[0]!.currentTime = 2.5;
+    celebrate({ x: 10, y: 10 });
+    celebrate({ x: 10, y: 10 });
+    expect(sounds).toHaveLength(1);
+    expect(sounds[0]?.currentTime).toBe(0);
+    expect(sounds[0]?.play).toHaveBeenCalledTimes(2);
+  });
+
+  it("plays instantly from a decoded Web Audio buffer after warmCelebration", async () => {
+    reducedMotion(true);
+    const sounds = fakeAudio();
+    const start = vi.fn();
+    const connect = vi.fn();
+    const decoded = { duration: 6.4 };
+    const decodeAudioData = vi.fn(async () => decoded);
+    class FakeAudioContext {
+      state = "running";
+      destination = {};
+      decodeAudioData = decodeAudioData;
+      resume = vi.fn(async () => {});
+      createBufferSource = vi.fn(() => ({ buffer: null, connect, start }));
+      createGain = vi.fn(() => ({ gain: { value: 1 }, connect }));
+    }
+    vi.stubGlobal("AudioContext", FakeAudioContext);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) })),
+    );
+
+    warmCelebration();
+    await vi.waitFor(() => expect(decodeAudioData).toHaveBeenCalledTimes(1));
+    celebrate({ x: 10, y: 10 });
+    expect(start).toHaveBeenCalledWith(0);
+    expect(sounds).toHaveLength(0);
   });
 
   it("throws no confetti with reduced motion, but still cheers", async () => {

@@ -2,8 +2,9 @@ import type { Account, AccountStage, AssignableAccountStage } from "@althius/con
 import { ACCOUNT_STAGES, AssignableAccountStageSchema, CRM_STAGE } from "@althius/contracts";
 import { cn, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { type DragEvent, useRef, useState } from "react";
-import { celebrate } from "../../lib/celebrate";
+import type { DragEvent } from "react";
+import { useRef, useState } from "react";
+import { celebrate, warmCelebration } from "../../lib/celebrate";
 import {
   AccountLink,
   CommitteeStack,
@@ -58,6 +59,7 @@ function AccountCard({
       aria-label={account.name}
       draggable
       onDragStart={(event: DragEvent<HTMLElement>) => {
+        if (!account.wonAt) warmCelebration();
         event.dataTransfer.setData(DRAG_TYPE, account.id);
         event.dataTransfer.effectAllowed = "move";
         setCardDragImage(event, event.currentTarget);
@@ -106,6 +108,12 @@ function AccountCard({
         size="sm"
         aria-label={t`Move to`}
         value={inWon ? WON : account.stage}
+        onPointerDown={() => {
+          if (!account.wonAt) warmCelebration();
+        }}
+        onFocus={() => {
+          if (!account.wonAt) warmCelebration();
+        }}
         onChange={(event) => {
           const next = event.target.value;
           if (next === WON) {

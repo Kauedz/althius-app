@@ -195,3 +195,61 @@ it("surfaces a failed write as an error the caller can show", async () => {
   expect(view.text()).toBe("a1:discovery|0");
   await view.cleanup();
 });
+
+it("updates the stage optimistically without refetching accounts or contacts, and absorbs its own SSE echo", async () => {
+  let resolveMove!: (value: ReturnType<typeof account>) => void;
+  api.accounts.list.mockResolvedValue([account("a1", "discovery")]);
+  const stream = controlledStream();
+  api.accounts.subscribe.mockResolvedValue(stream.iterable);
+  api.accounts.move.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        resolveMove = resolve;
+      }),
+  );
+  const view = await mount();
+  expect(view.text()).toBe("a1:discovery|0");
+  const initialListCalls = api.accounts.list.mock.calls.length;
+  const initialContactCalls = api.contacts.list.mock.calls.length;
+
+  let movePromise!: Promise<void>;
+  await act(async () => {
+    movePromise = latest.moveAccount("a1", "meeting");
+  });
+  // Optimistically updated before the server responds.
+  await vi.waitFor(() => expect(view.text()).toBe("a1:meeting|0"));
+
+  await act(async () => {
+    resolveMove(account("a1", "meeting"));
+    await movePromise;
+  });
+  // Self-triggered SSE echo should not refetch the full lists.
+  await act(async () => stream.push());
+  await settle();
+  expect(api.accounts.list).toHaveBeenCalledTimes(initialListCalls);
+  expect(api.contacts.list).toHaveBeenCalledTimes(initialContactCalls);
+  expect(view.text()).toBe("a1:meeting|0");
+  await view.cleanup();
+});
+
+it("ignores heartbeat ticks on the live stream without refetching", async () => {
+  api.accounts.list.mockResolvedValue([account("a1")]);
+  const queue: Array<(value: IteratorResult<unknown>) => void> = [];
+  api.accounts.subscribe.mockResolvedValue({
+    [Symbol.asyncIterator]: () => ({
+      next: () => new Promise<IteratorResult<unknown>>((resolve) => queue.push(resolve)),
+      return: async () => ({ value: undefined, done: true as const }),
+    }),
+  });
+  const view = await mount();
+  const initialListCalls = api.accounts.list.mock.calls.length;
+  await act(async () => {
+    queue.shift()?.({
+      value: { spaceId: "space-1", createdAt: "2026-11-29T00:00:00.000Z", kind: "heartbeat" },
+      done: false,
+    });
+  });
+  await settle();
+  expect(api.accounts.list).toHaveBeenCalledTimes(initialListCalls);
+  await view.cleanup();
+});

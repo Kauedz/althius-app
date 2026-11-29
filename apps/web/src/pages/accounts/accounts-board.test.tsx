@@ -8,7 +8,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../lib/celebrate", () => ({ celebrate: vi.fn() }));
+vi.mock("../../lib/celebrate", () => ({ celebrate: vi.fn(), warmCelebration: vi.fn() }));
 
 vi.mock("@lingui/react/macro", () => {
   const t = (parts: TemplateStringsArray, ...values: unknown[]) =>

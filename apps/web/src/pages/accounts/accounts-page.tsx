@@ -1,4 +1,4 @@
-import type { Contact } from "@althius/contracts";
+import type { Account, AssignableAccountStage, Contact } from "@althius/contracts";
 import {
   Button,
   NativeSelect,
@@ -11,16 +11,16 @@ import {
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Archive, Building2, Download, Flame, SearchX, Upload, UsersRound } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { FirstVisitTip } from "../../components/FirstVisitTip";
 import { EmptyState, ToolbarSearch } from "../../components/list-toolbar";
 import { DescobertaPage } from "../../features/descoberta";
-import { type ContactOrder, searchContacts, sortContacts } from "../../lib/accounts/contacts";
+import type { ContactOrder } from "../../lib/accounts/contacts";
+import { searchContacts, sortContacts } from "../../lib/accounts/contacts";
 import { accountsToCsv, contactsToCsv, downloadCsv } from "../../lib/accounts/csv";
+import type { AccountFilters, AccountOrder } from "../../lib/accounts/filters";
 import {
-  type AccountFilters,
-  type AccountOrder,
   filterAccounts,
   NO_FILTERS,
   readFilters,
@@ -30,17 +30,14 @@ import {
 import { searchAccounts } from "../../lib/accounts/search";
 import { useAccounts } from "../../lib/accounts/use-accounts";
 import { useWorkspaceOwnership } from "../../lib/accounts/use-ownership";
-import {
-  type ColumnFilters,
-  filterByColumns,
-  filteredColumns,
-  withColumnFilter,
-} from "../../lib/column-filters";
+import type { ColumnFilters } from "../../lib/column-filters";
+import { filterByColumns, filteredColumns, withColumnFilter } from "../../lib/column-filters";
 import { useCopyText } from "../../lib/copy-text";
 import { useCrm } from "../../lib/crm/use-crm";
 import { AGENDA_ENABLED, INBOX_ENABLED } from "../../lib/features";
 import { canTransferAccount } from "./account-parts";
 import { AccountsBoard } from "./accounts-board";
+import type { AccountColumn } from "./accounts-table";
 import { AccountsTable, useAccountColumns } from "./accounts-table";
 import { ContactsTable, useContactColumns } from "./contacts-table";
 import { CrmImportDialog } from "./crm-import-dialog";
@@ -81,10 +78,12 @@ function AccountsPageContent() {
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const archivedView = tab === "accounts" && showArchived;
   const data = useAccounts({ archived: archivedView });
+  const dataRef = useRef(data);
+  dataRef.current = data;
   const { me, members } = useWorkspaceOwnership();
   const [scope, setScope] = useState<AccountScope>("all");
   const view: View = params.get("view") === "kanban" ? "kanban" : "table";
-  const { filters, order } = readFilters(params);
+  const { filters, order } = useMemo(() => readFilters(params), [params]);
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState<"accounts" | "contacts" | null>(null);
   const [editingContact, setEditingContact] = useState<Contact | null>(null);
@@ -111,21 +110,75 @@ function AccountsPageContent() {
     setParams(writeFilters(params, next, nextOrder), { replace: true });
   }
 
-  const mineCount = me?.userId
-    ? data.accounts.filter((account) => account.assignedUserId === me.userId).length
-    : 0;
-  const hotCount = data.accounts.filter((account) => account.hotSignals > 0).length;
-  const scoped =
-    scope === "mine" && me?.userId
-      ? data.accounts.filter((account) => account.assignedUserId === me.userId)
-      : scope === "hot"
-        ? data.accounts.filter((account) => account.hotSignals > 0)
-        : data.accounts;
-  const shown = filterByColumns(
-    sortAccounts(filterAccounts(searchAccounts(scoped, query), filters), order),
+  const handleMove = useCallback(
+    (id: string, stage: AssignableAccountStage) => dataRef.current.moveAccount(id, stage),
+    [],
+  );
+  const handleWin = useCallback(
+    (id: string, won: boolean) => dataRef.current.winAccount(id, won),
+    [],
+  );
+  const handleTransfer = useCallback(
+    (id: string, assignedUserId: string) => dataRef.current.transferAccount(id, assignedUserId),
+    [],
+  );
+  const handleArchive = useCallback((account: Account) => {
+    void dataRef.current.archiveAccount(account.id);
+  }, []);
+  const handleRestore = useCallback((account: Account) => {
+    void dataRef.current.restoreAccount(account.id);
+  }, []);
+  const handleCanTransfer = useCallback(
+    (account: Account) => canTransferAccount(account, me),
+    [me],
+  );
+  const handleAccountColumnFilterChange = useCallback(
+    (column: AccountColumn, ticked: Set<string> | null) =>
+      setAccountColumnFilters((current) => withColumnFilter(current, column, ticked)),
+    [],
+  );
+  const tableFilters = useMemo(
+    () => ({
+      all: data.accounts,
+      ticked: accountColumnFilters,
+      onChange: handleAccountColumnFilterChange,
+    }),
+    [data.accounts, accountColumnFilters, handleAccountColumnFilterChange],
+  );
+  const tableSelection = useMemo(() => ({ ids: picked, onChange: setPicked }), [picked]);
+
+  const { mineCount, hotCount, shown } = useMemo(() => {
+    if (tab !== "accounts") {
+      return { mineCount: 0, hotCount: 0, shown: [] as Account[] };
+    }
+    const mine = me?.userId
+      ? data.accounts.filter((account) => account.assignedUserId === me.userId).length
+      : 0;
+    const hot = data.accounts.filter((account) => account.hotSignals > 0).length;
+    const scoped =
+      scope === "mine" && me?.userId
+        ? data.accounts.filter((account) => account.assignedUserId === me.userId)
+        : scope === "hot"
+          ? data.accounts.filter((account) => account.hotSignals > 0)
+          : data.accounts;
+    const list = filterByColumns(
+      sortAccounts(filterAccounts(searchAccounts(scoped, query), filters), order),
+      accountColumnFilters,
+      accountColumns,
+    );
+    return { mineCount: mine, hotCount: hot, shown: list };
+  }, [
+    tab,
+    data.accounts,
+    me?.userId,
+    scope,
+    query,
+    filters,
+    order,
     accountColumnFilters,
     accountColumns,
-  );
+  ]);
+
   const total = data.accounts.length;
   const narrowed = shown.length !== total;
   const countLabel = narrowed
@@ -133,21 +186,31 @@ function AccountsPageContent() {
     : total === 1
       ? t`${total} account`
       : t`${total} accounts`;
-  const shownContacts = filterByColumns(
-    sortContacts(searchContacts(data.contacts, contactQuery), contactOrder),
-    contactFilters,
-    contactColumns,
-  );
+
+  const shownContacts = useMemo(() => {
+    if (tab !== "contacts") return [] as Contact[];
+    return filterByColumns(
+      sortContacts(searchContacts(data.contacts, contactQuery), contactOrder),
+      contactFilters,
+      contactColumns,
+    );
+  }, [tab, data.contacts, contactQuery, contactOrder, contactFilters, contactColumns]);
+
   const contactsNarrowed = shownContacts.length !== data.contacts.length;
   const contactCountLabel = contactsNarrowed
     ? t`${shownContacts.length} of ${data.contacts.length} contacts`
     : data.contacts.length === 1
       ? t`${data.contacts.length} contact`
       : t`${data.contacts.length} contacts`;
-  const pickedList = shownContacts.filter((contact) => pickedContacts.has(contact.id));
-  const pickedEmails = [
-    ...new Set(pickedList.flatMap((contact) => (contact.email ? [contact.email] : []))),
-  ];
+  const pickedList = useMemo(
+    () =>
+      tab === "contacts" ? shownContacts.filter((contact) => pickedContacts.has(contact.id)) : [],
+    [tab, shownContacts, pickedContacts],
+  );
+  const pickedEmails = useMemo(
+    () => [...new Set(pickedList.flatMap((contact) => (contact.email ? [contact.email] : [])))],
+    [pickedList],
+  );
   const [emailsCopied, copyEmails] = useCopyText();
   const loaded = !data.loading;
 
@@ -413,30 +476,28 @@ function AccountsPageContent() {
         ) : view === "kanban" && !archivedView ? (
           <AccountsBoard
             accounts={shown}
-            onMove={(id, stage) => void data.moveAccount(id, stage)}
-            onWin={(id, won) => void data.winAccount(id, won)}
+            onMove={(id, stage) => {
+              void handleMove(id, stage).catch(() => {});
+            }}
+            onWin={(id, won) => {
+              void handleWin(id, won).catch(() => {});
+            }}
           />
         ) : (
           <div className="min-h-0 overflow-auto [&_[data-slot=table-container]]:overflow-visible">
             <AccountsTable
               accounts={shown}
-              filters={{
-                all: data.accounts,
-                ticked: accountColumnFilters,
-                onChange: (column, ticked) =>
-                  setAccountColumnFilters((current) => withColumnFilter(current, column, ticked)),
-              }}
+              filters={tableFilters}
               members={members}
-              canTransfer={(account) => canTransferAccount(account, me)}
+              canTransfer={handleCanTransfer}
               {...(archivedView
-                ? { onRestore: (account) => void data.restoreAccount(account.id) }
+                ? { onRestore: handleRestore }
                 : {
-                    selection: { ids: picked, onChange: setPicked },
-                    onArchive: (account) => void data.archiveAccount(account.id),
-                    onMove: (id, stage) => void data.moveAccount(id, stage),
-                    onWin: (id, won) => void data.winAccount(id, won),
-                    onTransfer: (id, assignedUserId) =>
-                      void data.transferAccount(id, assignedUserId),
+                    selection: tableSelection,
+                    onArchive: handleArchive,
+                    onMove: handleMove,
+                    onWin: handleWin,
+                    onTransfer: handleTransfer,
                   })}
             />
             {picked.size > 0 && !archivedView ? (

@@ -918,7 +918,11 @@ export const ImportAccountsOutput = z.object({
 });
 export type ImportAccountsOutput = z.infer<typeof ImportAccountsOutput>;
 
-export const AccountEventSchema = z.object({ spaceId: Id, createdAt: z.string() });
+export const AccountEventSchema = z.object({
+  spaceId: Id,
+  createdAt: z.string(),
+  kind: z.enum(["change", "heartbeat"]).optional(),
+});
 export type AccountEvent = z.infer<typeof AccountEventSchema>;
 
 /** Most accounts one list call returns, newest first. */

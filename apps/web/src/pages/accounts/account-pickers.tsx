@@ -10,12 +10,12 @@ import {
 } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { Check, ChevronDown } from "lucide-react";
-import { useState } from "react";
-import { celebrate } from "../../lib/celebrate";
+import { memo, useState } from "react";
+import { celebrate, warmCelebration } from "../../lib/celebrate";
 import { OwnerChip, StageMark } from "./account-parts";
 
 /** Interactive stage cell/control showing the hand-drawn stage marker and opening a stage menu when editable. */
-export function StagePicker({
+export const StagePicker = memo(function StagePicker({
   account,
   onMove,
   onWin,
@@ -27,7 +27,7 @@ export function StagePicker({
   className?: string;
 }) {
   const { t } = useLingui();
-  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
 
   const triggerContent = (
     <span className="inline-flex items-center gap-1.5">
@@ -40,24 +40,23 @@ export function StagePicker({
     return <span className={cn("inline-flex items-center", className)}>{triggerContent}</span>;
   }
 
-  async function run(action: () => void | Promise<void>) {
-    if (busy) return;
-    setBusy(true);
-    try {
-      await action();
-    } finally {
-      setBusy(false);
-    }
+  function run(action: () => void | Promise<void>) {
+    void Promise.resolve(action()).catch(() => {});
   }
 
   return (
-    <DropdownMenu>
+    <DropdownMenu
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next && onWin && !account.wonAt) warmCelebration();
+      }}
+    >
       <DropdownMenuTrigger
-        disabled={busy}
         aria-label={t`Change stage for ${account.name}`}
         onClick={(event) => event.stopPropagation()}
         className={cn(
-          "group inline-flex max-w-full cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-left transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50",
+          "group inline-flex max-w-full cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-left transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
           className,
         )}
       >
@@ -69,64 +68,66 @@ export function StagePicker({
           className="shrink-0 text-muted-foreground opacity-70 transition-opacity group-hover:opacity-100"
         />
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="start"
-        className="w-auto min-w-44"
-        onClick={(event) => event.stopPropagation()}
-      >
-        {ASSIGNABLE_ACCOUNT_STAGES.map((stage) => (
-          <DropdownMenuItem
-            key={stage}
-            onClick={() => {
-              if (stage === account.stage) return;
-              void run(() => onMove(stage));
-            }}
-            className="justify-between gap-3 py-1.5"
-          >
-            <StageMark stage={stage} />
-            {account.stage === stage ? (
-              <Check size={14} strokeWidth={2} aria-hidden="true" className="text-foreground" />
-            ) : null}
-          </DropdownMenuItem>
-        ))}
-        {account.stage === CRM_STAGE ? (
-          <DropdownMenuItem disabled className="justify-between gap-3 py-1.5">
-            <StageMark stage={CRM_STAGE} />
-            <Check size={14} strokeWidth={2} aria-hidden="true" className="text-foreground" />
-          </DropdownMenuItem>
-        ) : null}
-        {onWin ? (
-          <>
-            <DropdownMenuSeparator />
+      {open ? (
+        <DropdownMenuContent
+          align="start"
+          className="w-auto min-w-44"
+          onClick={(event) => event.stopPropagation()}
+        >
+          {ASSIGNABLE_ACCOUNT_STAGES.map((stage) => (
             <DropdownMenuItem
-              onClick={(event) => {
-                const nextWon = !account.wonAt;
-                if (nextWon) {
-                  const box = event.currentTarget.getBoundingClientRect();
-                  celebrate(
-                    box.width > 0
-                      ? { x: box.left + box.width / 2, y: box.top + box.height / 2 }
-                      : { x: innerWidth / 2, y: innerHeight / 2 },
-                  );
-                }
-                void run(() => onWin(nextWon));
+              key={stage}
+              onClick={() => {
+                if (stage === account.stage) return;
+                run(() => onMove(stage));
               }}
               className="justify-between gap-3 py-1.5"
             >
-              <StageMark stage="won" />
-              {account.wonAt ? (
+              <StageMark stage={stage} />
+              {account.stage === stage ? (
                 <Check size={14} strokeWidth={2} aria-hidden="true" className="text-foreground" />
               ) : null}
             </DropdownMenuItem>
-          </>
-        ) : null}
-      </DropdownMenuContent>
+          ))}
+          {account.stage === CRM_STAGE ? (
+            <DropdownMenuItem disabled className="justify-between gap-3 py-1.5">
+              <StageMark stage={CRM_STAGE} />
+              <Check size={14} strokeWidth={2} aria-hidden="true" className="text-foreground" />
+            </DropdownMenuItem>
+          ) : null}
+          {onWin ? (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={(event) => {
+                  const nextWon = !account.wonAt;
+                  if (nextWon) {
+                    const box = event.currentTarget.getBoundingClientRect();
+                    celebrate(
+                      box.width > 0
+                        ? { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+                        : { x: innerWidth / 2, y: innerHeight / 2 },
+                    );
+                  }
+                  run(() => onWin(nextWon));
+                }}
+                className="justify-between gap-3 py-1.5"
+              >
+                <StageMark stage="won" />
+                {account.wonAt ? (
+                  <Check size={14} strokeWidth={2} aria-hidden="true" className="text-foreground" />
+                ) : null}
+              </DropdownMenuItem>
+            </>
+          ) : null}
+        </DropdownMenuContent>
+      ) : null}
     </DropdownMenu>
   );
-}
+});
 
 /** Displays the responsible owner of an account, with a transfer menu when allowed. */
-export function OwnerPicker({
+export const OwnerPicker = memo(function OwnerPicker({
   account,
   members = [],
   canTransfer = false,
@@ -140,7 +141,7 @@ export function OwnerPicker({
   className?: string;
 }) {
   const { t } = useLingui();
-  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
   const resolvedName =
     account.assignedUserName ??
     members.find((member) => member.userId === account.assignedUserId)?.name ??
@@ -150,24 +151,18 @@ export function OwnerPicker({
     return <OwnerChip name={resolvedName} className={className} />;
   }
 
-  async function transferTo(userId: string) {
-    if (busy || userId === account.assignedUserId) return;
-    setBusy(true);
-    try {
-      await onTransfer?.(userId);
-    } finally {
-      setBusy(false);
-    }
+  function transferTo(userId: string) {
+    if (userId === account.assignedUserId) return;
+    void Promise.resolve(onTransfer?.(userId)).catch(() => {});
   }
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger
-        disabled={busy}
         aria-label={t`Transfer ${account.name} owner`}
         onClick={(event) => event.stopPropagation()}
         className={cn(
-          "group inline-flex max-w-full cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-left transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50",
+          "group inline-flex max-w-full cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-left transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
           className,
         )}
       >
@@ -179,24 +174,26 @@ export function OwnerPicker({
           className="shrink-0 text-muted-foreground opacity-70 transition-opacity group-hover:opacity-100"
         />
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="start"
-        className="w-56"
-        onClick={(event) => event.stopPropagation()}
-      >
-        {members.map((member) => (
-          <DropdownMenuItem
-            key={member.userId}
-            onClick={() => void transferTo(member.userId)}
-            className="justify-between gap-2"
-          >
-            <OwnerChip name={member.name || member.userId} />
-            {account.assignedUserId === member.userId ? (
-              <Check size={14} strokeWidth={2} aria-hidden="true" className="shrink-0" />
-            ) : null}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
+      {open ? (
+        <DropdownMenuContent
+          align="start"
+          className="w-56"
+          onClick={(event) => event.stopPropagation()}
+        >
+          {members.map((member) => (
+            <DropdownMenuItem
+              key={member.userId}
+              onClick={() => transferTo(member.userId)}
+              className="justify-between gap-2"
+            >
+              <OwnerChip name={member.name || member.userId} />
+              {account.assignedUserId === member.userId ? (
+                <Check size={14} strokeWidth={2} aria-hidden="true" className="shrink-0" />
+              ) : null}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      ) : null}
     </DropdownMenu>
   );
-}
+});

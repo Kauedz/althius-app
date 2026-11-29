@@ -326,7 +326,7 @@ export function targetAccountsRoutes(ctx: RouterContext) {
             ]).finally(() => clearTimeout(timer));
             await assertStillAuthorized();
             if (next === "silent") {
-              yield { spaceId, createdAt: new Date().toISOString() };
+              yield { spaceId, createdAt: new Date().toISOString(), kind: "heartbeat" as const };
               continue;
             }
             pending = undefined;
