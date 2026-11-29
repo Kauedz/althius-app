@@ -8,7 +8,7 @@
  * @layer components so a call site's utilities (bg-*, rounded-*) still win.
  */
 @layer components {
-  /* Lucide draws at 2px by default, heavy beside Geist; one lighter stroke for every icon left at that default. */
+  /* Lucide draws at 2px by default, heavy beside the body face; one lighter stroke for every icon left at that default. */
   :where(svg.lucide[stroke-width="2"]) {
     stroke-width: 1.75;
   }

@@ -122,10 +122,7 @@ export function SignalShelf({
       className="flex min-w-0 flex-col gap-3"
     >
       <div className="relative flex items-center justify-center">
-        <h2
-          id={`shelf-title-${id}`}
-          className="px-10 text-center text-lg font-light tracking-wide uppercase sm:px-14"
-        >
+        <h2 id={`shelf-title-${id}`} className="px-10 text-center text-lg font-light sm:px-14">
           {title}
         </h2>
         <div className="absolute right-0 flex shrink-0 gap-1">

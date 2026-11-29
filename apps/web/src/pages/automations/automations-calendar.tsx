@@ -203,7 +203,7 @@ export function AutomationsCalendar({
           {weekdayNames.map((name) => (
             <div
               key={name}
-              className="border-b border-border/60 px-2 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground"
+              className="border-b border-border/60 px-2 py-2 text-xs font-medium text-muted-foreground"
             >
               {name}
             </div>
@@ -287,7 +287,7 @@ function WeekGrid({
               key={dayKey(day)}
               className="sticky top-0 z-10 flex flex-col items-center gap-0.5 border-b border-s border-border/60 bg-panel py-2"
             >
-              <span className="text-xs uppercase tracking-wide text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {day.toLocaleDateString(locale, { weekday: "short" })}
               </span>
               <span

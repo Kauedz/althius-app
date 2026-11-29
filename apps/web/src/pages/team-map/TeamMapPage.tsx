@@ -469,7 +469,7 @@ export function TeamMapPage() {
                     }`}
                   >
                     <span>{candidate.label}</span>
-                    <span className="uppercase text-xs">{candidate.kind}</span>
+                    <span className="text-xs">{candidate.kind}</span>
                   </button>
                 ))}
               </div>

@@ -8314,6 +8314,14 @@ msgstr "Eu enviei"
 msgid "I understand, connect"
 msgstr "Entendi, quero conectar"
 
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "I want to draw and update my company's graph and ICP with you (Grill me style). Our website is {trimmed}. Research the site first, bring a summary of what you understood and ask me short, objective questions, one at a time, so we define the Target Organization, Consumer Profile, Complexity Matrix, Personas (Champion, Decision maker, Influencer), Pains, Out of Target and Buying Process. Save everything straight into the graph and the workspace's real memory."
+msgstr "Quero desenhar e atualizar o grafo da minha empresa e o ICP junto com você (estilo Grill me). Nosso site é {trimmed}. Pesquise o site primeiro, traga um resumo do que entendeu e me faça perguntas curtas e objetivas, uma por vez, para definirmos Organização Alvo, Perfil do Consumidor, Matriz de Complexidade, Personas (Champion, Decisor, Influenciador), Dores, Fora do Alvo e Processo de Compra. Salve tudo direto no grafo e na memória real do workspace."
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "I want to draw and update my company's graph and ICP with you (Grill me style). Start by asking for the company's website (if it isn't saved yet) and lead with short, objective questions, one at a time, so we define the Target Organization, Consumer Profile, Complexity Matrix, Personas, Pains, Out of Target and Buying Process, saving everything straight into the graph and the workspace's real memory."
+msgstr "Quero desenhar e atualizar o grafo da minha empresa e o ICP junto com você (estilo Grill me). Comece me perguntando o site da empresa (se ainda não estiver salvo) e conduza perguntas curtas e objetivas, uma por vez, para definirmos Organização Alvo, Perfil do Consumidor, Matriz de Complexidade, Personas, Dores, Fora do Alvo e Processo de Compra, salvando tudo direto no grafo e na memória real do workspace."
+
 #: src/lib/discovery/use-discovery.ts
 msgid "I'd like to run the Discovery search “{searchName}”."
 msgstr "Quero executar a busca “{searchName}” da Descoberta."
@@ -9037,6 +9045,10 @@ msgstr "Legenda de empresas por UF"
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Let bots use this computer"
 msgstr "Permitir que os bots usem este computador"
+
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "Let's build the ICP together. Ask 6 to 8 short questions, one at a time, about: industry/segment, region, number of employees, revenue, the target company's pains, the buyer's job title and their role in the purchase. After each answer, save the matching field in {ICP_GRIFO_PATH} (the Memory ICP form) so I can watch the form fill in live. At the end, check what was saved and show me a short summary."
+msgstr "Vamos montar o ICP juntos. Faça de 6 a 8 perguntas curtas, uma por vez, sobre: segmento/indústria, região de atuação, número de colaboradores, faturamento, dores da empresa-alvo, cargo do comprador e papel dele na compra. A cada resposta, salve o campo correspondente em {ICP_GRIFO_PATH} (formulário ICP da Memória), para eu ver o formulário preenchendo ao vivo. No final, confira o que ficou salvo e me mostre um resumo curto."
 
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Lets bots save and recall facts by meaning, alongside MEMORY.md."

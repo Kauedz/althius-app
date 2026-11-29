@@ -93,7 +93,9 @@ export function CompanyGraphPanel({
       >
         <div className="flex items-center gap-2">
           <GraphMark className="size-3.5 shrink-0 text-foreground" />
-          <h4 className="truncate text-[15px] font-medium text-foreground">{companyName}</h4>
+          <h2 className="font-sans truncate text-[15px] font-medium text-foreground">
+            {companyName}
+          </h2>
         </div>
 
         <p className="mt-1.5 text-[13px] text-muted-foreground">
@@ -168,7 +170,7 @@ export function CompanyGraphPanel({
       >
         <div className="flex items-center gap-2">
           <GraphMark className={cn("size-3.5 shrink-0", colorClass)} />
-          <h4 className="text-[15px] font-medium text-foreground">{categoryTitle}</h4>
+          <h2 className="font-sans text-[15px] font-medium text-foreground">{categoryTitle}</h2>
         </div>
         <p className="mt-1.5 text-[13px] text-muted-foreground">{categoryDescription}</p>
 
@@ -269,7 +271,7 @@ export function CompanyGraphPanel({
     >
       <div className="flex items-center gap-2">
         <GraphMark className={cn("size-3.5 shrink-0", colorClass)} />
-        <h4 className="text-[15px] font-medium text-foreground">{categoryTitle}</h4>
+        <h2 className="font-sans text-[15px] font-medium text-foreground">{categoryTitle}</h2>
       </div>
 
       <p className="mt-1.5 text-[13px] text-muted-foreground">

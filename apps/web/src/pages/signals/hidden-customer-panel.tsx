@@ -346,9 +346,9 @@ export function HiddenCustomerPanel({
       ) : null}
       {proposed.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <h3 className="text-label tracking-wide uppercase">
+          <h2 className="text-label ">
             <Trans>To approve</Trans>
-          </h3>
+          </h2>
           <ul className="flex flex-col gap-2">
             {proposed.map((probe) => (
               <ProposedProbe

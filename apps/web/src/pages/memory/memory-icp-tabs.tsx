@@ -83,12 +83,7 @@ export function discoveryUrlFromIcp(grifo: IcpGrifo): string {
 }
 
 export function buildIcpInterviewPrompt(): string {
-  return (
-    "Vamos montar o ICP juntos. Faça de 6 a 8 perguntas curtas, uma por vez, sobre: segmento/indústria, " +
-    "região de atuação, número de colaboradores, faturamento, dores da empresa-alvo, cargo do comprador e papel dele na compra. " +
-    `A cada resposta, salve o campo correspondente em ${ICP_GRIFO_PATH} (formulário ICP da Memória), ` +
-    "para eu ver o formulário preenchendo ao vivo. No final, confira o que ficou salvo e me mostre um resumo curto."
-  );
+  return translate`Let's build the ICP together. Ask 6 to 8 short questions, one at a time, about: industry/segment, region, number of employees, revenue, the target company's pains, the buyer's job title and their role in the purchase. After each answer, save the matching field in ${ICP_GRIFO_PATH} (the Memory ICP form) so I can watch the form fill in live. At the end, check what was saved and show me a short summary.`;
 }
 
 /** Reads and writes the ICP document; polls while open so what the bot saves shows up live. */

@@ -31,7 +31,7 @@ import { useGmailConnected } from "../../lib/sequences/use-sender-accounts";
 import { useSequences } from "../../lib/sequences/use-sequences";
 import { createSignalRoutine } from "../../lib/signals/use-signal-monitors";
 import { SequenceTimeline } from "../sequences/sequence-timeline";
-import { AccountActions, EnrichAccountAction } from "./account-actions";
+import { AccountActions } from "./account-actions";
 import { AccountCommittee } from "./account-committee";
 import { AccountContacts } from "./account-contacts";
 import { AccountCrm } from "./account-crm";
@@ -440,7 +440,6 @@ export function AccountPage({ accountId }: { accountId: string }) {
                   title={<Trans>Buying committee</Trans>}
                   className="border-b-0"
                 >
-                  <EnrichAccountAction account={account} bots={actions.bots} onAsk={askBot} />
                   {archived ? null : (
                     <CommitteeSearch
                       account={account}

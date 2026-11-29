@@ -66,7 +66,7 @@ export function SignalCard({
           </span>
         </SignalCover>
         <div className="flex flex-1 flex-col items-center gap-2 p-4 text-center">
-          <h3 className="text-base leading-snug font-normal">
+          <h2 className="text-base leading-snug font-normal">
             <button
               type="button"
               onClick={() => onOpen(type)}
@@ -74,11 +74,11 @@ export function SignalCard({
             >
               {localized.name}
             </button>
-          </h3>
+          </h2>
           <p className="line-clamp-2 text-sm text-muted-foreground">{localized.description}</p>
           {active === undefined ? null : <CollectorBadges collector={signalCollector(type.id)} />}
           <div className="mt-auto flex w-full items-end justify-between gap-3 pt-2">
-            <span className="inline-flex items-center gap-2 text-label tracking-wide uppercase">
+            <span className="inline-flex items-center gap-2 text-label ">
               {active === undefined ? null : (
                 <>
                   {active > 0 ? (

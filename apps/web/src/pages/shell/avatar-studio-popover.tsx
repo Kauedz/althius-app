@@ -61,7 +61,7 @@ export function BotLookPicker({
         </TabsList>
       </Tabs>
       <div className="border-t border-border pt-2">
-        <div className="mb-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">
+        <div className="mb-2 text-xs font-medium text-muted-foreground ">
           <Trans>Color</Trans>
         </div>
         <div className="grid grid-cols-6 place-items-center gap-2">

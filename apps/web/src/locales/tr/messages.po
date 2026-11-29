@@ -8314,6 +8314,14 @@ msgstr ""
 msgid "I understand, connect"
 msgstr ""
 
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "I want to draw and update my company's graph and ICP with you (Grill me style). Our website is {trimmed}. Research the site first, bring a summary of what you understood and ask me short, objective questions, one at a time, so we define the Target Organization, Consumer Profile, Complexity Matrix, Personas (Champion, Decision maker, Influencer), Pains, Out of Target and Buying Process. Save everything straight into the graph and the workspace's real memory."
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "I want to draw and update my company's graph and ICP with you (Grill me style). Start by asking for the company's website (if it isn't saved yet) and lead with short, objective questions, one at a time, so we define the Target Organization, Consumer Profile, Complexity Matrix, Personas, Pains, Out of Target and Buying Process, saving everything straight into the graph and the workspace's real memory."
+msgstr ""
+
 #: src/lib/discovery/use-discovery.ts
 msgid "I'd like to run the Discovery search “{searchName}”."
 msgstr ""
@@ -9036,6 +9044,10 @@ msgstr ""
 
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Let bots use this computer"
+msgstr ""
+
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "Let's build the ICP together. Ask 6 to 8 short questions, one at a time, about: industry/segment, region, number of employees, revenue, the target company's pains, the buyer's job title and their role in the purchase. After each answer, save the matching field in {ICP_GRIFO_PATH} (the Memory ICP form) so I can watch the form fill in live. At the end, check what was saved and show me a short summary."
 msgstr ""
 
 #: src/pages/MemorySettingsOverlay.tsx

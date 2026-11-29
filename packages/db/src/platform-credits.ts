@@ -221,6 +221,13 @@ export async function refundPlatformCredits(
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
   }
+  // A refunded spend no longer blocks the same source: asking again later is a new charge, not a free repeat.
+  if (spent.source) {
+    await db.platformCreditEntry.updateMany({
+      where: { id: spent.id, source: spent.source },
+      data: { source: `spent:${spent.id}` },
+    });
+  }
 }
 
 /** Adds top-up credits that do not expire. The same source is applied only once. */

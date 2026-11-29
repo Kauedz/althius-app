@@ -635,12 +635,12 @@ export function InteractionTimeline({
         const { label, isToday } = dayLabel(day);
         return (
           <section key={day.day} aria-label={label}>
-            <h3 className="sticky top-0 z-2 flex items-center justify-between gap-3 border-b border-border bg-background/95 px-4 py-2 text-xs font-medium text-muted-foreground backdrop-blur-sm">
+            <h2 className="sticky top-0 z-2 flex items-center justify-between gap-3 border-b border-border bg-background/95 px-4 py-2 text-xs font-medium text-muted-foreground backdrop-blur-sm">
               <span className="capitalize">{label}</span>
               <span className="font-normal tabular-nums">
                 {day.count === 1 ? t`1 interaction` : t`${day.count} interactions`}
               </span>
-            </h3>
+            </h2>
             <ol className="px-4 pt-4 pb-2">
               {day.entries.map((entry, index) => (
                 <Entry

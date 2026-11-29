@@ -384,7 +384,7 @@ export function StepEditor({
               className="h-8 min-w-40 flex-1 border-border/60 text-sm font-medium"
             />
           ) : (
-            <h3 className="min-w-40 flex-1 text-base font-medium">{step.title}</h3>
+            <h2 className="min-w-40 flex-1 text-base font-medium">{step.title}</h2>
           )}
         </div>
 
@@ -459,7 +459,7 @@ export function StepEditor({
               >
                 {GROUPS.map((group) => (
                   <div key={group} className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-caption tracking-wide text-muted-foreground uppercase">
+                    <span className="text-caption text-muted-foreground ">
                       {groupLabels[group]}
                     </span>
                     {SEQUENCE_VARIABLES.filter((variable) => variable.group === group).map(

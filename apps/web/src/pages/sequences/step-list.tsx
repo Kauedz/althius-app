@@ -216,7 +216,7 @@ export function StepList({
       }}
     >
       <div className="flex w-full items-center justify-between gap-2">
-        <p className="text-label tracking-wide text-muted-foreground uppercase">
+        <p className="text-label text-muted-foreground ">
           {count === 1 ? t`${count} step` : t`${count} steps`}
           {" · "}
           {days === 1 ? t`${days} business day` : t`${days} business days`}

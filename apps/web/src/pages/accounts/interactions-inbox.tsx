@@ -1210,9 +1210,9 @@ export function InteractionsInbox({
                     />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <h3 className="truncate text-sm font-medium text-foreground">
+                        <h2 className="truncate text-sm font-medium text-foreground">
                           {selectedThread.contact?.name ?? t`Unknown contact`}
-                        </h3>
+                        </h2>
                         <span className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/40 px-1.5 py-0.5 text-xs text-muted-foreground">
                           <ChannelMark channel={selectedThread.channel} size={12} />
                           <span>{labels.channel(selectedThread.channel)}</span>

@@ -134,7 +134,7 @@ describe("SequenceTimeline", () => {
 
   it("offers what the status allows, and names the sequence as a link to its page", async () => {
     await show(sequence());
-    const link = container.querySelector<HTMLAnchorElement>("h4 a");
+    const link = container.querySelector<HTMLAnchorElement>("h2 a");
     expect(link?.getAttribute("href")).toBe("/app/sequencias/seq-1");
     const buttons = [...container.querySelectorAll("button")].map((button) => button.textContent);
     expect(buttons).toContain("Pause");

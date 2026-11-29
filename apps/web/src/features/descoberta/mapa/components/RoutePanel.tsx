@@ -92,9 +92,9 @@ export function RoutePanel({
         <div className="flex min-w-0 items-center gap-2">
           <RouteScribbleIcon size={18} className="text-primary" />
           <div className="flex min-w-0 items-center gap-1.5">
-            <h3 className="truncate text-xs font-semibold text-foreground">
+            <h2 className="truncate text-xs font-semibold text-foreground">
               <Trans>Visit route</Trans>
-            </h3>
+            </h2>
             <Badge variant="neutral" className="tabular-nums">
               {stops.length}/{MAX_ROUTE_STOPS}
             </Badge>

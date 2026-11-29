@@ -512,10 +512,10 @@ function FilterGroup({
   if (layout === "dialog") {
     return (
       <section aria-label={title} className="flex flex-col gap-2">
-        <h3 className="text-[13px] font-medium">
+        <h2 className="text-[13px] font-medium">
           {title}
           {tag}
-        </h3>
+        </h2>
         {/* Equal-height cards in a two-column grid; an odd last card spans the row instead of floating alone. */}
         <div className="grid items-stretch gap-3 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
           {children}
@@ -568,7 +568,7 @@ function FilterRow({
     return (
       <section aria-label={title} className="ui-card flex h-full min-w-0 flex-col gap-3 p-4">
         <div className="flex items-center justify-between gap-2">
-          <h4 className="text-sm">{title}</h4>
+          <h3 className="font-sans text-sm">{title}</h3>
           {clear}
         </div>
         {children}

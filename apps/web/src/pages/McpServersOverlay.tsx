@@ -874,7 +874,7 @@ export function McpServersOverlay({
                       <CardContent>
                         <div className="flex items-center justify-between">
                           <span className="font-medium text-foreground">{server.name}</span>
-                          <Badge variant="secondary" className="uppercase">
+                          <Badge variant="secondary" className="">
                             {server.transport.replace("_", " ")}
                           </Badge>
                         </div>

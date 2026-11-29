@@ -198,11 +198,7 @@ export function SignalScoreGauge({
             {clamped}
           </text>
         </svg>
-        {large ? (
-          <span className="text-xs tracking-wide text-muted-foreground uppercase">
-            {t`Signal score`}
-          </span>
-        ) : null}
+        {large ? <span className="text-xs text-muted-foreground ">{t`Signal score`}</span> : null}
       </Badge>
     </IconTooltip>
   );

@@ -1,0 +1,22 @@
+/* Source Sans 3 (OFL-1.1, see ./source-sans-3/LICENSE), self-hosted from @fontsource/source-sans-3 5.2.9, latin subset. */
+@font-face {
+  font-family: "Source Sans 3";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("./source-sans-3/source-sans-3-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Source Sans 3";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url("./source-sans-3/source-sans-3-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Source Sans 3";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("./source-sans-3/source-sans-3-latin-600-normal.woff2") format("woff2");
+}

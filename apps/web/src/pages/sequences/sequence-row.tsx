@@ -33,14 +33,14 @@ export function SequenceRow({
         className="size-9 text-sm"
       />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <h3 className="truncate text-base font-medium">
+        <h2 className="truncate text-base font-medium">
           <Link
             to={`/app/sequencias/${sequence.id}`}
             className="after:absolute after:inset-0 focus-visible:outline-none"
           >
             {sequence.name}
           </Link>
-        </h3>
+        </h2>
         <p className="truncate text-sm text-muted-foreground">
           {sequence.accountName}
           {" · "}

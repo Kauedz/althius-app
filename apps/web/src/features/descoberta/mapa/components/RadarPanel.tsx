@@ -80,9 +80,9 @@ export function RadarPanel({
         <div className="flex min-w-0 items-center gap-2">
           <RadarScribbleIcon size={18} className="text-primary" />
           <div className="flex min-w-0 flex-col">
-            <h3 className="truncate text-xs font-semibold text-foreground">
+            <h2 className="truncate text-xs font-semibold text-foreground">
               <Trans>Point on the map</Trans>
-            </h3>
+            </h2>
             {anchor ? (
               <span className="truncate text-xs text-muted-foreground tabular-nums">
                 {anchor.label ?? `${anchor.latitude.toFixed(4)}, ${anchor.longitude.toFixed(4)}`}

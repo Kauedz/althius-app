@@ -78,7 +78,7 @@ export function MySignals({
   return (
     <section id="my-signals" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-light tracking-wide uppercase">
+        <h2 className="text-lg font-light ">
           <Trans>My signals</Trans>
         </h2>
         <div className="flex flex-wrap items-center gap-3">

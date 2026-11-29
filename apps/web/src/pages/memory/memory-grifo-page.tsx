@@ -10,6 +10,7 @@ import {
   SPACE_KNOWLEDGE_DOCUMENTS,
 } from "@althius/contracts";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, toast } from "@althius/ui-web";
+import { t as translate } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -40,20 +41,9 @@ const NO_DOCS: Array<{
 export function buildGrillMePrompt(website: string): string {
   const trimmed = website.trim();
   if (trimmed) {
-    return (
-      `Quero desenhar e atualizar o grafo da minha empresa e o ICP junto com você (estilo Grill me). ` +
-      `Nosso site é ${trimmed}. ` +
-      `Pesquise o site primeiro, traga um resumo do que entendeu e me faça perguntas curtas e objetivas, uma por vez, ` +
-      `para definirmos Organização Alvo, Perfil do Consumidor, Matriz de Complexidade, Personas (Champion, Decisor, Influenciador), Dores, ` +
-      `Fora do Alvo e Processo de Compra. Salve tudo direto no grafo e na memória real do workspace.`
-    );
+    return translate`I want to draw and update my company's graph and ICP with you (Grill me style). Our website is ${trimmed}. Research the site first, bring a summary of what you understood and ask me short, objective questions, one at a time, so we define the Target Organization, Consumer Profile, Complexity Matrix, Personas (Champion, Decision maker, Influencer), Pains, Out of Target and Buying Process. Save everything straight into the graph and the workspace's real memory.`;
   }
-  return (
-    `Quero desenhar e atualizar o grafo da minha empresa e o ICP junto com você (estilo Grill me). ` +
-    `Comece me perguntando o site da empresa (se ainda não estiver salvo) e conduza perguntas curtas e objetivas, ` +
-    `uma por vez, para definirmos Organização Alvo, Perfil do Consumidor, Matriz de Complexidade, Personas, Dores, Fora do Alvo e Processo de Compra, ` +
-    `salvando tudo direto no grafo e na memória real do workspace.`
-  );
+  return translate`I want to draw and update my company's graph and ICP with you (Grill me style). Start by asking for the company's website (if it isn't saved yet) and lead with short, objective questions, one at a time, so we define the Target Organization, Consumer Profile, Complexity Matrix, Personas, Pains, Out of Target and Buying Process, saving everything straight into the graph and the workspace's real memory.`;
 }
 
 /**

@@ -435,30 +435,6 @@ describe("AccountPage", () => {
     expect(sent[0].text).toContain("Acme Cargas");
   });
 
-  it("asks the bot to enrich the account from the Contacts tab, showing credit ceiling and opening its conversation", async () => {
-    api.accounts.get.mockResolvedValue(detail());
-    api.bots.list.mockResolvedValue([{ id: "b-1", name: "Chief" }]);
-    api.threads.send.mockResolvedValue({ taskId: "t", runId: "r", seq: 1 });
-    await mount();
-    await openTab("Contacts");
-    expect(container.textContent).not.toContain("Reserves");
-    const enrich = [...container.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("Enrich account"),
-    );
-    expect(enrich).toBeTruthy();
-    await act(async () => enrich?.click());
-    const sent = api.threads.send.mock.calls[0] as unknown as [
-      { botId: string; text: string; agentContext?: string },
-    ];
-    expect(sent[0].botId).toBe("b-1");
-    expect(sent[0].text).toContain("Enrich Acme Cargas");
-    expect(sent[0].text).toContain(
-      "find the website, CNPJ, company size and the buying committee with verified contacts.",
-    );
-    expect(sent[0].text).not.toContain("acc-1");
-    expect(sent[0].text).not.toMatch(/acc-\d|cmw[a-z0-9]+/i);
-  });
-
   it("explains why look up is disabled when the account has no CNPJ", async () => {
     api.accounts.get.mockResolvedValue(detail({ legalIdentifier: null, registry: null }));
     api.bots.list.mockResolvedValue([{ id: "b-1", name: "Chief" }]);

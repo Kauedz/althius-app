@@ -361,7 +361,7 @@ export function CommitteeSearch({
       : Boolean(byokToken.trim());
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
+    <div className="flex flex-col gap-3">
       <ChipGroup
         label={t`Where to look`}
         options={COMMITTEE_METHODS.map((method) => ({
@@ -463,7 +463,7 @@ export function CommitteeSearch({
       ) : null}
       {byokOpen && canSaveByok(byokOpen) ? (
         <div
-          className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/40 p-2.5"
+          className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/40 p-2.5"
           data-testid={
             byokOpen === "treg" ? "treg-api-key-form" : `byok-credentials-form-${byokOpen}`
           }

@@ -1038,9 +1038,9 @@ export function DiscoveryTab({
             filters={filters}
             onApply={changeFilters}
           />
-          <h3 className="-mb-2 text-[13px] font-medium text-muted-foreground">
+          <h2 className="-mb-2 text-[13px] font-medium text-muted-foreground">
             <Trans>Detailed filters</Trans>
-          </h3>
+          </h2>
           <DiscoveryFiltersPanel
             layout="dialog"
             filters={filters}

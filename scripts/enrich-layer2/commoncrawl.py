@@ -239,7 +239,7 @@ def main() -> None:
     parser.add_argument("--concurrency", type=int, default=16)
     parser.add_argument("--limit-hosts", type=int, default=0, help="Stop after N unique homepages (0 = unlimited)")
     parser.add_argument("--state-file", help="Checkpoint JSON file path")
-    parser.add_argument("--pg-container", default=os.environ.get("POSTGRES_CONTAINER", "althius-prod-postgres-1"))
+    parser.add_argument("--pg-container", default=os.environ.get("POSTGRES_CONTAINER"), required="POSTGRES_CONTAINER" not in os.environ)
     parser.add_argument("--min-disk-pct", type=float, default=18.0)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()

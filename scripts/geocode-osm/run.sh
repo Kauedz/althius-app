@@ -6,7 +6,7 @@
 set -euo pipefail
 UF="${1:?UF}"; URL="${2:?pbf url}"
 [[ "$UF" =~ ^[A-Z]{2}$ ]] || { echo "UF must be two capital letters"; exit 1; }
-PG="${POSTGRES_CONTAINER:-althius-prod-postgres-1}"
+PG="${POSTGRES_CONTAINER:?POSTGRES_CONTAINER is the name of the Postgres container}"
 WORK="$(mktemp -d /tmp/geocode-osm.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 HERE="$(cd "$(dirname "$0")" && pwd)"

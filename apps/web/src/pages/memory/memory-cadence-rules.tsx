@@ -65,12 +65,12 @@ function RuleGroup({
   }
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="flex items-baseline gap-2 text-sm font-medium text-foreground">
+      <h2 className="flex items-baseline gap-2 text-sm font-medium text-foreground">
         {title}
         <span className="text-[12px] font-normal text-muted-foreground tabular-nums">
           {rules.length}
         </span>
-      </h3>
+      </h2>
       <ul className="flex flex-col">
         {rules.map((rule, index) => (
           <li key={index} className="group/rule flex items-center gap-1 border-b border-border/50">

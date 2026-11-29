@@ -324,7 +324,8 @@ export function descobertaRoutes(ctx: RouterContext) {
           );
           const items = await markAccounts(context.actor.spaceId, result.items);
           return { ...result, items, geoPrecision };
-        } catch {
+        } catch (error) {
+          if (!(error instanceof DescobertaTimeoutError)) throw error;
           return { items: [], truncated: true, geoPrecision };
         }
       }),
@@ -343,7 +344,8 @@ export function descobertaRoutes(ctx: RouterContext) {
           });
           const nearest = await markAccounts(context.actor.spaceId, result.nearest);
           return { ...result, nearest, geoPrecision };
-        } catch {
+        } catch (error) {
+          if (!(error instanceof DescobertaTimeoutError)) throw error;
           throw new ORPCError("SERVICE_UNAVAILABLE", {
             message:
               "Too many companies in this radius to rank in time. Narrow the filters or the radius.",
@@ -363,7 +365,8 @@ export function descobertaRoutes(ctx: RouterContext) {
           const result = await corridorCompanies(deps.prisma, query, input.path, input.corridorKm);
           const items = await markAccounts(context.actor.spaceId, result.items);
           return { ...result, items, geoPrecision };
-        } catch {
+        } catch (error) {
+          if (!(error instanceof DescobertaTimeoutError)) throw error;
           // Too many companies along the way to rank in time: say so instead of failing the route.
           return { items: [], truncated: true, geoPrecision };
         }

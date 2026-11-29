@@ -101,7 +101,7 @@ function WhatsAppPreview({ contact, message }: { contact: string; message: React
 
         {/* Date chip */}
         <div className="relative z-10 mb-3 flex justify-center">
-          <span className="rounded-md bg-white/90 px-2.5 py-0.5 text-xs font-medium tracking-wide text-neutral-600 uppercase shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] dark:bg-[#182229]/90 dark:text-neutral-300">
+          <span className="rounded-md bg-white/90 px-2.5 py-0.5 text-xs font-medium text-neutral-600 shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] dark:bg-[#182229]/90 dark:text-neutral-300">
             {t`Hoje`}
           </span>
         </div>
@@ -344,7 +344,7 @@ function EmailPreview({
 
       {/* Email Subject Line */}
       <div className="border-b border-border/50 px-4 py-3">
-        <h3 className="text-base font-medium tracking-tight text-foreground sm:text-lg">
+        <h2 className="text-base font-medium tracking-tight text-foreground sm:text-lg">
           {step.subject.trim() ? (
             <Filled text={step.subject} data={data} />
           ) : (
@@ -352,7 +352,7 @@ function EmailPreview({
               {t`Subject`}
             </span>
           )}
-        </h3>
+        </h2>
       </div>
 
       {/* Sender & Recipient Metadata */}
