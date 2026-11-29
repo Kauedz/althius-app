@@ -292,43 +292,57 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       }),
       validateWhatsapp: authed.senderAccounts.validateWhatsapp.handler(
         async ({ context, input }) => {
-          const identifier = whatsappIdentifier(input.phone);
-          if (!identifier) return { status: "invalid" as const, identifier: null };
-          if (!deps.matrix?.channels.includes("whatsapp")) {
-            return { status: "no_account" as const, identifier };
-          }
-          const { spaceId, userId } = context.actor;
-          const senderLogin = await matrixLoginFor(deps.prisma, spaceId, userId, "whatsapp");
-          const probeLogin = senderLogin
-            ? null
-            : await matrixLoginFor(deps.prisma, spaceId, userId, "whatsapp", "signal_probe");
-          const matrixUser = senderLogin ? userId : probeMatrixUser(userId);
-          const candidateLogin = senderLogin ?? probeLogin;
-          if (!candidateLogin) return { status: "no_account" as const, identifier };
-          const liveLogins = await deps.matrix.client
-            .logins(matrixUser, "whatsapp")
-            .catch(() => [candidateLogin]);
-          const loginId = liveLogins.includes(candidateLogin) ? candidateLogin : liveLogins[0];
-          if (!loginId) {
-            if (senderLogin && typeof deps.prisma.senderAccount?.updateMany === "function") {
-              await markMatrixAccountAttention(deps.prisma, spaceId, userId, "whatsapp");
+          const result = await (async () => {
+            const identifier = whatsappIdentifier(input.phone);
+            if (!identifier) return { status: "invalid" as const, identifier: null };
+            if (!deps.matrix?.channels.includes("whatsapp")) {
+              return { status: "no_account" as const, identifier };
             }
-            return { status: "no_account" as const, identifier };
-          }
-          try {
-            const valid = await deps.matrix.client.resolveIdentifier(
-              matrixUser,
-              "whatsapp",
-              loginId,
-              identifier,
-            );
-            return { status: valid ? ("valid" as const) : ("unavailable" as const), identifier };
-          } catch (error) {
-            if (error instanceof MatrixRequestError && error.status >= 400 && error.status < 500) {
-              return { status: "unavailable" as const, identifier };
+            const { spaceId, userId } = context.actor;
+            const senderLogin = await matrixLoginFor(deps.prisma, spaceId, userId, "whatsapp");
+            const probeLogin = senderLogin
+              ? null
+              : await matrixLoginFor(deps.prisma, spaceId, userId, "whatsapp", "signal_probe");
+            const matrixUser = senderLogin ? userId : probeMatrixUser(userId);
+            const candidateLogin = senderLogin ?? probeLogin;
+            if (!candidateLogin) return { status: "no_account" as const, identifier };
+            const liveLogins = await deps.matrix.client
+              .logins(matrixUser, "whatsapp")
+              .catch(() => [candidateLogin]);
+            const loginId = liveLogins.includes(candidateLogin) ? candidateLogin : liveLogins[0];
+            if (!loginId) {
+              if (senderLogin && typeof deps.prisma.senderAccount?.updateMany === "function") {
+                await markMatrixAccountAttention(deps.prisma, spaceId, userId, "whatsapp");
+              }
+              return { status: "no_account" as const, identifier };
             }
-            throw bridgeFailure(error);
+            try {
+              const valid = await deps.matrix.client.resolveIdentifier(
+                matrixUser,
+                "whatsapp",
+                loginId,
+                identifier,
+              );
+              return { status: valid ? ("valid" as const) : ("unavailable" as const), identifier };
+            } catch (error) {
+              if (
+                error instanceof MatrixRequestError &&
+                error.status >= 400 &&
+                error.status < 500
+              ) {
+                return { status: "unavailable" as const, identifier };
+              }
+              throw bridgeFailure(error);
+            }
+          })();
+          // A definite answer is kept on the contact it was asked for, so a sequence can tell who is on WhatsApp.
+          if (input.contactId && (result.status === "valid" || result.status === "unavailable")) {
+            await deps.prisma.targetContact.updateMany({
+              where: { id: input.contactId, spaceId: context.actor.spaceId, phone: input.phone },
+              data: { whatsappStatus: result.status, whatsappCheckedAt: new Date() },
+            });
           }
+          return result;
         },
       ),
     },

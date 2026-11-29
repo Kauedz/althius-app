@@ -4,6 +4,7 @@ import type {
   Contact,
   UpdateContactInput,
 } from "@althius/contracts";
+import { isReachableContact } from "@althius/contracts";
 import { Button } from "@althius/ui-web";
 import { Trans } from "@lingui/react/macro";
 import { useState } from "react";
@@ -53,15 +54,25 @@ export function AccountContacts({
           <Trans>No contacts yet</Trans>
         </SectionEmpty>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border">
-          <ContactsTable
-            contacts={contacts}
-            showCompany={false}
-            onEdit={setEditing}
-            onDelete={(contact) => setDeleting([contact])}
-            {...(watch ? { watch } : {})}
-          />
-        </div>
+        <>
+          {contacts.some((contact) => isReachableContact(contact)) ? null : (
+            <p role="status" className="text-[12.5px] text-warning">
+              <Trans>
+                No contact has an e-mail, a LinkedIn profile or a validated WhatsApp, so a sequence
+                cannot start.
+              </Trans>
+            </p>
+          )}
+          <div className="overflow-x-auto rounded-xl border border-border">
+            <ContactsTable
+              contacts={contacts}
+              showCompany={false}
+              onEdit={setEditing}
+              onDelete={(contact) => setDeleting([contact])}
+              {...(watch ? { watch } : {})}
+            />
+          </div>
+        </>
       )}
       <NewContactDialog
         open={creating}

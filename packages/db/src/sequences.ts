@@ -9,6 +9,7 @@ import {
   CreateSequenceInput,
   clampWindow,
   DEFAULT_SCHEDULE,
+  isReachableContact,
   LIVE_SEQUENCE_STATUSES,
   nextStepOf,
   SequenceSchema,
@@ -197,6 +198,44 @@ async function validateStepContacts(
   return null;
 }
 
+/**
+ * An account with nobody to reach cannot run a sequence: at least one contact needs an e-mail, a LinkedIn profile or a
+ * WhatsApp number known to be valid, and a WhatsApp step needs its own contact's number to be one.
+ */
+async function validateReach(
+  prisma: Pick<PrismaClient, "targetContact">,
+  spaceId: string,
+  accountId: string,
+  steps: StepInputs,
+): Promise<string | null> {
+  const contacts = await prisma.targetContact.findMany({
+    where: {
+      accountId,
+      spaceId,
+      OR: [{ committeeStatus: null }, { committeeStatus: { not: "discarded" } }],
+    },
+    select: {
+      id: true,
+      email: true,
+      phone: true,
+      linkedinUrl: true,
+      whatsappStatus: true,
+      handles: { select: { kind: true, value: true } },
+    },
+  });
+  if (!contacts.some((contact) => isReachableContact(contact))) {
+    return "No contact of this account has an e-mail, a LinkedIn profile or a WhatsApp number known to be valid.";
+  }
+  const byId = new Map(contacts.map((contact) => [contact.id, contact]));
+  for (const step of steps) {
+    if (step.channel !== "whatsapp" || !step.contactId) continue;
+    if (byId.get(step.contactId)?.whatsappStatus !== "valid") {
+      return "That contact's WhatsApp number has not been validated yet.";
+    }
+  }
+  return null;
+}
+
 const stepRows = (spaceId: string, steps: StepInputs) =>
   steps.map((step, index) => ({
     spaceId,
@@ -219,6 +258,8 @@ export async function createSequence(
   spaceId: string,
   input: CreateSequenceInput,
   creator: Creator,
+  /** A sequence a person or a bot asks for needs someone to reach; the ones the product drafts itself on an event skip that. */
+  options: { reach?: "enforce" | "skip" } = {},
 ): Promise<AccountOpResult<SequenceRowFull>> {
   const parsed = CreateSequenceInput.parse(input);
   const account = await prisma.targetAccount.findFirst({
@@ -238,6 +279,10 @@ export async function createSequence(
   const contactError = await validateStepContacts(prisma, spaceId, parsed.accountId, parsed.steps);
   if (contactError) {
     return { ok: false, error: contactError };
+  }
+  if (options.reach !== "skip") {
+    const reachError = await validateReach(prisma, spaceId, parsed.accountId, parsed.steps);
+    if (reachError) return { ok: false, error: reachError };
   }
   const row = await prisma.targetSequence.create({
     data: {

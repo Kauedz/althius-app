@@ -97,6 +97,11 @@ msgstr ""
 msgid "{0} · invited by {1}"
 msgstr ""
 
+#. placeholder {0}: account.name
+#: src/pages/sequences/new-sequence-dialog.tsx
+msgid "{0} · no contact to reach"
+msgstr ""
+
 #. placeholder {0}: file.name
 #: src/pages/shell/use-composer-actions.ts
 msgid "{0} (max {ATTACHMENT_MAX_COUNT} attachments)"
@@ -10959,6 +10964,10 @@ msgstr ""
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "No contact"
 msgstr "Sin contacto"
+
+#: src/pages/accounts/account-contacts.tsx
+msgid "No contact has an e-mail, a LinkedIn profile or a validated WhatsApp, so a sequence cannot start."
+msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "No contacts match"

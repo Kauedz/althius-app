@@ -95,7 +95,7 @@ export function useSequences(filter: ListSequencesInput = {}): {
 }
 
 /** The accounts a sequence can be made for: the workspace's, excluding accounts assigned to another user. */
-export function useAccountChoices(): { id: string; name: string }[] {
+export function useAccountChoices(): { id: string; name: string; reachable: boolean }[] {
   const queries = useSpaceQueries();
   const query = useQuery(queries.accounts.list.queryOptions({ input: {} }));
   const me = useQuery(
@@ -106,7 +106,12 @@ export function useAccountChoices(): { id: string; name: string }[] {
   const currentUserId = me.data?.userId;
   return (query.data ?? [])
     .filter((a) => !a.assignedUserId || !currentUserId || a.assignedUserId === currentUserId)
-    .map(({ id, name }) => ({ id, name }));
+    // An older server does not say who can be reached: then every account may be.
+    .map(({ id, name, reachableContactCount }) => ({
+      id,
+      name,
+      reachable: (reachableContactCount ?? 1) > 0,
+    }));
 }
 
 /** The account a sequence is for, with its segment, and the people it can go to. */

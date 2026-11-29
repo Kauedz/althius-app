@@ -50,3 +50,31 @@ export function isUsableAddress(kind: ContactHandleKind, value: string): boolean
   }
   return /linkedin\.com\//i.test(trimmed);
 }
+
+/** The channels a sequence can reach a contact on: an e-mail, a LinkedIn profile, or a phone known to be on WhatsApp. */
+export function reachableChannels(contact: {
+  email?: string | null;
+  phone?: string | null;
+  linkedinUrl?: string | null;
+  whatsappStatus?: string | null;
+  handles?: readonly { kind: string; value: string }[] | null;
+}): { email: boolean; linkedin: boolean; whatsapp: boolean } {
+  const handles = contact.handles ?? [];
+  const has = (kind: ContactHandleKind, primary: string | null | undefined) =>
+    (primary ? isUsableAddress(kind, primary) : false) ||
+    handles.some((handle) => handle.kind === kind && isUsableAddress(kind, handle.value));
+  return {
+    email: has("email", contact.email),
+    linkedin: has("linkedin", contact.linkedinUrl),
+    // Only the phone that was asked about: an unchecked number is not known to be on WhatsApp.
+    whatsapp:
+      contact.whatsappStatus === "valid" &&
+      Boolean(contact.phone && isUsableAddress("phone", contact.phone)),
+  };
+}
+
+/** Whether a sequence has any way to reach this contact. */
+export function isReachableContact(contact: Parameters<typeof reachableChannels>[0]): boolean {
+  const channels = reachableChannels(contact);
+  return channels.email || channels.linkedin || channels.whatsapp;
+}

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { Id } from "./ids.js";
 import { SequenceChannelSchema } from "./sequences.js";
 
 /** A sender account is the person's own e-mail, WhatsApp or LinkedIn used to send their sequences. */
@@ -93,6 +94,8 @@ export type SenderChannelInput = z.infer<typeof SenderChannelInput>;
 
 export const ValidateWhatsappInput = z.object({
   phone: z.string().trim().min(1).max(60),
+  /** The contact the number belongs to: with it, a definite answer is kept on the contact. */
+  contactId: Id.optional(),
 });
 export type ValidateWhatsappInput = z.infer<typeof ValidateWhatsappInput>;
 

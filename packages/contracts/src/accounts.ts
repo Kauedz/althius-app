@@ -192,6 +192,8 @@ export const AccountSchema = z.object({
   /** When the newest interaction happened; null until there is one. */
   lastContactAt: z.string().nullable(),
   contactCount: z.number().int().nonnegative(),
+  /** How many of them a sequence can reach: an e-mail, a LinkedIn profile or a phone known to be on WhatsApp. Absent from older servers. */
+  reachableContactCount: z.number().int().nonnegative().optional(),
   /** Up to three contacts, for the avatar stack. */
   committee: z.array(CommitteeMemberSchema),
   createdByBotId: Id.nullable(),
@@ -395,6 +397,8 @@ export const ContactSchema = z.object({
   email: z.string().nullable(),
   phone: z.string().nullable(),
   linkedinUrl: z.string().nullable(),
+  /** Whether the phone is on WhatsApp, once asked; null until then. */
+  whatsappStatus: z.enum(["valid", "unavailable"]).nullable().optional(),
   /** More phones, e-mails or profiles than the primary ones above, in the order the person set. */
   handles: z.array(ContactHandleSchema).optional(),
   /** The person's picture as a data URL, when one was found from their profile. */

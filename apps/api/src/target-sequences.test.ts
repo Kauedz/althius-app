@@ -83,6 +83,20 @@ function setup(given: Record<string, unknown>) {
   return { client };
 }
 
+// An account with someone to reach: a sequence needs one.
+const reachableContacts = {
+  findMany: vi.fn(async () => [
+    {
+      id: "c-1",
+      email: "ana@acme.example",
+      phone: null,
+      linkedinUrl: null,
+      whatsappStatus: null,
+      handles: [],
+    },
+  ]),
+};
+
 const input = {
   accountId: "acc-1",
   name: "Acme outreach",
@@ -97,6 +111,7 @@ describe("sequences API", () => {
     const create = vi.fn(async () => sequenceRow());
     const { client } = setup({
       targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1", archivedAt: null })) },
+      targetContact: reachableContacts,
       targetSequence: { findFirst: vi.fn(async () => null), create },
     });
     const sequence = await client.sequences.create(input);
@@ -121,6 +136,7 @@ describe("sequences API", () => {
     const create = vi.fn(async () => sequenceRow({ id: "seq-2" }));
     const { client } = setup({
       targetAccount: { findFirst: vi.fn(async () => ({ id: "acc-1", archivedAt: null })) },
+      targetContact: reachableContacts,
       targetSequence: { findFirst: vi.fn(async () => ({ id: "seq-0" })), create },
     });
     await expect(client.sequences.create(input)).resolves.toMatchObject({ id: "seq-2" });

@@ -91,10 +91,13 @@ export async function ensureNoShowFollowUpSequence(
 
   // Respect account owner attribution so createSequence ownership checks pass cleanly.
   const creatorUserId = account.assignedUserId ?? account.createdByUserId ?? input.userId ?? null;
-  const created = await createSequence(prisma as PrismaClient, spaceId, sequenceInput, {
-    createdByBotId: input.botId ?? null,
-    createdByUserId: creatorUserId,
-  });
+  const created = await createSequence(
+    prisma as PrismaClient,
+    spaceId,
+    sequenceInput,
+    { createdByBotId: input.botId ?? null, createdByUserId: creatorUserId },
+    { reach: "skip" },
+  );
 
   if (!created.ok) {
     return { ok: false, error: created.error };

@@ -2553,6 +2553,9 @@ model TargetContact {
   committeeRole   String?
   /// suggested | accepted | discarded; null for a person added by hand.
   committeeStatus String?
+  /// Whether the phone is on WhatsApp, once asked: valid | unavailable. Null until it is checked or after the phone changes.
+  whatsappStatus  String?
+  whatsappCheckedAt DateTime?
   /// Where each contact detail came from and how sure it is, as the ContactProvenance contract shapes it.
   provenance      Json?
   createdByBotId  String?

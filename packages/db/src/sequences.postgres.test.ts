@@ -60,7 +60,14 @@ describePostgres("sequences (PostgreSQL)", () => {
 
   it("hides a sequence and its steps from another space", async () => {
     const account = await fixtures.targetAccount.create({
-      data: { spaceId: spaceA, name: "Hidden", domain: "hidden-seq.example" },
+      data: {
+        spaceId: spaceA,
+        name: "Hidden",
+        domain: "hidden-seq.example",
+        contacts: {
+          create: { spaceId: spaceA, name: "Ana", email: "ana@" + "hidden-seq.example" },
+        },
+      },
     });
     const created = await runAsTenant(tenantA, () =>
       createSequence(
@@ -81,9 +88,80 @@ describePostgres("sequences (PostgreSQL)", () => {
     expect(seen).toEqual({ sequences: 0, steps: 0, listed: [] });
   });
 
+  it("refuses an account nobody can be reached on, until a number is known to be on WhatsApp", async () => {
+    const account = await fixtures.targetAccount.create({
+      data: {
+        spaceId: spaceA,
+        name: "Silent",
+        domain: "silent-seq.example",
+        contacts: { create: { spaceId: spaceA, name: "Rui", phone: "+55 11 98765-4321" } },
+      },
+      include: { contacts: true },
+    });
+    const input = { accountId: account.id, name: "Silent", steps };
+    const attempt = () =>
+      runAsTenant(tenantA, () =>
+        createSequence(prisma, spaceA, input, { createdByUserId: userId }),
+      );
+    const refused = await attempt();
+    expect(refused).toEqual({
+      ok: false,
+      error:
+        "No contact of this account has an e-mail, a LinkedIn profile or a WhatsApp number known to be valid.",
+    });
+    await fixtures.targetContact.update({
+      where: { id: account.contacts[0]!.id },
+      data: { whatsappStatus: "valid" },
+    });
+    expect((await attempt()).ok).toBe(true);
+  });
+
+  it("asks for a validated number before a WhatsApp step goes to a contact", async () => {
+    const account = await fixtures.targetAccount.create({
+      data: {
+        spaceId: spaceA,
+        name: "Zap",
+        domain: "zap-seq.example",
+        contacts: {
+          create: {
+            spaceId: spaceA,
+            name: "Lia",
+            email: "lia@zap-seq.example",
+            phone: "+55 11 91234-5678",
+          },
+        },
+      },
+      include: { contacts: true },
+    });
+    const contactId = account.contacts[0]!.id;
+    const input = {
+      accountId: account.id,
+      name: "Zap",
+      steps: [{ channel: "whatsapp" as const, contactId, title: "Oi", body: "Oi!", delayDays: 0 }],
+    };
+    const attempt = () =>
+      runAsTenant(tenantA, () =>
+        createSequence(prisma, spaceA, input, { createdByUserId: userId }),
+      );
+    expect(await attempt()).toEqual({
+      ok: false,
+      error: "That contact's WhatsApp number has not been validated yet.",
+    });
+    await fixtures.targetContact.update({
+      where: { id: contactId },
+      data: { whatsappStatus: "valid" },
+    });
+    expect((await attempt()).ok).toBe(true);
+  });
+
   it("lets an account have several sequences and numbers the steps in order", async () => {
     const account = await fixtures.targetAccount.create({
-      data: { spaceId: spaceA, name: "One", domain: "one-seq.example" },
+      data: {
+        spaceId: spaceA,
+        name: "One",
+        domain: "one-seq.example",
+        contacts: { create: { spaceId: spaceA, name: "Ana", email: "ana@" + "one-seq.example" } },
+      },
     });
     const [first, second] = await runAsTenant(tenantA, async () => [
       await createSequence(
@@ -114,7 +192,12 @@ describePostgres("sequences (PostgreSQL)", () => {
 
   it("approves once, pauses, and does not approve again", async () => {
     const account = await fixtures.targetAccount.create({
-      data: { spaceId: spaceA, name: "Flow", domain: "flow-seq.example" },
+      data: {
+        spaceId: spaceA,
+        name: "Flow",
+        domain: "flow-seq.example",
+        contacts: { create: { spaceId: spaceA, name: "Ana", email: "ana@" + "flow-seq.example" } },
+      },
     });
     const result = await runAsTenant(tenantA, async () => {
       const created = await createSequence(
@@ -147,7 +230,12 @@ describePostgres("sequences (PostgreSQL)", () => {
 
   it("goes with its account", async () => {
     const account = await fixtures.targetAccount.create({
-      data: { spaceId: spaceA, name: "Gone", domain: "gone-seq.example" },
+      data: {
+        spaceId: spaceA,
+        name: "Gone",
+        domain: "gone-seq.example",
+        contacts: { create: { spaceId: spaceA, name: "Ana", email: "ana@" + "gone-seq.example" } },
+      },
     });
     await runAsTenant(tenantA, () =>
       createSequence(
@@ -166,7 +254,12 @@ describePostgres("sequences (PostgreSQL)", () => {
 
   it("replaces the steps in order, allows editing pending steps while active, and refuses once ended", async () => {
     const account = await fixtures.targetAccount.create({
-      data: { spaceId: spaceA, name: "Edit", domain: "edit-seq.example" },
+      data: {
+        spaceId: spaceA,
+        name: "Edit",
+        domain: "edit-seq.example",
+        contacts: { create: { spaceId: spaceA, name: "Ana", email: "ana@" + "edit-seq.example" } },
+      },
     });
     const result = await runAsTenant(tenantA, async () => {
       const created = await createSequence(
