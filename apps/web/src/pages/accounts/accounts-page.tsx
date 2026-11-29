@@ -474,7 +474,7 @@ function AccountsPageContent() {
             }
           />
         ) : (
-          <div className="min-h-0 overflow-auto [&_[data-slot=table-container]]:overflow-visible">
+          <div className="min-h-0 overflow-x-hidden overflow-y-auto [&_[data-slot=table-container]]:overflow-visible">
             <ContactsTable
               contacts={shownContacts}
               onEdit={setEditingContact}
@@ -519,7 +519,7 @@ function AccountsPageContent() {
       ) : null}
 
       {tab === "discovery" ? (
-        <div className="rk-scroll flex min-h-0 flex-1 flex-col overflow-y-auto pr-1">
+        <div className="rk-scroll flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden">
           <DescobertaPage
             onOpenAccount={(id) => navigate(`/app/contas/${id}`)}
             onOpenBot={(id) => navigate(`/app/${id}`)}

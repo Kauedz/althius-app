@@ -9303,6 +9303,11 @@ msgstr ""
 msgid "Loading integrations…"
 msgstr "正在加载集成…"
 
+#: src/features/descoberta/descoberta-page.tsx
+#: src/features/descoberta/mapa/components/MapCanvas.tsx
+msgid "Loading map"
+msgstr ""
+
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Loading memory settings…"
 msgstr "正在加载记忆设置…"

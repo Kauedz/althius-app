@@ -660,7 +660,7 @@ export function DescobertaMapaTab({
       data-testid="descoberta-mapa-tab"
       data-fullscreen={isFullscreen ? "true" : "false"}
       className={cn(
-        "relative flex size-full min-h-[28rem] overflow-hidden bg-muted/30",
+        "relative flex size-full min-h-[24rem] overflow-hidden bg-muted/30 lg:min-h-0",
         isFullscreen ? "fixed inset-0 z-50 rounded-none" : "rounded-[14px]",
         className,
       )}
