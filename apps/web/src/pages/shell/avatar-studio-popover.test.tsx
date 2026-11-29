@@ -145,6 +145,34 @@ describe("selectable bot icon sets", () => {
     expect(changed).toHaveBeenLastCalledWith(DEFAULT_BOT_AVATAR_COLOR, undefined);
   });
 
+  it("starts the Orbe's colors with its ink and a violet that paints, and has no white", async () => {
+    await render(DEFAULT_BOT_AVATAR_COLOR, "althius");
+    await click("Customize bot avatar");
+    const swatches = [...document.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")].map(
+      (node) => node.getAttribute("aria-label"),
+    );
+    expect(swatches.slice(0, 3)).toEqual([
+      "Black or white, following the theme",
+      "Color #A97EFE",
+      "Color #10B981",
+    ]);
+    expect(swatches).not.toContain("Color #FFFFFF");
+    // The violet is another value than the saved default, so it paints the Orbe instead of leaving it ink.
+    await click("Color #A97EFE");
+    expect(changed).toHaveBeenLastCalledWith("#A97EFE", undefined);
+    expect(button("Color #A97EFE").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Black or white, following the theme").getAttribute("aria-pressed")).toBe(
+      "false",
+    );
+  });
+
+  it("gives the Signal its own violet when the Orbe's violet is carried over", async () => {
+    await render("#A97EFE", "althius");
+    await click("Customize bot avatar");
+    await click("Signal");
+    expect(changed).toHaveBeenLastCalledWith(DEFAULT_BOT_AVATAR_COLOR, "organic");
+  });
+
   it("keeps the violet swatch for the Signal, which does take it", async () => {
     await render(DEFAULT_BOT_AVATAR_COLOR, "organic");
     await click("Customize bot avatar");

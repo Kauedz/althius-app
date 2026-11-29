@@ -1,5 +1,6 @@
 ﻿import type { BotAvatarSet } from "@althius/contracts";
 import { resolveBotAvatarSet } from "@althius/contracts";
+import { BOT_COLOR_LIST } from "@althius/core";
 import {
   BOT_AVATAR_COLORS,
   BotAvatar,
@@ -25,6 +26,22 @@ import { Check, Pencil, Upload, X } from "lucide-react";
 import type { ClipboardEvent, DragEvent } from "react";
 import { useRef, useState } from "react";
 
+/**
+ * The violet a person can pick for the Orbe. The saved violet is the default, which the Orbe draws as its own ink, so
+ * a violet Orbe needs another value: the palette's lighter violet.
+ */
+const ORBE_VIOLET = BOT_COLOR_LIST.find((color) => color.id === "violet")!.light;
+
+/** What the color row offers: the Orbe starts with its default ink, then violet, and has no white (the ink is that). */
+function swatchesFor(avatarSet: BotAvatarSet): string[] {
+  if (avatarSet !== "althius") return BOT_AVATAR_COLORS;
+  const white = BOT_COLOR_LIST.find((color) => color.id === "white")!.hex;
+  const others = BOT_AVATAR_COLORS.filter(
+    (color) => !isDefaultAvatarColor(color) && color.toLowerCase() !== white.toLowerCase(),
+  );
+  return [DEFAULT_BOT_AVATAR_COLOR, ORBE_VIOLET, ...others];
+}
+
 /** The icon-set tabs and color row for a bot's look. */
 export function BotLookPicker({
   value,
@@ -48,9 +65,17 @@ export function BotLookPicker({
     <div className="space-y-4">
       <Tabs
         value={avatarSet}
-        onValueChange={(next) =>
-          onAvatarSetChange?.(resolveBotAvatarSet(next), defaultBotAvatarValue(value))
-        }
+        onValueChange={(next) => {
+          const set = resolveBotAvatarSet(next);
+          // The Orbe's violet is not one of the Signal's colors: the Signal takes its own violet.
+          const keep = defaultBotAvatarValue(value);
+          onAvatarSetChange?.(
+            set,
+            set !== "althius" && keep.toLowerCase() === ORBE_VIOLET.toLowerCase()
+              ? DEFAULT_BOT_AVATAR_COLOR
+              : keep,
+          );
+        }}
       >
         <TabsList className="w-full" aria-label={t`Icon set`}>
           <TabsTrigger value="organic" className="flex-1">
@@ -66,7 +91,7 @@ export function BotLookPicker({
           <Trans>Color</Trans>
         </div>
         <div className="grid grid-cols-6 place-items-center gap-2">
-          {BOT_AVATAR_COLORS.map((color) => {
+          {swatchesFor(avatarSet).map((color) => {
             const selected = currentColor.toLowerCase() === color.toLowerCase() && !parsed.isImage;
             // The Orbe's own look is ink: black on a light screen, white on a dark one. The color that stands for
             // "no color" is drawn as that ink, not as the violet it is stored as.
