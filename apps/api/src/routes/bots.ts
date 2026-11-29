@@ -309,9 +309,12 @@ export function botsRoutes(ctx: RouterContext) {
         await allowMcpServersForBot(deps.prisma, context.actor, bot.id).catch((error: unknown) => {
           getLogger().error("allow mcp servers for a new bot", error);
         });
-        await enqueueBotIntroRun(deps, context.actor, bot).catch((error) => {
-          getLogger().error("bot intro run enqueue", error);
-        });
+        // The Orbe has the guided onboarding instead of the question every new bot asks.
+        if (!isPrimaryBot(bot)) {
+          await enqueueBotIntroRun(deps, context.actor, bot).catch((error) => {
+            getLogger().error("bot intro run enqueue", error);
+          });
+        }
         return bot;
       }),
       importPreview: authed.bots.importPreview.handler(async ({ context, input }) =>

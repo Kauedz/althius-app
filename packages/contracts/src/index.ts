@@ -100,3 +100,4 @@ export * from "./terminal.js";
 export * from "./user-devices.js";
 export * from "./voice-errors.js";
 export * from "./workspace-telegram.js";
+export * from "./onboarding.js";

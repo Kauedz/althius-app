@@ -13,7 +13,7 @@ import {
 } from "@althius/contracts";
 import { onboardingBriefing } from "@althius/core";
 import type { PrismaClient } from "@althius/db";
-import { isOwnerRole } from "@althius/db";
+import { completeOnboardingStepIfCurrent, isOwnerRole } from "@althius/db";
 
 /** `ideal_companies` is rebuilt from the won accounts, so a bot never writes it. */
 const NODES = [
@@ -48,7 +48,7 @@ const keyOf = (item: CompanyProfileItem) => `${item.label ?? ""}|${item.text}`.t
  */
 export async function companyProfileSet(input: {
   memory: Pick<MemoryStore, "read" | "commit">;
-  prisma: Pick<PrismaClient, "spaceMember">;
+  prisma: Pick<PrismaClient, "spaceMember"> & Partial<Pick<PrismaClient, "onboardingProgress">>;
   context: AdapterContext;
   spaceId: string;
   userId: string;
@@ -124,6 +124,17 @@ export async function companyProfileSet(input: {
     throw error;
   }
   const progress = onboardingProgress(profile);
+  // What the person just gave can finish the step of the guided onboarding they are on.
+  if (input.prisma.onboardingProgress && (node === "website" || progress.percent >= 100)) {
+    await completeOnboardingStepIfCurrent(
+      input.prisma as Pick<PrismaClient, "onboardingProgress">,
+      {
+        spaceId: input.spaceId,
+        userId: input.userId,
+        step: node === "website" ? "site" : "icp",
+      },
+    ).catch(() => undefined);
+  }
   return {
     ok: true,
     percent: progress.percent,

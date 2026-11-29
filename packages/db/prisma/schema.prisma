@@ -624,6 +624,7 @@ model Space {
   discoveryRounds             DiscoveryRound[]
   discoveryMatchEvents        DiscoveryMatchEvent[]
   descobertaCompanyTags       DescobertaCompanyTag[]
+  onboardingProgress          OnboardingProgress[]
   agentSkillSpaces            AgentSkillSpace[]
   mcpServerSpaces             McpServerSpace[]
   capabilityInstallSpaces     CapabilityInstallSpace[]
@@ -4380,4 +4381,26 @@ model DescobertaCompanyTag {
   @@id([spaceId, cnpj, tag])
   @@index([spaceId, tag])
   @@map("descoberta_company_tags")
+}
+
+/// Where a person is in the guided onboarding the Orbe leads in chat, one row per person per workspace.
+model OnboardingProgress {
+  spaceId   String
+  space     Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId    String
+  /// owner | member: who the script is for.
+  track     String
+  /// invited | active | done | skipped
+  status    String
+  /// pt-BR | en: the language the Orbe speaks the onboarding in.
+  locale    String   @default("pt-BR")
+  /// The step the person is on; null before the first or after the last.
+  current   String?
+  /// Each step finished: { "welcome": "done", "site": "skipped" }.
+  steps     Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@id([spaceId, userId])
+  @@map("onboarding_progress")
 }

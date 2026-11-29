@@ -12,7 +12,11 @@ import {
   verifyMcpInstall,
 } from "@althius/adapters";
 import type { Actor } from "@althius/contracts";
-import { signupSurveyAsksTeamSize } from "@althius/contracts";
+import {
+  PRIMARY_BOT_NAME,
+  PRIMARY_BOT_SPAWN_KEY,
+  signupSurveyAsksTeamSize,
+} from "@althius/contracts";
 import { comparePlugins, containsSecret, matchesPluginQuery } from "@althius/core";
 import type { Prisma } from "@althius/db";
 import {
@@ -57,6 +61,7 @@ import {
   startMemberOnboarding,
   startOnboarding,
 } from "../onboarding.js";
+import { answerOnboardingOption, beginOnboarding, onboardingState } from "../onboarding-flow.js";
 import { installPlugin, lockPluginInstalls, setPluginParts } from "../plugin-installs.js";
 import {
   approvedPluginEntries,
@@ -69,6 +74,7 @@ import { computerContext, isUniqueViolation } from "./shared.js";
 export function mcpRoutes(ctx: RouterContext) {
   const {
     deps,
+    repos,
     onboardingDeps,
     mcpOAuth,
     mcpAwaitsOAuth,
@@ -80,6 +86,17 @@ export function mcpRoutes(ctx: RouterContext) {
     announceMcpServer,
     authed,
   } = ctx;
+  const onboardingFlowDeps = {
+    ...onboardingDeps,
+    createOrbe: (actor: Actor) =>
+      repos.createBot(actor, {
+        name: PRIMARY_BOT_NAME,
+        description: "",
+        instructions: "",
+        notifyOnFinish: true,
+        spawnKey: PRIMARY_BOT_SPAWN_KEY,
+      }),
+  };
   const requireAdmin = async (actor: Actor) => {
     if (!(await isAdmin(deps, actor.userId)))
       throw new ORPCError("FORBIDDEN", { message: "Admins only" });
@@ -984,8 +1001,23 @@ export function mcpRoutes(ctx: RouterContext) {
         await promptFocus(onboardingDeps, context.actor, input.botId);
         return { ok: true as const };
       }),
+      begin: authed.onboarding.begin.handler(({ context, input }) =>
+        beginOnboarding(onboardingFlowDeps, context.actor, input.locale),
+      ),
+      state: authed.onboarding.state.handler(({ context }) =>
+        onboardingState(onboardingFlowDeps, context.actor),
+      ),
       choose: authed.onboarding.choose.handler(async ({ context, input }) => {
-        await chooseFocus(onboardingDeps, context.actor, input.botId, input.optionId);
+        // An answer to a guided-onboarding card is the onboarding's own; any other is the first-run focus card's.
+        const handled = await answerOnboardingOption(
+          onboardingFlowDeps,
+          context.actor,
+          input.botId,
+          input.optionId,
+        );
+        if (!handled) {
+          await chooseFocus(onboardingDeps, context.actor, input.botId, input.optionId);
+        }
         return { ok: true as const };
       }),
       dismissFocus: authed.onboarding.dismissFocus.handler(async ({ context, input }) => {
