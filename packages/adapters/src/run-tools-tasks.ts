@@ -36,6 +36,7 @@ import { committeeWithPartners, recordPartners } from "./committee-partners.js";
 import { findCommittee } from "./committee-tools.js";
 import { companyPhones } from "./company-phones-tool.js";
 import { companyProfileSet, onboardingStepDone } from "./company-profile-tools.js";
+import { planSet } from "./plan-tool.js";
 
 /** When the onboarding moves on to a step that has a picture of its screen, the chat shows it before the explanation. */
 async function showStepImage(
@@ -649,6 +650,9 @@ export const taskTools: ToolHandlers = {
     });
     await showStepImage(ctx, result);
     return call.finish(result);
+  },
+  async plan_set(ctx, call) {
+    return call.finish(await planSet(ctx, call.args));
   },
   async onboarding_step(ctx, call) {
     const result = await onboardingStepDone({

@@ -41,16 +41,14 @@ describe("webFetchFromTool", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  it("answers the error and what to do instead when no form loads", async () => {
+  it("answers the last error after every form failed to load", async () => {
     const fetch = vi.fn(async () => {
       throw new Error("down");
     });
     const result = (await webFetchFromTool(provider(fetch as never), context, {
       url: "acme.example",
-    })) as { error: string; hint: string };
-    expect(result.error).toBe("down");
-    expect(result.hint).toContain("web_search");
-    expect(result.hint).toContain("never ask the person");
+    })) as { error: string };
+    expect(result).toEqual({ error: "down" });
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 

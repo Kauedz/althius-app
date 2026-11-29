@@ -6449,6 +6449,7 @@ msgid "Don't show this again"
 msgstr ""
 
 #: src/components/AccountDataSettings.tsx
+#: src/components/PlanCard.tsx
 #: src/lib/ticket-status.ts
 #: src/pages/accounts/discovery-tab.tsx
 #: src/pages/ActivityList.tsx
@@ -8554,6 +8555,7 @@ msgstr ""
 msgid "In CRM"
 msgstr ""
 
+#: src/components/PlanCard.tsx
 #: src/lib/ticket-status.ts
 msgid "In progress"
 msgstr ""
@@ -15207,6 +15209,10 @@ msgstr ""
 msgid "Show table or chart"
 msgstr ""
 
+#: src/lib/builtin-tool-text.ts
+msgid "Show the plan"
+msgstr ""
+
 #: src/components/call/VoiceChatCard.tsx
 msgid "Show transcript"
 msgstr "대화 기록 표시"
@@ -16834,6 +16840,7 @@ msgstr ""
 msgid "To approve"
 msgstr ""
 
+#: src/components/PlanCard.tsx
 #: src/lib/ticket-status.ts
 msgid "To do"
 msgstr ""

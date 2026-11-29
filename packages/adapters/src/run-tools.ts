@@ -17,6 +17,7 @@ import { purchaseTools } from "./run-tools-purchases.js";
 import { secretTools } from "./run-tools-secrets.js";
 import { taskTools } from "./run-tools-tasks.js";
 import { USER_COMPUTER_SHELL_TOOL, userComputerShell } from "./run-tools-user-computer.js";
+import { noticeSlowRun, withLookupDeadline, withRecoveryHint } from "./tool-resilience.js";
 import { argumentGiven } from "./update-bot-patch.js";
 
 const TOOL_HANDLERS = new Map<string, ToolHandler>([
@@ -48,8 +49,10 @@ export async function applyTool(
   _route?: unknown,
   observer?: AgentToolExecutionObserver,
 ) {
+  await noticeSlowRun(ctx);
   try {
-    return await dispatchOneTool(ctx, name, args, executionId, observer);
+    const result = await dispatchOneTool(ctx, name, args, executionId, observer);
+    return withRecoveryHint(name, result, ctx.context.signal.aborted);
   } finally {
     // Editing its own profile returns only what this run wrote; a child's profile is another bot's.
     const ownProfile = name === "update_bot" && !argumentGiven(args.bot_id);
@@ -107,5 +110,8 @@ async function dispatchTool(
   if (refused) return refused;
   const gate = await gateToolCall(ctx, request, observer);
   if ("result" in gate) return gate.result;
-  return toolHandler(gate.call.name)(ctx, gate.call);
+  // A lookup that hangs is stopped and answered with what to do instead; nothing that sends or spends is.
+  return withLookupDeadline(name, ctx.context.signal, () =>
+    toolHandler(gate.call.name)(ctx, gate.call),
+  );
 }

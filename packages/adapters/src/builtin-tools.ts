@@ -1788,6 +1788,29 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "plan_set",
+    description:
+      "Show the person the short plan you are following, as a checklist in the chat. Use it at the start of a job with three or more steps, then call it again with the same items as they move from todo to doing to done. Up to 8 short items (a few words each). Not for one-step requests, and not a reminder or schedule.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        items: {
+          type: "array",
+          maxItems: 8,
+          items: {
+            type: "object",
+            properties: {
+              text: { type: "string", maxLength: 100 },
+              status: { type: "string", enum: ["todo", "doing", "done"] },
+            },
+            required: ["text", "status"],
+          },
+        },
+      },
+      required: ["items"],
+    },
+  },
+  {
     name: "onboarding_step",
     description:
       "Record that a step of the guided onboarding is finished, or that the person chose to skip it. Use it only for the step the onboarding briefing names as current, once the step's work is done or the person said to skip it. Answers the next step and what to do in it.",

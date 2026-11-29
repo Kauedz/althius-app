@@ -6449,6 +6449,7 @@ msgid "Don't show this again"
 msgstr "Não mostrar de novo"
 
 #: src/components/AccountDataSettings.tsx
+#: src/components/PlanCard.tsx
 #: src/lib/ticket-status.ts
 #: src/pages/accounts/discovery-tab.tsx
 #: src/pages/ActivityList.tsx
@@ -8554,6 +8555,7 @@ msgstr "Em controle"
 msgid "In CRM"
 msgstr "No CRM"
 
+#: src/components/PlanCard.tsx
 #: src/lib/ticket-status.ts
 msgid "In progress"
 msgstr "Em andamento"
@@ -15207,6 +15209,10 @@ msgstr "Mostrar selecionados"
 msgid "Show table or chart"
 msgstr "Mostrar tabela ou gráfico"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Show the plan"
+msgstr "Mostrar o plano"
+
 #: src/components/call/VoiceChatCard.tsx
 msgid "Show transcript"
 msgstr "Mostrar transcrição"
@@ -16834,6 +16840,7 @@ msgstr "Para {0}"
 msgid "To approve"
 msgstr "Para aprovar"
 
+#: src/components/PlanCard.tsx
 #: src/lib/ticket-status.ts
 msgid "To do"
 msgstr "A fazer"

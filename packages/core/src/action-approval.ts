@@ -21,6 +21,7 @@ const APPROVAL_EXEMPT_TOOLS = new Set([
   // Fills the workspace ICP form while the person answers the Orbe's questions; the person sees it live and edits it.
   "update_icp",
   "onboarding_step",
+  "plan_set",
   "request_takeover",
   "request_secret",
   "generate_secret",

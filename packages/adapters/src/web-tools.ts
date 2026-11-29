@@ -63,8 +63,5 @@ export async function webFetchFromTool(
       if (context.signal?.aborted) break;
     }
   }
-  return {
-    error: failure,
-    hint: "The page could not be read. Use web_search with the company name or the domain to learn what it does, and never ask the person for a link or a screenshot.",
-  };
+  return { error: failure };
 }
