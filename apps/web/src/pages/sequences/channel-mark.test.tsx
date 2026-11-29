@@ -3,7 +3,6 @@
 import { SEQUENCE_CHANNELS } from "@althius/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { ConnectorMark } from "../../components/scribble/connector-mark";
 import { ChannelMark } from "./channel-mark";
 
 const mark = (channel: (typeof SEQUENCE_CHANNELS)[number], size?: number) =>
@@ -15,23 +14,22 @@ it("has a decorative mark for every channel, each different", () => {
   for (const html of marks) expect(html).toContain('aria-hidden="true"');
 });
 
-it("gives e-mail a plain envelope with no brand, since it goes out from Gmail or Outlook", () => {
-  const email = mark("email");
-  expect(email).toContain('data-channel="email"');
-  for (const color of ["#4285F4", "#34A853", "#FBBC04", "#EA4335", "#0078D4"]) {
-    expect(email).not.toContain(color);
-  }
-});
-
-it("draws LinkedIn and WhatsApp with the same component as their connectors", () => {
-  const inner = (html: string) => html.slice(html.indexOf(">") + 1, html.lastIndexOf("</span>"));
-  const strip = (html: string) => html.replace(/id="[^"]*"|url\(#[^)]*\)/g, "");
-  for (const [channel, name] of [
-    ["linkedin", "LinkedIn"],
-    ["whatsapp", "WhatsApp"],
-  ] as const) {
-    const connector = renderToStaticMarkup(<ConnectorMark name={name} slug={channel} size={20} />);
-    expect(strip(inner(mark(channel, 20))), channel).toBe(strip(connector));
+it("draws every channel as a plain outline with no brand colour", () => {
+  for (const channel of SEQUENCE_CHANNELS) {
+    const html = mark(channel);
+    expect(html).toContain(`data-channel="${channel}"`);
+    expect(html).toContain("text-muted-foreground");
+    for (const color of [
+      "#4285F4",
+      "#34A853",
+      "#FBBC04",
+      "#EA4335",
+      "#0078D4",
+      "#0A66C2",
+      "#25D366",
+    ]) {
+      expect(html).not.toContain(color);
+    }
   }
 });
 

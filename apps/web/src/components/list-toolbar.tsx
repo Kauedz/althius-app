@@ -1,6 +1,7 @@
 import { cn, Input } from "@althius/ui-web";
 import { Search } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
+import { IconStack } from "./icon-stack";
 
 /**
  * List chrome ported from square-ui (templates-baseui/leads/components/dashboard/leads-table.tsx toolbar,
@@ -52,7 +53,7 @@ export function ToolbarDivider() {
 }
 
 /**
- * The square-ui empty state: an icon tile, a title and an optional line and action. With `hand` the title
+ * The empty state: a stack of cards with the icon, a title and an optional line and action. With `hand` the title
  * is the Althius hand-lettered note.
  */
 export function EmptyState({
@@ -84,11 +85,7 @@ export function EmptyState({
         className,
       )}
     >
-      {icon ? (
-        <div className="mb-3 grid size-12 place-items-center rounded-2xl bg-foreground/[0.05] text-muted-foreground [&_svg]:size-5">
-          {icon}
-        </div>
-      ) : null}
+      {icon ? <IconStack className="mb-3">{icon}</IconStack> : null}
       <p
         className={
           hand
