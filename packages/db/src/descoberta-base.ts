@@ -1,4 +1,11 @@
-import type { BBox, CompanyBaseFilter, DescobertaCompany, GeoPrecision } from "@althius/contracts";
+import type {
+  BBox,
+  CompanyBaseFilter,
+  DescobertaCompany,
+  GeoPrecision,
+  TrafficBand,
+  WebTech,
+} from "@althius/contracts";
 import { employeeBandOf, simplesAnnexOf } from "@althius/contracts";
 import { cnaeByCode } from "@althius/contracts/cnae-catalog";
 import { escapeSearchWildcards } from "@althius/core";
@@ -35,6 +42,7 @@ const RESULT_COLUMNS = Prisma.sql`
   COALESCE(gc."lng", ${POINT_LNG}) AS "longitude",
   CASE WHEN gc."lat" IS NOT NULL THEN 'address' ELSE ${POINT_PRECISION} END AS "geoPrecision",
   en."website", en."instagram", en."linkedin", en."facebook",
+  ws."trafficBand", ws."techs",
   d."total" AS "debtTotal", d."fgts" AS "debtFgts",
   d."previdenciaria" AS "debtPrevidenciaria", d."naoPrevidenciaria" AS "debtNaoPrevidenciaria"`;
 
@@ -57,6 +65,7 @@ const HYDRATE_JOINS = Prisma.sql`
   ${GEO_JOINS}
   ${ADDRESS_JOIN}
   LEFT JOIN "company_enrichments" en ON en."cnpj" = e."cnpj"
+  LEFT JOIN "company_web_signals" ws ON ws."cnpj" = e."cnpj"
   LEFT JOIN "pgfn_debts" d ON d."cnpj" = e."cnpj"`;
 
 export type DescobertaRow = {
@@ -87,6 +96,8 @@ export type DescobertaRow = {
   instagram: string | null;
   linkedin: string | null;
   facebook: string | null;
+  trafficBand?: TrafficBand | null;
+  techs?: WebTech[] | null;
   debtTotal: number | null;
   debtFgts: number | null;
   debtPrevidenciaria: number | null;
@@ -179,6 +190,8 @@ export function companyToDto(row: DescobertaRow): DescobertaCompany {
     instagram: listed(row.instagram) ?? null,
     linkedin: listed(row.linkedin) ?? null,
     facebook: listed(row.facebook) ?? null,
+    ...(row.trafficBand ? { trafficBand: row.trafficBand } : {}),
+    ...(row.techs && row.techs.length > 0 ? { techs: row.techs } : {}),
   };
 }
 
@@ -347,6 +360,7 @@ export async function searchDescoberta(
       ${GEO_JOINS}
       ${ADDRESS_JOIN}
       LEFT JOIN "company_enrichments" en ON en."cnpj" = e."cnpj"
+      LEFT JOIN "company_web_signals" ws ON ws."cnpj" = e."cnpj"
       LEFT JOIN "pgfn_debts" d ON d."cnpj" = e."cnpj"
       ORDER BY e."openedAt" DESC NULLS LAST, e."cnpj"`,
       workMem,

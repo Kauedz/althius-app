@@ -2,10 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CnpjBaseQuery } from "./cnpj-base.js";
 import { buildCnpjBaseWhere } from "./cnpj-base.js";
 import {
+  companyToDto,
   countDescoberta,
   decodeSearchCursor,
   encodeSearchCursor,
   mapCountByMunicipality,
+  mapCountColumn,
   mapPoints,
   resetMapCountsCache,
   searchDescoberta,
@@ -291,5 +293,83 @@ describe("broad filter query plans", () => {
 
     const hydrateSql = queries.find((sql) => sql.includes("WITH page AS MATERIALIZED")) ?? "";
     expect(hydrateSql).toContain("SELECT unnest(");
+  });
+});
+
+describe("company_web_signals filters and hydration", () => {
+  it("combines trafficBand and techs in one indexed semi-join on company_web_signals", () => {
+    const { where } = buildCnpjBaseWhere({
+      ...baseQuery,
+      trafficBand: ["top10k", "top100k"],
+      techs: ["shopify", "gtm"],
+      hasWebsiteSignals: true,
+    });
+    const sql = sqlText(where);
+    expect(sql).toContain('FROM "company_web_signals" ws WHERE');
+    expect(sql).toContain('ws."trafficBand" = ANY(');
+    expect(sql).toContain('ws."techs" &&');
+    expect(
+      sql.match(/e\."cnpj" IN \(SELECT ws\."cnpj" FROM "company_web_signals" ws/g),
+    ).toHaveLength(1);
+  });
+
+  it("filters only analyzed sites when hasWebsiteSignals is true without band or tech", () => {
+    const { where } = buildCnpjBaseWhere({ ...baseQuery, hasWebsiteSignals: true });
+    const sql = sqlText(where);
+    expect(sql).toContain(
+      'e."cnpj" IN (SELECT ws."cnpj" FROM "company_web_signals" ws WHERE TRUE)',
+    );
+  });
+
+  it("bypasses precomputed map counts when web-signal filters are active", () => {
+    expect(mapCountColumn({ ...baseQuery, trafficBand: ["top10k"] })).toBeNull();
+    expect(mapCountColumn({ ...baseQuery, techs: ["shopify"] })).toBeNull();
+    expect(mapCountColumn({ ...baseQuery, hasWebsiteSignals: true })).toBeNull();
+  });
+
+  it("joins company_web_signals in searchDescoberta and hydrates trafficBand and techs", async () => {
+    const { db, queries } = fakeSearchDb();
+    await searchDescoberta(db as never, { ...baseQuery, trafficBand: ["top100k"] });
+    const searchSql = queries.find((sql) => sql.includes("WITH page AS MATERIALIZED")) ?? "";
+    expect(searchSql).toContain('LEFT JOIN "company_web_signals" ws ON ws."cnpj" = e."cnpj"');
+    expect(searchSql).toContain('ws."trafficBand", ws."techs"');
+
+    const dto = companyToDto({
+      cnpj: "11222333000181",
+      root: "11222333",
+      headOffice: true,
+      tradeName: "Solaris",
+      openedAt: "2024-01-10",
+      mainCnae: "4781400",
+      state: "SP",
+      cityCode: "7107",
+      street: null,
+      number: null,
+      district: null,
+      postalCode: null,
+      phone: null,
+      emailDomain: null,
+      cityName: "São Paulo",
+      legalName: "SOLARIS LTDA",
+      size: "03",
+      capital: 50_000,
+      simples: true,
+      mei: false,
+      latitude: null,
+      longitude: null,
+      geoPrecision: "municipality",
+      website: "https://solaris.example.test",
+      instagram: null,
+      linkedin: null,
+      facebook: null,
+      trafficBand: "top100k",
+      techs: ["shopify", "gtm"],
+      debtTotal: null,
+      debtFgts: null,
+      debtPrevidenciaria: null,
+      debtNaoPrevidenciaria: null,
+    });
+    expect(dto.trafficBand).toBe("top100k");
+    expect(dto.techs).toEqual(["shopify", "gtm"]);
   });
 });
