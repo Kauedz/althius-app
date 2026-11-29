@@ -2688,6 +2688,10 @@ msgstr "Biggest loss: {0}."
 msgid "Billing"
 msgstr "Billing"
 
+#: src/pages/shell/avatar-studio-popover.tsx
+msgid "Black or white, following the theme"
+msgstr "Black or white, following the theme"
+
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Block"

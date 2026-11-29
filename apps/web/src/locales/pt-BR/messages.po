@@ -2688,6 +2688,10 @@ msgstr "Maior perda: {0}."
 msgid "Billing"
 msgstr "Cobrança"
 
+#: src/pages/shell/avatar-studio-popover.tsx
+msgid "Black or white, following the theme"
+msgstr "Preto ou branco, conforme o tema"
+
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Block"

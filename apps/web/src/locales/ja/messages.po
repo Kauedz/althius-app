@@ -2688,6 +2688,10 @@ msgstr ""
 msgid "Billing"
 msgstr "請求"
 
+#: src/pages/shell/avatar-studio-popover.tsx
+msgid "Black or white, following the theme"
+msgstr ""
+
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Block"

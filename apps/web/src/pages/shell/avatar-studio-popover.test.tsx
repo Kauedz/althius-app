@@ -125,4 +125,30 @@ describe("selectable bot icon sets", () => {
     await click("Orbe");
     expect(changed).toHaveBeenLastCalledWith("#10B981", "althius");
   });
+
+  it("draws the Orbe's default as the ink it really is, not as the violet it is stored as", async () => {
+    await render(DEFAULT_BOT_AVATAR_COLOR, "althius");
+    await click("Customize bot avatar");
+    const ink = button("Black or white, following the theme");
+    expect(ink.getAttribute("aria-pressed")).toBe("true");
+    // It takes the theme's own text color, so it is black on a light screen and white on a dark one.
+    expect(ink.className).toContain("bg-foreground");
+    expect(ink.style.backgroundColor).toBe("");
+    expect(() => button(`Color ${DEFAULT_BOT_AVATAR_COLOR}`)).toThrow();
+
+    await click("Color #10B981");
+    expect(changed).toHaveBeenLastCalledWith("#10B981", undefined);
+    expect(button("Black or white, following the theme").getAttribute("aria-pressed")).toBe(
+      "false",
+    );
+    await click("Black or white, following the theme");
+    expect(changed).toHaveBeenLastCalledWith(DEFAULT_BOT_AVATAR_COLOR, undefined);
+  });
+
+  it("keeps the violet swatch for the Signal, which does take it", async () => {
+    await render(DEFAULT_BOT_AVATAR_COLOR, "organic");
+    await click("Customize bot avatar");
+    expect(button(`Color ${DEFAULT_BOT_AVATAR_COLOR}`).getAttribute("aria-pressed")).toBe("true");
+    expect(() => button("Black or white, following the theme")).toThrow();
+  });
 });

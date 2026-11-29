@@ -1,7 +1,7 @@
 import type { BotAvatarSet } from "@althius/contracts";
 import { splitPeerLabel } from "@althius/core";
 import type { GroupAvatarMember } from "@althius/ui-web";
-import { BotAvatar, BrandPulse, GroupAvatar } from "@althius/ui-web";
+import { BotAvatar, GroupAvatar } from "@althius/ui-web";
 
 export function CollaborationMarker({
   color,
@@ -41,12 +41,11 @@ export function CollaborationMarker({
   );
 }
 
-/** The working bot with what it is doing right now, such as its current tool call. */
+/** The working bot with what it is doing right now, such as its current tool call. Its own avatar says who is working. */
 export function ActiveBotGlyph({ bots, label }: { bots: GroupAvatarMember[]; label: string }) {
   return (
     <div role="status" className="flex min-h-10 min-w-0 items-center gap-2.5 px-1">
       <GroupAvatar members={bots} size={28} />
-      <BrandPulse size="sm" />
       <span dir="auto" className="min-w-0 truncate text-[15px] text-muted-foreground text-shimmer">
         {label}
       </span>

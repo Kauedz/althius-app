@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
   defaultBotAvatarValue,
+  isDefaultAvatarColor,
   parseBotAvatar,
   Tabs,
   TabsContent,
@@ -67,19 +68,24 @@ export function BotLookPicker({
         <div className="grid grid-cols-6 place-items-center gap-2">
           {BOT_AVATAR_COLORS.map((color) => {
             const selected = currentColor.toLowerCase() === color.toLowerCase() && !parsed.isImage;
+            // The Orbe's own look is ink: black on a light screen, white on a dark one. The color that stands for
+            // "no color" is drawn as that ink, not as the violet it is stored as.
+            const ink = avatarSet === "althius" && isDefaultAvatarColor(color);
             return (
               <button
                 key={color}
                 type="button"
                 onClick={() => selectColor(color)}
-                aria-label={t`Color ${color}`}
+                aria-label={ink ? t`Black or white, following the theme` : t`Color ${color}`}
                 aria-pressed={selected}
                 className={`size-6 rounded-full border transition-transform hover:scale-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring ${
+                  ink ? "bg-foreground " : ""
+                }${
                   selected
                     ? "scale-105 border-transparent ring-2 ring-foreground ring-offset-2 ring-offset-popover"
                     : "border-border"
                 }`}
-                style={{ backgroundColor: color }}
+                style={ink ? undefined : { backgroundColor: color }}
               />
             );
           })}
