@@ -28,6 +28,7 @@ export * from "./celestial-bodies.js";
 export * from "./client-id.js";
 export * from "./cloud-agent.js";
 export * from "./company-onboarding.js";
+export * from "./onboarding-steps.js";
 export * from "./compose-update.js";
 export * from "./composer-mention-bindings.js";
 export * from "./composer-mention-picker.js";

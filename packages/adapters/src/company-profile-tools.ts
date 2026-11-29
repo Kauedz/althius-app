@@ -7,13 +7,14 @@ import {
   canEditSpaceMemoryPath,
   emptyCompanyProfile,
   isPrimaryBot,
+  nextOnboardingStep,
   onboardingProgress,
   parseCompanyProfile,
   writeCompanyProfile,
 } from "@althius/contracts";
-import { onboardingBriefing } from "@althius/core";
+import { onboardingBriefing, onboardingStepBriefing } from "@althius/core";
 import type { PrismaClient } from "@althius/db";
-import { completeOnboardingStepIfCurrent, isOwnerRole } from "@althius/db";
+import { finishOnboardingStep, getOnboardingProgress, isOwnerRole } from "@althius/db";
 
 /** `ideal_companies` is rebuilt from the won accounts, so a bot never writes it. */
 const NODES = [
@@ -125,18 +126,19 @@ export async function companyProfileSet(input: {
   }
   const progress = onboardingProgress(profile);
   // What the person just gave can finish the step of the guided onboarding they are on.
+  let next: { step: string; instructions: string } | undefined;
   if (input.prisma.onboardingProgress && (node === "website" || progress.percent >= 100)) {
-    await completeOnboardingStepIfCurrent(
-      input.prisma as Pick<PrismaClient, "onboardingProgress">,
-      {
-        spaceId: input.spaceId,
-        userId: input.userId,
-        step: node === "website" ? "site" : "icp",
-      },
+    const finished = await finishCurrentStep(
+      input.prisma as unknown as OnboardingDb,
+      { spaceId: input.spaceId, userId: input.userId },
+      node === "website" ? "site" : "icp",
+      "done",
     ).catch(() => undefined);
+    if (finished?.next) next = finished.next;
   }
   return {
     ok: true,
+    ...(next ? { nextStep: next } : {}),
     percent: progress.percent,
     missing: progress.missing.map(({ node: missing, have, need }) => ({
       node: missing,
@@ -144,6 +146,49 @@ export async function companyProfileSet(input: {
       need,
     })),
   };
+}
+
+type OnboardingDb = Pick<PrismaClient, "onboardingProgress" | "space" | "platformCreditEntry">;
+
+/**
+ * Finishes the step the person is on, when it is the one named, and answers the step that follows with what to do in
+ * it. Anything else changes nothing.
+ */
+async function finishCurrentStep(
+  prisma: OnboardingDb,
+  ids: { spaceId: string; userId: string },
+  step: string,
+  result: "done" | "skipped",
+): Promise<{ next?: { step: string; instructions: string } } | undefined> {
+  const progress = await getOnboardingProgress(prisma, ids.spaceId, ids.userId);
+  if (!progress || progress.status !== "active" || progress.current !== step) return undefined;
+  const following = nextOnboardingStep(progress.track, step);
+  await finishOnboardingStep(prisma, { ...ids, step, result, next: following });
+  const instructions = onboardingStepBriefing(following);
+  return following && instructions ? { next: { step: following, instructions } } : {};
+}
+
+/** The tool the Orbe calls to say a step it led is finished or skipped. */
+export async function onboardingStepDone(input: {
+  prisma: Partial<OnboardingDb>;
+  bot: { spawnKey?: string | null };
+  spaceId: string;
+  userId: string;
+  args: Record<string, unknown>;
+}) {
+  if (!isPrimaryBot(input.bot)) return { error: "Only the main bot leads the onboarding." };
+  if (!input.prisma.onboardingProgress) return { error: "The onboarding is not available." };
+  const step = String(input.args.step ?? "");
+  const result = input.args.result === "skipped" ? "skipped" : "done";
+  const finished = await finishCurrentStep(
+    input.prisma as OnboardingDb,
+    { spaceId: input.spaceId, userId: input.userId },
+    step,
+    result,
+  );
+  if (!finished)
+    return { ok: true, note: "That is not the step the person is on; nothing changed." };
+  return { ok: true, ...(finished.next ? { nextStep: finished.next } : { finished: true }) };
 }
 
 /**
@@ -154,7 +199,9 @@ export async function onboardingContextOf(input: {
   memory: Pick<MemoryStore, "read">;
   bot: { spawnKey?: string | null };
   context: AdapterContext;
-  prisma?: Pick<PrismaClient, "spaceMember"> | undefined;
+  prisma?:
+    | (Pick<PrismaClient, "spaceMember"> & Partial<Pick<PrismaClient, "onboardingProgress">>)
+    | undefined;
 }): Promise<string | undefined> {
   if (!isPrimaryBot(input.bot)) return undefined;
   if (input.prisma) {
@@ -167,6 +214,25 @@ export async function onboardingContextOf(input: {
       (member?.member?.role && isOwnerRole(member.member.role));
     if (!isOwner) return undefined;
   }
+  const guided = input.prisma?.onboardingProgress
+    ? await getOnboardingProgress(
+        input.prisma as Pick<PrismaClient, "onboardingProgress">,
+        input.context.spaceId,
+        input.context.userId,
+      ).catch(() => null)
+    : null;
+  // A step the Orbe leads after the profile: it knows what to explain and which tool closes the step.
+  const stepBriefing =
+    guided?.status === "active" ? onboardingStepBriefing(guided.current) : undefined;
+  if (stepBriefing && guided?.current) {
+    return [
+      "<onboarding>",
+      'Você conduz o onboarding guiado, um passo por vez, em português simples e curto, explicando o que está fazendo e por quê, como se a pessoa nunca tivesse usado uma ferramenta assim. Uma ideia por mensagem. Se a pessoa pedir para pular, chame `onboarding_step` com result "skipped". Se mudar de assunto, atenda o pedido e retome depois.',
+      `Passo atual: ${guided.current}`,
+      stepBriefing,
+      "</onboarding>",
+    ].join("\n");
+  }
   const snapshot = await input.memory.read(
     { scope: "user", path: COMPANY_PROFILE_PATH },
     input.context,
@@ -177,7 +243,17 @@ export async function onboardingContextOf(input: {
   return [
     "<onboarding>",
     "Conduza o onboarding quando a pessoa pedir para iniciar ou continuar, ou aceitar a sua oferta. Em qualquer outro assunto, atenda o que foi pedido normalmente. Grave com `company_profile_set` só o que a pessoa confirmou.",
-    "Se for a primeira conversa e o perfil ainda estiver vazio, ofereça começar o onboarding uma vez, depois de atender o pedido, com `ask_user` (por exemplo: Começar agora / Depois). Se a pessoa disser depois, não ofereça de novo.",
+    // The guided onboarding already offered itself in a card; without one, the offer is the bot's to make, once.
+    ...(guided?.status === "active" && guided.current
+      ? [
+          `Se a pessoa pedir para pular o passo atual (${guided.current}), chame \`onboarding_step\` com esse step e result "skipped" e siga para o que vier.`,
+        ]
+      : []),
+    ...(guided
+      ? []
+      : [
+          "Se for a primeira conversa e o perfil ainda estiver vazio, ofereça começar o onboarding uma vez, depois de atender o pedido, com `ask_user` (por exemplo: Começar agora / Depois). Se a pessoa disser depois, não ofereça de novo.",
+        ]),
     "",
     onboardingBriefing(profile),
     "</onboarding>",

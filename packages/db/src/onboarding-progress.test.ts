@@ -117,3 +117,39 @@ describe("onboarding progress", () => {
     expect(state.row).toMatchObject({ status: "skipped", current: null });
   });
 });
+
+describe("the free first companies", () => {
+  it("are granted once, when the discovery step begins", async () => {
+    const { prisma, state } = fake({
+      track: "owner",
+      status: "active",
+      locale: "pt-BR",
+      current: "icp",
+      steps: {},
+    });
+    const create = vi.fn(async () => ({}));
+    const full = {
+      ...(prisma as object),
+      space: { findUnique: vi.fn(async () => ({ organizationId: "org-1" })) },
+      platformCreditEntry: { create },
+    } as never;
+    await finishOnboardingStep(full, { ...ids, step: "icp", result: "done", next: "discovery" });
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        organizationId: "org-1",
+        kind: "grant",
+        credits: 10,
+        source: "onboarding:free-companies:org-1",
+      }),
+    });
+    expect(state.row?.current).toBe("discovery");
+    // Any other step grants nothing.
+    await finishOnboardingStep(full, {
+      ...ids,
+      step: "discovery",
+      result: "done",
+      next: "accounts",
+    });
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+});

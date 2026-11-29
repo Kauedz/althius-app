@@ -6,7 +6,19 @@ export type OnboardingTrack = z.infer<typeof OnboardingTrackSchema>;
 
 /** The steps of each track, in order. The Orbe leads them in chat, one at a time. */
 export const ONBOARDING_STEPS = {
-  owner: ["welcome", "site", "icp"],
+  owner: [
+    "welcome",
+    "site",
+    "icp",
+    "discovery",
+    "accounts",
+    "enrich",
+    "senders",
+    "sequence",
+    "learn",
+    "crm",
+    "bots",
+  ],
   member: ["welcome", "connect"],
 } as const satisfies Record<OnboardingTrack, readonly string[]>;
 
@@ -68,3 +80,9 @@ export function nextOnboardingStep(track: OnboardingTrack, step: string | null):
   const index = steps.indexOf(step);
   return index >= 0 ? (steps[index + 1] ?? null) : null;
 }
+
+/** The steps the Orbe leads in conversation after the company profile is done; the earlier ones are cards. */
+export const LED_ONBOARDING_STEPS: readonly string[] = ONBOARDING_STEPS.owner.slice(3);
+
+/** The free companies a new workspace gets in the discovery step. */
+export const ONBOARDING_FREE_COMPANIES = 10;

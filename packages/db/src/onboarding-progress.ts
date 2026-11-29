@@ -1,8 +1,14 @@
 import type { OnboardingStatus, OnboardingTrack } from "@althius/contracts";
-import { nextOnboardingStep } from "@althius/contracts";
+import {
+  DISCOVERY_CREDITS_PER_COMPANY,
+  nextOnboardingStep,
+  ONBOARDING_FREE_COMPANIES,
+} from "@althius/contracts";
 import type { PrismaClient } from "./generated/prisma/client.js";
+import { grantPlatformCredits } from "./platform-credits.js";
 
-type ProgressDb = Pick<PrismaClient, "onboardingProgress">;
+type ProgressDb = Pick<PrismaClient, "onboardingProgress"> &
+  Partial<Pick<PrismaClient, "space" | "platformCreditEntry">>;
 
 export type OnboardingProgressRow = {
   locale: "pt-BR" | "en";
@@ -105,6 +111,7 @@ export async function finishOnboardingStep(
     where: { spaceId_userId: { spaceId: input.spaceId, userId: input.userId } },
     data,
   });
+  if (input.next === "discovery") await grantFreeCompanies(prisma, input.spaceId);
   return { ...current, ...data };
 }
 
@@ -145,4 +152,26 @@ export async function completeOnboardingStepIfCurrent(
     result: "done",
     next: nextOnboardingStep(progress.track, input.step),
   });
+}
+
+/**
+ * The first companies are a gift: reaching the discovery step gives the workspace's organization the credits for
+ * them, once. The same grant is a no-op the second time.
+ */
+async function grantFreeCompanies(prisma: ProgressDb, spaceId: string): Promise<void> {
+  if (!prisma.space || !prisma.platformCreditEntry) return;
+  const space = await prisma.space.findUnique({
+    where: { id: spaceId },
+    select: { organizationId: true },
+  });
+  if (!space) return;
+  await grantPlatformCredits(
+    prisma as unknown as Parameters<typeof grantPlatformCredits>[0],
+    {
+      organizationId: space.organizationId,
+      credits: ONBOARDING_FREE_COMPANIES * DISCOVERY_CREDITS_PER_COMPANY,
+      source: `onboarding:free-companies:${space.organizationId}`,
+    },
+    new Date(),
+  );
 }

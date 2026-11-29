@@ -5,7 +5,11 @@ import {
   parseCompanyProfile,
 } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
-import { companyProfileSet, onboardingContextOf } from "./company-profile-tools.js";
+import {
+  companyProfileSet,
+  onboardingContextOf,
+  onboardingStepDone,
+} from "./company-profile-tools.js";
 
 const PRIMARY = { id: "orb", spawnKey: PRIMARY_BOT_SPAWN_KEY };
 const OTHER = { id: "bot-2", spawnKey: null };
@@ -183,5 +187,94 @@ describe("the onboarding the main bot carries", () => {
       "## Fora do alvo\n- a\n- b",
     ].join("\n\n");
     expect(await onboardingContextOf(input(PRIMARY, complete) as never)).toBeUndefined();
+  });
+});
+
+describe("the guided onboarding the main bot leads", () => {
+  type Progress = {
+    status: string;
+    current: string | null;
+    track: string;
+    steps: object;
+    locale: string;
+  };
+  const guided = (row: Progress | null, owner = "owner") => {
+    const state = { row };
+    const prismaWith = {
+      spaceMember: { findFirst: vi.fn(async () => ({ role: owner })) },
+      onboardingProgress: {
+        findUnique: vi.fn(async () => state.row),
+        update: vi.fn(async ({ data }: { data: Partial<Progress> }) => {
+          state.row = { ...state.row!, ...data };
+        }),
+      },
+    };
+    return { prisma: prismaWith as never, state };
+  };
+  const row = (current: string): Progress => ({
+    status: "active",
+    current,
+    track: "owner",
+    steps: {},
+    locale: "pt-BR",
+  });
+  const input = { spaceId: "ws_1", userId: "u1", bot: PRIMARY };
+
+  it("tells the Orbe what to do in the step the person is on, even once the profile is complete", async () => {
+    const { prisma: p } = guided(row("discovery"));
+    const complete = parseCompanyProfile("");
+    expect(complete).toBeDefined();
+    const text = await onboardingContextOf({
+      memory: memoryWith(),
+      bot: PRIMARY,
+      context: { spaceId: "ws_1", userId: "u1" } as never,
+      prisma: p,
+    });
+    expect(text).toContain("Passo atual: discovery");
+    expect(text).toContain("10 empresas de graça");
+    expect(text).toContain("onboarding_step");
+  });
+
+  it("closes the step the Orbe names, moves on, and answers what to do next", async () => {
+    const { prisma: p, state } = guided(row("accounts"));
+    const result = await onboardingStepDone({ ...input, prisma: p, args: { step: "accounts" } });
+    expect(result).toMatchObject({ ok: true, nextStep: { step: "enrich" } });
+    expect(state.row).toMatchObject({ current: "enrich", steps: { accounts: "done" } });
+  });
+
+  it("skips a step when asked, and says it is finished after the last one", async () => {
+    const { prisma: p, state } = guided(row("bots"));
+    const result = await onboardingStepDone({
+      ...input,
+      prisma: p,
+      args: { step: "bots", result: "skipped" },
+    });
+    expect(result).toEqual({ ok: true, finished: true });
+    expect(state.row).toMatchObject({ status: "done", steps: { bots: "skipped" } });
+  });
+
+  it("changes nothing for a step the person is not on, and for any bot but the main one", async () => {
+    const { prisma: p, state } = guided(row("enrich"));
+    const wrong = await onboardingStepDone({ ...input, prisma: p, args: { step: "crm" } });
+    expect(wrong).toMatchObject({ ok: true, note: expect.stringContaining("nothing changed") });
+    expect(state.row?.current).toBe("enrich");
+    const other = await onboardingStepDone({
+      ...input,
+      bot: OTHER,
+      prisma: p,
+      args: { step: "enrich" },
+    });
+    expect(other).toEqual({ error: "Only the main bot leads the onboarding." });
+  });
+
+  it("hands the first led step to the Orbe when the profile is finished", async () => {
+    const { prisma: p, state } = guided(row("icp"));
+    const full = JSON.stringify({});
+    expect(full).toBe("{}");
+    state.row = row("icp");
+    const next = await onboardingStepDone({ ...input, prisma: p, args: { step: "icp" } });
+    expect(next).toMatchObject({
+      nextStep: { step: "discovery", instructions: expect.stringContaining("discovery_search") },
+    });
   });
 });

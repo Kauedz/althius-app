@@ -13101,6 +13101,10 @@ msgstr "Registrar sinal"
 msgid "Record an interaction"
 msgstr "Registrar interação"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Record an onboarding step"
+msgstr "Registrar um passo do onboarding"
+
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Recorded by hand"

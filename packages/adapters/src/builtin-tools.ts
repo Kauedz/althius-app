@@ -1788,6 +1788,19 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "onboarding_step",
+    description:
+      "Record that a step of the guided onboarding is finished, or that the person chose to skip it. Use it only for the step the onboarding briefing names as current, once the step's work is done or the person said to skip it. Answers the next step and what to do in it.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        step: { type: "string", description: "The current step, as the briefing names it." },
+        result: { type: "string", enum: ["done", "skipped"], description: "Default done." },
+      },
+      required: ["step"],
+    },
+  },
+  {
     name: "committee_find",
     description:
       "Find people of an account's buying committee with the platform's own lookups and the apps the person chose: their name, job title, e-mail (personal first, work as the fallback), phone (mobile first) and LinkedIn profile. Pass the job titles that would buy what the workspace sells in roles (a few, such as the head of purchasing or of operations). Pass the request's providers object verbatim as providers: the tool itself runs the chosen apps, so never call an app tool yourself. Buying committee contact enrichment uses the workspace's connected providers and costs 0 platform credits (never quote 9 credits or platform credit charges for committee people). Call it straight away when asked. Answers the people it found, with notFound for the ones it could not. With contactIds it completes the e-mail and phone of people the account already has instead of searching for new ones. When the account has a CNPJ, the company's partners from the public registry are also recorded as suggestions at no cost and come in `partners`: in a small company the administrator partner usually decides, so name them first. Each person found is already recorded in the account as a suggestion, with the e-mail, phone and profile that were found: do not add them again. To place one in the committee, call contact_add with their name and committeeRole (it completes the same person); a person who does not fit is not added. If the answer has an error or stop, tell the person the people search is unavailable and do not name any supplier. If the answer says an app is not connected, tell the person that the app they chose is not connected here. Whenever people is empty, with or without an error, you may then read the company's own website and public pages (web_fetch or web_search) to find its directors, and record only the people those pages actually name with contact_add. People already in the committee are left out.",
