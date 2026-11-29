@@ -7093,6 +7093,10 @@ msgstr ""
 msgid "Everything about using Althius, step by step: from your first bot to sequences that run with your approval."
 msgstr ""
 
+#: src/pages/shell/module-page.tsx
+msgid "Everything waiting for your yes shows up here before it goes out."
+msgstr ""
+
 #: src/pages/shell/activity-drawer.tsx
 msgid "Everything your bots ran, recent and old. Click a run to open it."
 msgstr ""
@@ -7974,6 +7978,10 @@ msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Google results"
+msgstr ""
+
+#: src/components/FirstVisitTip.tsx
+msgid "Got it"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -14489,6 +14497,10 @@ msgstr ""
 msgid "Search started — companies will appear on the map as they are confirmed."
 msgstr ""
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Search the base and add the companies that fit to your accounts. Credits are only spent when you approve in the chat."
+msgstr ""
+
 #: src/docs/DocsPortal.tsx
 msgid "Search the help center"
 msgstr ""
@@ -14947,6 +14959,10 @@ msgstr ""
 msgid "Sequences"
 msgstr ""
 
+#: src/pages/shell/module-page.tsx
+msgid "Sequences are the messages Orbe prepares in steps. Nothing is sent until you approve it."
+msgstr ""
+
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Serenity endpoint is required."
 msgstr ""
@@ -15261,6 +15277,10 @@ msgstr ""
 #. placeholder {0}: account.name
 #: src/pages/accounts/account-signals-dialog.tsx
 msgid "Signals for {0}"
+msgstr ""
+
+#: src/pages/shell/module-page.tsx
+msgid "Signals show when a company may be ready to buy. They tell you the moment; your ICP tells you the fit."
 msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
@@ -18163,6 +18183,10 @@ msgstr ""
 
 #: src/components/BusinessQuestions.tsx
 msgid "Your business"
+msgstr ""
+
+#: src/pages/shell/module-page.tsx
+msgid "Your companies and the people at each one live here. Use the table or the board to follow each stage."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts

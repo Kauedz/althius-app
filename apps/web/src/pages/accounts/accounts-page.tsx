@@ -13,6 +13,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Archive, Building2, Download, Flame, SearchX, Upload, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { FirstVisitTip } from "../../components/FirstVisitTip";
 import { EmptyState, ToolbarSearch } from "../../components/list-toolbar";
 import { DescobertaPage } from "../../features/descoberta";
 import { type ContactOrder, searchContacts, sortContacts } from "../../lib/accounts/contacts";
@@ -516,6 +517,15 @@ function AccountsPageContent() {
             ) : null}
           </div>
         )
+      ) : null}
+
+      {tab === "discovery" ? (
+        <FirstVisitTip id="discovery">
+          <Trans>
+            Search the base and add the companies that fit to your accounts. Credits are only spent
+            when you approve in the chat.
+          </Trans>
+        </FirstVisitTip>
       ) : null}
 
       {tab === "discovery" ? (

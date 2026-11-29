@@ -7093,6 +7093,10 @@ msgstr "Todos"
 msgid "Everything about using Althius, step by step: from your first bot to sequences that run with your approval."
 msgstr "Tudo sobre como usar o Althius, passo a passo: do seu primeiro bot às sequências que rodam com a sua aprovação."
 
+#: src/pages/shell/module-page.tsx
+msgid "Everything waiting for your yes shows up here before it goes out."
+msgstr "Tudo o que espera o seu sim aparece aqui antes de sair."
+
 #: src/pages/shell/activity-drawer.tsx
 msgid "Everything your bots ran, recent and old. Click a run to open it."
 msgstr "Tudo o que os seus bots executaram, recente e antigo. Clique em uma execução para abri-la."
@@ -7975,6 +7979,10 @@ msgstr "Avaliações no Google Maps"
 #: src/pages/signals/signal-collector.tsx
 msgid "Google results"
 msgstr "Resultados do Google"
+
+#: src/components/FirstVisitTip.tsx
+msgid "Got it"
+msgstr "Entendi"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Grades the company's service: whether it was a bot, the quality and whether the reply led to a sale."
@@ -14489,6 +14497,10 @@ msgstr "Buscar sinais"
 msgid "Search started — companies will appear on the map as they are confirmed."
 msgstr "Busca iniciada — as empresas aparecerão no mapa conforme forem confirmadas."
 
+#: src/pages/accounts/accounts-page.tsx
+msgid "Search the base and add the companies that fit to your accounts. Credits are only spent when you approve in the chat."
+msgstr "Busque na base e leve para as suas contas as empresas que combinam. Os créditos só são gastos quando você aprova no chat."
+
 #: src/docs/DocsPortal.tsx
 msgid "Search the help center"
 msgstr "Pesquisar na central de ajuda"
@@ -14947,6 +14959,10 @@ msgstr "Sequência sem resposta"
 msgid "Sequences"
 msgstr "Sequências"
 
+#: src/pages/shell/module-page.tsx
+msgid "Sequences are the messages Orbe prepares in steps. Nothing is sent until you approve it."
+msgstr "Sequências são as mensagens que o Orbe prepara em etapas. Nada é enviado até você aprovar."
+
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Serenity endpoint is required."
 msgstr "O endpoint do Serenity é obrigatório."
@@ -15262,6 +15278,10 @@ msgstr "Sinais"
 #: src/pages/accounts/account-signals-dialog.tsx
 msgid "Signals for {0}"
 msgstr "Sinais de {0}"
+
+#: src/pages/shell/module-page.tsx
+msgid "Signals show when a company may be ready to buy. They tell you the moment; your ICP tells you the fit."
+msgstr "Sinais mostram quando uma empresa pode estar pronta para comprar. Eles dizem o momento; o seu ICP diz se combina."
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Signals:"
@@ -18164,6 +18184,10 @@ msgstr "Seus bots usam o computador onde este app está rodando, sem área de tr
 #: src/components/BusinessQuestions.tsx
 msgid "Your business"
 msgstr "Seu negócio"
+
+#: src/pages/shell/module-page.tsx
+msgid "Your companies and the people at each one live here. Use the table or the board to follow each stage."
+msgstr "Aqui ficam as suas empresas e as pessoas de cada uma. Use a tabela ou o quadro para acompanhar cada etapa."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Your computer's terminal"
