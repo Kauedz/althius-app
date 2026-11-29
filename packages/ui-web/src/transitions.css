@@ -56,28 +56,14 @@
   --check-ease: var(--ease-smooth-out);
 }
 
-/* Brand pulse animations ("O Pulso") */
-@keyframes althius-pulse-inner {
+/* The wait indicator: the Althius symbol fades and settles, never scales, so it stays sharp. */
+@keyframes althius-mark-breathe {
   0%,
   100% {
-    opacity: 0.9;
-    transform: scale(0.94);
+    opacity: 1;
   }
   50% {
-    opacity: 0.45;
-    transform: scale(1.06);
-  }
-}
-
-@keyframes althius-pulse-outer {
-  0%,
-  100% {
-    opacity: 0.35;
-    transform: scale(0.92);
-  }
-  50% {
-    opacity: 0.85;
-    transform: scale(1.04);
+    opacity: 0.4;
   }
 }
 

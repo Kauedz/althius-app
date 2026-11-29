@@ -1,6 +1,8 @@
 import type {
   Account,
   AccountDetail,
+  AccountLinkNetwork,
+  AccountLinks,
   AccountLocation,
   AccountStage,
   AddSignalInput,
@@ -20,6 +22,7 @@ import type {
   WonCompany,
 } from "@althius/contracts";
 import {
+  ACCOUNT_LINK_NETWORKS,
   AccountLocationSchema,
   COMMITTEE_ROLES,
   CONTACT_HANDLE_KINDS,
@@ -31,6 +34,7 @@ import {
   locationFromRegistry,
   mergeLocation,
   mergeRegistryContacts,
+  normalizeAccountLink,
   normalizeCnpj,
   normalizeCompanyName,
   normalizeDomain,
@@ -148,6 +152,43 @@ export function toAccountDto(row: AccountRowWithRelations, now: Date): Account {
   };
 }
 
+const LINK_NETWORK_NAMES: Record<AccountLinkNetwork, string> = {
+  instagram: "Instagram",
+  x: "X",
+  linkedin: "LinkedIn",
+  facebook: "Facebook",
+};
+
+/** What is stored for an account's profiles: an address, or null for one taken off; a network not here is absent. */
+export function storedAccountLinks(
+  value: unknown,
+): Partial<Record<AccountLinkNetwork, string | null>> {
+  const stored: Partial<Record<AccountLinkNetwork, string | null>> = {};
+  if (!value || typeof value !== "object") return stored;
+  for (const network of ACCOUNT_LINK_NETWORKS) {
+    const entry = (value as Record<string, unknown>)[network];
+    if (typeof entry === "string" && entry) stored[network] = entry;
+    else if (entry === null) stored[network] = null;
+  }
+  return stored;
+}
+
+/**
+ * The profiles an account shows: what a person wrote, and for a network they never touched what the company base found
+ * for its CNPJ. One they took off stays off, so a profile that was found is not brought back.
+ */
+export function resolveAccountLinks(
+  stored: unknown,
+  found?: Partial<Record<AccountLinkNetwork, string | null | undefined>> | null,
+): AccountLinks {
+  const own = storedAccountLinks(stored);
+  const links = { instagram: null, x: null, linkedin: null, facebook: null } as AccountLinks;
+  for (const network of ACCOUNT_LINK_NETWORKS) {
+    links[network] = network in own ? (own[network] ?? null) : found?.[network] || null;
+  }
+  return links;
+}
+
 export function toAccountDetailDto(
   row: AccountRowWithRelations & {
     createdByBot?: { name: string } | null;
@@ -166,6 +207,7 @@ export function toAccountDetailDto(
     crmName: row.crmName ?? null,
     crmUrl: row.crmUrl ?? null,
     sentToCrmAt: row.sentToCrmAt ? row.sentToCrmAt.toISOString() : null,
+    links: resolveAccountLinks(row.socialLinks),
   };
 }
 
@@ -1132,6 +1174,23 @@ export async function updateAccount(
   if (input.cnpj !== undefined) {
     data.legalIdentifier = input.cnpj ? normalizeCnpj(input.cnpj) : null;
     data.crmCheckedAt = null;
+  }
+  if (input.links) {
+    // A profile of that network, or none: text that is another network's address is refused, never kept.
+    const kept = storedAccountLinks((await getAccountRow(prisma, spaceId, input.id))?.socialLinks);
+    for (const network of ACCOUNT_LINK_NETWORKS) {
+      const written = input.links[network];
+      if (written === undefined) continue;
+      if (!written) {
+        kept[network] = null;
+        continue;
+      }
+      const address = normalizeAccountLink(network, written);
+      if (!address)
+        return { ok: false, error: `That is not an address of ${LINK_NETWORK_NAMES[network]}.` };
+      kept[network] = address;
+    }
+    data.socialLinks = kept;
   }
 
   if (input.size !== undefined || input.city !== undefined || input.state !== undefined) {

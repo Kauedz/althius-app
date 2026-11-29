@@ -1615,6 +1615,10 @@ msgstr "未完了の作業を追加"
 msgid "Add passkey"
 msgstr "パスキーを追加"
 
+#: src/pages/accounts/account-profiles.tsx
+msgid "Add profile"
+msgstr ""
+
 #: src/pages/model-settings/providers-section.tsx
 msgid "Add provider"
 msgstr "プロバイダーを追加"
@@ -3128,6 +3132,7 @@ msgstr "画像を読み取れません"
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-notes.tsx
+#: src/pages/accounts/account-profiles.tsx
 #: src/pages/accounts/account-site.tsx
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/call-intelligence.tsx
@@ -6601,6 +6606,10 @@ msgstr "編集"
 #: src/pages/automations/automation-row.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Edit {0}"
+msgstr ""
+
+#: src/pages/accounts/account-profiles.tsx
+msgid "Edit {name}"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -13327,6 +13336,10 @@ msgstr ""
 msgid "Remove {label}"
 msgstr ""
 
+#: src/pages/accounts/account-profiles.tsx
+msgid "Remove {name}"
+msgstr ""
+
 #: src/components/VaultSettings.tsx
 msgid "Remove {secretName}? Bots will no longer be able to use it."
 msgstr "{secretName}を削除しますか？ボットはこれを使用できなくなります。"
@@ -14058,6 +14071,10 @@ msgstr "土曜日"
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Save"
 msgstr "保存"
+
+#: src/pages/accounts/account-profiles.tsx
+msgid "Save {name}"
+msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Save a file"
@@ -16067,6 +16084,10 @@ msgstr "テスト中…"
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "That does not look like an e-mail address."
+msgstr ""
+
+#: src/pages/accounts/account-profiles.tsx
+msgid "That is not an address of {name}."
 msgstr ""
 
 #: src/pages/accounts/account-site.tsx

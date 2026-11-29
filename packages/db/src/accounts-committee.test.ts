@@ -20,6 +20,7 @@ function row(contacts: AccountRowWithRelations["contacts"]): AccountRowWithRelat
     legalIdentifier: null,
     registryData: null,
     location: null,
+    socialLinks: null,
     crmName: null,
     crmUrl: null,
     sentToCrmAt: null,

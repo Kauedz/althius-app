@@ -2494,6 +2494,8 @@ model TargetAccount {
   registryData    Json?
   /// Where the company is, as the AccountLocation contract shapes it. Never required: a lead without an address stays.
   location        Json?
+  /// Social profiles a person set or removed by hand: a network holds its address, or null once removed. A network not here follows the company base.
+  socialLinks     Json?
   /// Scheduled next follow-up date and short note for this account.
   nextStepAt      DateTime?
   nextStepNote    String?

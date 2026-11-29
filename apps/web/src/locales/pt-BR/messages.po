@@ -1615,6 +1615,10 @@ msgstr "Adicionar trabalho pendente"
 msgid "Add passkey"
 msgstr "Adicionar chave de acesso"
 
+#: src/pages/accounts/account-profiles.tsx
+msgid "Add profile"
+msgstr "Adicionar perfil"
+
 #: src/pages/model-settings/providers-section.tsx
 msgid "Add provider"
 msgstr "Adicionar provedor"
@@ -3128,6 +3132,7 @@ msgstr "Não pode ler imagens"
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-notes.tsx
+#: src/pages/accounts/account-profiles.tsx
 #: src/pages/accounts/account-site.tsx
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/call-intelligence.tsx
@@ -6602,6 +6607,10 @@ msgstr "Editar"
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Edit {0}"
 msgstr "Editar {0}"
+
+#: src/pages/accounts/account-profiles.tsx
+msgid "Edit {name}"
+msgstr "Editar {name}"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Edit a group"
@@ -13327,6 +13336,10 @@ msgstr "Remover {item}"
 msgid "Remove {label}"
 msgstr "Remover {label}"
 
+#: src/pages/accounts/account-profiles.tsx
+msgid "Remove {name}"
+msgstr "Remover {name}"
+
 #: src/components/VaultSettings.tsx
 msgid "Remove {secretName}? Bots will no longer be able to use it."
 msgstr "Remover {secretName}? Os bots não poderão mais usá-lo."
@@ -14058,6 +14071,10 @@ msgstr "sábado"
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Save"
 msgstr "Salvar"
+
+#: src/pages/accounts/account-profiles.tsx
+msgid "Save {name}"
+msgstr "Salvar {name}"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Save a file"
@@ -16068,6 +16085,10 @@ msgstr "Testando…"
 #: src/pages/accounts/account-interactions.tsx
 msgid "That does not look like an e-mail address."
 msgstr "Isso não parece um endereço de e-mail."
+
+#: src/pages/accounts/account-profiles.tsx
+msgid "That is not an address of {name}."
+msgstr "Esse não é um endereço do {name}."
 
 #: src/pages/accounts/account-site.tsx
 msgid "That site can't be used."
