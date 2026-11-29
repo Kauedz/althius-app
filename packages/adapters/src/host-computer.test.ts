@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
   mkdir,
   mkdtemp,
@@ -494,9 +495,16 @@ function processExists(pid: number) {
   if (!pid) return false;
   try {
     process.kill(pid, 0);
-    return true;
   } catch {
     return false;
+  }
+  // A process that was killed but not yet reaped (its parent, such as a container's init, never waits for it) still
+  // answers a signal. It is gone for every purpose here, so it does not count as running.
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+    return stat.slice(stat.lastIndexOf(")") + 2, stat.lastIndexOf(")") + 3) !== "Z";
+  } catch {
+    return true;
   }
 }
 

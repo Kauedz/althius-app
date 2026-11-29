@@ -2,13 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   ACCOUNT_STAGES,
   ASSIGNABLE_ACCOUNT_STAGES,
+  type CompanyRegistry,
   CreateAccountInput,
   CreateContactInput,
   ImportAccountsInput,
   isSignalValid,
   MoveAccountInput,
+  mergeRegistryContacts,
   normalizeCnpj,
   normalizeDomain,
+  withRegistryContact,
 } from "./accounts.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -95,5 +98,32 @@ describe("ImportAccountsInput", () => {
     expect(ImportAccountsInput.safeParse({ rows: [{ name: "A", fit: "maybe" }] }).success).toBe(
       false,
     );
+  });
+});
+
+describe("registry contacts", () => {
+  const emptyRegistry: Partial<CompanyRegistry> = {};
+  it("adds the Receita phone as primary only when empty and appends later sources", () => {
+    const receita = withRegistryContact(emptyRegistry, "phone", "(11) 3456-7890", "receita");
+    expect(receita).toEqual({
+      phone: "1134567890",
+      contacts: [{ kind: "phone", value: "1134567890", source: "receita" }],
+    });
+    expect(withRegistryContact(receita, "phone", "1134567890", "receita")).toBe(receita);
+    const enriched = withRegistryContact(receita, "phone", "11999990000", "provider");
+    expect(enriched.phone).toBe("1134567890");
+    expect(enriched.contacts).toHaveLength(2);
+    const replaced = mergeRegistryContacts(
+      receita,
+      { ...emptyRegistry, phone: "1122223333", email: "x@acme.com" },
+      "registry",
+    );
+    expect(replaced.phone).toBe("1134567890");
+    expect(replaced.email).toBe("x@acme.com");
+    expect(replaced.contacts?.map((entry) => entry.source)).toEqual([
+      "receita",
+      "registry",
+      "registry",
+    ]);
   });
 });

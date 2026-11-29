@@ -17,9 +17,9 @@ import {
   CommitteeStack,
   CompanyMark,
   FitLabel,
-  HeatBadge,
-  HeatReasons,
   SignalBadge,
+  SignalScoreGauge,
+  SignalScoreReasons,
   useStageLabel,
 } from "./account-parts";
 
@@ -190,82 +190,43 @@ describe("useStageLabel", () => {
   });
 });
 
-describe("HeatReasons", () => {
-  it("says the reasons in the open, as text, without the score", async () => {
-    await show(<HeatReasons fit="fit" hotSignals={2} />);
-    expect(container.querySelector('[data-testid="heat-reasons"]')?.textContent).toBe(
-      "Has: 2 signals in the last 30 days; Fit confirmed. Missing: fewer than 3 signals.",
+describe("SignalScoreGauge", () => {
+  it("shows the score out of 100 and says what makes it", async () => {
+    await show(<SignalScoreGauge score={66} detail={{ fresh: 2, older: 1 }} />);
+    const gauge = container.querySelector('[data-testid="signal-score"]');
+    expect(gauge?.textContent).toBe("66");
+    expect(gauge?.getAttribute("aria-label")).toBe(
+      "Signal score 66 of 100. 2 signals in the last 15 days; 1 older signal, counting less.",
     );
   });
 
-  it("says nothing while there is nothing to judge", async () => {
-    await show(<HeatReasons fit={null} hotSignals={0} />);
-    expect(container.querySelector('[data-testid="heat-reasons"]')).toBeNull();
+  it("is only the number and its title when the signals are not known", async () => {
+    await show(<SignalScoreGauge score={30} />);
+    expect(
+      container.querySelector('[data-testid="signal-score"]')?.getAttribute("aria-label"),
+    ).toBe("Signal score 30 of 100");
+  });
+
+  it("says there are no recent signals at a score of zero, and draws no filled arc", async () => {
+    await show(<SignalScoreGauge score={0} detail={{ fresh: 0, older: 0 }} />);
+    const gauge = container.querySelector('[data-testid="signal-score"]');
+    expect(gauge?.getAttribute("aria-label")).toContain("No recent signals.");
+    expect(gauge?.querySelectorAll("path")).toHaveLength(1);
+  });
+
+  it("names itself on the large size and can be reached with the keyboard", async () => {
+    await show(<SignalScoreGauge score={80} size="lg" />);
+    const gauge = container.querySelector('[data-testid="signal-score"]');
+    expect(gauge?.textContent).toContain("Signal score");
+    expect(gauge?.getAttribute("tabindex")).toBe("0");
   });
 });
 
-describe("HeatBadge", () => {
-  it("shows a score from 1 to 3 and says why, in words that never call it hot or cold", async () => {
-    await show(<HeatBadge fit="fit" hotSignals={3} />);
-    const badge = container.querySelector('[role="img"]');
-    expect(badge?.textContent).toBe("3/3");
-    // One line for the signals: the count and what three or more is worth, not the count twice.
-    expect(badge?.getAttribute("aria-label")).toBe(
-      "Heat 3 of 3. Has: 3 signals in the last 30 days (3+ is worth 2 points); Fit confirmed.",
+describe("SignalScoreReasons", () => {
+  it("says the reasons in the open, as text, without the score", async () => {
+    await show(<SignalScoreReasons score={51} detail={{ fresh: 1, older: 1 }} />);
+    expect(container.querySelector('[data-testid="signal-score-reasons"]')?.textContent).toBe(
+      "1 signal in the last 15 days; 1 older signal, counting less.",
     );
-  });
-
-  it("names what is missing", async () => {
-    await show(<HeatBadge fit="fit" hotSignals={1} />);
-    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe(
-      "Heat 2 of 3. Has: 1 signal in the last 30 days; Fit confirmed. Missing: fewer than 3 signals.",
-    );
-  });
-
-  it("opens with why the score is capped for an account outside the profile", async () => {
-    await show(<HeatBadge fit="not_fit" hotSignals={1} />);
-    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe(
-      "Heat 1 of 3. Out of profile: heat capped at 1. Has: 1 signal in the last 30 days. Missing: fewer than 3 signals.",
-    );
-  });
-
-  it("says the fit is not confirmed, with the same word, when it is unknown", async () => {
-    await show(<HeatBadge fit={null} hotSignals={1} />);
-    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain(
-      "Fit not confirmed",
-    );
-  });
-
-  it("can be reached with the keyboard, so its reasons are not for the mouse alone", async () => {
-    await show(<HeatBadge fit="fit" hotSignals={1} />);
-    expect(container.querySelector('[role="img"]')?.getAttribute("tabindex")).toBe("0");
-  });
-
-  it("is in the accent color for a strong heat and muted for a weak one", async () => {
-    const tokens = () => (container.querySelector('[role="img"]')?.className ?? "").split(/\s+/);
-
-    await show(<HeatBadge fit="fit" hotSignals={3} />);
-    expect(tokens()).toContain("text-primary");
-    expect(tokens()).not.toContain("text-muted-foreground");
-
-    await show(<HeatBadge fit="not_fit" hotSignals={5} />);
-    expect(tokens()).toContain("text-muted-foreground");
-    expect(tokens()).not.toContain("text-primary");
-
-    await show(<HeatBadge fit={null} hotSignals={1} />);
-    expect(tokens()).toContain("text-muted-foreground");
-    expect(tokens()).not.toContain("text-primary");
-  });
-
-  it("shows a dash that says there is no score yet, when asked to, instead of nothing", async () => {
-    await show(<HeatBadge fit={null} hotSignals={0} showEmpty />);
-    const dash = container.querySelector('[role="img"]');
-    expect(dash?.getAttribute("aria-label")).toBe("No score yet");
-    expect(dash?.textContent).toBe("—");
-  });
-
-  it("shows nothing while there is nothing to judge", async () => {
-    await show(<HeatBadge fit={null} hotSignals={0} />);
-    expect(container.querySelector('[role="img"]')).toBeNull();
   });
 });

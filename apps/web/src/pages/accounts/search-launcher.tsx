@@ -45,7 +45,7 @@ export function SearchLauncher({
         ) : (
           <Search aria-hidden="true" className="size-3.5" />
         )}
-        <Trans>Search companies</Trans>
+        <Trans>Buscar</Trans>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72 gap-3 p-3">
         <span className="text-xs font-medium text-muted-foreground">{t`Exact company count`}</span>
@@ -66,7 +66,7 @@ export function SearchLauncher({
           key={exactCount}
           className="text-xs text-muted-foreground tabular-nums animate-in fade-in-0 zoom-in-95 duration-200 motion-reduce:animate-none"
         >
-          {t`Estimate: ${estimate} credits, only for companies delivered.`}
+          {t`Up to ${estimate} credits, qualified companies only. If credits don't cover the total, the search uses what's left and stops when they run out.`}
         </span>
         {!canSearch ? (
           <p className="text-xs leading-snug text-muted-foreground">
@@ -80,6 +80,7 @@ export function SearchLauncher({
         ) : null}
         <Button
           size="sm"
+          data-testid="discovery-confirm-search"
           disabled={!canStart || waiting}
           onClick={() => {
             onStartDirect();
@@ -87,7 +88,7 @@ export function SearchLauncher({
           }}
         >
           <Play aria-hidden="true" className="size-3.5" />
-          <Trans>Start search</Trans>
+          <Trans>Buscar</Trans>
         </Button>
       </PopoverContent>
     </Popover>

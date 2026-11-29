@@ -433,11 +433,54 @@ export function pauseSequence(
   });
 }
 
+/**
+ * Pauses the account's running sequences because someone interacted with it (a reply, a call): a person decides
+ * whether to go on. Each one leaves a note in the account's history, from the sequence, saying so.
+ */
+export async function pauseSequencesForInteraction(
+  prisma: Pick<PrismaClient, "targetSequence"> & Partial<Pick<PrismaClient, "targetInteraction">>,
+  spaceId: string,
+  accountId: string,
+  now: Date = new Date(),
+): Promise<number> {
+  const active = await prisma.targetSequence.findMany({
+    where: { accountId, spaceId, status: "active" },
+    select: { id: true, name: true },
+  });
+  if (active.length === 0) return 0;
+  const paused = await prisma.targetSequence.updateMany({
+    where: { id: { in: active.map((row) => row.id) }, accountId, spaceId, status: "active" },
+    data: { status: "paused", pauseReason: "replied" },
+  });
+  if (typeof prisma.targetInteraction?.create === "function") {
+    for (const row of active) {
+      await prisma.targetInteraction
+        .create({
+          data: {
+            spaceId,
+            accountId,
+            kind: "note",
+            occurredAt: now,
+            note: row.name.slice(0, 200),
+            origin: "sequence",
+          },
+        })
+        .catch(() => undefined);
+    }
+  }
+  return paused.count;
+}
+
+/**
+ * Takes up a sequence again. One that paused because the contact interacted goes on by its Yes path: the question
+ * "did they reply?" is answered Yes, and the steps of the No path are left out.
+ */
 export async function resumeSequence(
   prisma: Pick<PrismaClient, "targetSequence"> & Partial<Pick<PrismaClient, "targetSequenceStep">>,
   spaceId: string,
   id: string,
 ): Promise<AccountOpResult<SequenceRowFull>> {
+  const before = await getSequenceRow(prisma, spaceId, id);
   const result = await transition(prisma, spaceId, id, {
     from: "paused",
     data: { status: "active", pauseReason: null },
@@ -445,6 +488,20 @@ export async function resumeSequence(
     refusal: "Only a paused sequence can be resumed.",
   });
   if (!result.ok || !prisma.targetSequenceStep) return result;
+  const followsYes =
+    before?.pauseReason === "replied" &&
+    outcomesOf(before.outcomes).replied === undefined &&
+    before.steps.some((step) => step.condition === "replied" && step.status === "pending");
+  if (followsYes) {
+    await prisma.targetSequence.updateMany({
+      where: { id, spaceId },
+      data: { outcomes: { ...outcomesOf(before?.outcomes), replied: "yes" } },
+    });
+    await prisma.targetSequenceStep.updateMany({
+      where: { sequenceId: id, spaceId, status: "pending", condition: "replied", branch: "no" },
+      data: { status: "skipped", scheduledAt: null, waitReason: null, waitDetail: null },
+    });
+  }
   const cleared = await prisma.targetSequenceStep.updateMany({
     where: {
       sequenceId: id,
@@ -454,7 +511,7 @@ export async function resumeSequence(
     },
     data: { scheduledAt: null, waitReason: null, waitDetail: null },
   });
-  if (cleared.count === 0) return result;
+  if (cleared.count === 0 && !followsYes) return result;
   const after = await getSequenceRow(prisma, spaceId, id);
   return after ? { ok: true, value: after } : result;
 }

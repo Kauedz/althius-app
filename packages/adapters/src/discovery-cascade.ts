@@ -4,7 +4,9 @@ import type { CompanyRegistryProvider } from "./company-registry.js";
 import type { FoundCompany } from "./discovery-provider.js";
 import { costMicrosOf, stateCodeOf } from "./discovery-provider.js";
 import type { CostReport } from "./enrichment.js";
+import { isBoardTemplateCnpj } from "./hiring-company-cnpj.js";
 import type { PostalCodeProvider } from "./postal-code.js";
+import { highReceitaMatch } from "@althius/contracts";
 
 /** Finds the CNPJ of a company from what the map knows of it. Null when none is found; failures throw. */
 export interface CnpjFinder {
@@ -193,7 +195,7 @@ function registryProfile(registry: CompanyRegistry): Partial<CandidateProfile> {
   const size = sizeOf(registry);
   return {
     ...(registry.cnaeCode
-      ? { cnae: { code: registry.cnaeCode, description: registry.mainActivity ?? "" } }
+      ? { cnae: { code: registry.cnaeCode.slice(0, 10), description: (registry.mainActivity ?? "").slice(0, 300) } }
       : {}),
     ...(size ? { size, estimatedAnnualRevenue: estimatedAnnualRevenueForSize(size) } : {}),
     ...(registry.simples !== undefined ? { simples: registry.simples } : {}),
@@ -205,7 +207,8 @@ function registryProfile(registry: CompanyRegistry): Partial<CandidateProfile> {
     ...(registry.secondaryCnaes?.length
       ? { secondaryCnaes: registry.secondaryCnaes.slice(0, 100) }
       : {}),
-    registryStatus: registry.status,
+    registryStatus: (registry.status ?? "ATIVA").slice(0, 60),
+    match: highReceitaMatch(),
   };
 }
 
@@ -265,11 +268,17 @@ export async function enrichFromRegistry(
 }
 
 /** What the second step reads with: the CNPJ finder, the registry and, to place a company, the CEP service. */
+export type ReceitaLookupMemo = {
+  cnpj: Map<string, Promise<string | null>>;
+  registry: Map<string, Promise<CompanyRegistry | null>>;
+};
+
 export type CascadeDeps = {
   cnpj: CnpjFinder;
   registry: CompanyRegistryProvider;
   postalCodes?: PostalCodeProvider | undefined;
   onCost?: CostReport;
+  memo?: ReceitaLookupMemo;
 };
 
 /** A company with no point on the map gets its CEP's, when the CEP service knows one; a failure leaves it as it was. */
@@ -290,11 +299,19 @@ async function placeByPostalCode(
   };
 }
 
+function withoutUnconfirmedCnpj(company: FoundCompany): FoundCompany {
+  if (!company.cnpj) return company;
+  const { cnpj: _dropped, ...rest } = company;
+  return rest;
+}
+
 async function confirmByRegistry(company: FoundCompany, deps: CascadeDeps): Promise<FoundCompany> {
   try {
-    const cnpj =
-      company.cnpj ??
-      (await deps.cnpj.find(
+    const findCnpj = () => {
+      const key = `${company.name}|${company.location?.city ?? company.city ?? ""}|${company.location?.state ?? company.state ?? ""}|${company.domain ?? ""}`;
+      const memo = deps.memo?.cnpj;
+      if (memo?.has(key)) return memo.get(key)!;
+      const pending = deps.cnpj.find(
         {
           name: company.name,
           ...(company.location?.city || company.city
@@ -306,10 +323,32 @@ async function confirmByRegistry(company: FoundCompany, deps: CascadeDeps): Prom
           ...(company.domain ? { domain: company.domain } : {}),
         },
         deps.onCost,
-      ));
-    if (!cnpj) return company;
-    const registry = await deps.registry.lookup(cnpj);
-    if (!registry || !sameCompany(company, registry)) return company;
+      );
+      memo?.set(key, pending);
+      return pending;
+    };
+
+    const lookupRegistry = (cnpj: string) => {
+      const memo = deps.memo?.registry;
+      if (memo?.has(cnpj)) return memo.get(cnpj)!;
+      const pending = deps.registry.lookup(cnpj);
+      memo?.set(cnpj, pending);
+      return pending;
+    };
+
+    const pageCnpj = company.cnpj && !isBoardTemplateCnpj(company.cnpj) ? company.cnpj : undefined;
+    let cnpj = pageCnpj;
+    let registry = cnpj ? await lookupRegistry(cnpj) : null;
+    if (!registry || !sameCompany(company, registry)) {
+      const found = await findCnpj();
+      if (!found) return pageCnpj ? withoutUnconfirmedCnpj(company) : company;
+      cnpj = found;
+      registry = await lookupRegistry(cnpj);
+      if (!registry || !sameCompany(company, registry)) {
+        return pageCnpj ? withoutUnconfirmedCnpj(company) : company;
+      }
+    }
+    if (!cnpj || !registry) return company;
     const regProfile = registryProfile(registry);
     const profile = {
       ...regProfile,

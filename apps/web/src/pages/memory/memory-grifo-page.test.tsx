@@ -48,6 +48,7 @@ vi.mock("../company-graph", () => ({
 
 vi.mock("../KnowledgeSection", () => ({
   SpaceMemorySection: () => <div data-testid="mock-space-memory">Real Workspace Memory</div>,
+  SpaceKnowledgeSection: () => <div data-testid="mock-space-files">Arquivos</div>,
 }));
 
 vi.mock("../../lib/query", () => ({
@@ -100,8 +101,8 @@ afterEach(() => {
 
 describe("MemoryGrifoPage", () => {
   it("includes the complexity matrix in the Grill me prompt with and without a website", () => {
-    expect(buildGrillMePrompt("https://exemplo.com.br")).toContain("Matriz de Complexidade");
-    expect(buildGrillMePrompt("")).toContain("Matriz de Complexidade");
+    expect(buildGrillMePrompt("https://exemplo.com.br")).toContain("Complexity Matrix");
+    expect(buildGrillMePrompt("")).toContain("Complexity Matrix");
   });
 
   it("renders real CompanyGraphSection, starts Grill me interview with Orbe, and switches to real workspace memory", async () => {
@@ -118,7 +119,10 @@ describe("MemoryGrifoPage", () => {
 
     await vi.waitFor(() => {
       expect(container.querySelector('[data-testid="mock-company-graph"]')).not.toBeNull();
-      expect(container.textContent).toContain("Logística B2B");
+      // One card per section, each with how much of it is filled.
+      expect(container.querySelector('[data-testid="memory-card-icp"]')?.textContent).toContain(
+        "1/10",
+      );
     });
 
     // Fill company website and start Grill me interview with Orbe
@@ -148,13 +152,26 @@ describe("MemoryGrifoPage", () => {
     );
     expect(navigateSpy).toHaveBeenCalledWith("/app/orbe");
 
-    // Switch to Workspace memory tab -> renders real SpaceMemorySection
-    const memoryTab = [...container.querySelectorAll('[role="tab"]')].find((b) =>
-      b.textContent?.includes("Workspace memory"),
+    // The five section cards open their editors in a side sheet; the notes card shows the real notes list.
+    expect(
+      [...container.querySelectorAll('[data-testid^="memory-card-"]')]
+        .map((card) => card.getAttribute("data-testid"))
+        .filter((id) => id !== "memory-card-grill-me")
+        .sort(),
+    ).toEqual([
+      "memory-card-cadence",
+      "memory-card-files",
+      "memory-card-icp",
+      "memory-card-notes",
+      "memory-card-personas",
+    ]);
+    expect(container.querySelector('[data-testid="memory-card-notes"]')?.textContent).toContain(
+      "2",
     );
+    expect(document.body.querySelector('[data-testid="mock-space-memory"]')).toBeNull();
     await act(async () => {
-      (memoryTab as HTMLButtonElement | undefined)?.click();
+      container.querySelector<HTMLButtonElement>('[data-testid="memory-card-notes"]')?.click();
     });
-    expect(container.querySelector('[data-testid="mock-space-memory"]')).not.toBeNull();
+    expect(document.body.querySelector('[data-testid="mock-space-memory"]')).not.toBeNull();
   });
 });

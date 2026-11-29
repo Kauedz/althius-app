@@ -123,7 +123,7 @@ describe("companies BNDES financed", () => {
     });
   });
 
-  it("enriches PNCP suppliers from the local base and enforces state/CNAE filters before truncating", async () => {
+  it("enriches PNCP suppliers from the local base, dropping only those the base proves outside the state/CNAE filters", async () => {
     const fetcher = answering([
       [
         contract({ niFornecedor: "11222333000181", nomeRazaoSocialFornecedor: "ALPHA" }),
@@ -166,7 +166,9 @@ describe("companies BNDES financed", () => {
       DiscoveryCriteriaSchema.parse({ signal: "licitacoes", state: "SP", cnaes: ["6201"] }),
       1,
     );
-    expect(found.map((c) => c.cnpj)).toEqual(["44555666000100"]);
-    expect(found[0]?.profile?.cnae?.code).toBe("6201501");
+    // ALPHA is not in the local base, so nothing proves it outside SP or the CNAE: it stays for review. BETA is, and
+    // takes its state and CNAE from the base.
+    expect(found.map((c) => c.cnpj)).toEqual(["11222333000181", "44555666000100"]);
+    expect(found[1]?.profile?.cnae?.code).toBe("6201501");
   });
 });

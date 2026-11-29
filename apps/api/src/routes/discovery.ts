@@ -3,6 +3,8 @@ import {
   candidateOfRegistry,
   defaultPostalCodes,
   FallbackRegistry,
+  includeReviewCandidate,
+  platformCreditsOf,
   ReceitaWsRegistry,
 } from "@althius/adapters";
 import {
@@ -26,6 +28,7 @@ import {
   listExclusionRows,
   listRoundRows,
   locateCandidate,
+  memberCreditAllowance,
   recordLgpdAcceptance,
   requestRoundRun,
   restoreExclusion,
@@ -37,6 +40,62 @@ import {
 } from "@althius/db";
 import { ORPCError } from "@orpc/server";
 import type { RouterContext } from "./context.js";
+
+/** Enforces a member's optional monthly credit limit unless they explicitly confirmed going over it. */
+export async function enforceMemberCreditAllowance(
+  prisma: RouterContext["deps"]["prisma"],
+  input: { spaceId: string; userId: string; cost: number; confirmOverLimit?: boolean | undefined },
+): Promise<void> {
+  if (input.cost <= 0 || input.confirmOverLimit || !prisma.platformCreditEntry) return;
+  const allowance = await memberCreditAllowance(prisma, {
+    spaceId: input.spaceId,
+    userId: input.userId,
+  }).catch(() => null);
+  if (allowance?.remaining != null && input.cost > allowance.remaining) {
+    throw new ORPCError("PRECONDITION_FAILED", {
+      message: `Esta busca pode usar até ${input.cost} créditos e você tem ${allowance.remaining} de ${allowance.limit} no seu limite do mês. Confirme para passar do limite.`,
+      data: {
+        code: "member_credit_limit",
+        limit: allowance.limit,
+        used: allowance.used,
+        remaining: allowance.remaining,
+        cost: input.cost,
+      },
+    });
+  }
+}
+
+/** Wakes the discovery worker (in-process when wired, plus Postgres LISTEN/NOTIFY + SSE). */
+export async function wakeDiscoveryWorker(
+  deps: RouterContext["deps"],
+  spaceId: string,
+): Promise<void> {
+  const anyDeps = deps as unknown as {
+    runDiscovery?: () => Promise<unknown>;
+    reconcileDiscovery?: () => Promise<unknown>;
+  };
+  if (typeof anyDeps.runDiscovery === "function") {
+    await anyDeps.runDiscovery().catch(() => undefined);
+  } else if (typeof anyDeps.reconcileDiscovery === "function") {
+    await anyDeps.reconcileDiscovery().catch(() => undefined);
+  }
+  if (
+    typeof (deps.prisma as unknown as { $queryRawUnsafe?: unknown }).$queryRawUnsafe === "function"
+  ) {
+    await (
+      deps.prisma as unknown as {
+        $queryRawUnsafe(query: string, ...args: unknown[]): Promise<unknown>;
+      }
+    )
+      .$queryRawUnsafe(
+        "SELECT pg_notify($1, $2)",
+        "althius_events",
+        JSON.stringify({ topic: "discovery:run", payload: "" }),
+      )
+      .catch(() => undefined);
+  }
+  await deps.accountEvents?.notify(spaceId).catch(() => undefined);
+}
 
 /** Companies proposed to a workspace, and the term a person accepts before one of them becomes an account. */
 export function discoveryRoutes(ctx: RouterContext) {
@@ -114,6 +173,15 @@ export function discoveryRoutes(ctx: RouterContext) {
         await deps.accountEvents.notify(spaceId);
         return result.value;
       }),
+      includeReview: authed.discovery.includeReview.handler(async ({ context, input }) => {
+        const result = await includeReviewCandidate(deps.prisma, platformCreditsOf(deps.prisma), {
+          spaceId: context.actor.spaceId,
+          userId: context.actor.userId,
+          candidateId: input.id,
+        });
+        if (!result.ok) throw refuse(result.error);
+        return { ok: true as const, charged: result.charged };
+      }),
       dismiss: authed.discovery.dismiss.handler(async ({ context, input }) => {
         const result = await dismissCandidate(
           deps.prisma,
@@ -181,34 +249,15 @@ export function discoveryRoutes(ctx: RouterContext) {
         }).estimate;
         // The person confirmed a cost on the screen: a run is never asked for at another one.
         if (input.credits !== cost) throw refuse(`A run costs ${cost} credits.`);
+        await enforceMemberCreditAllowance(deps.prisma, {
+          spaceId: context.actor.spaceId,
+          userId: context.actor.userId,
+          cost,
+          confirmOverLimit: input.confirmOverLimit,
+        });
         const row = await requestRoundRun(deps.prisma, context.actor.spaceId, input.id);
         if (!row) throw refuse("Round not found.");
-        const anyDeps = deps as unknown as {
-          runDiscovery?: () => Promise<unknown>;
-          reconcileDiscovery?: () => Promise<unknown>;
-        };
-        if (typeof anyDeps.runDiscovery === "function") {
-          await anyDeps.runDiscovery().catch(() => undefined);
-        } else if (typeof anyDeps.reconcileDiscovery === "function") {
-          await anyDeps.reconcileDiscovery().catch(() => undefined);
-        }
-        if (
-          typeof (deps.prisma as unknown as { $queryRawUnsafe?: unknown }).$queryRawUnsafe ===
-          "function"
-        ) {
-          await (
-            deps.prisma as unknown as {
-              $queryRawUnsafe(query: string, ...args: unknown[]): Promise<unknown>;
-            }
-          )
-            .$queryRawUnsafe(
-              "SELECT pg_notify($1, $2)",
-              "althius_events",
-              JSON.stringify({ topic: "discovery:run", payload: "" }),
-            )
-            .catch(() => undefined);
-        }
-        await deps.accountEvents?.notify(context.actor.spaceId).catch(() => undefined);
+        await wakeDiscoveryWorker(deps, context.actor.spaceId);
         const updated = await deps.prisma.discoveryRound.findFirst({
           where: { id: input.id, spaceId: context.actor.spaceId },
         });

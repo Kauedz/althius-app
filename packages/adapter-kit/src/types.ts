@@ -995,6 +995,8 @@ export interface WebSearchRequest {
   query: string;
   maxResults?: number;
   signal?: AbortSignal;
+  /** Recency filter forwarded to metasearch engines that support it (SearXNG time_range). */
+  timeRange?: "day" | "week" | "month" | "year";
 }
 
 export interface WebSearchHit {

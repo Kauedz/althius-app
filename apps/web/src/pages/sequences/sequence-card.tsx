@@ -32,11 +32,11 @@ export function SequenceCard({
       className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
     >
       <header className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h3 className="text-base font-medium">
+        <h2 className="text-base font-medium">
           <Link to={`/app/sequencias/${sequence.id}`} className="hover:underline">
             {sequence.name}
           </Link>
-        </h3>
+        </h2>
         <span className="rounded-md border border-border px-1.5 py-0.5 text-xs text-muted-foreground">
           {statuses[sequence.status]}
         </span>
@@ -45,7 +45,7 @@ export function SequenceCard({
             <CompanyMark
               name={sequence.accountName}
               domain={sequence.accountDomain}
-              className="size-5 text-[11px]"
+              className="size-5 text-xs"
             />
             <Link
               to={`/app/contas/${sequence.accountId}`}

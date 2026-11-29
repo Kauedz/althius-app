@@ -1,16 +1,29 @@
-import { emptyIcpGrifo, ICP_GRIFO_PATH, parseIcpGrifo } from "@althius/contracts";
-import { Button, Input, toast } from "@althius/ui-web";
-import { Trans, useLingui } from "@lingui/react/macro";
+import {
+  CADENCE_RULES_PATH,
+  countCadenceRules,
+  emptyIcpGrifo,
+  ICP_GRIFO_PATH,
+  isKnowledgeProposalPath,
+  isSpaceKnowledgePath,
+  parseCadenceRules,
+  parseIcpGrifo,
+  SPACE_KNOWLEDGE_DOCUMENTS,
+} from "@althius/contracts";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, toast } from "@althius/ui-web";
+import { t as translate } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import { Sparkles } from "lucide-react";
+import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSpaceQueries } from "../../lib/query";
 import { useSpaceRpc } from "../../lib/space-rpc";
 import { CompanyGraphSection, findPrimaryBotId } from "../company-graph";
-import { SpaceMemorySection } from "../KnowledgeSection";
-
-type MemorySubTab = "graph" | "memory";
+import { SpaceKnowledgeSection, SpaceMemorySection } from "../KnowledgeSection";
+import { CadenceRulesEditor } from "./memory-cadence-rules";
+import { IcpTab, icpProgress, PersonasTab } from "./memory-icp-tabs";
+import type { MemorySection } from "./memory-overview";
+import { MemoryOverview } from "./memory-overview";
 
 const NO_DOCS: Array<{
   id: string;
@@ -28,20 +41,9 @@ const NO_DOCS: Array<{
 export function buildGrillMePrompt(website: string): string {
   const trimmed = website.trim();
   if (trimmed) {
-    return (
-      `Quero desenhar e atualizar o grafo da minha empresa e o ICP junto com você (estilo Grill me). ` +
-      `Nosso site é ${trimmed}. ` +
-      `Pesquise o site primeiro, traga um resumo do que entendeu e me faça perguntas curtas e objetivas, uma por vez, ` +
-      `para definirmos Organização Alvo, Perfil do Consumidor, Matriz de Complexidade, Personas (Champion, Decisor, Influenciador), Dores, ` +
-      `Fora do Alvo e Processo de Compra. Salve tudo direto no grafo e na memória real do workspace.`
-    );
+    return translate`I want to draw and update my company's graph and ICP with you (Grill me style). Our website is ${trimmed}. Research the site first, bring a summary of what you understood and ask me short, objective questions, one at a time, so we define the Target Organization, Consumer Profile, Complexity Matrix, Personas (Champion, Decision maker, Influencer), Pains, Out of Target and Buying Process. Save everything straight into the graph and the workspace's real memory.`;
   }
-  return (
-    `Quero desenhar e atualizar o grafo da minha empresa e o ICP junto com você (estilo Grill me). ` +
-    `Comece me perguntando o site da empresa (se ainda não estiver salvo) e conduza perguntas curtas e objetivas, ` +
-    `uma por vez, para definirmos Organização Alvo, Perfil do Consumidor, Matriz de Complexidade, Personas, Dores, Fora do Alvo e Processo de Compra, ` +
-    `salvando tudo direto no grafo e na memória real do workspace.`
-  );
+  return translate`I want to draw and update my company's graph and ICP with you (Grill me style). Start by asking for the company's website (if it isn't saved yet) and lead with short, objective questions, one at a time, so we define the Target Organization, Consumer Profile, Complexity Matrix, Personas, Pains, Out of Target and Buying Process, saving everything straight into the graph and the workspace's real memory.`;
 }
 
 /**
@@ -58,7 +60,7 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
   const navigate = useNavigate();
   const queries = useSpaceQueries();
   const rpc = useSpaceRpc();
-  const [subTab, setSubTab] = useState<MemorySubTab>("graph");
+  const [openSection, setOpenSection] = useState<MemorySection | null>(null);
   const [websiteDraft, setWebsiteDraft] = useState("");
   const [startingInterview, setStartingInterview] = useState(false);
 
@@ -70,25 +72,22 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
   const bots = botsQuery.data ?? [];
 
   const grifoDoc = useMemo(() => docs.find((d) => d.path === ICP_GRIFO_PATH), [docs]);
-  const grifoSummary = useMemo(() => {
-    if (!grifoDoc) return [];
-    const parsed = parseIcpGrifo(grifoDoc.content);
-    const empty = emptyIcpGrifo();
-    const entries: Array<{ label: string; value: string }> = [
-      { label: t`Segment / Industry`, value: parsed.organizacaoAlvo.segmentoIndustria },
-      { label: t`Region`, value: parsed.organizacaoAlvo.regiaoAtuacao },
-      { label: t`Company size`, value: parsed.organizacaoAlvo.numeroColaboradores },
-      { label: t`Annual revenue`, value: parsed.organizacaoAlvo.receitaAnual },
-      { label: t`Company pains`, value: parsed.organizacaoAlvo.doresEmpresa },
-      { label: t`Target role`, value: parsed.perfilConsumidor.cargoFuncao },
-      { label: t`Buying role`, value: parsed.perfilConsumidor.papelProcessoCompra },
-      { label: t`Frequent objections`, value: parsed.processoCompra.objecoesFrequentes },
-    ];
-    return entries.filter(
-      (item) =>
-        item.value.trim().length > 0 && item.value !== empty.organizacaoAlvo.segmentoIndustria,
-    );
-  }, [grifoDoc, t]);
+  const progress = useMemo(
+    () => icpProgress(grifoDoc ? parseIcpGrifo(grifoDoc.content) : emptyIcpGrifo()),
+    [grifoDoc],
+  );
+  const cadenceDoc = docs.find(
+    (doc) => doc.path === CADENCE_RULES_PATH || doc.path === "cadence-rules.md",
+  );
+  const cadenceCount = cadenceDoc ? countCadenceRules(parseCadenceRules(cadenceDoc.content)) : 0;
+  const notes = docs.filter(
+    (doc) => !isSpaceKnowledgePath(doc.path) && !isKnowledgeProposalPath(doc.path),
+  ).length;
+  // The cadence rules have their own card, so they are not counted among the files.
+  const fileDefs = SPACE_KNOWLEDGE_DOCUMENTS.filter((def) => def.id !== "cadence");
+  const files = fileDefs.filter((def) =>
+    docs.some((doc) => doc.path === def.vaultPath || doc.path === def.unvaultPath),
+  ).length;
 
   async function handleStartGrillMe(e?: React.FormEvent) {
     e?.preventDefault();
@@ -113,112 +112,60 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
     }
   }
 
+  const sections: Record<MemorySection, { title: string; width: string; body: ReactNode }> = {
+    icp: { title: t`ICP`, width: "data-[side=right]:sm:max-w-3xl", body: <IcpTab /> },
+    personas: {
+      title: t`Personas`,
+      width: "data-[side=right]:sm:max-w-5xl",
+      body: <PersonasTab />,
+    },
+    cadence: {
+      title: t`Cadence rules`,
+      width: "data-[side=right]:sm:max-w-2xl",
+      body: <CadenceRulesEditor />,
+    },
+    notes: {
+      title: t`Shared notes`,
+      width: "data-[side=right]:sm:max-w-2xl",
+      body: <SpaceMemorySection plain />,
+    },
+    files: {
+      title: t`Arquivos`,
+      width: "data-[side=right]:sm:max-w-2xl",
+      body: <SpaceKnowledgeSection />,
+    },
+  };
+  const current = openSection ? sections[openSection] : null;
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pb-10">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
-        <div className="flex gap-2" role="tablist" aria-label={t`Memory sections`}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={subTab === "graph"}
-            onClick={() => setSubTab("graph")}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-              subTab === "graph"
-                ? "bg-primary/15 text-foreground"
-                : "text-muted-foreground hover:bg-foreground/[0.05]"
-            }`}
-          >
-            <Trans>Company graph</Trans>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={subTab === "memory"}
-            onClick={() => setSubTab("memory")}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-              subTab === "memory"
-                ? "bg-primary/15 text-foreground"
-                : "text-muted-foreground hover:bg-foreground/[0.05]"
-            }`}
-          >
-            <Trans>Workspace memory</Trans> ({docs.length})
-          </button>
-        </div>
-      </div>
+      <MemoryOverview
+        icp={progress.icp}
+        personas={progress.personas}
+        cadence={{ filled: cadenceCount }}
+        notes={{ filled: notes }}
+        files={{ filled: files, total: fileDefs.length }}
+        onOpen={setOpenSection}
+        website={websiteDraft}
+        onWebsiteChange={setWebsiteDraft}
+        onDesign={(event) => void handleStartGrillMe(event)}
+        designing={startingInterview}
+      />
 
-      {subTab === "graph" ? (
-        <div className="flex flex-col gap-5">
-          <form
-            onSubmit={(e) => void handleStartGrillMe(e)}
-            className="ui-card flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between"
-            data-testid="memory-grill-me-card"
-          >
-            <div className="min-w-0 flex-1 space-y-1">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                <Sparkles aria-hidden="true" className="size-4 text-primary" />
-                <Trans>Design your ICP and memory with Orbe</Trans>
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                <Trans>
-                  Share your company website and Orbe will research it, ask targeted questions one
-                  by one, and build your Company Graph, Target Organization, and Buyer Profile
-                  directly in workspace memory.
-                </Trans>
-              </p>
-            </div>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <Input
-                value={websiteDraft}
-                onChange={(e) => setWebsiteDraft(e.target.value)}
-                placeholder={t`https://yourcompany.com.br`}
-                aria-label={t`Company website`}
-                className="h-9 w-full sm:w-60"
-              />
-              <Button
-                type="submit"
-                size="sm"
-                disabled={startingInterview}
-                data-testid="memory-grill-me-button"
-              >
-                <Sparkles aria-hidden="true" className="size-3.5" />
-                {startingInterview ? <Trans>Opening Orbe…</Trans> : <Trans>Design with Orbe</Trans>}
-              </Button>
-            </div>
-          </form>
+      <CompanyGraphSection workspaceName={workspaceName} />
 
-          <CompanyGraphSection workspaceName={workspaceName} />
-
-          {grifoSummary.length > 0 ? (
-            <section
-              className="ui-card flex flex-col gap-3 p-4"
-              aria-label={t`ICP summary saved in memory`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-foreground">
-                  <Trans>Target Organization and Buyer Profile</Trans>
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setSubTab("memory")}
-                  className="text-xs font-medium text-primary hover:underline"
-                >
-                  <Trans>View in workspace memory</Trans>
-                </button>
-              </div>
-              <dl className="grid gap-3 md:grid-cols-2">
-                {grifoSummary.map((item) => (
-                  <div key={item.label} className="rounded-lg bg-muted/50 px-3 py-2">
-                    <dt className="text-[11px] font-medium text-muted-foreground">{item.label}</dt>
-                    <dd className="mt-0.5 text-xs text-foreground">{item.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ) : null}
-        </div>
-      ) : (
-        <SpaceMemorySection />
-      )}
+      <Sheet open={openSection !== null} onOpenChange={(open) => !open && setOpenSection(null)}>
+        <SheetContent
+          side="right"
+          initialFocus={false}
+          className={`data-[side=right]:w-full ${current?.width ?? ""}`}
+        >
+          <SheetHeader>
+            <SheetTitle>{current?.title}</SheetTitle>
+          </SheetHeader>
+          <div className="@container min-h-0 flex-1 overflow-y-auto px-4 pb-6">{current?.body}</div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

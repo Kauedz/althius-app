@@ -1,9 +1,5 @@
 import type { SignalConnectorId, SignalType } from "@althius/core/signal-catalog";
-import {
-  discoveryChoices,
-  signalActivationBlock,
-  signalCollector,
-} from "@althius/core/signal-catalog";
+import { signalActivationBlock, signalCollector } from "@althius/core/signal-catalog";
 import {
   Button,
   Checkbox,
@@ -17,23 +13,21 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@althius/ui-web";
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { useLocalizedSignals } from "../../lib/signals/localized-signals";
-import type { SignalScheduleId } from "../../lib/signals/use-signal-monitors";
-import { SIGNAL_SCHEDULES } from "../../lib/signals/use-signal-monitors";
+import type { SignalSchedule } from "../../lib/signals/signal-schedule";
+import { DEFAULT_SIGNAL_SCHEDULE } from "../../lib/signals/signal-schedule";
+import type { SignalSearchOptions } from "../../lib/signals/use-monitor-prompt";
+import { DEFAULT_SEARCH_OPTIONS, hasSearchOptions } from "../../lib/signals/use-monitor-prompt";
 import type { MonitorTargetAccount } from "../../lib/signals/use-signal-overview";
 import { HiddenCustomerPanel } from "./hidden-customer-panel";
 import { ApifyConnection, CollectorBadges, CollectorSources } from "./signal-collector";
+import { SignalScheduleField } from "./signal-schedule-field";
+import { SignalSearchOptionsField } from "./signal-search-options";
 
 type Bot = { id: string; name: string };
 type AccountScope = "all" | "selected";
-
-function useScheduleLabels(): Record<SignalScheduleId, string> {
-  const { t } = useLingui();
-  return { "business-days": t`Every business day`, weekly: t`Every week` };
-}
 
 /** The schedule, bot, target accounts, and signal kinds to watch. Remounted for each signal, so it starts clean. */
 function MonitorForm({
@@ -53,19 +47,20 @@ function MonitorForm({
   onAdd: (
     botId: string,
     type: SignalType,
-    schedule: SignalScheduleId,
+    schedule: SignalSchedule,
     kindIds: string[],
     selectedAccounts: MonitorTargetAccount[],
+    options: SignalSearchOptions,
   ) => Promise<void>;
   onClose: () => void;
 }) {
   const { t } = useLingui();
   const { localizeKind } = useLocalizedSignals();
-  const scheduleLabels = useScheduleLabels();
+  const [options, setOptions] = useState<SignalSearchOptions>(DEFAULT_SEARCH_OPTIONS);
   const [botId, setBotId] = useState("");
   // Every kind starts picked; unticking narrows the signal. All picked is the whole signal.
   const [picked, setPicked] = useState(() => new Set(type.kinds.map((kind) => kind.id)));
-  const [schedule, setSchedule] = useState<SignalScheduleId>("business-days");
+  const [schedule, setSchedule] = useState<SignalSchedule>(DEFAULT_SIGNAL_SCHEDULE);
   const [accountScope, setAccountScope] = useState<AccountScope>(
     allowAllAccounts ? "all" : "selected",
   );
@@ -94,13 +89,15 @@ function MonitorForm({
   const selectedAccounts = usingSpecificAccounts
     ? accounts.filter((item) => pickedAccountIds.has(item.id))
     : [];
+  // One credit per account checked in a run: the most a run can cost.
+  const runCredits = usingSpecificAccounts ? selectedAccounts.length : accounts.length;
 
   async function add() {
     if (!chosen || busy || (usingSpecificAccounts && selectedAccounts.length === 0)) return;
     setBusy(true);
     setFailed(false);
     try {
-      await onAdd(chosen, type, schedule, kindIds, selectedAccounts);
+      await onAdd(chosen, type, schedule, kindIds, selectedAccounts, options);
       onClose();
     } catch {
       setFailed(true);
@@ -137,22 +134,16 @@ function MonitorForm({
           ))}
         </fieldset>
       ) : null}
-      <div className="flex flex-wrap items-center gap-2">
-        <NativeSelect
-          aria-label={t`Schedule`}
-          value={schedule}
-          onChange={(event) => setSchedule(event.target.value as SignalScheduleId)}
-        >
-          {SIGNAL_SCHEDULES.map((item) => (
-            <NativeSelectOption key={item.id} value={item.id}>
-              {scheduleLabels[item.id]}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
+      {hasSearchOptions(type) ? (
+        <SignalSearchOptionsField value={options} onChange={setOptions} />
+      ) : null}
+      <SignalScheduleField value={schedule} onChange={setSchedule} />
+      <div className="grid gap-2 sm:grid-cols-2">
         {bots.length > 1 ? (
           <NativeSelect
             aria-label={t`Bot`}
             value={chosen}
+            className="w-full"
             onChange={(event) => setBotId(event.target.value)}
           >
             {bots.map((bot) => (
@@ -166,6 +157,7 @@ function MonitorForm({
           <NativeSelect
             aria-label={t`Accounts to monitor`}
             value={accountScope}
+            className="w-full"
             onChange={(event) => setAccountScope(event.target.value as AccountScope)}
           >
             <NativeSelectOption value="all">{t`All accounts`}</NativeSelectOption>
@@ -221,6 +213,15 @@ function MonitorForm({
             )}
           </div>
         </fieldset>
+      ) : null}
+      {runCredits > 0 ? (
+        <p data-testid="signal-run-cost" className="text-xs text-muted-foreground">
+          <Plural
+            value={runCredits}
+            one="Up to # credit each run"
+            other="Up to # credits each run"
+          />
+        </p>
       ) : null}
       {failed ? (
         <p role="alert" className="text-[13px] text-destructive">
@@ -314,9 +315,10 @@ export function SignalDialog({
   onAdd: (
     botId: string,
     type: SignalType,
-    schedule: SignalScheduleId,
+    schedule: SignalSchedule,
     kindIds: string[],
     selectedAccounts: MonitorTargetAccount[],
+    options: SignalSearchOptions,
   ) => Promise<void>;
   onConnectApify: (signal: AbortSignal) => Promise<"connected" | "pending" | "aborted">;
   /** Runs the signal's monitor now; absent when it has none. */
@@ -327,9 +329,6 @@ export function SignalDialog({
   const localized = type ? localizeType(type) : null;
   const collector = type ? signalCollector(type.id) : null;
   const block = type ? signalActivationBlock(type.id, connected) : null;
-  const discovery = type
-    ? discoveryChoices().find((item) => item.signal.id === type.id)
-    : undefined;
   const probe = collector?.kind === "active-probe" && collector.availability !== "soon";
   const usesApify =
     collector?.availability !== "soon" &&
@@ -345,11 +344,7 @@ export function SignalDialog({
       }}
     >
       {type && collector ? (
-        <DialogContent
-          className={
-            probe ? "max-h-[85vh] overflow-y-auto sm:max-w-xl" : "max-h-[85vh] overflow-y-auto"
-          }
-        >
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl [&>*]:min-w-0">
           <DialogHeader>
             <DialogTitle>{localized?.name ?? type.name}</DialogTitle>
             <DialogDescription>{localized?.description ?? type.description}</DialogDescription>
@@ -385,15 +380,6 @@ export function SignalDialog({
               onClose={onClose}
             />
           )}
-          {discovery ? (
-            <Link
-              to={`/app/contas?tab=discovery&signal=${discovery.id}`}
-              onClick={onClose}
-              className="self-start text-sm underline underline-offset-3 hover:text-foreground"
-            >
-              <Trans>Find new companies with this signal</Trans>
-            </Link>
-          ) : null}
         </DialogContent>
       ) : null}
     </Dialog>

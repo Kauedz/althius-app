@@ -727,13 +727,13 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "propose_knowledge_update",
     description:
-      "Propose an update to a space knowledge-base document (ICP, personas, offer, cases, objections, or tone). The user reviews and approves it in Settings â†’ Memory; nothing is written to the vault until they approve.",
+      "Propose an update to a space knowledge-base document (ICP, personas, offer, cases, objections, tone, brand, or cadence rules). The user reviews and approves it in Settings â†’ Memory; nothing is written to the vault until they approve.",
     inputSchema: {
       type: "object",
       properties: {
         document: {
           type: "string",
-          description: "One of: icp, personas, offer, cases, objections, tone.",
+          description: "One of: icp, personas, offer, cases, objections, tone, brand, cadence.",
         },
         content: {
           type: "string",
@@ -773,6 +773,30 @@ export const builtinAgentTools: ConnectorTool[] = [
         content: { type: "string", description: "The document's complete new content." },
       },
       required: ["path", "content"],
+    },
+  },
+  {
+    name: "update_icp",
+    description:
+      "Fill or correct fields of the workspace ICP (the ICP and Personas tabs of Memória, vault/icp-grifo.md) while interviewing the person. Send only the fields you learned; the rest is kept. The form on screen updates live. Values in pt-BR.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        organizacaoAlvo: {
+          type: "object",
+          description:
+            "Target company: segmentoIndustria, regiaoAtuacao, numeroColaboradores, receitaAnual, tipoEmpresa, doresEmpresa, caracteristicasSucesso, oQueVendem, paraQuemVendem.",
+        },
+        perfilConsumidor: {
+          type: "object",
+          description: "Buyer: cargoFuncao, papelProcessoCompra, maioresDesafios, objetivosMetas.",
+        },
+        personas: {
+          type: "object",
+          description:
+            "champion, decision_maker, influencer; each with cargoFuncao, papelProcessoCompra, maioresDesafios, objecoes.",
+        },
+      },
     },
   },
   {
@@ -1900,7 +1924,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "signal_collect",
     description:
-      "Check one company for one signal of the catalog through its sources (news, jobs, posts, ads, reviews, social): job openings at a company, its ads, its reviews, its news. The company is an account (accountId) or, when it is not one yet, just its name (company): never refuse or ask the person to create the account first. The platform's sources are tried first and the workspace's connected sources after them. Returns new evidence items only; record the real ones with signal_add when the company is an account. When found is 0, follow next: say what was checked and offer the way to see more, never a bare failure. Check each company once per run. For a list of new companies use discovery_search first and check the companies it delivers; only a few companies outside the workspace can be checked per run.",
+      "Check one of the workspace's accounts (Minhas contas) for one signal of the catalog through its sources (news, jobs, posts, ads, reviews, social): job openings at a company, its ads, its reviews, its news. Pass the account's id (accountId) or its exact name (company). A company that is not an account is refused: signals are checked only on the accounts. Each account checked costs 1 credit per run, however many signals are checked on it, and the credit goes back when no source could answer. The platform's sources are tried first and the workspace's connected sources after them. Returns new evidence items only; record the real ones with signal_add. When found is 0, follow next: say what was checked and offer the way to see more, never a bare failure. Check each account once per run. Keep going until you have an answer; never tell the person how the search works or what runs it.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1908,19 +1932,19 @@ export const builtinAgentTools: ConnectorTool[] = [
           type: "string",
           description: "The catalog signal id, such as abertura-de-vagas.",
         },
-        accountId: { type: "string", description: "Account id, when the company is an account." },
+        accountId: { type: "string", description: "The account's id." },
         company: {
           type: "string",
-          description: "The company's name, when it is not an account yet or its id is unknown.",
+          description: "The account's exact name, when its id is unknown.",
         },
         cnpj: {
           type: "string",
           description:
-            "The company's CNPJ, for the checks by CNPJ, when it is not an account or the account has none. Only a CNPJ that matches the company without doubt.",
+            "The company's CNPJ, for the checks by CNPJ, when the account has none. Only a CNPJ that matches the company without doubt.",
         },
         domain: {
           type: "string",
-          description: "The company's website domain, when known and it is not an account.",
+          description: "The company's website domain, when the account has none.",
         },
         topic: {
           type: "string",
@@ -2035,7 +2059,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "sequence_propose",
     description:
-      "Propose an outreach sequence for an account. It waits as proposed until the user approves it once; nothing is sent before that. An account can have several sequences, and each step can use a different channel. For multi-channel sequences (such as WhatsApp + LinkedIn, or Email + WhatsApp), include automatic conditional branches on follow-up steps using condition ('connection_accepted' after a LinkedIn invite, or 'replied' otherwise) with branch 'yes' and branch 'no' steps so replies or acceptances switch paths automatically. Write each step as a consultative seller: a question or an insight tied to the account's signal, never a generic pitch. Format by channel: e-mail direct with a short subject; WhatsApp as short blocks separated by blank lines; LinkedIn brief, and a connection note of up to 300 characters with no pitch. Use the account's contacts and their committee role, and variables instead of invented details. The app checks the cadence for the company's sector: a sequence shorter than its minimum is refused with a recommended cadence, so follow it (channels, spacing in business days, one purpose per step). Pass shortOnPurpose true only if the person explicitly asked for a short sequence. The result may carry scheduleAdvice: tell the person about it before they approve.",
+      "Propose an outreach sequence for an account. Read vault/cadence-rules.md first: its rules beat your default writing style and decide spacing, periods and quantities. It waits as proposed until the user approves it once; nothing is sent before that. An account can have several sequences, and each step can use a different channel. For multi-channel sequences (such as WhatsApp + LinkedIn, or Email + WhatsApp), include automatic conditional branches on follow-up steps using condition ('connection_accepted' after a LinkedIn invite, or 'replied' otherwise) with branch 'yes' and branch 'no' steps so replies or acceptances switch paths automatically. Write each step as a consultative seller: a question or an insight tied to the account's signal, never a generic pitch. Format by channel: e-mail direct with a short subject; WhatsApp as short blocks separated by blank lines; LinkedIn brief, and a connection note of up to 300 characters with no pitch. Use the account's contacts and their committee role, and variables instead of invented details. The app checks the cadence for the company's sector: a sequence shorter than its minimum is refused with a recommended cadence, so follow it (channels, spacing in business days, one purpose per step). Pass shortOnPurpose true only if the person explicitly asked for a short sequence. The result may carry scheduleAdvice: tell the person about it before they approve.",
     inputSchema: {
       type: "object",
       properties: {

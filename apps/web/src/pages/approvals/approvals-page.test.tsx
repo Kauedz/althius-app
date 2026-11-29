@@ -113,7 +113,7 @@ describe("ApprovalsPage", () => {
   it("links each proposal to its own page", async () => {
     api.sequences.list.mockResolvedValue([proposed("a", "Acme outreach")]);
     await mount();
-    expect(container.querySelector("article h3 a")?.getAttribute("href")).toBe("/app/sequencias/a");
+    expect(container.querySelector("article h2 a")?.getAttribute("href")).toBe("/app/sequencias/a");
   });
 
   it("approves one and reads the queue again", async () => {
@@ -220,7 +220,7 @@ describe("ApprovalsPage", () => {
     it("opens the sequence from anywhere on the card, with the decisions kept above that link", async () => {
       api.sequences.list.mockResolvedValue([withSteps()]);
       await mount();
-      const link = container.querySelector("article h3 a");
+      const link = container.querySelector("article h2 a");
       expect(link?.className).toContain("after:absolute");
       expect(link?.className).toContain("after:inset-0");
       expect(button("Approve")?.closest('[class~="z-1"]')).not.toBeNull();

@@ -25,6 +25,7 @@ import { ApifySettings } from "./apify-settings.js";
 import { bookingCalendarCreateTool, bookingCalendarListTool } from "./booking-tools.js";
 import {
   committeeAppsToReconnect,
+  committeeKeysToReconnect,
   connectedCommitteeSources,
 } from "./committee-connected-providers.js";
 import { committeeWithPartners, recordPartners } from "./committee-partners.js";
@@ -91,6 +92,7 @@ import {
   WorkspaceKipflowSettings,
   WorkspaceSpeedioSettings,
 } from "./workspace-br-committee-connectors.js";
+import { WorkspaceDirectKeys } from "./workspace-direct-committee-connectors.js";
 import { WorkspaceTregSettings } from "./workspace-treg-connector.js";
 
 /** The task catalog, scratchpad, ticket board, schedules and skills. */
@@ -644,6 +646,9 @@ export const taskTools: ToolHandlers = {
     const workspaceDriva = ctx.deps.secretStore
       ? new WorkspaceDrivaSettings(ctx.deps.prisma, ctx.deps.secretStore)
       : undefined;
+    const workspaceDirect = ctx.deps.secretStore
+      ? new WorkspaceDirectKeys(ctx.deps.prisma, ctx.deps.secretStore)
+      : undefined;
     const connected = await connectedCommitteeSources({
       prisma: ctx.deps.prisma,
       composio,
@@ -653,11 +658,14 @@ export const taskTools: ToolHandlers = {
       workspaceKipflow,
       workspaceSpeedio,
       workspaceDriva,
+      workspaceDirect,
     }).catch(() => undefined);
-    const reconnect = await committeeAppsToReconnect({
-      prisma: ctx.deps.prisma,
-      spaceId: ctx.run.spaceId,
-    }).catch(() => undefined);
+    const reconnect = await Promise.all([
+      committeeAppsToReconnect({ prisma: ctx.deps.prisma, spaceId: ctx.run.spaceId }),
+      committeeKeysToReconnect({ prisma: ctx.deps.prisma, spaceId: ctx.run.spaceId }),
+    ])
+      .then((lists) => lists.flat())
+      .catch(() => undefined);
     return call.finish(
       await committeeWithPartners({
         partners: {

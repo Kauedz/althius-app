@@ -2,6 +2,7 @@ import { MODEL_CONTEXT_TOO_SMALL_ERROR } from "@althius/core";
 import { describe, expect, it } from "vitest";
 import { selectContext } from "./context-selection.js";
 import { resolveCompletionMaxTokens } from "./pi-runtime-limits.js";
+import { parametersFor } from "./pi-runtime-tool-parameters.js";
 import { selectBuiltinToolsForRun } from "./run-tool-selection.js";
 
 const instructions = [
@@ -21,7 +22,8 @@ function typicalBotBudget(contextWindow: number) {
   }).map((tool) => ({
     name: tool.name,
     description: tool.description,
-    parameters: tool.inputSchema,
+    // What the model is sent: a root union is flattened into one object, as the runtime does before every call.
+    parameters: parametersFor(tool),
   }));
   return {
     contextWindow,

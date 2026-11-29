@@ -497,6 +497,19 @@ describe("BotSettings description saves", () => {
   });
 });
 
+describe("the Orbe's instructions", () => {
+  it("are not shown or editable for the main bot, and stay for any other bot", async () => {
+    await render("Coordinates", { spawnKey: "onboarding:first" });
+    expect(container.textContent).not.toContain("Instructions");
+    expect(container.textContent).not.toContain(longInstructions.slice(0, 20));
+    expect(container.textContent).toContain("How other bots see it");
+    act(() => root.unmount());
+    root = createRoot(container);
+    await render("Billing");
+    expect(container.textContent).toContain("Instructions");
+  });
+});
+
 describe("instruction settings refresh", () => {
   it("refreshes a saved field against its latest baseline before the parent catches up", async () => {
     const initial = bot();

@@ -79,6 +79,7 @@ it.each([false, true])("includes the board capability in me (%s)", async (ticket
     spaceSettingOverride: { findUnique: vi.fn(async () => null) },
     userModelRoleChoice: { findMany: vi.fn(async () => []) },
     deploymentSettings: { findUnique: vi.fn(async () => null) },
+    spaceMember: { findFirst: vi.fn(async () => null) },
   };
   const deps = {
     prisma,

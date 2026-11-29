@@ -2,7 +2,9 @@ import type {
   AccountDetail,
   AccountPendingSuggestion,
   CommitteeEnrichmentRequest,
+  Signal,
 } from "@althius/contracts";
+import { signalScore } from "@althius/contracts";
 import { DEFAULT_BOT_AVATAR_COLOR } from "@althius/core";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@althius/ui-web";
 import { Trans } from "@lingui/react/macro";
@@ -24,18 +26,23 @@ import { useContactWatching } from "../../lib/accounts/use-reply-notices";
 import { authClient } from "../../lib/auth";
 import { useCrm } from "../../lib/crm/use-crm";
 import type { RunnerBot } from "../../lib/discovery/use-discovery";
-import { INBOX_ENABLED } from "../../lib/features";
 import { rpc } from "../../lib/rpc";
 import { useGmailConnected } from "../../lib/sequences/use-sender-accounts";
 import { useSequences } from "../../lib/sequences/use-sequences";
+import { createSignalRoutine } from "../../lib/signals/use-signal-monitors";
 import { SequenceTimeline } from "../sequences/sequence-timeline";
-import { AccountActions, EnrichAccountAction } from "./account-actions";
+import { AccountActions } from "./account-actions";
 import { AccountCommittee } from "./account-committee";
 import { AccountContacts } from "./account-contacts";
 import { AccountCrm } from "./account-crm";
 import { AccountInteractions } from "./account-interactions";
 import { AccountNotes } from "./account-notes";
-import { CompanyMark, canTransferAccount, FitLabel, HeatBadge, HeatReasons } from "./account-parts";
+import {
+  CompanyMark,
+  canTransferAccount,
+  SignalScoreGauge,
+  SignalScoreReasons,
+} from "./account-parts";
 import { AccountSection, NotFound, SectionEmpty } from "./account-section";
 import { AccountSidebar } from "./account-sidebar";
 import { AccountSignals } from "./account-signals";
@@ -62,14 +69,19 @@ function TabCount({ value }: { value: number }) {
 
 function Header({
   account,
+  signals,
   onSite,
   crmSlot,
 }: {
   account: AccountDetail;
+  /** The signals the bots collected, which make the score; the account's own number stands in until they load. */
+  signals: Signal[];
   onSite: (domain: string | null) => Promise<void>;
   /** Where the account stands in the CRM, in the line under the name. */
   crmSlot?: ReactNode;
 }) {
+  const scored = signals.length > 0 ? signalScore(signals, new Date()) : null;
+  const score = scored?.score ?? account.signalScore ?? 0;
   return (
     <header className="flex items-start gap-4">
       <CompanyMark
@@ -89,11 +101,10 @@ function Header({
           />
           {account.segment ? <span>{account.segment}</span> : null}
           {crmSlot}
-          <HeatBadge fit={account.fit} hotSignals={account.hotSignals} />
-          <FitLabel fit={account.fit} />
         </div>
-        <HeatReasons fit={account.fit} hotSignals={account.hotSignals} />
+        {scored ? <SignalScoreReasons score={score} detail={scored} /> : null}
       </div>
+      <SignalScoreGauge score={score} size="lg" {...(scored ? { detail: scored } : {})} />
     </header>
   );
 }
@@ -254,6 +265,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
           <div className="flex min-w-0 flex-col gap-4">
             <Header
               account={account}
+              signals={signals}
               onSite={setSite}
               crmSlot={
                 <AccountCrm
@@ -276,6 +288,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
               canCreateSequence={canCreateSequence}
               showEnrich={false}
               onAsk={askBot}
+              onSchedule={createSignalRoutine}
               onMarkInCrm={actions.markInCrm}
             />
             {!archived && pendingSuggestions.length > 0 ? (
@@ -371,17 +384,6 @@ export function AccountPage({ accountId }: { accountId: string }) {
                   id="interactions"
                   title={<Trans>Interactions</Trans>}
                   count={interactions.length || undefined}
-                  action={
-                    INBOX_ENABLED ? (
-                      <Link
-                        to="/app/memoria"
-                        className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-                      >
-                        <Trans>Abrir caixa de entrada</Trans>
-                        <ArrowUpRight size={13} aria-hidden="true" />
-                      </Link>
-                    ) : undefined
-                  }
                   className="border-b-0"
                 >
                   {callInteractions.length > 0 ? (
@@ -438,7 +440,6 @@ export function AccountPage({ accountId }: { accountId: string }) {
                   title={<Trans>Buying committee</Trans>}
                   className="border-b-0"
                 >
-                  <EnrichAccountAction account={account} bots={actions.bots} onAsk={askBot} />
                   {archived ? null : (
                     <CommitteeSearch
                       account={account}

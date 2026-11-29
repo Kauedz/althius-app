@@ -9,6 +9,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Settings, Trash2 } from "lucide-react";
 import type { ComponentProps, RefObject } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useMyAccountsIndex } from "../../lib/accounts/use-my-accounts-index";
 import type { Panel } from "../../lib/right-panel-state";
 import type { createSpaceRpc } from "../../lib/rpc";
 import { selectSpace } from "../../lib/rpc";
@@ -159,6 +160,7 @@ export function ShellDialogs({
   const spaceMenuTarget = spaceMenu
     ? (spaces.find((space) => space.id === spaceMenu.id) ?? null)
     : null;
+  const myAccounts = useMyAccountsIndex(commandPaletteOpen);
   return (
     <>
       {spaceMenu ? (
@@ -303,6 +305,11 @@ export function ShellDialogs({
       ) : null}
 
       <CommandPalette
+        myAccounts={myAccounts}
+        onSelectAccount={(accountId) => {
+          closeMobileSidebar();
+          navigate(`/app/contas/${encodeURIComponent(accountId)}`);
+        }}
         open={commandPaletteOpen}
         onOpenChange={setCommandPaletteOpen}
         bots={bots}

@@ -8,6 +8,8 @@ import type {
 } from "@althius/contracts";
 import {
   criteriaForSegment,
+  EMPRESA_NOVA_MAX_DAYS,
+  isoDateDaysAgo,
   segmentById,
   splitCityPlace,
   validatePorteSimplesCombination,
@@ -28,6 +30,10 @@ export type DiscoveryFilters = {
   /** A segment from an older search; new searches describe the companies by CNAE or free-text query. */
   segment: DiscoverySegmentId | "";
   signal: string;
+  /** Every signal ticked in the picker; `signal` is the first, for older rows. */
+  signals: string[];
+  /** When several signals are chosen, every one must be confirmed. */
+  allSignalsRequired: boolean;
   roles: string[];
   postedWithin: PostedWithin | "";
   cnaes: string[];
@@ -51,12 +57,32 @@ export type DiscoveryFilters = {
   hasPhone: boolean;
   /** Only the cities named: a short run never widens to the neighbor cities. */
   strictPlace: boolean;
+  legalNatureKind: "" | "privada" | "publica" | "sem_fins_lucrativos";
+  /** Paste of CNPJs and names, one per line. */
+  identifiers: string;
+  partnerName: string;
+  partnerCountMin?: number | undefined;
+  partnerCountMax?: number | undefined;
+  foreignPartner: Choice;
+  branchCountMin?: number | undefined;
+  branchCountMax?: number | undefined;
+  radiusFromCnpj: string;
+  radiusKm?: number | undefined;
+  employeesMin?: number | undefined;
+  employeesMax?: number | undefined;
+  simplesAnnex: number[];
+  hasDebt: Choice;
+  debtKind: "" | "fgts" | "previdenciaria" | "naoPrevidenciaria";
+  importer: boolean;
+  exporter: boolean;
 };
 
 export const NO_FILTERS: DiscoveryFilters = {
   query: "",
   segment: "",
   signal: "",
+  signals: [],
+  allSignalsRequired: false,
   roles: [],
   postedWithin: "",
   cnaes: [],
@@ -75,6 +101,16 @@ export const NO_FILTERS: DiscoveryFilters = {
   hasWebsite: false,
   hasPhone: false,
   strictPlace: false,
+  legalNatureKind: "",
+  identifiers: "",
+  partnerName: "",
+  foreignPartner: "",
+  radiusFromCnpj: "",
+  simplesAnnex: [],
+  hasDebt: "",
+  debtKind: "",
+  importer: false,
+  exporter: false,
 };
 
 /** Whether anything was picked. */
@@ -123,13 +159,16 @@ export function criteriaOf(filters: DiscoveryFilters): CreateRoundInput["criteri
   const simples = choice(filters.simples);
   const mei = choice(filters.mei);
   const trimmedQuery = filters.query.trim();
-  const jobsSignal = Boolean(
-    filters.signal && SIGNAL_DISCOVERY_RECIPES[filters.signal]?.source === "jobs",
-  );
+  const signals = (
+    filters.signals.length > 0 ? filters.signals : filters.signal ? [filters.signal] : []
+  ).slice(0, 6);
+  const jobsSignal = signals.some((item) => SIGNAL_DISCOVERY_RECIPES[item]?.source === "jobs");
   return {
     ...(segment ? criteriaForSegment(segment.id) : {}),
     ...(trimmedQuery ? { query: trimmedQuery.slice(0, 300) } : {}),
-    ...(filters.signal ? { signal: filters.signal, jobRoles: filters.roles } : {}),
+    ...(signals[0] ? { signal: signals[0], jobRoles: filters.roles } : {}),
+    ...(signals.length > 1 ? { signals } : {}),
+    ...(filters.allSignalsRequired && signals.length > 1 ? { allSignalsRequired: true } : {}),
     ...(jobsSignal && filters.postedWithin ? { postedWithin: filters.postedWithin } : {}),
     ...list("cnaes", filters.cnaes),
     ...(filters.cnaes.length > 0 && filters.cnaeScope === "primary"
@@ -152,6 +191,25 @@ export function criteriaOf(filters: DiscoveryFilters): CreateRoundInput["criteri
     ...(filters.hasWebsite ? { hasWebsite: true } : {}),
     ...(filters.hasPhone ? { hasPhone: true } : {}),
     ...(filters.strictPlace ? { strictPlace: true } : {}),
+    ...(filters.legalNatureKind ? { legalNatureKind: filters.legalNatureKind } : {}),
+    ...identifiersOf(filters.identifiers),
+    ...(filters.partnerName.trim() ? { partnerName: filters.partnerName.trim() } : {}),
+    ...(filters.partnerCountMin !== undefined ? { partnerCountMin: filters.partnerCountMin } : {}),
+    ...(filters.partnerCountMax !== undefined ? { partnerCountMax: filters.partnerCountMax } : {}),
+    ...(choice(filters.foreignPartner) !== undefined ? { foreignPartner: choice(filters.foreignPartner) } : {}),
+    ...(filters.branchCountMin !== undefined ? { branchCountMin: filters.branchCountMin } : {}),
+    ...(filters.branchCountMax !== undefined ? { branchCountMax: filters.branchCountMax } : {}),
+    ...(digits(filters.radiusFromCnpj).length === 14
+      ? { radiusFromCnpj: digits(filters.radiusFromCnpj) }
+      : {}),
+    ...(filters.radiusKm !== undefined ? { radiusKm: filters.radiusKm } : {}),
+    ...(filters.employeesMin !== undefined ? { employeesMin: filters.employeesMin } : {}),
+    ...(filters.employeesMax !== undefined ? { employeesMax: filters.employeesMax } : {}),
+    ...list("simplesAnnex", filters.simplesAnnex),
+    ...(choice(filters.hasDebt) !== undefined ? { hasDebt: choice(filters.hasDebt) } : {}),
+    ...(filters.debtKind ? { debtKind: filters.debtKind } : {}),
+    ...(filters.importer ? { importer: true } : {}),
+    ...(filters.exporter ? { exporter: true } : {}),
     country: "BR",
   } as CreateRoundInput["criteria"];
 }
@@ -175,7 +233,9 @@ export function filtersOf(criteria: Round["criteria"]): DiscoveryFilters {
   return {
     query: segment ? "" : (criteria.query ?? ""),
     segment: (segment?.id ?? "") as DiscoverySegmentId | "",
-    signal: criteria.signal ?? "",
+    signal: criteria.signal ?? criteria.signals?.[0] ?? "",
+    signals: criteria.signals && criteria.signals.length > 1 ? criteria.signals : [],
+    allSignalsRequired: criteria.allSignalsRequired === true,
     roles: criteria.jobRoles ?? [],
     postedWithin: criteria.postedWithin ?? "",
     cnaes: criteria.cnaes ?? [],
@@ -199,6 +259,23 @@ export function filtersOf(criteria: Round["criteria"]): DiscoveryFilters {
     hasWebsite: criteria.hasWebsite ?? false,
     hasPhone: criteria.hasPhone ?? false,
     strictPlace: criteria.strictPlace ?? false,
+    legalNatureKind: criteria.legalNatureKind ?? "",
+    identifiers: identifiersText(criteria.cnpjs, criteria.names),
+    partnerName: criteria.partnerName ?? "",
+    partnerCountMin: criteria.partnerCountMin,
+    partnerCountMax: criteria.partnerCountMax,
+    foreignPartner: choiceOf(criteria.foreignPartner),
+    branchCountMin: criteria.branchCountMin,
+    branchCountMax: criteria.branchCountMax,
+    radiusFromCnpj: criteria.radiusFromCnpj ?? "",
+    radiusKm: criteria.radiusKm,
+    employeesMin: criteria.employeesMin,
+    employeesMax: criteria.employeesMax,
+    simplesAnnex: criteria.simplesAnnex ?? [],
+    hasDebt: choiceOf(criteria.hasDebt),
+    debtKind: criteria.debtKind ?? "",
+    importer: criteria.importer ?? false,
+    exporter: criteria.exporter ?? false,
   };
 }
 
@@ -255,7 +332,14 @@ export function fits(candidate: Candidate, filters: DiscoveryFilters): boolean {
   if (filters.districts.length > 0 && !among(location?.district, filters.districts)) return false;
   if (among(location?.city, filters.excludeCities)) return false;
   if (among(location?.district, filters.excludeDistricts)) return false;
-  if (filters.signal && candidate.evidence?.typeId !== filters.signal) return false;
+  const selectedSignals = filters.signals.length
+    ? filters.signals
+    : filters.signal
+      ? [filters.signal]
+      : [];
+  if (selectedSignals.length > 0 && !selectedSignals.includes(candidate.evidence?.typeId ?? "")) {
+    return false;
+  }
   if (asksRegistry(filters) && !candidate.legalIdentifier) return false;
   if (
     filters.sizes.length > 0 &&
@@ -313,4 +397,49 @@ export function validateDiscoveryFilters(filters: DiscoveryFilters) {
     mei: filters.mei,
     cnaes: filters.cnaes,
   });
+}
+
+
+/** Selectable abertura windows for nova-empresa-aberta; the default matches EMPRESA_NOVA_MAX_DAYS. */
+export const OPENED_PERIOD_DAYS = [30, 60, 90] as const;
+export type OpenedPeriodDays = (typeof OPENED_PERIOD_DAYS)[number];
+export const DEFAULT_OPENED_PERIOD_DAYS: OpenedPeriodDays =
+  EMPRESA_NOVA_MAX_DAYS as OpenedPeriodDays;
+
+/** Dates for a last-N-days abertura period (openedTo stays empty so the end is today). */
+export function datesOfOpenedPeriod(days: OpenedPeriodDays, today: Date = new Date()) {
+  return { openedFrom: isoDateDaysAgo(today, days), openedTo: "" as const };
+}
+
+/** Returns 30, 60 or 90 when openedFrom matches that many days ago and openedTo is unset. */
+export function openedPeriodOf(
+  openedFrom: string,
+  openedTo: string,
+  today: Date = new Date(),
+): OpenedPeriodDays | undefined {
+  if (!openedFrom || openedTo) return undefined;
+  return OPENED_PERIOD_DAYS.find((days) => isoDateDaysAgo(today, days) === openedFrom);
+}
+
+const digits = (value: string) => value.replace(/\D/g, "");
+
+/** Splits a paste of CNPJs and names, one per line or comma. */
+export function identifiersOf(text: string): { cnpjs?: string[]; names?: string[] } {
+  const cnpjs: string[] = [];
+  const names: string[] = [];
+  for (const part of text.split(/[\n,;]+/)) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const only = digits(trimmed);
+    if (only.length === 8 || only.length === 14) cnpjs.push(only);
+    else if (trimmed.length >= 2) names.push(trimmed.slice(0, 120));
+  }
+  return {
+    ...(cnpjs.length ? { cnpjs: cnpjs.slice(0, 200) } : {}),
+    ...(names.length ? { names: names.slice(0, 50) } : {}),
+  };
+}
+
+function identifiersText(cnpjs?: string[], names?: string[]): string {
+  return [...(cnpjs ?? []), ...(names ?? [])].join("\n");
 }

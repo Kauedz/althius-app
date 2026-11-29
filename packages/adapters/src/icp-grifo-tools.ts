@@ -157,3 +157,44 @@ export async function memoryTopicRead(input: {
     content: doc.content,
   };
 }
+
+/**
+ * The workspace ICP and Personas as a compact block loaded into every conversation (spec 25/11, fase 2):
+ * only the fields that are filled, so an empty ICP costs nothing.
+ */
+export async function loadIcpContext(
+  memory: Pick<MemoryStore, "read">,
+  context: AdapterContext,
+): Promise<string | undefined> {
+  try {
+    const { grifo } = await icpGrifoRead({ memory, context });
+    const lines: string[] = [];
+    const add = (label: string, value: string | undefined) => {
+      const text = (value ?? "").trim();
+      if (text) lines.push(`- ${label}: ${text.replace(/\s+/g, " ").slice(0, 400)}`);
+    };
+    const org = grifo.organizacaoAlvo;
+    add("Segmento", org.segmentoIndustria);
+    add("Região", org.regiaoAtuacao);
+    add("Colaboradores", org.numeroColaboradores);
+    add("Faturamento", org.receitaAnual);
+    add("Tipo de empresa", org.tipoEmpresa);
+    add("Dores", org.doresEmpresa);
+    add("O que vendemos", org.oQueVendem);
+    add("Comprador", grifo.perfilConsumidor.cargoFuncao);
+    add("Papel na compra", grifo.perfilConsumidor.papelProcessoCompra);
+    for (const [key, title] of [
+      ["champion", "Persona Champion"],
+      ["decision_maker", "Persona Decisor"],
+      ["influencer", "Persona Influenciador"],
+    ] as const) {
+      add(title, grifo.personas[key].cargoFuncao);
+    }
+    if (lines.length === 0) {
+      return "Workspace ICP (vault/icp-grifo.md): still empty. Offer to build it with the person (6 to 8 questions, saving with update_icp).";
+    }
+    return `Workspace ICP and Personas (vault/icp-grifo.md, ground truth for targeting):\n${lines.join("\n")}`;
+  } catch {
+    return undefined;
+  }
+}

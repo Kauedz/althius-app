@@ -288,7 +288,7 @@ describe("SpaceMembersSection", () => {
     expect(container.querySelector('[data-testid="space-invite-link-inv_1"]')).toBeNull();
   });
 
-  it("never offers a role to pick: people are invited as members and keep the role they have", async () => {
+  it("lets the Dono pick Dono, Editor or Leitor for a member, never at the invitation", async () => {
     mockListData = {
       members: [
         {
@@ -316,9 +316,15 @@ describe("SpaceMembersSection", () => {
 
     await renderComponent();
 
-    expect(container.querySelector("select")).toBeNull();
     const row = container.querySelector('[data-testid="space-member-u_other"]');
-    expect(row?.textContent).toContain("Member");
+    const select = row?.querySelector("select");
+    expect(select?.value).toBe("member");
+    expect([...(select?.options ?? [])].map((option) => option.textContent)).toEqual([
+      "Dono",
+      "Editor",
+      "Leitor",
+    ]);
+    expect(row?.textContent).toContain("Monthly credit limit");
     expect(row?.textContent).toContain("Remove");
     const inviteForm = container.querySelector('[data-testid="space-members-invite"]');
     expect(inviteForm?.querySelector("select")).toBeNull();
@@ -362,7 +368,7 @@ describe("SpaceMembersSection", () => {
     await renderComponent();
 
     const ownerRow = container.querySelector('[data-testid="space-member-u_owner"]');
-    expect(ownerRow?.textContent).toContain("Owner");
+    expect(ownerRow?.textContent).toContain("Dono");
     expect(ownerRow?.textContent).not.toContain("Remove");
     const memberRow = container.querySelector('[data-testid="space-member-u_member"]');
     expect(memberRow?.textContent).toContain("Remove");
@@ -581,10 +587,10 @@ describe("SpaceMembersSection", () => {
 
     // In read-only mode (canManage: false), the member role is displayed as text
     const memberRow = container.querySelector('[data-testid="space-member-user_1"]');
-    expect(memberRow?.textContent).toContain("Owner");
+    expect(memberRow?.textContent).toContain("Dono");
 
     // In pending invitation, the invitation role is displayed
     const invitations = container.querySelector('[data-testid="space-invitations"]');
-    expect(invitations?.textContent).toContain("Admin · invited by Kauê");
+    expect(invitations?.textContent).toContain("Administrador · invited by Kauê");
   });
 });

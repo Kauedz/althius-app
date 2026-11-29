@@ -17,10 +17,12 @@ import {
   cnpjRootOf,
   EvidenceSchema,
   LGPD_ACCEPTANCE_FRESH_MS,
+  mergeCandidateProfiles,
   mergeLocation,
   normalizeCnpj,
   normalizeDomain,
   normalizePostalCode,
+  sanitizeCandidateProfile,
   splitCityPlace,
   TAX_REGIMES,
 } from "@althius/contracts";
@@ -117,7 +119,7 @@ export async function addCandidate(
   prisma: Db,
   spaceId: string,
   input: AddCandidateInput,
-  creator: Creator & { source: "bot" | "manual" | "round" },
+  creator: Creator & { source: "bot" | "manual" | "round" | "descoberta" },
 ): Promise<AddCandidateResult | { error: string }> {
   if (input.domain && !normalizeDomain(input.domain)) {
     return { error: "domain must look like acme.com." };
@@ -160,15 +162,31 @@ export async function addCandidate(
       };
     }
 
-    const existing = await prisma.discoveryCandidate.findFirst({ where: { spaceId, OR: keys } });
+    const dismissed = await prisma.discoveryCandidate.findFirst({
+      where: { spaceId, OR: keys, status: "dismissed" },
+      orderBy: [{ decidedAt: "desc" }, { updatedAt: "desc" }],
+    });
+    if (dismissed) {
+      const decided = dismissed.decidedAt ?? dismissed.updatedAt;
+      if (decided && Date.now() - decided.getTime() <= 90 * 24 * 60 * 60 * 1000) {
+        return { result: "dismissed_recent", candidate: null };
+      }
+    }
+
+    const existing = await prisma.discoveryCandidate.findFirst({
+      where: {
+        spaceId,
+        OR: keys,
+        ...(input.roundId ? { roundId: input.roundId } : {}),
+      },
+    });
     if (existing) {
-      const inRound = await tagRound(prisma, spaceId, keys, input.roundId);
+      const refreshed = await requalifyExisting(prisma, spaceId, existing, input);
+      const inRound = Boolean(input.roundId) && refreshed.roundId === input.roundId;
       return {
         result: "exists",
-        candidate: toCandidateDto(
-          inRound ? { ...existing, roundId: input.roundId ?? null } : existing,
-        ),
-        ...(inRound ? { inRound } : {}),
+        candidate: toCandidateDto(refreshed),
+        ...(inRound ? { inRound: true } : {}),
       };
     }
   } else {
@@ -195,23 +213,14 @@ export async function addCandidate(
       };
     }
     const existingByName = await prisma.discoveryCandidate.findFirst({
-      where: { spaceId, name: cleanName },
+      where: { spaceId, name: cleanName, ...(input.roundId ? { roundId: input.roundId } : {}) },
     });
     if (existingByName) {
-      const tagged = input.roundId
-        ? (
-            await prisma.discoveryCandidate.updateMany({
-              where: { spaceId, id: existingByName.id },
-              data: { roundId: input.roundId },
-            })
-          ).count > 0
-        : false;
+      const refreshed = await requalifyExisting(prisma, spaceId, existingByName, input);
       return {
         result: "exists",
-        candidate: toCandidateDto(
-          tagged ? { ...existingByName, roundId: input.roundId ?? null } : existingByName,
-        ),
-        ...(tagged ? { inRound: tagged } : {}),
+        candidate: toCandidateDto(refreshed),
+        ...(input.roundId && refreshed.roundId === input.roundId ? { inRound: true } : {}),
       };
     }
   }
@@ -248,7 +257,7 @@ export async function addCandidate(
         taxRegime: input.taxRegime ?? null,
         location: location ?? undefined,
         evidence: input.evidence ?? undefined,
-        profile: input.profile ?? undefined,
+        profile: sanitizeCandidateProfile(input.profile) ?? undefined,
         source: creator.source,
         createdByBotId: creator.createdByBotId ?? null,
         createdByUserId: creator.createdByUserId ?? null,
@@ -259,7 +268,9 @@ export async function addCandidate(
     if (!isUniqueViolation(error)) throw error;
     // Two proposals at once for the same company: the second reads the first.
     const inRound = await tagRound(prisma, spaceId, keys, input.roundId);
-    const winner = await prisma.discoveryCandidate.findFirst({ where: { spaceId, OR: keys } });
+    const winner = await prisma.discoveryCandidate.findFirst({
+      where: { spaceId, OR: keys, ...(input.roundId ? { roundId: input.roundId } : {}) },
+    });
     return {
       result: "exists",
       candidate: winner ? toCandidateDto(winner) : null,
@@ -269,9 +280,57 @@ export async function addCandidate(
 }
 
 /**
- * A search that finds a company the workspace already has moves that company's row to the search, so the run shows it
- * once, with the status it already had. No new row is made, and the status is not touched.
+ * A search keeps its own rows. A company already found in another search is added again for this
+ * search, so one run cannot take results from another. Workspace exclusions and accounts still apply.
  */
+
+/** Updates a still-open candidate with this search\'s qualification, CNPJ and evidence. Sent or dismissed rows only move rounds. */
+async function requalifyExisting(
+  prisma: Db,
+  spaceId: string,
+  existing: CandidateRow,
+  input: AddCandidateInput & { roundId?: string | null },
+): Promise<CandidateRow> {
+  const data: Record<string, unknown> = {};
+  if (input.roundId && !existing.roundId) data.roundId = input.roundId;
+  if (existing.status === "new") {
+    const ids = identifiersOf(input);
+    if (ids.legalIdentifier && !existing.legalIdentifier) {
+      data.legalIdentifier = ids.legalIdentifier;
+      if (ids.cnpjRoot) data.cnpjRoot = ids.cnpjRoot;
+    }
+    if (input.profile)
+      data.profile =
+        mergeCandidateProfiles(existing.profile, input.profile) ??
+        sanitizeCandidateProfile(input.profile);
+    if (input.evidence) data.evidence = input.evidence;
+    if (input.location)
+      data.location = existing.location
+        ? { ...(existing.location as object), ...input.location }
+        : input.location;
+    if (input.domain && !existing.domain) data.domain = ids.domain;
+  }
+  if (Object.keys(data).length === 0) return existing;
+  try {
+    await prisma.discoveryCandidate.updateMany({
+      where: { id: existing.id, spaceId, ...(existing.status === "new" ? { status: "new" } : {}) },
+      data,
+    });
+    return { ...existing, ...data };
+  } catch {
+    // A late unique conflict on cnpjRoot must not hide that the company already exists.
+    if (input.roundId && data.roundId) {
+      await tagRound(
+        prisma,
+        spaceId,
+        either(existing.domain ?? null, existing.cnpjRoot ?? null),
+        input.roundId,
+      );
+    }
+    return { ...existing, ...(input.roundId ? { roundId: input.roundId } : {}) };
+  }
+}
+
 async function tagRound(
   prisma: Pick<PrismaClient, "discoveryCandidate">,
   spaceId: string,
@@ -280,7 +339,10 @@ async function tagRound(
 ): Promise<boolean> {
   if (!roundId || keys.length === 0) return false;
   const { count } = await prisma.discoveryCandidate.updateMany({
-    where: { spaceId, OR: keys },
+    where: {
+      spaceId,
+      AND: [{ OR: keys }, { OR: [{ roundId }, { roundId: null }] }],
+    },
     data: { roundId },
   });
   return count > 0;

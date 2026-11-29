@@ -30,9 +30,11 @@ import {
   isSignalValid,
   locationFromRegistry,
   mergeLocation,
+  mergeRegistryContacts,
   normalizeCnpj,
   normalizeCompanyName,
   normalizeDomain,
+  signalScore,
 } from "@althius/contracts";
 import type {
   TargetAccount as AccountRow,
@@ -121,6 +123,10 @@ export function toAccountDto(row: AccountRowWithRelations, now: Date): Account {
     hotSignals: row.signals.filter(
       (signal) => isSignalValid(signal.firedAt.toISOString(), now) && !isRegistrySignal(signal),
     ).length,
+    signalScore: signalScore(
+      row.signals.map((signal) => ({ ...signal, firedAt: signal.firedAt.toISOString() })),
+      now,
+    ).score,
     lastSignal: last
       ? { phrase: last.phrase, firedAt: last.firedAt.toISOString(), source: last.source }
       : null,
@@ -212,11 +218,17 @@ export async function setAccountRegistry(
   const location = found
     ? mergeLocation(AccountLocationSchema.safeParse(before.location).data ?? null, found)
     : undefined;
+  // A later lookup appends its phone and e-mail; the ones already there (from the Receita base) stay primary.
+  const merged = mergeRegistryContacts(
+    CompanyRegistrySchema.safeParse(before.registryData).data ?? null,
+    registry,
+    "registry",
+  );
   const { count } = await prisma.targetAccount.updateMany({
     where: { id, spaceId },
     data: {
       legalIdentifier: cnpj,
-      registryData: registry,
+      registryData: merged,
       ...(location ? { location } : {}),
     },
   });
@@ -1454,12 +1466,12 @@ export async function createSignal(
       factId: created.id,
       payload: {
         signalId: created.id,
-        typeId: created.typeId ?? null,
-        phrase: created.phrase,
-        source: created.source ?? null,
-        detector: created.detector ?? null,
+        typeId: data.typeId,
+        phrase: data.phrase,
+        source: data.source,
+        detector: data.detector,
       },
-      occurredAt: created.firedAt.toISOString(),
+      occurredAt: data.firedAt.toISOString(),
     });
     return { ok: true, value: created };
   } catch (error) {

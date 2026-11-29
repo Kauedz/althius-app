@@ -30,7 +30,7 @@ function BackLink() {
   return (
     <Link
       to="/app/sequencias"
-      className="inline-flex items-center gap-1.5 self-start text-label tracking-wide text-muted-foreground uppercase hover:text-foreground"
+      className="inline-flex items-center gap-1.5 self-start text-label text-muted-foreground hover:text-foreground"
     >
       <ArrowLeft aria-hidden="true" className="size-3.5" />
       <Trans>Sequences</Trans>
@@ -238,7 +238,10 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
         <span className="inline-flex items-center gap-1.5">
           <Pause aria-hidden="true" className="size-3.5 shrink-0" />
           {steps.some((item) => item.condition === "replied") ? (
-            <Trans>Replies follow the Yes branch; no reply moves to the No branch.</Trans>
+            <Trans>
+              A reply or any other interaction pauses it; continuing follows the Yes branch. With no
+              interaction, it follows the No branch.
+            </Trans>
           ) : (
             <Trans>Any reply from this account pauses the whole sequence for human review.</Trans>
           )}

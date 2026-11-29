@@ -135,6 +135,37 @@ import {
   UpdateAccountNoteInput,
 } from "./crm.js";
 import {
+  DescobertaAddTagInput,
+  DescobertaAddTagOutput,
+  DescobertaAddToListInput,
+  DescobertaAddToListOutput,
+  DescobertaCatalogOutput,
+  DescobertaCorridorInput,
+  DescobertaCorridorOutput,
+  DescobertaEnqueueEnrichmentInput,
+  DescobertaEnqueueEnrichmentOutput,
+  DescobertaGeoCoverageOutput,
+  DescobertaListQuotaOutput,
+  DescobertaMapAggregatesInput,
+  DescobertaMapAggregatesOutput,
+  DescobertaMapPointsInput,
+  DescobertaMapPointsOutput,
+  DescobertaOptionsInput,
+  DescobertaOptionsOutput,
+  DescobertaPeopleInput,
+  DescobertaPeopleOutput,
+  DescobertaRadarInput,
+  DescobertaRadarOutput,
+  DescobertaRemoveTagInput,
+  DescobertaRemoveTagOutput,
+  DescobertaSearchInput,
+  DescobertaSearchOutput,
+  DescobertaTaggedInput,
+  DescobertaTaggedOutput,
+  DescobertaTagListInput,
+  DescobertaTagListOutput,
+} from "./descoberta.js";
+import {
   AcceptLgpdInput,
   AddCandidateInput,
   AddCandidateResultSchema,
@@ -549,6 +580,14 @@ export const appContract = {
         .input(z.object({ userId: Id, role: SpaceMemberRoleSchema }))
         .output(SpaceMemberSummarySchema),
       remove: oc.input(z.object({ userId: Id })).output(z.object({ ok: z.literal(true) })),
+      setCreditLimit: oc
+        .input(
+          z.object({
+            userId: Id,
+            creditLimit: z.number().int().nonnegative().max(1_000_000).nullable(),
+          }),
+        )
+        .output(z.object({ ok: z.literal(true) })),
       acceptInvitation: oc
         .input(z.object({ invitationId: Id }))
         .output(z.object({ ok: z.literal(true), spaceId: Id })),
@@ -1185,6 +1224,11 @@ export const appContract = {
         kipflow: z.boolean(),
         speedio: z.boolean(),
         driva: z.boolean(),
+        /** Direct connections with the workspace's own keys (not through Composio). */
+        lusha: z.boolean().optional(),
+        tomba: z.boolean().optional(),
+        /** Providers whose saved key the service turned away since it was saved: they need connecting again. */
+        rejected: z.record(z.string(), z.boolean()).optional(),
       }),
     ),
     saveWorkspaceCommitteeProvider: oc
@@ -1198,11 +1242,19 @@ export const appContract = {
             password: z.string().trim().min(1).max(500),
           }),
           z.object({ provider: z.literal("driva"), token: z.string().trim().min(1).max(500) }),
+          z.object({ provider: z.literal("lusha"), token: z.string().trim().min(1).max(500) }),
+          z.object({
+            provider: z.literal("tomba"),
+            token: z.string().trim().min(1).max(500),
+            secret: z.string().trim().min(1).max(500),
+          }),
         ]),
       )
       .output(z.object({ ok: z.literal(true) })),
     removeWorkspaceCommitteeProvider: oc
-      .input(z.object({ provider: z.enum(["treg", "kipflow", "speedio", "driva"]) }))
+      .input(
+        z.object({ provider: z.enum(["treg", "kipflow", "speedio", "driva", "lusha", "tomba"]) }),
+      )
       .output(z.object({ ok: z.literal(true) })),
   },
   /** Who may create an account, kept by an admin in the app on top of the environment's list. */
@@ -1290,6 +1342,66 @@ export const appContract = {
       )
       .output(z.object({ ok: z.literal(true) })),
   },
+
+  /** Live API balance and health for the operator console. Admin-only; never returns secrets. */
+  apiBalances: {
+    list: oc.output(
+      z.object({
+        fetchedAt: z.string(),
+        warning: z.boolean(),
+        providers: z.array(
+          z.object({
+            id: z.enum(["apify", "meta_ad_library", "firecrawl", "searxng"]),
+            name: z.string(),
+            configured: z.boolean(),
+            status: z.enum([
+              "ok",
+              "low",
+              "exhausted",
+              "not_configured",
+              "sem_acesso",
+              "expirado",
+              "invalid",
+              "healthy",
+              "unhealthy",
+              "unavailable",
+            ]),
+            plan: z.string().optional(),
+            used: z.number().optional(),
+            cap: z.number().optional(),
+            unit: z.enum(["usd", "credits", "requests"]).optional(),
+            resetAt: z.string().optional(),
+            expiresAt: z.string().optional(),
+            warning: z.boolean(),
+            billingUrl: z.string().optional(),
+            detail: z.string().optional(),
+          }),
+        ),
+      }),
+    ),
+  },
+
+  /** Shared Meta Ad Library advertiser index, for the operator console. Admin-only. */
+  metaAdLibraryIndex: {
+    status: oc.output(
+      z.object({
+        segment: z.string(),
+        country: z.string(),
+        pages: z.number(),
+        ads: z.number(),
+        status: z.string(),
+        fresh: z.boolean(),
+        lastFinishedAt: z.string().nullable(),
+        lastCostMicros: z.number(),
+        running: z.boolean(),
+        queued: z.boolean(),
+      }),
+    ),
+    request: oc
+      .input(z.object({ segment: z.string().trim().min(1).max(80).optional() }))
+      .output(z.object({ id: z.string() })),
+  },
+
   /** Platform operator provisioning for tenant companies. */
   companiesAdmin: {
     create: oc
@@ -1384,6 +1496,10 @@ export const appContract = {
     /** Needs the data-responsibility term accepted for `discovery_send`. */
     send: oc.input(CandidateIdInput).output(z.object({ accountId: Id })),
     dismiss: oc.input(CandidateIdInput).output(z.object({ ok: z.literal(true) })),
+    /** Charges one credit and moves a "Para revisar" company into the qualified set. */
+    includeReview: oc
+      .input(CandidateIdInput)
+      .output(z.object({ ok: z.literal(true), charged: z.number().int().nonnegative() })),
     exclude: oc.input(CandidateIdInput).output(z.object({ ok: z.literal(true) })),
     exclusions: oc.output(z.array(ExclusionSchema)),
     /** The states the Federal Revenue's imported data covers; "*" when it covers all of Brazil. */
@@ -1394,11 +1510,57 @@ export const appContract = {
     createRound: oc.input(CreateRoundInput).output(RoundSchema),
     /** Runs a search now; `credits` is what the person confirmed it costs, refused unless it is the real cost. */
     runRound: oc
-      .input(z.object({ id: Id, credits: z.number().int().nonnegative() }))
+      .input(
+        z.object({
+          id: Id,
+          credits: z.number().int().nonnegative(),
+          /** The person confirmed spending above their monthly member limit. */
+          confirmOverLimit: z.boolean().optional(),
+        }),
+      )
       .output(RoundSchema),
     updateRound: oc.input(UpdateRoundInput).output(RoundSchema),
     deleteRound: oc.input(RoundIdInput).output(z.object({ ok: z.literal(true) })),
     restoreExclusion: oc.input(z.object({ id: Id })).output(z.object({ ok: z.literal(true) })),
+  },
+
+  /**
+   * The preloaded company base for Descoberta: filter catalog, search, map aggregates, and radar.
+   * Auth: a signed-in workspace member, same session as the other `/rpc` procedures. No extra credits.
+   * Live signals are not applied; use `discovery.createRound` / `runRound` for those.
+   */
+  descoberta: {
+    catalog: oc.output(DescobertaCatalogOutput),
+    options: oc.input(DescobertaOptionsInput).output(DescobertaOptionsOutput),
+    search: oc.input(DescobertaSearchInput).output(DescobertaSearchOutput),
+    mapAggregates: oc.input(DescobertaMapAggregatesInput).output(DescobertaMapAggregatesOutput),
+    mapPoints: oc.input(DescobertaMapPointsInput).output(DescobertaMapPointsOutput),
+    radar: oc.input(DescobertaRadarInput).output(DescobertaRadarOutput),
+    geoCoverage: oc.output(DescobertaGeoCoverageOutput),
+    /** Companies within `corridorKm` of a driving route, nearest first. */
+    corridor: oc.input(DescobertaCorridorInput).output(DescobertaCorridorOutput),
+    /** This month's Descoberta list quota for the workspace. */
+    listQuota: oc.output(DescobertaListQuotaOutput),
+    /** Receita partners of the companies the filters keep (Lista de Pessoas). No phone or e-mail on people. */
+    people: oc.input(DescobertaPeopleInput).output(DescobertaPeopleOutput),
+    /**
+     * Adds companies from the preloaded base to Minhas Contas, with their Receita phone and their partners as people.
+     * One quota credit per company, counted and enforced here, not in the browser.
+     */
+    addToList: oc.input(DescobertaAddToListInput).output(DescobertaAddToListOutput),
+    enqueueEnrichment: oc
+      .input(DescobertaEnqueueEnrichmentInput)
+      .output(DescobertaEnqueueEnrichmentOutput),
+    /**
+     * Dedicated signal scan over up to 200 filtered companies: checks the nightly 04:00 index and Receita registry
+     * first, then queues live checks for the remaining companies on the server.
+     */
+    /** Workspace-scoped company tags persisted on the server. */
+    listTags: oc.input(DescobertaTagListInput.optional()).output(DescobertaTagListOutput),
+    addTag: oc.input(DescobertaAddTagInput).output(DescobertaAddTagOutput),
+    removeTag: oc.input(DescobertaRemoveTagInput).output(DescobertaRemoveTagOutput),
+    /** The workspace's tags with their company counts, and the companies under one tag. */
+    listTagged: oc.input(DescobertaTaggedInput.optional()).output(DescobertaTaggedOutput),
   },
   /** The CRMs connected in Composio, and sending accounts to one of them. */
   crm: {
@@ -1751,6 +1913,24 @@ export const appContract = {
     /** The deployment's Telegram bot: its token is saved by an admin, checked with Telegram, never read back. */
     telegramSetup: {
       get: oc.output(z.object({ canConfigure: z.boolean(), configured: z.boolean() })),
+      save: oc
+        .input(z.object({ token: z.string().trim().min(1).max(200) }))
+        .output(z.object({ ok: z.literal(true) })),
+      remove: oc.output(z.object({ ok: z.literal(true) })),
+    },
+    /**
+     * The workspace's own Telegram bot: the Dono (or an admin) pastes its token in a secret field; it is checked with
+     * Telegram, kept in the vault, and never read back.
+     */
+    workspaceTelegram: {
+      get: oc.output(
+        z.object({
+          canConfigure: z.boolean(),
+          configured: z.boolean(),
+          provider: z.string(),
+          username: z.string().optional(),
+        }),
+      ),
       save: oc
         .input(z.object({ token: z.string().trim().min(1).max(200) }))
         .output(z.object({ ok: z.literal(true) })),

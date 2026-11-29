@@ -24,6 +24,8 @@ export function nextRunAfter(frequency: RoundFrequency, from: Date): Date | null
 
 export const ROUND_NAME_MAX_LENGTH = 120;
 export const ROUND_MAX_RESULTS = 25;
+/** Upper bound for Descoberta's dedicated "Find signals in N companies" scan. */
+export const DESCOBERTA_SIGNAL_SCAN_MAX = 200;
 export const ROUND_DEFAULT_RESULTS = 10;
 
 /**
@@ -34,6 +36,8 @@ export const DiscoveryCriteriaSchema = z
   .object({
     /** A signal from the catalog: companies that are giving it now. Only signals marked for discovery. */
     signal: z.string().trim().max(80).optional(),
+    /** Several signals at once; `signal` is also set to the first, for older readers. */
+    signals: z.array(z.string().trim().min(1).max(80)).max(6).optional(),
     /** The roles to look for when the signal is job postings. */
     jobRoles: z.array(z.string().trim().min(1).max(80)).max(6).optional(),
     postedWithin: PostedWithinSchema.optional(),
@@ -67,9 +71,15 @@ export const DiscoveryCriteriaSchema = z
     /** Minimum and maximum share capital (capital social) in reais. */
     capitalMin: z.number().nonnegative().optional(),
     capitalMax: z.number().nonnegative().optional(),
-    /** CNAE codes or their first digits, such as "4120" for building construction. */
+    /** CNAE codes or their first digits, such as "4120" or the formatted "6920-6/01". */
     cnaes: z
-      .array(z.string().regex(/^\d{2,7}$/))
+      .array(
+        z
+          .string()
+          .trim()
+          .transform((value) => value.replace(/\D/g, ""))
+          .pipe(z.string().regex(/^\d{2,7}$/)),
+      )
       .max(25)
       .optional(),
     /** Whether the CNAE must be the company's main activity, or may be one of its secondary ones. */
@@ -99,6 +109,46 @@ export const DiscoveryCriteriaSchema = z
     minReviews: z.number().int().nonnegative().optional(),
     hasWebsite: z.boolean().optional(),
     hasPhone: z.boolean().optional(),
+    /** Natureza jurídica group. */
+    legalNatureKind: z.enum(["privada", "publica", "sem_fins_lucrativos"]).optional(),
+    /** Cadastro situations, 02 = ativa. */
+    situations: z.array(z.string().trim().min(1).max(2)).max(6).optional(),
+    /** 8- or 14-digit CNPJs to keep (punctuation is stripped). */
+    cnpjs: z
+      .array(
+        z
+          .string()
+          .trim()
+          .transform((value) => value.replace(/\D/g, ""))
+          .pipe(z.string().regex(/^\d{8}$|^\d{14}$/)),
+      )
+      .max(200)
+      .optional(),
+    /** Company names to keep (legal or trade name). */
+    names: z.array(z.string().trim().min(2).max(120)).max(50).optional(),
+    partnerName: z.string().trim().min(2).max(120).optional(),
+    partnerQualification: z.string().trim().min(1).max(4).optional(),
+    partnerCountMin: z.number().int().nonnegative().optional(),
+    partnerCountMax: z.number().int().nonnegative().optional(),
+    foreignPartner: z.boolean().optional(),
+    branchCountMin: z.number().int().nonnegative().optional(),
+    branchCountMax: z.number().int().nonnegative().optional(),
+    radiusFromCnpj: z
+      .string()
+      .trim()
+      .transform((value) => value.replace(/\D/g, ""))
+      .pipe(z.string().regex(/^\d{14}$/))
+      .optional(),
+    radiusKm: z.number().positive().max(1000).optional(),
+    simplesAnnex: z.array(z.number().int().min(1).max(5)).max(5).optional(),
+    hasDebt: z.boolean().optional(),
+    debtKind: z.enum(["fgts", "previdenciaria", "naoPrevidenciaria"]).optional(),
+    debtMin: z.number().nonnegative().optional(),
+    importer: z.boolean().optional(),
+    exporter: z.boolean().optional(),
+    tradeYear: z.number().int().min(1997).max(2100).optional(),
+    /** When true, every selected signal must be confirmed. The default is any one signal. */
+    allSignalsRequired: z.boolean().optional(),
     /** Only the cities named: a short run never widens to the neighbor cities of the same metropolitan region. */
     strictPlace: z.boolean().optional(),
     /** Where to look: the operator data service, or the workspace Apify connected in Composio. */
@@ -176,6 +226,22 @@ export const RoundStatsSchema = z.object({
   matchedMedium: z.number().int().nonnegative().optional(),
   matchedLow: z.number().int().nonnegative().optional(),
   fromCache: z.number().int().nonnegative().optional(),
+  /** Companies the engine looked at in this run (qualified, review, rejected or skipped). */
+  analyzed: z.number().int().nonnegative().optional(),
+  /** Companies left in "Para revisar" (não verificado leftovers, or an unconfirmed match). */
+  review: z.number().int().nonnegative().optional(),
+  rejected: z.number().int().nonnegative().optional(),
+  skipped: z.number().int().nonnegative().optional(),
+  /** Planner execution case: A, B, C or D. Not a result bucket. */
+  executionCase: z.enum(["A", "B", "C", "D"]).optional(),
+  /** The hold covered fewer companies than asked, because credits ran short. */
+  creditsLimited: z.boolean().optional(),
+  /** How many qualified companies were asked for, before any credit cap. */
+  requested: z.number().int().nonnegative().optional(),
+  /** How many qualified companies the hold can still pay for. */
+  reserved: z.number().int().nonnegative().optional(),
+  /** Why a source returned nothing, so an empty run can explain itself. */
+  sourceFailure: z.string().max(80).optional(),
 });
 export type RoundStats = z.infer<typeof RoundStatsSchema>;
 
@@ -184,8 +250,8 @@ export const RoundSchema = z.object({
   name: z.string(),
   criteria: DiscoveryCriteriaSchema,
   frequency: RoundFrequencySchema,
-  /** The most companies one run keeps: the price dial of a search. */
-  maxResults: z.number().int().min(1).max(ROUND_MAX_RESULTS),
+  /** The most companies one run keeps: generic rounds cap at 25, dedicated Descoberta signal scans at 200. */
+  maxResults: z.number().int().min(1).max(DESCOBERTA_SIGNAL_SCAN_MAX),
   enabled: z.boolean(),
   costCapBrlCents: z.number().int().positive().nullable().optional(),
   nextRunAt: z.string().nullable(),

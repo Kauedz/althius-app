@@ -17,6 +17,7 @@ import {
   Network,
   Plug,
   Scroll,
+  ShieldCheck,
   SignOut,
   User,
   UserPlus,
@@ -59,6 +60,8 @@ type AccountMenuProps = {
   onScreens?: () => void;
   onAnnouncements?: () => void;
   onComputerSettings?: () => void;
+  /** Deployment-admin console: API keys, credits and access. Hidden unless the person is an operator. */
+  onOperator?: () => void;
   links?: NavLink[];
   onLink?: (link: NavLink) => void;
   onArtifacts: () => void;
@@ -158,6 +161,7 @@ export function AccountMenu({
   onScreens,
   onAnnouncements,
   onComputerSettings,
+  onOperator,
   links = [],
   onLink,
   onArtifacts,
@@ -285,6 +289,14 @@ export function AccountMenu({
               icon={<Monitor size={18} weight="regular" />}
               label={<Trans>Computer</Trans>}
               onClick={onComputerSettings}
+            />
+          ) : null}
+          {onOperator ? (
+            <AccountMenuRow
+              testId="operator-nav"
+              icon={<ShieldCheck size={18} weight="regular" />}
+              label={<Trans>Operator</Trans>}
+              onClick={onOperator}
             />
           ) : null}
 

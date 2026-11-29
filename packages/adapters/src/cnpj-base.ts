@@ -1,5 +1,5 @@
 import type { CompanySize, DiscoveryCriteria } from "@althius/contracts";
-import { segmentCnaes, splitCityPlace } from "@althius/contracts";
+import { highReceitaMatch, segmentCnaes, splitCityPlace } from "@althius/contracts";
 import { CNAE_SUBCLASSES, cnaeByCode } from "@althius/contracts/cnae-catalog";
 import type { SignalDiscoveryRecipe } from "@althius/core/signal-catalog";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
@@ -9,7 +9,14 @@ import type {
   CnpjEstablishmentRow,
   PrismaClient,
 } from "@althius/db";
-import { cnpjBaseStates, isCnpjPlaceholderName, knownCnpjRoots, searchCnpjBase } from "@althius/db";
+import {
+  cnpjBaseStates,
+  cnpjCandidatesForPlaces,
+  FREE_EMAIL_DOMAINS,
+  isCnpjPlaceholderName,
+  knownCnpjRoots,
+  searchCnpjBase,
+} from "@althius/db";
 import type { DiscoveryProvider, FoundCompany } from "./discovery-provider.js";
 
 /** A field list from one line of the Federal Revenue's files: semicolons outside quotes, quotes taken off. */
@@ -64,37 +71,7 @@ const cnae = (value: string | undefined) => {
 /** Situação cadastral 02: active. */
 const ACTIVE = "02";
 
-const FREE_EMAIL_DOMAINS = new Set([
-  "gmail.com",
-  "googlemail.com",
-  "hotmail.com",
-  "hotmail.com.br",
-  "outlook.com",
-  "outlook.com.br",
-  "live.com",
-  "msn.com",
-  "yahoo.com",
-  "yahoo.com.br",
-  "ymail.com",
-  "uol.com.br",
-  "bol.com.br",
-  "terra.com.br",
-  "ig.com.br",
-  "globo.com",
-  "globomail.com",
-  "icloud.com",
-  "me.com",
-  "mac.com",
-  "proton.me",
-  "protonmail.com",
-  "r7.com",
-  "oi.com.br",
-  "zipmail.com.br",
-  "pop.com.br",
-  "superig.com.br",
-  "ibest.com.br",
-  "folha.com.br",
-]);
+const FREE_EMAIL_DOMAIN_SET = new Set<string>(FREE_EMAIL_DOMAINS);
 
 /**
  * Extracts only the corporate domain from Federal Revenue field 27, discarding the personal/local address part and
@@ -110,7 +87,7 @@ export function extractCorporateEmailDomain(raw: string | undefined): string | n
     .replace(/^www\./, "")
     .replace(/\.+$/, "");
   if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9-]+)+$/.test(host)) return null;
-  if (FREE_EMAIL_DOMAINS.has(host)) return null;
+  if (FREE_EMAIL_DOMAIN_SET.has(host)) return null;
   return host;
 }
 
@@ -188,6 +165,65 @@ export function cityOfRow(fields: string[]) {
   return code && name ? { code, name, nameKey: foldKey(name) } : null;
 }
 
+/** Natureza jurídica code (4 digits) from the Empresas file (field 2). */
+export function legalNatureOfRow(fields: string[]): { root: string; code: string } | null {
+  const root = (fields[0] ?? "").replace(/\D/g, "");
+  const code = (fields[2] ?? "").replace(/\D/g, "").padStart(4, "0");
+  if (!/^\d{8}$/.test(root) || !/^\d{4}$/.test(code) || code === "0000") return null;
+  return { root, code };
+}
+
+/** A line of Naturezas.zip or Qualificacoes.zip: code and description. */
+export function codeDescriptionOfRow(
+  fields: string[],
+): { code: string; description: string } | null {
+  const code = (fields[0] ?? "").replace(/\D/g, "");
+  const description = text(fields[1]);
+  return code && description ? { code, description } : null;
+}
+
+export type CnpjPartnerRow = {
+  root: string;
+  kind: string;
+  name: string;
+  nameKey: string;
+  qualification: string | null;
+  country: string | null;
+  foreign: boolean;
+  enteredAt: string | null;
+  /** CPF/CNPJ as Receita publishes it (CPF already masked, e.g. ***123456**). */
+  document: string | null;
+  /** Receita age band code: 1 (0–12) … 9 (80+), 0 when not given. */
+  ageBand: string | null;
+};
+
+/**
+ * A partner in Socios*.zip. Kind 1 is a person, 2 a company, 3 a foreign partner.
+ * The country code, when present, also marks a partner as foreign.
+ */
+export function partnerOfRow(fields: string[]): CnpjPartnerRow | null {
+  const root = (fields[0] ?? "").replace(/\D/g, "");
+  const kind = (fields[1] ?? "").trim();
+  const name = text(fields[2]);
+  if (!/^\d{8}$/.test(root) || !name || !/^[123]$/.test(kind)) return null;
+  const qualification = text((fields[4] ?? "").replace(/\D/g, "")) ?? null;
+  const country = text(fields[6] ?? "") ?? null;
+  const foreign = kind === "3" || Boolean(country);
+  return {
+    root,
+    kind,
+    name,
+    nameKey: foldKey(name),
+    qualification,
+    country,
+    foreign,
+    enteredAt: isoDate(fields[5]),
+    document: text(fields[3] ?? "") ?? null,
+    // Always set ("0" when the file gives none), so a row without it is one read before it was kept.
+    ageBand: /^\d$/.test((fields[10] ?? "").trim()) ? (fields[10] ?? "").trim() : "0",
+  };
+}
+
 /** A registry's capitals read as a name: "BELA VISTA" as "Bela Vista". */
 const titled = (value: string | null | undefined) =>
   value
@@ -255,6 +291,8 @@ export function companyOfBase(row: CnpjBaseResult, signal?: string): FoundCompan
   };
   return {
     name: registryName(row.tradeName, row.legalName) ?? `CNPJ ${row.cnpj}`,
+    ...(row.legalName ? { legalName: row.legalName } : {}),
+    ...(row.tradeName ? { tradeName: row.tradeName } : {}),
     cnpj: row.cnpj,
     ...(row.emailDomain ? { domain: row.emailDomain } : {}),
     ...(activity ? { industry: activity } : {}),
@@ -279,6 +317,7 @@ export function companyOfBase(row: CnpjBaseResult, signal?: string): FoundCompan
       ...(row.openedAt ? { openedAt: row.openedAt } : {}),
       branch: row.headOffice ? "matriz" : "filial",
       registryStatus: "ATIVA",
+      match: highReceitaMatch(),
     },
   };
 }
@@ -334,7 +373,9 @@ export class RegistryBaseDiscovery implements DiscoveryProvider {
     const effectiveCnaes = criteria.cnaes?.length
       ? criteria.cnaes
       : [...segmentCnaes(criteria.segment)];
-    if (criteria.signal ? !recipe : effectiveCnaes.length === 0) return false;
+    if (criteria.signal ? !recipe : effectiveCnaes.length === 0 && !criteria.cnpjs?.length) {
+      return false;
+    }
     const states = await cnpjBaseStates(this.prisma);
     return states.includes("*") || Boolean(criteria.state && states.includes(criteria.state));
   }
@@ -344,7 +385,7 @@ export class RegistryBaseDiscovery implements DiscoveryProvider {
     limit: number,
     _onCost?: unknown,
     onStats?: (stats: { returned: number; named: number; inPlace: number }) => void,
-    scope?: { spaceId: string },
+    scope?: { spaceId: string; hasEmailDomain?: boolean },
   ): Promise<FoundCompany[]> {
     const knownRoots = scope ? await knownCnpjRoots(this.prisma, scope.spaceId) : [];
     const recipe = registryRecipe(criteria);
@@ -382,13 +423,58 @@ export class RegistryBaseDiscovery implements DiscoveryProvider {
       simples: criteria.simples,
       headOffice: branch === "matriz" ? true : branch === "filial" ? false : undefined,
       ...(criteria.hasPhone ? { hasPhone: true } : {}),
+      ...((scope as { hasEmailDomain?: boolean } | undefined)?.hasEmailDomain
+        ? { hasEmailDomain: true }
+        : {}),
       openedFrom,
       otherStateThanHeadOffice: recipe?.otherStateThanHeadOffice,
       openedTo: criteria.openedTo,
+      legalNatureKind: criteria.legalNatureKind,
+      situations: criteria.situations,
+      cnpjs: criteria.cnpjs,
+      nameKeys: criteria.names?.map((name) => foldKey(name)).filter(Boolean),
+      partnerNameKey: criteria.partnerName ? foldKey(criteria.partnerName) : undefined,
+      partnerQualification: criteria.partnerQualification,
+      partnerCountMin: criteria.partnerCountMin,
+      partnerCountMax: criteria.partnerCountMax,
+      foreignPartner: criteria.foreignPartner,
+      branchCountMin: criteria.branchCountMin,
+      branchCountMax: criteria.branchCountMax,
+      radiusFromCnpj: criteria.radiusFromCnpj,
+      radiusKm: criteria.radiusKm,
+      employeesMin: criteria.employeesMin,
+      employeesMax: criteria.employeesMax,
+      simplesAnnex: criteria.simplesAnnex,
+      hasDebt: criteria.hasDebt,
+      debtKind: criteria.debtKind,
+      debtMin: criteria.debtMin,
+      importer: criteria.importer,
+      exporter: criteria.exporter,
+      tradeYear: criteria.tradeYear,
+      hasWebsite: criteria.hasWebsite,
       knownRoots,
       limit,
     });
     onStats?.({ returned: rows.length, named: rows.length, inPlace: rows.length });
     return rows.map((row) => companyOfBase(row, recipe ? criteria.signal : undefined));
   }
+}
+
+/** Reverse lookup: Receita establishments whose fantasia or razão contains a distinctive brand token, in the CNAE family. */
+export async function lookupReceitaByDistinctiveToken(
+  prisma: PrismaClient,
+  input: { token: string; cnaes: string[]; state?: string; limit?: number },
+): Promise<FoundCompany[]> {
+  const token = input.token.replace(/[^a-z0-9]/gi, "");
+  if (token.length < 4) return [];
+  const rows = await cnpjCandidatesForPlaces(prisma, {
+    ...(input.state ? { state: input.state } : {}),
+    cnaes: input.cnaes,
+    anyCnae: true,
+    phones: [],
+    namePatterns: [`%${token}%`],
+    nameIndexed: true,
+    limit: input.limit ?? 8,
+  });
+  return rows.map((row) => companyOfBase(row));
 }

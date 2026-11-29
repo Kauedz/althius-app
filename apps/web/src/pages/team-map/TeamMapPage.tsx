@@ -277,7 +277,7 @@ export function TeamMapPage() {
             className="shrink-0 text-muted-foreground"
             aria-hidden="true"
           />
-          <h1 className="text-heading2 font-light tracking-wide uppercase text-brand-gradient">
+          <h1 className="text-heading2 font-light tracking-wide text-foreground uppercase">
             <Trans>Team map</Trans>
           </h1>
           <Badge variant="secondary" className="rounded-full tabular-nums">
@@ -469,7 +469,7 @@ export function TeamMapPage() {
                     }`}
                   >
                     <span>{candidate.label}</span>
-                    <span className="uppercase text-[11px]">{candidate.kind}</span>
+                    <span className="text-xs">{candidate.kind}</span>
                   </button>
                 ))}
               </div>

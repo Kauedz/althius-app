@@ -23,6 +23,7 @@ import {
   SpaceLimitError,
   SpaceMembersError,
   SpaceNotFoundError,
+  setSpaceMemberCreditLimit,
   setSpaceMemberRole,
   setSpaceSettingOverride,
   spaceSettingOverrides,
@@ -258,6 +259,19 @@ export function spacesRoutes(ctx: RouterContext) {
               userId: input.userId,
               role: input.role,
             });
+          } catch (error) {
+            throw mapSpaceMembersError(error);
+          }
+        }),
+        setCreditLimit: authed.spaces.members.setCreditLimit.handler(async ({ context, input }) => {
+          try {
+            await setSpaceMemberCreditLimit(deps.prisma, {
+              spaceId: context.actor.spaceId,
+              actorUserId: context.actor.userId,
+              userId: input.userId,
+              creditLimit: input.creditLimit,
+            });
+            return { ok: true as const };
           } catch (error) {
             throw mapSpaceMembersError(error);
           }

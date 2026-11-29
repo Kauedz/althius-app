@@ -1,9 +1,11 @@
 import type { Candidate, DiscoveryFunnel, Round } from "@althius/contracts";
 import {
+  applyDiscoveryDefaults,
   biggestFunnelLoss,
   discoveryCredits,
   discoverySearchAgentContext,
   filtersToSearchRequest,
+  isReviewCandidate,
   segmentById,
 } from "@althius/contracts";
 import type { RoleCnaeCheck } from "@althius/core/signal-catalog";
@@ -24,10 +26,11 @@ import {
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import { Bot, List, PanelLeft, Search, SlidersHorizontal, X } from "lucide-react";
+import { Bot, List, Map as MapIcon, PanelLeft, SlidersHorizontal } from "lucide-react";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
 import { preconnectMapHost } from "../../components/maps/map-host";
+import { OverLimitDialog } from "../../components/OverLimitDialog";
 import type { DiscoveryFilters } from "../../lib/discovery/filters";
 import {
   anyFilter,
@@ -39,6 +42,7 @@ import {
   validateDiscoveryFilters,
 } from "../../lib/discovery/filters";
 import {
+  overLimitMessage,
   useDiscovery,
   useLgpd,
   useRounds,
@@ -54,6 +58,8 @@ import type { CandidateActions, CompanyPanelEmptyState } from "./company-panel";
 import { CompanyPanel } from "./company-panel";
 import { DiscoveryFiltersPanel } from "./discovery-filters";
 import { DiscoveryProfileCard } from "./discovery-profile";
+import { DiscoveryProgress, DiscoveryResultTabs } from "./discovery-progress";
+import { DiscoveryQueryChips, type DiscoveryQueryChipsHandle } from "./discovery-query-chips";
 import { ExclusionsSheet } from "./exclusions-sheet";
 import { LgpdDialog } from "./lgpd-dialog";
 import { SaveSearchDialog } from "./save-search-dialog";
@@ -68,8 +74,6 @@ const DiscoveryMap = lazyComponent(() =>
 
 const TERM_REQUIRED = "LGPD_ACCEPTANCE_REQUIRED";
 
-/** Room the companies take over the map on a wide screen: their width and their margin. */
-const PANEL_INSET = 384;
 const WIDE = "(min-width: 1024px)";
 
 function FunnelPanel({ funnel }: { funnel: DiscoveryFunnel }) {
@@ -120,7 +124,7 @@ function FunnelPanel({ funnel }: { funnel: DiscoveryFunnel }) {
   const lossName = (loss: ReturnType<typeof biggestFunnelLoss>) => {
     switch (loss) {
       case "source_error":
-        return t`um erro na fonte`;
+        return t`a source error`;
       case "no_postings":
         return t`the sources listed no postings`;
       case "date":
@@ -226,6 +230,7 @@ export function DiscoveryTab({
   initialSignal,
   initialCnaes,
   initialState,
+  initialQuery,
 }: {
   onOpenAccount: (accountId: string) => void;
   /** Goes to the whole chat with the bot a search was handed to. */
@@ -234,9 +239,14 @@ export function DiscoveryTab({
   /** The activities and the state to start from, as the onboarding chose them. */
   initialCnaes?: string[] | undefined;
   initialState?: string | undefined;
+  /** Free text from outside, e.g. "Buscar pelo ICP" on the Memória page. */
+  initialQuery?: string | undefined;
 }) {
   const { t, i18n } = useLingui();
   const rounds = useRounds();
+  const [overLimit, setOverLimit] = useState<{ message: string; id: string; cost: number } | null>(
+    null,
+  );
   const queries = useSpaceQueries();
   // Until the first import of the Federal Revenue data finishes, a search by activity has nothing to read.
   const registry = useQuery(queries.discovery.registryBase.queryOptions());
@@ -251,6 +261,9 @@ export function DiscoveryTab({
   const [customizeBotId, setCustomizeBotId] = useState<string | null>(null);
   // The companies can fold into a corner so the map shows whole; opening one brings them back.
   const [listMinimized, setListMinimized] = useState(false);
+  const [showMap, setShowMap] = useState(false);
+  const [resultTab, setResultTab] = useState<"qualified" | "review">("qualified");
+  const [phraseNow, setPhraseNow] = useState(() => Date.now());
   // While a search runs, its companies show as they are confirmed; when it finishes, the rest are read in.
   const waiting = rounds.rounds.some((round) => round.runRequested) || startingDirect || botWorking;
   const discovery = useDiscovery({ live: waiting });
@@ -265,12 +278,23 @@ export function DiscoveryTab({
     if (wasWaiting.current && !waiting) void discovery.reload();
     wasWaiting.current = waiting;
   }, [waiting, discovery.reload]);
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setInterval(() => setPhraseNow(Date.now()), 3200);
+    return () => window.clearInterval(timer);
+  }, [waiting]);
   const [filters, setFilters] = useState<DiscoveryFilters>(() => ({
     ...NO_FILTERS,
     ...(initialSignal ? { signal: initialSignal } : {}),
     ...(initialCnaes && initialCnaes.length > 0 ? { cnaes: initialCnaes.slice(0, 10) } : {}),
     ...(initialState ? { state: initialState } : {}),
+    ...(initialQuery ? { query: initialQuery.slice(0, 200) } : {}),
   }));
+  const [queryDraft, setQueryDraft] = useState("");
+  const filtersForSearch: DiscoveryFilters = {
+    ...filters,
+    query: filters.query.trim() || queryDraft.trim(),
+  };
   const [roundId, setRoundId] = useState<string | null>(null);
   // Read from the list, so its last run and whether it waits to run stay current.
   const round = rounds.rounds.find((item) => item.id === roundId) ?? null;
@@ -318,6 +342,8 @@ export function DiscoveryTab({
     else toast.success(status.text);
   }, [round, roundLabels]);
 
+  const chipsRef = useRef<DiscoveryQueryChipsHandle>(null);
+
   async function startDirectSearch(options?: {
     targetRound?: Round | null;
     proceedDespiteImplausible?: boolean;
@@ -325,7 +351,13 @@ export function DiscoveryTab({
   }) {
     const targetRound = options?.targetRound;
     const proceedDespiteImplausible = options?.proceedDespiteImplausible ?? false;
-    const overrideFilters = options?.overrideFilters;
+    let overrideFilters = options?.overrideFilters;
+    if (!overrideFilters && !targetRound) {
+      const committed = chipsRef.current?.commitDraft();
+      if (committed !== undefined && committed !== filters.query) {
+        overrideFilters = { ...filters, query: committed };
+      }
+    }
     const roundToUse = overrideFilters ? null : (targetRound ?? round);
     const searchFilters =
       overrideFilters ?? (targetRound ? filtersOf(targetRound.criteria) : filters);
@@ -346,7 +378,9 @@ export function DiscoveryTab({
     }
     setBlockedCheck(null);
 
-    const criteria = roundToUse ? roundToUse.criteria : criteriaOf(searchFilters);
+    const criteria = applyDiscoveryDefaults(
+      roundToUse ? roundToUse.criteria : criteriaOf(searchFilters),
+    );
     const maxResults = roundToUse?.maxResults ?? exactCount;
     const cost = discoveryCredits({ requested: maxResults, criteria }).estimate;
     setStartingDirect(true);
@@ -379,7 +413,33 @@ export function DiscoveryTab({
         setRoundId(created.id);
       }
       activeRoundWasRunning.current = true;
-      await rounds.run(id, cost);
+      try {
+        await rounds.run(id, cost);
+      } catch (error) {
+        const message = overLimitMessage(error);
+        if (message === null) throw error;
+        // Past the person's own monthly limit: ask first, and run it only if they say so.
+        activeRoundWasRunning.current = false;
+        setOverLimit({ message, id, cost });
+        return;
+      }
+      toast.info(t`Search started — companies will appear on the map as they are confirmed.`);
+      await discovery.reload();
+    } catch {
+      activeRoundWasRunning.current = false;
+      toast.error(t`Could not start search`);
+    } finally {
+      setStartingDirect(false);
+    }
+  }
+  async function runOverLimit() {
+    const pending = overLimit;
+    setOverLimit(null);
+    if (!pending) return;
+    setStartingDirect(true);
+    activeRoundWasRunning.current = true;
+    try {
+      await rounds.run(pending.id, pending.cost, true);
       toast.info(t`Search started — companies will appear on the map as they are confirmed.`);
       await discovery.reload();
     } catch {
@@ -511,6 +571,18 @@ export function DiscoveryTab({
       return fits(candidate, filters);
     })
     .sort(byRankedScore);
+  const reviewCandidates = shown.filter((candidate) => isReviewCandidate(candidate.profile));
+  const qualifiedCandidates = shown.filter(
+    (candidate) =>
+      !isReviewCandidate(candidate.profile) &&
+      candidate.profile?.qualification?.bucket !== "rejected",
+  );
+  const visible = resultTab === "review" ? reviewCandidates : qualifiedCandidates;
+  const stats = round?.lastRunStats;
+  const analyzedCount = stats?.analyzed ?? shown.length;
+  const approvedCount = stats?.added ?? qualifiedCandidates.length;
+  const rejectedCount = stats?.rejected ?? 0;
+  const pendingCount = stats?.review ?? reviewCandidates.length;
   // How many of the companies found are head offices and how many branches, whatever the choice on that is.
   const branchCounts = (() => {
     const counts = { matriz: 0, filial: 0 };
@@ -528,7 +600,7 @@ export function DiscoveryTab({
   })();
   const { pins, pinned } = usePins(shown);
   const opened = discovery.candidates.find((candidate) => candidate.id === openId);
-  const listFolded = wide && listMinimized && !opened;
+  const listFolded = wide && showMap && listMinimized && !opened;
   const count = shown.length;
 
   const roundStatus = round ? roundLabels.status(round) : null;
@@ -629,7 +701,12 @@ export function DiscoveryTab({
   const actionsOf = (candidate: Candidate): CandidateActions => ({
     busy,
     failed: failed.has(candidate.id),
-    onSend: () => ask([candidate.id]),
+    onSend: isReviewCandidate(candidate.profile)
+      ? () =>
+          void act([candidate.id], async (id) => {
+            await discovery.includeReview(id);
+          })
+      : () => ask([candidate.id]),
     onDismiss: () => void act([candidate.id], (id) => discovery.dismiss(id)),
     onExclude: () => void act([candidate.id], (id) => discovery.exclude(id)),
   });
@@ -646,37 +723,27 @@ export function DiscoveryTab({
 
   return (
     <div className="flex min-h-[36rem] flex-1 flex-col gap-3 pb-4 lg:h-full">
+      <OverLimitDialog
+        message={overLimit?.message ?? null}
+        onCancel={() => setOverLimit(null)}
+        onConfirm={() => void runOverLimit()}
+      />
       <div className="flex flex-wrap items-center gap-2">
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            if (describesSearch(filters) && filterValidation.valid && !waiting) {
+            if (describesSearch(filtersForSearch) && filterValidation.valid && !waiting) {
               void startDirectSearch();
             }
           }}
           className="relative min-w-[14rem] flex-1"
         >
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          <DiscoveryQueryChips
+            ref={chipsRef}
+            query={filters.query}
+            onChange={(query) => changeFilters({ ...filters, query })}
+            onDraftChange={setQueryDraft}
           />
-          <Input
-            value={filters.query}
-            onChange={(event) => changeFilters({ ...filters, query: event.target.value })}
-            aria-label={t`Search niche or activity`}
-            placeholder={t`Niche or activity (e.g. importers, dental clinics)`}
-            className="h-9 rounded-full pr-8 pl-9 text-sm"
-          />
-          {filters.query ? (
-            <button
-              type="button"
-              aria-label={t`Clear search query`}
-              onClick={() => changeFilters({ ...filters, query: "" })}
-              className="absolute top-1/2 right-2.5 grid size-5 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              <X aria-hidden="true" className="size-3.5" />
-            </button>
-          ) : null}
         </form>
         <div className="flex flex-wrap items-center gap-1.5">
           <Button
@@ -689,10 +756,10 @@ export function DiscoveryTab({
             className="hidden shrink-0 gap-1.5 rounded-full lg:inline-flex"
           >
             <PanelLeft aria-hidden="true" className="size-3.5" />
-            <Trans>Filters</Trans>
+            <Trans>More filters</Trans>
           </Button>
           <SearchLauncher
-            filters={filters}
+            filters={filtersForSearch}
             exactCount={exactCount}
             onExactCountChange={setExactCount}
             onStartDirect={() => void startDirectSearch()}
@@ -713,11 +780,11 @@ export function DiscoveryTab({
             }}
             onSave={describesSearch(filters) ? () => setSaveOpen(true) : undefined}
           />
-          <IconTooltip label={t`Customize filters`}>
+          <IconTooltip label={t`More filters`}>
             <Button
               size="icon-sm"
               variant="outline"
-              aria-label={t`Customize filters`}
+              aria-label={t`More filters`}
               onClick={() => setFiltersOpen(true)}
               className="relative"
             >
@@ -731,6 +798,36 @@ export function DiscoveryTab({
               ) : null}
             </Button>
           </IconTooltip>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <DiscoveryProgress
+          round={round}
+          waiting={waiting}
+          nowMs={phraseNow}
+          analyzed={analyzedCount}
+          approved={approvedCount}
+          rejected={rejectedCount}
+          pending={pendingCount}
+        />
+        <div className="flex flex-wrap items-center gap-1.5">
+          <DiscoveryResultTabs
+            tab={resultTab}
+            onChange={setResultTab}
+            approved={qualifiedCandidates.length}
+            pending={reviewCandidates.length}
+          />
+          <Button
+            type="button"
+            size="sm"
+            variant={showMap ? "secondary" : "outline"}
+            className="rounded-full"
+            onClick={() => setShowMap((open) => !open)}
+          >
+            <MapIcon aria-hidden="true" className="size-3.5" />
+            <Trans>View on map</Trans>
+          </Button>
         </div>
       </div>
 
@@ -779,7 +876,7 @@ export function DiscoveryTab({
       <div
         className={cn(
           "flex min-h-0 flex-1 flex-col gap-4 lg:grid lg:grid-rows-[minmax(0,1fr)]",
-          filtersRailOpen ? "lg:grid-cols-[17rem_minmax(0,1fr)]" : "lg:grid-cols-1",
+          filtersRailOpen ? "lg:grid-cols-[minmax(20rem,22.5rem)_minmax(0,1fr)]" : "lg:grid-cols-1",
         )}
       >
         {/* The column scrolls up and down only; its padding keeps the fields' focus ring from being cut at its edges. */}
@@ -827,22 +924,51 @@ export function DiscoveryTab({
             onRestore={discovery.restoreExclusion}
           />
         </aside>
-        <section className="ui-card relative flex min-h-[26rem] flex-1 flex-col overflow-hidden rounded-[14px] lg:block lg:min-h-[32rem]">
-          <div className="relative h-80 shrink-0 lg:absolute lg:inset-0 lg:h-full">
+        <section className="ui-card relative flex min-h-[26rem] flex-1 flex-col overflow-hidden rounded-[14px] lg:min-h-[32rem]">
+          <div
+            className={cn(
+              "relative shrink-0",
+              showMap
+                ? cn("border-b border-border", listFolded ? "min-h-0 flex-1" : "h-64 lg:h-[38%]")
+                : "hidden",
+            )}
+          >
             <Suspense fallback={<div aria-hidden="true" className="size-full bg-muted" />}>
-              <DiscoveryMap
-                candidates={shown}
-                pins={pins}
-                active={activeId ?? openId ?? undefined}
-                focus={openId ?? undefined}
-                inset={wide && !listFolded ? PANEL_INSET : 0}
-                actionsOf={actionsOf}
-                onOpen={setOpenId}
-                onHover={setActiveId}
-              />
+              <div className="size-full">
+                <DiscoveryMap
+                  candidates={visible}
+                  pins={pins}
+                  active={activeId ?? openId ?? undefined}
+                  focus={openId ?? undefined}
+                  inset={0}
+                  actionsOf={actionsOf}
+                  onOpen={setOpenId}
+                  onHover={setActiveId}
+                />
+              </div>
             </Suspense>
+            {waiting && !dock && (listFolded || count > 0) ? (
+              <div
+                role="status"
+                data-testid="discovery-running-banner"
+                className="menu-surface absolute top-3 right-3 z-20 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-foreground shadow-sm"
+              >
+                <Spinner className="size-3.5" aria-hidden="true" />
+                <Trans>Searching for companies…</Trans>
+              </div>
+            ) : null}
+            {listFolded ? (
+              <Button
+                variant="outline"
+                className="menu-surface absolute top-3 left-3 z-10 h-8 rounded-full border-0 px-3 text-[13px]"
+                onClick={() => setListMinimized(false)}
+              >
+                <List aria-hidden="true" />
+                {count === 1 ? t`${count} company` : t`${count} companies`}
+              </Button>
+            ) : null}
           </div>
-          {waiting && !dock && (listFolded || count > 0) ? (
+          {waiting && !dock && !showMap && count > 0 ? (
             <div
               role="status"
               data-testid="discovery-running-banner"
@@ -852,23 +978,13 @@ export function DiscoveryTab({
               <Trans>Searching for companies…</Trans>
             </div>
           ) : null}
-          {listFolded ? (
-            <Button
-              variant="outline"
-              className="menu-surface absolute top-3 left-3 z-10 h-8 rounded-full border-0 px-3 text-[13px]"
-              onClick={() => setListMinimized(false)}
-            >
-              <List aria-hidden="true" />
-              {count === 1 ? t`${count} company` : t`${count} companies`}
-            </Button>
-          ) : null}
           <CompanyPanel
-            onMinimize={wide ? () => setListMinimized(true) : undefined}
+            onMinimize={wide && showMap ? () => setListMinimized(true) : undefined}
             className={cn(
-              "t-panel-reveal border-t border-border bg-background lg:absolute lg:bg-panel lg:shadow-[0_0_0_0.5px_color-mix(in_oklab,var(--foreground)_14%,transparent),0_12px_32px_-12px_rgb(0_0_0/0.35)] lg:top-3 lg:bottom-3 lg:left-3 lg:w-[22rem] lg:rounded-[12px] lg:border-0",
+              "t-panel-reveal min-h-0 flex-1 border-t border-border bg-background",
               listFolded && "hidden",
             )}
-            candidates={discovery.loading ? [] : shown}
+            candidates={discovery.loading ? [] : visible}
             pinned={pinned}
             picked={picked}
             active={activeId}
@@ -877,6 +993,7 @@ export function DiscoveryTab({
             actionsOf={actionsOf}
             emptyState={emptyState}
             notice={roundStatus?.problem && !waiting ? roundStatus : undefined}
+            onPickedChange={setPicked}
             onPick={(id, on) =>
               setPicked((current) => {
                 const next = new Set(current);
@@ -885,7 +1002,7 @@ export function DiscoveryTab({
                 return next;
               })
             }
-            onPickAll={(on) => setPicked(on ? new Set(shown.map((item) => item.id)) : new Set())}
+            onPickAll={(on) => setPicked(on ? new Set(visible.map((item) => item.id)) : new Set())}
             onSendPicked={() => ask([...picked])}
             onDismissPicked={() => void act([...picked], (id) => discovery.dismiss(id))}
             onOpen={setOpenId}
@@ -914,7 +1031,7 @@ export function DiscoveryTab({
           data-testid="discovery-customize"
         >
           <DialogHeader>
-            <DialogTitle>{t`Customize filters`}</DialogTitle>
+            <DialogTitle>{t`More filters`}</DialogTitle>
           </DialogHeader>
           <DiscoveryProfileCard
             prompt={customProfile}
@@ -922,9 +1039,9 @@ export function DiscoveryTab({
             filters={filters}
             onApply={changeFilters}
           />
-          <h3 className="-mb-2 text-[13px] font-medium text-muted-foreground">
+          <h2 className="-mb-2 text-[13px] font-medium text-muted-foreground">
             <Trans>Detailed filters</Trans>
-          </h3>
+          </h2>
           <DiscoveryFiltersPanel
             layout="dialog"
             filters={filters}

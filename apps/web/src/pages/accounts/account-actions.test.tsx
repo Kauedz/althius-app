@@ -160,6 +160,11 @@ function setValue(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
+const bodyButton = (name: string) =>
+  [...document.body.querySelectorAll<HTMLButtonElement>("button")].find(
+    (item) => item.textContent?.trim() === name,
+  );
+
 describe("AccountActions", () => {
   it("asks the chosen bot with the account, contacts and signals", async () => {
     const { onAsk } = render();
@@ -208,9 +213,25 @@ describe("AccountActions", () => {
     expect(button("Send to CRM")).toBeUndefined();
   });
 
+  it("shows the signals of the catalog before searching, and searches only the ones left ticked", async () => {
+    const { onAsk } = render();
+    await act(async () => button("Search for new signals")?.click());
+    const boxes = [...document.body.querySelectorAll<HTMLElement>('[role="checkbox"]')];
+    expect(boxes.length).toBeGreaterThan(3);
+    expect(document.body.textContent).toContain("Job openings");
+    expect(document.body.textContent).not.toContain("Mystery shopper test");
+    // Leave one signal: the search goes only for it.
+    for (const box of boxes.slice(1)) await act(async () => box.click());
+    await act(async () => bodyButton("Search now")?.click());
+    expect(onAsk).toHaveBeenCalledTimes(1);
+    const text = (onAsk.mock.calls[0] as unknown as [string, string])[1];
+    expect(text.match(/Monitor this buying signal/g)?.length).toBe(1);
+  });
+
   it("asks the bot to search for new signals", async () => {
     const { onAsk } = render();
     await act(async () => button("Search for new signals")?.click());
+    await act(async () => bodyButton("Search now")?.click());
     const [botId, text, agentContext] = onAsk.mock.calls[0] as unknown as [string, string, string];
     expect(botId).toBe("b-1");
     expect(text).toContain("Acme Cargas");
@@ -222,7 +243,9 @@ describe("AccountActions", () => {
 
   it("asks the bot to enrich the account with clean text and shows credit ceiling", async () => {
     const { onAsk } = render();
-    expect(container.textContent).toContain(`Reserves ${committeeCreditsCeiling(3)} credits`);
+    // Committee search spends no platform credits, so no reservation is announced.
+    expect(committeeCreditsCeiling(3)).toBe(0);
+    expect(container.textContent).not.toContain("Reserves");
     const enrich = button("Enrich account");
     expect(enrich?.querySelector('svg[data-mark="enrich"]')).not.toBeNull();
     expect(enrich?.querySelector("svg.lucide-sparkles")).toBeNull();

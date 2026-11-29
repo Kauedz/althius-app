@@ -26,6 +26,8 @@ Google ou LinkedIn. Um tipo carrega, no máximo, **palavras** que estreitam a bu
 | Menções e concorrência | marca ou concorrente, troca de fornecedor, discussões |
 | Tecnologia | troca ou adoção de ferramenta, migração, certificação |
 | Registro na Receita | empresa nova, nova filial ou sede, expansão para outro estado |
+
+Default for `nova-empresa-aberta` is companies opened in the last 30 days (selectable 30/60/90). The official Receita CNPJ dump is monthly, so the window only returns companies present in the last imported month.
 | Contratos públicos | (PNCP) |
 | Financiamento BNDES/Finep | (BNDES) |
 | Reengajamento | negociação parada, sem resposta, proposta recusada |

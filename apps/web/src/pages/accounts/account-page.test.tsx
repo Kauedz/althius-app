@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { committeeCreditsCeiling } from "@althius/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";
@@ -134,7 +133,13 @@ const api = vi.hoisted(() => ({
   threads: {
     send: vi.fn(),
     head: vi.fn(async () => ({ threadId: "t-1", cursor: 1 })),
-    get: vi.fn(async () => ({ threadId: "t-1", cursor: 1, messages: [], hasMore: false, activeRun: null })),
+    get: vi.fn(async () => ({
+      threadId: "t-1",
+      cursor: 1,
+      messages: [],
+      hasMore: false,
+      activeRun: null,
+    })),
     subscribe: vi.fn(async () => ({
       [Symbol.asyncIterator]: () => ({ next: () => new Promise(() => {}) }),
     })),
@@ -316,19 +321,27 @@ describe("AccountPage", () => {
     expect(site?.getAttribute("rel")).toContain("noopener");
     expect(container.textContent).toContain("Logística");
     expect(container.querySelector("#details")?.textContent).toContain("Prospectora");
-    // A score from 1 to 3, with the reasons, and never "hot" or "cold" in words.
+    // The signal score out of 100, with what makes it, and never "hot" or "cold" in words.
     expect(
-      container.querySelector(
-        '[aria-label="Heat 2 of 3. Has: 2 signals in the last 30 days; Fit confirmed. Missing: fewer than 3 signals."]',
-      ),
-    ).not.toBeNull();
+      container.querySelector('[data-testid="signal-score"]')?.getAttribute("aria-label"),
+    ).toContain("Signal score");
   });
 
-  it("says the reasons for the heat in the open, since touch cannot hover", async () => {
+  it("says the reasons for the score in the open, since touch cannot hover", async () => {
     api.accounts.get.mockResolvedValue(detail());
+    api.signals.list.mockResolvedValue([
+      {
+        id: "s-1",
+        accountId: "acc-1",
+        phrase: "Opened 3 jobs",
+        source: "linkedin",
+        firedAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+        valid: true,
+      },
+    ]);
     await mount();
-    expect(container.querySelector('[data-testid="heat-reasons"]')?.textContent).toBe(
-      "Has: 2 signals in the last 30 days; Fit confirmed. Missing: fewer than 3 signals.",
+    expect(container.querySelector('[data-testid="signal-score-reasons"]')?.textContent).toBe(
+      "1 signal in the last 15 days.",
     );
   });
 
@@ -413,33 +426,13 @@ describe("AccountPage", () => {
       (b) => b.textContent === "Search for new signals",
     );
     await act(async () => search?.click());
+    const go = [...document.body.querySelectorAll("button")].find(
+      (b) => b.textContent?.trim() === "Search now",
+    );
+    await act(async () => go?.click());
     const sent = api.threads.send.mock.calls[0] as unknown as [{ botId: string; text: string }];
     expect(sent[0].botId).toBe("b-1");
     expect(sent[0].text).toContain("Acme Cargas");
-  });
-
-  it("asks the bot to enrich the account from the Contacts tab, showing credit ceiling and opening its conversation", async () => {
-    api.accounts.get.mockResolvedValue(detail());
-    api.bots.list.mockResolvedValue([{ id: "b-1", name: "Chief" }]);
-    api.threads.send.mockResolvedValue({ taskId: "t", runId: "r", seq: 1 });
-    await mount();
-    await openTab("Contacts");
-    expect(container.textContent).toContain(`Reserves ${committeeCreditsCeiling(3)} credits`);
-    const enrich = [...container.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("Enrich account"),
-    );
-    expect(enrich).toBeTruthy();
-    await act(async () => enrich?.click());
-    const sent = api.threads.send.mock.calls[0] as unknown as [
-      { botId: string; text: string; agentContext?: string },
-    ];
-    expect(sent[0].botId).toBe("b-1");
-    expect(sent[0].text).toContain("Enrich Acme Cargas");
-    expect(sent[0].text).toContain(
-      "find the website, CNPJ, company size and the buying committee with verified contacts.",
-    );
-    expect(sent[0].text).not.toContain("acc-1");
-    expect(sent[0].text).not.toMatch(/acc-\d|cmw[a-z0-9]+/i);
   });
 
   it("explains why look up is disabled when the account has no CNPJ", async () => {
@@ -683,7 +676,8 @@ describe("AccountPage", () => {
     expect(container.querySelector('[data-testid="inbox-no-sender-fallback"]')).toBeNull();
     expect(container.querySelector('[data-testid="inbox-mark-read"]')).toBeNull();
     expect(container.querySelector('[data-testid="inbox-assign-member"]')).toBeNull();
-    const memoryLink = container.querySelector<HTMLAnchorElement>('a[href="/app/memoria"]');
-    expect(memoryLink?.textContent).toContain("Abrir caixa de entrada");
+    // The interactions section has no link out to an inbox.
+    expect(container.querySelector('a[href="/app/memoria"]')).toBeNull();
+    expect(container.textContent).not.toContain("Abrir caixa de entrada");
   });
 });

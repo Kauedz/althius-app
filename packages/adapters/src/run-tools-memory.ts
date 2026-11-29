@@ -10,6 +10,7 @@ import { readHistory, searchHistory } from "@althius/db";
 import { sharedMemorySaveError } from "./builtin-tools.js";
 import { redactConnectorPayload } from "./connector-safety.js";
 import { MAX_RECALLED_MEMORIES } from "./history-compaction.js";
+import { type IcpGrifoPatch, icpGrifoUpdate } from "./icp-grifo-tools.js";
 import { appendMemoryFact } from "./memory-tools.js";
 import type { RunContext } from "./run-context.js";
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
@@ -127,6 +128,48 @@ export const memoryTools: ToolHandlers = {
     }
   },
 
+  async update_icp(ctx, call) {
+    const { deps, runId, thread, context } = ctx;
+    const pick = (value: unknown): Record<string, string> | undefined => {
+      if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+      const out: Record<string, string> = {};
+      for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+        if (typeof raw === "string") out[key] = raw.slice(0, 2000);
+      }
+      return Object.keys(out).length > 0 ? out : undefined;
+    };
+    const personasRaw = call.args.personas as Record<string, unknown> | undefined;
+    const patch: IcpGrifoPatch = {
+      ...(pick(call.args.organizacaoAlvo)
+        ? { organizacaoAlvo: pick(call.args.organizacaoAlvo) }
+        : {}),
+      ...(pick(call.args.perfilConsumidor)
+        ? { perfilConsumidor: pick(call.args.perfilConsumidor) }
+        : {}),
+      ...(personasRaw && typeof personasRaw === "object"
+        ? {
+            personas: {
+              ...(pick(personasRaw.champion) ? { champion: pick(personasRaw.champion) } : {}),
+              ...(pick(personasRaw.decision_maker)
+                ? { decision_maker: pick(personasRaw.decision_maker) }
+                : {}),
+              ...(pick(personasRaw.influencer) ? { influencer: pick(personasRaw.influencer) } : {}),
+            },
+          }
+        : {}),
+    } as IcpGrifoPatch;
+    if (Object.keys(patch).length === 0) return call.finish({ error: "send at least one field" });
+    const result = await icpGrifoUpdate({
+      memory: deps.memory,
+      context,
+      runId,
+      threadId: thread.id,
+      patch,
+    });
+    if (!result.ok) return call.finish({ error: result.error });
+    return call.finish({ ok: true, path: result.path, revision: result.revision });
+  },
+
   async propose_knowledge_update(ctx, call) {
     const { deps, runId, thread, context } = ctx;
     const documentId = String(call.args.document ?? "")
@@ -137,7 +180,8 @@ export const memoryTools: ToolHandlers = {
     const def = SPACE_KNOWLEDGE_DOCUMENTS.find((doc) => doc.id === documentId);
     if (!def) {
       return call.finish({
-        error: "document must be one of: icp, personas, offer, cases, objections, tone",
+        error:
+          "document must be one of: icp, personas, offer, cases, objections, tone, brand, cadence",
       });
     }
     if (!content.trim()) return call.finish({ error: "content is required" });

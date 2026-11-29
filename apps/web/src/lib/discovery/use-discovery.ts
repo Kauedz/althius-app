@@ -25,6 +25,8 @@ export interface DiscoveryData {
   /** Sends the company to Accounts; the term must have been accepted first. Resolves with the new account's id. */
   send(id: string): Promise<string>;
   dismiss(id: string): Promise<void>;
+  /** Charges one credit and moves a Para revisar company into the qualified set. */
+  includeReview(id: string): Promise<void>;
   exclude(id: string): Promise<void>;
   restoreExclusion(id: string): Promise<void>;
   /** Fills in the address of a company from its CEP. */
@@ -81,6 +83,10 @@ export function useDiscovery(options: { live?: boolean } = {}): DiscoveryData {
       await refresh();
       return accountId;
     },
+    async includeReview(id) {
+      await rpc.discovery.includeReview({ id });
+      await refresh();
+    },
     async dismiss(id) {
       await rpc.discovery.dismiss({ id });
       await refresh();
@@ -129,9 +135,11 @@ export function useAddCandidate(): (input: AddCandidateInput) => Promise<AddCand
 export interface RoundsData {
   rounds: Round[];
   loading: boolean;
+  reload(): Promise<void>;
   create(input: CreateRoundInput): Promise<Round>;
   /** Runs a search now, at the cost the person confirmed. */
-  run(id: string, credits: number): Promise<void>;
+  /** Runs a search; above the member's own monthly limit it fails with {@link overLimitMessage} until confirmed. */
+  run(id: string, credits: number, confirmOverLimit?: boolean): Promise<void>;
   update(input: UpdateRoundInput): Promise<void>;
   remove(id: string): Promise<void>;
 }
@@ -140,6 +148,16 @@ export interface RoundsData {
 const RUN_POLL_MS = 4_000;
 
 /** The searches of the workspace. While one is waiting to run, the list and the candidates are read again. */
+/**
+ * What a run above the member's own monthly credit limit says, so the screen can ask before spending; null for any
+ * other failure.
+ */
+export function overLimitMessage(error: unknown): string | null {
+  const data = (error as { data?: { code?: string } } | null)?.data;
+  if (data?.code !== "member_credit_limit") return null;
+  return error instanceof Error && error.message ? error.message : "";
+}
+
 export function useRounds(): RoundsData {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
@@ -152,13 +170,18 @@ export function useRounds(): RoundsData {
   return {
     rounds: rounds.data ?? [],
     loading: rounds.isPending,
+    reload: refresh,
     async create(input) {
       const round = await rpc.discovery.createRound(input);
       await refresh();
       return round;
     },
-    async run(id, credits) {
-      await rpc.discovery.runRound({ id, credits });
+    async run(id, credits, confirmOverLimit = false) {
+      await rpc.discovery.runRound({
+        id,
+        credits,
+        ...(confirmOverLimit ? { confirmOverLimit } : {}),
+      });
       await refresh();
     },
     async update(input) {

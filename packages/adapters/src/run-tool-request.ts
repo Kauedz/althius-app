@@ -1,4 +1,5 @@
 import type { ConnectorCall, ConnectorTool } from "@althius/adapter-kit";
+import { isPrimaryBot } from "@althius/contracts";
 import { redactSecrets } from "@althius/core";
 import { reserveInstructionProposal, validateInstructionProposal } from "@althius/db";
 import { prepareAgentConnectionResponse } from "./agent-connections.js";
@@ -333,6 +334,12 @@ export async function prepareToolRequest(
         error:
           "Changes to the bots you manage are blocked for the rest of this run because it received a channel or webhook message.",
       };
+  }
+  if (
+    (name === "update_bot" && !argumentGiven(args.bot_id) && argumentGiven(args.instructions)) ||
+    name === "propose_instructions_update"
+  ) {
+    if (isPrimaryBot(bot)) return { error: "The Orbe's instructions are fixed and cannot change." };
   }
   if (name === "update_bot" && !argumentGiven(args.bot_id) && argumentGiven(args.instructions)) {
     if (isSubagentToolExecution(executionId)) return { error: "Helpers cannot set instructions." };

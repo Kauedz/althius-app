@@ -107,10 +107,11 @@ function fakePrisma(allowance: number | null = null) {
         data,
       }: {
         where: { id: string };
-        data: { costMicros: bigint };
+        data: { costMicros?: bigint; source?: string };
       }) => {
         const entry = entries.find((item) => item.id === where.id);
-        if (entry) entry.costMicros = data.costMicros;
+        if (entry && data.costMicros !== undefined) entry.costMicros = data.costMicros;
+        if (entry && data.source !== undefined) entry.source = data.source;
         return { count: entry ? 1 : 0 };
       },
       findUnique: async ({ where }: { where: { id?: string; source?: string } }) =>
@@ -222,6 +223,28 @@ describe("platform credits", () => {
       topup: 10,
       total: 12,
     });
+  });
+
+  it("says when a source was already charged, and charges nothing again", async () => {
+    const { prisma, entries } = fakePrisma();
+    const input = { organizationId: ORG, credits: 1, action: "descoberta.add", source: "add:acme" };
+    const first = await spendPlatformCredits(prisma, input, NOW);
+    const again = await spendPlatformCredits(prisma, input, NOW);
+    expect(first).not.toHaveProperty("reused");
+    expect(again).toMatchObject({ ok: true, reused: true });
+    expect(entries.filter((entry) => entry.kind === "spend")).toHaveLength(1);
+  });
+
+  it("charges again when a refunded source is asked for later", async () => {
+    const { prisma, entries } = fakePrisma();
+    const input = { organizationId: ORG, credits: 1, action: "descoberta.add", source: "add:acme" };
+    const first = await spendPlatformCredits(prisma, input, NOW);
+    if (!first.ok || !first.entryId) throw new Error("spend failed");
+    await refundPlatformCredits(prisma, first.entryId);
+    const again = await spendPlatformCredits(prisma, input, NOW);
+    expect(again.ok && again.entryId).not.toBe(first.entryId);
+    expect(entries.filter((entry) => entry.kind === "spend")).toHaveLength(2);
+    expect((await getPlatformCredits(prisma, ORG, NOW)).balance.total).toBe(999);
   });
 
   it("refunds a spend into the month it was made, even when the refund comes after midnight", async () => {

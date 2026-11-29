@@ -178,6 +178,7 @@ describe("a company read straight from its CNPJ", () => {
         branch: "matriz",
         secondaryCnaes: [{ code: "4930202", description: "Transporte rodoviário de carga" }],
         registryStatus: "ATIVA",
+        match: { method: "registry", confidence: 90, tier: "high" },
       },
     });
   });
@@ -278,6 +279,22 @@ describe("the second step of a search", () => {
       deps(VALID, registry({ legalName: "BETA LTDA", tradeName: "" })),
     );
     expect(out).toEqual(alfa);
+  });
+
+  it("drops a page CNPJ that belongs to another company and looks up the name instead", async () => {
+    const footer = "03753088000100";
+    const sources = {
+      cnpj: { find: vi.fn(async () => VALID) },
+      registry: {
+        lookup: vi.fn(async (cnpj: string) =>
+          cnpj === VALID ? registry() : registry({ legalName: "CATHO ONLINE LTDA", tradeName: "CATHO" }),
+        ),
+      },
+    };
+    const out = await enrichFromRegistry({ ...alfa, cnpj: footer }, sources);
+    expect(out.cnpj).toBe(VALID);
+    expect(out.profile?.registryStatus).toBe("ATIVA");
+    expect(sources.cnpj.find).toHaveBeenCalled();
   });
 
   it("leaves the company as the map gave it when no CNPJ is found or a step fails", async () => {

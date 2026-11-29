@@ -1,4 +1,6 @@
-import { Prisma, type PrismaClient } from "./generated/prisma/client.js";
+import { escapeSearchWildcards } from "@althius/core";
+import type { PrismaClient } from "./generated/prisma/client.js";
+import { Prisma } from "./generated/prisma/client.js";
 
 type Db = Pick<PrismaClient, "$executeRaw" | "$queryRaw">;
 type ReadDb = Pick<PrismaClient, "$queryRaw">;
@@ -175,8 +177,58 @@ export type CnpjBaseQuery = {
   openedTo?: string | undefined;
   /** Only establishments with a phone registered in Federal Revenue. */
   hasPhone?: boolean | undefined;
+  /** Only establishments with a corporate e-mail domain extracted from the registry. */
+  hasEmailDomain?: boolean | undefined;
   /** Only branches in another state than their company's head office: a company reaching a new state. */
   otherStateThanHeadOffice?: boolean | undefined;
+  /** Natureza jurídica group: privada (2xxx), publica (1xxx), sem fins lucrativos (3xxx). */
+  legalNatureKind?: "privada" | "publica" | "sem_fins_lucrativos" | undefined;
+  /** Cadastro situations (02 ativa). The base only stores active rows today. */
+  situations?: string[] | undefined;
+  /** 14-digit CNPJs or 8-digit roots to keep. */
+  cnpjs?: string[] | undefined;
+  /** Folded name fragments to match against the legal or trade name. */
+  nameKeys?: string[] | undefined;
+  partnerNameKey?: string | undefined;
+  partnerQualification?: string | undefined;
+  /** Partner qualifications, any of them (Lista de Pessoas). */
+  partnerQualifications?: string[] | undefined;
+  /** Receita age bands of a partner, any of them. */
+  partnerAgeBands?: string[] | undefined;
+  /** Only companies with at least one Receita partner (Lista de Pessoas). */
+  hasPartners?: boolean | undefined;
+  partnerCountMin?: number | undefined;
+  partnerCountMax?: number | undefined;
+  foreignPartner?: boolean | undefined;
+  branchCountMin?: number | undefined;
+  branchCountMax?: number | undefined;
+  /** 14-digit CNPJ whose municipality is the centre of a radius search, in km. */
+  radiusFromCnpj?: string | undefined;
+  radiusKm?: number | undefined;
+  employeesMin?: number | undefined;
+  employeesMax?: number | undefined;
+  simplesAnnex?: number[] | undefined;
+  hasDebt?: boolean | undefined;
+  debtKind?: "fgts" | "previdenciaria" | "naoPrevidenciaria" | undefined;
+  debtMin?: number | undefined;
+  importer?: boolean | undefined;
+  exporter?: boolean | undefined;
+  tradeYear?: number | undefined;
+  hasWebsite?: boolean | undefined;
+  hasInstagram?: boolean | undefined;
+  hasLinkedin?: boolean | undefined;
+  hasFacebook?: boolean | undefined;
+  /** Any of these channels (OU): at least one of them was found for the company. */
+  socialAny?: ("website" | "instagram" | "linkedin" | "facebook")[] | undefined;
+  /** Lower-case fragment of the company's site or registry e-mail domain. */
+  domainKey?: string | undefined;
+  /** Several states at once; combined with `state` when both are set. */
+  states?: string[] | undefined;
+  /** Eight-digit CEPs to keep. */
+  postalCodes?: string[] | undefined;
+  /** Centre of a radius search when no `radiusFromCnpj` is given. */
+  radiusLat?: number | undefined;
+  radiusLng?: number | undefined;
   /** CNPJ roots the workspace already has, as candidates, accounts or exclusions. */
   knownRoots: string[];
   limit: number;
@@ -195,14 +247,60 @@ export type CnpjBaseResult = CnpjEstablishmentRow & {
  * The active establishments that fit every filter, none of a company the workspace already has, newest first. Every
  * fact asked for is in the registry's own data, so each company shown matches what was asked.
  */
-export async function searchCnpjBase(db: Db, query: CnpjBaseQuery): Promise<CnpjBaseResult[]> {
+/**
+ * How far past a box a municipality's centroid may lie and still hold points inside it: a CEP
+ * centroid sits in its own municipality, and all but a few vast northern municipalities reach
+ * less than this from their centroid.
+ */
+export const GEO_CITY_MARGIN_DEG = 0.75;
+
+/**
+ * Keeps only establishments of municipalities near a box, read from the municipality centroids, so a
+ * map, radar or corridor query reaches the (city, CNAE) indexes instead of every row in the country.
+ */
+export function geoCityPrefilter(box: {
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+}): Prisma.Sql {
+  const m = GEO_CITY_MARGIN_DEG;
+  return Prisma.sql`e."cityCode" = ANY(ARRAY(
+    SELECT g."code" FROM "cnpj_city_geo" g
+    WHERE g."lat" BETWEEN ${box.south - m} AND ${box.north + m}
+      AND g."lng" BETWEEN ${box.west - m} AND ${box.east + m}))`;
+}
+
+export type CnpjBaseWhereOptions = {
+  cnaeMode?: "main" | "secondary" | undefined;
+  domainMode?: "emailDomain" | "enrichmentWebsite" | undefined;
+  /** Forces Postgres off the global emailDomain trigram index for dense fragments so newest-first B-tree indexes win. */
+  bypassDomainTrgm?: boolean | undefined;
+};
+
+/**
+ * Shared WHERE of a company-base search, also used by Descoberta map and radar queries.
+ */
+export function buildCnpjBaseWhere(
+  query: CnpjBaseQuery,
+  options: CnpjBaseWhereOptions = {},
+): {
+  where: Prisma.Sql;
+  needsCompanyJoin: boolean;
+} {
   const where: Prisma.Sql[] = [Prisma.sql`TRUE`];
   if (query.cnaes.length > 0) {
-    where.push(
-      query.anyCnae
-        ? Prisma.sql`(e."mainCnae" = ANY(${query.cnaes}::text[]) OR e."secondaryCnaes" && ${query.cnaes}::text[])`
-        : Prisma.sql`e."mainCnae" = ANY(${query.cnaes}::text[])`,
-    );
+    if (options.cnaeMode === "main") {
+      where.push(Prisma.sql`e."mainCnae" = ANY(${query.cnaes}::text[])`);
+    } else if (options.cnaeMode === "secondary") {
+      where.push(Prisma.sql`e."secondaryCnaes" && ${query.cnaes}::text[]`);
+    } else {
+      where.push(
+        query.anyCnae
+          ? Prisma.sql`(e."mainCnae" = ANY(${query.cnaes}::text[]) OR e."secondaryCnaes" && ${query.cnaes}::text[])`
+          : Prisma.sql`e."mainCnae" = ANY(${query.cnaes}::text[])`,
+      );
+    }
   }
   if (query.otherStateThanHeadOffice) {
     where.push(Prisma.sql`EXISTS (
@@ -210,17 +308,27 @@ export async function searchCnpjBase(db: Db, query: CnpjBaseQuery): Promise<Cnpj
       WHERE h."root" = e."root" AND h."headOffice" AND h."state" <> e."state"
     )`);
   }
-  if (query.state) where.push(Prisma.sql`e."state" = ${query.state}`);
+  const states = [...new Set([...(query.state ? [query.state] : []), ...(query.states ?? [])])];
+  if (states.length === 1) where.push(Prisma.sql`e."state" = ${states[0]}`);
+  else if (states.length > 1) where.push(Prisma.sql`e."state" = ANY(${states}::text[])`);
+  if (query.postalCodes && query.postalCodes.length > 0) {
+    where.push(Prisma.sql`e."postalCode" = ANY(${query.postalCodes}::text[])`);
+  }
+  // City names resolve to their codes once (a small table), so the establishment indexes on the city code
+  // apply instead of joining every row to the city list first.
+  const cityCodesOf = (keys: Prisma.Sql) =>
+    Prisma.sql`ARRAY(SELECT cc."code" FROM "cnpj_cities" cc WHERE cc."nameKey" = ANY(${keys}::text[]))`;
   const places = query.cityPlaces ?? [];
   if (query.cityKeys.length > 0 || places.length > 0) {
     where.push(
       Prisma.sql`(${Prisma.join(
         [
           ...(query.cityKeys.length > 0
-            ? [Prisma.sql`ci."nameKey" = ANY(${query.cityKeys}::text[])`]
+            ? [Prisma.sql`e."cityCode" = ANY(${cityCodesOf(Prisma.sql`${query.cityKeys}`)})`]
             : []),
           ...places.map(
-            (place) => Prisma.sql`(ci."nameKey" = ${place.key} AND e."state" = ${place.state})`,
+            (place) =>
+              Prisma.sql`(e."cityCode" = ANY(${cityCodesOf(Prisma.sql`${[place.key]}`)}) AND e."state" = ${place.state})`,
           ),
         ],
         " OR ",
@@ -228,7 +336,9 @@ export async function searchCnpjBase(db: Db, query: CnpjBaseQuery): Promise<Cnpj
     );
   }
   if (query.excludeCityKeys.length > 0) {
-    where.push(Prisma.sql`NOT (ci."nameKey" = ANY(${query.excludeCityKeys}::text[]))`);
+    where.push(
+      Prisma.sql`NOT (e."cityCode" = ANY(${cityCodesOf(Prisma.sql`${query.excludeCityKeys}`)}))`,
+    );
   }
   if (query.districtKeys.length > 0) {
     where.push(Prisma.sql`e."districtKey" = ANY(${query.districtKeys}::text[])`);
@@ -264,8 +374,237 @@ export async function searchCnpjBase(db: Db, query: CnpjBaseQuery): Promise<Cnpj
   if (query.hasPhone === true) {
     where.push(Prisma.sql`e."phone" IS NOT NULL AND e."phone" <> ''`);
   }
+  if (query.hasEmailDomain === true) {
+    where.push(Prisma.sql`e."emailDomain" IS NOT NULL AND e."emailDomain" <> ''`);
+  }
   if (query.openedFrom) where.push(Prisma.sql`e."openedAt" >= ${query.openedFrom}`);
   if (query.openedTo) where.push(Prisma.sql`e."openedAt" <= ${query.openedTo}`);
+  if (query.legalNatureKind) {
+    const prefix = { privada: "2", publica: "1", sem_fins_lucrativos: "3" }[query.legalNatureKind];
+    where.push(Prisma.sql`EXISTS (
+      SELECT 1 FROM "cnpj_legal_natures" ln
+      WHERE ln."root" = e."root" AND ln."code" LIKE ${prefix + "%"}
+    )`);
+  }
+  if (query.situations && query.situations.length > 0) {
+    where.push(Prisma.sql`e."situation" = ANY(${query.situations}::text[])`);
+  }
+  if (query.cnpjs && query.cnpjs.length > 0) {
+    const full = query.cnpjs.filter((value) => value.length === 14);
+    const roots = query.cnpjs.filter((value) => value.length === 8);
+    const parts: Prisma.Sql[] = [];
+    if (full.length > 0) parts.push(Prisma.sql`e."cnpj" = ANY(${full}::text[])`);
+    if (roots.length > 0) parts.push(Prisma.sql`e."root" = ANY(${roots}::text[])`);
+    if (parts.length > 0) where.push(Prisma.sql`(${Prisma.join(parts, " OR ")})`);
+  }
+  if (query.nameKeys && query.nameKeys.length > 0) {
+    const parts = query.nameKeys.map(
+      (key) =>
+        Prisma.sql`(strpos(lower(c."legalName"), ${key}) > 0 OR strpos(lower(coalesce(e."tradeName", '')), ${key}) > 0 OR strpos(e."districtKey", ${key}) > 0)`,
+    );
+    where.push(Prisma.sql`(${Prisma.join(parts, " OR ")})`);
+  }
+  if (query.partnerNameKey) {
+    where.push(Prisma.sql`EXISTS (
+      SELECT 1 FROM "cnpj_partners" p
+      WHERE p."root" = e."root" AND strpos(p."nameKey", ${query.partnerNameKey}) > 0
+    )`);
+  }
+  if (query.partnerQualification) {
+    where.push(Prisma.sql`EXISTS (
+      SELECT 1 FROM "cnpj_partners" p
+      WHERE p."root" = e."root" AND p."qualification" = ${query.partnerQualification}
+    )`);
+  }
+  if (
+    query.hasPartners === true ||
+    (query.partnerQualifications && query.partnerQualifications.length > 0) ||
+    (query.partnerAgeBands && query.partnerAgeBands.length > 0)
+  ) {
+    const parts: Prisma.Sql[] = [Prisma.sql`p."root" = e."root"`];
+    if (query.partnerQualifications && query.partnerQualifications.length > 0) {
+      parts.push(Prisma.sql`p."qualification" = ANY(${query.partnerQualifications}::text[])`);
+    }
+    if (query.partnerAgeBands && query.partnerAgeBands.length > 0) {
+      parts.push(Prisma.sql`p."ageBand" = ANY(${query.partnerAgeBands}::text[])`);
+    }
+    where.push(
+      Prisma.sql`EXISTS (SELECT 1 FROM "cnpj_partners" p WHERE ${Prisma.join(parts, " AND ")})`,
+    );
+  }
+  if (query.foreignPartner === true) {
+    where.push(Prisma.sql`EXISTS (
+      SELECT 1 FROM "cnpj_partners" p WHERE p."root" = e."root" AND p."foreign" = true
+    )`);
+  } else if (query.foreignPartner === false) {
+    where.push(Prisma.sql`NOT EXISTS (
+      SELECT 1 FROM "cnpj_partners" p WHERE p."root" = e."root" AND p."foreign" = true
+    )`);
+  }
+  if (query.partnerCountMin !== undefined || query.partnerCountMax !== undefined) {
+    const countSql = Prisma.sql`(SELECT COUNT(*) FROM "cnpj_partners" p WHERE p."root" = e."root")`;
+    if (query.partnerCountMin !== undefined)
+      where.push(Prisma.sql`${countSql} >= ${query.partnerCountMin}`);
+    if (query.partnerCountMax !== undefined)
+      where.push(Prisma.sql`${countSql} <= ${query.partnerCountMax}`);
+  }
+  if (query.branchCountMin !== undefined || query.branchCountMax !== undefined) {
+    const countSql = Prisma.sql`(SELECT COUNT(*) FROM "cnpj_establishments" b WHERE b."root" = e."root" AND b."headOffice" = false)`;
+    if (query.branchCountMin !== undefined)
+      where.push(Prisma.sql`${countSql} >= ${query.branchCountMin}`);
+    if (query.branchCountMax !== undefined)
+      where.push(Prisma.sql`${countSql} <= ${query.branchCountMax}`);
+  }
+  if (query.radiusFromCnpj && query.radiusKm !== undefined && query.radiusKm > 0) {
+    where.push(Prisma.sql`EXISTS (
+      SELECT 1
+      FROM "cnpj_establishments" ref
+      JOIN "cnpj_city_geo" origin ON origin."code" = ref."cityCode"
+      JOIN "cnpj_city_geo" here ON here."code" = e."cityCode"
+      WHERE ref."cnpj" = ${query.radiusFromCnpj}
+        AND 6371 * acos(LEAST(1, GREATEST(-1,
+          cos(radians(origin."lat")) * cos(radians(here."lat")) *
+          cos(radians(here."lng") - radians(origin."lng")) +
+          sin(radians(origin."lat")) * sin(radians(here."lat"))
+        ))) <= ${query.radiusKm}
+    )`);
+  } else if (
+    query.radiusLat !== undefined &&
+    query.radiusLng !== undefined &&
+    query.radiusKm !== undefined &&
+    query.radiusKm > 0
+  ) {
+    const dLat = query.radiusKm / 110.57;
+    const dLng =
+      query.radiusKm / (111.32 * Math.max(0.05, Math.cos((query.radiusLat * Math.PI) / 180)));
+    where.push(
+      geoCityPrefilter({
+        south: query.radiusLat - dLat,
+        north: query.radiusLat + dLat,
+        west: query.radiusLng - dLng,
+        east: query.radiusLng + dLng,
+      }),
+    );
+    // Coordinates from the row's own CEP and city (both in the geo indexes), never a second read of the row.
+    where.push(Prisma.sql`EXISTS (
+      SELECT 1
+      FROM (SELECT COALESCE(cep."lat", geo."lat") AS lat, COALESCE(cep."lng", geo."lng") AS lng
+            FROM (SELECT e."postalCode" AS pc, e."cityCode" AS cc) k
+            LEFT JOIN "cep_geo" cep ON cep."cep" = k.pc
+            LEFT JOIN "cnpj_city_geo" geo ON geo."code" = k.cc) pt
+      WHERE pt.lat IS NOT NULL
+        AND pt.lat BETWEEN ${query.radiusLat - dLat} AND ${query.radiusLat + dLat}
+        AND pt.lng BETWEEN ${query.radiusLng - dLng} AND ${query.radiusLng + dLng}
+        AND 6371 * acos(LEAST(1, GREATEST(-1,
+          cos(radians(${query.radiusLat})) * cos(radians(pt.lat)) *
+          cos(radians(pt.lng) - radians(${query.radiusLng})) +
+          sin(radians(${query.radiusLat})) * sin(radians(pt.lat))
+        ))) <= ${query.radiusKm}
+    )`);
+  }
+  if (query.simplesAnnex && query.simplesAnnex.length > 0) {
+    where.push(Prisma.sql`COALESCE(
+      (SELECT a."annex" FROM "simples_annex_prefixes" a WHERE a."prefix" = left(e."mainCnae", 4)),
+      (SELECT a."annex" FROM "simples_annex_prefixes" a WHERE a."prefix" = left(e."mainCnae", 3)),
+      (SELECT a."annex" FROM "simples_annex_prefixes" a WHERE a."prefix" = left(e."mainCnae", 2))
+    ) = ANY(${query.simplesAnnex}::int[])`);
+  }
+  if (query.employeesMin !== undefined || query.employeesMax !== undefined) {
+    const bandMin = Prisma.sql`CASE
+      WHEN c."mei" IS TRUE THEN 1
+      WHEN c."size" = '01' AND left(e."mainCnae", 2) BETWEEN '05' AND '33' THEN 1
+      WHEN c."size" = '01' THEN 1
+      WHEN c."size" = '03' AND left(e."mainCnae", 2) BETWEEN '05' AND '33' THEN 20
+      WHEN c."size" = '03' THEN 10
+      WHEN c."size" = '05' AND left(e."mainCnae", 2) BETWEEN '05' AND '33' THEN 100
+      WHEN c."size" = '05' THEN 50
+      ELSE NULL
+    END`;
+    const bandMax = Prisma.sql`CASE
+      WHEN c."mei" IS TRUE THEN 1
+      WHEN c."size" = '01' AND left(e."mainCnae", 2) BETWEEN '05' AND '33' THEN 19
+      WHEN c."size" = '01' THEN 9
+      WHEN c."size" = '03' AND left(e."mainCnae", 2) BETWEEN '05' AND '33' THEN 99
+      WHEN c."size" = '03' THEN 49
+      WHEN c."size" = '05' THEN 999999
+      ELSE NULL
+    END`;
+    if (query.employeesMin !== undefined) {
+      where.push(Prisma.sql`(${bandMax} IS NULL OR ${bandMax} >= ${query.employeesMin})`);
+    }
+    if (query.employeesMax !== undefined) {
+      where.push(Prisma.sql`(${bandMin} IS NULL OR ${bandMin} <= ${query.employeesMax})`);
+    }
+  }
+  if (query.hasDebt === true || query.debtKind || query.debtMin !== undefined) {
+    const amountByKind = {
+      fgts: Prisma.sql`d."fgts"`,
+      previdenciaria: Prisma.sql`d."previdenciaria"`,
+      naoPrevidenciaria: Prisma.sql`d."naoPrevidenciaria"`,
+    };
+    const amount =
+      (query.debtKind ? amountByKind[query.debtKind] : undefined) ?? Prisma.sql`d."total"`;
+    const min = query.debtMin ?? 0;
+    where.push(Prisma.sql`EXISTS (
+      SELECT 1 FROM "pgfn_debts" d WHERE d."cnpj" = e."cnpj" AND ${amount} > ${min}
+    )`);
+  } else if (query.hasDebt === false) {
+    where.push(Prisma.sql`NOT EXISTS (SELECT 1 FROM "pgfn_debts" d WHERE d."cnpj" = e."cnpj")`);
+  }
+  if (query.importer === true || query.exporter === true) {
+    const year = query.tradeYear;
+    where.push(Prisma.sql`EXISTS (
+      SELECT 1 FROM "trade_companies" t
+      WHERE t."cnpj" = e."cnpj"
+        AND (${year ?? null}::int IS NULL OR t."year" = ${year ?? null})
+        AND (${query.importer === true}::bool IS NOT TRUE OR t."importer" = true)
+        AND (${query.exporter === true}::bool IS NOT TRUE OR t."exporter" = true)
+    )`);
+  }
+  // Enrichment is a small table next to the base. A plain semi-join lets the planner start from it when few companies
+  // match (a site and an Instagram) and walk the newest-first index when many do. Listing the keys into an array
+  // (`= ANY(ARRAY(...))`) hid their number: every establishment was compared with the whole list, and a search for a
+  // site and an Instagram took eighteen seconds where this takes a few milliseconds.
+  const enrichedWith = (condition: Prisma.Sql) =>
+    Prisma.sql`e."cnpj" IN (SELECT en."cnpj" FROM "company_enrichments" en WHERE ${condition})`;
+  const channelHas = {
+    website: Prisma.sql`en."website" <> ''`,
+    instagram: Prisma.sql`en."instagram" <> ''`,
+    linkedin: Prisma.sql`en."linkedin" <> ''`,
+    facebook: Prisma.sql`en."facebook" <> ''`,
+  } as const;
+  if (query.hasWebsite === true) where.push(enrichedWith(channelHas.website));
+  if (query.hasInstagram === true) where.push(enrichedWith(channelHas.instagram));
+  if (query.hasLinkedin === true) where.push(enrichedWith(channelHas.linkedin));
+  if (query.hasFacebook === true) where.push(enrichedWith(channelHas.facebook));
+  if (query.socialAny && query.socialAny.length > 0) {
+    where.push(
+      enrichedWith(
+        Prisma.sql`(${Prisma.join(
+          query.socialAny.map((channel) => channelHas[channel]),
+          " OR ",
+        )})`,
+      ),
+    );
+  }
+  if (query.domainKey) {
+    const pattern = `%${escapeSearchWildcards(query.domainKey)}%`;
+    // Partial trigram index `cnpj_establishments_emailDomain_trgm_idx` is predicated on `WHERE "emailDomain" IS NOT NULL`.
+    // When a fragment is globally dense (e.g. "contab"), bypassing the trigram lets Postgres walk state/openedAt B-trees.
+    const emailMatch = options.bypassDomainTrgm
+      ? Prisma.sql`(e."emailDomain" IS NOT NULL AND (lower(e."emailDomain") || '') LIKE ${pattern})`
+      : Prisma.sql`(e."emailDomain" IS NOT NULL AND lower(e."emailDomain") LIKE ${pattern})`;
+    const websiteMatch = enrichedWith(
+      Prisma.sql`en."website" IS NOT NULL AND lower(en."website") LIKE ${pattern}`,
+    );
+    if (options.domainMode === "emailDomain") {
+      where.push(emailMatch);
+    } else if (options.domainMode === "enrichmentWebsite") {
+      where.push(websiteMatch);
+    } else {
+      where.push(Prisma.sql`(${emailMatch} OR ${websiteMatch})`);
+    }
+  }
   if (query.knownRoots.length > 0) {
     where.push(Prisma.sql`NOT (e."root" = ANY(${query.knownRoots}::text[]))`);
   }
@@ -274,7 +613,15 @@ export async function searchCnpjBase(db: Db, query: CnpjBaseQuery): Promise<Cnpj
     query.capitalMin !== undefined ||
     query.capitalMax !== undefined ||
     query.mei !== undefined ||
-    query.simples !== undefined;
+    query.simples !== undefined ||
+    (query.nameKeys?.length ?? 0) > 0 ||
+    query.employeesMin !== undefined ||
+    query.employeesMax !== undefined;
+  return { where: Prisma.join(where, " AND "), needsCompanyJoin };
+}
+
+export async function searchCnpjBase(db: Db, query: CnpjBaseQuery): Promise<CnpjBaseResult[]> {
+  const { where, needsCompanyJoin } = buildCnpjBaseWhere(query);
   const companyJoin = needsCompanyJoin
     ? Prisma.sql`JOIN "cnpj_companies" c ON c."root" = e."root"`
     : Prisma.sql`LEFT JOIN "cnpj_companies" c ON c."root" = e."root"`;
@@ -285,9 +632,27 @@ export async function searchCnpjBase(db: Db, query: CnpjBaseQuery): Promise<Cnpj
     FROM "cnpj_establishments" e
     JOIN "cnpj_cities" ci ON ci."code" = e."cityCode"
     ${companyJoin}
-    WHERE ${Prisma.join(where, " AND ")}
+    WHERE ${where}
     ORDER BY e."openedAt" DESC NULLS LAST, e."cnpj"
     LIMIT ${query.limit}`;
+}
+
+/** The CNPJ roots of the workspace's accounts (Minhas Contas). */
+export async function accountCnpjRoots(
+  prisma: Pick<PrismaClient, "targetAccount">,
+  spaceId: string,
+): Promise<string[]> {
+  const accounts = await prisma.targetAccount.findMany({
+    where: { spaceId, legalIdentifier: { not: null } },
+    select: { legalIdentifier: true },
+  });
+  return [
+    ...new Set(
+      accounts
+        .map((row) => row.legalIdentifier?.replace(/\D/g, "").slice(0, 8))
+        .filter((root): root is string => Boolean(root && root.length === 8)),
+    ),
+  ];
 }
 
 /** The CNPJ roots a workspace already has: its candidates, its exclusions and its accounts. */
@@ -570,11 +935,17 @@ export async function cnpjNameIndexReady(db: Db, now: number = Date.now()): Prom
 }
 
 /** The newest import that finished, with the states it covered (none: all of Brazil), or null when there is none. */
-export async function latestFinishedCnpjImport(
-  db: Db,
-): Promise<{ id: string; month: string; states: string[]; rows: number } | null> {
-  const rows = await db.$queryRaw<{ id: string; month: string; states: string[]; rows: number }[]>`
-    SELECT "id", "month", "states", "rows" FROM "cnpj_base_imports"
+export async function latestFinishedCnpjImport(db: Db): Promise<{
+  id: string;
+  month: string;
+  states: string[];
+  rows: number;
+  finishedAt?: Date;
+} | null> {
+  const rows = await db.$queryRaw<
+    { id: string; month: string; states: string[]; rows: number; finishedAt: Date }[]
+  >`
+    SELECT "id", "month", "states", "rows", "finishedAt" FROM "cnpj_base_imports"
     WHERE "finishedAt" IS NOT NULL ORDER BY "month" DESC, "finishedAt" DESC LIMIT 1`;
   return rows[0] ?? null;
 }

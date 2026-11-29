@@ -361,9 +361,7 @@ function PublicBookingPageContent({ slug: slugProp, initialToken }: PublicBookin
                 />
               )}
               <div className="min-w-0">
-                <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                  {booking.spaceName}
-                </p>
+                <p className="text-xs font-medium text-muted-foreground ">{booking.spaceName}</p>
                 <h1 className="mt-1 text-xl font-medium">
                   {booking.status === "cancelled"
                     ? "Reunião cancelada"
@@ -548,9 +546,7 @@ function PublicBookingPageContent({ slug: slugProp, initialToken }: PublicBookin
         ) : calendar ? (
           <section className="rounded-2xl border border-border bg-card p-6 sm:p-8">
             <header className="border-b border-border pb-5">
-              <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                {calendar.spaceName}
-              </p>
+              <p className="text-xs font-medium text-muted-foreground ">{calendar.spaceName}</p>
               <h1 className="mt-1 text-2xl font-medium tracking-tight">{calendar.name}</h1>
               {calendar.description ? (
                 <p className="mt-2 text-sm text-muted-foreground">{calendar.description}</p>

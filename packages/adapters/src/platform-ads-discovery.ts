@@ -26,11 +26,24 @@ import type {
 } from "./discovery-provider.js";
 import { isoOf } from "./discovery-provider.js";
 import { EnrichmentCallError } from "./enrichment.js";
+import { linkedInAdLibrarySearchUrl } from "./meta-ad-library.js";
 import { type MapsFirstDeps, mapCities, mapQuery } from "./platform-maps-discovery.js";
 import { underCeiling } from "./provider-hold.js";
 
 /** Primary Meta Ads Library actor: curious_coder (verified build + snake_case schema). */
 export const ADS_ACTOR = "curious_coder~facebook-ads-library-scraper";
+/** Primary LinkedIn Ad Library actor (skipDetails keeps the event price on the cheap list path). */
+export const LINKEDIN_ADS_ACTOR = "silva95gustavo~linkedin-ad-library-scraper";
+/** Official Transparency is primary; this actor is the fallback when Google throttles the public RPC. */
+export const GOOGLE_ADS_ACTOR = "automation-lab~google-ads-transparency-center-scraper";
+export function googleAdsInput(queries: string[], limit: number, country: string): Record<string, unknown> {
+  return {
+    queries: queries.filter(Boolean).slice(0, 3),
+    advertiserIds: [],
+    regionCode: (country || "BR").slice(0, 2).toUpperCase(),
+    maxItems: Math.min(Math.max(limit, 5), 20),
+  };
+}
 const ADS_PER_COMPANY = 4;
 const ADS_PER_FILTERED_COMPANY = 10;
 const MIN_ADS = 20;
@@ -80,6 +93,113 @@ export function adsInput(
   };
 }
 
+/** Secondary Meta Ads Library actor, used when the curious_coder input is rejected. */
+export const FALLBACK_ADS_ACTOR = "apify~facebook-ads-scraper";
+
+function adLibraryQueries(words: string | readonly string[]): string[] {
+  return [
+    ...new Set((typeof words === "string" ? [words] : words).map((w) => w.trim()).filter(Boolean)),
+  ].slice(0, MAX_AD_URLS);
+}
+
+/**
+ * Input for curious_coder~facebook-ads-library-scraper.
+ * That actor expects `urls` / `count` / `scrapeAdDetails` / dotted scrapePageAds fields,
+ * not the legacy startUrls/resultsLimit shape of apify~facebook-ads-scraper.
+ */
+export function curiousCoderAdsInput(
+  words: string | readonly string[],
+  limit: number,
+  country = "BR",
+): Record<string, unknown> {
+  const queries = adLibraryQueries(words);
+  const perUrl = Math.max(10, Math.ceil(limit / Math.max(1, queries.length)));
+  return {
+    urls: queries.map((query) => ({ url: adsLibraryUrl(query) })),
+    count: queries.length <= 1 ? limit : perUrl,
+    scrapeAdDetails: false,
+    "scrapePageAds.activeStatus": "active",
+    "scrapePageAds.countryCode": country,
+  };
+}
+
+/**
+ * Segment keyword pull: up to eight Ad Library search URLs, a few hundred active ads each.
+ * Unlike curiousCoderAdsInput, this does not slice the keyword list down to four.
+ */
+export function curiousCoderSegmentAdsInput(
+  words: readonly string[],
+  perTerm: number,
+  country = "BR",
+): Record<string, unknown> {
+  const queries = [...new Set(words.map((word) => word.trim()).filter(Boolean))].slice(0, 8);
+  return {
+    urls: queries.map((query) => ({ url: adsLibraryUrl(query) })),
+    count: Math.max(10, perTerm),
+    scrapeAdDetails: false,
+    "scrapePageAds.activeStatus": "active",
+    "scrapePageAds.countryCode": country,
+  };
+}
+
+/** LinkedIn Ad Library actor input: search URLs, a small results cap, and no per-ad detail page. */
+export function linkedInAdsInput(
+  words: string | readonly string[],
+  limit: number,
+  country = "BR",
+): Record<string, unknown> {
+  const queries = [
+    ...new Set((typeof words === "string" ? [words] : words).map((w) => w.trim()).filter(Boolean)),
+  ].slice(0, MAX_AD_URLS);
+  const perUrl = Math.max(5, Math.ceil(limit / Math.max(1, queries.length)));
+  return {
+    startUrls: queries.map((query) => ({ url: linkedInAdLibrarySearchUrl(query, country) })),
+    resultsLimit: queries.length <= 1 ? Math.max(limit, 5) : perUrl,
+    skipDetails: true,
+  };
+}
+
+/** Maps a LinkedIn Ad Library row into FoundCompany. Prefer the payer legal name when present. */
+export function companyOfLinkedInAd(row: unknown, signalId: string): FoundCompany | null {
+  const item = record(row);
+  if (!item) return null;
+  const name = first(
+    item.paidBy,
+    item.advertiserName,
+    item.advertiser_name,
+    item.companyName,
+    item.name,
+  );
+  if (!name) return null;
+  const click = first(item.clickUrl, item.click_url, item.landingUrl, item.website);
+  let domain: string | undefined;
+  if (click) {
+    try {
+      const host = new URL(click.startsWith("http") ? click : `https://${click}`).hostname
+        .replace(/^www\./, "")
+        .toLowerCase();
+      if (host && !host.endsWith("linkedin.com") && !host.endsWith("licdn.com")) domain = host;
+    } catch {
+      domain = undefined;
+    }
+  }
+  const headline = first(item.headline, item.body, item.title);
+  const adId = first(item.adId, item.ad_id, item.id);
+  const startedAt = isoOf(item.availability && typeof item.availability === "object" ? (item.availability as Row).start : item.start);
+  return {
+    name,
+    ...(domain ? { domain } : {}),
+    country: "BR",
+    evidence: {
+      typeId: signalId,
+      phrase: (headline ?? "Anúncio ativo no LinkedIn").slice(0, 300),
+      source: "linkedin-ads",
+      ...(adId ? { url: `https://www.linkedin.com/ad-library/detail/${adId}` } : {}),
+      ...(startedAt ? { publishedAt: startedAt } : {}),
+    },
+  };
+}
+
 function siteOf(row: Row): string | undefined {
   const snapshot = record(row.snapshot);
   const card = record(Array.isArray(snapshot?.cards) ? snapshot.cards[0] : undefined);
@@ -119,6 +239,40 @@ export function companyOfMetaAd(row: unknown, signalId: string): FoundCompany | 
       source: "anuncios",
       ...(archiveId ? { url: `https://www.facebook.com/ads/library/?id=${archiveId}` } : {}),
       ...(startedAt ? { publishedAt: startedAt } : {}),
+    },
+  };
+}
+
+
+export function companyOfGoogleAd(row: unknown, signalId: string): FoundCompany | null {
+  const item = record(row);
+  if (!item) return null;
+  const advertiser = record(item.advertiser);
+  const name = first(
+    item.advertiserName,
+    item.advertiser_name,
+    advertiser?.name,
+    advertiser?.advertiserName,
+    item.page_name,
+    item.name,
+    item.brand,
+  );
+  if (!name) return null;
+  const domain =
+    siteOf(item) ??
+    (first(item.landingDomain, item.domain, item.website, advertiser?.domain)
+      ? (normalizeDomain(String(first(item.landingDomain, item.domain, item.website, advertiser?.domain))) ?? undefined)
+      : undefined);
+  const url = first(item.adUrl, item.url, item.sourceUrl, item.creativeUrl, item.adsTransparencyUrl, item.link);
+  return {
+    name,
+    ...(domain ? { domain } : {}),
+    country: first(item.regionCode, item.country) ?? "BR",
+    evidence: {
+      typeId: signalId,
+      phrase: (first(item.headline, item.title, item.format) ?? "Anúncio ativo no Google Ads Transparency").slice(0, 300),
+      source: "anuncios",
+      ...(url ? { url } : {}),
     },
   };
 }
@@ -212,9 +366,13 @@ export class PlatformAdsDiscovery implements DiscoveryProvider {
     );
 
     const searchQueries = adsQueriesOf(criteria).slice(0, MAX_AD_URLS);
-    const urls = searchQueries.map((q) => adsLibraryUrl(q));
-    const perUrlLimit = Math.max(10, Math.ceil(asked / Math.max(1, urls.length)));
     const signal = criteria.signal ?? "anuncios-meta";
+    const urls = searchQueries.map((q) =>
+      signal === "anuncios-linkedin"
+        ? linkedInAdLibrarySearchUrl(q, criteria.country ?? "BR")
+        : adsLibraryUrl(q),
+    );
+    const perUrlLimit = Math.max(10, Math.ceil(asked / Math.max(1, urls.length)));
     const queryHash = createHash("sha256")
       .update(JSON.stringify({ signal, urls, limit: perUrlLimit, country: criteria.country }))
       .digest("hex")

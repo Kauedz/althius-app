@@ -93,9 +93,9 @@ export function ContactHandles({
       className="flex flex-col gap-2 border-t-[0.5px] border-border pt-3"
     >
       <div>
-        <h3 id={`${id}-title`} className="text-sm font-medium">
+        <h2 id={`${id}-title`} className="text-sm font-medium">
           <Trans>Other numbers, e-mails and profiles</Trans>
-        </h3>
+        </h2>
         <p className="text-xs text-muted-foreground">
           <Trans>Every number opens calls and WhatsApp.</Trans>
         </p>

@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Althius Receita CNPJ refresh
+
+[Timer]
+OnCalendar=*-*-* 01:30:00 America/Sao_Paulo
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

@@ -6,6 +6,8 @@ import { ListOrdered, RefreshCw, Send } from "lucide-react";
 import type { FormEvent } from "react";
 import { useState } from "react";
 import { EnrichScribble } from "../../components/scribble/enrich-scribble";
+import type { SignalSchedule } from "../../lib/signals/signal-schedule";
+import { AccountSignalsDialog } from "./account-signals-dialog";
 import { DEFAULT_PEOPLE } from "./committee-search";
 
 export interface ActionBot {
@@ -116,56 +118,6 @@ function useRequestParts() {
   };
 }
 
-/** Button that asks the workspace bot to enrich an account, showing the credit reservation ceiling. */
-export function EnrichAccountAction({
-  account,
-  bots,
-  onAsk,
-}: {
-  account: AccountDetail;
-  bots: ActionBot[];
-  onAsk: (botId: string, text: string, agentContext?: string) => Promise<void>;
-}) {
-  const { t } = useLingui();
-  const parts = useRequestParts();
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const chosen = bots[0]?.id;
-
-  if (account.archivedAt || !chosen) return null;
-
-  async function runEnrich() {
-    if (busy || !chosen) return;
-    setBusy(true);
-    setFailed(false);
-    try {
-      const request = parts.enrich(account);
-      await onAsk(chosen, request.text, request.agentContext);
-    } catch {
-      setFailed(true);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button variant="outline" size="sm" disabled={busy} onClick={() => void runEnrich()}>
-        <EnrichScribble size={16} />
-        <Trans>Enrich account</Trans>
-      </Button>
-      <span className="text-xs text-muted-foreground">
-        {t`Reserves ${committeeCreditsCeiling(DEFAULT_PEOPLE)} credits`}
-      </span>
-      {failed ? (
-        <p role="alert" className="text-[13px] text-destructive">
-          <Trans>Couldn't do it. Try again.</Trans>
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
 /**
  * Send to CRM and Search for new signals. Both ask a bot, which does the work with its own tools; Send to CRM can
  * also be done by hand, for an account the user already put in the CRM. Nothing here for an archived account.
@@ -179,12 +131,23 @@ export function AccountActions({
   canCreateSequence = true,
   showEnrich = true,
   onAsk,
+  onSchedule,
   onMarkInCrm,
 }: {
   account: AccountDetail;
   contacts: Contact[];
   signals: Signal[];
   bots: ActionBot[];
+  /** Repeats a search for signals on a bot's routines; absent where this screen cannot schedule. */
+  onSchedule?:
+    | ((input: {
+        botId: string;
+        name: string;
+        prompt: string;
+        agentContext: string;
+        schedule: SignalSchedule;
+      }) => Promise<void>)
+    | undefined;
   /** The account already has a proposed, active or paused sequence. */
   hasSequence: boolean;
   canCreateSequence?: boolean;
@@ -196,6 +159,7 @@ export function AccountActions({
   const parts = useRequestParts();
   const [open, setOpen] = useState(false);
   const [manual, setManual] = useState(false);
+  const [signalsOpen, setSignalsOpen] = useState(false);
   const [botId, setBotId] = useState("");
   const [crm, setCrm] = useState("");
   const [link, setLink] = useState("");
@@ -251,9 +215,11 @@ export function AccountActions({
               <EnrichScribble size={16} />
               <Trans>Enrich account</Trans>
             </Button>
-            <span className="text-xs text-muted-foreground">
-              {t`Reserves ${committeeCreditsCeiling(DEFAULT_PEOPLE)} credits`}
-            </span>
+            {committeeCreditsCeiling(DEFAULT_PEOPLE) > 0 ? (
+              <span className="text-xs text-muted-foreground">
+                {t`Reserves ${committeeCreditsCeiling(DEFAULT_PEOPLE)} credits`}
+              </span>
+            ) : null}
           </div>
         ) : null}
         {account.sentToCrmAt ? (
@@ -294,17 +260,24 @@ export function AccountActions({
           </Button>
         ) : null}
         {chosen ? (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={() => void ask(parts.signals(account, contacts, signals))}
-          >
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => setSignalsOpen(true)}>
             <RefreshCw strokeWidth={1.8} aria-hidden="true" />
             <Trans>Search for new signals</Trans>
           </Button>
         ) : null}
       </div>
+      <AccountSignalsDialog
+        open={signalsOpen}
+        account={{
+          id: account.id,
+          name: accountDisplayName(account, t`this account`),
+          domain: account.domain ?? null,
+        }}
+        bots={bots}
+        onAsk={onAsk}
+        onSchedule={onSchedule}
+        onClose={() => setSignalsOpen(false)}
+      />
       {open && !account.sentToCrmAt ? (
         <section className="flex flex-col gap-3 rounded-lg border border-border p-4">
           <p className="text-sm">

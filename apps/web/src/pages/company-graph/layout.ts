@@ -6,10 +6,11 @@ import type { CompanyListNode, CompanyProfile, CompanyProfileItem } from "@althi
 import { COMPANY_LIST_NODES } from "@althius/contracts";
 
 export const GRAPH_CATEGORIES = [
-  "icp",
-  "persona",
+  // The four main clusters first (Produto, Dores, ICP, Personas); the rest follow.
   "product",
   "pains",
+  "icp",
+  "persona",
   "out_of_target",
   "ideal_companies",
   "buying_process",
@@ -19,6 +20,9 @@ export const GRAPH_CATEGORIES = [
 ] as const;
 
 export type GraphNodeCategory = (typeof GRAPH_CATEGORIES)[number];
+
+/** The four clusters the clean graph shows around the company (spec 25/11): Produto, Dores, ICP, Personas. */
+export const PRIMARY_GRAPH_CATEGORIES = ["product", "pains", "icp", "persona"] as const satisfies readonly GraphNodeCategory[];
 
 export const CATEGORY_COLOR_CLASS: Record<GraphNodeCategory, string> = {
   icp: "text-graph-icp",

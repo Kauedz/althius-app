@@ -77,7 +77,7 @@ function NextStepCell({ sequence }: { sequence: Sequence }) {
           <span className="font-normal text-muted-foreground"> · {scheduled}</span>
         ) : null}
       </span>
-      {reason ? <span className="truncate text-[11px] text-warning">{reason}</span> : null}
+      {reason ? <span className="truncate text-xs text-warning">{reason}</span> : null}
     </div>
   );
 }
@@ -103,7 +103,7 @@ function StatusCell({ sequence }: { sequence: Sequence }) {
       >
         {statuses[sequence.status]}
       </span>
-      {note ? <span className="truncate text-[11px] text-muted-foreground">{note}</span> : null}
+      {note ? <span className="truncate text-xs text-muted-foreground">{note}</span> : null}
     </div>
   );
 }
@@ -166,7 +166,7 @@ export function SequencesTable({
           <TableHead className={cn(HEAD, "w-[11%] min-w-[6.5rem]")}>
             {title("status", t`Status`)}
           </TableHead>
-          <TableHead className={cn(STICKY_ACTIONS_HEAD, "w-[11rem] min-w-[11rem]")}>
+          <TableHead className={cn(STICKY_ACTIONS_HEAD, "w-[14rem] min-w-[14rem]")}>
             <span className="sr-only">
               <Trans>Actions</Trans>
             </span>
@@ -214,7 +214,7 @@ export function SequencesTable({
                     <CompanyMark
                       name={sequence.accountName}
                       domain={sequence.accountDomain}
-                      className="size-6 shrink-0 text-[11px]"
+                      className="size-6 shrink-0 text-xs"
                     />
                     <Link
                       to={`/app/sequencias/${sequence.id}`}
@@ -246,7 +246,7 @@ export function SequencesTable({
                       {owner ?? t`Unassigned`}
                     </span>
                     {createdBy && owner && createdBy !== owner ? (
-                      <span className="truncate text-[11px] text-muted-foreground">
+                      <span className="truncate text-xs text-muted-foreground">
                         {t`Created by ${createdBy}`}
                       </span>
                     ) : null}
@@ -291,7 +291,7 @@ export function SequencesTable({
                 </TableCell>
                 <TableCell className={STICKY_ACTIONS_CELL}>
                   <div className="flex justify-end">
-                    <SequenceActions quiet sequence={sequence} onAction={onAction} />
+                    <SequenceActions quiet nowrap sequence={sequence} onAction={onAction} />
                   </div>
                 </TableCell>
               </TableRow>

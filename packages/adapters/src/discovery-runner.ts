@@ -6,9 +6,25 @@ import type {
   RoundStats,
 } from "@althius/contracts";
 import {
+  applyDiscoveryDefaults,
   brlCentsToMicros,
+  CandidateProfileSchema,
   DEFAULT_PROVIDER_COST_CAP_BRL_CENTS,
   DiscoveryCriteriaSchema,
+  evaluateDiscoveryCondition,
+  planDiscoverySearch,
+  receitaMatchPersisted,
+  sanitizeCandidateProfile,
+  caveatsForCompany,
+  caveatsForUnverifiedRequirements,
+  UNVERIFIED_CNPJ_CAVEAT,
+  failedReceitaBulkCuts,
+  isCadastralRequirement,
+  mergeCaveats,
+  needsMapsRating,
+  sortSignalsByRarity,
+  type ExecutionCase,
+  type ResultBucket,
 } from "@althius/contracts";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
@@ -22,11 +38,19 @@ import {
 } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import type { CompanyRegistryProvider } from "./company-registry.js";
+import {
+  bucketAfterReceitaConfirmation,
+  criteriaByRoundIds,
+  hasUnverifiedRequiredFilter,
+  repairReceitaReviewCandidates,
+} from "./receita-review-repair.js";
 import { isDisconnectedError } from "./composio-apify-discovery.js";
 import type { CnpjFinder } from "./discovery-cascade.js";
-import { enrichAll } from "./discovery-cascade.js";
+import { enrichAll, type ReceitaLookupMemo } from "./discovery-cascade.js";
 import type { DiscoveryReservation } from "./discovery-credits.js";
 import { reserveDiscoveryCredits, settleDiscoveryCredits } from "./discovery-credits.js";
+import { verifyDiscoveryRequirements } from "./discovery-verifiers.js";
+import type { MapsRatingVerifier } from "./maps-rating-verifier.js";
 import {
   emptyDiscoveryFunnel,
   finishDiscoveryFunnel,
@@ -61,6 +85,8 @@ export type DiscoveryRunnerDeps = {
     | undefined;
   /** Tells the open screens that a space's accounts or candidates changed. */
   onChange?: ((spaceId: string) => Promise<void>) | undefined;
+  /** Per-lead Google Maps rating, used only after cheap Receita cuts pass. */
+  mapsRating?: MapsRatingVerifier | undefined;
 };
 
 /** `known`: companies the workspace already had that the run found again (present only when there were some). */
@@ -81,8 +107,26 @@ function isNotSetUp(error: unknown): boolean {
   return NOT_SET_UP.includes(message) || isDisconnectedError(error);
 }
 
+/** The signals a search should run, in order, at most six, with `signal` kept for older rows. */
+function signalsToSearch(criteria: DiscoveryCriteria): string[] {
+  const raw = [...(criteria.signals ?? []), ...(criteria.signal ? [criteria.signal] : [])];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of raw) {
+    const id = item.trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+  }
+  return sortSignalsByRarity(out).slice(0, 6);
+}
+
 function signalSourceName(criteria: DiscoveryCriteria, fallback: string): string {
-  const source = criteria.signal ? SIGNAL_DISCOVERY_RECIPES[criteria.signal]?.source : undefined;
+  const source = criteria.signal
+    ? SIGNAL_DISCOVERY_RECIPES[criteria.signal]?.source
+    : signalsToSearch(criteria)
+        .map((id) => SIGNAL_DISCOVERY_RECIPES[id]?.source)
+        .find(Boolean);
   switch (source) {
     case "jobs":
       return "jobs";
@@ -125,6 +169,13 @@ export async function runRound(
       >
     | undefined;
   let cost = 0;
+  let added = 0;
+  let known = 0;
+  let confirmed = 0;
+  let reviewAdded = 0;
+  let rejected = 0;
+  let skipped = 0;
+  let plan = planDiscoverySearch({});
   const funnel = emptyDiscoveryFunnel();
   const actor: DiscoveryFunnelActor = {
     name: deps.provider.name ?? "Source 1",
@@ -134,7 +185,7 @@ export async function runRound(
   const searchStartedAt = Date.now();
   // What was held for the companies asked for; settled once, by what the run delivered.
   let held: DiscoveryReservation | undefined;
-  const done = async (status: RoundRunStatus, found = 0, known = 0): Promise<RoundRun> => {
+  const done = async (status: RoundRunStatus, found = 0, knownCount = 0): Promise<RoundRun> => {
     const credits = held
       ? await settleDiscoveryCredits(deps.credits, held, found).catch(() => undefined)
       : undefined;
@@ -154,10 +205,18 @@ export async function runRound(
           ...(stats ?? { returned: 0, named: 0, inPlace: 0 }),
           added: found,
           funnel,
-          ...(known ? { known } : {}),
+          ...(knownCount ? { known: knownCount } : {}),
           ...(credits
             ? { creditsCharged: credits.charged, creditsRefunded: credits.refunded }
             : {}),
+          analyzed: added + known + reviewAdded + rejected + skipped || stats?.returned || 0,
+          review: reviewAdded,
+          rejected,
+          skipped,
+          executionCase: plan.case as ExecutionCase,
+          ...(held?.limited ? { creditsLimited: true } : {}),
+          requested: held?.asked ?? round.maxResults,
+          reserved: held?.requested ?? round.maxResults,
         },
       },
       now,
@@ -166,15 +225,16 @@ export async function runRound(
       roundId: round.id,
       status,
       found,
-      ...(known ? { known } : {}),
+      ...(knownCount ? { known: knownCount } : {}),
       ...(credits ? { credits } : {}),
     };
   };
 
   const parsed = DiscoveryCriteriaSchema.safeParse(round.criteria);
   if (!parsed.success) return done("error");
-  const criteria: DiscoveryCriteria = parsed.data;
+  const criteria: DiscoveryCriteria = applyDiscoveryDefaults(parsed.data);
   actor.name = signalSourceName(criteria, actor.name);
+  plan = planDiscoverySearch(criteria);
 
   // Every search runs on the platform's own intelligence, so every one is paid in credits, by the companies delivered.
   const spent = await reserveDiscoveryCredits(deps.credits, {
@@ -191,13 +251,13 @@ export async function runRound(
   if (!spent.ok) return done("no_credits");
   if ("reservation" in spent) held = spent.reservation;
   const heldEntryId = held?.entryId ?? null;
+  await repairReceitaReviewCandidates(deps.prisma, { spaceId: round.spaceId, roundId: round.id }).catch(() => 0);
+  await requalifyOpenCandidates(deps.prisma, round.spaceId, { roundId: round.id }).catch(() => 0);
 
   /** What the platform's own paid services billed, by service, apart from the data service's lookups. */
   const providerMicros: Partial<Record<DataProvider, number>> = {};
-  let added = 0;
   // Companies already in the workspace that this run found again: their rows now carry this run, so the chat shows them.
-  let known = 0;
-  let confirmed = 0;
+  const payableTarget = held?.requested ?? round.maxResults;
   const handed = new Set<string>();
   const keyOf = (company: FoundCompany) =>
     company.cnpj ?? `${company.name.toLowerCase()}|${company.domain ?? ""}`;
@@ -208,6 +268,11 @@ export async function runRound(
     lastChange = at;
     await deps.onChange?.(round.spaceId);
   };
+
+  const receitaMemo: ReceitaLookupMemo = { cnpj: new Map(), registry: new Map() };
+  const SEARCH_ROUND_DEADLINE_MS = 55_000;
+  const roundStarted = Date.now();
+  const remainingMs = () => Math.max(0, SEARCH_ROUND_DEADLINE_MS - (Date.now() - roundStarted));
 
   const isUnconfirmed = (company: FoundCompany) => {
     const tier = company.profile?.match?.tier;
@@ -226,32 +291,106 @@ export async function runRound(
       ...fresh.filter((c) => !isUnconfirmed(c)),
       ...fresh.filter((c) => isUnconfirmed(c)),
     ].filter((company) => cascadePreRegistryReason(company, criteria) === null);
-    const enriched =
-      deps.cascade && criteria.country === "BR" && ordered.length > 0
-        ? await enrichAll(ordered, {
-            ...deps.cascade,
-            onCost: (micros) => {
-              cost += micros;
-            },
-          })
-        : ordered;
-    const fitting = enriched.filter((company) => fitsRegistry(company, criteria));
+    // Companies that already have a CNPJ (the Receita ads join) are persisted immediately.
+    // Names still missing a CNPJ go through the cascade before they are stored.
+    // Further enrichment of already-delivered rows continues in the background.
+    const ready = ordered.filter((company) => Boolean(company.cnpj));
+    const pending = ordered.filter((company) => !company.cnpj);
+    let resolved = ready;
+    if (deps.cascade && criteria.country === "BR" && pending.length > 0) {
+      resolved = [
+        ...ready,
+        ...(await enrichAll(pending, {
+          ...deps.cascade,
+          memo: receitaMemo,
+          onCost: (micros) => {
+            cost += micros;
+          },
+        })),
+      ];
+    }
+    if (deps.cascade && criteria.country === "BR" && ready.length > 0) {
+      void enrichAll(ready, {
+        ...deps.cascade,
+        memo: receitaMemo,
+        onCost: (micros) => {
+          cost += micros;
+        },
+      }).catch(() => undefined);
+    }
+    const fitting = resolved.filter((company) => fitsRegistry(company, criteria));
     confirmed += fitting.filter((c) => !isUnconfirmed(c)).length;
     let delivered = 0;
-    const maxUnconfirmed = Math.min(10, round.maxResults);
+    const maxReview = Math.min(10, payableTarget);
     for (const company of fitting) {
-      const unconfirmed = isUnconfirmed(company);
-      if (!unconfirmed && added + known >= round.maxResults) continue;
-      if (unconfirmed && unconfirmedAdded >= maxUnconfirmed) continue;
+      const cadastral = verifyDiscoveryRequirements(company, criteria).filter(isCadastralRequirement);
+      if (failedReceitaBulkCuts(cadastral)) {
+        rejected += 1;
+        continue;
+      }
+      let next = company;
+      const notes = caveatsForCompany({
+        estimatedAnnualRevenue: next.profile?.estimatedAnnualRevenue,
+        reviews: next.profile?.reviews,
+        openedAt: next.profile?.openedAt,
+      });
+      if (notes.length > 0) {
+        next = {
+          ...next,
+          profile: {
+            ...(next.profile ?? {}),
+            caveats: mergeCaveats(next.profile?.caveats, notes),
+          },
+        };
+      }
+      const requirements = verifyDiscoveryRequirements(next, criteria);
+      const unverifiedNotes = [
+        ...caveatsForUnverifiedRequirements(requirements),
+        ...(!next.cnpj ? [UNVERIFIED_CNPJ_CAVEAT] : []),
+      ];
+      if (unverifiedNotes.length > 0) {
+        next = {
+          ...next,
+          profile: {
+            ...(next.profile ?? {}),
+            caveats: mergeCaveats(next.profile?.caveats, unverifiedNotes),
+          },
+        };
+      }
+      let bucket: ResultBucket = evaluateDiscoveryCondition({
+        requirements,
+        allSignalsRequired: criteria.allSignalsRequired === true,
+      });
+      const unconfirmed = isUnconfirmed(next) || isSizeUnconfirmed(next, criteria);
+      if (unconfirmed && bucket === "qualified") bucket = "review";
+      if (bucket === "rejected") {
+        rejected += 1;
+        continue;
+      }
+      const review = bucket === "review" || unconfirmed;
+      if (!review && added + known >= payableTarget) continue;
+      if (review && reviewAdded >= maxReview) continue;
+      let persistableReview = review;
+      const qualifiedProfile = sanitizeCandidateProfile({
+        ...(next.profile ?? {}),
+        ...(isSizeUnconfirmed(next, criteria) ? { sizeUnconfirmed: true } : {}),
+        qualification: { bucket: review ? ("review" as const) : ("qualified" as const), requirements },
+      });
+      // Never charge a qualified slot unless the Receita confirmation will actually be stored.
+      if (!persistableReview && !receitaMatchPersisted(qualifiedProfile, next.cnpj)) {
+        persistableReview = true;
+      }
+      const storedProfile = sanitizeCandidateProfile({
+        ...(qualifiedProfile ?? next.profile ?? {}),
+        qualification: {
+          bucket: persistableReview ? ("review" as const) : ("qualified" as const),
+          requirements,
+        },
+      });
       const result = await addCandidate(
         deps.prisma,
         round.spaceId,
-        candidateOf(
-          isSizeUnconfirmed(company, criteria)
-            ? { ...company, profile: { ...(company.profile ?? {}), sizeUnconfirmed: true } }
-            : company,
-          round,
-        ),
+        candidateOf({ ...next, profile: storedProfile }, round),
         {
           source: "round",
           createdByBotId: round.createdByBotId,
@@ -259,8 +398,17 @@ export async function runRound(
         },
       );
       if ("error" in result) continue;
-      if (unconfirmed) {
-        if (result.result === "added") unconfirmedAdded += 1;
+      if (result.result === "excluded" || result.result === "in_accounts" || result.result === "dismissed_recent") {
+        skipped += 1;
+        continue;
+      }
+      const storedOk = receitaMatchPersisted(
+        sanitizeCandidateProfile(result.candidate?.profile) ?? storedProfile,
+        next.cnpj ?? result.candidate?.legalIdentifier,
+      );
+      if (persistableReview || !storedOk) {
+        if (result.result === "added") reviewAdded += 1;
+        else continue;
       } else {
         if (result.result === "added") added += 1;
         else if (result.inRound) known += 1;
@@ -326,11 +474,10 @@ export async function runRound(
     maxSpendBrlMicros = Math.max(0, Math.min(maxSpendBrlMicros, remainingDaily));
   }
 
-  let companies: Awaited<ReturnType<DiscoveryProvider["search"]>>;
-  try {
-    companies = await deps.provider.search(
-      criteria,
-      round.maxResults,
+  const searchOnce = (searchCriteria: DiscoveryCriteria) =>
+    deps.provider.search(
+      searchCriteria,
+      payableTarget,
       (micros) => {
         cost += micros;
       },
@@ -341,7 +488,8 @@ export async function runRound(
       {
         spaceId: round.spaceId,
         roundId: round.id,
-        target: round.maxResults,
+        target: payableTarget,
+        deadlineMs: Math.max(1_000, remainingMs()),
         maxSpendBrlMicros,
         ...(ceiling ? { ceiling } : {}),
         onProviderCost: (provider, micros) => {
@@ -363,6 +511,34 @@ export async function runRound(
         },
       },
     );
+
+  const chosenSignals = signalsToSearch(criteria);
+  let companies: Awaited<ReturnType<DiscoveryProvider["search"]>> = [];
+  try {
+    if (chosenSignals.length <= 1) {
+      companies = await searchOnce(criteria);
+    } else {
+      const merged: Awaited<ReturnType<DiscoveryProvider["search"]>> = [];
+      const seenKeys = new Set<string>();
+      let lastError: unknown;
+      for (const signal of chosenSignals) {
+        if (added + known >= payableTarget) break;
+        try {
+          const batch = await searchOnce({ ...criteria, signal });
+          lastError = undefined;
+          for (const company of batch) {
+            const key = keyOf(company);
+            if (seenKeys.has(key)) continue;
+            seenKeys.add(key);
+            merged.push(company);
+          }
+        } catch (error) {
+          lastError = error;
+        }
+      }
+      companies = merged;
+      if (companies.length === 0 && handed.size === 0 && lastError) throw lastError;
+    }
   } catch (error) {
     actor.status = isNotSetUp(error) ? "skipped" : "error";
     // What was already delivered is charged; the rest of the hold is given back.
@@ -472,4 +648,76 @@ export function createDiscoveryRunner(deps: DiscoveryRunnerDeps) {
     }
     return runs;
   };
+}
+
+/** Downgrades open rows under always-on trust rules only: staffing agencies to rejected, unconfirmed CNPJs to review. Never promotes. Never drops a persisted Receita match. */
+export async function requalifyOpenCandidates(
+  prisma: PrismaClient,
+  spaceId: string,
+  options: { roundId?: string } = {},
+): Promise<number> {
+  const rows = await prisma.discoveryCandidate.findMany({
+    where: { spaceId, status: "new", ...(options.roundId ? { roundId: options.roundId } : {}) },
+    select: {
+      id: true,
+      roundId: true,
+      name: true,
+      domain: true,
+      legalIdentifier: true,
+      location: true,
+      profile: true,
+    },
+  });
+  const criteriaByRound = await criteriaByRoundIds(
+    prisma,
+    rows.map((row) => (row as { roundId?: string }).roundId ?? ""),
+  );
+  let changed = 0;
+  for (const row of rows) {
+    const profile = sanitizeCandidateProfile(row.profile) ?? CandidateProfileSchema.safeParse(row.profile).data ?? {};
+    const location = (row.location ?? {}) as { city?: string; state?: string; country?: string };
+    const criteria = criteriaByRound.get((row as { roundId?: string }).roundId ?? "") ?? {};
+    const requirements = verifyDiscoveryRequirements(
+      {
+        name: row.name,
+        ...(row.legalIdentifier ? { cnpj: row.legalIdentifier } : {}),
+        ...(row.domain ? { domain: row.domain } : {}),
+        ...(location.city ? { city: location.city } : {}),
+        ...(location.state ? { state: location.state } : {}),
+        ...(location.country ? { country: location.country } : {}),
+        profile,
+      },
+      criteria,
+    );
+    const receitaMatched = receitaMatchPersisted(profile, row.legalIdentifier);
+    const storedReqs = profile.qualification?.requirements ?? requirements;
+    const mergedReqs = requirements.length > 0 ? requirements : storedReqs;
+    let next = bucketAfterReceitaConfirmation({
+      requirements: mergedReqs,
+      caveats: profile.caveats,
+      receitaMatched,
+    });
+    const current = profile.qualification?.bucket ?? "qualified";
+    // A charged Qualificada with a stored Receita match stays qualified only when every required filter is confirmed.
+    if (
+      current === "qualified" &&
+      receitaMatched &&
+      next !== "rejected" &&
+      !hasUnverifiedRequiredFilter(mergedReqs, profile.caveats, { receitaMatched })
+    ) {
+      continue;
+    }
+    if (current === "rejected") continue;
+    if (current === next) continue;
+    const nextProfile = sanitizeCandidateProfile({
+      ...profile,
+      qualification: { bucket: next, requirements: mergedReqs },
+    }) ?? { ...profile, qualification: { bucket: next, requirements: mergedReqs } };
+    await prisma.discoveryCandidate.updateMany({
+      where: { id: row.id, spaceId, status: "new" },
+      data: { profile: nextProfile },
+    });
+    changed += 1;
+  }
+  return changed;
 }

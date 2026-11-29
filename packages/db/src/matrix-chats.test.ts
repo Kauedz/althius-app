@@ -32,7 +32,10 @@ function setup({ known = true, seen = false, archived = false } = {}) {
   };
   const targetContact = { findFirst: vi.fn(async () => ({ id: "c-1" })) };
   const targetInteraction = { create: vi.fn(async ({ data }: { data: unknown }) => data) };
-  const targetSequence = { updateMany: vi.fn(async () => ({ count: 1 })) };
+  const targetSequence = {
+    updateMany: vi.fn(async () => ({ count: 1 })),
+    findMany: vi.fn(async () => [{ id: "seq-1", name: "Acme" }]),
+  };
   return {
     matrixChat,
     matrixEventSeen,
@@ -97,7 +100,7 @@ describe("recordMatrixReply", () => {
       }),
     });
     expect(targetSequence.updateMany).toHaveBeenCalledWith({
-      where: { accountId: "acc-1", spaceId: "ws", status: "active" },
+      where: { id: { in: ["seq-1"] }, accountId: "acc-1", spaceId: "ws", status: "active" },
       data: { status: "paused", pauseReason: "replied" },
     });
   });
@@ -139,7 +142,7 @@ describe("recordMatrixReply", () => {
       data: expect.objectContaining({ kind: "call", note: null, origin: "bridge" }),
     });
     expect(targetSequence.updateMany).toHaveBeenCalledWith({
-      where: { accountId: "acc-1", spaceId: "ws", status: "active" },
+      where: { id: { in: ["seq-1"] }, accountId: "acc-1", spaceId: "ws", status: "active" },
       data: { status: "paused", pauseReason: "replied" },
     });
   });

@@ -109,7 +109,7 @@ export function ChannelsStrip({
               </span>
               <span
                 className={cn(
-                  "inline-flex items-center gap-1 text-[11px]",
+                  "inline-flex items-center gap-1 text-xs",
                   meta.connected
                     ? "text-success"
                     : meta.warn
@@ -147,7 +147,7 @@ export function ChannelsStrip({
                   variant="ghost"
                   size="xs"
                   disabled={isBusy}
-                  className="h-5 rounded-full px-2 text-[11px] font-normal text-muted-foreground hover:text-foreground"
+                  className="h-5 rounded-full px-2 text-xs font-normal text-muted-foreground hover:text-foreground"
                   onClick={() => void handleConnect(platform)}
                 >
                   <Link2 aria-hidden="true" className="size-3" />

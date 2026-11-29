@@ -1,3 +1,9 @@
+import {
+  DEFAULT_CADENCE_RULES_EN,
+  DEFAULT_CADENCE_RULES_PT,
+  writeCadenceRules,
+} from "./cadence-rules.js";
+
 export type SpaceKnowledgeDocId =
   | "icp"
   | "personas"
@@ -5,7 +11,8 @@ export type SpaceKnowledgeDocId =
   | "cases"
   | "objections"
   | "tone"
-  | "brand";
+  | "brand"
+  | "cadence";
 
 export interface SpaceKnowledgeDocDef {
   readonly id: SpaceKnowledgeDocId;
@@ -349,6 +356,20 @@ export const SPACE_KNOWLEDGE_DOCUMENTS: readonly SpaceKnowledgeDocDef[] = [
 - Manter margens amplas e texto enxuto, sem poluição visual.
 `,
   },
+  {
+    id: "cadence",
+    filename: "cadence-rules.md",
+    vaultPath: "vault/cadence-rules.md",
+    unvaultPath: "cadence-rules.md",
+    defaultTitle: "Cadence rules",
+    defaultTitlePt: "Regras de cadência",
+    defaultDescription:
+      "How messages are written and how a cadence runs: what to say and not say, spacing, periods and quantities.",
+    defaultDescriptionPt:
+      "Como as mensagens são escritas e como a cadência corre: o que dizer e não dizer, espaçamentos, períodos e quantidades.",
+    seedTemplateEn: writeCadenceRules(DEFAULT_CADENCE_RULES_EN, "en"),
+    seedTemplatePt: writeCadenceRules(DEFAULT_CADENCE_RULES_PT, "pt"),
+  },
 ] as const;
 
 /** Checks whether a document path is one of the 6 foundational knowledge base documents. */
@@ -412,8 +433,13 @@ export function isSpaceSharedMemoryPath(path: string): boolean {
  * Owners and admins manage all vault and knowledge documents; members can edit case studies
  * (`cases.md` / `vault/cases.md` / `proposals/cases.md`) and their own personal non-vault notes.
  */
-export function canEditSpaceMemoryPath(path: string, role: "owner" | "admin" | "member"): boolean {
-  if (role === "owner" || role === "admin") return true;
+export function canEditSpaceMemoryPath(
+  path: string,
+  role: "owner" | "admin" | "member" | "viewer",
+): boolean {
+  // Dono, admin and Editor edit the shared memory (ICP, Personas, Empresa); a Leitor only reads.
+  if (role === "owner" || role === "admin" || role === "member") return true;
+  if (role === "viewer") return false;
   const knowledgeDef = findSpaceKnowledgeDef(path) ?? findKnowledgeProposalDef(path);
   if (knowledgeDef?.id === "cases") return true;
   if (isSpaceSharedMemoryPath(path)) return false;

@@ -16,8 +16,6 @@ import {
   Input,
   NativeSelect,
   NativeSelectOption,
-  RadioGroup,
-  RadioGroupItem,
   Slider,
   Switch,
   ToggleGroup,
@@ -29,8 +27,12 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import {
   anyFilter,
   type Choice,
+  DEFAULT_OPENED_PERIOD_DAYS,
   type DiscoveryFilters,
+  datesOfOpenedPeriod,
   NO_FILTERS,
+  OPENED_PERIOD_DAYS,
+  openedPeriodOf,
 } from "../../lib/discovery/filters";
 import {
   datesOfYears,
@@ -51,6 +53,7 @@ import { useCnaeSynonyms } from "../../lib/discovery/use-cnae-synonyms";
 import { useCities } from "../../lib/places/use-cities";
 import { recipeOf } from "../../lib/signals/signal-source";
 import { useSizeLabel } from "./candidate-facts";
+import { SignalPicker } from "./signal-picker";
 
 /** The most roles one search looks for. */
 const MAX_ROLES = 6;
@@ -353,7 +356,7 @@ export function CnaePicker({
             <ul className="max-h-56 overflow-y-auto rounded-lg border border-border p-1">
               {searchGroups.map((group) => (
                 <li key={group.sector} className="mb-2 last:mb-0">
-                  <div className="px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+                  <div className="px-2.5 py-1 text-xs font-medium text-muted-foreground">
                     {group.sector}
                   </div>
                   <ul className="flex flex-col gap-0.5">{group.items.map(renderActivityItem)}</ul>
@@ -372,7 +375,7 @@ export function CnaePicker({
             </div>
             {popularGroups.map((group) => (
               <div key={group.sector} className="mb-2 last:mb-0">
-                <div className="px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+                <div className="px-2.5 py-1 text-xs font-medium text-muted-foreground">
                   {group.sector}
                 </div>
                 <ul className="flex flex-col gap-0.5">{group.items.map(renderActivityItem)}</ul>
@@ -486,19 +489,33 @@ const Chevron = ({ className }: { className?: string }) => (
 /** A group of rows under a title that folds them away; in the dialog it stays open, its rows side by side. */
 function FilterGroup({
   title,
+  badge,
   layout,
   defaultOpen = true,
   children,
 }: {
   title: string;
+  /** A small tag beside the title, e.g. "estimado" for figures that are inferred, not official. */
+  badge?: string;
   layout: FiltersLayout;
   defaultOpen?: boolean;
   children: ReactNode;
 }) {
+  const tag = badge ? (
+    <span
+      data-testid="filter-group-badge"
+      className="ms-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-px text-xs font-normal text-amber-700 dark:text-amber-300"
+    >
+      {badge}
+    </span>
+  ) : null;
   if (layout === "dialog") {
     return (
       <section aria-label={title} className="flex flex-col gap-2">
-        <h3 className="text-[13px] font-medium">{title}</h3>
+        <h2 className="text-[13px] font-medium">
+          {title}
+          {tag}
+        </h2>
         {/* Equal-height cards in a two-column grid; an odd last card spans the row instead of floating alone. */}
         <div className="grid items-stretch gap-3 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
           {children}
@@ -511,6 +528,7 @@ function FilterGroup({
       <CollapsibleTrigger className="group/group flex h-[30px] w-full cursor-pointer items-center gap-1.5 rounded-[6px] px-1 text-start text-[13px] leading-[18px] font-medium text-muted-foreground outline-none transition-colors duration-[120ms] hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
         <Chevron className="-rotate-90 transition-transform duration-200 group-data-panel-open/group:rotate-0 motion-reduce:transition-none" />
         {title}
+        {tag}
       </CollapsibleTrigger>
       <CollapsibleContent hiddenUntilFound>
         {/* One card per group with hairline rows (OpenMausBot SettingsPrimitives SIMPLE_CARD + Row). */}
@@ -550,7 +568,7 @@ function FilterRow({
     return (
       <section aria-label={title} className="ui-card flex h-full min-w-0 flex-col gap-3 p-4">
         <div className="flex items-center justify-between gap-2">
-          <h4 className="text-sm">{title}</h4>
+          <h3 className="font-sans text-sm">{title}</h3>
           {clear}
         </div>
         {children}
@@ -737,42 +755,6 @@ function RangeField({
   );
 }
 
-/** The signals a search can look for, as one list to pick from, with none first. */
-function SignalList({
-  value,
-  signals,
-  onChange,
-}: {
-  value: string;
-  signals: { id: string; name: string; soon?: boolean }[];
-  onChange: (next: string) => void;
-}) {
-  const { t } = useLingui();
-  return (
-    <RadioGroup
-      aria-label={t`Signal`}
-      value={value}
-      onValueChange={(next) => onChange(String(next))}
-      className="max-h-72 gap-0.5 overflow-y-auto"
-    >
-      {[{ id: "", name: t`Any signal`, soon: false }, ...signals].map((item) => (
-        // biome-ignore lint/a11y/noLabelWithoutControl: the wrapped RadioGroupItem is the control.
-        <label
-          key={item.id || "any"}
-          className={cn(
-            "flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-muted",
-            value === item.id && "bg-muted",
-            item.soon && "pointer-events-none text-muted-foreground",
-          )}
-        >
-          <RadioGroupItem value={item.id} disabled={item.soon} aria-label={item.name} />
-          <span className="min-w-0 flex-1">{item.name}</span>
-        </label>
-      ))}
-    </RadioGroup>
-  );
-}
-
 /**
  * The choices that describe a search and narrow the companies found, as rows in groups: the company (activity, signal,
  * revenue, opening years, head office or branch), where it is, and what its map listing says. In the narrow column each
@@ -819,7 +801,25 @@ export function DiscoveryFiltersPanel({
         : filters.roles;
     set({ ...patch, roles: nextRoles });
   };
-  const signalName = suggestedSignals.find((item) => item.id === filters.signal)?.name;
+  const selectedSignals = filters.signals.length
+    ? filters.signals
+    : filters.signal
+      ? [filters.signal]
+      : [];
+  const jobsSelected = selectedSignals.some((id) => recipeOf(id)?.source === "jobs");
+  const setSignals = (signals: string[], allRequired: boolean) =>
+    set({
+      signals,
+      signal: signals[0] ?? "",
+      allSignalsRequired: allRequired,
+      roles: signals.some((id) => recipeOf(id)?.source === "jobs") ? filters.roles : [],
+      postedWithin: signals.some((id) => recipeOf(id)?.source === "jobs")
+        ? filters.postedWithin
+        : "",
+      ...(signals.includes("nova-empresa-aberta") && !filters.openedFrom && !filters.openedTo
+        ? datesOfOpenedPeriod(DEFAULT_OPENED_PERIOD_DAYS)
+        : {}),
+    });
   const postedWithinLabels: Record<PostedWithin, string> = {
     "24h": t`24h`,
     "48h": t`48h`,
@@ -840,6 +840,17 @@ export function DiscoveryFiltersPanel({
         : years[1] >= now
           ? t`From ${years[0]}`
           : t`${years[0]} to ${years[1]}`;
+  const openedPeriod =
+    openedPeriodOf(filters.openedFrom, filters.openedTo) ??
+    (selectedSignals.includes("nova-empresa-aberta") && !filters.openedFrom && !filters.openedTo
+      ? DEFAULT_OPENED_PERIOD_DAYS
+      : undefined);
+  const openedPeriodLabels: Record<(typeof OPENED_PERIOD_DAYS)[number], string> = {
+    30: t`Last 30 days`,
+    60: t`Last 60 days`,
+    90: t`Last 90 days`,
+  };
+  const openedText = openedPeriod ? openedPeriodLabels[openedPeriod] : yearsText;
   // The dialog shows the same choices over the column, so its ids must not repeat the column's.
   const idOf = (id: string) => (layout === "dialog" ? `dialog-${id}` : id);
   const stateName = BRAZIL_STATES.find((item) => item.code === filters.state)?.name;
@@ -860,15 +871,15 @@ export function DiscoveryFiltersPanel({
     })),
   ];
   const signalChips: RowChip[] = [
-    ...(filters.signal
-      ? [
-          {
-            label: signalName ?? filters.signal,
-            onRemove: () => set({ signal: "", roles: [], postedWithin: "" }),
-          },
-        ]
-      : []),
-    ...(filters.postedWithin && recipeOf(filters.signal)?.source === "jobs"
+    ...selectedSignals.map((id) => ({
+      label: suggestedSignals.find((item) => item.id === id)?.name ?? id,
+      onRemove: () =>
+        setSignals(
+          selectedSignals.filter((item) => item !== id),
+          selectedSignals.filter((item) => item !== id).length > 1 && filters.allSignalsRequired,
+        ),
+    })),
+    ...(filters.postedWithin && jobsSelected
       ? [
           {
             label: `${t`Posted within`} ${postedWithinLabels[filters.postedWithin]}`,
@@ -878,7 +889,7 @@ export function DiscoveryFiltersPanel({
       : []),
   ];
   const capitalOption = CAPITAL_OPTIONS.find((item) => item.value === filters.capitalMin);
-  const revenueChips: RowChip[] = [
+  const revenueRangeChips: RowChip[] = [
     ...(filters.sizes.length > 0
       ? [
           {
@@ -887,6 +898,8 @@ export function DiscoveryFiltersPanel({
           },
         ]
       : []),
+  ];
+  const capitalChips: RowChip[] = [
     ...(filters.capitalMin !== undefined
       ? [
           {
@@ -899,9 +912,10 @@ export function DiscoveryFiltersPanel({
       : []),
     ...(simplesText ? [{ label: simplesText, onRemove: () => set({ simples: "", mei: "" }) }] : []),
   ];
+  const revenueChips: RowChip[] = [...revenueRangeChips, ...capitalChips];
   const yearChips: RowChip[] =
     filters.openedFrom || filters.openedTo
-      ? [{ label: yearsText, onRemove: () => set({ openedFrom: "", openedTo: "" }) }]
+      ? [{ label: openedText, onRemove: () => set({ openedFrom: "", openedTo: "" }) }]
       : [];
   const branchChips: RowChip[] = filters.branch
     ? [
@@ -940,6 +954,80 @@ export function DiscoveryFiltersPanel({
       ? [{ label: t`Has a phone`, onRemove: () => set({ hasPhone: false }) }]
       : []),
   ];
+  const natureChips: RowChip[] = filters.legalNatureKind
+    ? [
+        {
+          label:
+            filters.legalNatureKind === "privada"
+              ? t`Private companies`
+              : filters.legalNatureKind === "publica"
+                ? t`Public administration`
+                : t`Non-profits`,
+          onRemove: () => set({ legalNatureKind: "" }),
+        },
+      ]
+    : [];
+  const identifierChips: RowChip[] = filters.identifiers.trim()
+    ? [{ label: t`Named companies or CNPJs`, onRemove: () => set({ identifiers: "" }) }]
+    : [];
+  const partnerChips: RowChip[] = [
+    ...(filters.partnerName.trim()
+      ? [{ label: filters.partnerName.trim(), onRemove: () => set({ partnerName: "" }) }]
+      : []),
+    ...(filters.foreignPartner === "yes"
+      ? [{ label: t`Has a foreign partner`, onRemove: () => set({ foreignPartner: "" }) }]
+      : []),
+    ...(filters.foreignPartner === "no"
+      ? [{ label: t`No foreign partner`, onRemove: () => set({ foreignPartner: "" }) }]
+      : []),
+  ];
+  const branchCountChips: RowChip[] =
+    filters.branchCountMin !== undefined || filters.branchCountMax !== undefined
+      ? [
+          {
+            label: t`Branch count`,
+            onRemove: () => set({ branchCountMin: undefined, branchCountMax: undefined }),
+          },
+        ]
+      : [];
+  const radiusChips: RowChip[] =
+    filters.radiusFromCnpj && filters.radiusKm
+      ? [
+          {
+            label: t`${filters.radiusKm} km from a CNPJ`,
+            onRemove: () => set({ radiusFromCnpj: "", radiusKm: undefined }),
+          },
+        ]
+      : [];
+  const employeeChips: RowChip[] =
+    filters.employeesMin !== undefined || filters.employeesMax !== undefined
+      ? [
+          {
+            label: t`Estimated staff`,
+            onRemove: () => set({ employeesMin: undefined, employeesMax: undefined }),
+          },
+        ]
+      : [];
+  const annexChips: RowChip[] = filters.simplesAnnex.map((annex) => ({
+    label: t`Annex ${annex}`,
+    onRemove: () => set({ simplesAnnex: filters.simplesAnnex.filter((item) => item !== annex) }),
+  }));
+  const debtChips: RowChip[] = [
+    ...(filters.hasDebt === "yes"
+      ? [{ label: t`Has active debt`, onRemove: () => set({ hasDebt: "", debtKind: "" }) }]
+      : []),
+    ...(filters.hasDebt === "no"
+      ? [{ label: t`No active debt`, onRemove: () => set({ hasDebt: "", debtKind: "" }) }]
+      : []),
+  ];
+  const tradeChips: RowChip[] = [
+    ...(filters.importer
+      ? [{ label: t`Importers`, onRemove: () => set({ importer: false }) }]
+      : []),
+    ...(filters.exporter
+      ? [{ label: t`Exporters`, onRemove: () => set({ exporter: false }) }]
+      : []),
+  ];
   const chosen = [
     activityChips,
     signalChips,
@@ -950,6 +1038,15 @@ export function DiscoveryFiltersPanel({
     leftOutChips,
     ratingChips,
     contactChips,
+    natureChips,
+    identifierChips,
+    partnerChips,
+    branchCountChips,
+    radiusChips,
+    employeeChips,
+    annexChips,
+    debtChips,
+    tradeChips,
   ].filter((chips) => chips.length > 0).length;
 
   return (
@@ -971,7 +1068,7 @@ export function DiscoveryFiltersPanel({
       ) : null}
       {layout === "rail" ? children : null}
       <div className={cn("flex flex-col", layout === "dialog" ? "gap-6" : "gap-1")}>
-        <FilterGroup title={t`Company`} layout={layout}>
+        <FilterGroup title={t`Cadastrais`} layout={layout}>
           <FilterRow
             title={t`Activity`}
             layout={layout}
@@ -991,46 +1088,428 @@ export function DiscoveryFiltersPanel({
             />
           </FilterRow>
           <FilterRow
-            title={t`Signal`}
+            title={t`Location`}
             layout={layout}
-            chips={signalChips}
-            onClear={() => set({ signal: "", roles: [], postedWithin: "" })}
+            chips={placeChips}
+            onClear={() => set({ state: "", cities: [] })}
           >
-            {layout === "dialog" ? (
-              <SignalList
-                value={filters.signal}
-                signals={suggestedSignals}
-                onChange={(signal) =>
-                  set({
-                    signal,
-                    roles: [],
-                    postedWithin: recipeOf(signal)?.source === "jobs" ? filters.postedWithin : "",
-                  })
-                }
+            <div className="relative">
+              <MapPin
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
               />
-            ) : (
               <NativeSelect
-                aria-label={t`Signal`}
-                className="w-full"
-                value={filters.signal}
-                onChange={(event) => {
-                  const signal = event.target.value;
-                  set({
-                    signal,
-                    roles: [],
-                    postedWithin: recipeOf(signal)?.source === "jobs" ? filters.postedWithin : "",
-                  });
-                }}
+                aria-label={t`State`}
+                className="w-full [&_button]:pl-8"
+                value={filters.state}
+                onChange={(event) => set({ state: event.target.value, cities: [] })}
               >
-                <NativeSelectOption value="">{t`Any signal`}</NativeSelectOption>
-                {suggestedSignals.map((item) => (
-                  <NativeSelectOption key={item.id} value={item.id}>
+                <NativeSelectOption value="">{t`All of Brazil`}</NativeSelectOption>
+                {BRAZIL_STATES.map((item) => (
+                  <NativeSelectOption key={item.code} value={item.code}>
                     {item.name}
                   </NativeSelectOption>
                 ))}
               </NativeSelect>
-            )}
-            {recipeOf(filters.signal)?.source === "jobs" ? (
+            </div>
+            <CityPicker
+              cities={cities}
+              chosen={filters.cities}
+              onChange={(next) => set({ cities: next })}
+              idPrefix={idOf("")}
+            />
+          </FilterRow>
+          <FilterRow
+            title={t`Leave out`}
+            layout={layout}
+            chips={leftOutChips}
+            onClear={() => set({ excludeCities: [] })}
+          >
+            <MultiSelectInput
+              label={t`Cities to leave out`}
+              values={filters.excludeCities}
+              onChange={(excludeCities) => set({ excludeCities })}
+              suggestions={cities}
+            />
+          </FilterRow>
+          <FilterRow
+            title={t`Opened`}
+            layout={layout}
+            chips={yearChips}
+            onClear={() => set({ openedFrom: "", openedTo: "" })}
+          >
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-1 text-xs text-muted-foreground">{t`Opened in the last`}</legend>
+              <ToggleGroup
+                aria-label={t`Opened in the last`}
+                className="flex w-full flex-wrap rounded-lg bg-muted p-1"
+                value={openedPeriod ? [String(openedPeriod)] : []}
+                onValueChange={([next]) => {
+                  const days = Number(next) as (typeof OPENED_PERIOD_DAYS)[number];
+                  if (OPENED_PERIOD_DAYS.includes(days)) set(datesOfOpenedPeriod(days));
+                }}
+                spacing={1}
+              >
+                {OPENED_PERIOD_DAYS.map((days) => (
+                  <ToggleGroupItem
+                    key={days}
+                    value={String(days)}
+                    className="flex-1 text-xs aria-pressed:bg-background aria-pressed:shadow-sm"
+                  >
+                    {openedPeriodLabels[days]}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+            </fieldset>
+            <RangeField
+              label={t`Opening years`}
+              text={openedText}
+              min={FIRST_OPENING_YEAR}
+              max={now}
+              value={years}
+              onChange={(next) => set(datesOfYears(next, now))}
+            />
+          </FilterRow>
+          <FilterRow
+            title={t`Head office or branch`}
+            layout={layout}
+            chips={branchChips}
+            onClear={() => set({ branch: "" })}
+          >
+            <div className="flex flex-col gap-2">
+              <CountTick
+                id={idOf("branch-matriz")}
+                checked={filters.branch === "matriz"}
+                count={branchCounts?.matriz}
+                onChange={(on) => set({ branch: on ? "matriz" : "" })}
+              >
+                <Trans>Head offices only</Trans>
+              </CountTick>
+              <CountTick
+                id={idOf("branch-filial")}
+                checked={filters.branch === "filial"}
+                count={branchCounts?.filial}
+                onChange={(on) => set({ branch: on ? "filial" : "" })}
+              >
+                <Trans>Branches only</Trans>
+              </CountTick>
+            </div>
+          </FilterRow>
+          <FilterRow
+            title={t`Capital social e Simples`}
+            layout={layout}
+            chips={capitalChips}
+            onClear={() =>
+              set({ capitalMin: undefined, capitalMax: undefined, simples: "", mei: "" })
+            }
+          >
+            <NativeSelect
+              aria-label={t`Minimum share capital`}
+              className="w-full"
+              value={filters.capitalMin?.toString() ?? ""}
+              onChange={(event) =>
+                set({
+                  capitalMin: event.target.value ? Number(event.target.value) : undefined,
+                  capitalMax: undefined,
+                })
+              }
+            >
+              <NativeSelectOption value="">{t`Share capital: any`}</NativeSelectOption>
+              {CAPITAL_OPTIONS.map((item) => (
+                <NativeSelectOption key={item.value} value={String(item.value)}>
+                  {t`Capital ${item.label}`}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <ChoiceSelect
+              label={t`Simples Nacional`}
+              any={t`Simples Nacional: any`}
+              value={filters.simples}
+              yes={t`Opted for Simples`}
+              no={t`Not in Simples`}
+              noDisabled={!allowed.no}
+              yesDisabled={!allowed.yes}
+              onChange={(simples) => {
+                const range = fitRangeToSimples(revenue, simples);
+                set({ simples, sizes: sizesOfRange(range), mei: "" });
+              }}
+            />
+          </FilterRow>
+          <FilterRow
+            title={t`Legal nature`}
+            layout={layout}
+            chips={natureChips}
+            onClear={() => set({ legalNatureKind: "" })}
+          >
+            <Legend>
+              <Trans>Federal Revenue</Trans>
+            </Legend>
+            <NativeSelect
+              aria-label={t`Legal nature`}
+              className="w-full"
+              value={filters.legalNatureKind}
+              onChange={(event) =>
+                set({
+                  legalNatureKind: event.target.value as DiscoveryFilters["legalNatureKind"],
+                })
+              }
+            >
+              <NativeSelectOption value="">{t`Any legal nature`}</NativeSelectOption>
+              <NativeSelectOption value="privada">{t`Private companies`}</NativeSelectOption>
+              <NativeSelectOption value="publica">{t`Public administration`}</NativeSelectOption>
+              <NativeSelectOption value="sem_fins_lucrativos">{t`Non-profits`}</NativeSelectOption>
+            </NativeSelect>
+          </FilterRow>
+          <FilterRow
+            title={t`Companies or CNPJs`}
+            layout={layout}
+            chips={identifierChips}
+            onClear={() => set({ identifiers: "" })}
+          >
+            <Legend>
+              <Trans>Federal Revenue — paste CNPJs or names, one per line</Trans>
+            </Legend>
+            <textarea
+              aria-label={t`Companies or CNPJs`}
+              className="min-h-24 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+              value={filters.identifiers}
+              onChange={(event) => set({ identifiers: event.target.value })}
+            />
+          </FilterRow>
+          <FilterRow
+            title={t`Partners`}
+            layout={layout}
+            chips={partnerChips}
+            onClear={() =>
+              set({
+                partnerName: "",
+                partnerCountMin: undefined,
+                partnerCountMax: undefined,
+                foreignPartner: "",
+              })
+            }
+          >
+            <Legend>
+              <Trans>Federal Revenue</Trans>
+            </Legend>
+            <Input
+              aria-label={t`Partner name`}
+              placeholder={t`Partner name`}
+              value={filters.partnerName}
+              onChange={(event) => set({ partnerName: event.target.value })}
+            />
+            <ChoiceSelect
+              label={t`Foreign partner`}
+              any={t`Foreign partner: any`}
+              value={filters.foreignPartner}
+              yes={t`Has a foreign partner`}
+              no={t`No foreign partner`}
+              onChange={(foreignPartner) => set({ foreignPartner })}
+            />
+          </FilterRow>
+          <FilterRow
+            title={t`Number of branches`}
+            layout={layout}
+            chips={branchCountChips}
+            onClear={() => set({ branchCountMin: undefined, branchCountMax: undefined })}
+          >
+            <Legend>
+              <Trans>Federal Revenue — count of branches of the same company</Trans>
+            </Legend>
+            <div className="grid grid-cols-2 gap-2">
+              <Input
+                aria-label={t`Minimum branches`}
+                type="number"
+                min={0}
+                placeholder={t`From`}
+                value={filters.branchCountMin ?? ""}
+                onChange={(event) =>
+                  set({
+                    branchCountMin: event.target.value ? Number(event.target.value) : undefined,
+                  })
+                }
+              />
+              <Input
+                aria-label={t`Maximum branches`}
+                type="number"
+                min={0}
+                placeholder={t`To`}
+                value={filters.branchCountMax ?? ""}
+                onChange={(event) =>
+                  set({
+                    branchCountMax: event.target.value ? Number(event.target.value) : undefined,
+                  })
+                }
+              />
+            </div>
+          </FilterRow>
+          <FilterRow
+            title={t`Radius`}
+            layout={layout}
+            chips={radiusChips}
+            onClear={() => set({ radiusFromCnpj: "", radiusKm: undefined })}
+          >
+            <Legend>
+              <Trans>Distance in km from a CNPJ, by municipality (IBGE)</Trans>
+            </Legend>
+            <Input
+              aria-label={t`Reference CNPJ`}
+              placeholder={t`Reference CNPJ`}
+              value={filters.radiusFromCnpj}
+              onChange={(event) => set({ radiusFromCnpj: event.target.value })}
+            />
+            <Input
+              aria-label={t`Radius in km`}
+              type="number"
+              min={1}
+              placeholder={t`km`}
+              value={filters.radiusKm ?? ""}
+              onChange={(event) =>
+                set({ radiusKm: event.target.value ? Number(event.target.value) : undefined })
+              }
+            />
+          </FilterRow>
+        </FilterGroup>
+
+        <FilterGroup title={t`Estimates`} badge={t`estimated`} layout={layout} defaultOpen={false}>
+          <FilterRow
+            title={t`Estimated staff`}
+            layout={layout}
+            chips={employeeChips}
+            onClear={() => set({ employeesMin: undefined, employeesMax: undefined })}
+          >
+            <Legend>
+              <Trans>Estimated from the company size in the Federal Revenue</Trans>
+            </Legend>
+            <div className="grid grid-cols-2 gap-2">
+              <Input
+                aria-label={t`Minimum staff`}
+                type="number"
+                min={0}
+                placeholder={t`From`}
+                value={filters.employeesMin ?? ""}
+                onChange={(event) =>
+                  set({
+                    employeesMin: event.target.value ? Number(event.target.value) : undefined,
+                  })
+                }
+              />
+              <Input
+                aria-label={t`Maximum staff`}
+                type="number"
+                min={0}
+                placeholder={t`To`}
+                value={filters.employeesMax ?? ""}
+                onChange={(event) =>
+                  set({
+                    employeesMax: event.target.value ? Number(event.target.value) : undefined,
+                  })
+                }
+              />
+            </div>
+          </FilterRow>
+          <FilterRow
+            title={t`Simples annex`}
+            layout={layout}
+            chips={annexChips}
+            onClear={() => set({ simplesAnnex: [] })}
+          >
+            <Legend>
+              <Trans>Estimated from the CNAE. Annex III or V can change with fator R.</Trans>
+            </Legend>
+            <div className="flex flex-col gap-2">
+              {([1, 2, 3, 4, 5] as const).map((annex) => (
+                <Tick
+                  key={annex}
+                  id={idOf(`annex-${annex}`)}
+                  checked={filters.simplesAnnex.includes(annex)}
+                  onChange={(on) =>
+                    set({
+                      simplesAnnex: on
+                        ? [...filters.simplesAnnex, annex]
+                        : filters.simplesAnnex.filter((item) => item !== annex),
+                    })
+                  }
+                >
+                  {t`Annex ${annex}`}
+                </Tick>
+              ))}
+            </div>
+          </FilterRow>
+        </FilterGroup>
+
+        <FilterGroup title={t`Active debt`} badge="PGFN" layout={layout} defaultOpen={false}>
+          <FilterRow
+            title={t`Federal debts`}
+            layout={layout}
+            chips={debtChips}
+            onClear={() => set({ hasDebt: "", debtKind: "" })}
+          >
+            <Legend>
+              <Trans>PGFN open data — FGTS, social-security and other union debts</Trans>
+            </Legend>
+            <ChoiceSelect
+              label={t`Active debt`}
+              any={t`Active debt: any`}
+              value={filters.hasDebt}
+              yes={t`Has active debt`}
+              no={t`No active debt`}
+              onChange={(hasDebt) => set({ hasDebt })}
+            />
+            <NativeSelect
+              aria-label={t`Kind of debt`}
+              className="w-full"
+              value={filters.debtKind}
+              onChange={(event) =>
+                set({ debtKind: event.target.value as DiscoveryFilters["debtKind"] })
+              }
+            >
+              <NativeSelectOption value="">{t`Any kind of debt`}</NativeSelectOption>
+              <NativeSelectOption value="fgts">{t`FGTS`}</NativeSelectOption>
+              <NativeSelectOption value="previdenciaria">{t`Social security`}</NativeSelectOption>
+              <NativeSelectOption value="naoPrevidenciaria">{t`Other union debts`}</NativeSelectOption>
+            </NativeSelect>
+          </FilterRow>
+        </FilterGroup>
+
+        <FilterGroup title={t`Foreign trade`} layout={layout} defaultOpen={false}>
+          <FilterRow
+            title={t`Importers and exporters`}
+            layout={layout}
+            chips={tradeChips}
+            onClear={() => set({ importer: false, exporter: false })}
+          >
+            <Legend>
+              <Trans>
+                The official MDIC list of importers and exporters was discontinued in 2023 (tax
+                secrecy). This filter stays empty until a lawful source is published.
+              </Trans>
+            </Legend>
+          </FilterRow>
+        </FilterGroup>
+
+        <FilterGroup title={t`Sinais`} layout={layout}>
+          <FilterRow
+            title={t`Signal`}
+            layout={layout}
+            chips={signalChips}
+            onClear={() =>
+              set({
+                signal: "",
+                signals: [],
+                allSignalsRequired: false,
+                roles: [],
+                postedWithin: "",
+              })
+            }
+          >
+            <SignalPicker
+              signals={suggestedSignals}
+              value={selectedSignals}
+              allRequired={filters.allSignalsRequired}
+              onChange={({ signals, allRequired }) => setSignals(signals, allRequired)}
+            />
+            {jobsSelected ? (
               <fieldset className="flex flex-col gap-2">
                 <legend className="mb-1 text-xs text-muted-foreground">{t`Roles to look for`}</legend>
                 {nicheGroup.recommended.map((niche) => (
@@ -1086,7 +1565,7 @@ export function DiscoveryFiltersPanel({
                 ) : null}
               </fieldset>
             ) : null}
-            {recipeOf(filters.signal)?.source === "jobs" ? (
+            {jobsSelected ? (
               <fieldset className="flex flex-col gap-2">
                 <legend className="mb-1 text-xs text-muted-foreground">{t`Posted within`}</legend>
                 <ToggleGroup
@@ -1111,159 +1590,33 @@ export function DiscoveryFiltersPanel({
               </fieldset>
             ) : null}
           </FilterRow>
+        </FilterGroup>
+
+        <FilterGroup title={t`Digital presence`} layout={layout} defaultOpen={false}>
           <FilterRow
-            title={t`Estimated yearly revenue`}
+            title={t`Contact`}
             layout={layout}
-            chips={revenueChips}
-            onClear={() =>
-              set({
-                sizes: [],
-                capitalMin: undefined,
-                capitalMax: undefined,
-                simples: "",
-                mei: "",
-              })
-            }
+            chips={contactChips}
+            onClear={() => set({ hasWebsite: false, hasPhone: false })}
           >
-            <RangeField
-              label={t`Estimated yearly revenue`}
-              text={revenueText(revenue, ceilings)}
-              detail={
-                filters.sizes.length > 0
-                  ? filters.sizes.map((size) => sizeLabel(size)).join(" · ")
-                  : undefined
-              }
-              min={0}
-              max={SIZE_ORDER.length}
-              value={revenue}
-              onChange={(next) => {
-                const moved = moveRange(next, filters.simples);
-                set({ sizes: sizesOfRange(moved.range), simples: moved.simples, mei: "" });
-              }}
-            />
-            <NativeSelect
-              aria-label={t`Minimum share capital`}
-              className="w-full"
-              value={filters.capitalMin?.toString() ?? ""}
-              onChange={(event) =>
-                set({
-                  capitalMin: event.target.value ? Number(event.target.value) : undefined,
-                  capitalMax: undefined,
-                })
-              }
+            <SwitchRow
+              id={idOf("has-website")}
+              checked={filters.hasWebsite}
+              onChange={(on) => set({ hasWebsite: on })}
             >
-              <NativeSelectOption value="">{t`Share capital: any`}</NativeSelectOption>
-              {CAPITAL_OPTIONS.map((item) => (
-                <NativeSelectOption key={item.value} value={String(item.value)}>
-                  {t`Capital ${item.label}`}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-            <ChoiceSelect
-              label={t`Simples Nacional`}
-              any={t`Simples Nacional: any`}
-              value={filters.simples}
-              yes={t`Opted for Simples`}
-              no={t`Not in Simples`}
-              noDisabled={!allowed.no}
-              yesDisabled={!allowed.yes}
-              onChange={(simples) => {
-                const range = fitRangeToSimples(revenue, simples);
-                set({ simples, sizes: sizesOfRange(range), mei: "" });
-              }}
-            />
-          </FilterRow>
-          <FilterRow
-            title={t`Opened`}
-            layout={layout}
-            chips={yearChips}
-            onClear={() => set({ openedFrom: "", openedTo: "" })}
-          >
-            <RangeField
-              label={t`Opening years`}
-              text={yearsText}
-              min={FIRST_OPENING_YEAR}
-              max={now}
-              value={years}
-              onChange={(next) => set(datesOfYears(next, now))}
-            />
-          </FilterRow>
-          <FilterRow
-            title={t`Head office or branch`}
-            layout={layout}
-            chips={branchChips}
-            onClear={() => set({ branch: "" })}
-          >
-            <div className="flex flex-col gap-2">
-              <CountTick
-                id={idOf("branch-matriz")}
-                checked={filters.branch === "matriz"}
-                count={branchCounts?.matriz}
-                onChange={(on) => set({ branch: on ? "matriz" : "" })}
-              >
-                <Trans>Head offices only</Trans>
-              </CountTick>
-              <CountTick
-                id={idOf("branch-filial")}
-                checked={filters.branch === "filial"}
-                count={branchCounts?.filial}
-                onChange={(on) => set({ branch: on ? "filial" : "" })}
-              >
-                <Trans>Branches only</Trans>
-              </CountTick>
-            </div>
+              <Trans>Has a site</Trans>
+            </SwitchRow>
+            <SwitchRow
+              id={idOf("has-phone")}
+              checked={filters.hasPhone}
+              onChange={(on) => set({ hasPhone: on })}
+            >
+              <Trans>Has a phone</Trans>
+            </SwitchRow>
           </FilterRow>
         </FilterGroup>
 
-        <FilterGroup title={t`Where`} layout={layout}>
-          <FilterRow
-            title={t`Location`}
-            layout={layout}
-            chips={placeChips}
-            onClear={() => set({ state: "", cities: [] })}
-          >
-            <div className="relative">
-              <MapPin
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <NativeSelect
-                aria-label={t`State`}
-                className="w-full [&_button]:pl-8"
-                value={filters.state}
-                onChange={(event) => set({ state: event.target.value, cities: [] })}
-              >
-                <NativeSelectOption value="">{t`All of Brazil`}</NativeSelectOption>
-                {BRAZIL_STATES.map((item) => (
-                  <NativeSelectOption key={item.code} value={item.code}>
-                    {item.name}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </div>
-            <CityPicker
-              cities={cities}
-              chosen={filters.cities}
-              onChange={(next) => set({ cities: next })}
-              idPrefix={idOf("")}
-            />
-          </FilterRow>
-          <FilterRow
-            title={t`Leave out`}
-            layout={layout}
-            chips={leftOutChips}
-            onClear={() => set({ excludeCities: [] })}
-          >
-            <MultiSelectInput
-              label={t`Cities to leave out`}
-              values={filters.excludeCities}
-              onChange={(excludeCities) => set({ excludeCities })}
-              suggestions={cities}
-            />
-          </FilterRow>
-        </FilterGroup>
-
-        <FilterGroup title={t`On the map`} layout={layout} defaultOpen={false}>
+        <FilterGroup title={t`Reputation`} layout={layout} defaultOpen={false}>
           <FilterRow
             title={t`Least rating`}
             layout={layout}
@@ -1286,26 +1639,45 @@ export function DiscoveryFiltersPanel({
               ))}
             </NativeSelect>
           </FilterRow>
+        </FilterGroup>
+
+        <FilterGroup title={t`Eventos oficiais`} layout={layout} defaultOpen={false}>
+          <p className="px-3 py-2.5 text-[12.5px] text-muted-foreground">
+            <Trans>
+              Signed public contracts and BNDES or FINEP financing appear here once the official
+              source is connected. A tender alone doesn't qualify.
+            </Trans>
+          </p>
+        </FilterGroup>
+
+        <FilterGroup
+          title={t`Faturamento estimado`}
+          badge={t`estimado`}
+          layout={layout}
+          defaultOpen={false}
+        >
           <FilterRow
-            title={t`Contact`}
+            title={t`Estimated yearly revenue`}
             layout={layout}
-            chips={contactChips}
-            onClear={() => set({ hasWebsite: false, hasPhone: false })}
+            chips={revenueRangeChips}
+            onClear={() => set({ sizes: [], mei: "" })}
           >
-            <SwitchRow
-              id={idOf("has-website")}
-              checked={filters.hasWebsite}
-              onChange={(on) => set({ hasWebsite: on })}
-            >
-              <Trans>Has a site</Trans>
-            </SwitchRow>
-            <SwitchRow
-              id={idOf("has-phone")}
-              checked={filters.hasPhone}
-              onChange={(on) => set({ hasPhone: on })}
-            >
-              <Trans>Has a phone</Trans>
-            </SwitchRow>
+            <RangeField
+              label={t`Estimated yearly revenue`}
+              text={revenueText(revenue, ceilings)}
+              detail={
+                filters.sizes.length > 0
+                  ? filters.sizes.map((size) => sizeLabel(size)).join(" · ")
+                  : undefined
+              }
+              min={0}
+              max={SIZE_ORDER.length}
+              value={revenue}
+              onChange={(next) => {
+                const moved = moveRange(next, filters.simples);
+                set({ sizes: sizesOfRange(moved.range), simples: moved.simples, mei: "" });
+              }}
+            />
           </FilterRow>
         </FilterGroup>
       </div>

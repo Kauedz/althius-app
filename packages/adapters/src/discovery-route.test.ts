@@ -53,7 +53,7 @@ describe("where a search goes", () => {
     await router.search(signal("financiamento-bndes-finep"), 5);
     expect(bndes.search).toHaveBeenCalledOnce();
     await router.search(signal("abertura-de-vagas"), 5);
-    expect(dataService.search).toHaveBeenCalledOnce();
+    expect(dataService.search).not.toHaveBeenCalled();
   });
 
   it("sends a search by ads to the ads source, and finds nothing where this deployment has none", async () => {
@@ -106,10 +106,11 @@ describe("where a search goes", () => {
     ).toEqual([]);
   });
 
-  it("abertura-de-vagas with cnaes, sizes and state calls dataService and never calls registryBase, even if covers() is true", async () => {
+  it("abertura-de-vagas with cnaes, sizes and state never calls registryBase or the data service", async () => {
     const dataService = provider();
     const registryBase = base(true);
-    const router = routeDiscovery({ dataService, apify: provider(), registryBase });
+    const apifyJobs = provider();
+    const router = routeDiscovery({ dataService, apify: provider(), registryBase, apifyJobs });
     await router.search(
       DiscoveryCriteriaSchema.parse({
         signal: "abertura-de-vagas",
@@ -120,7 +121,8 @@ describe("where a search goes", () => {
       }),
       5,
     );
-    expect(dataService.search).toHaveBeenCalledOnce();
+    expect(apifyJobs.search).toHaveBeenCalledOnce();
+    expect(dataService.search).not.toHaveBeenCalled();
     expect(registryBase.search).not.toHaveBeenCalled();
     expect(registryBase.covers).not.toHaveBeenCalled();
   });
@@ -149,7 +151,7 @@ describe("where a search goes", () => {
     expect(found.map((c) => c.name)).toEqual(["Empresa Exemplo"]);
   });
 
-  it("falls back to the data service when the platform's job search finds none", async () => {
+  it("does not fall back to the data service when the job search finds none", async () => {
     const dataService: DiscoveryProvider = {
       search: vi.fn(async () => [
         {
@@ -167,11 +169,12 @@ describe("where a search goes", () => {
       }),
       5,
     );
-    expect(found.map((c) => c.name)).toEqual(["Acme"]);
+    expect(found).toEqual([]);
     expect(apifyJobs.search).toHaveBeenCalledOnce();
+    expect(dataService.search).not.toHaveBeenCalled();
   });
 
-  it("returns empty list without throwing when apifyJobs throws APIFY_DISCOVERY_NOT_CONNECTED", async () => {
+  it("propagates a job search error and never falls back to the data service", async () => {
     const dataService = provider();
     const apifyJobs: DiscoveryProvider = {
       search: vi.fn(async () => {
@@ -179,19 +182,19 @@ describe("where a search goes", () => {
       }),
     };
     const router = routeDiscovery({ dataService, apify: provider(), apifyJobs });
-    const found = await router.search(
-      DiscoveryCriteriaSchema.parse({
-        signal: "abertura-de-vagas",
-        jobRoles: ["Engenheiro de processos"],
-      }),
-      5,
-    );
-    expect(found).toEqual([]);
-    expect(dataService.search).toHaveBeenCalledOnce();
-    expect(apifyJobs.search).toHaveBeenCalledOnce();
+    await expect(
+      router.search(
+        DiscoveryCriteriaSchema.parse({
+          signal: "abertura-de-vagas",
+          jobRoles: ["Engenheiro de processos"],
+        }),
+        5,
+      ),
+    ).rejects.toThrow(APIFY_DISCOVERY_NOT_CONNECTED);
+    expect(dataService.search).not.toHaveBeenCalled();
   });
 
-  it("returns empty list without throwing when apifyJobs throws connection is no longer active", async () => {
+  it("propagates a job search connection error and never falls back to the data service", async () => {
     const dataService = provider();
     const apifyJobs: DiscoveryProvider = {
       search: vi.fn(async () => {
@@ -201,16 +204,16 @@ describe("where a search goes", () => {
       }),
     };
     const router = routeDiscovery({ dataService, apify: provider(), apifyJobs });
-    const found = await router.search(
-      DiscoveryCriteriaSchema.parse({
-        signal: "abertura-de-vagas",
-        jobRoles: ["Engenheiro de processos"],
-      }),
-      5,
-    );
-    expect(found).toEqual([]);
-    expect(dataService.search).toHaveBeenCalledOnce();
-    expect(apifyJobs.search).toHaveBeenCalledOnce();
+    await expect(
+      router.search(
+        DiscoveryCriteriaSchema.parse({
+          signal: "abertura-de-vagas",
+          jobRoles: ["Engenheiro de processos"],
+        }),
+        5,
+      ),
+    ).rejects.toThrow(/connection is no longer active/);
+    expect(dataService.search).not.toHaveBeenCalled();
   });
 });
 

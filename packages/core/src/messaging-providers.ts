@@ -8,6 +8,8 @@ const PROVIDER_NAMES: Record<string, string> = {
 
 /** User-facing name of a messaging provider (falls back to the raw id). */
 export function messagingProviderName(provider: string): string {
+  // A workspace's own Telegram bot mounts as "telegram-ws<hash>".
+  if (/^telegram-ws[0-9a-z]{12}$/.test(provider)) return "Telegram do espaço";
   // Extra named Telegram bots mount as "telegram-<name>".
   const telegramBot = /^telegram-(.+)$/.exec(provider)?.[1];
   if (telegramBot) return `Telegram (${telegramBot})`;

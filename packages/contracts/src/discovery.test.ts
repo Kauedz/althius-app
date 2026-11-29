@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AddCandidateInput, cnpjRootOf, LGPD_KINDS, LGPD_TERM_VERSION } from "./discovery.js";
+import { highReceitaMatch, mergeCandidateProfiles, receitaMatchPersisted, sanitizeCandidateProfile } from "./discovery.js";
 
 describe("cnpjRootOf", () => {
   it("is the first eight digits, so every branch of a company shares it", () => {
@@ -36,5 +37,29 @@ describe("the data-responsibility term", () => {
   it("is asked for per purpose, and has a version to ask again when it changes", () => {
     expect(LGPD_KINDS).toEqual(["discovery_send", "committee_enrichment", "form_capture"]);
     expect(LGPD_TERM_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.\d+$/);
+  });
+});
+
+describe("candidate profile Receita persistence", () => {
+  it("keeps a Receita confirmation even when a CNAE description is too long", () => {
+    const profile = sanitizeCandidateProfile({
+      registryStatus: "ATIVA",
+      match: { method: "registry", confidence: 90, tier: "high" },
+      cnae: { code: "6920601", description: "x".repeat(500) },
+    });
+    expect(profile?.registryStatus).toBe("ATIVA");
+    expect(profile?.match?.tier).toBe("high");
+    expect(profile?.cnae?.description).toHaveLength(300);
+    expect(receitaMatchPersisted(profile, "12345678000190")).toBe(true);
+  });
+
+  it("does not drop a stored Receita match when a later profile omits it", () => {
+    const merged = mergeCandidateProfiles(
+      { registryStatus: "ATIVA", match: highReceitaMatch(), qualification: { bucket: "qualified" } },
+      { qualification: { bucket: "review", requirements: [{ id: "cnpj", group: "cadastrais", state: "nao_verificado" }] } },
+    );
+    expect(merged?.registryStatus).toBe("ATIVA");
+    expect(merged?.match?.tier).toBe("high");
+    expect(receitaMatchPersisted(merged, "12345678000190")).toBe(true);
   });
 });

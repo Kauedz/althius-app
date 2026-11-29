@@ -1364,7 +1364,7 @@ function MeetingDetailDialog({
             <dd className="flex items-center gap-1.5">
               <span>{booking.calendarName}</span>
               {booking.externalProvider ? (
-                <Badge variant="outline" className="text-[11px]">
+                <Badge variant="outline" className="text-xs">
                   {providerLabel(booking.externalProvider, t)}
                 </Badge>
               ) : null}
@@ -1821,7 +1821,7 @@ function AgendaTabContent({
                 <Trans>Synced calendars</Trans>
               </span>
               {connectedCalendars.map((c) => (
-                <Badge key={c.provider} variant="secondary" className="text-[11px]">
+                <Badge key={c.provider} variant="secondary" className="text-xs">
                   {providerLabel(c.provider, t)}
                 </Badge>
               ))}
@@ -2025,7 +2025,7 @@ function AgendaTabContent({
                   <h3 className="flex items-center justify-between gap-2 border-b border-border px-4 py-2 text-xs font-medium text-muted-foreground capitalize">
                     <span>{formatDayHeadingFromKey(key, locale)}</span>
                     {key === todayKey ? (
-                      <Badge variant="secondary" className="text-[11px] normal-case">
+                      <Badge variant="secondary" className="text-xs normal-case">
                         <Trans>Today</Trans>
                       </Badge>
                     ) : null}
@@ -2060,7 +2060,7 @@ function AgendaTabContent({
                                   <span className="truncate font-medium text-foreground">
                                     {ev.title}
                                   </span>
-                                  <Badge variant="outline" className="text-[11px]">
+                                  <Badge variant="outline" className="text-xs">
                                     {providerLabel(ev.provider, t)}
                                   </Badge>
                                 </div>
@@ -2155,7 +2155,7 @@ function AgendaTabContent({
                                   {statusLabel(item.status)}
                                 </Badge>
                                 {item.externalProvider ? (
-                                  <Badge variant="outline" className="text-[11px]">
+                                  <Badge variant="outline" className="text-xs">
                                     {providerLabel(item.externalProvider, t)}
                                   </Badge>
                                 ) : null}
@@ -2280,7 +2280,7 @@ function AgendaTabContent({
                     {cal.hosts.map((h) => h.name).join(", ")}
                   </span>
                   {cal.hosts.length > 1 ? (
-                    <Badge variant="outline" className="text-[11px]">
+                    <Badge variant="outline" className="text-xs">
                       <Trans>Round-robin</Trans>
                     </Badge>
                   ) : null}

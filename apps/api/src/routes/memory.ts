@@ -98,14 +98,18 @@ async function assertMemoryEditPermission(
   });
   const rawRole = member?.role ?? "owner";
   const roles = rawRole.split(",").map((r) => r.trim());
-  const role: "owner" | "admin" | "member" = roles.includes("owner")
+  const role: "owner" | "admin" | "member" | "viewer" = roles.includes("owner")
     ? "owner"
     : roles.includes("admin")
       ? "admin"
-      : "member";
+      : roles.includes("member")
+        ? "member"
+        : roles.includes("viewer")
+          ? "viewer"
+          : "member";
   if (!canEditSpaceMemoryPath(path, role)) {
     throw new ORPCError("FORBIDDEN", {
-      message: "Only space owners and admins can edit this knowledge document.",
+      message: "Leitores podem ver a memória, mas não editar.",
     });
   }
 }

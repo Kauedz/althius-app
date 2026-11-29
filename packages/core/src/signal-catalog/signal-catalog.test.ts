@@ -141,6 +141,8 @@ describe("Signal Catalog", () => {
         "licitacoes",
         "financiamento-bndes-finep",
         "anuncios-meta",
+        "anuncios-google",
+        "anuncios-linkedin",
       ].sort(),
     );
     expect(
@@ -167,8 +169,8 @@ describe("Signal Catalog", () => {
       withinDays: 365,
     });
     expect(SIGNAL_DISCOVERY_RECIPES["anuncios-meta"]).toEqual({ source: "ads" });
-    // Only the Meta channel has a source: the other channels of the signal stay out of a search.
-    expect(SIGNAL_DISCOVERY_RECIPES["anuncios-google"]).toBeUndefined();
+    expect(SIGNAL_DISCOVERY_RECIPES["anuncios-google"]).toEqual({ source: "ads" });
+    expect(SIGNAL_DISCOVERY_RECIPES["anuncios-linkedin"]).toEqual({ source: "ads" });
   });
 
   it("só tem receita de descoberta para um sinal ou tipo que existe e que serve para descobrir", () => {

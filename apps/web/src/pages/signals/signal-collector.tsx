@@ -45,8 +45,7 @@ export function useSourceLabels(): Record<SignalSourceId, string> {
   };
 }
 
-const CHIP =
-  "rounded-full border border-border px-2 py-0.5 text-caption tracking-wide text-muted-foreground uppercase";
+const CHIP = "rounded-full border border-border px-2 py-0.5 text-caption text-muted-foreground ";
 
 /** What a signal uses, in a line of chips: its collector, its price, and whether a person approves each run. */
 export function CollectorBadges({ collector }: { collector: SignalCollector }) {

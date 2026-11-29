@@ -5,6 +5,12 @@
 import { randomUUID } from "node:crypto";
 import type { AdapterContext, ConnectorCall, ConnectorProvider } from "@althius/adapter-kit";
 import type { PrismaClient } from "@althius/db";
+import {
+  type CommitteeKeyApp,
+  rejectedCommitteeKeys,
+  setCommitteeKeyRejected,
+  watchKeyRejections,
+} from "./committee-key-health.js";
 import type { MailConnection } from "./composio-email-sender.js";
 import type { EnrichedMember } from "./enrichment.js";
 import {
@@ -15,6 +21,11 @@ import {
   type WorkspaceKipflowSettings,
   type WorkspaceSpeedioSettings,
 } from "./workspace-br-committee-connectors.js";
+import {
+  createWorkspaceLushaCommitteeSource,
+  createWorkspaceTombaCommitteeSource,
+  type WorkspaceDirectKeys,
+} from "./workspace-direct-committee-connectors.js";
 import {
   createWorkspaceTregCommitteeSource,
   type WorkspaceTregSettings,
@@ -678,12 +689,26 @@ export async function committeeAppsToReconnect(deps: {
   );
 }
 
+/** The committee providers whose saved key the service turned away: they need connecting again, not connecting. */
+export async function committeeKeysToReconnect(deps: {
+  prisma: Partial<Pick<PrismaClient, "integrationProviderConfig">>;
+  spaceId: string;
+}): Promise<ConnectedCommitteeApp[]> {
+  if (!deps.prisma.integrationProviderConfig) return [];
+  const rejected = await rejectedCommitteeKeys(
+    { integrationProviderConfig: deps.prisma.integrationProviderConfig },
+    deps.spaceId,
+  );
+  return [...rejected];
+}
+
 /**
  * The providers the workspace connected (Composio apps + workspace BYOK API keys for Treg.to, Kipflow, Speedio,
  * Driva.io), one source per app.
  */
 export async function connectedCommitteeSources(deps: {
-  prisma: Pick<PrismaClient, "connection">;
+  prisma: Pick<PrismaClient, "connection"> &
+    Partial<Pick<PrismaClient, "integrationProviderConfig">>;
   composio: Pick<ConnectorProvider, "execute"> | undefined;
   spaceId: string;
   preferUserId?: string;
@@ -691,10 +716,25 @@ export async function connectedCommitteeSources(deps: {
   workspaceKipflow?: Pick<WorkspaceKipflowSettings, "configured" | "resolve"> | undefined;
   workspaceSpeedio?: Pick<WorkspaceSpeedioSettings, "configured" | "resolve"> | undefined;
   workspaceDriva?: Pick<WorkspaceDrivaSettings, "configured" | "resolve"> | undefined;
+  /** The workspace's own Lusha / Tomba keys: they take the place of the same app through Composio. */
+  workspaceDirect?: Pick<WorkspaceDirectKeys, "configured" | "resolve"> | undefined;
   fetcher?: typeof fetch;
 }): Promise<Map<ConnectedCommitteeApp, ConnectedCommitteeSource>> {
   const sources = new Map<ConnectedCommitteeApp, ConnectedCommitteeSource>();
   const composio = deps.composio;
+  // A key the service turned away is left out until it is saved again, and its calls note it when it happens.
+  const health = deps.prisma.integrationProviderConfig
+    ? { integrationProviderConfig: deps.prisma.integrationProviderConfig }
+    : undefined;
+  const rejected = health
+    ? await rejectedCommitteeKeys(health, deps.spaceId).catch(() => new Set<CommitteeKeyApp>())
+    : new Set<CommitteeKeyApp>();
+  const watched = (app: CommitteeKeyApp) =>
+    health
+      ? watchKeyRejections(deps.fetcher, () => {
+          void setCommitteeKeyRejected(health, app, deps.spaceId, true).catch(() => undefined);
+        })
+      : deps.fetcher;
   if (composio) {
     const rows = await deps.prisma.connection.findMany({
       where: {
@@ -735,33 +775,45 @@ export async function connectedCommitteeSources(deps: {
       if (source) sources.set(app, source);
     }
   }
-  if (deps.workspaceTreg && (await deps.workspaceTreg.configured(deps.spaceId))) {
+  if (
+    deps.workspaceTreg &&
+    !rejected.has("treg") &&
+    (await deps.workspaceTreg.configured(deps.spaceId))
+  ) {
     sources.set(
       "treg",
       createWorkspaceTregCommitteeSource({
         spaceId: deps.spaceId,
         settings: deps.workspaceTreg,
-        ...(deps.fetcher ? { fetcher: deps.fetcher } : {}),
+        ...(watched("treg") ? { fetcher: watched("treg") } : {}),
       }),
     );
   }
-  if (deps.workspaceKipflow && (await deps.workspaceKipflow.configured(deps.spaceId))) {
+  if (
+    deps.workspaceKipflow &&
+    !rejected.has("kipflow") &&
+    (await deps.workspaceKipflow.configured(deps.spaceId))
+  ) {
     sources.set(
       "kipflow",
       createWorkspaceKipflowCommitteeSource({
         spaceId: deps.spaceId,
         settings: deps.workspaceKipflow,
-        ...(deps.fetcher ? { fetcher: deps.fetcher } : {}),
+        ...(watched("kipflow") ? { fetcher: watched("kipflow") } : {}),
       }),
     );
   }
-  if (deps.workspaceSpeedio && (await deps.workspaceSpeedio.configured(deps.spaceId))) {
+  if (
+    deps.workspaceSpeedio &&
+    !rejected.has("speedio") &&
+    (await deps.workspaceSpeedio.configured(deps.spaceId))
+  ) {
     sources.set(
       "speedio",
       createWorkspaceSpeedioCommitteeSource({
         spaceId: deps.spaceId,
         settings: deps.workspaceSpeedio,
-        ...(deps.fetcher ? { fetcher: deps.fetcher } : {}),
+        ...(watched("speedio") ? { fetcher: watched("speedio") } : {}),
       }),
     );
   }
@@ -772,6 +824,35 @@ export async function connectedCommitteeSources(deps: {
         spaceId: deps.spaceId,
         settings: deps.workspaceDriva,
         ...(deps.fetcher ? { fetcher: deps.fetcher } : {}),
+      }),
+    );
+  }
+  const direct = deps.workspaceDirect;
+  if (
+    direct &&
+    !rejected.has("lusha") &&
+    (await direct.configured("lusha", deps.spaceId).catch(() => false))
+  ) {
+    sources.set(
+      "lusha",
+      createWorkspaceLushaCommitteeSource({
+        spaceId: deps.spaceId,
+        keys: direct,
+        ...(watched("lusha") ? { fetcher: watched("lusha") } : {}),
+      }),
+    );
+  }
+  if (
+    direct &&
+    !rejected.has("tomba") &&
+    (await direct.configured("tomba", deps.spaceId).catch(() => false))
+  ) {
+    sources.set(
+      "tomba",
+      createWorkspaceTombaCommitteeSource({
+        spaceId: deps.spaceId,
+        keys: direct,
+        ...(watched("tomba") ? { fetcher: watched("tomba") } : {}),
       }),
     );
   }

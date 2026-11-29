@@ -139,6 +139,8 @@ describe("a company of the base", () => {
   it("is the registry's company with every fact a filter asks for, its activity named from the CNAE list", () => {
     expect(companyOfBase(baseRow)).toEqual({
       name: "Arrozeira Alfa",
+      legalName: "ARROZEIRA ALFA LTDA",
+      tradeName: "ARROZEIRA ALFA",
       cnpj: "11222333000181",
       industry: "Cultivo de arroz",
       city: "Pelotas",
@@ -164,6 +166,7 @@ describe("a company of the base", () => {
         openedAt: "2015-03-02",
         branch: "matriz",
         registryStatus: "ATIVA",
+        match: { method: "registry", confidence: 90, tier: "high" },
       },
     });
   });

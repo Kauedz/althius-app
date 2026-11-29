@@ -1,12 +1,13 @@
 import * as z from "zod";
 import { AccountLocationInput, AccountLocationSchema } from "./account-location.js";
+import { mergeCaveats } from "./discovery-pipeline.js";
 import { Id } from "./ids.js";
 
 export const CANDIDATE_STATUSES = ["new", "sent", "dismissed", "excluded"] as const;
 export const CandidateStatusSchema = z.enum(CANDIDATE_STATUSES);
 export type CandidateStatus = z.infer<typeof CandidateStatusSchema>;
 
-export const CANDIDATE_SOURCES = ["bot", "manual", "round"] as const;
+export const CANDIDATE_SOURCES = ["bot", "manual", "round", "descoberta"] as const;
 
 /** How a Brazilian company pays its taxes. */
 export const TAX_REGIMES = ["simples", "presumido", "real"] as const;
@@ -250,8 +251,158 @@ export const CandidateProfileSchema = z.object({
     })
     .optional(),
   searchScore: z.number().min(0).max(1).optional(),
+  /** How the engine classified this company, with the per-filter states. Absent on older rows. */
+  qualification: z
+    .object({
+      bucket: z.enum(["qualified", "review", "rejected", "skipped"]).optional(),
+      requirements: z
+        .array(
+          z.object({
+            id: z.string().max(80),
+            group: z.enum(["cadastrais", "presenca", "reputacao", "sinais", "eventos"]),
+            state: z.enum(["confirmado", "reprovado", "nao_verificado"]),
+            reason: z.string().max(80).optional(),
+          }),
+        )
+        .max(40)
+        .optional(),
+    })
+    .optional(),
+  /** Per-company caveats (estimated revenue, few reviews, possible successor CNPJ). */
+  caveats: z
+    .array(
+      z.object({
+        code: z.enum([
+          "revenue_porte_estimado",
+          "few_reviews",
+          "possible_successor_cnpj",
+          "unverified_abertura",
+          "unverified_rating",
+          "unverified_reviews",
+          "unverified_website",
+          "unverified_phone",
+          "unverified_mei",
+          "unverified_cnae",
+          "unverified_size",
+          "unverified_capital",
+          "unverified_simples",
+          "unverified_branch",
+          "unverified_cnpj",
+        ]),
+        message: z.string().max(300),
+        source: z.string().max(60).optional(),
+      }),
+    )
+    .max(20)
+    .optional(),
 });
 export type CandidateProfile = z.infer<typeof CandidateProfileSchema>;
+
+/** Whether a stored profile still carries a Receita confirmation for this CNPJ. */
+export function receitaMatchPersisted(
+  profile: CandidateProfile | null | undefined,
+  cnpj?: string | null,
+): boolean {
+  const digits = (cnpj ?? "").replace(/\D/g, "");
+  if (digits.length !== 14 || !profile) return false;
+  return Boolean(profile.registryStatus || profile.match?.tier === "high");
+}
+
+/** The match object written when the local Federal Revenue base confirms a CNPJ. */
+export function highReceitaMatch(): NonNullable<CandidateProfile["match"]> {
+  return { method: "registry", confidence: 90, tier: "high" };
+}
+
+function clip(value: unknown, max: number): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed ? trimmed.slice(0, max) : undefined;
+}
+
+/**
+ * Makes a candidate profile safe to store: trims fields to the schema, keeps a Receita confirmation
+ * when one is present, and never throws. Invalid leftover keys are dropped instead of failing the write.
+ */
+export function sanitizeCandidateProfile(value: unknown): CandidateProfile | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const raw = value as Record<string, unknown>;
+  const cnaeRaw =
+    raw.cnae && typeof raw.cnae === "object" ? (raw.cnae as Record<string, unknown>) : undefined;
+  const matchRaw =
+    raw.match && typeof raw.match === "object" ? (raw.match as Record<string, unknown>) : undefined;
+  const secondary = Array.isArray(raw.secondaryCnaes)
+    ? raw.secondaryCnaes.slice(0, 100).flatMap((item) => {
+        if (!item || typeof item !== "object") return [];
+        const row = item as Record<string, unknown>;
+        const code = clip(row.code, 10);
+        const description = clip(row.description, 300) ?? "";
+        return code ? [{ code, description }] : [];
+      })
+    : undefined;
+  const confidence = Number(matchRaw?.confidence);
+  const tier = matchRaw?.tier;
+  const cleaned: Record<string, unknown> = {
+    ...raw,
+    ...(clip(raw.phone, 40) ? { phone: clip(raw.phone, 40) } : { phone: undefined }),
+    ...(clip(raw.category, 120) ? { category: clip(raw.category, 120) } : {}),
+    ...(clip(raw.instagram, 200) ? { instagram: clip(raw.instagram, 200) } : {}),
+    ...(clip(raw.openedAt, 40) ? { openedAt: clip(raw.openedAt, 40) } : {}),
+    ...(clip(raw.registryStatus, 60) ? { registryStatus: clip(raw.registryStatus, 60) } : {}),
+    ...(cnaeRaw && clip(cnaeRaw.code, 10)
+      ? {
+          cnae: { code: clip(cnaeRaw.code, 10), description: clip(cnaeRaw.description, 300) ?? "" },
+        }
+      : {}),
+    ...(secondary && secondary.length > 0 ? { secondaryCnaes: secondary } : {}),
+    ...(matchRaw && (tier === "high" || tier === "medium" || tier === "low" || tier === "none")
+      ? {
+          match: {
+            method: clip(matchRaw.method, 40) ?? "registry",
+            confidence: Number.isFinite(confidence)
+              ? Math.max(0, Math.min(100, Math.round(confidence)))
+              : 0,
+            tier,
+            ...(clip(matchRaw.note, 40) ? { note: clip(matchRaw.note, 40) } : {}),
+          },
+        }
+      : {}),
+  };
+  if (typeof raw.capital === "string" && raw.capital.trim()) {
+    const capital = Number(raw.capital);
+    if (Number.isFinite(capital) && capital >= 0) cleaned.capital = capital;
+    else delete cleaned.capital;
+  }
+  const parsed = CandidateProfileSchema.safeParse(cleaned);
+  if (parsed.success) return parsed.data;
+  const fallback: Record<string, unknown> = {};
+  for (const [key, field] of Object.entries(cleaned)) {
+    const one = CandidateProfileSchema.partial().safeParse({ [key]: field });
+    if (one.success && one.data[key as keyof CandidateProfile] !== undefined) {
+      fallback[key] = one.data[key as keyof CandidateProfile];
+    }
+  }
+  const again = CandidateProfileSchema.safeParse(fallback);
+  return again.success ? again.data : undefined;
+}
+
+/**
+ * Combines two profiles without dropping a Receita confirmation the current row already had.
+ */
+export function mergeCandidateProfiles(
+  current: unknown,
+  incoming: unknown,
+): CandidateProfile | undefined {
+  const a = sanitizeCandidateProfile(current) ?? {};
+  const b = sanitizeCandidateProfile(incoming) ?? {};
+  const keepHigh = a.match?.tier === "high" && b.match?.tier !== "high";
+  return sanitizeCandidateProfile({
+    ...a,
+    ...b,
+    ...(a.registryStatus && !b.registryStatus ? { registryStatus: a.registryStatus } : {}),
+    match: keepHigh ? a.match : (b.match ?? a.match),
+    caveats: mergeCaveats(a.caveats, b.caveats),
+  });
+}
 
 export const DiscoveryFunnelActorSchema = z.object({
   name: z.string().max(80),
@@ -406,7 +557,7 @@ export type AddCandidateInput = z.infer<typeof AddCandidateInput>;
 
 /** Why a proposal did not become a new candidate. */
 export const AddCandidateResultSchema = z.object({
-  result: z.enum(["added", "exists", "in_accounts", "excluded"]),
+  result: z.enum(["added", "exists", "in_accounts", "excluded", "dismissed_recent"]),
   /** The company is already an account and the signal was added to it. */
   signalAdded: z.boolean().optional(),
   candidate: CandidateSchema.nullable(),

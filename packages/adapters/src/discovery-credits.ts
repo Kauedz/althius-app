@@ -1,4 +1,4 @@
-import type { DataProvider, DiscoveryPriceInput } from "@althius/contracts";
+import type { DataProvider, DiscoveryPriceInput, PlatformCreditBalance } from "@althius/contracts";
 import { discoveryCredits, discoveryCreditsPerCompany } from "@althius/contracts";
 import type { HoldProviderCost } from "./provider-hold.js";
 
@@ -14,7 +14,7 @@ export type DiscoveryCredits = {
     botId?: string | undefined;
     runId?: string | undefined;
     source: string;
-  }): Promise<{ ok: boolean; entryId?: string | null | undefined }>;
+  }): Promise<{ ok: true; entryId?: string | null | undefined } | { ok: false; balance?: PlatformCreditBalance }>;
   refund(entryId: string): Promise<void>;
   /** What a lookup really cost, on its charge; absent in a ledger that does not keep it. */
   recordCost?(entryId: string, costMicros: bigint): Promise<void>;
@@ -33,6 +33,10 @@ export type DiscoveryReservation = {
   /** The held charge, or null when the search is free (nothing was held). */
   entryId: string | null;
   requested: number;
+  /** How many qualified companies were asked for, before any credit cap. */
+  asked: number;
+  /** True when the hold covers fewer companies than asked, because credits ran short. */
+  limited: boolean;
   /** What each company was priced at when the hold was made, so what is settled is what was held. */
   perCompany: number;
   /** The settle charge is its own entry, under this key plus ":settled". */
@@ -53,9 +57,42 @@ export type DiscoverySettlement = {
 
 const ACTION = "discovery.search";
 
+function reservationOf(
+  input: {
+    source: string;
+    spaceId: string;
+    userId?: string | undefined;
+    botId?: string | undefined;
+    runId?: string | undefined;
+  },
+  parts: {
+    entryId: string | null;
+    requested: number;
+    asked: number;
+    limited: boolean;
+    perCompany: number;
+    organizationId: string;
+  },
+): DiscoveryReservation {
+  return {
+    entryId: parts.entryId,
+    requested: parts.requested,
+    asked: parts.asked,
+    limited: parts.limited,
+    perCompany: parts.perCompany,
+    source: input.source,
+    organizationId: parts.organizationId,
+    spaceId: input.spaceId,
+    userId: input.userId,
+    botId: input.botId,
+    runId: input.runId,
+  };
+}
+
 /**
- * Holds the credits for the companies asked for, before the search starts, so a workspace can never run a search it
- * cannot pay for. The same key is the same hold. Nothing is held for a free search.
+ * Holds the credits for the companies asked for, or for as many as the workspace can pay (at least one).
+ * A search is not blocked for lacking the full N up front: what is available is reserved, the run delivers
+ * that many qualified companies, and then it stops and explains. Nothing is held for a free search.
  */
 export async function reserveDiscoveryCredits(
   credits: DiscoveryCredits,
@@ -69,34 +106,54 @@ export async function reserveDiscoveryCredits(
     botId?: string | undefined;
     runId?: string | undefined;
   },
-): Promise<{ ok: true; reservation: DiscoveryReservation } | { ok: false }> {
+): Promise<
+  { ok: true; reservation: DiscoveryReservation } | { ok: false; balance?: PlatformCreditBalance }
+> {
   const organizationId = await credits.organizationOf(input.spaceId);
   const perCompany = discoveryCreditsPerCompany(input.criteria);
-  const { estimate } = discoveryCredits({ requested: input.requested, perCompany });
-  const spent = await credits.spend({
-    organizationId,
-    credits: estimate,
-    action: ACTION,
-    spaceId: input.spaceId,
-    userId: input.userId,
-    botId: input.botId,
-    runId: input.runId,
-    source: input.source,
-  });
-  if (!spent.ok) return { ok: false };
-  return {
-    ok: true,
-    reservation: {
-      entryId: spent.entryId ?? null,
-      requested: Math.max(0, Math.floor(input.requested)),
-      perCompany,
-      source: input.source,
+  const asked = Math.max(0, Math.floor(input.requested));
+  const { estimate } = discoveryCredits({ requested: asked, perCompany });
+  const spend = (amount: number) =>
+    credits.spend({
       organizationId,
+      credits: amount,
+      action: ACTION,
       spaceId: input.spaceId,
       userId: input.userId,
       botId: input.botId,
       runId: input.runId,
-    },
+      source: input.source,
+    });
+  const spent = await spend(estimate);
+  if (spent.ok) {
+    return {
+      ok: true,
+      reservation: reservationOf(input, {
+        entryId: spent.entryId ?? null,
+        requested: asked,
+        asked,
+        limited: false,
+        perCompany,
+        organizationId,
+      }),
+    };
+  }
+  const available = spent.balance?.total ?? 0;
+  const affordable = perCompany > 0 ? Math.floor(available / perCompany) : 0;
+  if (affordable < 1) return { ok: false, ...(spent.balance ? { balance: spent.balance } : {}) };
+  const partial = affordable * perCompany;
+  const held = await spend(partial);
+  if (!held.ok) return { ok: false, ...(held.balance ? { balance: held.balance } : {}) };
+  return {
+    ok: true,
+    reservation: reservationOf(input, {
+      entryId: held.entryId ?? null,
+      requested: affordable,
+      asked,
+      limited: true,
+      perCompany,
+      organizationId,
+    }),
   };
 }
 

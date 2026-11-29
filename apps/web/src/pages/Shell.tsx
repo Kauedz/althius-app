@@ -995,6 +995,7 @@ function SpaceShell() {
         ticketBoardEnabled={Boolean(bootstrapMe?.ticketBoardEnabled)}
         publishedAppsEnabled={Boolean(bootstrapMe?.publishedAppsEnabled)}
         computerSettingsEnabled={settingsNavItems.some((item) => item.id === "computer")}
+        isAdmin={Boolean(bootstrapMe?.isAdmin)}
         navLinks={desktopBridge() ? [] : (bootstrapMe?.navLinks ?? [])}
         openSettings={openSettings}
         openIntegrations={() => setOverlay({ kind: "integrations" })}

@@ -9,7 +9,7 @@ import {
   CommitteeStack,
   CompanyMark,
   FitLabel,
-  HeatBadge,
+  SignalScoreGauge,
   StageMark,
   useStageLabel,
 } from "./account-parts";
@@ -74,7 +74,7 @@ function AccountCard({
         <AccountLink id={account.id} name={account.name} title={account.domain ?? undefined} />
       </span>
       <span className="flex flex-wrap items-center gap-2">
-        <HeatBadge fit={account.fit} hotSignals={account.hotSignals} />
+        <SignalScoreGauge score={account.signalScore ?? 0} />
         <FitLabel fit={account.fit} />
         <span className="ml-auto">
           <CommitteeStack names={account.committee} total={account.contactCount} />
@@ -221,10 +221,10 @@ export function AccountsBoard({
               over === column && "bg-accent",
             )}
           >
-            <h3 className="flex items-center justify-between px-1 py-1 text-sm font-medium text-muted-foreground">
+            <h2 className="flex items-center justify-between px-1 py-1 text-sm font-medium text-muted-foreground">
               <StageMark stage={column} label={columnLabel(column)} />
               <span className="tabular-nums">{cards.length}</span>
-            </h3>
+            </h2>
             {cards.map((account) => (
               <AccountCard
                 key={account.id}

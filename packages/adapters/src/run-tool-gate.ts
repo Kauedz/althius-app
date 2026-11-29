@@ -34,7 +34,7 @@ import {
   approvalEffectKey,
   toolEffectIdempotencyKey,
 } from "@althius/core/node/approval-effect-key";
-import { claimSpendConfirmation, runSecretKind } from "@althius/db";
+import { claimSpendConfirmation, memberCreditAllowance, runSecretKind } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import type { FleetCardSummary, ReviewCode } from "./approval-ask.js";
 import { buildApprovalAskBlock, MAX_FETCH_URL_LENGTH, SITE_SENDING_TOOLS } from "./approval-ask.js";
@@ -431,7 +431,26 @@ export async function gateToolCall(
     );
   // A gated read still fails closed when its review errors, and keeps its approval key.
   const gated = requiresApprovalByDefault || connectorReadGated;
+  // Above the person's own monthly member limit (Editor 100 by default, set by the Dono), a search is always confirmed.
+  const overMemberLimit =
+    CLICK_CONFIRMED_TOOLS.has(name) && run.userId
+      ? await (async () => {
+          const spend = await clickSpendOf(
+            deps.prisma,
+            run.spaceId,
+            name,
+            args as Record<string, unknown>,
+          );
+          if (!spend) return false;
+          const allowance = await memberCreditAllowance(deps.prisma, {
+            spaceId: run.spaceId,
+            userId: run.userId,
+          });
+          return allowance.remaining != null && spend > allowance.remaining;
+        })().catch(() => false)
+      : false;
   const requiresMandatoryApproval =
+    overMemberLimit ||
     commandWatch ||
     scheduleNamesNewSite ||
     requiresUnattendedApproval ||

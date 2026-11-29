@@ -1,3 +1,4 @@
+import { MAX_INVESTIGATION_PAGES_PER_SEARCH } from "@althius/contracts";
 import type {
   AdapterContext,
   WebSearchHit,
@@ -53,6 +54,18 @@ export function parseSearxngUrl(raw: string): string {
   return url.href.replace(/\/+$/, "");
 }
 
+/**
+ * Brave sometimes returns a privacy redirect as `/go/v1/...` or `http:///go/v1/...`
+ * (empty host). Rewrite it to the Brave host so the page can be fetched.
+ */
+export function normalizeSearxngResultUrl(raw: string): string | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const brave = trimmed.match(/^(?:https?:\/\/\/|https?:\/\/search\.brave\.com\/|\/)?(go\/v1\/.+)$/i);
+  if (brave) return publicUrl(`https://search.brave.com/${brave[1]}`);
+  return publicUrl(trimmed);
+}
+
 function hasCaptchaInUnresponsive(unresponsive: string[][] | undefined): boolean {
   if (!unresponsive?.length) return false;
   return unresponsive.some((entry) => entry.some((part) => CAPTCHA_PATTERN.test(part)));
@@ -86,13 +99,14 @@ export class SearxngWebSearchProvider implements WebSearchProvider {
     const query = request.query.trim();
     if (!query) throw new WebSearchError("query is required", undefined, "invalid_request");
     const maxResults = Math.min(
-      SEARXNG_MAX_RESULTS,
+      Math.min(SEARXNG_MAX_RESULTS, MAX_INVESTIGATION_PAGES_PER_SEARCH),
       Math.max(1, Math.floor(request.maxResults ?? SEARXNG_MAX_RESULTS)),
     );
     const endpoint = new URL(`${this.baseUrl}/search`);
     endpoint.searchParams.set("q", query);
     endpoint.searchParams.set("format", "json");
-    endpoint.searchParams.set("language", this.language);
+    endpoint.searchParams.set("language", "all");
+    if (request.timeRange) endpoint.searchParams.set("time_range", request.timeRange);
 
     const response = await this.fetcher(endpoint.href, {
       method: "GET",
@@ -136,7 +150,7 @@ export class SearxngWebSearchProvider implements WebSearchProvider {
 
     const hits = parsed.data.results
       .flatMap((result): WebSearchHit[] => {
-        const url = publicUrl(result.url);
+        const url = normalizeSearxngResultUrl(result.url);
         if (!url) return [];
         const engine =
           result.engine?.trim() || result.engines?.find((item) => item.trim())?.trim() || undefined;

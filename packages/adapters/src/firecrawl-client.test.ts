@@ -85,7 +85,7 @@ describe("FirecrawlClient", () => {
       expect(url).toBe("http://firecrawl:3002/v1/scrape");
       expect(JSON.parse(String(init?.body))).toMatchObject({
         url: "https://spafirm.com.br/",
-        formats: ["markdown"],
+        formats: ["markdown", "rawHtml"],
         onlyMainContent: true,
       });
       return Response.json({

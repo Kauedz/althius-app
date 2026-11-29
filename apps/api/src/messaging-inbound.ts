@@ -5,7 +5,11 @@ import type {
 } from "@althius/adapter-kit";
 import { messagingDeliverJob, runContinueJob } from "@althius/adapter-kit";
 import type { MessageBlock } from "@althius/contracts";
-import { ATTACHMENT_MAX_COUNT, PRIMARY_BOT_SPAWN_KEY } from "@althius/contracts";
+import {
+  ATTACHMENT_MAX_COUNT,
+  isWorkspaceTelegramProvider,
+  PRIMARY_BOT_SPAWN_KEY,
+} from "@althius/contracts";
 import {
   displayName,
   messageBlockForArtifact,
@@ -54,6 +58,8 @@ export interface MessagingInboundDeps {
    * Off by default — strangers' runs would bill the deployment model key.
    */
   openSignup: boolean;
+  /** The space whose own Telegram bot a provider id is: a link code sent to it must come from that space. */
+  workspaceTelegramSpace?: (provider: string) => Promise<string | undefined>;
   signupPolicy: SignupPolicyEnv;
   acknowledge?: MessagingReceipts["acknowledge"];
   /** Stores a platform file (Telegram photo, voice note, …) as a thread artifact. */
@@ -515,6 +521,16 @@ async function enqueueLinkErrorReply(
  * falls through silently — for linked senders it reads as a normal message,
  * for strangers nothing happens (no oracle, no reply spam).
  */
+/** A workspace's own Telegram bot only links people of that workspace. */
+async function linkSpaceOf(
+  deps: MessagingInboundDeps,
+  provider: string,
+): Promise<string | undefined> {
+  if (!deps.workspaceTelegramSpace || !isWorkspaceTelegramProvider(provider)) return undefined;
+  // An unknown workspace bot links nobody: a space id no code carries.
+  return (await deps.workspaceTelegramSpace(provider).catch(() => undefined)) ?? "\u0000none";
+}
+
 async function tryRedeemLinkCode(
   deps: MessagingInboundDeps,
   event: MessagingInboundMessage,
@@ -532,7 +548,7 @@ async function tryRedeemLinkCode(
       provider: event.provider,
       address: event.from,
       dmThreadId: event.threadId,
-      spaceId: event.installationSpaceId,
+      spaceId: event.installationSpaceId ?? (await linkSpaceOf(deps, event.provider)),
       installationId: event.installationId,
     });
     if (!redeemed) {
@@ -559,7 +575,7 @@ async function tryRedeemLinkCode(
     provider: event.provider,
     address: event.from,
     dmThreadId: event.threadId,
-    spaceId: event.installationSpaceId,
+    spaceId: event.installationSpaceId ?? (await linkSpaceOf(deps, event.provider)),
     installationId: event.installationId,
   });
   if (!redeemed) return false;

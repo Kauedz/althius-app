@@ -178,6 +178,34 @@ export function gupyDiscoveryInput(role: string, limit: number): Record<string, 
   };
 }
 
+
+const ATS_DOMAIN = /(?:^|\.)((?:gupy|greenhouse|lever|workable|breezy|ashbyhq|pinpointhq|recruitee|jobvite|ultipro|adp|workday|successfactors|kenoby|convenia|pandape|99jobs)\.(?:io|com|co|net|com\.br)|linkedin\.com|indeed\.com|glassdoor\.com)$/i;
+
+const CAREER_NAME_PREFIX =
+  /^(?:carreiras?|careers?|vagas|jobs?|trabalhe(?:\s+(?:conosco|na|no|em))?|portal(?:\s+de\s+vagas)?)\s+/i;
+
+/** Hosts of job boards and ATS pages, never used as the employer's own site. */
+export function isAtsOrJobBoardDomain(domain: string | undefined): boolean {
+  if (!domain) return false;
+  const host = domain.replace(/^www\./, "").toLowerCase();
+  return ATS_DOMAIN.test(host);
+}
+
+/** Employer website taken from a job posting, ignoring Gupy and other ATS hosts. */
+export function employerDomainFromPosting(site: string | undefined): string | undefined {
+  if (!site) return undefined;
+  const domain = normalizeDomain(site) ?? undefined;
+  if (!domain || isAtsOrJobBoardDomain(domain)) return undefined;
+  return domain;
+}
+
+/** Career-page titles such as "Carreiras Decathlon" become the employer name "Decathlon". */
+export function employerNameFromPosting(name: string): string {
+  const trimmed = name.trim();
+  const stripped = trimmed.replace(CAREER_NAME_PREFIX, "").trim();
+  return stripped || trimmed;
+}
+
 export function companyOfGupyJob(row: unknown, signalId: string): FoundCompany | null {
   const item = record(row);
   if (!item) return null;
@@ -195,15 +223,17 @@ export function companyOfGupyJob(row: unknown, signalId: string): FoundCompany |
   const city = parsed.city ?? (rawPlace ? rawPlace.trim() : undefined);
 
   const site = first(
-    item.domain,
-    item.company_domain,
+    item.company_website,
+    item.companyWebsite,
     item.website,
     item.companyUrl,
     item.website_url,
-    item.company_website,
+    item.company_domain,
+    item.domain,
     item.careerPageWebsite,
   );
-  const domain = site ? (normalizeDomain(site) ?? undefined) : undefined;
+  const domain = employerDomainFromPosting(site);
+  const employerName = employerNameFromPosting(name);
 
   const urls = [item.jobUrl, item.link, item.url, item.applicationUrl];
   const url = urls.map(text).find((u) => u && /^https?:\/\//i.test(u));
@@ -212,7 +242,7 @@ export function companyOfGupyJob(row: unknown, signalId: string): FoundCompany |
   const publishedAt = isoOf(rawDate);
 
   return {
-    name,
+    name: employerName,
     ...(domain ? { domain } : {}),
     ...withValue("city", city),
     ...withValue("state", state),
@@ -344,26 +374,17 @@ export function routeDiscovery(providers: {
       // somewhere the person did not choose.
       const recipe = criteria.signal ? SIGNAL_DISCOVERY_RECIPES[criteria.signal] : undefined;
       if (criteria.signal && !recipe) {
+        onStats?.({ returned: 0, named: 0, inPlace: 0, sourceFailure: "signal_source_missing" });
         return [];
       }
       if (recipe?.source === "jobs") {
-        // The platform's own job search first; the data service when it finds none or cannot run.
-        if (providers.apifyJobs) {
-          try {
-            const found = await providers.apifyJobs.search(criteria, limit, onCost, onStats, scope);
-            if (found.length > 0) return found;
-          } catch (error) {
-            getLogger().warn("discovery jobs search failed", {
-              name: error instanceof Error ? error.name : "unknown",
-            });
-          }
+        // Self-hosted SearXNG + Firecrawl only. Do not fall back to Treg or Apify, and do not
+        // silently broaden a hiring search to the registry or an unverified source.
+        if (!providers.apifyJobs) {
+          onStats?.({ returned: 0, named: 0, inPlace: 0, sourceFailure: "jobs_source_missing" });
+          return [];
         }
-        try {
-          return await providers.dataService.search(criteria, limit, onCost, onStats, scope);
-        } catch (error) {
-          if (providers.apifyJobs && isNotSetUpError(error)) return [];
-          throw error;
-        }
+        return providers.apifyJobs.search(criteria, limit, onCost, onStats, scope);
       }
       const bySource =
         recipe?.source === "registry" || criteria.via === "registry"
@@ -376,7 +397,16 @@ export function routeDiscovery(providers: {
                 ? providers.ads
                 : null;
       if (bySource !== null) {
-        return bySource ? bySource.search(criteria, limit, onCost, onStats, scope) : [];
+        if (!bySource) {
+          onStats?.({
+            returned: 0,
+            named: 0,
+            inPlace: 0,
+            sourceFailure: `${recipe?.source ?? "signal"}_source_missing`,
+          });
+          return [];
+        }
+        return bySource.search(criteria, limit, onCost, onStats, scope);
       }
       // A search by CNAE that chose no source (a bot's, or one saved before the base held its state) is answered by
       // the base wherever it can be: the map finds only the companies that happen to be on it.

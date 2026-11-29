@@ -116,6 +116,8 @@ import {
   stripeBillingConfigFromEnv,
   TregSignalCollector,
   telegramFromVault,
+  withWorkspaceTelegramBots,
+  WorkspaceTelegramSettings,
   telegramSettings,
   toTeamChatInbound,
   UserDeviceHub,
@@ -126,6 +128,7 @@ import {
   WorkspaceDrivaSettings,
   WorkspaceKipflowSettings,
   WorkspaceSpeedioSettings,
+  WorkspaceDirectKeys,
   WorkspaceTregSettings,
   whatsappLineSurfaces,
   withSecretPersistence,
@@ -136,9 +139,11 @@ import {
   AGENDA_FEATURE_ENABLED,
   ASSISTANT_MCP_PATH,
   isLocalhostOrLoopbackIp,
+  isViewerRole,
   PLUGIN_SUBMISSIONS_PATH,
   SERVER_BUILD_HEADER,
   setBrlPerUsd,
+  viewerMayCallRpc,
 } from "@althius/contracts";
 import { encryptionKeyWarning, signupPolicyFromEnv } from "@althius/core";
 import { signArtifactDownloadUrl } from "@althius/core/node/artifact-url";
@@ -484,6 +489,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   // The Telegram bot can also be saved by an admin from the app, and the WhatsApp line connected through the bridge;
   // either reloads the platforms here and in the other processes, without a restart.
   const telegramKey = telegramSettings(prisma, secrets);
+  const workspaceTelegram = new WorkspaceTelegramSettings(prisma, secrets);
   let whatsappLine: MatrixLineSurface | undefined;
   const deploymentSurface =
     messagingOverride ||
@@ -493,7 +499,12 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       : deploymentMessaging({
           initial: platformsOf(env),
           build: async () =>
-            platformsOf({ ...env, ...(await telegramFromVault(telegramKey, env)) }),
+            platformsOf(
+              await withWorkspaceTelegramBots(
+                { ...env, ...(await telegramFromVault(telegramKey, env)) },
+                workspaceTelegram,
+              ),
+            ),
           extra: () =>
             whatsappLineSurfaces({
               prisma,
@@ -582,6 +593,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   const workspaceKipflow = new WorkspaceKipflowSettings(prisma, secrets);
   const workspaceSpeedio = new WorkspaceSpeedioSettings(prisma, secrets);
   const workspaceDriva = new WorkspaceDrivaSettings(prisma, secrets);
+  const workspaceDirect = new WorkspaceDirectKeys(prisma, secrets);
   const matrix =
     matrixConfig && matrixClient
       ? { client: matrixClient, channels: matrixChannels(matrixConfig) }
@@ -943,6 +955,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     workspaceKipflow,
     workspaceSpeedio,
     workspaceDriva,
+    workspaceDirect,
+    workspaceTelegram,
     deleteAccount: async (userId) => {
       await tearDownAccount(userId);
       await removeAccountRecords(prisma, userId);
@@ -1210,6 +1224,29 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     const actor = session?.actor ?? null;
     if (actor) {
       enrichLogContext({ "user.id": actor.userId, "space.id": actor.spaceId });
+      // Leitor: reads and chats with the bot, never changes the workspace.
+      const rpcPath = new URL(c.req.url).pathname.replace(/^\/rpc\/?/, "").split("/").filter(Boolean);
+      if (!viewerMayCallRpc(rpcPath)) {
+        const membership = await prisma.spaceMember
+          .findUnique({
+            where: { spaceId_userId: { spaceId: actor.spaceId, userId: actor.userId } },
+            select: { role: true },
+          })
+          .catch(() => null);
+        if (isViewerRole(membership?.role)) {
+          return c.json(
+            {
+              json: {
+                defined: false,
+                code: "FORBIDDEN",
+                status: 403,
+                message: "Leitores podem ver e conversar com o bot, mas não editar.",
+              },
+            },
+            403,
+          );
+        }
+      }
     }
     const { matched, response } = await rpc.handle(c.req.raw, {
       prefix: "/rpc",
@@ -1374,6 +1411,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         signupAllowlist: env.signupAllowlist,
       },
       acknowledge: receipts?.acknowledge,
+      workspaceTelegramSpace: (provider: string) => workspaceTelegram.spaceIdForProvider(provider),
       storeAttachment: ({ spaceId, userId, ...input }) =>
         storeInboundAttachment(
           { prisma, artifacts, maxUploadSizeBytes: env.maxUploadSizeBytes },

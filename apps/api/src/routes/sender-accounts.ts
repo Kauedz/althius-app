@@ -1,10 +1,13 @@
-import type { LoginStep } from "@althius/adapters";
+import type { CommitteeKeyApp, LoginStep } from "@althius/adapters";
 import {
   CHANNEL_NETWORK,
+  COMMITTEE_KEY_APPS,
   LOGIN_FLOW,
   MATRIX_LINE_USER,
   MatrixRequestError,
   probeMatrixUser,
+  rejectedCommitteeKeys,
+  setCommitteeKeyRejected,
   whatsappIdentifier,
 } from "@althius/adapters";
 import { teamInviteEmail, testEmail } from "@althius/auth";
@@ -37,7 +40,8 @@ import {
   updateCompany,
 } from "@althius/db";
 import { ORPCError } from "@orpc/server";
-import { isAdmin } from "../admins.js";
+import { canManageSpaceConnections, isAdmin } from "../admins.js";
+import { listApiBalancesAsAdmin } from "../api-balances.js";
 import {
   grantCreditsAsAdmin,
   listCreditsAsAdmin,
@@ -46,10 +50,23 @@ import {
 } from "../credits-admin.js";
 import { deliverEmail, emailDelivers, emailMode } from "../invite-delivery.js";
 import {
+  getMetaAdLibraryIndexStatusAsAdmin,
+  requestMetaAdLibraryIndexAsAdmin,
+} from "../meta-ad-library-index-admin.js";
+import {
   deleteOrganizationWithAccounts,
   OrganizationDeletionError,
 } from "../organization-deletion.js";
 import type { RouterContext } from "./context.js";
+
+/** The Dono or an admin of the space connects its own providers (with the workspace's own keys). */
+async function requireSpaceConnectionsAccess(
+  deps: Parameters<typeof isAdmin>[0],
+  actor: { userId: string; spaceId: string },
+) {
+  if (!(await canManageSpaceConnections(deps, actor)))
+    throw new ORPCError("FORBIDDEN", { message: "Só o Dono do espaço conecta os provedores." });
+}
 
 async function requireAdminAccess(deps: Parameters<typeof isAdmin>[0], userId: string) {
   if (!(await isAdmin(deps, userId))) throw new ORPCError("FORBIDDEN", { message: "Admins only" });
@@ -59,6 +76,11 @@ async function requireAdminAccess(deps: Parameters<typeof isAdmin>[0], userId: s
  * Each person's own e-mail, WhatsApp and LinkedIn accounts used to send sequences: Gmail through Composio, WhatsApp
  * and LinkedIn through the Matrix bridges.
  */
+/** The providers kept with the workspace's own key, which the service can turn away. */
+function isKeyApp(provider: string): provider is CommitteeKeyApp {
+  return (COMMITTEE_KEY_APPS as readonly string[]).includes(provider);
+}
+
 export function senderAccountsRoutes(ctx: RouterContext) {
   const { authed, deps } = ctx;
   const refuse = (message: string) => new ORPCError("BAD_REQUEST", { message });
@@ -372,7 +394,7 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       ),
       saveWorkspaceTreg: authed.enrichmentSetup.saveWorkspaceTreg.handler(
         async ({ context, input }) => {
-          await requireAdminAccess(deps, context.actor.userId);
+          await requireSpaceConnectionsAccess(deps, context.actor);
           if (!deps.workspaceTreg) {
             throw refuse("Workspace Treg.to connector is not available");
           }
@@ -392,12 +414,15 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       ),
       removeWorkspaceTreg: authed.enrichmentSetup.removeWorkspaceTreg.handler(
         async ({ context }) => {
-          await requireAdminAccess(deps, context.actor.userId);
+          await requireSpaceConnectionsAccess(deps, context.actor);
           if (!deps.workspaceTreg) {
             throw refuse("Workspace Treg.to connector is not available");
           }
           try {
             await deps.workspaceTreg.remove(context.actor.spaceId);
+            await setCommitteeKeyRejected(deps.prisma, "treg", context.actor.spaceId, false).catch(
+              () => undefined,
+            );
           } catch {
             throw refuse("Could not remove this key");
           }
@@ -407,17 +432,31 @@ export function senderAccountsRoutes(ctx: RouterContext) {
       workspaceCommitteeProvidersStatus:
         authed.enrichmentSetup.workspaceCommitteeProvidersStatus.handler(async ({ context }) => {
           const spaceId = context.actor.spaceId;
-          const [treg, kipflow, speedio, driva] = await Promise.all([
+          const [treg, kipflow, speedio, driva, lusha, tomba] = await Promise.all([
             deps.workspaceTreg?.configured(spaceId) ?? false,
             deps.workspaceKipflow?.configured(spaceId) ?? false,
             deps.workspaceSpeedio?.configured(spaceId) ?? false,
             deps.workspaceDriva?.configured(spaceId) ?? false,
+            deps.workspaceDirect?.configured("lusha", spaceId) ?? false,
+            deps.workspaceDirect?.configured("tomba", spaceId) ?? false,
           ]);
-          return { treg, kipflow, speedio, driva };
+          // A key the service has turned away since it was saved: it needs connecting again.
+          const rejected = await rejectedCommitteeKeys(deps.prisma, spaceId).catch(
+            () => new Set<string>(),
+          );
+          return {
+            treg,
+            kipflow,
+            speedio,
+            driva,
+            lusha,
+            tomba,
+            rejected: Object.fromEntries([...rejected].map((app) => [app, true])),
+          };
         }),
       saveWorkspaceCommitteeProvider: authed.enrichmentSetup.saveWorkspaceCommitteeProvider.handler(
         async ({ context, input }) => {
-          await requireAdminAccess(deps, context.actor.userId);
+          await requireSpaceConnectionsAccess(deps, context.actor);
           const adapterContext = {
             operationId: "enrichmentSetup.saveWorkspaceCommitteeProvider",
             traceId: "enrichmentSetup.saveWorkspaceCommitteeProvider",
@@ -449,6 +488,18 @@ export function senderAccountsRoutes(ctx: RouterContext) {
                 { username: input.username, password: input.password },
                 adapterContext,
               );
+            } else if (input.provider === "lusha" || input.provider === "tomba") {
+              if (!deps.workspaceDirect)
+                throw refuse("Workspace direct connector is not available");
+              await deps.workspaceDirect.save(
+                input.provider,
+                context.actor.spaceId,
+                {
+                  token: input.token,
+                  ...(input.provider === "tomba" ? { secret: input.secret } : {}),
+                },
+                adapterContext,
+              );
             } else {
               if (!deps.workspaceDriva)
                 throw refuse("Workspace Driva.io connector is not available");
@@ -462,21 +513,37 @@ export function senderAccountsRoutes(ctx: RouterContext) {
             if (error instanceof ORPCError) throw error;
             throw refuse("Could not save credentials");
           }
+          // A key the service accepted just now is no longer one it turned away.
+          if (isKeyApp(input.provider)) {
+            await setCommitteeKeyRejected(
+              deps.prisma,
+              input.provider,
+              context.actor.spaceId,
+              false,
+            ).catch(() => undefined);
+          }
           return { ok: true as const };
         },
       ),
       removeWorkspaceCommitteeProvider:
         authed.enrichmentSetup.removeWorkspaceCommitteeProvider.handler(
           async ({ context, input }) => {
-            await requireAdminAccess(deps, context.actor.userId);
+            await requireSpaceConnectionsAccess(deps, context.actor);
             const spaceId = context.actor.spaceId;
             try {
-              if (input.provider === "treg") await deps.workspaceTreg?.remove(spaceId);
+              if (input.provider === "lusha" || input.provider === "tomba")
+                await deps.workspaceDirect?.remove(input.provider, spaceId);
+              else if (input.provider === "treg") await deps.workspaceTreg?.remove(spaceId);
               else if (input.provider === "kipflow") await deps.workspaceKipflow?.remove(spaceId);
               else if (input.provider === "speedio") await deps.workspaceSpeedio?.remove(spaceId);
               else await deps.workspaceDriva?.remove(spaceId);
             } catch {
               throw refuse("Could not remove credentials");
+            }
+            if (isKeyApp(input.provider)) {
+              await setCommitteeKeyRejected(deps.prisma, input.provider, spaceId, false).catch(
+                () => undefined,
+              );
             }
             return { ok: true as const };
           },
@@ -544,6 +611,19 @@ export function senderAccountsRoutes(ctx: RouterContext) {
         if (input.brlPerUsd !== undefined) setBrlPerUsd(input.brlPerUsd);
         return { ok: true as const };
       }),
+    },
+    apiBalances: {
+      list: authed.apiBalances.list.handler(({ context }) =>
+        listApiBalancesAsAdmin(deps, context.actor.userId),
+      ),
+    },
+    metaAdLibraryIndex: {
+      status: authed.metaAdLibraryIndex.status.handler(({ context }) =>
+        getMetaAdLibraryIndexStatusAsAdmin(deps, context.actor.userId),
+      ),
+      request: authed.metaAdLibraryIndex.request.handler(({ context, input }) =>
+        requestMetaAdLibraryIndexAsAdmin(deps, context.actor.userId, input.segment),
+      ),
     },
     creditsAdmin: {
       setCostCap: authed.creditsAdmin.setCostCap.handler(async ({ context, input }) => {

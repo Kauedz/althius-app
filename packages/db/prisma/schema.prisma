@@ -623,6 +623,7 @@ model Space {
   lgpdAcceptances             LgpdAcceptance[]
   discoveryRounds             DiscoveryRound[]
   discoveryMatchEvents        DiscoveryMatchEvent[]
+  descobertaCompanyTags       DescobertaCompanyTag[]
   agentSkillSpaces            AgentSkillSpace[]
   mcpServerSpaces             McpServerSpace[]
   capabilityInstallSpaces     CapabilityInstallSpace[]
@@ -685,6 +686,8 @@ model SpaceMember {
   userId           String
   member           Member                 @relation(fields: [organizationId, userId], references: [organizationId, userId], onDelete: Cascade)
   role             String                 @default("member")
+  /// Monthly cap on Althius credits for this member, set by the Dono; null uses the role default.
+  creditLimit      Int?
   createdAt        DateTime
   modelPreferences SpaceModelPreference[]
   voicePreferences SpaceVoicePreference[]
@@ -3168,8 +3171,8 @@ model DiscoveryCandidate {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  @@unique([spaceId, domain])
-  @@unique([spaceId, cnpjRoot])
+  @@unique([spaceId, roundId, domain])
+  @@unique([spaceId, roundId, cnpjRoot])
   @@index([spaceId, status, createdAt])
   @@index([spaceId, roundId])
   @@map("discovery_candidates")
@@ -3219,6 +3222,8 @@ model CnpjEstablishment {
   phone          String?
   /// Corporate e-mail domain extracted from Federal Revenue field 27 (webmail excluded).
   emailDomain    String?
+  /// Cadastro situation: 02 ativa. The monthly import only writes active establishments.
+  situation      String   @default("02")
   updatedAt      DateTime @updatedAt
 
   @@index([state, mainCnae])
@@ -3228,6 +3233,8 @@ model CnpjEstablishment {
   @@index([root])
   /// A map place is told by its phone: finding the company behind it is a lookup by phone.
   @@index([phone])
+  @@index([state, cityCode])
+  @@index([postalCode])
   @@map("cnpj_establishments")
 }
 
@@ -3409,6 +3416,69 @@ model DiscoveryScrapeRun {
   @@index([expiresAt])
   @@map("discovery_scrape_runs")
 }
+
+/// One build of the shared Meta Ad Library advertiser index (public ads; no workspace row).
+model MetaAdLibraryIndexRun {
+  id          String    @id
+  segment     String
+  country     String    @default("BR")
+  /// queued | running | succeeded | failed | partial
+  status      String
+  keywords    String[]  @default([])
+  adsSeen     Int       @default(0)
+  pagesSeen   Int       @default(0)
+  costMicros  Int       @default(0)
+  triggeredBy String?
+  /// Keywords already stored for this (or the previous partial) build, so a resume does not re-pull them.
+  completedKeywords String[] @default([])
+  error       String?
+  startedAt   DateTime  @default(now())
+  heartbeatAt DateTime  @default(now())
+  finishedAt  DateTime?
+
+  @@index([segment, startedAt])
+  @@index([status, heartbeatAt])
+  @@map("meta_ad_library_index_runs")
+}
+
+/// An advertiser page seen in the Meta Ad Library for a Discovery segment, deduped by page.
+model MetaAdLibraryAdvertiser {
+  id           String   @id
+  segment      String
+  country      String   @default("BR")
+  /// pageId when Meta gave one, otherwise name:<folded page name>.
+  pageKey      String
+  pageId       String?
+  pageName     String
+  pageUrl      String?
+  domains      String[] @default([])
+  adLibraryUrl String?
+  adCount      Int      @default(0)
+  lastKeyword  String?
+  firstSeenAt  DateTime @default(now())
+  lastSeenAt   DateTime @updatedAt
+
+  @@unique([segment, country, pageKey])
+  @@index([segment, country])
+  @@map("meta_ad_library_advertisers")
+}
+
+/// Cached Receita CNPJ pool for a Discovery cut (CNAE + UF / national), shared across searches.
+model ReceitaPoolCache {
+  id        String   @id
+  cacheKey  String   @unique
+  segment   String?
+  state     String?
+  itemCount Int      @default(0)
+  itemsJson Json
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([expiresAt])
+  @@map("receita_pool_cache")
+}
+
+
 
 /// Shared company-level cache of scraped entities and their Federal Revenue CNPJ match (no personal data stored).
 model DiscoveryEntity {
@@ -4050,4 +4120,242 @@ model InboxThreadState {
   @@index([spaceId, assignedUserId])
   @@index([spaceId, accountId])
   @@map("inbox_thread_states")
+}
+
+
+/// Natureza jurídica of a company (Receita Empresas file, 4-digit code). Side table so the 27M-row companies table is not rewritten.
+model CnpjLegalNature {
+  root      String   @id
+  code      String
+  updatedAt DateTime @updatedAt
+
+  @@index([code])
+  @@map("cnpj_legal_natures")
+}
+
+model CnpjNatureCode {
+  code        String @id
+  description String
+
+  @@map("cnpj_nature_codes")
+}
+
+/// A partner (sócio) of a company in the Federal Revenue's open CNPJ data. Public data, no row security.
+model CnpjPartner {
+  id            BigInt  @id @default(autoincrement())
+  root          String
+  /// 1 pessoa física, 2 pessoa jurídica, 3 estrangeiro, as the registry writes them.
+  kind          String
+  name          String
+  nameKey       String
+  qualification String?
+  country       String?
+  foreign       Boolean @default(false)
+  /// yyyy-mm-dd
+  enteredAt     String?
+  /// The partner's CPF or CNPJ as the Receita publishes it: a CPF comes masked (***123456**).
+  document      String?
+  /// The Receita age band: 1 (0-12) … 9 (over 80), 0 not applicable.
+  ageBand       String?
+
+  @@index([root])
+  @@index([nameKey])
+  @@map("cnpj_partners")
+}
+
+model CnpjPartnerQualification {
+  code        String @id
+  description String
+
+  @@map("cnpj_partner_qualifications")
+}
+
+/// Dívida ativa da União and FGTS, aggregated by CNPJ from the PGFN quarterly open data.
+model PgfnDebt {
+  cnpj              String   @id
+  root              String
+  total             Float    @default(0)
+  fgts              Float    @default(0)
+  previdenciaria    Float    @default(0)
+  naoPrevidenciaria Float    @default(0)
+  period            String
+  updatedAt         DateTime @updatedAt
+
+  @@index([root])
+  @@index([total])
+  @@map("pgfn_debts")
+}
+
+/// Reserved for a lawful company-level importer/exporter list. The official MDIC list was discontinued in 2023.
+model TradeCompany {
+  cnpj      String
+  root      String
+  year      Int
+  importer  Boolean  @default(false)
+  exporter  Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+
+  @@id([cnpj, year])
+  @@index([root])
+  @@map("trade_companies")
+}
+
+/// Official Simples Nacional annex estimated from the CNAE prefix (division or class).
+model SimplesAnnexPrefix {
+  prefix String @id
+  annex  Int
+
+  @@map("simples_annex_prefixes")
+}
+
+/// Coordinates of a Receita municipality code, for a radius search around a CNPJ.
+model CnpjCityGeo {
+  code     String @id
+  state    String
+  ibgeCode String?
+  lat      Float
+  lng      Float
+
+  @@index([state])
+  @@index([lat, lng])
+  @@map("cnpj_city_geo")
+}
+
+/// Centroid of an 8-digit CEP, from a public postal-code coordinate dataset.
+model CepGeo {
+  cep        String   @id
+  lat        Float
+  lng        Float
+  city       String?
+  state      String?
+  source     String
+  importedAt DateTime @default(now())
+
+  @@index([lat, lng])
+  @@index([state])
+  @@map("cep_geo")
+}
+
+/// Street-number coordinates from the offline OSM geocoder (method: exact, interpolated, metric).
+model CnpjGeocode {
+  cnpj   String @id
+  lat    Float
+  lng    Float
+  method String
+
+  @@index([lat, lng])
+  @@map("cnpj_geocodes")
+}
+
+/// Precomputed map counts per municipality and CEP ("" = establishments placed only by their municipality).
+model CnpjMapCount {
+  cityCode String
+  cep      String
+  state    String
+  lat      Float?
+  lng      Float?
+  n        Int
+  nHq      Int
+  nPriv    Int
+  nHqPriv  Int
+
+  @@id([cityCode, cep])
+  @@index([lat, lng])
+  @@index([state])
+  @@index([cep])
+  @@map("cnpj_map_counts")
+}
+
+/// Precomputed map counts per CNAE and municipality (main alone and main+secondary deduplicated per establishment),
+/// so CNAE-filtered UF, municipality and grid map views stay fast without per-CEP disk explosion.
+model CnpjMapCnaeCount {
+  cnae        String
+  state       String
+  cityCode    String
+  lat         Float?
+  lng         Float?
+  nMain       Int
+  nMainHq     Int
+  nMainPriv   Int
+  nMainHqPriv Int
+  nAny        Int
+  nAnyHq      Int
+  nAnyPriv    Int
+  nAnyHqPriv  Int
+
+  @@id([cnae, state, cityCode])
+  @@index([cnae, lat, lng])
+  @@index([state])
+  @@map("cnpj_map_cnae_counts")
+}
+
+model PublicDatasetImport {
+  id         String    @id
+  dataset    String
+  period     String
+  rows       Int       @default(0)
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  notes      String?
+
+  @@index([dataset, startedAt])
+  @@map("public_dataset_imports")
+}
+
+/// A weekly-expandable list of CNAE segments to enrich with website and social pages.
+model EnrichmentSegment {
+  id          String    @id
+  cnaes       String[]
+  nonMeiFirst Boolean   @default(true)
+  enabled     Boolean   @default(true)
+  position    Int
+  enabledAt   DateTime?
+  enqueuedAt  DateTime?
+
+  @@map("enrichment_segments")
+}
+
+/// Website and social pages found for a company, with a source and a confidence per field. Rechecked monthly.
+model CompanyEnrichment {
+  cnpj                 String    @id
+  root                 String
+  segment              String
+  /// Lower runs first: non-MEI of the current segments before the rest.
+  priority             Int       @default(100)
+  status               String    @default("pending")
+  website              String?
+  websiteSource        String?
+  websiteConfidence    Float?
+  instagram            String?
+  instagramSource      String?
+  instagramConfidence  Float?
+  facebook             String?
+  facebookSource       String?
+  facebookConfidence   Float?
+  linkedin             String?
+  linkedinSource       String?
+  linkedinConfidence   Float?
+  checkedAt            DateTime?
+  nextCheckAt          DateTime?
+  lastError            String?
+  updatedAt            DateTime  @updatedAt
+
+  @@index([status, priority, nextCheckAt])
+  @@index([segment, status])
+  @@index([root])
+  @@map("company_enrichments")
+}
+
+/// Workspace-scoped tags applied to companies on Descoberta, shared across all members of the space.
+model DescobertaCompanyTag {
+  spaceId         String
+  space           Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  cnpj            String
+  tag             String
+  createdByUserId String?
+  createdAt       DateTime @default(now())
+
+  @@id([spaceId, cnpj, tag])
+  @@index([spaceId, tag])
+  @@map("descoberta_company_tags")
 }

@@ -12,7 +12,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@althius/ui-web/compone
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Plus, Vault } from "lucide-react";
+import { Download, Pin, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   AvailabilityControl,
@@ -52,19 +52,23 @@ export function KnowledgeSection({ botId }: { botId: string }) {
 export { SpaceKnowledgeSection } from "./SpaceKnowledgeSection";
 
 /** The space's shared memory documents, mounted in the Memory settings overlay. */
-export function SpaceMemorySection() {
+export function SpaceMemorySection({ plain = false }: { plain?: boolean } = {}) {
   return (
     <section
-      className="rounded-xl border border-border px-4 py-4"
+      className={plain ? undefined : "rounded-xl border border-border px-4 py-4"}
       data-testid="space-memory-documents"
     >
-      <SettingsSectionHeading className="mb-0">
-        <Trans>Other shared notes</Trans>
-      </SettingsSectionHeading>
-      <p className="mt-1 text-[13px] text-muted-foreground">
-        <Trans>Additional shared notes and documents kept by bots across the space.</Trans>
-      </p>
-      <div className="mt-3">
+      {plain ? null : (
+        <>
+          <SettingsSectionHeading className="mb-0">
+            <Trans>Other shared notes</Trans>
+          </SettingsSectionHeading>
+          <p className="mt-1 text-[13px] text-muted-foreground">
+            <Trans>Additional shared notes and documents kept by bots across the space.</Trans>
+          </p>
+        </>
+      )}
+      <div className={plain ? undefined : "mt-3"}>
         <MemoryDocumentList
           input={{ scope: "user" }}
           testId="space-memory-list"
@@ -270,7 +274,7 @@ function MemoryDocumentList({
                       disabled={busy}
                       onClick={() => void toggleVault(doc)}
                     >
-                      <Vault
+                      <Pin
                         className={`size-4 ${isVaultPath(doc.path) ? "text-foreground" : "text-muted-foreground"}`}
                       />
                     </TooltipTrigger>
@@ -365,7 +369,7 @@ function SkillSourceBadge({ source }: { source: AgentSkillCatalogEntry["source"]
   return (
     <Badge
       variant="secondary"
-      className="rounded-full px-1.5 py-0 text-[11px] font-normal text-muted-foreground"
+      className="rounded-full px-1.5 py-0 text-xs font-normal text-muted-foreground"
     >
       {source === "builtin" ? <Trans>Built-in</Trans> : <Trans>Plugin</Trans>}
     </Badge>

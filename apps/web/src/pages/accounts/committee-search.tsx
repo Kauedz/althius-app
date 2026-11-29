@@ -19,6 +19,7 @@ import {
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
+import { ConnectorMark } from "../../components/scribble/connector-mark";
 import type {
   CommitteeChoice,
   CommitteeMethodId,
@@ -40,16 +41,20 @@ export interface CommitteeConnector {
   id: string;
   name: string;
   connected: boolean;
+  /** Its saved key stopped being accepted since it was saved: it needs connecting again. */
+  rejected?: boolean;
   authKind?: "oauth" | "api_key";
 }
 
-export type ByokCommitteeProviderId = "treg" | "kipflow" | "speedio" | "driva";
+export type ByokCommitteeProviderId = "treg" | "kipflow" | "speedio" | "lusha" | "tomba";
 
 export type ByokCommitteeProviderInput =
-  | { provider: "treg" | "kipflow" | "driva"; token: string }
-  | { provider: "speedio"; username: string; password: string };
+  | { provider: "treg" | "kipflow" | "lusha"; token: string }
+  | { provider: "speedio"; username: string; password: string }
+  | { provider: "tomba"; token: string; secret: string };
 
-const BYOK_PROVIDER_IDS = new Set<string>(["treg", "kipflow", "speedio", "driva"]);
+// Lusha and Tomba connect directly with the workspace's own keys, in a secret field.
+const BYOK_PROVIDER_IDS = new Set<string>(["treg", "kipflow", "speedio", "lusha", "tomba"]);
 
 function isByokProvider(id: string): id is ByokCommitteeProviderId {
   return BYOK_PROVIDER_IDS.has(id);
@@ -157,7 +162,7 @@ function useMethodText() {
 
 /**
  * Asks a bot to find the people of the account's buying committee using the workspace's own connected providers
- * (Apollo, Clay, Hunter, Lusha, Tomba via Composio, or Treg.to, Kipflow, Speedio and Driva.io via workspace BYOK
+ * (Apollo, Clay, Hunter, Lusha, Tomba via Composio, or Treg.to, Kipflow and Speedio via workspace BYOK
  * credentials). Never uses operator treg.to or spends platform credits automatically.
  */
 export function CommitteeSearch({
@@ -186,7 +191,7 @@ export function CommitteeSearch({
   onConnect?: (id: string, signal: AbortSignal) => Promise<"connected" | "pending" | "aborted">;
   /** Saves the workspace's own Treg.to API key (never logged or echoed back). */
   onSaveTregKey?: (token: string) => Promise<void>;
-  /** Saves workspace-scoped BYOK credentials for Treg.to, Kipflow, Speedio, or Driva.io. */
+  /** Saves workspace-scoped BYOK credentials for Treg.to, Kipflow, Speedio, Lusha or Tomba. */
   onSaveByokProvider?: (input: ByokCommitteeProviderInput) => Promise<void>;
 }) {
   const { t } = useLingui();
@@ -224,6 +229,7 @@ export function CommitteeSearch({
     list.some((provider) => provider !== "althius"),
   );
   const hasAnyCommitteeConnector = connectors.some((connector) => connector.connected);
+  const rejectedApps = connectors.filter((connector) => connector.rejected);
 
   function chooseProvider(method: CommitteeMethodId, choice: CommitteeChoice) {
     const next = { ...providers, [method]: choice };
@@ -293,11 +299,15 @@ export function CommitteeSearch({
     setByokSaving(true);
     setFailed(false);
     try {
-      if (byokOpen === "speedio") {
+      if (byokOpen === "speedio" || byokOpen === "tomba") {
         const username = byokUsername.trim();
         const password = byokPassword.trim();
         if (!username || !password || !onSaveByokProvider) return;
-        await onSaveByokProvider({ provider: "speedio", username, password });
+        await onSaveByokProvider(
+          byokOpen === "speedio"
+            ? { provider: "speedio", username, password }
+            : { provider: "tomba", token: username, secret: password },
+        );
       } else {
         const clean = byokToken.trim();
         if (!clean) return;
@@ -346,12 +356,12 @@ export function CommitteeSearch({
 
   const byokDisplayName = byokOpen ? (appNames[byokOpen] ?? byokOpen) : "";
   const canSubmitByok =
-    byokOpen === "speedio"
+    byokOpen === "speedio" || byokOpen === "tomba"
       ? Boolean(byokUsername.trim() && byokPassword.trim())
       : Boolean(byokToken.trim());
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
+    <div className="flex flex-col gap-3">
       <ChipGroup
         label={t`Where to look`}
         options={COMMITTEE_METHODS.map((method) => ({
@@ -364,12 +374,19 @@ export function CommitteeSearch({
       />
       {!hasAnyCommitteeConnector ? (
         <p className="text-xs text-muted-foreground" data-testid="committee-no-connectors">
-          <Trans>
-            Connect a provider (Apollo, Clay, Hunter, Lusha, Tomba or your Treg.to, Kipflow, Speedio
-            or Driva.io credentials) to enrich the buying committee on your own account.
-          </Trans>
+          <Trans>Connect a provider to enrich the buying committee on your own account.</Trans>
         </p>
       ) : null}
+      {rejectedApps.map((app) => (
+        <p
+          key={app.id}
+          role="status"
+          data-testid={`committee-key-rejected-${app.id}`}
+          className="text-xs text-destructive"
+        >
+          {t`${app.name} stopped accepting its key. Connect it again.`}
+        </p>
+      ))}
       {on.length > 0 ? (
         <ul className="m-0 flex list-none flex-col rounded-lg border border-border p-0">
           {COMMITTEE_METHODS.filter((method) => on.includes(method.id)).map((method) => {
@@ -402,6 +419,8 @@ export function CommitteeSearch({
                       >
                         {connecting === choice ? (
                           <Trans>Connecting…</Trans>
+                        ) : rejectedApps.some((app) => app.id === choice) ? (
+                          <Trans>Connect again</Trans>
                         ) : choice === "speedio" ? (
                           <Trans>Connect with credentials</Trans>
                         ) : choiceIsByok ? (
@@ -419,6 +438,17 @@ export function CommitteeSearch({
                         ...method.providers.map((provider) => ({
                           value: provider,
                           label: providerName(provider),
+                          ...(provider === "althius"
+                            ? {}
+                            : {
+                                icon: (
+                                  <ConnectorMark
+                                    name={providerName(provider)}
+                                    slug={provider}
+                                    size={16}
+                                  />
+                                ),
+                              }),
                           muted: provider !== "althius" && !connected.has(provider),
                         })),
                         ...(method.combine ? [{ value: "all", label: t`All` }] : []),
@@ -433,10 +463,33 @@ export function CommitteeSearch({
       ) : null}
       {byokOpen && canSaveByok(byokOpen) ? (
         <div
-          className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/40 p-2.5"
-          data-testid={byokOpen === "treg" ? "treg-api-key-form" : `byok-credentials-form-${byokOpen}`}
+          className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/40 p-2.5"
+          data-testid={
+            byokOpen === "treg" ? "treg-api-key-form" : `byok-credentials-form-${byokOpen}`
+          }
         >
-          {byokOpen === "speedio" ? (
+          {byokOpen === "tomba" ? (
+            <>
+              <Input
+                type="password"
+                autoComplete="off"
+                value={byokUsername}
+                onChange={(event) => setByokUsername(event.target.value)}
+                placeholder={t`Tomba API key`}
+                aria-label={t`Tomba API key`}
+                className="min-w-40 flex-1"
+              />
+              <Input
+                type="password"
+                autoComplete="off"
+                value={byokPassword}
+                onChange={(event) => setByokPassword(event.target.value)}
+                placeholder={t`Tomba secret`}
+                aria-label={t`Tomba secret`}
+                className="min-w-40 flex-1"
+              />
+            </>
+          ) : byokOpen === "speedio" ? (
             <>
               <Input
                 type="text"
@@ -468,19 +521,10 @@ export function CommitteeSearch({
               className="min-w-48 flex-1"
             />
           )}
-          <Button
-            size="sm"
-            disabled={byokSaving || !canSubmitByok}
-            onClick={() => void saveByok()}
-          >
+          <Button size="sm" disabled={byokSaving || !canSubmitByok} onClick={() => void saveByok()}>
             {byokSaving ? <Trans>Verifying…</Trans> : <Trans>Save key</Trans>}
           </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={byokSaving}
-            onClick={closeByokForm}
-          >
+          <Button size="sm" variant="ghost" disabled={byokSaving} onClick={closeByokForm}>
             <Trans>Cancel</Trans>
           </Button>
         </div>

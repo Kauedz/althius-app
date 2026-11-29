@@ -23,6 +23,12 @@ const api = vi.hoisted(() => ({
   contacts: { list: vi.fn(), create: vi.fn(), delete: vi.fn() },
   signals: { list: vi.fn() },
   interactions: { list: vi.fn(), create: vi.fn() },
+  descoberta: {
+    catalog: vi.fn(),
+    options: vi.fn(),
+    search: vi.fn(),
+    mapAggregates: vi.fn(),
+  },
   discovery: {
     list: vi.fn(),
     exclusions: vi.fn(),
@@ -45,7 +51,10 @@ vi.mock("../../lib/rpc", () => ({
 vi.mock("@lingui/react/macro", () => {
   const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
     parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
-  return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
+  return {
+    useLingui: () => ({ t, i18n: { locale: "pt-BR" } }),
+    Trans: ({ children }: { children: ReactNode }) => children,
+  };
 });
 
 const csv = vi.hoisted(() => ({ downloadCsv: vi.fn() }));
@@ -102,7 +111,7 @@ async function settle() {
   });
 }
 
-async function mount(entry = "/app/contas") {
+async function mount(entry = "/app/contas?tab=accounts") {
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
@@ -144,10 +153,28 @@ beforeEach(() => {
   document.body.append(container);
   root = createRoot(container);
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  for (const group of [api.accounts, api.contacts]) {
+  for (const group of [api.accounts, api.contacts, api.descoberta, api.discovery]) {
     for (const fn of Object.values(group)) fn.mockReset();
   }
   api.contacts.list.mockResolvedValue([]);
+  api.discovery.list.mockResolvedValue([]);
+  api.discovery.exclusions.mockResolvedValue([]);
+  api.discovery.rounds.mockResolvedValue([]);
+  api.lgpd.status.mockResolvedValue({ kind: "discovery_send", version: "v1", accepted: false });
+  api.bots.list.mockResolvedValue([]);
+  api.descoberta.catalog.mockResolvedValue({ groups: [], datasets: [] });
+  api.descoberta.options.mockResolvedValue({ field: "partnerQualifications", options: [] });
+  api.descoberta.search.mockResolvedValue({
+    items: [],
+    nextCursor: null,
+    total: 0,
+    totalIsExact: true,
+  });
+  api.descoberta.mapAggregates.mockResolvedValue({
+    level: "uf",
+    geoPrecision: "none",
+    buckets: [],
+  });
   api.signalConnectors.get.mockResolvedValue({
     apify: false,
     whatsappProbe: false,
@@ -186,45 +213,56 @@ describe("AccountsPage", () => {
     expect(document.body.querySelector("table")).not.toBeNull();
   });
 
-  it("falls back to the defaults for an unknown tab or view", async () => {
+  it("falls back to Discovery for an unknown tab and table for an unknown view", async () => {
     api.accounts.list.mockResolvedValue([account("a1", "Acme")]);
-    await mount("/app/contas?tab=nonsense&view=nonsense");
+    await mount("/app/contas?tab=accounts&view=nonsense");
     expect(document.body.querySelectorAll("tbody tr")).toHaveLength(1);
     expect(document.body.textContent).toContain("Acme");
   });
 
-  it("has a Discovery tab that lists the proposed companies and offers to add one", async () => {
+  it("has a Descobrir tab that mounts DescobertaPage with companies from descoberta.search and offers to add one", async () => {
     api.accounts.list.mockResolvedValue([account("a1", "Acme")]);
-    api.discovery.list.mockResolvedValue([
-      {
-        id: "c1",
-        name: "Beta Cargas",
-        domain: "beta.example",
-        legalIdentifier: null,
-        segment: null,
-        location: null,
-        reason: null,
-        source: "bot",
-        status: "new",
-        accountId: null,
-        createdByBotId: "bot-1",
-        createdByUserId: null,
-        createdAt: "2026-11-06T12:00:00.000Z",
-      },
-    ]);
-    api.discovery.exclusions.mockResolvedValue([]);
-    api.discovery.rounds.mockResolvedValue([]);
-    api.bots.list.mockResolvedValue([]);
-    api.lgpd.status.mockResolvedValue({ kind: "discovery_send", version: "v1", accepted: false });
+    api.descoberta.search.mockResolvedValue({
+      items: [
+        {
+          cnpj: "12345678000195",
+          root: "12345678",
+          legalName: "BETA CARGAS LTDA",
+          tradeName: "Beta Cargas",
+          headOffice: true,
+          cnae: "4930202",
+          cnaeText: "Transporte rodoviário de carga",
+          state: "SP",
+          city: "São Paulo",
+          cityCode: "7107",
+          district: null,
+          postalCode: null,
+          street: null,
+          number: null,
+          openedAt: null,
+          capital: null,
+          size: "03",
+          simples: true,
+          mei: false,
+          latitude: null,
+          longitude: null,
+          geoPrecision: "none",
+          website: "https://beta.example",
+          instagram: null,
+          linkedin: null,
+          facebook: null,
+        },
+      ],
+      nextCursor: null,
+      total: 1,
+      totalIsExact: true,
+    });
     await mount("/app/contas?tab=discovery");
-    expect(buttonByText("Discovery")).toBeDefined();
+    expect(buttonByText("Descobrir")).toBeDefined();
+    // Every active company is already in the base: Descobrir has no "Add a company" button.
+    expect(buttonByText("Add a company")).toBeUndefined();
+    expect(document.body.querySelector('[data-testid="descoberta-page"]')).not.toBeNull();
     expect(document.body.textContent).toContain("Beta Cargas");
-    expect(buttonByText("Add a company")).toBeDefined();
-    expect(
-      document.body.querySelector('section[aria-label="Companies found"]')?.textContent,
-    ).toContain("Beta Cargas");
-    // The accounts table is not drawn on this tab.
-    expect(document.body.querySelector("tbody tr")).toBeNull();
     expect(document.body.textContent).not.toContain("Acme");
   });
 
@@ -242,7 +280,7 @@ describe("AccountsPage", () => {
       account("a1", "Acme", "discovery", { fit: "fit" }),
       account("a2", "Beta"),
     ]);
-    await mount("/app/contas?fit=fit");
+    await mount("/app/contas?tab=accounts&fit=fit");
     expect(document.body.querySelectorAll("tbody tr")).toHaveLength(1);
     expect(document.body.textContent).toContain("1 of 2 accounts");
     expect(document.body.querySelector('[aria-label="Remove filter Fit"]')).not.toBeNull();
@@ -253,7 +291,7 @@ describe("AccountsPage", () => {
       account("a1", "Acme", "discovery", { fit: "fit" }),
       account("a2", "Beta"),
     ]);
-    await mount("/app/contas?fit=fit&view=table");
+    await mount("/app/contas?tab=accounts&fit=fit&view=table");
     await click(buttonByText("Clear filters"));
     expect(search).not.toContain("fit=");
     expect(document.body.querySelectorAll("tbody tr")).toHaveLength(2);
@@ -264,11 +302,11 @@ describe("AccountsPage", () => {
       account("a1", "Acme", "discovery", { contactCount: 1 }),
       account("a2", "Beta", "discovery", { contactCount: 5 }),
     ]);
-    await mount("/app/contas?order=contacts");
+    await mount("/app/contas?tab=accounts&order=contacts");
     expect(document.body.querySelector("tbody tr")?.textContent).toContain("Beta");
     await act(async () => root.unmount());
     root = createRoot(container);
-    await mount("/app/contas?order=nonsense");
+    await mount("/app/contas?tab=accounts&order=nonsense");
     expect(document.body.querySelector("tbody tr")?.textContent).toContain("Acme");
   });
 
@@ -278,7 +316,7 @@ describe("AccountsPage", () => {
       account("a1", "Acme", "discovery", { fit: "fit" }),
       account("a2", "Beta"),
     ]);
-    await mount("/app/contas?fit=fit");
+    await mount("/app/contas?tab=accounts&fit=fit");
     await click(buttonByText("Export CSV"));
     expect(csv.downloadCsv).toHaveBeenCalledOnce();
     const [filename, content] = csv.downloadCsv.mock.calls[0] as [string, string];
@@ -398,7 +436,7 @@ describe("AccountsPage", () => {
       stage = "meeting";
       return account("a1", "Acme", stage);
     });
-    await mount("/app/contas?view=kanban");
+    await mount("/app/contas?tab=accounts&view=kanban");
     await chooseOption("Move to", "meeting");
     await settle();
     expect(api.accounts.move).toHaveBeenCalledWith({ id: "a1", stage: "meeting" });
@@ -653,7 +691,7 @@ describe("AccountsPage", () => {
         person("c1", "Rita", "a1", "Acme"),
         person("c2", "Paulo", "a1", "Acme"),
       ]);
-      await mount("/app/contas");
+      await mount("/app/contas?tab=accounts");
       await click(buttonByText("Export CSV"));
       const [, content] = csv.downloadCsv.mock.calls.at(-1) as [string, string];
       expect(content.split("\r\n")).toHaveLength(3);
@@ -673,7 +711,7 @@ describe("AccountsPage", () => {
       account("a1", "Hot Corp", "discovery", { hotSignals: 2 }),
       account("a2", "Cold Corp", "discovery", { hotSignals: 0 }),
     ]);
-    await mount("/app/contas");
+    await mount("/app/contas?tab=accounts");
     expect(document.body.textContent).toContain("Hot Corp");
     expect(document.body.textContent).toContain("Cold Corp");
     const hotToggle = [...document.body.querySelectorAll("button")].find((b) =>
@@ -705,11 +743,11 @@ describe("AccountsPage", () => {
       },
     ]);
 
-    await mount("/app/contas");
+    await mount("/app/contas?tab=accounts");
     const tabLabels = [...document.body.querySelectorAll('[role="tab"]')].map((el) =>
       el.textContent?.trim(),
     );
-    expect(tabLabels).toEqual(["Accounts", "Contacts", "Discovery"]);
+    expect(tabLabels).toEqual(["Descobrir", "My accounts", "Contatos"]);
     expect(buttonByText("Inbox")).toBeUndefined();
     expect(buttonByText("Agenda")).toBeUndefined();
     expect(buttonByText("New calendar")).toBeUndefined();

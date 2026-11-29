@@ -270,7 +270,8 @@ describe("CompanyGraph & CompanyGraphSection", () => {
       container.querySelector('[data-testid="graph-category-count-buying_process"]')?.textContent,
     ).toBe("0");
     expect(
-      container.querySelector('[data-testid="graph-category-count-complexity_matrix"]')?.textContent,
+      container.querySelector('[data-testid="graph-category-count-complexity_matrix"]')
+        ?.textContent,
     ).toBe("0");
     expect(container.querySelector('[data-testid="graph-category-count-sector"]')).toBeNull();
     expect(container.querySelector('[data-testid="graph-category-count-website"]')).toBeNull();
@@ -311,7 +312,8 @@ describe("CompanyGraph & CompanyGraphSection", () => {
       container.querySelector('[data-testid="graph-category-count-buying_process"]')?.textContent,
     ).toBe("2");
     expect(
-      container.querySelector('[data-testid="graph-category-count-complexity_matrix"]')?.textContent,
+      container.querySelector('[data-testid="graph-category-count-complexity_matrix"]')
+        ?.textContent,
     ).toBe("2");
     expect(container.querySelector('[data-testid="onboarding-badge"]')?.textContent).toContain(
       "Onboarding 80%",
@@ -363,11 +365,13 @@ describe("CompanyGraph & CompanyGraphSection", () => {
 
   it("renders the buying process and complexity matrix as editable graph categories", async () => {
     const profile = parseCompanyProfile(EXAMPLE_MD);
-    await renderWithProviders(<CompanyGraph profile={profile} onSaveProfile={vi.fn(async () => true)} />);
+    await renderWithProviders(
+      <CompanyGraph profile={profile} onSaveProfile={vi.fn(async () => true)} />,
+    );
 
     const categories = [
-      { id: "buying_process", label: "Processo de compra", item: "diagnóstico com diretor" },
-      { id: "complexity_matrix", label: "Matriz de complexidade", item: "aprovação de qualidade" },
+      { id: "buying_process", label: "Buying process", item: "diagnóstico com diretor" },
+      { id: "complexity_matrix", label: "Complexity matrix", item: "aprovação de qualidade" },
     ] as const;
     for (const category of categories) {
       const button = container.querySelector<HTMLButtonElement>(
@@ -455,7 +459,7 @@ describe("CompanyGraph & CompanyGraphSection", () => {
     expect(panel.textContent).toContain("Document changed. Reopen to edit the latest version.");
   });
 
-  it("hides editing controls for member role", async () => {
+  it("hides editing controls for a Leitor (viewer)", async () => {
     const existingDoc = {
       id: "doc-company",
       path: "vault/company.md",
@@ -467,7 +471,7 @@ describe("CompanyGraph & CompanyGraphSection", () => {
     };
     memoryApi.list.mockResolvedValue([existingDoc] as never);
 
-    await renderWithProviders(<CompanyGraphSection viewerRole="member" />);
+    await renderWithProviders(<CompanyGraphSection viewerRole="viewer" />);
 
     const productBtn = container.querySelector<HTMLButtonElement>(
       '[data-testid="graph-category-product"]',

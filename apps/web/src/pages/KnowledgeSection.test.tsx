@@ -624,7 +624,7 @@ it("SpaceMemorySection excludes space knowledge documents from general notes lis
   }
 });
 
-it("exports configured space knowledge documents and enforces member role read-only on non-case cards", async () => {
+it("exports configured space knowledge documents and lets an Editor edit and keeps a Leitor read-only", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const existingIcp = {
     id: "doc-icp",
@@ -641,7 +641,7 @@ it("exports configured space knowledge documents and enforces member role read-o
   document.body.append(container);
   const root = createRoot(container);
   try {
-    await show(root, <SpaceKnowledgeSection viewerRole="member" />);
+    await show(root, <SpaceKnowledgeSection viewerRole="viewer" />);
 
     const exportBtn = container.querySelector<HTMLButtonElement>(
       '[data-testid="export-space-knowledge"]',
@@ -659,8 +659,12 @@ it("exports configured space knowledge documents and enforces member role read-o
     expect(icpCard.textContent).toContain("View");
 
     const casesCard = container.querySelector('[data-testid="knowledge-card-cases"]')!;
-    expect(casesCard.textContent).not.toContain("Read-only");
-    expect(casesCard.textContent).toContain("Create");
+    expect(casesCard.textContent).toContain("Read-only");
+
+    // An Editor (member) edits every card.
+    await show(root, <SpaceKnowledgeSection viewerRole="member" />);
+    const editorIcp = container.querySelector('[data-testid="knowledge-card-icp"]')!;
+    expect(editorIcp.textContent).not.toContain("Read-only");
   } finally {
     await act(async () => root.unmount());
     container.remove();

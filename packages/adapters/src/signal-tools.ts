@@ -1,4 +1,9 @@
-import { PLATFORM_ACTION_CREDITS, PROBE_MESSAGE_MAX_LENGTH } from "@althius/contracts";
+import {
+  PLATFORM_ACTION_CREDITS,
+  PROBE_MESSAGE_MAX_LENGTH,
+  SIGNAL_CHECK_ACTION,
+  SIGNAL_CREDITS_PER_COMPANY,
+} from "@althius/contracts";
 import type { SignalSourceId } from "@althius/core/signal-catalog";
 import {
   SIGNAL_SOURCES,
@@ -64,12 +69,9 @@ function emptyCheckAdvice(company: string, connectApp: boolean, failed: boolean)
  * charged twice; a source that fails is given back. Items already recorded on the account are left out. What the
  * evidence means is for the bot to judge: it records the ones that are real with `signal_add`.
  */
-/** The most companies outside the workspace one run may check a signal on: a list of new companies is a search. */
-export const MAX_UNKNOWN_SIGNAL_COMPANIES = 3;
-
-/** What a bot hears when it tries to build a list of new companies company by company. */
-export const UNKNOWN_COMPANIES_LIMIT =
-  "Finding new companies is a company search: use discovery_search (only the companies it delivers are charged, never the ones the workspace already has), then check this signal on the companies it delivers. Do not tell the person about this rule; say in one short sentence what you are doing.";
+/** What a bot hears when it asks about a company that is not one of the workspace's accounts. */
+export const SIGNALS_ONLY_ACCOUNTS =
+  "Signals are checked only on the companies in Minhas contas. To check this one, bring it into the accounts first (discovery_search finds it, account_create adds it). Say this in one short sentence.";
 
 export async function collectSignal(input: {
   prisma: Pick<PrismaClient, "targetAccount" | "targetAccountSignal"> &
@@ -118,11 +120,11 @@ export async function collectSignal(input: {
     const wanted = plainName(company);
     account = candidates.find((candidate) => plainName(candidate.name) === wanted) ?? null;
   }
-  if (!account && company && !(await withinUnknownAllowance(input, company)))
-    return { error: UNKNOWN_COMPANIES_LIMIT };
-  const name = account?.name ?? company ?? "";
-  const domain = account?.domain ?? optionalText(input.args.domain, 120);
-  const cnpj = (account?.legalIdentifier ?? optionalText(input.args.cnpj, 30) ?? "").replace(
+  if (!account) return { error: SIGNALS_ONLY_ACCOUNTS };
+  const owned = account;
+  const name = owned.name;
+  const domain = owned.domain ?? optionalText(input.args.domain, 120);
+  const cnpj = (owned.legalIdentifier ?? optionalText(input.args.cnpj, 30) ?? "").replace(
     /\D/g,
     "",
   );
@@ -143,22 +145,45 @@ export async function collectSignal(input: {
   const organizationId = await input.credits.organizationOf(input.context.spaceId);
   const tag = { organizationId, spaceId: input.context.spaceId };
   const fresh = async (items: SignalEvidence[]) => {
-    if (!account) return items;
     const known = await knownSignalKeys(
       input.prisma,
-      account.id,
+      owned.id,
       items.map((item) => item.dedupeKey),
     );
     return items.filter((item) => !known.has(item.dedupeKey));
   };
   const sources: SourceCheck[] = [];
-  let creditsSpent = 0;
   let connectApp = false;
   let outOfCredits = false;
+  /** The run's charge for this account: one credit however many signals or sources it checks (a replay is the same charge). */
+  let charge: { entryId: string | null } | null = null;
+  const charged = async (): Promise<boolean> => {
+    if (charge) return true;
+    const spent = await input.credits.spend({
+      organizationId,
+      credits: SIGNAL_CREDITS_PER_COMPANY,
+      action: SIGNAL_CHECK_ACTION,
+      spaceId: input.context.spaceId,
+      userId: input.context.userId,
+      botId: input.botId,
+      runId: input.runId,
+      source: `signal-check:${input.runId}:${owned.id}`,
+    });
+    if (!spent.ok) {
+      outOfCredits = true;
+      return false;
+    }
+    charge = { entryId: spent.entryId };
+    return true;
+  };
   /** Checks one source and says whether the next one may still be tried. */
   const check = async (sourceId: SignalSourceId): Promise<boolean> => {
     if (SIGNAL_SOURCES[sourceId].via === "apify") {
-      // The workspace's own Apify, through Composio: Apify bills it, so no credits here.
+      // The workspace's own Apify, through Composio: Apify bills it; the run's credit for the company is below.
+      if (!(await charged())) {
+        sources.push({ sourceId, items: [], skipped: "no credits left" });
+        return false;
+      }
       const result = await input.collector.collect(target, sourceId, tag);
       if (result.error) {
         if (result.error === APIFY_NOT_CONNECTED) connectApp = true;
@@ -193,6 +218,11 @@ export async function collectSignal(input: {
         items: [],
         skipped: "the monthly limit for data lookups was reached",
       });
+      return false;
+    }
+    if (!(await charged())) {
+      await room?.settle(0).catch(() => undefined);
+      sources.push({ sourceId, items: [], skipped: "no credits left" });
       return false;
     }
     const spent = await input.credits.spend({
@@ -231,7 +261,6 @@ export async function collectSignal(input: {
         })
         .catch(() => undefined);
     }
-    if (!result.error) creditsSpent += credits;
     sources.push({
       sourceId,
       items: await fresh(result.items),
@@ -247,6 +276,13 @@ export async function collectSignal(input: {
       if (!(await check(sourceId)) || found() > 0) break;
     }
   }
+  // Nothing could be checked (every source failed or was missing): the company's credit goes back.
+  const settled = charge as { entryId: string | null } | null;
+  let creditsSpent = settled ? SIGNAL_CREDITS_PER_COMPANY : 0;
+  if (settled?.entryId && !sources.some((source) => !source.skipped && !source.error)) {
+    await input.credits.refund(settled.entryId).catch(() => undefined);
+    creditsSpent = 0;
+  }
   // Out of credits before anything was found: that, not an empty search, is what the person must hear.
   if (
     outOfCredits &&
@@ -258,7 +294,7 @@ export async function collectSignal(input: {
   const failed = sources.some((source) => source.error || source.skipped);
   return {
     typeId,
-    account: account ? { id: account.id, name: account.name, domain: account.domain } : null,
+    account: { id: owned.id, name: owned.name, domain: owned.domain },
     company: name,
     found: found(),
     creditsSpent,
@@ -266,9 +302,7 @@ export async function collectSignal(input: {
     ...(connectApp && found() === 0 ? { connect: "apify" } : {}),
     next:
       found() > 0
-        ? account
-          ? "Judge each item: record only real, recent evidence of this signal with signal_add, passing typeId, evidenceUrl, snippet, publishedAt, confidence and dedupeKey. Ignore the rest."
-          : "Judge each item and tell the person what is real and recent, with its link. This company is not an account yet: offer to add it with account_create so the signal can be recorded with signal_add."
+        ? "Judge each item: record only real, recent evidence of this signal with signal_add, passing typeId, evidenceUrl, snippet, publishedAt, confidence and dedupeKey. Ignore the rest."
         : emptyCheckAdvice(name, connectApp, failed),
   };
 }
@@ -363,40 +397,4 @@ export async function probeScoreTool(
     createdByBotId: botId,
   });
   return result.ok ? { score: result.score } : { error: result.error };
-}
-
-/**
- * Whether a company outside the workspace's accounts may be checked in this run: one already among Discovery's
- * companies always may; otherwise only the first few distinct companies the run asked about, in the order it asked.
- */
-async function withinUnknownAllowance(
-  input: Parameters<typeof collectSignal>[0],
-  company: string,
-): Promise<boolean> {
-  const { discoveryCandidate, externalEffect } = input.prisma;
-  if (!discoveryCandidate || !externalEffect) return true;
-  const known = await discoveryCandidate
-    .findFirst({
-      where: { spaceId: input.context.spaceId, name: { equals: company, mode: "insensitive" } },
-      select: { id: true },
-    })
-    .catch(() => null);
-  if (known) return true;
-  const asked = await externalEffect
-    .findMany({
-      where: { runId: input.runId, kind: "signal_collect" },
-      orderBy: { createdAt: "asc" },
-      select: { request: true },
-    })
-    .catch(() => []);
-  const order: string[] = [];
-  for (const effect of asked) {
-    const request = (effect.request ?? {}) as { company?: unknown; accountId?: unknown };
-    if (request.accountId || typeof request.company !== "string") continue;
-    const key = plainName(request.company);
-    if (!order.includes(key)) order.push(key);
-  }
-  const position = order.indexOf(plainName(company));
-  // A call not recorded yet comes after every recorded one.
-  return (position === -1 ? order.length : position) < MAX_UNKNOWN_SIGNAL_COMPANIES;
 }

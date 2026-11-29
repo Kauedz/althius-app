@@ -124,7 +124,6 @@ const CONNECTORS = [
   { id: "treg", name: "Treg.to", connected: false, authKind: "api_key" as const },
   { id: "kipflow", name: "Kipflow", connected: false, authKind: "api_key" as const },
   { id: "speedio", name: "Speedio", connected: false, authKind: "api_key" as const },
-  { id: "driva", name: "Driva.io", connected: false, authKind: "api_key" as const },
 ];
 
 let container: HTMLDivElement;
@@ -205,7 +204,6 @@ describe("CommitteeSearch (G28)", () => {
       "Treg.to",
       "Kipflow",
       "Speedio",
-      "Driva.io",
       "All",
     ]);
     expect(providers("emails")).toEqual([
@@ -217,7 +215,6 @@ describe("CommitteeSearch (G28)", () => {
       "Treg.to",
       "Kipflow",
       "Speedio",
-      "Driva.io",
       "All",
     ]);
     expect(providers("phones")).toEqual([
@@ -227,7 +224,6 @@ describe("CommitteeSearch (G28)", () => {
       "Tomba",
       "Treg.to",
       "Speedio",
-      "Driva.io",
       "All",
     ]);
     expect(method("public")?.textContent).toBe("Public recordsReceita");
@@ -247,7 +243,7 @@ describe("CommitteeSearch (G28)", () => {
     expect(container.querySelector('[data-testid="committee-no-connectors"]')).not.toBeNull();
   });
 
-  it("connects OAuth apps (e.g., Clay / Tomba) from their own authorization", async () => {
+  it("connects OAuth apps (e.g., Clay) from their own authorization", async () => {
     let finish: (result: "connected") => void = () => {};
     const onConnect = vi.fn(
       () =>
@@ -256,13 +252,35 @@ describe("CommitteeSearch (G28)", () => {
         }),
     );
     render({ onConnect });
-    await click(chip("emails", "Tomba"));
-    const connect = button("Connect Tomba");
+    await click(chip("emails", "Clay"));
+    const connect = button("Connect Clay");
     await click(connect);
-    expect(onConnect).toHaveBeenCalledWith("tomba", expect.any(AbortSignal));
+    expect(onConnect).toHaveBeenCalledWith("clay", expect.any(AbortSignal));
     expect(connect?.textContent).toBe("Connecting\u2026");
     await act(async () => finish("connected"));
-    expect(connect?.textContent).toBe("Connect Tomba");
+    expect(connect?.textContent).toBe("Connect Clay");
+  });
+
+  it("connects Tomba directly with the workspace's own key and secret", async () => {
+    const onSaveByokProvider = vi.fn(async () => {});
+    render({ onSaveByokProvider });
+    await click(chip("emails", "Tomba"));
+    await click(button("Connect with API key"));
+    const inputs = [...container.querySelectorAll<HTMLInputElement>('input[type="password"]')];
+    expect(inputs).toHaveLength(2);
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    await act(async () => {
+      setter.call(inputs[0], "key-1");
+      inputs[0]!.dispatchEvent(new Event("input", { bubbles: true }));
+      setter.call(inputs[1], "secret-1");
+      inputs[1]!.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await click(button("Save key"));
+    expect(onSaveByokProvider).toHaveBeenCalledWith({
+      provider: "tomba",
+      token: "key-1",
+      secret: "secret-1",
+    });
   });
 
   it("connects Treg.to using an inline API key form (G28 #2)", async () => {
@@ -281,7 +299,7 @@ describe("CommitteeSearch (G28)", () => {
     expect(onSaveTregKey).toHaveBeenCalledWith("treg_ws_secret_key");
   });
 
-  it("connects Kipflow and Driva.io via inline BYOK API key and Speedio via Basic Auth", async () => {
+  it("connects Kipflow via inline BYOK API key and Speedio via Basic Auth", async () => {
     const onSaveByokProvider = vi.fn(async () => {});
     render({ onSaveByokProvider });
 
@@ -327,24 +345,21 @@ describe("CommitteeSearch (G28)", () => {
       username: "speedio_user",
       password: "speedio_pass",
     });
+  });
 
-    // Driva.io (API key)
-    await click(chip("profiles", "Driva.io"));
-    await click(button("Connect with API key"));
-    const drivaInput = container.querySelector<HTMLInputElement>(
-      '[data-testid="byok-credentials-form-driva"] input[type="password"]',
-    );
-    expect(drivaInput).not.toBeNull();
-    await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-      setter?.call(drivaInput, "driva_bearer_token");
-      drivaInput?.dispatchEvent(new Event("input", { bubbles: true }));
+  it("says a key the service turned away needs connecting again, and offers to", async () => {
+    render({
+      onSaveByokProvider: vi.fn(async () => {}),
+      connectors: CONNECTORS.map((app) =>
+        app.id === "kipflow" ? { ...app, rejected: true } : { ...app },
+      ),
     });
-    await click(button("Save key"));
-    expect(onSaveByokProvider).toHaveBeenCalledWith({
-      provider: "driva",
-      token: "driva_bearer_token",
-    });
+    expect(
+      container.querySelector('[data-testid="committee-key-rejected-kipflow"]')?.textContent,
+    ).toBe("Kipflow stopped accepting its key. Connect it again.");
+    await click(chip("profiles", "Kipflow"));
+    expect(button("Connect again")).toBeDefined();
+    expect(button("Connect with API key")).toBeUndefined();
   });
 
   it("asks the bot with user-connected providers and cost-disclosure instructions", async () => {

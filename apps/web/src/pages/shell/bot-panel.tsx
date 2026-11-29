@@ -10,6 +10,7 @@ import {
   BOT_COMPUTER_MODES,
   BOT_DESCRIPTION_MAX_LENGTH,
   BOT_NAME_MAX_LENGTH,
+  isPrimaryBot,
   resolveBotAvatarSet,
 } from "@althius/contracts";
 import {
@@ -664,6 +665,22 @@ export function BotSettings({
                     />
                   </div>
                 </div>
+                <p
+                  className="py-2 text-[12px] text-muted-foreground"
+                  data-testid="model-recommendation"
+                >
+                  {(bot as { spawnKey?: string | null }).spawnKey === "onboarding:first" ? (
+                    <Trans>
+                      Recommended: a strong model for Orbe, which coordinates everything and checks
+                      the specialists' work.
+                    </Trans>
+                  ) : (
+                    <Trans>
+                      Recommended: a cheaper, faster model for specialists; Orbe reviews the final
+                      answer.
+                    </Trans>
+                  )}
+                </p>
                 {thinkingOptions.length ? (
                   <label
                     htmlFor={`${ids}-thinking`}
@@ -793,7 +810,7 @@ export function BotSettings({
                 />
               </div>
             </SettingsGroup>
-            <InstructionSettings key={bot.id} bot={bot} />
+            {isPrimaryBot(bot) ? null : <InstructionSettings key={bot.id} bot={bot} />}
             <SettingsGroup label={t`How other bots see it`} plain>
               <Textarea
                 id={`${ids}-description`}

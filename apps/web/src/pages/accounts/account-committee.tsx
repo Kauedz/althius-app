@@ -72,7 +72,7 @@ export function AccountCommittee({
                     </span>
                   ) : null}
                   {isGenericContact(contact) ? (
-                    <span className="ml-2 inline-flex items-center rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[11px] font-normal text-muted-foreground">
+                    <span className="ml-2 inline-flex items-center rounded-full bg-foreground/[0.06] px-2 py-0.5 text-xs font-normal text-muted-foreground">
                       <Trans>Generic contact</Trans>
                     </span>
                   ) : null}
@@ -96,9 +96,9 @@ export function AccountCommittee({
       ) : null}
       {groups.map(({ role, people }) => (
         <section key={role ?? "unclassified"} className="flex flex-col gap-1">
-          <h4 className="text-[12px] font-medium text-muted-foreground">
+          <h2 className="font-sans text-[12px] font-medium text-muted-foreground">
             {role ? roleLabel(role) : <Trans>Other</Trans>}
-          </h4>
+          </h2>
           <ul className="flex flex-col gap-0.5 text-sm">
             {people.map((contact) => (
               <li
@@ -109,7 +109,7 @@ export function AccountCommittee({
                 <ContactPhoto person={contact} />
                 <span>{contact.name}</span>
                 {isGenericContact(contact) ? (
-                  <span className="inline-flex items-center rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[11px] font-normal text-muted-foreground">
+                  <span className="inline-flex items-center rounded-full bg-foreground/[0.06] px-2 py-0.5 text-xs font-normal text-muted-foreground">
                     <Trans>Generic contact</Trans>
                   </span>
                 ) : null}

@@ -518,7 +518,8 @@ export type MapsFirstDeps = {
     PrismaClient,
     "$queryRaw" | "$executeRaw" | "discoveryCandidate" | "discoveryExclusion" | "targetAccount"
   >;
-  map: MapSource;
+  /** Paid map (Apify). Omitted: only the self-hosted web source runs. */
+  map?: MapSource | undefined;
   /**
    * The web, looked at before the map when the operator set a search key: the companies it finds go through the same
    * filters, and the map runs only when they are not enough.
@@ -625,7 +626,9 @@ export class MapsFirstDiscovery implements DiscoveryProvider {
               MAPS_RUN_COST_MICROS +
                 request.perPlace * request.places.length * MAPS_PLACE_COST_MICROS,
               async (spend) => {
-                const listed = await this.deps.map({
+                const map = this.deps.map;
+                if (!map) return [];
+                const listed = await map({
                   query: request.query,
                   places: request.places,
                   limit: request.perPlace,
@@ -731,14 +734,17 @@ export class MapsFirstDiscovery implements DiscoveryProvider {
       MAX_PLACES_PER_RUN,
       Math.max(10, Math.ceil((wanted * perCompany) / Math.max(1, cities.length))),
     );
-    // 0. The web, on the operator's own search key: when it already finds the number asked, the map is not paid for.
+    if (!this.deps.web && !this.deps.map) {
+      throw new Error("Discovery web search is not set up");
+    }
+    // 0. The web (SearXNG + Firecrawl), on the operator's own search key.
     if (this.deps.web) await step({ query, places: cities, perPlace, web: this.deps.web });
-    // 1. The cities named, with enough places for the number asked.
-    if (short()) await step({ query, places: cities, perPlace });
+    // 1-3. The paid map stays dormant unless a map source was explicitly provided.
+    if (this.deps.map && short()) await step({ query, places: cities, perPlace });
     // 2. The neighbor cities of the same metropolitan region, unless the search keeps to the cities named.
     const core = cities[0];
     const region = core && !criteria.strictPlace ? metroRegionOf(core.name, core.state) : undefined;
-    if (region && short() && canStep()) {
+    if (this.deps.map && region && short() && canStep()) {
       const named = new Set(cities.map((city) => foldKey(city.name)));
       const excluded = new Set(
         (criteria.excludeCities ?? []).map((city) => foldKey(splitCityPlace(city).name)),
@@ -762,7 +768,7 @@ export class MapsFirstDiscovery implements DiscoveryProvider {
     }
     // 3. The city again, in the other words people use for the activity.
     const other = otherMapQuery(criteria, query);
-    if (core && other && short() && canStep()) {
+    if (this.deps.map && core && other && short() && canStep()) {
       await step({
         query: other,
         places: [core],

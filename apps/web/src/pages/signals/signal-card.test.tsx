@@ -48,7 +48,7 @@ describe("SignalCard", () => {
   it("shows the name and the description", async () => {
     await show(<SignalCard type={type()} active={0} onOpen={vi.fn()} />);
     const card = container.querySelector('article[aria-label="Job openings"]');
-    expect(card?.querySelector("h3")?.textContent).toBe("Job openings");
+    expect(card?.querySelector("h2")?.textContent).toBe("Job openings");
     expect(card?.textContent).toContain("Open jobs at the company, by role or department.");
   });
 
@@ -60,7 +60,7 @@ describe("SignalCard", () => {
     });
     await show(<SignalCard type={custom} active={0} onOpen={vi.fn()} />);
     const card = container.querySelector('article[aria-label="Custom Signal"]');
-    expect(card?.querySelector("h3")?.textContent).toBe("Custom Signal");
+    expect(card?.querySelector("h2")?.textContent).toBe("Custom Signal");
     expect(card?.textContent).toContain("Custom description text.");
   });
 

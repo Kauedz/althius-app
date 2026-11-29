@@ -17,7 +17,7 @@ export function ContactAvatar({
 }) {
   const [failed, setFailed] = useState(false);
   return (
-    <span className="grid size-6 shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-muted text-[11px] font-medium text-muted-foreground">
+    <span className="grid size-6 shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-muted text-xs font-medium text-muted-foreground">
       {photo && !failed ? (
         <img
           src={photo}

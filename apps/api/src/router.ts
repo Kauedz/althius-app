@@ -40,6 +40,8 @@ import type {
   WorkspaceDrivaSettings,
   WorkspaceKipflowSettings,
   WorkspaceSpeedioSettings,
+  WorkspaceDirectKeys,
+  WorkspaceTelegramSettings,
   WorkspaceTregSettings,
 } from "@althius/adapters";
 import type { Auth } from "@althius/auth";
@@ -62,6 +64,7 @@ import { contentRoutes } from "./routes/content.js";
 import { createRouterContext } from "./routes/context.js";
 import { crmRoutes } from "./routes/crm.js";
 import { discoveryRoutes } from "./routes/discovery.js";
+import { descobertaRoutes } from "./routes/descoberta.js";
 import { funnelTriggersRoutes } from "./routes/funnel-triggers.js";
 import { marketingRoutes } from "./routes/marketing.js";
 import { mcpRoutes } from "./routes/mcp.js";
@@ -118,13 +121,20 @@ export interface RouterDeps {
   /** Deletes one account with everything that leaves with it: what the operator uses to delete a workspace. */
   deleteAccount?: (userId: string) => Promise<void>;
   /** The operator's key for the second data service, saved the same way. */
-  secondEnrichment?: Pick<ApifySettings, "configured" | "save" | "remove">;
+  secondEnrichment?: Pick<ApifySettings, "configured" | "save" | "remove" | "resolve">;
   /** Workspace-scoped Treg.to API key connector (G28). */
   workspaceTreg?: Pick<WorkspaceTregSettings, "configured" | "save" | "remove">;
   /** Workspace-scoped Brazilian BYOK committee connectors (G28 item 3). */
   workspaceKipflow?: Pick<WorkspaceKipflowSettings, "configured" | "save" | "remove">;
   workspaceSpeedio?: Pick<WorkspaceSpeedioSettings, "configured" | "save" | "remove">;
   workspaceDriva?: Pick<WorkspaceDrivaSettings, "configured" | "save" | "remove">;
+  /** Direct Lusha / Tomba connections with the workspace's own keys. */
+  workspaceDirect?: Pick<WorkspaceDirectKeys, "configured" | "save" | "remove">;
+  /** Each workspace's own Telegram bot, saved by its Dono; saving or removing it reloads the platforms. */
+  workspaceTelegram?: Pick<
+    WorkspaceTelegramSettings,
+    "configured" | "save" | "remove" | "username" | "spaceIdForProvider"
+  >;
   /** Builds the messaging platforms again, in this process and the others, after their set-up changed. */
   reloadMessaging?: () => Promise<void>;
   /** The deployment's Telegram bot, saved by an admin in the app; saving or removing it reloads the platforms. */
@@ -259,6 +269,7 @@ export function createRouter(deps: RouterDeps) {
     ...boardsRoutes(ctx),
     ...targetAccountsRoutes(ctx),
     ...discoveryRoutes(ctx),
+    ...descobertaRoutes(ctx),
     ...crmRoutes(ctx),
     ...accountNoteRoutes(ctx),
     ...approvalsRoutes(ctx),

@@ -320,3 +320,40 @@ it("draws one line between Help and Log out when there is no invitation to show,
     expect(line.nextElementSibling?.classList.contains("border-t")).toBeFalsy();
   }
 });
+
+it("shows Operator in the account menu only when onOperator is provided", async () => {
+  await render();
+  expect(document.querySelector('[data-testid="operator-nav"]')).toBeNull();
+  const onOperator = vi.fn();
+  await act(async () =>
+    root.render(
+      <DesktopUpdatesProvider>
+        <SidebarFooter
+          name="Demo User"
+          initials="DU"
+          email="account@althius.test"
+          open
+          onOpenChange={() => {}}
+          onIntegrations={() => {}}
+          onSkills={() => {}}
+          onOperator={onOperator}
+          onArtifacts={() => {}}
+          onSettings={() => {}}
+          onUsage={() => {}}
+          onHelp={() => {}}
+          onLogOut={() => {}}
+          signingOut={false}
+          logOutError={null}
+        />
+        <Toaster />
+      </DesktopUpdatesProvider>,
+    ),
+  );
+  const row = document.querySelector('[data-testid="operator-nav"]');
+  expect(row).not.toBeNull();
+  expect(row?.textContent).toContain("Operator");
+  await act(async () => {
+    row?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
+  expect(onOperator).toHaveBeenCalledOnce();
+});

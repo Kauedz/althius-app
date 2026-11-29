@@ -21,6 +21,7 @@ import { useSpaceRpc } from "../../lib/space-rpc";
 import { CompanyGraphPanel, useCategoryLabels } from "./company-graph-panel";
 import "./company-graph.css";
 import { clampGraphZoom } from "./graph-camera";
+import { GraphMark } from "./graph-mark";
 import { categoryDelay, edgeDelay, INTRO_MS, leafDelay } from "./graph-motion";
 import type { GraphLeafPosition, GraphNodeCategory } from "./layout";
 import {
@@ -30,7 +31,6 @@ import {
   GRAPH_CENTER_ID,
   groupBounds,
 } from "./layout";
-import { ScribbleDot } from "./scribble-dot";
 import { useGraphCamera } from "./use-graph-camera";
 import { useGraphFocus } from "./use-graph-focus";
 
@@ -65,7 +65,7 @@ export function OnboardingBadge({
     >
       <Badge
         variant="outline"
-        className="cursor-pointer gap-1.5 text-[11px] font-medium text-foreground hover:bg-muted"
+        className="cursor-pointer gap-1.5 text-xs font-medium text-foreground hover:bg-muted"
       >
         <Trans>Onboarding {percent}%</Trans>
       </Badge>
@@ -195,20 +195,33 @@ export function CompanyGraph({
             >
               {/* Curvas que saem e chegam na horizontal: do nó central às categorias e destas aos itens */}
               {layout.categories.map((cat, index) => (
-                <path
-                  key={`edge-cat-${cat.id}`}
-                  data-testid={`graph-edge-category-${cat.id}`}
-                  data-edge-to={cat.id}
-                  d={curvedEdgePath(layout.center.x, layout.center.y, cat.x, cat.y)}
-                  pathLength={1}
-                  fill="none"
-                  strokeWidth={1}
-                  strokeLinecap="round"
-                  style={
-                    { "--cg-delay": `${delay(edgeDelay(categoryDelay(index)))}ms` } as CSSProperties
-                  }
-                  className={cn("cg-edge", EDGE_FOCUS, "stroke-muted-foreground/35")}
-                />
+                <Fragment key={`edge-cat-${cat.id}`}>
+                  <path
+                    data-testid={`graph-edge-category-${cat.id}`}
+                    data-edge-to={cat.id}
+                    d={curvedEdgePath(layout.center.x, layout.center.y, cat.x, cat.y)}
+                    pathLength={1}
+                    fill="none"
+                    strokeWidth={1}
+                    strokeLinecap="round"
+                    style={
+                      {
+                        "--cg-delay": `${delay(edgeDelay(categoryDelay(index)))}ms`,
+                      } as CSSProperties
+                    }
+                    className={cn("cg-edge", EDGE_FOCUS, "stroke-muted-foreground/35")}
+                  />
+                  {/* A short pulse runs from the company to the category, slowly and out of step with the rest. */}
+                  <path
+                    d={curvedEdgePath(layout.center.x, layout.center.y, cat.x, cat.y)}
+                    pathLength={1}
+                    fill="none"
+                    strokeWidth={1.75}
+                    strokeLinecap="round"
+                    style={{ "--cg-pulse-delay": `${INTRO_MS + index * 700}ms` } as CSSProperties}
+                    className="cg-pulse stroke-foreground/45"
+                  />
+                </Fragment>
               ))}
               {layout.leaves.map((leaf) => (
                 <path
@@ -242,18 +255,19 @@ export function CompanyGraph({
               className={cn(
                 "cg-node",
                 NODE_FOCUS,
-                "absolute z-30 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-[0_0_0_6px_color-mix(in_oklab,var(--primary)_14%,transparent),0_8px_24px_-8px_color-mix(in_oklab,var(--primary)_45%,transparent)] hover:-translate-y-px focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                "absolute z-30 inline-flex items-center gap-2 rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background shadow-[0_0_0_6px_color-mix(in_oklab,var(--foreground)_8%,transparent),0_8px_24px_-8px_color-mix(in_oklab,var(--foreground)_40%,transparent)] hover:-translate-y-px focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                 selectedCategory === null &&
-                  "ring-2 ring-primary/50 ring-offset-2 ring-offset-background",
+                  "ring-2 ring-foreground/40 ring-offset-2 ring-offset-background",
               )}
             >
-              <ScribbleDot className="size-3.5 shrink-0 fill-current" />
+              <GraphMark className="size-3 shrink-0" />
               <span className="max-w-[184px] truncate">{companyName}</span>
             </button>
 
             {layout.categories.map((cat, index) => {
               const catLabel = labels[cat.id];
               const isSelected = selectedCategory === cat.id;
+              const complete = !cat.isList || cat.count > 0;
               const accessibleLabel = cat.isList ? `${catLabel} ${cat.count}` : catLabel;
 
               return (
@@ -274,18 +288,18 @@ export function CompanyGraph({
                         "bg-primary/[0.1] text-foreground shadow-[inset_0_0_0_1px_var(--primary)]",
                     )}
                   >
-                    <ScribbleDot
-                      className={cn("size-2.5 shrink-0 fill-current", CATEGORY_COLOR_CLASS[cat.id])}
-                      seed={cat.id}
-                    />
+                    <GraphMark className={cn("size-2.5 shrink-0", CATEGORY_COLOR_CLASS[cat.id])} />
                     <span>{catLabel}</span>
                     {cat.isList ? (
-                      <sup
+                      <span
                         data-testid={`graph-category-count-${cat.id}`}
-                        className="ms-0.5 text-[10px] font-normal text-muted-foreground tabular-nums"
+                        className={cn(
+                          "text-xs font-normal tabular-nums",
+                          complete ? "text-muted-foreground" : "text-muted-foreground/50",
+                        )}
                       >
                         {cat.count}
-                      </sup>
+                      </span>
                     ) : null}
                   </button>
 
@@ -303,19 +317,15 @@ export function CompanyGraph({
                             className={cn(
                               "cg-node",
                               NODE_FOCUS,
-                              "absolute z-10 inline-flex h-6 max-w-[185px] items-center gap-1.5 rounded-full bg-card/80 px-2.5 text-[11px] text-muted-foreground shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--foreground)_14%,transparent)] backdrop-blur-[2px] hover:text-foreground hover:shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--foreground)_30%,transparent)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                              "absolute z-10 inline-flex h-6 max-w-[185px] items-center gap-1.5 rounded-full bg-card/80 px-2.5 text-xs text-muted-foreground shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--foreground)_14%,transparent)] backdrop-blur-[2px] hover:text-foreground hover:shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--foreground)_30%,transparent)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                               selectedCategory === leaf.category &&
                                 "text-foreground shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--primary)_60%,transparent)]",
                             )}
                           />
                         }
                       >
-                        <ScribbleDot
-                          className={cn(
-                            "size-2 shrink-0 fill-current",
-                            CATEGORY_COLOR_CLASS[leaf.category],
-                          )}
-                          seed={leaf.id}
+                        <GraphMark
+                          className={cn("size-2 shrink-0", CATEGORY_COLOR_CLASS[leaf.category])}
                         />
                         <span className="truncate">{leaf.truncatedText}</span>
                       </TooltipTrigger>
@@ -332,23 +342,6 @@ export function CompanyGraph({
               <OnboardingBadge percent={progress.percent} onClick={onContinueOnboarding} />
             </div>
           ) : null}
-
-          {/* Legend: what each node colour stands for. */}
-          <ul
-            data-testid="graph-legend"
-            data-graph-control
-            className="menu-surface absolute start-4 bottom-4 z-30 hidden max-w-[calc(100%-10rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-full px-3 py-1.5 text-[11px] text-muted-foreground sm:flex"
-          >
-            {layout.categories.map((cat) => (
-              <li key={cat.id} className="flex items-center gap-1.5">
-                <ScribbleDot
-                  className={cn("size-2 shrink-0 fill-current", CATEGORY_COLOR_CLASS[cat.id])}
-                  seed={`legend-${cat.id}`}
-                />
-                {labels[cat.id]}
-              </li>
-            ))}
-          </ul>
 
           {/* Controle de zoom no canto inferior direito */}
           <div
@@ -415,7 +408,7 @@ export function CompanyGraphSection({
   onClose,
 }: {
   workspaceName?: string;
-  viewerRole?: "owner" | "admin" | "member";
+  viewerRole?: "owner" | "admin" | "member" | "viewer";
   onContinue?: () => void;
   onClose?: () => void;
 } = {}) {
@@ -441,10 +434,10 @@ export function CompanyGraphSection({
   const isSpaceOwner = Boolean(meQuery.data?.isSpaceOwner);
   const cachedMembers = queries.spaces?.members?.list?.queryKey
     ? queryClient.getQueryData<{
-        yourRole?: "owner" | "admin" | "member";
+        yourRole?: "owner" | "admin" | "member" | "viewer";
       }>(queries.spaces.members.list.queryKey())
     : undefined;
-  const effectiveRole: "owner" | "admin" | "member" =
+  const effectiveRole: "owner" | "admin" | "member" | "viewer" =
     viewerRole ?? (isSpaceOwner ? "owner" : (cachedMembers?.yourRole ?? "member"));
   const canEdit = canEditSpaceMemoryPath(COMPANY_PROFILE_PATH, effectiveRole);
   const readOnlyError = t`Only space owners and admins can edit this document`;

@@ -1,0 +1,10 @@
+[Unit]
+Description=Nightly Althius enrichment queue top-up
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 America/Sao_Paulo
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

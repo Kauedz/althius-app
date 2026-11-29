@@ -97,10 +97,10 @@ export function ReplyNoticeList({
                   </span>
                   <span className="block truncate text-xs text-muted-foreground">{body}</span>
                 </span>
-                <span className="mt-0.5 flex shrink-0 flex-col items-end gap-1 text-[11px] text-muted-foreground tabular-nums">
+                <span className="mt-0.5 flex shrink-0 flex-col items-end gap-1 text-xs text-muted-foreground tabular-nums">
                   {formatRelativeTime(group.latest.createdAt)}
                   {group.ids.length > 1 ? (
-                    <span className="rounded-full bg-primary px-1.5 text-[10px] leading-4 font-medium text-primary-foreground">
+                    <span className="rounded-full bg-primary px-1.5 text-xs leading-4 font-medium text-primary-foreground">
                       {group.ids.length}
                     </span>
                   ) : null}
@@ -176,7 +176,7 @@ export function ReplyHistory({ onOpen }: { onOpen: (notice: ReplyNotice) => void
                   </span>
                   <span className="block truncate text-xs text-muted-foreground">{body}</span>
                 </span>
-                <span className="mt-0.5 flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground tabular-nums">
+                <span className="mt-0.5 flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
                   {formatRelativeTime(notice.createdAt)}
                   {notice.read ? null : (
                     <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />

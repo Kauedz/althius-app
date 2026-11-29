@@ -17,6 +17,7 @@ type Row = Record<string, unknown>;
 function matches(row: Row, where: Row): boolean {
   return Object.entries(where).every(([key, want]) => {
     if (key === "OR") return (want as Row[]).some((branch) => matches(row, branch));
+    if (key === "AND") return (want as Row[]).every((branch) => matches(row, branch));
     const have = row[key];
     if (want && typeof want === "object" && "in" in (want as Row)) {
       return ((want as { in: unknown[] }).in as unknown[]).includes(have);
@@ -70,8 +71,8 @@ function table(name: string, uniques: string[][] = []) {
 
 function setup() {
   const discoveryCandidate = table("cand", [
-    ["spaceId", "domain"],
-    ["spaceId", "cnpjRoot"],
+    ["spaceId", "roundId", "domain"],
+    ["spaceId", "roundId", "cnpjRoot"],
   ]);
   const discoveryExclusion = table("excl", [
     ["spaceId", "domain"],
@@ -188,7 +189,31 @@ describe("proposing a company", () => {
     ).toMatchObject({ result: "exists" });
   });
 
-  it("moves a company it already had to the search that found it again, once, keeping its status", async () => {
+  it("keeps an earlier search's row and adds a new row for this search", async () => {
+    const { prisma, discoveryCandidate } = setup();
+    const round = { source: "round" as const, createdByBotId: "bot-1" };
+    await addCandidate(
+      prisma,
+      SPACE,
+      { name: "Acme", domain: "acme.example", roundId: "round-old" },
+      round,
+    );
+    const again = await addCandidate(
+      prisma,
+      SPACE,
+      { name: "Acme", domain: "acme.example", roundId: "round-new" },
+      round,
+    );
+    expect(again).toMatchObject({
+      result: "added",
+      candidate: { roundId: "round-new" },
+    });
+    expect(discoveryCandidate.rows).toHaveLength(2);
+    expect(discoveryCandidate.rows.map((row) => row.roundId).sort()).toEqual(["round-new", "round-old"]);
+    expect(discoveryCandidate.rows.find((row) => row.roundId === "round-old")?.name).toBe("Acme");
+  });
+
+  it("still hides a recently dismissed company from a later search", async () => {
     const { prisma, discoveryCandidate } = setup();
     const round = { source: "round" as const, createdByBotId: "bot-1" };
     await addCandidate(
@@ -198,24 +223,17 @@ describe("proposing a company", () => {
       round,
     );
     discoveryCandidate.rows[0]!.status = "dismissed";
-    const again = await addCandidate(
-      prisma,
-      SPACE,
-      { name: "Acme", domain: "acme.example", roundId: "round-new" },
-      round,
-    );
-    expect(again).toMatchObject({
-      result: "exists",
-      inRound: true,
-      candidate: { roundId: "round-new", status: "dismissed" },
-    });
-    expect(discoveryCandidate.rows).toHaveLength(1);
-    expect(discoveryCandidate.rows[0]).toMatchObject({ roundId: "round-new", status: "dismissed" });
-    // A proposal outside a search leaves the row where it is.
+    discoveryCandidate.rows[0]!.decidedAt = new Date();
+    discoveryCandidate.rows[0]!.updatedAt = new Date();
     expect(
-      await addCandidate(prisma, SPACE, { name: "Acme", domain: "acme.example" }, bot),
-    ).not.toHaveProperty("inRound");
-    expect(discoveryCandidate.rows[0]?.roundId).toBe("round-new");
+      await addCandidate(
+        prisma,
+        SPACE,
+        { name: "Acme", domain: "acme.example", roundId: "round-new" },
+        round,
+      ),
+    ).toMatchObject({ result: "dismissed_recent", candidate: null });
+    expect(discoveryCandidate.rows).toHaveLength(1);
   });
 
   it("moves a sent or excluded company's row to the search too, without changing its status", async () => {

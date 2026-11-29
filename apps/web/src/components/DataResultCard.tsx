@@ -177,7 +177,7 @@ function DataSvgChart({ payload }: { payload: DataArtifactPayload }) {
               x={x + barW / 2}
               y={height - 6}
               textAnchor="middle"
-              className="fill-muted-foreground text-[9px]"
+              className="fill-muted-foreground text-xs"
             >
               {pt.label.slice(0, 8)}
             </text>

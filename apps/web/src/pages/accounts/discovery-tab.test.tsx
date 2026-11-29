@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   chooseOption,
@@ -243,11 +244,13 @@ async function mount(initialSignal?: string) {
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
-        <DiscoveryTab
-          onOpenAccount={onOpenAccount}
-          onOpenBot={onOpenBot}
-          initialSignal={initialSignal}
-        />
+        <MemoryRouter>
+          <DiscoveryTab
+            onOpenAccount={onOpenAccount}
+            onOpenBot={onOpenBot}
+            initialSignal={initialSignal}
+          />
+        </MemoryRouter>
       </QueryClientProvider>,
     ),
   );
@@ -269,13 +272,25 @@ const saveSearch = async () => {
 };
 /** Opens the search at the top of the filters and starts it. */
 const startSearch = async () => {
-  await act(async () => button("Search companies")?.click());
-  await act(async () => button("Start search", document.body)?.click());
+  await act(async () => (button("Search companies") ?? button("Buscar"))?.click());
+  await act(async () =>
+    (
+      button("Start search", document.body) ??
+      document.body.querySelector<HTMLElement>('[data-testid="discovery-confirm-search"]')
+    )?.click(),
+  );
 };
+async function openMap() {
+  await act(async () => button("View on map")?.click());
+}
+
 /** Opens Customize filters and explicitly delegates the search to a bot beside the map. */
 const startSearchWithBot = async () => {
   await act(async () =>
-    container.querySelector<HTMLElement>('button[aria-label="Customize filters"]')?.click(),
+    (
+      container.querySelector<HTMLElement>('button[aria-label="Customize filters"]') ??
+      container.querySelector<HTMLElement>('button[aria-label="More filters"]')
+    )?.click(),
   );
   await act(async () => button("Run with bot", document.body)?.click());
 };
@@ -307,33 +322,37 @@ const drag = async (range: string, thumb: "From" | "Until", value: number) =>
 /** Opens a company from the list, as a person would. */
 const open = async (name: string) =>
   act(async () =>
-    [...panel()!.querySelectorAll("button")]
-      .find((item) => item.firstElementChild?.textContent === name)
+    [...panel()!.querySelectorAll<HTMLElement>("tbody tr")]
+      .find((row) => row.textContent?.includes(name))
       ?.click(),
   );
 
 describe("the companies found", () => {
-  it("lists each one under its niche, with its rating and place, and no person", async () => {
+  it("lists each company in the accounts table, with its segment and last signal", async () => {
     await mount();
     const text = panel()?.textContent ?? "";
     expect(text).toContain("1 company");
+    expect(text).toContain("Company");
+    expect(text).toContain("Segment");
+    expect(text).toContain("Last signal");
     expect(text).toContain("Logística");
     expect(text).toContain("Acme Cargas");
-    expect(text).toContain("4.6");
-    expect(text).toContain("Recife - PE");
+    expect(text).toContain("Importa pelo porto de Suape");
+    expect(text).not.toContain("4.6");
+    expect(text).not.toContain("Recife - PE");
   });
 
-  it("groups by the category of the map listing when there is one, the largest first", async () => {
+  it("shows the map category in the Segment column", async () => {
     api.discovery.list.mockResolvedValue([
       candidate({ id: "a", name: "A", profile: { category: "Construtora" } }),
       candidate({ id: "b", name: "B", profile: { category: "Transportadora" } }),
       candidate({ id: "c", name: "C", profile: { category: "Transportadora" } }),
     ]);
     await mount();
-    const groups = [...panel()!.querySelectorAll('[data-slot="collapsible-trigger"]')].map(
-      (item) => item.textContent,
-    );
-    expect(groups).toEqual(["Transportadora2", "Construtora1"]);
+    const text = panel()?.textContent ?? "";
+    expect(text).toContain("Construtora");
+    expect(text).toContain("Transportadora");
+    expect(panel()?.querySelector('[data-slot="collapsible-trigger"]')).toBeNull();
   });
 
   it("opens one with all that is known of it: address, Google Maps, phone, CNAE, size", async () => {
@@ -427,6 +446,7 @@ describe("the companies found", () => {
   it("says there is nothing to review when the list is empty, with the map still there", async () => {
     api.discovery.list.mockResolvedValue([]);
     await mount();
+    await openMap();
     expect(container.textContent).toContain("No companies to review");
     expect(
       container.querySelector('section[aria-label="Map of the companies found"]'),
@@ -569,6 +589,7 @@ describe("the map of the companies found", () => {
       candidate({ id: "c2", name: "Sem Lugar", domain: "sem.example", location: null }),
     ]);
     await mount();
+    await openMap();
     expect(pin("Acme Cargas")).not.toBeNull();
     expect(pin("Sem Lugar")).toBeNull();
     // Never left out: it stays on the list, marked as not on the map.
@@ -578,6 +599,7 @@ describe("the map of the companies found", () => {
 
   it("shows the company and what to do with it when the pointer is over its pin", async () => {
     await mount();
+    await openMap();
     await act(async () => pin("Acme Cargas")?.dispatchEvent(new MouseEvent("mouseenter")));
     const card = container.querySelector<HTMLElement>('[role="dialog"][aria-label="Acme Cargas"]');
     expect(card?.textContent).toContain("Av. Recife, 100 · Recife - PE");
@@ -588,6 +610,7 @@ describe("the map of the companies found", () => {
 
   it("opens the company on a click", async () => {
     await mount();
+    await openMap();
     await act(async () => pin("Acme Cargas")?.click());
     expect(container.querySelector("h2")?.textContent).toBe("Acme Cargas");
   });
@@ -601,6 +624,7 @@ describe("the map of the companies found", () => {
     vi.stubGlobal("matchMedia", wideScreen);
     try {
       await mount();
+      await openMap();
       await click('[aria-label="Minimize"]');
       expect(panel()?.className).toContain("hidden");
       await act(async () => button("1 company")?.click());
@@ -618,6 +642,7 @@ describe("the map of the companies found", () => {
     api.discovery.list.mockResolvedValue([candidate({ location: null })]);
     api.discovery.locate.mockResolvedValue({});
     await mount();
+    await openMap();
     await open("Acme Cargas");
     await typeInto("CEP of Acme Cargas", "50000-000");
     await act(async () => button("Add CEP")?.click());
@@ -628,6 +653,7 @@ describe("the map of the companies found", () => {
     api.discovery.list.mockResolvedValue([candidate({ location: null })]);
     api.discovery.locate.mockRejectedValue(new Error("No address found"));
     await mount();
+    await openMap();
     await open("Acme Cargas");
     await typeInto("CEP of Acme Cargas", "00000000");
     await act(async () => button("Add CEP")?.click());
@@ -969,7 +995,7 @@ describe("the saved searches", () => {
     ]);
     await mount();
     await choose("Logística PE");
-    expect(container.textContent).toContain("Biggest loss: um erro na fonte.");
+    expect(container.textContent).toContain("Biggest loss: a source error.");
   });
 
   it("say plainly when a search cannot run: no credits, no key, a failure", async () => {
@@ -1025,7 +1051,12 @@ describe("the saved searches", () => {
     api.discovery.rounds.mockResolvedValue([round()]);
     await mount();
     await choose("Logística PE");
-    await act(async () => button("Start search")?.click());
+    await act(async () =>
+      (
+        button("Start search") ??
+        document.body.querySelector<HTMLElement>('[data-testid="discovery-confirm-search"]')
+      )?.click(),
+    );
     expect(api.discovery.runRound).toHaveBeenCalledWith(expect.objectContaining({ id: "round-1" }));
     expect(api.threads.send).not.toHaveBeenCalled();
     expect(onOpenBot).not.toHaveBeenCalled();
@@ -1126,6 +1157,8 @@ describe("searching by signal", () => {
       "Vagas: Contratação aberta por cargo",
       "Vagas: Contratação em escala (3+ vagas)",
       "Anúncios: Meta (Facebook e Instagram)",
+      "Anúncios: Google",
+      "Anúncios: LinkedIn",
       "Registro na Receita: Empresa nova",
       "Registro na Receita: Nova filial aberta (Receita Federal)",
       "Registro na Receita: Expansão para outro estado (nova filial)",
@@ -1272,7 +1305,7 @@ describe("searching by signal", () => {
       }),
     ]);
     await mount();
-    const names = [...panel()!.querySelectorAll("li")].map((row) => row.textContent ?? "");
+    const names = [...panel()!.querySelectorAll("tbody tr")].map((row) => row.textContent ?? "");
     expect(names[0]).toContain("Recente");
     expect(names[1]).toContain("Antiga");
     await open("Recente");

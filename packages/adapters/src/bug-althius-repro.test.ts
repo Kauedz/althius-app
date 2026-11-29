@@ -60,8 +60,10 @@ describe("Reprodução dos 4 bugs especificados em docs/bug-althius.md", () => {
       botId: "bot-1",
       runId: "run-1",
       effectKey: "eff-1",
+      // Um app conectado que não acha ninguém: é aí que a busca deve cair na web.
+      connected: new Map([["apollo", { app: "apollo", people: async () => [] }]]),
       args: { accountId: "acc-1", people: 3 },
-    });
+    } as never);
 
     // Esperado pelo spec: quando os provedores não retornam pessoas, deve instruir fallback automático
     // buscando no site da empresa (acmelogistica.com.br) / web / Computador para extrair a diretoria.
@@ -71,7 +73,7 @@ describe("Reprodução dos 4 bugs especificados em docs/bug-althius.md", () => {
     );
   });
 
-  it("Bug 3 (Descoberta e Sinais): uma empresa achada por sinal só passa nos filtros cadastrais que foram verificados", () => {
+  it("Bug 3 (Descoberta e Sinais): uma empresa achada por sinal só é descartada por um filtro cadastral que ela contraria de fato", () => {
     const found = (profile: Record<string, unknown>, cnpj?: string) => ({
       name: "TechLog Transportes",
       domain: "techlog.com.br",
@@ -96,8 +98,10 @@ describe("Reprodução dos 4 bugs especificados em docs/bug-althius.md", () => {
       signal: "hiring",
     };
 
-    // Sem CNPJ não há como conferir CNAE nem data de abertura: não entra como se tivesse passado.
-    expect(fitsRegistry(found({ size: "demais" }), filters)).toBe(false);
+    // Sem CNPJ não há como conferir CNAE nem data de abertura: isso não é uma contradição, a empresa fica na
+    // revisão em vez de ser descartada. Só um dado conferido que contraria o filtro a derruba.
+    expect(fitsRegistry(found({ size: "demais" }), filters)).toBe(true);
+    expect(fitsRegistry(found({ size: "micro" }), filters)).toBe(false);
     // Com o cadastro conferido e aderente, entra, e a evidência do sinal continua na empresa.
     expect(
       fitsRegistry(

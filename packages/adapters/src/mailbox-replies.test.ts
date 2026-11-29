@@ -103,7 +103,10 @@ function setup(options: {
       })),
     },
     targetInteraction: { create: interactionCreate },
-    targetSequence: { updateMany: vi.fn(async () => ({ count: 0 })) },
+    targetSequence: {
+      updateMany: vi.fn(async () => ({ count: 0 })),
+      findMany: vi.fn(async () => []),
+    },
     replyNotice: { createMany: vi.fn(async () => ({ count: 1 })) },
     contactWatch: { findMany: vi.fn(async () => []) },
     spaceMember: { findMany: vi.fn(async () => [{ userId: "u-owner" }]) },

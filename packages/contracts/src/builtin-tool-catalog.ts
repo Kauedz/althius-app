@@ -130,6 +130,7 @@ export const BUILTIN_TOOL_CATALOG = {
   remember: { category: "memory", placement: "on" },
   propose_knowledge_update: { category: "memory", placement: "on" },
   save_shared_memory: { category: "memory", placement: "on" },
+  update_icp: { category: "memory", placement: "on" },
   search_memory: { category: "memory", placement: "hidden" },
   save_memory: { category: "memory", placement: "hidden" },
   recall_memory: { category: "memory", placement: "hidden" },

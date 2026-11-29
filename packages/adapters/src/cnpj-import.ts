@@ -7,6 +7,7 @@ import {
   establishmentOfRow,
   simplesOfRow,
 } from "./cnpj-base.js";
+import { listingLastModified } from "./cnpj-daily.js";
 
 /** The Federal Revenue's public share of its open CNPJ data, read over WebDAV without an account. */
 const SHARE_TOKEN = "YggdBLfdninEJX9";
@@ -208,4 +209,14 @@ export async function latestMonth(fetcher: typeof fetch): Promise<string> {
   const month = monthsOf(await response.text()).at(-1);
   if (!month) throw new Error("The Federal Revenue lists no month of CNPJ data.");
   return month;
+}
+
+/** Last-modified of the official files for one month, from the public WebDAV listing. */
+export async function monthLastModified(fetcher: typeof fetch, month: string): Promise<Date | undefined> {
+  const response = await fetcher(`${WEBDAV}${month}/`, {
+    method: "PROPFIND",
+    headers: { authorization: AUTHORIZATION, depth: "1" },
+  });
+  if (!response.ok) throw new Error(`The Federal Revenue answered ${response.status}.`);
+  return listingLastModified(await response.text());
 }

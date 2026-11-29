@@ -139,6 +139,7 @@ export class PncpTenderDiscovery implements DiscoveryProvider {
     limit: number,
     _onCost?: unknown,
     onStats?: (stats: SearchStats) => void,
+    scope?: { deadlineMs?: number },
   ): Promise<FoundCompany[]> {
     const now = this.now();
     const from = new Date(now.getTime() - windowOf(criteria, "tenders") * DAY_MS);
@@ -153,11 +154,13 @@ export class PncpTenderDiscovery implements DiscoveryProvider {
         criteria.branch,
     );
     const maxPages = hasNarrowFilter ? PNCP_PAGES_FILTERED : PNCP_PAGES;
+    const deadline = scope?.deadlineMs ? Date.now() + scope.deadlineMs : undefined;
     // Collect a deep pool when filtered by place/CNAE so national contracts don't crowd out the target state/sector.
     const poolTarget = hasNarrowFilter ? Math.max(limit * 30, 300) : limit * 3;
     const bySupplier = new Map<string, FoundCompany>();
     let returned = 0;
     for (let page = 1; page <= maxPages && bySupplier.size < poolTarget; page += 1) {
+      if (deadline && Date.now() >= deadline) break;
       const query = new URLSearchParams({
         dataInicial: ymd(from),
         dataFinal: ymd(now),
@@ -221,13 +224,16 @@ export class BndesDiscovery implements DiscoveryProvider {
     limit: number,
     _onCost?: unknown,
     onStats?: (stats: SearchStats) => void,
+    scope?: { deadlineMs?: number },
   ): Promise<FoundCompany[]> {
     const cutoff = new Date(this.now().getTime() - windowOf(criteria, "bndes") * DAY_MS)
       .toISOString()
       .slice(0, 10);
     const operations: { row: Row; cnpj: string; value: number | undefined }[] = [];
     let returned = 0;
+    const deadline = scope?.deadlineMs ? Date.now() + scope.deadlineMs : undefined;
     for (const source of BNDES_OPERATIONS) {
+      if (deadline && Date.now() >= deadline) break;
       const query = new URLSearchParams({
         resource_id: source.resource,
         sort: "data_da_contratacao desc",

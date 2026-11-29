@@ -200,11 +200,11 @@ describe("SequenceCard", () => {
     expect(labels()).toEqual(["Delete"]);
   });
 
-  it("says a reply paused it, with Resume still allowed, and a meeting ended it", () => {
+  it("says a reply paused it, with Continue allowed, and a meeting ended it", () => {
     render(sequence({ status: "paused", pauseReason: "replied" }));
     expect(container.textContent).toContain("The contact replied");
     const resume = [...container.querySelectorAll("button")].find(
-      (b) => b.textContent === "Resume",
+      (b) => b.textContent === "Continue",
     );
     expect(resume?.hasAttribute("disabled")).toBe(false);
     act(() => root.unmount());

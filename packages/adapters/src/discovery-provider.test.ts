@@ -8,7 +8,9 @@ import {
   companyOfPlace,
   costMicrosOf,
   fitsProfile,
+  cascadePreRegistryReason,
   fitsRegistry,
+  registryRejectionReason,
   inPlace,
   isSizeUnconfirmed,
   jobRowsOf,
@@ -860,10 +862,9 @@ describe("the ICP filters", () => {
     expect(fitsProfile(company, criteria({ minRating: 4 }))).toBe(true);
     expect(fitsProfile(company, criteria({ minRating: 4.5 }))).toBe(false);
     expect(fitsProfile(company, criteria({ minReviews: 50 }))).toBe(false);
-    expect(fitsProfile({ ...company, domain: undefined }, criteria({ hasWebsite: true }))).toBe(
-      false,
-    );
-    expect(fitsProfile({ ...company, profile: {} }, criteria({ hasPhone: true }))).toBe(false);
+    expect(fitsProfile({ ...company, domain: undefined }, criteria({ hasWebsite: true }))).toBe(true);
+    expect(fitsProfile({ ...company, profile: {} }, criteria({ hasPhone: true }))).toBe(true);
+    expect(fitsProfile({ ...company, profile: {} }, criteria({ minRating: 4.5 }))).toBe(true);
   });
 
   const confirmed = {
@@ -903,10 +904,10 @@ describe("the ICP filters", () => {
     expect(fitsRegistry(confirmed, criteria({ mei: true }))).toBe(false);
   });
 
-  it("filters by website and phone", () => {
+  it("keeps a company in play when website or phone is missing, and still drops a proven miss on other filters", () => {
     expect(fitsRegistry(confirmed, criteria({ hasWebsite: true }))).toBe(true);
     expect(fitsRegistry({ ...confirmed, domain: undefined }, criteria({ hasWebsite: true }))).toBe(
-      false,
+      true,
     );
     expect(fitsRegistry(confirmed, criteria({ hasPhone: true }))).toBe(true);
     expect(
@@ -914,13 +915,13 @@ describe("the ICP filters", () => {
         { ...confirmed, profile: { ...confirmed.profile, phone: undefined } },
         criteria({ hasPhone: true }),
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 
-  it("keeps only companies the registry confirmed once a registry filter is set, and any when none is", () => {
+  it("keeps unconfirmed registry facts for review, and drops only a proven contradiction", () => {
     const unknown = { name: "Sem registro", location: { city: "Campinas", state: "SP" } };
     expect(fitsRegistry(unknown, criteria({}))).toBe(true);
-    expect(fitsRegistry(unknown, criteria({ sizes: ["epp"] }))).toBe(false);
+    expect(fitsRegistry(unknown, criteria({ sizes: ["epp"] }))).toBe(true);
     expect(isSizeUnconfirmed(unknown, criteria({ sizes: ["epp"] }))).toBe(true);
     const withCnpjNoSize = {
       name: "Com CNPJ sem porte",
@@ -929,7 +930,7 @@ describe("the ICP filters", () => {
       profile: {},
     };
     expect(isSizeUnconfirmed(withCnpjNoSize, criteria({ sizes: ["epp"] }))).toBe(true);
-    expect(fitsRegistry(withCnpjNoSize, criteria({ sizes: ["epp"] }))).toBe(false);
+    expect(fitsRegistry(withCnpjNoSize, criteria({ sizes: ["epp"] }))).toBe(true);
     expect(isSizeUnconfirmed(confirmed, criteria({ sizes: ["epp"] }))).toBe(false);
     for (const filter of [
       { cnaes: ["41"] },
@@ -941,7 +942,7 @@ describe("the ICP filters", () => {
       { mei: false },
       { sizes: ["epp"], cnaes: ["41"] },
     ]) {
-      expect(fitsRegistry(unknown, criteria(filter))).toBe(false);
+      expect(fitsRegistry(unknown, criteria(filter))).toBe(true);
     }
     expect(fitsRegistry(confirmed, criteria({ sizes: ["demais"] }))).toBe(false);
     expect(
@@ -963,18 +964,62 @@ describe("the ICP filters", () => {
     expect(fitsRegistry(confirmed, criteria({ state: "RS" }))).toBe(false);
     expect(fitsRegistry(confirmed, criteria({ state: "SP", cities: ["campinas"] }))).toBe(true);
     expect(fitsRegistry(confirmed, criteria({ state: "SP", cities: ["Sorocaba"] }))).toBe(false);
-    expect(fitsRegistry({ name: "Sem lugar" }, criteria({ state: "RS" }))).toBe(false);
+    expect(fitsRegistry({ name: "Sem lugar" }, criteria({ state: "RS" }))).toBe(true);
   });
 
   it("keeps only the neighborhoods named, and never the cities or neighborhoods left out", () => {
     expect(fitsRegistry(confirmed, criteria({ districts: ["centro"] }))).toBe(true);
     expect(fitsRegistry(confirmed, criteria({ districts: ["Cambuí"] }))).toBe(false);
     expect(fitsRegistry({ ...confirmed, location: {} }, criteria({ districts: ["Centro"] }))).toBe(
-      false,
+      true,
     );
     expect(fitsRegistry(confirmed, criteria({ excludeCities: ["campinas"] }))).toBe(false);
     expect(fitsRegistry(confirmed, criteria({ excludeDistricts: ["Centro"] }))).toBe(false);
     expect(fitsRegistry(confirmed, criteria({ excludeDistricts: ["Cambuí"] }))).toBe(true);
+  });
+  it("drops abertura, rating and CNAE only when the data contradicts the filter", () => {
+    expect(
+      fitsRegistry(
+        { ...confirmed, profile: { ...confirmed.profile, openedAt: undefined } },
+        criteria({ openedFrom: "2020-01-01" }),
+      ),
+    ).toBe(true);
+    expect(
+      fitsRegistry(
+        { ...confirmed, profile: { ...confirmed.profile, openedAt: "2019-12-31" } },
+        criteria({ openedFrom: "2020-01-01" }),
+      ),
+    ).toBe(false);
+    expect(
+      fitsRegistry(
+        { ...confirmed, profile: { ...confirmed.profile, rating: undefined } },
+        criteria({ minRating: 4.5 }),
+      ),
+    ).toBe(true);
+    expect(
+      fitsRegistry(
+        { ...confirmed, profile: { ...confirmed.profile, rating: 4.2 } },
+        criteria({ minRating: 4.5 }),
+      ),
+    ).toBe(false);
+    expect(cascadePreRegistryReason({ name: "Sem nota", profile: {} }, criteria({ minRating: 4.5 }))).toBeNull();
+    expect(
+      cascadePreRegistryReason(
+        { name: "Nota baixa", profile: { rating: 3 } },
+        criteria({ minRating: 4.5 }),
+      ),
+    ).toBe("rating");
+  });
+
+  it("does not drop a Google advertiser that only has country=BR when the search is limited to a state", () => {
+    const advertiser = { name: "BL Contabilidade", country: "BR" };
+    const sp = criteria({ state: "SP", country: "BR", hasWebsite: true, signal: "anuncios-google" });
+    expect(cascadePreRegistryReason(advertiser, sp)).toBeNull();
+    expect(registryRejectionReason(advertiser, sp)).toBeNull();
+    expect(fitsRegistry(advertiser, sp)).toBe(true);
+    expect(
+      cascadePreRegistryReason({ name: "Firma do Rio", state: "RJ", country: "BR" }, sp),
+    ).toBe("place");
   });
 });
 

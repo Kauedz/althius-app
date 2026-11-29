@@ -92,6 +92,7 @@ export const BUILTIN_TOOL_WORK_STATUS: Record<BuiltinToolName, WorkStatus> = {
   add_mcp_server: "working",
   remember: "memory",
   save_shared_memory: "memory",
+  update_icp: "memory",
   web_search: "research",
   web_fetch: "research",
   enrich: "contacts",

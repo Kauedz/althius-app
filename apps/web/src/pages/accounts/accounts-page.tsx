@@ -14,6 +14,7 @@ import { Archive, Building2, Download, Flame, SearchX, Upload, UsersRound } from
 import { useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { EmptyState, ToolbarSearch } from "../../components/list-toolbar";
+import { DescobertaPage } from "../../features/descoberta";
 import { type ContactOrder, searchContacts, sortContacts } from "../../lib/accounts/contacts";
 import { accountsToCsv, contactsToCsv, downloadCsv } from "../../lib/accounts/csv";
 import {
@@ -36,7 +37,6 @@ import {
 } from "../../lib/column-filters";
 import { useCopyText } from "../../lib/copy-text";
 import { useCrm } from "../../lib/crm/use-crm";
-import { useAddCandidate } from "../../lib/discovery/use-discovery";
 import { AGENDA_ENABLED, INBOX_ENABLED } from "../../lib/features";
 import { canTransferAccount } from "./account-parts";
 import { AccountsBoard } from "./accounts-board";
@@ -45,12 +45,10 @@ import { ContactsTable, useContactColumns } from "./contacts-table";
 import { CrmImportDialog } from "./crm-import-dialog";
 import { CrmSendMenu } from "./crm-send-menu";
 import { DeleteContactsDialog } from "./delete-contacts-dialog";
-import { DiscoveryTab } from "./discovery-tab";
 import { EditContactDialog } from "./edit-contact-dialog";
 import { FilterChips, FiltersMenu } from "./filters-menu";
 import { ImportDialog } from "./import-dialog";
 import { NewAccountDialog } from "./new-account-dialog";
-import { NewCandidateDialog } from "./new-candidate-dialog";
 import { NewContactDialog } from "./new-contact-dialog";
 import { SelectionBar } from "./selection-bar";
 
@@ -76,9 +74,8 @@ function AccountsPageContent() {
   const [params, setParams] = useSearchParams();
   const tabParam = params.get("tab");
   const tab: Tab =
-    tabParam === "contacts" ? "contacts" : tabParam === "discovery" ? "discovery" : "accounts";
+    tabParam === "contacts" ? "contacts" : tabParam === "accounts" ? "accounts" : "discovery";
   const navigate = useNavigate();
-  const addCandidate = useAddCandidate();
   const [showArchived, setShowArchived] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const archivedView = tab === "accounts" && showArchived;
@@ -89,7 +86,6 @@ function AccountsPageContent() {
   const { filters, order } = readFilters(params);
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState<"accounts" | "contacts" | null>(null);
-  const [proposing, setProposing] = useState(false);
   const [editingContact, setEditingContact] = useState<Contact | null>(null);
   const [importing, setImporting] = useState(false);
   const [importingFromCrm, setImportingFromCrm] = useState(false);
@@ -159,17 +155,17 @@ function AccountsPageContent() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs
           value={tab}
-          onValueChange={(next) => setParam("tab", next === "accounts" ? null : next)}
+          onValueChange={(next) => setParam("tab", next === "discovery" ? null : next)}
         >
           <TabsList variant="line">
+            <TabsTrigger value="discovery">
+              <Trans>Descobrir</Trans>
+            </TabsTrigger>
             <TabsTrigger value="accounts">
-              <Trans>Accounts</Trans>
+              <Trans>My accounts</Trans>
             </TabsTrigger>
             <TabsTrigger value="contacts">
-              <Trans>Contacts</Trans>
-            </TabsTrigger>
-            <TabsTrigger value="discovery">
-              <Trans>Discovery</Trans>
+              <Trans>Contatos</Trans>
             </TabsTrigger>
           </TabsList>
         </Tabs>
@@ -177,11 +173,7 @@ function AccountsPageContent() {
           <Button onClick={() => setCreating("accounts")}>
             <Trans>New account</Trans>
           </Button>
-        ) : tab === "discovery" ? (
-          <Button onClick={() => setProposing(true)}>
-            <Trans>Add a company</Trans>
-          </Button>
-        ) : (
+        ) : tab === "discovery" ? null : (
           <Button disabled={data.accounts.length === 0} onClick={() => setCreating("contacts")}>
             <Trans>New contact</Trans>
           </Button>
@@ -528,17 +520,16 @@ function AccountsPageContent() {
 
       {tab === "discovery" ? (
         <div className="rk-scroll flex min-h-0 flex-1 flex-col overflow-y-auto pr-1">
-          <DiscoveryTab
+          <DescobertaPage
             onOpenAccount={(id) => navigate(`/app/contas/${id}`)}
             onOpenBot={(id) => navigate(`/app/${id}`)}
-            initialSignal={params.get("signal") ?? undefined}
-            initialCnaes={params.getAll("cnae").filter((code) => /^\d{7}$/.test(code))}
+            initialCnaes={params.getAll("cnae").filter((code) => /^\d{2,7}$/.test(code))}
             initialState={params.get("state")?.match(/^[A-Z]{2}$/)?.[0]}
+            initialQuery={params.get("q") ?? undefined}
           />
         </div>
       ) : null}
 
-      <NewCandidateDialog open={proposing} onOpenChange={setProposing} onAdd={addCandidate} />
       <NewAccountDialog
         open={creating === "accounts"}
         onOpenChange={(open) => setCreating(open ? "accounts" : null)}

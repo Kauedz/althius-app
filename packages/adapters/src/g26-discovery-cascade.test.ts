@@ -156,7 +156,8 @@ describe("G26 — Regras porte × Simples Nacional e cascata de descoberta", () 
         evidence: { typeId: "crescimento-de-equipes", phrase: "Vaga SDR", source: "google_maps" },
         profile: { rating: 3.4, phone: "+55 19 99999-0002" },
       },
-      // 3) Dropped at step (e) contact: missing phone when hasPhone=true
+      // 3) Kept for review at step (e) contact: a missing phone is not proof the company has none, only what a
+      //    filter contradicts is dropped
       {
         name: "Sem Telefone Tech",
         domain: "semtelefone.com.br",
@@ -257,25 +258,29 @@ describe("G26 — Regras porte × Simples Nacional e cascata de descoberta", () 
 
     expect(result.ok).toBe(true);
     expect(result.cascadeSteps).toEqual(DISCOVERY_CASCADE_STEPS);
-    expect(result.found).toBe(1);
+    // Horizonte passes every filter; Sem Telefone has nothing that contradicts them, so it stays for review too.
+    expect(result.found).toBe(2);
 
-    // Only the company that survived (c) location, (d) Google rating, (e) contact hit Receita!
-    expect(cnpjFinder.find).toHaveBeenCalledTimes(1);
+    // Only the companies that survived (c) location and (d) Google rating hit Receita!
+    expect(cnpjFinder.find).toHaveBeenCalledTimes(2);
     expect(cnpjFinder.find).toHaveBeenCalledWith(
       expect.objectContaining({ name: "Horizonte Logistica" }),
       undefined,
     );
     expect(executionOrder[0]).toBe("provider:activity=4930202:signal=crescimento-de-equipes");
-    expect(executionOrder[1]).toBe("receita_cnpj:Horizonte Logistica");
-    expect(executionOrder[2]).toBe("receita_lookup:11222333000181");
+    // The Receita step runs after the provider, and a company's lookup follows the search for its CNPJ.
+    expect(executionOrder.indexOf("receita_cnpj:Horizonte Logistica")).toBeGreaterThan(0);
+    expect(executionOrder.indexOf("receita_lookup:11222333000181")).toBeGreaterThan(
+      executionOrder.indexOf("receita_cnpj:Horizonte Logistica"),
+    );
 
     // Verify funnel left counts for steps (c), (d), (e)
     expect(result.funnel?.left.place).toBe(1);
     expect(result.funnel?.left.rating).toBe(1);
-    expect(result.funnel?.left.no_site).toBe(1);
+    expect(result.funnel?.left.no_site ?? 0).toBe(0);
 
     // Verify final company carries complete location, CNPJ and all Receita fields
-    const company = result.companies[0]!;
+    const company = result.companies.find((item) => item.name === "Horizonte Logistica")!;
     expect(company.cnpj).toBe("11222333000181");
     expect(company.location).toMatchObject({
       city: "Campinas",

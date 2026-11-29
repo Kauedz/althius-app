@@ -31,6 +31,8 @@ vi.mock("@lingui/react/macro", () => {
   };
   return {
     useLingui: () => ({ t: translate, _: translate, i18n: { _: translate, t: translate } }),
+    Plural: (props: { value: number; one: string; other: string }) =>
+      (props.value === 1 ? props.one : props.other).replace("#", String(props.value)),
     Trans: (props: {
       children?: ReactNode;
       message?: string;
@@ -106,6 +108,16 @@ vi.mock("../../lib/rpc", () => ({
   createSpaceRpc: () => api,
   selectedSpaceId: () => null,
 }));
+
+// The hidden-customer test is hidden on the screens for now; these tests still cover its panel.
+vi.mock("../../lib/signals/visible-signals", async () => {
+  const { signalTypesToFollow } = await import("@althius/core/signal-catalog");
+  return {
+    isHiddenSignal: () => false,
+    visibleSignalTypes: () => signalTypesToFollow(),
+    hiddenSignalTypes: () => [],
+  };
+});
 
 import { SignalsPage } from "./signals-page";
 
@@ -324,53 +336,41 @@ describe("SignalsPage", () => {
     expect(api.sequences.list).toHaveBeenCalledWith({ status: "active" }, expect.anything());
   });
 
-  it("offers to find new companies with a signal that can discover them, and not with one that cannot", async () => {
+  it("has one catalog for watching and for prospecting: no tabs and no way into Descoberta", async () => {
     api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
     await mount();
+    expect(container.querySelector('[role="tab"]')).toBeNull();
+    expect(container.querySelector('article[aria-label="Job openings"]')).not.toBeNull();
     await open(container.querySelector('article[aria-label="Job openings"]'));
-    const link = dialog()?.querySelector<HTMLAnchorElement>('a[href*="tab=discovery"]');
-    expect(link?.getAttribute("href")).toBe("/app/contas?tab=discovery&signal=abertura-de-vagas");
-    expect(link?.textContent).toBe("Find new companies with this signal");
-    await act(async () => button(dialog()!, "Close")?.click());
-    await open(container.querySelector('article[aria-label="News"]'));
     expect(dialog()?.querySelector('a[href*="tab=discovery"]')).toBeNull();
   });
 
-  it("splits monitoring the accounts from prospecting new companies, each prospecting kind with its source", async () => {
+  it("runs a signal on the day and time the person picks, with no cron to write", async () => {
+    api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
     await mount();
-    expect(container.querySelector('article[aria-label="Job openings"]')).not.toBeNull();
-    await act(async () =>
-      (
-        [...container.querySelectorAll('[role="tab"]')].find(
-          (tab) => tab.textContent === "Prospecting",
-        ) as HTMLElement
-      ).click(),
+    await open(container.querySelector('article[aria-label="Job openings"]'));
+    const opened = dialog();
+    if (!opened) throw new Error("dialog missing");
+    const trigger = opened.querySelector<HTMLElement>('[aria-label="Frequency"]');
+    await act(async () => trigger?.click());
+    const weekly = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find(
+      (el) => el.textContent?.trim() === "Every week",
     );
-    // The same shelves and cards as monitoring, only for the signals a search can look for.
-    expect(container.querySelector('article[aria-label="News"]')).toBeNull();
-    const names = [...container.querySelectorAll("article")].map((card) =>
-      card.getAttribute("aria-label"),
-    );
-    expect(names).toEqual([
-      "Job openings",
-      "Advertisements",
-      "Federal Revenue records",
-      "Public contracts",
-      "BNDES/Finep financing",
-    ]);
-    expect(container.querySelector('[data-testid="collector-badges"]')).toBeNull();
-    await open(container.querySelector('article[aria-label="Federal Revenue records"]'));
-    const text = dialog()?.textContent ?? "";
-    expect(text).toContain("New company opened");
-    expect(text).toContain("Federal Revenue data");
-    const links = [
-      ...(dialog()?.querySelectorAll<HTMLAnchorElement>('a[href*="tab=discovery"]') ?? []),
-    ].map((link) => link.getAttribute("href"));
-    expect(links).toEqual([
-      "/app/contas?tab=discovery&signal=nova-empresa-aberta",
-      "/app/contas?tab=discovery&signal=nova-filial-ou-sede",
-      "/app/contas?tab=discovery&signal=expansao-geografica",
-    ]);
+    await act(async () => weekly?.click());
+    const days = opened.querySelector('[aria-label="Days of the week"]');
+    // The week reads Monday first: the fifth button is Friday.
+    const day = (index: number) => days?.querySelectorAll("button")[index];
+    await act(async () => day(4)?.click());
+    await act(async () => day(0)?.click());
+    const time = opened.querySelector<HTMLInputElement>('input[type="time"]');
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    await act(async () => {
+      setter?.call(time, "17:30");
+      time?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => button(opened, "Monitor")?.click());
+    const sent = api.routines.create.mock.calls[0]?.[0] as { crons: string[] };
+    expect(sent.crons).toEqual(["30 17 * * 5"]);
   });
 
   it("monitors a catalog signal on a schedule, with the bot's own tools", async () => {
@@ -401,6 +401,32 @@ describe("SignalsPage", () => {
     expect(sent.prompt).not.toContain("signal_collect");
     expect(sent.agentContext).toContain("signal_add");
     expect(sent.agentContext).toContain('"vagas"');
+  });
+
+  it("looks only at recent postings of one job when asked", async () => {
+    api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
+    await mount();
+    await open(container.querySelector('article[aria-label="Job openings"]'));
+    const opened = dialog();
+    if (!opened) throw new Error("dialog missing");
+    const posted = opened.querySelector<HTMLElement>('[aria-label="Posted"]');
+    await act(async () => posted?.click());
+    const option = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find(
+      (el) => el.textContent?.trim() === "Last 48 hours",
+    );
+    await act(async () => option?.click());
+    const role = opened.querySelector<HTMLInputElement>('input[aria-label="Job title"]');
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    await act(async () => {
+      setter?.call(role, "SDR");
+      role?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => button(opened, "Monitor")?.click());
+    const sent = api.routines.create.mock.calls[0]?.[0] as { prompt: string; agentContext: string };
+    expect(sent.prompt).toContain("published in the last 48 hours");
+    expect(sent.prompt).toContain("Only for this job: SDR.");
+    expect(sent.agentContext).toContain('topic "SDR"');
+    expect(sent.agentContext).toContain("within the last 48 hours");
   });
 
   it("watches only the kinds that stay ticked", async () => {
@@ -736,8 +762,13 @@ describe("SignalsPage", () => {
       await act(async () => option?.click());
     };
 
+    // Every account is checked by default: a credit each, at most, on every run.
+    const cost = () => opened.querySelector('[data-testid="signal-run-cost"]')?.textContent;
+    expect(cost()).toBe("Up to 2 credits each run");
+
     await pickOption("Bot", "Radar");
     await pickOption("Accounts to monitor", "Specific accounts");
+    expect(cost()).toBeUndefined();
 
     // Monitor stays disabled until at least one account is ticked
     expect(button(opened, "Monitor")?.hasAttribute("disabled")).toBe(true);
@@ -745,6 +776,7 @@ describe("SignalsPage", () => {
     expect(acmeCheckbox).not.toBeNull();
     await act(async () => acmeCheckbox?.click());
     expect(button(opened, "Monitor")?.hasAttribute("disabled")).toBe(false);
+    expect(cost()).toBe("Up to 1 credit each run");
 
     await act(async () => button(opened, "Monitor")?.click());
     expect(api.routines.create).toHaveBeenCalledTimes(1);

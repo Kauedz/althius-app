@@ -1,0 +1,803 @@
+import type { DescobertaCompany, Exclusion } from "@althius/contracts";
+import { cnaeByCode, formatCnae } from "@althius/contracts/cnae-catalog";
+import {
+  Badge,
+  Button,
+  Checkbox,
+  cn,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  Input,
+  NativeSelect,
+  NativeSelectOption,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@althius/ui-web";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@althius/ui-web/components/ui/table";
+import { Trans, useLingui } from "@lingui/react/macro";
+import {
+  Ban,
+  Building2,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  ExternalLink,
+  MoreHorizontal,
+  Plus,
+  Tag,
+  X,
+} from "lucide-react";
+import type { FormEvent } from "react";
+import { useState } from "react";
+import { LoadingState } from "../../components/ai/primitives";
+import { IconTooltip } from "../../components/IconTooltip";
+import { EmptyState, ListToolbar } from "../../components/list-toolbar";
+import { useCopyText } from "../../lib/copy-text";
+import { CompanyMark } from "../../pages/accounts/account-parts";
+import { ExclusionsSheet } from "../../pages/accounts/exclusions-sheet";
+import { FIRST_CELL, FIRST_HEAD, HEAD } from "../../pages/accounts/table-style";
+import { bareDomain, formatCnpjDisplay, formatCompactBrl, formatCompactCount } from "./format";
+import type { SocialLinkKind } from "./scribbles";
+import { SocialScribbleIcon } from "./scribbles";
+import { TagsSheet } from "./tags-sheet";
+
+export const PAGE_SIZE_OPTIONS = [25, 50, 100, 200] as const;
+
+function formatPhoneBr(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length === 10) {
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+  }
+  if (digits.length === 11) {
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+  }
+  return raw;
+}
+
+function googleMapsUrlOf(company: DescobertaCompany): string {
+  if (company.latitude !== null && company.longitude !== null) {
+    return `https://www.google.com/maps/search/?api=1&query=${company.latitude},${company.longitude}`;
+  }
+  const query = [company.street, company.number, company.city, company.state, "Brasil"]
+    .filter(Boolean)
+    .join(", ");
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+/**
+ * One place for tag logic. In a row (`applied` given) every workspace tag is a toggle, ticked when the company has it;
+ * in the toolbar (no `applied`) a tag is applied to all the selected rows and the menu closes.
+ */
+function TagsMenu({
+  label,
+  availableTags,
+  applied,
+  onApplyTag,
+  onRemoveTag,
+  busy,
+  iconOnly = false,
+}: {
+  label: string;
+  availableTags: readonly string[];
+  applied?: readonly string[];
+  onApplyTag: (tag: string) => void;
+  onRemoveTag?: (tag: string) => void;
+  busy: boolean;
+  iconOnly?: boolean;
+}) {
+  const { t } = useLingui();
+  const [open, setOpen] = useState(false);
+  const [newTag, setNewTag] = useState("");
+  const toggles = applied !== undefined && onRemoveTag !== undefined;
+
+  function handleCreate(event: FormEvent) {
+    event.preventDefault();
+    const clean = newTag.trim();
+    if (!clean) return;
+    onApplyTag(clean);
+    setNewTag("");
+    if (!toggles) setOpen(false);
+  }
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        render={
+          iconOnly ? (
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="ghost"
+              disabled={busy}
+              aria-label={label}
+              className="rounded-full"
+            />
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              className="h-9 gap-1.5 rounded-full"
+            />
+          )
+        }
+      >
+        {iconOnly ? (
+          <Plus aria-hidden="true" className="size-3.5" />
+        ) : (
+          <>
+            <Tag aria-hidden="true" className="size-4" />
+            <span>{label}</span>
+          </>
+        )}
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-64 gap-2 p-2.5">
+        <div>
+          <span className="px-1 text-xs font-medium text-muted-foreground">
+            <Trans>Add tag</Trans>
+          </span>
+          {availableTags.length > 0 ? (
+            <div className="mt-1.5 flex flex-wrap gap-1">
+              {availableTags.map((tag) => {
+                const on = applied?.includes(tag) === true;
+                return (
+                  <Button
+                    key={tag}
+                    type="button"
+                    size="xs"
+                    variant={on ? "default" : "secondary"}
+                    aria-pressed={toggles ? on : undefined}
+                    onClick={() => {
+                      if (toggles && on) {
+                        onRemoveTag(tag);
+                        return;
+                      }
+                      onApplyTag(tag);
+                      if (!toggles) setOpen(false);
+                    }}
+                    className="h-6 rounded-full px-2 text-xs"
+                  >
+                    {on ? (
+                      <Check aria-hidden="true" className="size-2.5" />
+                    ) : (
+                      <Tag aria-hidden="true" className="size-2.5" />
+                    )}
+                    {tag}
+                  </Button>
+                );
+              })}
+            </div>
+          ) : null}
+          <form onSubmit={handleCreate} className="mt-2 flex items-center gap-1">
+            <Input
+              aria-label={t`New tag`}
+              placeholder={t`New tag…`}
+              value={newTag}
+              onChange={(event) => setNewTag(event.target.value)}
+              className="h-7 flex-1 text-xs"
+            />
+            <Button type="submit" size="xs" disabled={!newTag.trim()} className="h-7 px-2">
+              <Plus aria-hidden="true" className="size-3" />
+            </Button>
+          </form>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export function DescobertaCompaniesTable({
+  items,
+  loading,
+  error,
+  errorTitle,
+  errorDetail,
+  total,
+  totalIsExact,
+  totalIsLowerBound = false,
+  receitaPeriod,
+  picked,
+  onPickedChange,
+  knownAccountKeys,
+  tagsByCnpj,
+  availableTags,
+  onAddTagToCompanies,
+  onRemoveTagFromCompany,
+  onAddCompaniesToAccounts,
+  onExcludeCompanies,
+  exclusions,
+  onRestoreExclusion,
+  busy,
+  pageSize,
+  onPageSizeChange,
+  pageIndex,
+  hasNextPage,
+  onPrevPage,
+  onNextPage,
+  onClearFilters,
+}: {
+  items: readonly DescobertaCompany[];
+  loading: boolean;
+  error: boolean;
+  /** What went wrong, when the caller knows (invalid filters, a search that took too long). */
+  errorTitle?: string | undefined;
+  errorDetail?: string | undefined;
+  total: number | undefined;
+  totalIsExact: boolean;
+  /** The count stopped at its cap: show "10.000+". */
+  totalIsLowerBound?: boolean;
+  receitaPeriod?: string | null;
+  picked: ReadonlySet<string>;
+  onPickedChange: (next: Set<string>) => void;
+  knownAccountKeys: ReadonlySet<string>;
+  tagsByCnpj: Readonly<Record<string, readonly string[]>>;
+  availableTags: readonly string[];
+  onAddTagToCompanies: (cnpjs: readonly string[], tag: string) => void;
+  onRemoveTagFromCompany: (cnpj: string, tag: string) => void;
+  /** Adds to Minhas Contas, counted against the monthly quota. Companies already there are never passed. */
+  onAddCompaniesToAccounts: (companies: readonly DescobertaCompany[]) => void;
+  onExcludeCompanies: (companies: readonly DescobertaCompany[]) => void;
+  exclusions: Exclusion[];
+  onRestoreExclusion: (id: string) => Promise<void>;
+  busy: boolean;
+  pageSize: number;
+  onPageSizeChange: (next: number) => void;
+  pageIndex: number;
+  hasNextPage: boolean;
+  onPrevPage: () => void;
+  onNextPage: () => void;
+  onClearFilters: () => void;
+}) {
+  const { t, i18n } = useLingui();
+  const locale = i18n.locale || "pt-BR";
+  const [, copyText] = useCopyText();
+
+  const isInAccounts = (company: DescobertaCompany) => {
+    if (company.inAccounts === true) return true;
+    const domain = bareDomain(company.website);
+    return knownAccountKeys.has(company.root) || (domain ? knownAccountKeys.has(domain) : false);
+  };
+  // Companies already in Minhas Contas stay visible but are never selected, added again or counted.
+  const selectable = items.filter((item) => !isInAccounts(item));
+  const allSelected = selectable.length > 0 && selectable.every((item) => picked.has(item.cnpj));
+  const selectedRows = selectable.filter((item) => picked.has(item.cnpj));
+
+  const receitaTooltip = receitaPeriod
+    ? t`Source: Federal Revenue · Base ${receitaPeriod}`
+    : t`Source: Federal Revenue`;
+
+  function toggleRow(cnpj: string, checked: boolean) {
+    const next = new Set(picked);
+    if (checked) next.add(cnpj);
+    else next.delete(cnpj);
+    onPickedChange(next);
+  }
+
+  function toggleAll(checked: boolean) {
+    if (checked) {
+      onPickedChange(new Set(selectable.map((item) => item.cnpj)));
+    } else {
+      onPickedChange(new Set());
+    }
+  }
+
+  const startItem = items.length === 0 ? 0 : pageIndex * pageSize + 1;
+  const endItem = pageIndex * pageSize + items.length;
+
+  return (
+    <section
+      aria-label={t`Company list`}
+      data-testid="descoberta-companies-section"
+      className="flex min-h-0 flex-1 flex-col gap-3"
+    >
+      {/* Toolbar: the same row as on Minhas contas */}
+      <ListToolbar
+        testId="descoberta-bulk-bar"
+        actions={
+          <>
+            {selectedRows.length > 0 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => onPickedChange(new Set())}
+                className="rounded-full"
+              >
+                <Trans>Clear selection</Trans>
+              </Button>
+            ) : null}
+            <TagsSheet tagCount={availableTags.length} onRemoveTag={onRemoveTagFromCompany} />
+            <ExclusionsSheet exclusions={exclusions} onRestore={onRestoreExclusion} />
+          </>
+        }
+      >
+        <Checkbox
+          aria-label={t`Select all on the page`}
+          checked={allSelected}
+          disabled={selectable.length === 0}
+          onCheckedChange={(on) => toggleAll(Boolean(on))}
+        />
+        <span className="text-[13px] whitespace-nowrap text-muted-foreground tabular-nums">
+          {selectedRows.length > 0
+            ? t`${selectedRows.length} selected`
+            : total !== undefined
+              ? totalIsLowerBound
+                ? t`${formatCompactCount(total, locale)}+ companies found`
+                : totalIsExact
+                  ? t`${formatCompactCount(total, locale)} companies found`
+                  : t`About ${formatCompactCount(total, locale)} companies`
+              : t`${items.length} companies on this page`}
+        </span>
+        <Button
+          type="button"
+          variant={selectedRows.length > 0 ? "default" : "outline"}
+          disabled={selectedRows.length === 0 || busy}
+          onClick={() => onAddCompaniesToAccounts(selectedRows)}
+          title={t`Adds the companies to My Accounts. Each one costs 1 credit.`}
+          data-testid="descoberta-add-accounts"
+          className="h-9 gap-1.5 rounded-full"
+        >
+          <Plus aria-hidden="true" className="size-4" />
+          {selectedRows.length > 0
+            ? t`Add ${selectedRows.length} to My Accounts`
+            : t`Add to My Accounts`}
+        </Button>
+        <TagsMenu
+          label={t`Tags`}
+          availableTags={availableTags}
+          busy={selectedRows.length === 0 || busy}
+          onApplyTag={(tag) =>
+            onAddTagToCompanies(
+              selectedRows.map((row) => row.cnpj),
+              tag,
+            )
+          }
+        />
+        <Button
+          type="button"
+          variant="outline"
+          disabled={selectedRows.length === 0 || busy}
+          onClick={() => onExcludeCompanies(selectedRows)}
+          className="h-9 gap-1.5 rounded-full"
+        >
+          <Ban aria-hidden="true" className="size-4" />
+          <Trans>Exclusion list</Trans>
+        </Button>
+      </ListToolbar>
+
+      {/* Table Content */}
+      {loading && items.length === 0 ? (
+        <div className="flex flex-1 items-center justify-center py-16">
+          <LoadingState label={t`Loading companies…`} />
+        </div>
+      ) : error ? (
+        <div className="flex flex-1 items-center justify-center py-16">
+          <EmptyState
+            testId="descoberta-list-error"
+            icon={<Building2 aria-hidden="true" className="text-destructive" />}
+            title={errorTitle ?? <Trans>Could not load the company list.</Trans>}
+            {...(errorDetail ? { description: errorDetail } : {})}
+          />
+        </div>
+      ) : items.length === 0 ? (
+        <div className="flex flex-1 items-center justify-center py-16">
+          <EmptyState
+            icon={<Building2 aria-hidden="true" />}
+            title={<Trans>No company matches the selected filters.</Trans>}
+            action={
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="rounded-full"
+                onClick={onClearFilters}
+              >
+                <Trans>Clear filters</Trans>
+              </Button>
+            }
+          />
+        </div>
+      ) : (
+        <div className="rk-scroll min-h-0 flex-1 overflow-auto [&_[data-slot=table-container]]:overflow-visible">
+          <Table className="w-full min-w-[68rem] table-fixed">
+            <TableHeader>
+              <TableRow>
+                <TableHead className={cn(FIRST_HEAD, "w-[27%]")}>
+                  <Trans>Company</Trans>
+                </TableHead>
+                <TableHead className={cn(HEAD, "w-[10rem]")}>
+                  <Trans>Actions</Trans>
+                </TableHead>
+                <TableHead className={cn(HEAD, "w-[15%]")}>
+                  <Trans>Phone / E-mail</Trans>
+                </TableHead>
+                <TableHead className={cn(HEAD, "w-[10rem]")}>
+                  <Trans>Links</Trans>
+                </TableHead>
+                <TableHead className={cn(HEAD, "w-[19%]")}>
+                  <Trans>Activities</Trans>
+                </TableHead>
+                <TableHead className={cn(HEAD, "w-[15%]")}>
+                  <Trans>Tags</Trans>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.map((company) => {
+                const isSelected = picked.has(company.cnpj);
+                const primaryName =
+                  company.tradeName?.trim() ||
+                  company.legalName?.trim() ||
+                  formatCnpjDisplay(company.cnpj);
+                const secondaryLegal =
+                  company.tradeName?.trim() &&
+                  company.legalName?.trim() &&
+                  company.tradeName.trim().toLowerCase() !== company.legalName.trim().toLowerCase()
+                    ? company.legalName.trim()
+                    : null;
+                const domain = bareDomain(company.website);
+                const formattedCnpj = formatCnpjDisplay(company.cnpj);
+                const cnaeFormatted = formatCnae(company.cnae);
+                const cnaeTitle =
+                  company.cnaeText ?? cnaeByCode(company.cnae)?.description ?? company.cnae;
+
+                const inAccounts = isInAccounts(company);
+                const customTags = tagsByCnpj[company.cnpj] ?? [];
+
+                const links: ReadonlyArray<{
+                  kind: SocialLinkKind;
+                  label: string;
+                  url: string | null | undefined;
+                }> = [
+                  { kind: "website", label: t`Website`, url: company.website },
+                  { kind: "linkedin", label: "LinkedIn", url: company.linkedin },
+                  { kind: "instagram", label: "Instagram", url: company.instagram },
+                  { kind: "facebook", label: "Facebook", url: company.facebook },
+                  { kind: "x", label: "X", url: null },
+                ];
+
+                const activityTooltip = [
+                  `${cnaeFormatted} — ${cnaeTitle}`,
+                  company.employeeBand
+                    ? t`Estimated employees: ${company.employeeBand.label}`
+                    : null,
+                  company.capital !== null
+                    ? t`Share capital: ${formatCompactBrl(company.capital, locale)}`
+                    : null,
+                  company.debtTotal && company.debtTotal > 0
+                    ? t`Tax debt: ${formatCompactBrl(company.debtTotal, locale)} · Source: PGFN`
+                    : null,
+                  receitaTooltip,
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+                const regime = company.mei ? "MEI" : company.simples ? t`Simples` : null;
+                const activityFacts = [
+                  cnaeFormatted,
+                  company.employeeBand ? `~${company.employeeBand.label} func.` : null,
+                  regime,
+                  company.debtTotal && company.debtTotal > 0 ? "PGFN" : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+
+                return (
+                  <TableRow
+                    key={company.cnpj}
+                    data-state={isSelected ? "selected" : undefined}
+                    className="group/row h-16 align-middle"
+                  >
+                    {/* 1. Checkbox + Empresa */}
+                    <TableCell className={cn(FIRST_CELL, "py-2")}>
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <Checkbox
+                          aria-label={t`Select ${primaryName}`}
+                          checked={isSelected && !inAccounts}
+                          disabled={inAccounts}
+                          onCheckedChange={(on) => toggleRow(company.cnpj, Boolean(on))}
+                        />
+                        <CompanyMark
+                          name={primaryName}
+                          domain={domain}
+                          className="size-8 text-xs"
+                        />
+                        <IconTooltip
+                          label={`${primaryName} · CNPJ ${formattedCnpj} · ${company.city}/${company.state} · ${receitaTooltip}`}
+                        >
+                          <div className="flex min-w-0 flex-1 flex-col">
+                            <span className="flex min-w-0 items-center gap-1.5">
+                              <span className="truncate text-[13px] font-medium text-foreground">
+                                {primaryName}
+                              </span>
+                              {inAccounts ? (
+                                <Badge
+                                  variant="secondary"
+                                  data-testid="descoberta-in-accounts"
+                                  className="h-4 shrink-0 rounded-full px-1.5 text-xs"
+                                >
+                                  <Trans>Already in your accounts</Trans>
+                                </Badge>
+                              ) : null}
+                            </span>
+                            {secondaryLegal ? (
+                              <span className="truncate text-xs text-muted-foreground">
+                                {secondaryLegal}
+                              </span>
+                            ) : null}
+                            <span className="truncate text-xs text-muted-foreground/85 tabular-nums">
+                              {formattedCnpj} · {company.headOffice ? t`Head office` : t`Branch`} ·{" "}
+                              {company.city}/{company.state}
+                            </span>
+                          </div>
+                        </IconTooltip>
+                      </div>
+                    </TableCell>
+
+                    {/* 2. Ações (Adicionar, Etiquetas, …) */}
+                    <TableCell className="py-2">
+                      <div className="flex items-center gap-1">
+                        {inAccounts ? null : (
+                          <IconTooltip label={t`Add ${primaryName} to My Accounts`}>
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="outline"
+                              disabled={busy}
+                              data-testid="descoberta-row-add-accounts"
+                              onClick={() => onAddCompaniesToAccounts([company])}
+                              className="h-7 gap-1 rounded-full px-2.5 text-xs"
+                            >
+                              <Plus aria-hidden="true" className="size-3" />
+                              <Trans>Add</Trans>
+                            </Button>
+                          </IconTooltip>
+                        )}
+
+                        <DropdownMenu>
+                          <DropdownMenuTrigger
+                            render={
+                              <Button
+                                type="button"
+                                size="icon-xs"
+                                variant="ghost"
+                                aria-label={t`More actions for ${primaryName}`}
+                                className="rounded-full"
+                              />
+                            }
+                          >
+                            <MoreHorizontal aria-hidden="true" className="size-3.5" />
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-52">
+                            <DropdownMenuItem onClick={() => void copyText(formattedCnpj)}>
+                              <Copy aria-hidden="true" className="size-3.5" />
+                              <Trans>Copy CNPJ</Trans>
+                            </DropdownMenuItem>
+                            {inAccounts ? null : (
+                              <DropdownMenuItem onClick={() => onAddCompaniesToAccounts([company])}>
+                                <Plus aria-hidden="true" className="size-3.5" />
+                                <Trans>Add to My Accounts</Trans>
+                              </DropdownMenuItem>
+                            )}
+                            <DropdownMenuItem
+                              onClick={() =>
+                                window.open(
+                                  googleMapsUrlOf(company),
+                                  "_blank",
+                                  "noopener,noreferrer",
+                                )
+                              }
+                            >
+                              <ExternalLink aria-hidden="true" className="size-3.5" />
+                              <Trans>Open in Google Maps</Trans>
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              variant="destructive"
+                              onClick={() => onExcludeCompanies([company])}
+                            >
+                              <Ban aria-hidden="true" className="size-3.5" />
+                              <Trans>Move to exclusion list</Trans>
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </TableCell>
+
+                    {/* 3. Telefone / E-mail da Receita: prévia mascarada até a empresa estar nas contas */}
+                    <TableCell className="py-2">
+                      <div className="flex min-w-0 flex-col items-start gap-0.5 text-xs">
+                        {company.phone ? (
+                          <IconTooltip
+                            label={
+                              company.contactMasked
+                                ? t`Receita phone preview. Add the company to My Accounts to see the full number.`
+                                : receitaTooltip
+                            }
+                          >
+                            <span
+                              data-testid="descoberta-phone"
+                              className="truncate text-foreground tabular-nums"
+                            >
+                              {formatPhoneBr(company.phone)}
+                            </span>
+                          </IconTooltip>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
+
+                        {company.emailPreview || company.emailDomain ? (
+                          <IconTooltip
+                            label={
+                              company.contactMasked
+                                ? t`Receita e-mail preview. Add the company to My Accounts to see it.`
+                                : t`Corporate domain (@${company.emailDomain ?? ""}) · ${receitaTooltip}`
+                            }
+                          >
+                            <span
+                              data-testid="descoberta-email"
+                              className="truncate text-xs text-muted-foreground"
+                            >
+                              {company.emailPreview ?? `@${company.emailDomain}`}
+                            </span>
+                          </IconTooltip>
+                        ) : null}
+                      </div>
+                    </TableCell>
+
+                    {/* 4. Links (Site, LinkedIn, Instagram, Facebook, X — lit only when present) */}
+                    <TableCell className="py-2">
+                      <div className="flex items-center gap-1.5">
+                        {links.map((entry) =>
+                          entry.url ? (
+                            <IconTooltip
+                              key={entry.kind}
+                              label={t`${entry.label}: ${entry.url} · Source: Website / Web enrichment`}
+                            >
+                              <a
+                                href={entry.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`${entry.label} ${primaryName}`}
+                                className="inline-flex size-6 items-center justify-center rounded-md hover:bg-muted focus-brand"
+                              >
+                                <SocialScribbleIcon kind={entry.kind} active size={15} />
+                              </a>
+                            </IconTooltip>
+                          ) : (
+                            <IconTooltip key={entry.kind} label={t`${entry.label} not identified`}>
+                              <span
+                                role="img"
+                                aria-label={t`${entry.label} not identified`}
+                                className="inline-flex size-6 items-center justify-center rounded-md"
+                              >
+                                <SocialScribbleIcon kind={entry.kind} active={false} size={15} />
+                              </span>
+                            </IconTooltip>
+                          ),
+                        )}
+                      </div>
+                    </TableCell>
+
+                    {/* 5. Atividades */}
+                    <TableCell className="py-2">
+                      <IconTooltip label={activityTooltip}>
+                        <div className="flex min-w-0 flex-col">
+                          <span className="truncate text-xs text-foreground">{cnaeTitle}</span>
+                          <span className="truncate text-xs text-muted-foreground tabular-nums">
+                            {activityFacts}
+                          </span>
+                        </div>
+                      </IconTooltip>
+                    </TableCell>
+
+                    {/* 6. Etiquetas: only the workspace's own tags, added and removed right here */}
+                    <TableCell className="py-2">
+                      <div className="flex flex-wrap items-center gap-1">
+                        {customTags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="inline-flex h-5 max-w-28 items-center gap-1 rounded-full bg-primary/12 px-2 text-xs font-medium text-primary"
+                          >
+                            <span className="truncate">{tag}</span>
+                            <button
+                              type="button"
+                              aria-label={t`Remove tag ${tag}`}
+                              onClick={() => onRemoveTagFromCompany(company.cnpj, tag)}
+                              className="hover:text-foreground"
+                            >
+                              <X aria-hidden="true" className="size-2.5" />
+                            </button>
+                          </span>
+                        ))}
+                        <TagsMenu
+                          label={t`Tags`}
+                          iconOnly
+                          availableTags={availableTags}
+                          applied={customTags}
+                          busy={busy}
+                          onApplyTag={(tag) => onAddTagToCompanies([company.cnpj], tag)}
+                          onRemoveTag={(tag) => onRemoveTagFromCompany(company.cnpj, tag)}
+                        />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
+      {/* Bottom Pagination Bar with "Itens por página" */}
+      <div
+        data-testid="descoberta-pagination"
+        className="flex flex-wrap items-center justify-between gap-3 text-[13px]"
+      >
+        <div className="flex items-center gap-2">
+          <label htmlFor="descoberta-page-size" className="text-muted-foreground">
+            <Trans>Items per page</Trans>
+          </label>
+          <NativeSelect
+            id="descoberta-page-size"
+            aria-label={t`Items per page`}
+            value={String(pageSize)}
+            onChange={(event) => onPageSizeChange(Number(event.target.value))}
+            className="w-20 text-xs"
+          >
+            {PAGE_SIZE_OPTIONS.map((opt) => (
+              <NativeSelectOption key={opt} value={String(opt)}>
+                {opt}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <span className="text-muted-foreground tabular-nums">
+            {items.length > 0
+              ? total !== undefined
+                ? t`${startItem}–${endItem} of ${formatCompactCount(total, locale)}`
+                : t`Page ${pageIndex + 1} (${startItem}–${endItem})`
+              : t`Page ${pageIndex + 1}`}
+          </span>
+
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              disabled={pageIndex === 0 || loading}
+              onClick={onPrevPage}
+              className="h-7 gap-1 rounded-full px-2.5"
+            >
+              <ChevronLeft aria-hidden="true" className="size-3.5" />
+              <Trans>Previous</Trans>
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              disabled={!hasNextPage || loading}
+              onClick={onNextPage}
+              className="h-7 gap-1 rounded-full px-2.5"
+            >
+              <Trans>Next</Trans>
+              <ChevronRight aria-hidden="true" className="size-3.5" />
+            </Button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

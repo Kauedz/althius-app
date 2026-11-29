@@ -119,7 +119,7 @@ describe("AccountsBoard", () => {
 
   it("renders a StageMark highlighter in every column header", async () => {
     await show([account("a", "hot")]);
-    const stages = [...container.querySelectorAll("section h3 [data-stage]")].map((el) => ({
+    const stages = [...container.querySelectorAll("section h2 [data-stage]")].map((el) => ({
       stage: el.getAttribute("data-stage"),
       hasSvg: el.querySelector("svg") !== null,
       text: el.textContent,
@@ -153,8 +153,7 @@ describe("AccountsBoard", () => {
   it("shows the signal badge, fit, committee and last signal on a card", async () => {
     await show([account("a", "hot")]);
     const card = container.querySelector("article");
-    expect(card?.querySelector('[aria-label^="Heat 2 of 3."]')).not.toBeNull();
-    expect(card?.textContent).toContain("2/3");
+    expect(card?.querySelector('[aria-label^="Signal score"]')).not.toBeNull();
     expect(card?.textContent).toContain("Fit");
     expect(card?.querySelector('[aria-label="Ana Lima"]')).not.toBeNull();
     expect(card?.textContent).toContain("Opened 3 jobs");

@@ -1,4 +1,5 @@
 import { cnpjsIn } from "./discovery-cascade.js";
+import { mergeJobPostingFacts } from "./job-posting-extract.js";
 import { assertSafeWebUrl, fetchSafeWebText, type ResolveHostname } from "./web-ssrf.js";
 
 /** Default internal Docker address for self-hosted Firecrawl (`POST /v1/scrape`). */
@@ -36,6 +37,9 @@ export interface PageExtractor {
     options?: {
       mode?: PageExtractionMode;
       signal?: AbortSignal;
+      /** Milliseconds to wait for JS-rendered content (Firecrawl `waitFor`). */
+      waitFor?: number;
+      actions?: unknown[];
     },
   ): Promise<ExtractedPage | null>;
 }
@@ -95,6 +99,11 @@ function decodeHtmlEntities(value: string): string {
 }
 
 /** Detects SPA shells (Next/React/Vite empty root) where Firecrawl rendering adds real value. */
+
+function extractableJobHtml(html: string): boolean {
+  return /application\/ld\+json|JobPosting|publishedDate|datePosted/i.test(html);
+}
+
 export function looksJsHeavyHtml(html: string, extractedText: string): boolean {
   if (extractedText.length < MIN_LIGHTWEIGHT_TEXT_CHARS) return true;
   if (/__NEXT_DATA__|window\.__NUXT__|id=["'](?:root|app)["']>\s*<\/div>/i.test(html)) {
@@ -232,7 +241,12 @@ export class FirecrawlClient implements PageExtractor {
 
   async extract(
     targetUrl: string,
-    options: { mode?: PageExtractionMode; signal?: AbortSignal } = {},
+    options: {
+      mode?: PageExtractionMode;
+      signal?: AbortSignal;
+      waitFor?: number;
+      actions?: unknown[];
+    } = {},
   ): Promise<ExtractedPage | null> {
     // Always enforce SSRF protection before passing any URL to Firecrawl or HTTP fetch.
     let validated: URL;
@@ -249,7 +263,7 @@ export class FirecrawlClient implements PageExtractor {
 
     const mode = options.mode ?? this.defaultMode;
     if (mode === "firecrawl-first" && this.baseUrl) {
-      const crawled = await this.scrapeViaFirecrawl(validated.href, options.signal);
+      const crawled = await this.scrapeViaFirecrawl(validated.href, options.signal, options);
       if (crawled) return crawled;
       return this.fetchLightweight(validated.href, options.signal);
     }
@@ -260,7 +274,7 @@ export class FirecrawlClient implements PageExtractor {
     }
 
     if (this.baseUrl) {
-      const crawled = await this.scrapeViaFirecrawl(validated.href, options.signal);
+      const crawled = await this.scrapeViaFirecrawl(validated.href, options.signal, options);
       if (crawled) return crawled;
     }
 
@@ -270,6 +284,7 @@ export class FirecrawlClient implements PageExtractor {
   private async scrapeViaFirecrawl(
     url: string,
     parentSignal?: AbortSignal,
+    extras?: { waitFor?: number; actions?: unknown[] },
   ): Promise<ExtractedPage | null> {
     if (!this.baseUrl) return null;
     const timeout = AbortSignal.timeout(this.timeoutMs);
@@ -285,8 +300,10 @@ export class FirecrawlClient implements PageExtractor {
         },
         body: JSON.stringify({
           url,
-          formats: ["markdown"],
+          formats: ["markdown", "rawHtml"],
           onlyMainContent: true,
+          ...(typeof extras?.waitFor === "number" && extras.waitFor > 0 ? { waitFor: extras.waitFor } : {}),
+          ...(extras?.actions && extras.actions.length > 0 ? { actions: extras.actions } : {}),
         }),
         signal,
       });
@@ -295,6 +312,8 @@ export class FirecrawlClient implements PageExtractor {
         success?: boolean;
         data?: {
           markdown?: unknown;
+          rawHtml?: unknown;
+          html?: unknown;
           metadata?: { title?: unknown; sourceURL?: unknown } | null;
         } | null;
       };
@@ -314,10 +333,18 @@ export class FirecrawlClient implements PageExtractor {
       } catch {
         return null;
       }
-      const markdown =
+      const rawMarkdown =
         typeof body.data?.markdown === "string"
-          ? body.data.markdown.trim().slice(0, MAX_EXTRACTED_CHARS)
+          ? body.data.markdown.trim()
           : "";
+      const rawHtml =
+        (typeof body.data?.rawHtml === "string" && body.data.rawHtml) ||
+        (typeof body.data?.html === "string" && body.data.html) ||
+        "";
+      const markdown = mergeJobPostingFacts(rawMarkdown, rawHtml || rawMarkdown).slice(
+        0,
+        MAX_EXTRACTED_CHARS,
+      );
       if (!markdown) return null;
       const title =
         typeof body.data?.metadata?.title === "string" && body.data.metadata.title.trim()
@@ -367,13 +394,15 @@ export class FirecrawlClient implements PageExtractor {
         return null;
       }
       const { title, text } = htmlToPlainText(response.body);
-      if (!text) return null;
+      if (!text && !extractableJobHtml(response.body)) return null;
+      const markdown = mergeJobPostingFacts(text, response.body);
+      if (!markdown) return null;
       return {
         rawHtml: response.body,
         page: {
           url: response.url,
           ...(title ? { title } : {}),
-          markdown: text,
+          markdown,
           source: "http",
         },
       };

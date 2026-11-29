@@ -14,20 +14,21 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@althius/ui-web/compone
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronUp, Download, RotateCcw, Vault } from "lucide-react";
+import { ChevronUp, Download, Pin, RotateCcw } from "lucide-react";
 import { useState } from "react";
-import { SettingsSectionHeading } from "../components/SettingsSectionHeading";
 import { downloadArtifactBytes } from "../lib/artifact-open";
 import { useSpaceQueries } from "../lib/query";
 import { useSpaceRpc } from "../lib/space-rpc";
 
 const NO_DOCS: MemoryDocument[] = [];
+/** The cadence rules are edited from their own card in Memória, not from this list. */
+const FILE_DEFS = SPACE_KNOWLEDGE_DOCUMENTS.filter((def) => def.id !== "cadence");
 const fieldClass = "mt-2.5 w-full font-mono text-[13px] leading-relaxed";
 
 export function SpaceKnowledgeSection({
   viewerRole,
 }: {
-  viewerRole?: "owner" | "admin" | "member";
+  viewerRole?: "owner" | "admin" | "member" | "viewer";
 } = {}) {
   const { t, i18n } = useLingui();
   const rpc = useSpaceRpc();
@@ -40,10 +41,10 @@ export function SpaceKnowledgeSection({
 
   const cachedMembers = queries.spaces?.members?.list?.queryKey
     ? queryClient.getQueryData<{
-        yourRole?: "owner" | "admin" | "member";
+        yourRole?: "owner" | "admin" | "member" | "viewer";
       }>(queries.spaces.members.list.queryKey())
     : undefined;
-  const effectiveRole: "owner" | "admin" | "member" =
+  const effectiveRole: "owner" | "admin" | "member" | "viewer" =
     viewerRole ?? cachedMembers?.yourRole ?? "owner";
   const readOnlyError = t`Only space owners and admins can edit this document`;
 
@@ -53,7 +54,7 @@ export function SpaceKnowledgeSection({
     return writeSaved(queryClient, list.queryKey, (current) => update(current ?? []));
   }
 
-  const configuredKnowledgeDocs = SPACE_KNOWLEDGE_DOCUMENTS.flatMap((def) => {
+  const configuredKnowledgeDocs = FILE_DEFS.flatMap((def) => {
     const found = docs.find((doc) => doc.path === def.vaultPath || doc.path === def.unvaultPath);
     return found ? [found] : [];
   });
@@ -71,22 +72,8 @@ export function SpaceKnowledgeSection({
   }
 
   return (
-    <section
-      className="rounded-xl border border-border px-4 py-4"
-      data-testid="space-knowledge-base"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <SettingsSectionHeading className="mb-0">
-            <Trans>Space knowledge base</Trans>
-          </SettingsSectionHeading>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            <Trans>
-              Core business and revenue strategy documents. Items in the vault are always included
-              in bot context.
-            </Trans>
-          </p>
-        </div>
+    <section data-testid="space-knowledge-base">
+      <div className="flex items-start justify-end gap-3">
         {configuredKnowledgeDocs.length > 0 ? (
           <Button
             variant="ghost"
@@ -124,7 +111,7 @@ export function SpaceKnowledgeSection({
 
       {!loading ? (
         <div className="mt-4 divide-y divide-border rounded-lg border border-border">
-          {SPACE_KNOWLEDGE_DOCUMENTS.map((def) => {
+          {FILE_DEFS.map((def) => {
             const existingDoc = docs.find(
               (doc) => doc.path === def.vaultPath || doc.path === def.unvaultPath,
             );
@@ -309,29 +296,19 @@ function KnowledgeCard({
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[14px] font-medium text-foreground">{title}</span>
               {isDocPresent ? (
-                <Badge
-                  variant={isVaultPath(doc!.path) ? "secondary" : "outline"}
-                  className="gap-1 text-[11px] font-normal"
-                >
-                  {isVaultPath(doc!.path) ? (
-                    <>
-                      <Vault className="size-3" />
-                      <Trans>In vault</Trans>
-                    </>
-                  ) : (
-                    <Trans>Saved</Trans>
-                  )}
-                </Badge>
+                isVaultPath(doc!.path) ? (
+                  <Badge variant="secondary" className="gap-1 text-xs font-normal">
+                    <Pin className="size-3" />
+                    <Trans>In vault</Trans>
+                  </Badge>
+                ) : null
               ) : (
-                <Badge
-                  variant="outline"
-                  className="border-dashed text-[11px] font-normal text-muted-foreground"
-                >
+                <span className="text-[12px] text-muted-foreground">
                   <Trans>Not configured</Trans>
-                </Badge>
+                </span>
               )}
               {!canEdit ? (
-                <Badge variant="outline" className="text-[11px] font-normal text-muted-foreground">
+                <Badge variant="outline" className="text-xs font-normal text-muted-foreground">
                   <Trans>Read-only</Trans>
                 </Badge>
               ) : null}
@@ -350,7 +327,7 @@ function KnowledgeCard({
                 disabled={busy}
                 onClick={handleToggleVault}
               >
-                <Vault
+                <Pin
                   className={`size-4 ${inVault ? "text-foreground" : "text-muted-foreground"}`}
                 />
               </TooltipTrigger>
@@ -496,7 +473,7 @@ function PendingKnowledgeProposals({
   rpc: ReturnType<typeof useSpaceRpc>;
   t: (parts: TemplateStringsArray) => string;
   locale: string;
-  viewerRole: "owner" | "admin" | "member";
+  viewerRole: "owner" | "admin" | "member" | "viewer";
 }) {
   const proposals = docs.filter(
     (doc) => isKnowledgeProposalPath(doc.path) && canEditSpaceMemoryPath(doc.path, viewerRole),

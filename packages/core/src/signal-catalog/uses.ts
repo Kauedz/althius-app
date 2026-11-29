@@ -62,7 +62,7 @@ export const SIGNAL_DISCOVERY_RECIPES: Record<string, SignalDiscoveryRecipe> = {
   // A company hiring for several roles at once is growing a team.
   "crescimento-de-equipes": { source: "jobs", minPostings: 3 },
   // The Federal Revenue's own data: what it records is the signal itself.
-  "nova-empresa-aberta": { source: "registry", openedWithinDays: 90 },
+  "nova-empresa-aberta": { source: "registry", openedWithinDays: 30 },
   "nova-filial-ou-sede": { source: "registry", openedWithinDays: 180, branch: "filial" },
   "expansao-geografica": {
     source: "registry",
@@ -76,6 +76,8 @@ export const SIGNAL_DISCOVERY_RECIPES: Record<string, SignalDiscoveryRecipe> = {
   "financiamento-bndes-finep": { source: "bndes", withinDays: 365 },
   // Companies with ads running now on Meta (Facebook and Instagram) for the activity searched.
   "anuncios-meta": { source: "ads" },
+  "anuncios-google": { source: "ads" },
+  "anuncios-linkedin": { source: "ads" },
 };
 
 /** What leads the signal suggestion when a workspace prospects one segment: its niches and, in order, its signals. */

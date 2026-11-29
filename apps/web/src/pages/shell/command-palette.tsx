@@ -1,4 +1,4 @@
-import type { Bot, SearchHit } from "@althius/contracts";
+import type { Account, Bot, Contact, SearchHit } from "@althius/contracts";
 import { searchHitListKey } from "@althius/core";
 import {
   Badge,
@@ -18,6 +18,7 @@ import { Trans } from "@lingui/react/macro";
 import { Check } from "lucide-react";
 import type { ComponentType } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { searchMyAccounts } from "../../lib/accounts/my-accounts-search";
 
 export type CommandPaletteAction = {
   id: string;
@@ -49,6 +50,8 @@ export function CommandPalette({
   actions,
   searchSpace,
   onSelectHit,
+  myAccounts,
+  onSelectAccount,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -58,6 +61,9 @@ export function CommandPalette({
   /** Searches chats, runs and routines in the space (the same search the old nav panel had). */
   searchSpace?: (query: string) => Promise<SearchHit[]>;
   onSelectHit?: (hit: SearchHit) => void;
+  /** The person's own accounts and the contacts of those accounts; found by name, never anyone else's. */
+  myAccounts?: { accounts: Account[]; contacts: Contact[] };
+  onSelectAccount?: (accountId: string) => void;
 }) {
   const [search, setSearch] = useState("");
   const [hits, setHits] = useState<SearchHit[]>([]);
@@ -110,6 +116,14 @@ export function CommandPalette({
     if (!needle) return bots;
     return bots.filter((bot) => botSearchText(bot).includes(needle));
   }, [bots, search]);
+
+  const accountMatches = useMemo(
+    () =>
+      myAccounts && search.trim().length >= 2
+        ? searchMyAccounts(myAccounts, search)
+        : { accounts: [], contacts: [] },
+    [myAccounts, search],
+  );
 
   const filteredActions = useMemo(() => {
     const needle = search.trim().toLowerCase();
@@ -200,6 +214,52 @@ export function CommandPalette({
               );
             })}
           </CommandGroup>
+          {accountMatches.accounts.length > 0 ? (
+            <CommandGroup heading={t`Accounts`} data-testid="command-palette-accounts">
+              {accountMatches.accounts.map((account) => (
+                <CommandItem
+                  key={account.id}
+                  value={`account-${account.id}`}
+                  onSelect={() => {
+                    onOpenChange(false);
+                    onSelectAccount?.(account.id);
+                  }}
+                  className="flex-col items-start gap-0.5 rounded-xl! px-2.5 py-2"
+                >
+                  <span className="w-full truncate font-medium text-foreground" dir="auto">
+                    {account.name}
+                  </span>
+                  {account.domain ? (
+                    <span className="w-full truncate text-[12.5px] text-muted-foreground">
+                      {account.domain}
+                    </span>
+                  ) : null}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ) : null}
+          {accountMatches.contacts.length > 0 ? (
+            <CommandGroup heading={t`Contacts`} data-testid="command-palette-contacts">
+              {accountMatches.contacts.map((contact) => (
+                <CommandItem
+                  key={contact.id}
+                  value={`contact-${contact.id}`}
+                  onSelect={() => {
+                    onOpenChange(false);
+                    onSelectAccount?.(contact.accountId);
+                  }}
+                  className="flex-col items-start gap-0.5 rounded-xl! px-2.5 py-2"
+                >
+                  <span className="w-full truncate font-medium text-foreground" dir="auto">
+                    {contact.name}
+                  </span>
+                  <span className="w-full truncate text-[12.5px] text-muted-foreground">
+                    {[contact.role, contact.accountName].filter(Boolean).join(" · ")}
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ) : null}
           {hits.length > 0 || hitsLoading ? (
             <CommandGroup heading={t`Chats and runs`} data-testid="command-palette-hits">
               {hitsLoading && hits.length === 0 ? (

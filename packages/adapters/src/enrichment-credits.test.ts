@@ -1,3 +1,4 @@
+import { PLATFORM_ACTION_CREDITS } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { enrichWithCredits } from "./enrichment-credits.js";
 
@@ -42,7 +43,7 @@ describe("enrichWithCredits", () => {
     expect(credits.spend).toHaveBeenCalledWith(
       expect.objectContaining({
         organizationId: "org-1",
-        credits: 2,
+        credits: PLATFORM_ACTION_CREDITS["enrich.person"],
         action: "enrich.person",
         spaceId: "ws",
         userId: "u1",
@@ -56,8 +57,11 @@ describe("enrichWithCredits", () => {
 
   it("prices each kind of lookup on its own", async () => {
     for (const [args, price] of [
-      [{ kind: "company", domain: "acme.test" }, 2],
-      [{ kind: "email", linkedinUrl: "https://linkedin.com/in/a" }, 3],
+      [{ kind: "company", domain: "acme.test" }, PLATFORM_ACTION_CREDITS["enrich.company"]],
+      [
+        { kind: "email", linkedinUrl: "https://linkedin.com/in/a" },
+        PLATFORM_ACTION_CREDITS["enrich.email"],
+      ],
     ] as const) {
       const { provider, credits } = setup();
       await enrichWithCredits({ ...base, provider, credits, args });

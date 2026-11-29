@@ -56,7 +56,7 @@ export function useGlideHighlight(itemSelector: string) {
       aria-hidden="true"
       data-slot="glide-highlight"
       className={cn(
-        "pointer-events-none absolute inset-x-1 top-0 rounded-md bg-accent transition-[transform,height,opacity] duration-150 ease-out motion-reduce:transition-none",
+        "pointer-events-none absolute inset-x-1 top-0 rounded-md bg-accent transition-[transform,opacity] duration-150 ease-out motion-reduce:transition-none",
         highlight?.destructive && "bg-destructive/10 dark:bg-destructive/20",
         !highlight?.glide && "transition-none",
       )}
