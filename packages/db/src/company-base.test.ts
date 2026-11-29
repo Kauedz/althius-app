@@ -104,6 +104,7 @@ describe("company enrichment queue & weekly segments", () => {
     });
     expect(res).toEqual({ scanned: 100, queued: 80, next: { cnpj: "00000000000200" } });
     expect(queries[0]).toContain("'all'");
+    expect(queries[0]).toContain("::integer");
     expect(queries[0]).toContain('COALESCE(c."mei", false) = false');
     expect(queries[0]).toContain('ON CONFLICT ("cnpj") DO NOTHING');
     expect(queries[0]).not.toContain("mainCnae");
