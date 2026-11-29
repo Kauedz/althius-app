@@ -222,10 +222,8 @@ describe("the guided onboarding the main bot leads", () => {
 
   it("tells the Orbe what to do in the step the person is on, even once the profile is complete", async () => {
     const { prisma: p } = guided(row("discovery"));
-    const complete = parseCompanyProfile("");
-    expect(complete).toBeDefined();
     const text = await onboardingContextOf({
-      memory: memoryWith(),
+      memory: memoryWith() as never,
       bot: PRIMARY,
       context: { spaceId: "ws_1", userId: "u1" } as never,
       prisma: p,

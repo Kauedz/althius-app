@@ -84,5 +84,17 @@ export function nextOnboardingStep(track: OnboardingTrack, step: string | null):
 /** The steps the Orbe leads in conversation after the company profile is done; the earlier ones are cards. */
 export const LED_ONBOARDING_STEPS: readonly string[] = ONBOARDING_STEPS.owner.slice(3);
 
+/** The steps that come with a picture of the screen they are about. */
+export const ONBOARDING_GUIDE_IMAGE_STEPS: readonly string[] = [
+  "discovery",
+  "accounts",
+  "enrich",
+  "senders",
+  "sequence",
+  "learn",
+  "crm",
+  "bots",
+];
+
 /** The free companies a new workspace gets in the discovery step. */
 export const ONBOARDING_FREE_COMPANIES = 10;

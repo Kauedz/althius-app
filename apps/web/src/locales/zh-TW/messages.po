@@ -2010,6 +2010,10 @@ msgstr "金額"
 msgid "An API key is stored for this provider, not a subscription sign-in."
 msgstr "此供應商儲存的是 API 金鑰，不是訂閱登入。"
 
+#: src/components/GuideImage.tsx
+msgid "An example of this screen"
+msgstr ""
+
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "An existing Honcho peer to read from. Althius never writes to it."
 msgstr "用於讀取資料的現有 Honcho peer。Althius 絕不會向其寫入資料。"

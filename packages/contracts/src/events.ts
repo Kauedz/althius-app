@@ -313,6 +313,11 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     name: z.string(),
   }),
   z.object({
+    /** A picture of a screen that the onboarding shows for a step; the app has them, so only the step travels. */
+    kind: z.literal("guide_image"),
+    step: z.string(),
+  }),
+  z.object({
     kind: z.literal("file"),
     artifactId: Id,
     mimeType: z.string(),
