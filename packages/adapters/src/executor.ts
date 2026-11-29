@@ -7,7 +7,11 @@ import {
   SandboxUnresponsiveError,
 } from "@althius/adapter-kit";
 import type { MessageBlock, ModelRoleChoice, RunStatus } from "@althius/contracts";
-import { disabledBuiltinToolSet, effectiveDisabledBuiltinTools } from "@althius/contracts";
+import {
+  botToolSwitches,
+  disabledBuiltinToolSet,
+  effectiveDisabledBuiltinTools,
+} from "@althius/contracts";
 import {
   assertTransition,
   botMessageAllowsSilence,
@@ -90,7 +94,6 @@ import type { ExecutorDeps } from "./executor-deps.js";
 import { fastReplyChoice } from "./fast-reply.js";
 import type { FleetRun } from "./fleet-tools.js";
 import { loadBotGroupDirectory, loadGroupContext } from "./group-handoff.js";
-import { loadIcpContext } from "./icp-grifo-tools.js";
 import {
   formatCompactedSummary,
   formatRecalledMemory,
@@ -99,6 +102,7 @@ import {
   MAX_RECALLED_MEMORIES,
   selectCompactedHistory,
 } from "./history-compaction.js";
+import { loadIcpContext } from "./icp-grifo-tools.js";
 import { createMediaGenerationProvider } from "./media-generation-factory.js";
 import { loadAgentMemoryContext } from "./memory-context.js";
 import { HostedModelCreditsRequiredError } from "./model-credit-observer.js";
@@ -1289,8 +1293,9 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
         const graphicalToolsAllowed = graphical && acceptsImages && !heldForTakeover;
         const pageBrowserAllowed =
           graphical && browser.describe().capabilities.page && !heldForTakeover;
+        const toolSwitches = botToolSwitches(bot);
         const disabledBuiltinTools = effectiveDisabledBuiltinTools(
-          disabledBuiltinToolSet(bot.disabledBuiltinTools),
+          disabledBuiltinToolSet(toolSwitches.disabledBuiltinTools),
           deps.removedBuiltinTools,
         );
         const userComputerOwnerId = userComputerOwner({
@@ -1339,8 +1344,8 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
             messagingSenderIsOwner,
             guestRun,
             voiceCall,
-            disabledBuiltinTools: bot.disabledBuiltinTools,
-            fleetManagement: bot.fleetManagement,
+            disabledBuiltinTools: toolSwitches.disabledBuiltinTools,
+            fleetManagement: toolSwitches.fleetManagement,
             followUpFromUser: sourceMessage?.role === "user",
             userComputer: userComputer === "connected",
           }),

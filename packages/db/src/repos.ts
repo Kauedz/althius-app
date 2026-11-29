@@ -7,6 +7,7 @@ import type {
   SpaceBot,
 } from "@althius/contracts";
 import {
+  botToolSwitches,
   canonicalPiProviderId,
   DEFAULT_DISABLED_BUILTIN_TOOLS,
   DEFAULT_NEW_BOT_AVATAR_SET,
@@ -151,8 +152,7 @@ function mapBot(
     teamChatAmbientEnabled: bot.teamChatAmbientEnabled ?? false,
     teamChatRules: bot.teamChatRules ?? "",
     crossSpaceCommunication: bot.crossSpaceCommunication ?? false,
-    fleetManagement: bot.fleetManagement ?? false,
-    disabledBuiltinTools: bot.disabledBuiltinTools ?? [],
+    ...botToolSwitches(bot),
     webhookConfigured: Boolean(bot.webhookSecretId),
     spawnKey: bot.spawnKey ?? null,
     incomingCall,

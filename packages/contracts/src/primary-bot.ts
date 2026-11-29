@@ -28,3 +28,19 @@ export function isReservedPrimaryBotName(name: string | null | undefined): boole
   const normalized = (name ?? "").trim().toLowerCase();
   return normalized.length > 0 && RESERVED_PRIMARY_BOT_NAMES.has(normalized);
 }
+
+/**
+ * The tool switches a bot runs with. The Orbe's tools are always on and it always manages its bots, whatever was
+ * stored for it before, so nobody can switch one off and nothing about them is shown.
+ */
+export function botToolSwitches(bot: {
+  spawnKey?: string | null;
+  disabledBuiltinTools?: readonly string[] | null;
+  fleetManagement?: boolean | null;
+}): { disabledBuiltinTools: string[]; fleetManagement: boolean } {
+  if (isPrimaryBot(bot)) return { disabledBuiltinTools: [], fleetManagement: true };
+  return {
+    disabledBuiltinTools: [...(bot.disabledBuiltinTools ?? [])],
+    fleetManagement: bot.fleetManagement ?? false,
+  };
+}
