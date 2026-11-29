@@ -22,6 +22,26 @@ from common import (
 )
 
 
+MAX_CEP_ROOTS_PER_OSM_ITEM = 3
+
+CEP_STOP_TOKENS = {
+    "academia", "agencia", "arena", "associacao", "avenida", "banco", "brasil", "brasileira",
+    "caixa", "camara", "campus", "cartorio", "casa", "center", "central", "centro", "clinica",
+    "clube", "colegio", "condominio", "correios", "edificio", "escola", "estadual", "estrada",
+    "faculdade", "farmacia", "federal", "filial", "fundacao", "galeria", "galerias", "hospital",
+    "hotel", "igreja", "instituto", "jardim", "leste", "loja", "lojas", "matriz", "mercado",
+    "municipal", "municipio", "museu", "nacional", "norte", "nossa", "oeste", "oficina",
+    "padaria", "paroquia", "parque", "ponto", "posto", "pousada", "praca", "prefeitura",
+    "regional", "restaurante", "rodovia", "santa", "santo", "sede", "senhora", "shopping",
+    "sindicato", "supermercado", "teatro", "torre", "unidade", "universidade", "vila",
+}
+
+
+def is_street_cep(cep: str | None) -> bool:
+    """Returns True only for 8-digit street-level CEPs (rejects generic municipal *000 CEPs)."""
+    return bool(cep and len(cep) == 8 and cep.isdigit() and not cep.endswith("000"))
+
+
 def extract_osm_businesses(pbf_path: str) -> list[dict[str, str]]:
     """Extracts OSM nodes and ways that have a business name and at least one website/social tag."""
     import osmium  # installed inside throwaway venv by run-osm.sh
@@ -40,6 +60,8 @@ def extract_osm_businesses(pbf_path: str) -> list[dict[str, str]]:
             return
         phone = normalize_br_phone(tags.get("contact:phone") or tags.get("phone"))
         cep = normalize_cep(tags.get("addr:postcode"))
+        if cep and not is_street_cep(cep):
+            cep = None
         if not phone and not cep:
             return
         items.append({
@@ -70,11 +92,13 @@ def match_osm_to_receita(
     matched_by: str,
     trade_name: str | None,
     legal_name: str | None,
+    city_name: str | None = None,
 ) -> float | None:
     """
     Confirms brand overlap between an OSM business and a Receita establishment:
     - Phone match requires >= 1 overlapping distinctive token (or folded name containment) -> 0.95
-    - CEP match requires >= 2 overlapping distinctive tokens (or exact folded brand) -> 0.88
+    - CEP match strips city-name and venue stop-tokens and requires strong brand overlap
+      (>= max(2, ceil(|osm_brand|/2)) or exact folded containment covering all brand tokens) -> 0.88
     """
     osm_tokens = distinctive_tokens(osm_name)
     co_tokens = distinctive_tokens(trade_name) | distinctive_tokens(legal_name)
@@ -93,21 +117,43 @@ def match_osm_to_receita(
             return 0.95
         return None
     if matched_by == "cep":
-        if len(overlap) >= 2 or (exact_fold and len(osm_tokens) >= 1):
+        city_tokens = distinctive_tokens(city_name)
+        osm_brand = osm_tokens - city_tokens - CEP_STOP_TOKENS
+        co_brand = co_tokens - city_tokens - CEP_STOP_TOKENS
+        if not osm_brand:
+            return None
+        brand_overlap = osm_brand & co_brand
+        needed = max(2, (len(osm_brand) + 1) // 2)
+        if len(brand_overlap) >= needed:
+            return 0.88
+        if exact_fold and brand_overlap == osm_brand:
             return 0.88
         return None
     return None
 
 
+def filter_cep_fanout(
+    candidates: list[tuple[int, str, str, float]],
+    max_cep_roots: int = MAX_CEP_ROOTS_PER_OSM_ITEM,
+) -> list[tuple[int, str, str, float]]:
+    """Drops CEP matches for any OSM item that fans out to more than `max_cep_roots` distinct CNPJ roots."""
+    cep_roots_by_idx: dict[int, set[str]] = {}
+    for idx, via, cnpj, _conf in candidates:
+        if via == "cep":
+            cep_roots_by_idx.setdefault(idx, set()).add(cnpj[:8])
+    blocked_cep_idx = {idx for idx, roots in cep_roots_by_idx.items() if len(roots) > max_cep_roots}
+    return [c for c in candidates if not (c[1] == "cep" and c[0] in blocked_cep_idx)]
+
+
 def query_receita_candidates(items: list[dict[str, str]], pg_container: str) -> list[dict[str, str | float | None]]:
-    """Joins extracted OSM items against Postgres by indexed phone or postalCode and filters by brand."""
+    """Joins extracted OSM items against Postgres by indexed phone or street CEP and filters by brand."""
     if not items:
         return []
     with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False, newline="", encoding="utf-8") as tmp:
         writer = csv.writer(tmp)
         writer.writerow(["idx", "phone", "cep"])
         for i, item in enumerate(items):
-            writer.writerow([i, item["phone"], item["cep"]])
+            writer.writerow([i, item["phone"], item["cep"] if is_street_cep(item["cep"]) else ""])
         csv_path = tmp.name
 
     remote_csv = f"/tmp/osm_lookup_{os.getpid()}.csv"
@@ -115,20 +161,24 @@ def query_receita_candidates(items: list[dict[str, str]], pg_container: str) -> 
     CREATE TEMP TABLE osm_in (idx integer, phone text, cep text);
     \\copy osm_in FROM '{remote_csv}' CSV HEADER NULL ''
     WITH phone_hits AS (
-      SELECT o.idx, 'phone' AS via, e.cnpj, e."tradeName", c."legalName"
+      SELECT o.idx, 'phone' AS via, e.cnpj, e."tradeName", c."legalName", city.name AS "cityName"
       FROM osm_in o
       JOIN cnpj_establishments e ON e.phone = o.phone
       LEFT JOIN cnpj_companies c ON c.root = e.root
+      LEFT JOIN cnpj_cities city ON city.code = e."cityCode"
       WHERE o.phone IS NOT NULL
     ),
     cep_hits AS (
-      SELECT o.idx, 'cep' AS via, e.cnpj, e."tradeName", c."legalName"
+      SELECT o.idx, 'cep' AS via, e.cnpj, e."tradeName", c."legalName", city.name AS "cityName"
       FROM osm_in o
       JOIN cnpj_establishments e ON e."postalCode" = o.cep
       LEFT JOIN cnpj_companies c ON c.root = e.root
-      WHERE o.cep IS NOT NULL AND NOT EXISTS (SELECT 1 FROM phone_hits p WHERE p.idx = o.idx)
+      LEFT JOIN cnpj_cities city ON city.code = e."cityCode"
+      WHERE o.cep IS NOT NULL
+        AND right(o.cep, 3) <> '000'
+        AND NOT EXISTS (SELECT 1 FROM phone_hits p WHERE p.idx = o.idx)
     )
-    SELECT idx, via, cnpj, COALESCE("tradeName", ''), COALESCE("legalName", '')
+    SELECT idx, via, cnpj, COALESCE("tradeName", ''), COALESCE("legalName", ''), COALESCE("cityName", '')
     FROM (SELECT * FROM phone_hits UNION ALL SELECT * FROM cep_hits) u;
     """
     matched_rows: list[dict[str, str | float | None]] = []
@@ -141,15 +191,22 @@ def query_receita_candidates(items: list[dict[str, str]], pg_container: str) -> 
             capture_output=True,
             check=True,
         )
+        accepted: list[tuple[int, str, str, float]] = []
         for line in res.stdout.splitlines():
             parts = line.split("\t")
-            if len(parts) < 5 or not parts[0].isdigit():
+            if len(parts) < 6 or not parts[0].isdigit():
                 continue
-            idx, via, cnpj, trade, legal = int(parts[0]), parts[1], parts[2], parts[3], parts[4]
+            idx, via, cnpj, trade, legal, city = (
+                int(parts[0]), parts[1], parts[2], parts[3], parts[4], parts[5]
+            )
             item = items[idx]
-            conf = match_osm_to_receita(item["name"], via, trade, legal)
+            conf = match_osm_to_receita(item["name"], via, trade, legal, city_name=city)
             if conf is None:
                 continue
+            accepted.append((idx, via, cnpj, conf))
+
+        for idx, _via, cnpj, conf in filter_cep_fanout(accepted):
+            item = items[idx]
             row: dict[str, str | float | None] = {"cnpj": cnpj}
             if item["website"]:
                 row.update({"website": item["website"], "website_src": "osm", "website_conf": conf})
