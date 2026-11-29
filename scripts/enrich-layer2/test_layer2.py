@@ -1,5 +1,7 @@
 import gzip
+import io
 import unittest
+import urllib.error
 
 from common import (
     canonicalize_url,
@@ -9,7 +11,12 @@ from common import (
     normalize_br_phone,
     normalize_cep,
 )
-from commoncrawl import extract_homepages_from_cdx_block, parse_warc_html
+from commoncrawl import (
+    RateLimiter,
+    extract_homepages_from_cdx_block,
+    http_get_bytes,
+    parse_warc_html,
+)
 from osm_enrich import match_osm_to_receita
 
 
@@ -64,6 +71,40 @@ class Layer2Tests(unittest.TestCase):
         recs = extract_homepages_from_cdx_block(gzip.compress(cdx.encode()), "br,com,", seen)
         self.assertEqual(len(recs), 1)
         self.assertEqual(recs[0]["host"], "aurora.com.br")
+
+    def test_rate_limiter_and_403_backoff(self):
+        slept: list[float] = []
+        now = [100.0]
+
+        def fake_sleep(sec: float) -> None:
+            slept.append(sec)
+            now[0] += sec
+
+        limiter = RateLimiter(2.0, clock=lambda: now[0], sleeper=fake_sleep)
+        calls = [0]
+
+        class FakeResp(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        def fake_open(req, timeout=25):
+            calls[0] += 1
+            if calls[0] == 1:
+                raise urllib.error.HTTPError(req.full_url, 403, "Forbidden", {}, None)
+            return FakeResp(b"ok")
+
+        body = http_get_bytes(
+            "https://data.commoncrawl.org/test.gz",
+            limiter=limiter,
+            urlopen_fn=fake_open,
+            sleeper=fake_sleep,
+        )
+        self.assertEqual(body, b"ok")
+        self.assertEqual(calls[0], 2)
+        self.assertTrue(any(s >= 15.0 for s in slept))
 
     def test_osm_matching_and_normalizers(self):
         self.assertEqual(normalize_br_phone("+55 (11) 98765-4321"), "11987654321")
