@@ -9320,11 +9320,6 @@ msgstr ""
 msgid "Loading integrations…"
 msgstr "Загрузка интеграций…"
 
-#: src/features/descoberta/descoberta-page.tsx
-#: src/features/descoberta/mapa/components/MapCanvas.tsx
-msgid "Loading map"
-msgstr ""
-
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Loading memory settings…"
 msgstr "Загрузка настроек памяти…"
@@ -12333,6 +12328,11 @@ msgstr ""
 
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "PGFN (Open Data)"
+msgstr ""
+
+#. placeholder {0}: formatCompactBrl(company.debtTotal, locale)
+#: src/features/descoberta/descoberta-table.tsx
+msgid "PGFN debt {0}"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -16350,6 +16350,10 @@ msgstr ""
 
 #: src/pages/sequences/step-list.tsx
 msgid "The steps below wait for your answer."
+msgstr ""
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "The tax debt data has not been loaded into this base yet, so this filter cannot find companies."
 msgstr ""
 
 #: src/pages/AdminCompanies.tsx

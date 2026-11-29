@@ -9320,11 +9320,6 @@ msgstr "Loading index status…"
 msgid "Loading integrations…"
 msgstr "Loading integrations…"
 
-#: src/features/descoberta/descoberta-page.tsx
-#: src/features/descoberta/mapa/components/MapCanvas.tsx
-msgid "Loading map"
-msgstr "Loading map"
-
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Loading memory settings…"
 msgstr "Loading memory settings…"
@@ -12334,6 +12329,11 @@ msgstr "Personas"
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "PGFN (Open Data)"
 msgstr "PGFN (Open Data)"
+
+#. placeholder {0}: formatCompactBrl(company.debtTotal, locale)
+#: src/features/descoberta/descoberta-table.tsx
+msgid "PGFN debt {0}"
+msgstr "PGFN debt {0}"
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "PGFN open data — FGTS, social-security and other union debts"
@@ -16351,6 +16351,10 @@ msgstr "the sources listed no postings"
 #: src/pages/sequences/step-list.tsx
 msgid "The steps below wait for your answer."
 msgstr "The steps below wait for your answer."
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "The tax debt data has not been loaded into this base yet, so this filter cannot find companies."
+msgstr "The tax debt data has not been loaded into this base yet, so this filter cannot find companies."
 
 #: src/pages/AdminCompanies.tsx
 msgid "The test e-mail could not be sent"

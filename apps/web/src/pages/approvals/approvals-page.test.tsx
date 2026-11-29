@@ -203,7 +203,7 @@ describe("ApprovalsPage", () => {
       expect(card?.textContent).toContain("Proposed by Chief");
       // E-mail twice and WhatsApp once: each channel is drawn once.
       expect(
-        [...(card?.querySelectorAll("svg[data-channel]") ?? [])].map((icon) =>
+        [...(card?.querySelectorAll("[data-channel]") ?? [])].map((icon) =>
           icon.getAttribute("data-channel"),
         ),
       ).toEqual(["email", "whatsapp"]);

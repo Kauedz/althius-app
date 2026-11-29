@@ -102,7 +102,7 @@ describe("SequenceTimeline", () => {
     await show(sequence());
     expect(steps().map((item) => item.dataset.state)).toEqual(["sent", "next", "waiting"]);
     expect(
-      steps().map((item) => item.querySelector("svg[data-channel]")?.getAttribute("data-channel")),
+      steps().map((item) => item.querySelector("[data-channel]")?.getAttribute("data-channel")),
     ).toEqual(["email", "whatsapp", "linkedin"]);
     expect(container.textContent).toContain("1 of 3 sent");
     expect(container.textContent).toContain("Next: Step 2");

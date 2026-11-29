@@ -3,6 +3,7 @@
 import { SEQUENCE_CHANNELS } from "@althius/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
+import { ConnectorMark } from "../../components/scribble/connector-mark";
 import { ChannelMark } from "./channel-mark";
 
 const mark = (channel: (typeof SEQUENCE_CHANNELS)[number], size?: number) =>
@@ -14,24 +15,29 @@ it("has a decorative mark for every channel, each different", () => {
   for (const html of marks) expect(html).toContain('aria-hidden="true"');
 });
 
-it("draws each channel in its own brand colors", () => {
-  expect(mark("whatsapp")).toContain("#25D366");
-  expect(mark("linkedin")).toContain("#0A66C2");
-  const gmail = mark("email");
-  for (const color of ["#4285F4", "#34A853", "#FBBC04", "#EA4335"]) {
-    expect(gmail).toContain(color);
+it("gives e-mail a plain envelope with no brand, since it goes out from Gmail or Outlook", () => {
+  const email = mark("email");
+  expect(email).toContain('data-channel="email"');
+  for (const color of ["#4285F4", "#34A853", "#FBBC04", "#EA4335", "#0078D4"]) {
+    expect(email).not.toContain(color);
   }
 });
 
-it("draws the same scribble on every render", () => {
-  for (const channel of SEQUENCE_CHANNELS) expect(mark(channel)).toBe(mark(channel));
+it("draws LinkedIn and WhatsApp with the same component as their connectors", () => {
+  const inner = (html: string) => html.slice(html.indexOf(">") + 1, html.lastIndexOf("</span>"));
+  const strip = (html: string) => html.replace(/id="[^"]*"|url\(#[^)]*\)/g, "");
+  for (const [channel, name] of [
+    ["linkedin", "LinkedIn"],
+    ["whatsapp", "WhatsApp"],
+  ] as const) {
+    const connector = renderToStaticMarkup(<ConnectorMark name={name} slug={channel} size={20} />);
+    expect(strip(inner(mark(channel, 20))), channel).toBe(strip(connector));
+  }
 });
 
-it("keeps small marks to fewer strokes and adds pen passes when large", () => {
+it("draws the same mark on every render and at the size asked", () => {
   for (const channel of SEQUENCE_CHANNELS) {
-    const small = mark(channel).match(/<path/g)?.length ?? 0;
-    const large = mark(channel, 64).match(/<path/g)?.length ?? 0;
-    expect(large).toBeGreaterThan(small);
-    expect(mark(channel, 64)).toContain('width="64"');
+    expect(mark(channel)).toBe(mark(channel));
+    expect(mark(channel, 64)).toContain("width:64px");
   }
 });
