@@ -724,18 +724,38 @@ def build_keyset_query(
 
 
 def build_queue_claim_query(limit: int) -> str:
-    """Claims a batch from `company_enrichments` using FOR UPDATE SKIP LOCKED + 15m lease on updatedAt."""
+    """Claims a batch from `company_enrichments` using partial indexes + FOR UPDATE SKIP LOCKED."""
     return f"""
-    WITH next AS (
-      SELECT q."cnpj"
+    WITH stale AS (
+      SELECT q."cnpj", q."priority"
       FROM "company_enrichments" q
-      WHERE q."status" IN ('pending', 'running')
+      WHERE q."status" = 'running'
+        AND q."website" IS NULL
+        AND q."updatedAt" < now() - interval '15 minutes'
+        AND (q."nextCheckAt" IS NULL OR q."nextCheckAt" <= now())
+      ORDER BY q."updatedAt" ASC, q."cnpj" ASC
+      LIMIT {int(limit)}
+      FOR UPDATE SKIP LOCKED
+    ),
+    pending AS (
+      SELECT q."cnpj", q."priority"
+      FROM "company_enrichments" q
+      WHERE q."status" = 'pending'
         AND q."website" IS NULL
         AND (q."nextCheckAt" IS NULL OR q."nextCheckAt" <= now())
-        AND (q."status" = 'pending' OR q."updatedAt" < now() - interval '15 minutes')
       ORDER BY q."priority" ASC, q."cnpj" ASC
       LIMIT {int(limit)}
       FOR UPDATE SKIP LOCKED
+    ),
+    next AS (
+      SELECT c."cnpj"
+      FROM (
+        SELECT "cnpj", "priority" FROM stale
+        UNION ALL
+        SELECT "cnpj", "priority" FROM pending
+      ) c
+      ORDER BY c."priority" ASC, c."cnpj" ASC
+      LIMIT {int(limit)}
     ),
     upd AS (
       UPDATE "company_enrichments" q
