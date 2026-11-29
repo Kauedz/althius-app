@@ -40,9 +40,26 @@ const sequenceRow = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+// An account with someone to reach, which a sequence needs; a test can give its own contacts.
+const reachableContacts = {
+  findMany: vi.fn(async () => [
+    {
+      id: "c-1",
+      email: "ana@acme.test",
+      phone: null,
+      linkedinUrl: null,
+      whatsappStatus: null,
+      handles: [],
+    },
+  ]),
+};
+
 function deps(prisma: Record<string, unknown>) {
   const onAccountChange = vi.fn(async () => {});
-  return { deps: { prisma, onAccountChange } as never, onAccountChange };
+  return {
+    deps: { prisma: { targetContact: reachableContacts, ...prisma }, onAccountChange } as never,
+    onAccountChange,
+  };
 }
 
 const steps = Array.from({ length: 5 }, (_, i) => ({
