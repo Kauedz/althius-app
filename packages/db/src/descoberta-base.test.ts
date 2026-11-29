@@ -372,4 +372,41 @@ describe("company_web_signals filters and hydration", () => {
     expect(dto.trafficBand).toBe("top100k");
     expect(dto.techs).toEqual(["shopify", "gtm"]);
   });
+
+  it("walks openedAt indexes backwards for positive PGFN debt queries so newest debt-free companies do not cause timeouts", async () => {
+    const { db, queries } = fakeSearchDb();
+    await searchDescoberta(
+      db as never,
+      { ...baseQuery, state: "SP", hasDebt: true, debtKind: "fgts", debtMin: 50_000 },
+      { openedAt: "2018-05-10", cnpj: "12345678000195" },
+    );
+    const searchSql = queries.find((sql) => sql.includes("WITH page AS MATERIALIZED")) ?? "";
+    expect(searchSql).toContain('ORDER BY e."openedAt" ASC NULLS FIRST, e."cnpj" DESC');
+    expect(searchSql).not.toContain('ORDER BY e."openedAt" DESC NULLS LAST');
+    expect(searchSql).toContain('e."openedAt" > 2018-05-10');
+    expect(searchSql).toContain('e."cnpj" < 12345678000195');
+  });
+
+  it("keeps newest-first openedAt ordering for hasDebt=false queries", async () => {
+    const { db, queries } = fakeSearchDb();
+    await searchDescoberta(db as never, { ...baseQuery, hasDebt: false });
+    const searchSql = queries.find((sql) => sql.includes("WITH page AS MATERIALIZED")) ?? "";
+    expect(searchSql).toContain('ORDER BY e."openedAt" DESC NULLS LAST, e."cnpj"');
+    expect(searchSql).not.toContain('ORDER BY e."openedAt" ASC NULLS FIRST');
+  });
+
+  it("uses reverse openedAt ordering across UNION branches when combining PGFN debts with any-CNAE", async () => {
+    const { db, queries } = fakeSearchDb();
+    await searchDescoberta(db as never, {
+      ...baseQuery,
+      state: "SP",
+      cnaes: ["5611201"],
+      anyCnae: true,
+      hasDebt: true,
+    });
+    const searchSql = queries.find((sql) => sql.includes("WITH page AS MATERIALIZED")) ?? "";
+    expect(searchSql).toContain("UNION");
+    expect(searchSql).toContain('ORDER BY k."openedAt" ASC NULLS FIRST, k."cnpj" DESC');
+    expect(searchSql).toContain('ORDER BY e."openedAt" ASC NULLS FIRST, e."cnpj" DESC');
+  });
 });

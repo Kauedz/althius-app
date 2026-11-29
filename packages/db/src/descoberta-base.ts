@@ -10,7 +10,12 @@ import { employeeBandOf, simplesAnnexOf } from "@althius/contracts";
 import { cnaeByCode } from "@althius/contracts/cnae-catalog";
 import { escapeSearchWildcards } from "@althius/core";
 import type { CnpjBaseQuery } from "./cnpj-base.js";
-import { buildCnpjBaseWhere, geoCityPrefilter, latestFinishedCnpjImport } from "./cnpj-base.js";
+import {
+  buildCnpjBaseWhere,
+  geoCityPrefilter,
+  isDebtPositiveQuery,
+  latestFinishedCnpjImport,
+} from "./cnpj-base.js";
 import type { PrismaClient } from "./generated/prisma/client.js";
 import { Prisma } from "./generated/prisma/client.js";
 
@@ -126,7 +131,22 @@ export function decodeSearchCursor(
   return null;
 }
 
-function cursorWhere(cursor: { openedAt: string | null; cnpj: string }): Prisma.Sql {
+function cursorWhere(
+  cursor: { openedAt: string | null; cnpj: string },
+  reverse = false,
+): Prisma.Sql {
+  if (reverse) {
+    if (cursor.openedAt !== null) {
+      return Prisma.sql`(
+        e."openedAt" > ${cursor.openedAt}
+        OR (e."openedAt" = ${cursor.openedAt} AND e."cnpj" < ${cursor.cnpj})
+      )`;
+    }
+    return Prisma.sql`(
+      (e."openedAt" IS NULL AND e."cnpj" < ${cursor.cnpj})
+      OR e."openedAt" IS NOT NULL
+    )`;
+  }
   if (cursor.openedAt !== null) {
     return Prisma.sql`(
       e."openedAt" < ${cursor.openedAt}
@@ -294,9 +314,16 @@ async function isBroadEmailDomain(db: ReadDb, domainKey: string): Promise<boolea
 function searchPageSql(
   query: CnpjBaseQuery,
   cursor: { openedAt: string | null; cnpj: string } | undefined,
-  options: { bypassDomainTrgm?: boolean } = {},
+  options: { bypassDomainTrgm?: boolean; reverseOrder?: boolean } = {},
 ): { pageSql: Prisma.Sql; workMem?: string } {
   const limitPlusOne = query.limit + 1;
+  const reverse = options.reverseOrder === true;
+  const orderE = reverse
+    ? Prisma.sql`ORDER BY e."openedAt" ASC NULLS FIRST, e."cnpj" DESC`
+    : Prisma.sql`ORDER BY e."openedAt" DESC NULLS LAST, e."cnpj"`;
+  const orderK = reverse
+    ? Prisma.sql`ORDER BY k."openedAt" ASC NULLS FIRST, k."cnpj" DESC`
+    : Prisma.sql`ORDER BY k."openedAt" DESC NULLS LAST, k."cnpj"`;
   const branches = searchBranches(query);
   const selectBranch = (branch: SearchBranch, withOpenedAt: boolean) => {
     const { where, needsCompanyJoin } = buildCnpjBaseWhere(query, {
@@ -305,13 +332,13 @@ function searchPageSql(
         ? { bypassDomainTrgm: true }
         : {}),
     });
-    const paged = cursor ? Prisma.sql`${where} AND ${cursorWhere(cursor)}` : where;
+    const paged = cursor ? Prisma.sql`${where} AND ${cursorWhere(cursor, reverse)}` : where;
     return Prisma.sql`
       SELECT ${withOpenedAt ? Prisma.sql`e."cnpj", e."openedAt"` : Prisma.sql`e."cnpj"`}
       FROM "cnpj_establishments" e
       ${needsCompanyJoin ? Prisma.sql`JOIN "cnpj_companies" c ON c."root" = e."root"` : Prisma.empty}
       WHERE ${paged}
-      ORDER BY e."openedAt" DESC NULLS LAST, e."cnpj"
+      ${orderE}
       LIMIT ${limitPlusOne}`;
   };
   if (branches.length === 1) {
@@ -325,15 +352,17 @@ function searchPageSql(
       SELECT k."cnpj" FROM (
         ${Prisma.join(selects, "\n        UNION\n        ")}
       ) k
-      ORDER BY k."openedAt" DESC NULLS LAST, k."cnpj"
+      ${orderK}
       LIMIT ${limitPlusOne}`,
     workMem: "64MB",
   };
 }
 
 /**
- * One page, newest first. The page is picked from the establishments alone (and the company row only when a
- * filter needs it), and only those rows are joined to cities, coordinates, enrichment and debts.
+ * One page, newest first (or oldest first for positive PGFN debt queries, because brand-new establishments
+ * almost never have active tax debt yet and walking `openedAt DESC` times out before hitting debtors). The page
+ * is picked from the establishments alone (and the company row only when a filter needs it), and only those rows
+ * are joined to cities, coordinates, enrichment and debts.
  */
 export async function searchDescoberta(
   db: ReadDb,
@@ -342,7 +371,11 @@ export async function searchDescoberta(
   timeoutMs = DESCOBERTA_SEARCH_TIMEOUT_MS,
 ): Promise<{ items: DescobertaCompany[]; nextCursor: string | null }> {
   const bypassDomainTrgm = query.domainKey ? await isBroadEmailDomain(db, query.domainKey) : false;
-  const { pageSql, workMem } = searchPageSql(query, cursor, { bypassDomainTrgm });
+  const reverseOrder = isDebtPositiveQuery(query);
+  const { pageSql, workMem } = searchPageSql(query, cursor, { bypassDomainTrgm, reverseOrder });
+  const outerOrder = reverseOrder
+    ? Prisma.sql`ORDER BY e."openedAt" ASC NULLS FIRST, e."cnpj" DESC`
+    : Prisma.sql`ORDER BY e."openedAt" DESC NULLS LAST, e."cnpj"`;
   let rows: DescobertaRow[];
   try {
     rows = await withTimeout(
@@ -362,7 +395,7 @@ export async function searchDescoberta(
       LEFT JOIN "company_enrichments" en ON en."cnpj" = e."cnpj"
       LEFT JOIN "company_web_signals" ws ON ws."cnpj" = e."cnpj"
       LEFT JOIN "pgfn_debts" d ON d."cnpj" = e."cnpj"
-      ORDER BY e."openedAt" DESC NULLS LAST, e."cnpj"`,
+      ${outerOrder}`,
       workMem,
     );
   } catch (error) {
