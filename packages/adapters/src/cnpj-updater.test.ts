@@ -38,9 +38,14 @@ vi.mock("@althius/db", async (importOriginal) => ({
 }));
 vi.mock("./cnpj-import.js", () => imported);
 
-const { createCnpjBaseUpdater } = await import("./cnpj-updater.js");
+const { createCnpjBaseUpdater, isInBrazilOvernightWindow } = await import("./cnpj-updater.js");
 
 const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+/** 02:00 America/Sao_Paulo (UTC-3), inside the 01:00–05:00 overnight window. */
+const OVERNIGHT_BRT = Date.parse("2026-11-29T05:00:00Z");
+/** 14:00 America/Sao_Paulo (UTC-3), business hours. */
+const DAYTIME_BRT = Date.parse("2026-11-29T17:00:00Z");
 const prisma = {} as never;
 
 /** An import that starts at once (its row is on record) and ends when the test lets it. */
@@ -68,23 +73,47 @@ beforeEach(() => {
   imported.monthLastModified.mockClear().mockResolvedValue(undefined);
 });
 
+describe("isInBrazilOvernightWindow", () => {
+  it("allows 01:00–04:59 America/Sao_Paulo and blocks daytime hours", () => {
+    expect(isInBrazilOvernightWindow(Date.parse("2026-11-29T03:59:00Z"))).toBe(false); // 00:59 BRT
+    expect(isInBrazilOvernightWindow(Date.parse("2026-11-29T04:00:00Z"))).toBe(true); // 01:00 BRT
+    expect(isInBrazilOvernightWindow(Date.parse("2026-11-29T07:59:00Z"))).toBe(true); // 04:59 BRT
+    expect(isInBrazilOvernightWindow(Date.parse("2026-11-29T08:00:00Z"))).toBe(false); // 05:00 BRT
+    expect(isInBrazilOvernightWindow(DAYTIME_BRT)).toBe(false); // 14:00 BRT
+  });
+});
+
 describe("keeping the CNPJ base up to date", () => {
+  it("waits for the Brazil overnight window before checking or importing unless forced", async () => {
+    let now = DAYTIME_BRT;
+    imported.importCnpjBase.mockResolvedValue({ month: "2026-11", establishments: 5 });
+    const update = createCnpjBaseUpdater({ prisma, now: () => now });
+    await update();
+    expect(imported.latestMonth).not.toHaveBeenCalled();
+    expect(imported.importCnpjBase).not.toHaveBeenCalled();
+
+    // Next overnight window starts without waiting for CHECK_EVERY_MS since daytime never checked.
+    now = OVERNIGHT_BRT + DAY;
+    await update();
+    expect(imported.importCnpjBase).toHaveBeenCalledTimes(1);
+  });
+
   it("leaves a base that was never imported alone: the first import is made by hand", async () => {
     db.last = null;
-    await createCnpjBaseUpdater({ prisma })();
+    await createCnpjBaseUpdater({ prisma, now: () => OVERNIGHT_BRT })();
     expect(imported.latestMonth).not.toHaveBeenCalled();
     expect(imported.importCnpjBase).not.toHaveBeenCalled();
   });
 
   it("does nothing while the last import already holds the newest month", async () => {
     imported.latestMonth.mockResolvedValue("2026-10");
-    await createCnpjBaseUpdater({ prisma })();
+    await createCnpjBaseUpdater({ prisma, now: () => OVERNIGHT_BRT })();
     expect(imported.importCnpjBase).not.toHaveBeenCalled();
   });
 
   it("does nothing while another import is still reading", async () => {
     db.running = true;
-    await createCnpjBaseUpdater({ prisma })();
+    await createCnpjBaseUpdater({ prisma, now: () => OVERNIGHT_BRT })();
     expect(imported.latestMonth).not.toHaveBeenCalled();
     expect(imported.importCnpjBase).not.toHaveBeenCalled();
   });
@@ -92,7 +121,7 @@ describe("keeping the CNPJ base up to date", () => {
   it("imports a newer month for the states of the last import, answering once the import is on record", async () => {
     db.last = { id: "import-1", month: "2026-10", states: ["RS", "SP"], rows: 100 };
     const end = slowImport();
-    await createCnpjBaseUpdater({ prisma })();
+    await createCnpjBaseUpdater({ prisma, now: () => OVERNIGHT_BRT })();
     expect(imported.importCnpjBase).toHaveBeenCalledWith(
       expect.objectContaining({ month: "2026-11", states: ["RS", "SP"] }),
     );
@@ -101,24 +130,24 @@ describe("keeping the CNPJ base up to date", () => {
   });
 
   it("asks the listing only every few hours, and never starts a second import while one reads", async () => {
-    let now = 1_000_000;
+    let now = OVERNIGHT_BRT;
     const end = slowImport();
     const update = createCnpjBaseUpdater({ prisma, now: () => now });
     await update();
-    now += 7 * HOUR;
+    now += DAY;
     await update();
     expect(imported.importCnpjBase).toHaveBeenCalledTimes(1);
     end();
   });
 
-  it("tries again after the interval when the import fails, and says so", async () => {
-    let now = 1_000_000;
+  it("tries again on the next overnight window when the import fails", async () => {
+    let now = OVERNIGHT_BRT;
     imported.importCnpjBase.mockRejectedValue(new Error("The Federal Revenue answered 503"));
     const update = createCnpjBaseUpdater({ prisma, now: () => now });
     await update();
     await update();
     expect(imported.importCnpjBase).toHaveBeenCalledTimes(1);
-    now += 7 * HOUR;
+    now += DAY;
     await update();
     expect(imported.importCnpjBase).toHaveBeenCalledTimes(2);
   });
@@ -134,14 +163,15 @@ describe("keeping the CNPJ base up to date", () => {
     imported.latestMonth.mockResolvedValue("2026-11");
     imported.monthLastModified.mockResolvedValue(new Date("2026-11-25T09:00:00Z"));
     imported.importCnpjBase.mockResolvedValue({ month: "2026-11", establishments: 5 });
-    await createCnpjBaseUpdater({ prisma })({ force: true });
+    await createCnpjBaseUpdater({ prisma, now: () => DAYTIME_BRT })({ force: true, wait: true });
     expect(imported.importCnpjBase).toHaveBeenCalledWith(
       expect.objectContaining({ month: "2026-11", states: ["SP"] }),
     );
+    expect(db.refreshMapCounts).toHaveBeenCalledTimes(1);
   });
 
-  it("force bypasses the few-hours interval so the systemd timer can check daily", async () => {
-    let now = 1_000_000;
+  it("force bypasses the few-hours interval and daytime guard so the systemd timer can check daily", async () => {
+    let now = OVERNIGHT_BRT;
     imported.latestMonth.mockResolvedValue("2026-10");
     const update = createCnpjBaseUpdater({ prisma, now: () => now });
     await update();
@@ -154,29 +184,25 @@ describe("keeping the CNPJ base up to date", () => {
   it("rebuilds default and per-CNAE map counts and prunes stale geocodes after a monthly import finishes", async () => {
     db.last = { id: "import-1", month: "2026-10", states: ["RS", "SP"], rows: 100 };
     imported.importCnpjBase.mockResolvedValue({ month: "2026-11", establishments: 5 });
-    await createCnpjBaseUpdater({ prisma })();
-    await vi.waitFor(() => {
-      expect(db.refreshMapCounts).toHaveBeenCalledWith(prisma);
-      expect(db.refreshCnaeCounts).toHaveBeenCalledWith(
-        prisma,
-        expect.objectContaining({ states: ["RS", "SP"] }),
-      );
-      expect(db.pruneGeocodes).toHaveBeenCalledWith(prisma);
-    });
+    await createCnpjBaseUpdater({ prisma, now: () => OVERNIGHT_BRT })({ wait: true });
+    expect(db.refreshMapCounts).toHaveBeenCalledWith(prisma);
+    expect(db.refreshCnaeCounts).toHaveBeenCalledWith(
+      prisma,
+      expect.objectContaining({ states: ["RS", "SP"] }),
+    );
+    expect(db.pruneGeocodes).toHaveBeenCalledWith(prisma);
   });
 
   it("still rebuilds CNAE map counts and prunes geocodes if the default map-count refresh fails", async () => {
     db.last = { id: "import-1", month: "2026-10", states: [], rows: 100 };
     db.refreshMapCounts.mockRejectedValueOnce(new Error("transient db error"));
     imported.importCnpjBase.mockResolvedValue({ month: "2026-11", establishments: 5 });
-    await createCnpjBaseUpdater({ prisma })();
-    await vi.waitFor(() => {
-      expect(db.refreshMapCounts).toHaveBeenCalledTimes(1);
-      expect(db.refreshCnaeCounts).toHaveBeenCalledWith(
-        prisma,
-        expect.objectContaining({ states: undefined }),
-      );
-      expect(db.pruneGeocodes).toHaveBeenCalledWith(prisma);
-    });
+    await createCnpjBaseUpdater({ prisma, now: () => OVERNIGHT_BRT })({ wait: true });
+    expect(db.refreshMapCounts).toHaveBeenCalledTimes(1);
+    expect(db.refreshCnaeCounts).toHaveBeenCalledWith(
+      prisma,
+      expect.objectContaining({ states: undefined }),
+    );
+    expect(db.pruneGeocodes).toHaveBeenCalledWith(prisma);
   });
 });

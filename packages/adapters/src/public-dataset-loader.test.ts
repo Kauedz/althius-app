@@ -174,3 +174,36 @@ describe("an unfinished PGFN import", () => {
     ).toEqual({ type: "pgfn", importId: "pgfn_1" });
   });
 });
+
+describe("monthly partners and legal-natures refresh", () => {
+  const loaded = {
+    natures: 1,
+    partners: 1,
+    debts: 1,
+    geos: 5_570,
+    ceps: 1,
+    lastMonth: "2026-12",
+    lastExtrasMonth: "2026-11",
+    inFlight: [],
+  };
+
+  it("waits until the Brazil overnight window before starting a monthly reload", () => {
+    expect(nextPublicDatasetAction({ ...loaded, inOvernightWindow: false })).toEqual({
+      type: "idle",
+    });
+  });
+
+  it("reloads legal natures and partners when a newer Receita month finishes and it is overnight", () => {
+    expect(nextPublicDatasetAction({ ...loaded, inOvernightWindow: true })).toEqual({
+      type: "cnpj-extras",
+      stage: "all",
+      month: "2026-12",
+    });
+  });
+
+  it("stays idle when extras already match the latest Receita month", () => {
+    expect(
+      nextPublicDatasetAction({ ...loaded, lastExtrasMonth: "2026-12", inOvernightWindow: true }),
+    ).toEqual({ type: "idle" });
+  });
+});

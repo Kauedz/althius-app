@@ -20,32 +20,60 @@ import { importCnpjBase, latestMonth, monthLastModified } from "./cnpj-import.js
 /** How often the Federal Revenue's listing is asked for a newer month: it publishes one a month. */
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 /** An import started this recently and not finished is taken to be still reading, in this or another process. */
-const RUNNING_WITHIN_MS = 12 * 60 * 60 * 1000;
+export const CNPJ_IMPORT_RUNNING_WITHIN_MS = 12 * 60 * 60 * 1000;
+
+const BRAZIL_HOUR_FORMATTER = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Sao_Paulo",
+  hour: "2-digit",
+  hourCycle: "h23",
+});
+
+/**
+ * True during the quiet overnight window in Brazil (default 01:00–05:00 America/Sao_Paulo),
+ * when multi-hour Receita imports will not contend with daytime users.
+ */
+export function isInBrazilOvernightWindow(
+  timestampMs: number,
+  window: { startHour: number; endHour: number } = { startHour: 1, endHour: 5 },
+): boolean {
+  const hour = Number(BRAZIL_HOUR_FORMATTER.format(new Date(timestampMs)));
+  if (!Number.isInteger(hour)) return false;
+  if (window.startHour < window.endHour) {
+    return hour >= window.startHour && hour < window.endHour;
+  }
+  return hour >= window.startHour || hour < window.endHour;
+}
 
 /**
  * Keeps the CNPJ base up to date by itself: when the Federal Revenue has published a month newer than the last import
  * that finished, it imports that month for the same states and removes what the month no longer lists. A base never
  * imported is left alone, since the first import is a choice (a month, the states) made by hand with `cnpj:import`.
- * Called often (it is a reconciler), it asks the listing only every few hours, and a pass answers as soon as the
- * import has started, since reading the month takes hours: the import goes on in the background, once at a time.
+ * Automatic worker checks only start a new import during the overnight window in Brazil (01:00–05:00 America/Sao_Paulo)
+ * so heavy monthly writes do not disturb daytime users.
  */
 export function createCnpjBaseUpdater(deps: {
   prisma: PrismaClient;
   fetcher?: typeof fetch;
   now?: () => number;
-}): (options?: { force?: boolean }) => Promise<void> {
+  overnightWindow?: { startHour: number; endHour: number };
+}): (options?: { force?: boolean; wait?: boolean }) => Promise<void> {
   const now = deps.now ?? Date.now;
+  const overnightWindow = deps.overnightWindow ?? { startHour: 1, endHour: 5 };
   const log = (message: string) => getLogger().info(`cnpj base: ${message}`);
   let running = false;
   let checkedAt = Number.NEGATIVE_INFINITY;
 
   return async (options) => {
     if (running) return;
-    if (!options?.force && now() - checkedAt < CHECK_EVERY_MS) return;
-    checkedAt = now();
+    const currentMs = now();
+    if (!options?.force) {
+      if (!isInBrazilOvernightWindow(currentMs, overnightWindow)) return;
+      if (currentMs - checkedAt < CHECK_EVERY_MS) return;
+    }
+    checkedAt = currentMs;
     const { prisma } = deps;
     const last = await latestFinishedCnpjImport(prisma);
-    if (!last || (await cnpjImportRunning(prisma, RUNNING_WITHIN_MS))) return;
+    if (!last || (await cnpjImportRunning(prisma, CNPJ_IMPORT_RUNNING_WITHIN_MS))) return;
     const fetcher = deps.fetcher ?? fetch;
     const month = await latestMonth(fetcher);
     let listingModified: Date | undefined;
@@ -120,7 +148,7 @@ export function createCnpjBaseUpdater(deps: {
         checkedAt = now();
         started();
       });
-    // A pass does not wait for the hours of reading: only for the import to be on record, so no other one starts.
-    await Promise.race([hasStarted, finished]);
+    // Worker reconciler passes only wait until the import is recorded; CLI callers pass wait: true.
+    await (options?.wait ? finished : Promise.race([hasStarted, finished]));
   };
 }

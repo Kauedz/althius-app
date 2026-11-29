@@ -21,8 +21,8 @@ if (!url) throw new Error("DATABASE_URL is required");
 const { prisma, pool } = createDb(url);
 try {
   const update = createCnpjBaseUpdater({ prisma });
-  await update({ force: true });
-  const daily = await fetchDailyCnpjRows();
+  await update({ force: true, wait: true });
+  const daily = await fetchDailyCnpjRows({});
   if (daily.length > 0) {
     process.stdout.write(
       `daily source listed ${daily.length.toLocaleString("pt-BR")} new CNPJs (ALTHIUS_CNPJ_DAILY_URL)\n`,

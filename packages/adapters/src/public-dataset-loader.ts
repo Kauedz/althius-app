@@ -1,11 +1,12 @@
 import { SIMPLES_ANNEX_PREFIXES } from "@althius/contracts";
+import type { PrismaClient } from "@althius/db";
 import {
   addPgfnDebts,
+  cnpjImportRunning,
   finishPublicDatasetImport,
   insertCnpjPartners,
   insertCnpjPartnersWithProgress,
   latestFinishedCnpjImport,
-  type PrismaClient,
   partnersNeedDetails,
   readPartnerProgress,
   startPublicDatasetImport,
@@ -21,6 +22,7 @@ import { getLogger } from "@althius/logging";
 import { CEP_GEO_PERIOD, importCepGeo } from "./cep-geo-import.js";
 import { importCnpjCityGeo } from "./city-geo-import.js";
 import { importCnpjExtras, PartnerFilesPendingError } from "./cnpj-extras-import.js";
+import { CNPJ_IMPORT_RUNNING_WITHIN_MS, isInBrazilOvernightWindow } from "./cnpj-updater.js";
 import { importPgfnDebts } from "./pgfn-import.js";
 
 export type PublicDatasetInFlight = { id: string; dataset: string; period: string };
@@ -35,7 +37,9 @@ export type PublicDatasetAction =
 /**
  * Picks the next public-dataset step. When natureza jurídica is already loaded but
  * sócios are missing (or an extras run is still open), resume partners only so the
- * Empresas files are not read again.
+ * Empresas files are not read again. When a newer Receita month finishes in `cnpj_base_imports`
+ * than the last completed `cnpj-extras` period, schedules a monthly reload of natures + sócios
+ * during the Brazil overnight window.
  */
 export function nextPublicDatasetAction(state: {
   natures: number;
@@ -44,15 +48,19 @@ export function nextPublicDatasetAction(state: {
   geos: number;
   ceps: number;
   lastMonth: string | null;
+  lastExtrasMonth?: string | null;
   inFlight: PublicDatasetInFlight[];
   /** Sócios failed recently: let PGFN go first instead of blocking on the same file. */
   skipExtras?: boolean;
   /** Sócios were read before their CPF and age band were kept: reload them once PGFN is in. */
   partnersStale?: boolean;
+  /** True during the Brazil overnight window (01:00–05:00 America/Sao_Paulo). */
+  inOvernightWindow?: boolean;
 }): PublicDatasetAction {
   const extrasOpen = state.inFlight.find((row) => row.dataset === "cnpj-extras");
   const monthOf = (row: PublicDatasetInFlight | undefined, fallback: string) =>
     row?.period && row.period !== "pending" ? row.period : fallback;
+  const overnight = state.inOvernightWindow ?? true;
 
   if (
     !state.skipExtras &&
@@ -80,7 +88,26 @@ export function nextPublicDatasetAction(state: {
   if (state.debts === 0 || pgfnOpen) {
     return { type: "pgfn", importId: pgfnOpen?.id };
   }
-  if (!state.skipExtras && state.partnersStale && state.lastMonth && state.natures > 0) {
+  if (
+    !state.skipExtras &&
+    overnight &&
+    state.lastMonth &&
+    state.lastExtrasMonth &&
+    state.lastMonth > state.lastExtrasMonth
+  ) {
+    return {
+      type: "cnpj-extras",
+      stage: "all",
+      month: state.lastMonth,
+    };
+  }
+  if (
+    !state.skipExtras &&
+    overnight &&
+    state.partnersStale &&
+    state.lastMonth &&
+    state.natures > 0
+  ) {
     return { type: "cnpj-extras", stage: "partners", month: state.lastMonth };
   }
   return { type: "idle" };
@@ -110,17 +137,20 @@ export function nextGeoAction(state: {
 const EXTRAS_COOLDOWN_MS = 30 * 60_000;
 
 /**
- * Loads the public datasets the monthly establishment import skips, once, in the background:
+ * Loads the public datasets the monthly establishment import skips in the background:
  * municipality coordinates and CEP centroids (first, beside everything else, since the map needs them),
  * natureza jurídica, sócios, PGFN debts and Simples annex prefixes.
- * Each dataset is started at most once while another import of it is running in this process.
- * A leftover unfinished row after a crash or permission failure is resumed, not skipped; sócios resume
- * file by file from the progress saved on that row, and a file that keeps failing lets PGFN go first.
+ * Monthly reloads of natureza jurídica + sócios follow `cnpj_base_imports` automatically during
+ * the Brazil overnight window (01:00–05:00 America/Sao_Paulo) once the base import finishes.
  */
 export function createPublicDatasetLoader(deps: {
   prisma: PrismaClient;
   fetcher?: typeof fetch;
+  now?: () => number;
+  overnightWindow?: { startHour: number; endHour: number };
 }): () => Promise<void> {
+  const now = deps.now ?? Date.now;
+  const overnightWindow = deps.overnightWindow ?? { startHour: 1, endHour: 5 };
   const log = (message: string) => getLogger().info(`company base: ${message}`);
   let running = false;
   let extrasCooldownUntil = 0;
@@ -234,38 +264,54 @@ export function createPublicDatasetLoader(deps: {
     running = true;
     try {
       await upsertSimplesAnnexPrefixes(deps.prisma, [...SIMPLES_ANNEX_PREFIXES]);
-      const [{ natures }, { partners }, { debts }, { geos }, { ceps }, last, inFlight] =
-        await Promise.all([
-          // Existence, not a count: these tables hold tens of millions of rows.
-          deps.prisma.cnpjLegalNature
-            .findFirst({ select: { root: true } })
-            .then((row) => ({ natures: row ? 1 : 0 })),
-          deps.prisma.cnpjPartner
-            .findFirst({ select: { id: true } })
-            .then((row) => ({ partners: row ? 1 : 0 })),
-          deps.prisma.pgfnDebt.findFirst({ select: { cnpj: true } }).then((row) => ({
-            debts: row ? 1 : 0,
-          })),
-          deps.prisma.cnpjCityGeo.count().then((geos) => ({ geos })),
-          deps.prisma.cepGeo.findFirst({ select: { cep: true } }).then((row) => ({
-            ceps: row ? 1 : 0,
-          })),
-          latestFinishedCnpjImport(deps.prisma),
-          deps.prisma.publicDatasetImport.findMany({
-            where: { finishedAt: null },
-            select: { id: true, dataset: true, period: true },
-          }),
-        ]);
+      const [
+        { natures },
+        { partners },
+        { debts },
+        { geos },
+        { ceps },
+        last,
+        inFlight,
+        lastExtras,
+        baseRunning,
+      ] = await Promise.all([
+        // Existence, not a count: these tables hold tens of millions of rows.
+        deps.prisma.cnpjLegalNature
+          .findFirst({ select: { root: true } })
+          .then((row) => ({ natures: row ? 1 : 0 })),
+        deps.prisma.cnpjPartner
+          .findFirst({ select: { id: true } })
+          .then((row) => ({ partners: row ? 1 : 0 })),
+        deps.prisma.pgfnDebt.findFirst({ select: { cnpj: true } }).then((row) => ({
+          debts: row ? 1 : 0,
+        })),
+        deps.prisma.cnpjCityGeo.count().then((geos) => ({ geos })),
+        deps.prisma.cepGeo.findFirst({ select: { cep: true } }).then((row) => ({
+          ceps: row ? 1 : 0,
+        })),
+        latestFinishedCnpjImport(deps.prisma),
+        deps.prisma.publicDatasetImport.findMany({
+          where: { finishedAt: null },
+          select: { id: true, dataset: true, period: true },
+        }),
+        deps.prisma.publicDatasetImport.findFirst({
+          where: { dataset: "cnpj-extras", finishedAt: { not: null } },
+          orderBy: { finishedAt: "desc" },
+          select: { period: true },
+        }),
+        cnpjImportRunning(deps.prisma, CNPJ_IMPORT_RUNNING_WITHIN_MS),
+      ]);
       const geoAction = nextGeoAction({ geos, ceps, inFlight });
       if (geoAction.type !== "idle" && !started.has(geoAction.type)) {
         await startAction(geoAction);
       }
-      // One heavy load at a time: sócios or PGFN.
-      if (started.has("cnpj-extras") || started.has("pgfn")) return;
+      // One heavy load at a time: never overlap sócios/PGFN with an active monthly CNPJ base import.
+      if (baseRunning || started.has("cnpj-extras") || started.has("pgfn")) return;
       const partnersStale =
         partners > 0 && debts > 0 && !inFlight.some((row) => row.dataset === "cnpj-extras")
           ? await partnersNeedDetails(deps.prisma)
           : false;
+      const currentMs = now();
       const action = nextPublicDatasetAction({
         natures,
         partners,
@@ -273,9 +319,11 @@ export function createPublicDatasetLoader(deps: {
         geos,
         ceps,
         lastMonth: last?.month ?? null,
+        lastExtrasMonth: lastExtras?.period ?? null,
         inFlight,
-        skipExtras: Date.now() < extrasCooldownUntil,
+        skipExtras: currentMs < extrasCooldownUntil,
         partnersStale,
+        inOvernightWindow: isInBrazilOvernightWindow(currentMs, overnightWindow),
       });
       if (action.type === "idle" || started.has(action.type)) return;
       await startAction(action);
