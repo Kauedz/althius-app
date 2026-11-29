@@ -3,7 +3,9 @@ import {
   addressKey,
   channelOfKind,
   handleKindForChannel,
+  isReachableContact,
   isUsableAddress,
+  reachableChannels,
 } from "./contact-addresses.js";
 
 describe("contact addresses", () => {
@@ -35,5 +37,33 @@ describe("contact addresses", () => {
     expect(isUsableAddress("email", "ana@acme.com")).toBe(true);
     expect(isUsableAddress("email", "ana@acme")).toBe(false);
     expect(isUsableAddress("linkedin", "linkedin.com/in/ana")).toBe(true);
+  });
+});
+
+describe("who a sequence can reach", () => {
+  it("reaches an e-mail and a LinkedIn profile, and a phone only once it is known to be on WhatsApp", () => {
+    expect(
+      reachableChannels({ email: "ana@acme.com", linkedinUrl: "linkedin.com/in/ana" }),
+    ).toEqual({
+      email: true,
+      linkedin: true,
+      whatsapp: false,
+    });
+    expect(reachableChannels({ phone: "+55 11 98765-4321" }).whatsapp).toBe(false);
+    expect(
+      reachableChannels({ phone: "+55 11 98765-4321", whatsappStatus: "unavailable" }).whatsapp,
+    ).toBe(false);
+    expect(
+      reachableChannels({ phone: "+55 11 98765-4321", whatsappStatus: "valid" }).whatsapp,
+    ).toBe(true);
+  });
+
+  it("counts an extra e-mail or profile among the handles, and ignores an address that cannot be used", () => {
+    expect(isReachableContact({ handles: [{ kind: "email", value: "b@acme.com" }] })).toBe(true);
+    expect(
+      isReachableContact({ handles: [{ kind: "linkedin", value: "https://x.com/ana" }] }),
+    ).toBe(false);
+    expect(isReachableContact({ email: "not-an-email", phone: "123" })).toBe(false);
+    expect(isReachableContact({})).toBe(false);
   });
 });

@@ -1270,6 +1270,7 @@ async function executeOneRoutineForEvent(
         routine.spaceId,
         { accountId: context.account.id, name: draft.name, steps: draft.steps },
         { createdByBotId: routine.botId, createdByUserId: senderUserId },
+        { reach: "skip" },
       );
       if (!created.ok) {
         throw new Error(created.error);

@@ -97,6 +97,11 @@ msgstr "{0} · {1} contas"
 msgid "{0} · invited by {1}"
 msgstr "{0} · convidado por {1}"
 
+#. placeholder {0}: account.name
+#: src/pages/sequences/new-sequence-dialog.tsx
+msgid "{0} · no contact to reach"
+msgstr "{0} · sem contato para alcançar"
+
 #. placeholder {0}: file.name
 #: src/pages/shell/use-composer-actions.ts
 msgid "{0} (max {ATTACHMENT_MAX_COUNT} attachments)"
@@ -10959,6 +10964,10 @@ msgstr "Nenhum computador neste espaço ainda."
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "No contact"
 msgstr "Sem contato"
+
+#: src/pages/accounts/account-contacts.tsx
+msgid "No contact has an e-mail, a LinkedIn profile or a validated WhatsApp, so a sequence cannot start."
+msgstr "Nenhum contato tem e-mail, perfil do LinkedIn ou WhatsApp validado, então uma sequência não pode começar."
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "No contacts match"

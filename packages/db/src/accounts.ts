@@ -29,6 +29,7 @@ import {
   CompanyRegistrySchema,
   ContactProvenanceSchema,
   CRM_STAGE,
+  isReachableContact,
   isRegistrySignal,
   isSignalValid,
   locationFromRegistry,
@@ -55,7 +56,10 @@ import { Prisma } from "./generated/prisma/client.js";
 const COMMITTEE_PREVIEW = 3;
 
 export type AccountRowWithRelations = AccountRow & {
-  contacts: Pick<ContactRow, "id" | "name" | "photo" | "linkedinUrl" | "committeeStatus">[];
+  contacts: (Pick<ContactRow, "id" | "name" | "photo" | "linkedinUrl" | "committeeStatus"> &
+    Partial<Pick<ContactRow, "email" | "phone" | "whatsappStatus">> & {
+      handles?: { kind: string; value: string }[];
+    })[];
   signals: Pick<SignalRow, "phrase" | "source" | "firedAt" | "typeId">[];
   interactions: Pick<InteractionRow, "occurredAt">[];
   assignedUser?: { name: string } | null;
@@ -69,7 +73,17 @@ const notDiscarded = {
 const accountInclude = {
   contacts: {
     where: notDiscarded,
-    select: { id: true, name: true, photo: true, linkedinUrl: true, committeeStatus: true },
+    select: {
+      id: true,
+      name: true,
+      photo: true,
+      linkedinUrl: true,
+      email: true,
+      phone: true,
+      whatsappStatus: true,
+      handles: { select: { kind: true, value: true } },
+      committeeStatus: true,
+    },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   },
   signals: {
@@ -136,6 +150,7 @@ export function toAccountDto(row: AccountRowWithRelations, now: Date): Account {
       : null,
     lastContactAt: row.interactions[0]?.occurredAt.toISOString() ?? null,
     contactCount: members.length,
+    reachableContactCount: members.filter((contact) => isReachableContact(contact)).length,
     committee: members.slice(0, COMMITTEE_PREVIEW).map((contact) => ({
       name: contact.name,
       photo: contact.photo ?? null,
@@ -602,6 +617,10 @@ export function toContactDto(row: ContactWithAccount): Contact {
     email: row.email,
     phone: row.phone,
     linkedinUrl: row.linkedinUrl,
+    whatsappStatus:
+      row.whatsappStatus === "valid" || row.whatsappStatus === "unavailable"
+        ? row.whatsappStatus
+        : null,
     photo: row.photo,
     provenance: ContactProvenanceSchema.safeParse(row.provenance).data ?? null,
     committeeRole: coerceCommitteeRole(row.committeeRole),
@@ -1378,6 +1397,18 @@ export async function updateContact(
     data.photoCheckedAt = null;
   }
   try {
+    // A new number has not been asked about yet; the same number keeps what is known of it.
+    if (input.phone !== undefined) {
+      await prisma.targetContact.updateMany({
+        where: {
+          id: input.id,
+          spaceId,
+          whatsappStatus: { not: null },
+          OR: [{ phone: null }, { phone: { not: input.phone || "" } }],
+        },
+        data: { whatsappStatus: null, whatsappCheckedAt: null },
+      });
+    }
     const { count } = await prisma.targetContact.updateMany({
       where: { id: input.id, spaceId },
       data,

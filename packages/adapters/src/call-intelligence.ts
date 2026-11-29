@@ -331,6 +331,7 @@ export async function createCallFollowUpProposal(
       ],
     },
     { createdByUserId: input.createdByUserId ?? null },
+    { reach: "skip" },
   );
 
   if (!created.ok) return created;

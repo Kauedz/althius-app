@@ -35,13 +35,17 @@ afterEach(() => {
   container.remove();
 });
 
-function show(onCreate = vi.fn(async () => {}), onOpenChange = vi.fn()) {
+function show(
+  onCreate = vi.fn(async () => {}),
+  onOpenChange = vi.fn(),
+  shownAccounts: { id: string; name: string; reachable?: boolean }[] = accounts,
+) {
   act(() =>
     root.render(
       <NewSequenceDialog
         open
         onOpenChange={onOpenChange}
-        accounts={accounts}
+        accounts={shownAccounts}
         onCreate={onCreate}
       />,
     ),
@@ -79,6 +83,29 @@ describe("NewSequenceDialog", () => {
     for (const label of ["Name", "Channel", "Title", "Subject", "Message"]) {
       expect(field(label), label).not.toBeNull();
     }
+  });
+
+  it("starts on an account someone can be reached on and says which ones nobody can", async () => {
+    const { onCreate } = show(undefined, undefined, [
+      { id: "acc-1", name: "Acme Cargas", reachable: false },
+      { id: "acc-2", name: "Beta Logística", reachable: true },
+    ]);
+    await optionValues("Account");
+    const options = [...document.querySelectorAll('[role="option"]')];
+    expect(options.map((option) => option.textContent)).toEqual([
+      "Acme Cargas · no contact to reach",
+      "Beta Logística",
+    ]);
+    expect(
+      options[0]?.hasAttribute("disabled") || options[0]?.getAttribute("aria-disabled") === "true",
+    ).toBe(true);
+    await closeMenu();
+    await type("Name", "Beta outreach");
+    await type("Title", "Intro");
+    await type("Subject", "Hello");
+    await type("Message", "Hi there");
+    await act(async () => button("Create")?.click());
+    expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ accountId: "acc-2" }));
   });
 
   it("creates the sequence with its first message", async () => {

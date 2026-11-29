@@ -1,12 +1,14 @@
 import type { Sequence, SequenceStatus } from "@althius/contracts";
 import { Button, ToggleGroup, ToggleGroupItem } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Send } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { EmptyState, ToolbarSearch } from "../../components/list-toolbar";
 import type { ColumnFilters } from "../../lib/column-filters";
 import { filterByColumns, filteredColumns, withColumnFilter } from "../../lib/column-filters";
+import { useSpaceQueries } from "../../lib/query";
 import { rpc } from "../../lib/rpc";
 import { useSenderAccounts } from "../../lib/sequences/use-sender-accounts";
 import {
@@ -47,6 +49,8 @@ export function SequencesPage() {
   const { sequences, loading, error, act, create } = useSequences();
   const accounts = useAccountChoices();
   const senders = useSenderAccounts();
+  const queryClient = useQueryClient();
+  const queries = useSpaceQueries();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [creating, setCreating] = useState(false);
@@ -214,7 +218,15 @@ export function SequencesPage() {
         onAccountChange={setCreatingAccountId}
         onValidateWhatsapp={
           rpc.senderAccounts?.validateWhatsapp
-            ? (phone) => rpc.senderAccounts.validateWhatsapp({ phone })
+            ? async (phone, contactId) => {
+                const result = await rpc.senderAccounts.validateWhatsapp({ phone, contactId });
+                // The answer is kept on the contact: who can be reached is read again.
+                await Promise.all([
+                  queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() }),
+                  queryClient.invalidateQueries({ queryKey: queries.contacts.list.key() }),
+                ]);
+                return result;
+              }
             : undefined
         }
         onCreate={async (input) => {

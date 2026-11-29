@@ -35,10 +35,13 @@ export function NewSequenceDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  accounts: { id: string; name: string }[];
-  contacts?: readonly Pick<Contact, "id" | "name" | "phone" | "email" | "linkedinUrl">[];
+  accounts: { id: string; name: string; reachable?: boolean }[];
+  contacts?: readonly Pick<
+    Contact,
+    "id" | "name" | "phone" | "email" | "linkedinUrl" | "whatsappStatus"
+  >[];
   onAccountChange?: (accountId: string) => void;
-  onValidateWhatsapp?: (phone: string) => Promise<ValidateWhatsappResult>;
+  onValidateWhatsapp?: (phone: string, contactId: string) => Promise<ValidateWhatsappResult>;
   onCreate: (input: CreateSequenceInput) => Promise<void>;
 }) {
   const { t } = useLingui();
@@ -57,7 +60,7 @@ export function NewSequenceDialog({
   const [checkingWhatsapp, setCheckingWhatsapp] = useState(false);
   const [whatsappResult, setWhatsappResult] = useState<ValidateWhatsappResult | null>(null);
 
-  const chosen = accountId || accounts[0]?.id || "";
+  const chosen = accountId || (accounts.find((a) => a.reachable !== false) ?? accounts[0])?.id || "";
   const selectedContact = contacts.find((c) => c.id === contactId);
   const needsBody = channel !== "linkedin" || linkedinKind !== "connection";
   const ready =
@@ -65,14 +68,19 @@ export function NewSequenceDialog({
     name.trim() &&
     title.trim() &&
     (!needsBody || body.trim()) &&
-    (channel !== "email" || subject.trim());
+    (channel !== "email" || subject.trim()) &&
+    // A WhatsApp step goes to a number known to be on WhatsApp.
+    (channel !== "whatsapp" ||
+      !selectedContact ||
+      selectedContact.whatsappStatus === "valid" ||
+      whatsappResult?.status === "valid");
 
   async function validateWhatsappPhone() {
     if (!onValidateWhatsapp || !selectedContact?.phone || checkingWhatsapp) return;
     setCheckingWhatsapp(true);
     setWhatsappResult(null);
     try {
-      setWhatsappResult(await onValidateWhatsapp(selectedContact.phone));
+      setWhatsappResult(await onValidateWhatsapp(selectedContact.phone, selectedContact.id));
     } catch {
       setWhatsappResult({ status: "no_account", identifier: null });
     } finally {
@@ -135,8 +143,14 @@ export function NewSequenceDialog({
             }}
           >
             {accounts.map((account) => (
-              <NativeSelectOption key={account.id} value={account.id}>
-                {account.name}
+              <NativeSelectOption
+                key={account.id}
+                value={account.id}
+                disabled={account.reachable === false}
+              >
+                {account.reachable === false
+                  ? t`${account.name} · no contact to reach`
+                  : account.name}
               </NativeSelectOption>
             ))}
           </NativeSelect>

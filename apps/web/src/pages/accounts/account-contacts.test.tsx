@@ -69,6 +69,28 @@ describe("AccountContacts", () => {
     expect(container.querySelector("table")?.textContent).not.toContain("Acme Cargas");
   });
 
+  it("warns while no contact can be reached, and stops once one can", () => {
+    const render = (contacts: Contact[]) =>
+      act(() =>
+        root.render(
+          <AccountContacts
+            account={account}
+            contacts={contacts}
+            onCreate={vi.fn()}
+            onUpdate={vi.fn()}
+            onDelete={vi.fn()}
+          />,
+        ),
+      );
+    const warning = "a sequence cannot start";
+    render([contact({ phone: "+55 11 98765-4321" })]);
+    expect(container.textContent).toContain(warning);
+    render([contact({ phone: "+55 11 98765-4321", whatsappStatus: "valid" })]);
+    expect(container.textContent).not.toContain(warning);
+    render([contact({ email: "rita@acme.com.br" })]);
+    expect(container.textContent).not.toContain(warning);
+  });
+
   it("edits a contact of the account", async () => {
     const onUpdate = vi.fn(async () => {});
     act(() =>
