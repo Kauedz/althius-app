@@ -32,3 +32,23 @@ describe("the website filter lives in the social channels", () => {
     });
   });
 });
+
+describe("searches saved before the audience and technology filters existed", () => {
+  it("open with those filters empty", () => {
+    window.localStorage.setItem(
+      "althius.descoberta.saved.space-2",
+      JSON.stringify([
+        {
+          id: "1",
+          name: "Antiga",
+          savedAt: "2026-11-01T00:00:00.000Z",
+          filters: { socialChannels: ["instagram"] },
+        },
+      ]),
+    );
+    const [preset] = loadSavedPresets("space-2");
+    expect(preset?.filters.trafficBands).toEqual([]);
+    expect(preset?.filters.techs).toEqual([]);
+    expect(preset?.filters.socialChannels).toEqual(["instagram"]);
+  });
+});

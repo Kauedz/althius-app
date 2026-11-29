@@ -52,6 +52,7 @@ import { bareDomain, formatCnpjDisplay, formatCompactBrl, formatCompactCount } f
 import type { SocialLinkKind } from "./scribbles";
 import { SocialScribbleIcon } from "./scribbles";
 import { TagsSheet } from "./tags-sheet";
+import { webSignalsText } from "./web-signals";
 
 export const PAGE_SIZE_OPTIONS = [25, 50, 100, 200] as const;
 
@@ -455,6 +456,7 @@ export function DescobertaCompaniesTable({
                 const inAccounts = isInAccounts(company);
                 const customTags = tagsByCnpj[company.cnpj] ?? [];
 
+                const webSignals = webSignalsText(company);
                 const links: ReadonlyArray<{
                   kind: SocialLinkKind;
                   label: string;
@@ -657,35 +659,50 @@ export function DescobertaCompaniesTable({
 
                     {/* 4. Links (Site, LinkedIn, Instagram, Facebook, X — lit only when present) */}
                     <TableCell className="py-2">
-                      <div className="flex items-center gap-1.5">
-                        {links.map((entry) =>
-                          entry.url ? (
-                            <IconTooltip
-                              key={entry.kind}
-                              label={t`${entry.label}: ${entry.url} · Source: Website / Web enrichment`}
+                      <div className="flex flex-col gap-0.5">
+                        <div className="flex items-center gap-1.5">
+                          {links.map((entry) =>
+                            entry.url ? (
+                              <IconTooltip
+                                key={entry.kind}
+                                label={t`${entry.label}: ${entry.url} · Source: Website / Web enrichment`}
+                              >
+                                <a
+                                  href={entry.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  aria-label={`${entry.label} ${primaryName}`}
+                                  className="inline-flex size-6 items-center justify-center rounded-md hover:bg-muted focus-brand"
+                                >
+                                  <SocialScribbleIcon kind={entry.kind} active size={15} />
+                                </a>
+                              </IconTooltip>
+                            ) : (
+                              <IconTooltip
+                                key={entry.kind}
+                                label={t`${entry.label} not identified`}
+                              >
+                                <span
+                                  role="img"
+                                  aria-label={t`${entry.label} not identified`}
+                                  className="inline-flex size-6 items-center justify-center rounded-md"
+                                >
+                                  <SocialScribbleIcon kind={entry.kind} active={false} size={15} />
+                                </span>
+                              </IconTooltip>
+                            ),
+                          )}
+                        </div>
+                        {webSignals ? (
+                          <IconTooltip label={webSignals}>
+                            <span
+                              data-testid="descoberta-web-signals"
+                              className="truncate text-xs text-muted-foreground"
                             >
-                              <a
-                                href={entry.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label={`${entry.label} ${primaryName}`}
-                                className="inline-flex size-6 items-center justify-center rounded-md hover:bg-muted focus-brand"
-                              >
-                                <SocialScribbleIcon kind={entry.kind} active size={15} />
-                              </a>
-                            </IconTooltip>
-                          ) : (
-                            <IconTooltip key={entry.kind} label={t`${entry.label} not identified`}>
-                              <span
-                                role="img"
-                                aria-label={t`${entry.label} not identified`}
-                                className="inline-flex size-6 items-center justify-center rounded-md"
-                              >
-                                <SocialScribbleIcon kind={entry.kind} active={false} size={15} />
-                              </span>
-                            </IconTooltip>
-                          ),
-                        )}
+                              {webSignals}
+                            </span>
+                          </IconTooltip>
+                        ) : null}
                       </div>
                     </TableCell>
 

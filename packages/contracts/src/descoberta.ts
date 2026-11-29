@@ -32,6 +32,29 @@ const digitsCep = z
  * Filters the preloaded company base accepts. Every field is optional; an empty object is a valid search
  * (newest active establishments first). Live signals are not applied here — use discovery rounds for those.
  */
+/**
+ * How popular a company's domain is, from the open Tranco and Cloudflare Radar rankings (no real traffic is free):
+ * the top 10 thousand, 100 thousand or one million, or not ranked at all, which is most small companies.
+ */
+export const TRAFFIC_BANDS = ["top10k", "top100k", "top1m", "unranked"] as const;
+export const TrafficBandSchema = z.enum(TRAFFIC_BANDS);
+export type TrafficBand = z.infer<typeof TrafficBandSchema>;
+
+/** The technologies read from a company's homepage, a fixed catalog. */
+export const WEB_TECHS = [
+  "shopify",
+  "wordpress",
+  "wix",
+  "nuvemshop",
+  "rdstation",
+  "metaPixel",
+  "gtm",
+  "ga",
+  "whatsapp",
+] as const;
+export const WebTechSchema = z.enum(WEB_TECHS);
+export type WebTech = z.infer<typeof WebTechSchema>;
+
 export const CompanyBaseFilterSchema = z.object({
   query: z.string().trim().max(300).optional(),
   cnaes: z
@@ -93,6 +116,12 @@ export const CompanyBaseFilterSchema = z.object({
   hasInstagram: z.boolean().optional(),
   hasLinkedin: z.boolean().optional(),
   hasFacebook: z.boolean().optional(),
+  /** The domain's ranking band: any of these (OU). */
+  trafficBand: z.array(TrafficBandSchema).min(1).max(TRAFFIC_BANDS.length).optional(),
+  /** Technologies found on the homepage: companies using any of these (OU). */
+  techs: z.array(WebTechSchema).min(1).max(WEB_TECHS.length).optional(),
+  /** Only companies whose homepage has already been analyzed. */
+  hasWebsiteSignals: z.boolean().optional(),
   /** At least one of these channels was found for the company (OU). */
   socialAny: z
     .array(z.enum(["website", "instagram", "linkedin", "facebook"]))
@@ -189,6 +218,10 @@ export const DescobertaCompanySchema = z.object({
   instagram: z.string().nullable().optional(),
   linkedin: z.string().nullable().optional(),
   facebook: z.string().nullable().optional(),
+  /** The domain's ranking band; absent until the homepage has been analyzed. */
+  trafficBand: TrafficBandSchema.nullable().optional(),
+  /** The technologies found on the homepage; absent until it has been analyzed. */
+  techs: z.array(WebTechSchema).optional(),
   /** True when the company (any branch of its CNPJ root) is already one of the workspace's accounts. */
   inAccounts: z.boolean().optional(),
 });
@@ -675,6 +708,28 @@ export function descobertaCatalog(
           field("hasInstagram", "boolean", "Has Instagram", "enrichment"),
           field("hasLinkedin", "boolean", "Has LinkedIn", "enrichment"),
           field("hasFacebook", "boolean", "Has Facebook", "enrichment"),
+          field("trafficBand", "enum", "Site audience", "Tranco / Cloudflare Radar", {
+            options: [
+              { value: "top10k", label: "Top 10 thousand" },
+              { value: "top100k", label: "Top 100 thousand" },
+              { value: "top1m", label: "Top 1 million" },
+              { value: "unranked", label: "Not ranked" },
+            ],
+          }),
+          field("techs", "enum", "Site technologies", "Homepage", {
+            options: [
+              { value: "shopify", label: "Shopify" },
+              { value: "wordpress", label: "WordPress" },
+              { value: "wix", label: "Wix" },
+              { value: "nuvemshop", label: "Nuvemshop" },
+              { value: "rdstation", label: "RD Station" },
+              { value: "metaPixel", label: "Meta Pixel" },
+              { value: "gtm", label: "Google Tag Manager" },
+              { value: "ga", label: "Google Analytics" },
+              { value: "whatsapp", label: "WhatsApp" },
+            ],
+          }),
+          field("hasWebsiteSignals", "boolean", "Site already analyzed", "Homepage"),
           field("hasPhone", "boolean", "Has a phone in the registry", receita),
           field("hasEmailDomain", "boolean", "Has a corporate e-mail domain", receita),
         ],

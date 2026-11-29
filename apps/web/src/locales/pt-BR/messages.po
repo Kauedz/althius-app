@@ -11343,6 +11343,10 @@ msgstr "Não optante"
 msgid "not personalized"
 msgstr "sem personalização"
 
+#: src/features/descoberta/web-signals.ts
+msgid "Not ranked"
+msgstr "Sem ranking"
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Not sent"
 msgstr "Não enviado"
@@ -15285,6 +15289,14 @@ msgstr "Desde a última execução"
 msgid "Site"
 msgstr "Site"
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Site audience"
+msgstr "Audiência do site"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Site technologies"
+msgstr "Tecnologias do site"
+
 #: src/features/descoberta/filter-groups-cadastral.tsx
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/discovery-profile.tsx
@@ -16778,6 +16790,18 @@ msgstr "Ferramentas"
 #: src/lib/signals/localized-signals.ts
 msgid "Tools the company adopts, switches, or abandons."
 msgstr "Ferramentas que a empresa adota, troca ou abandona."
+
+#: src/features/descoberta/web-signals.ts
+msgid "Top 1 million"
+msgstr "Top 1 milhão"
+
+#: src/features/descoberta/web-signals.ts
+msgid "Top 10 thousand"
+msgstr "Top 10 mil"
+
+#: src/features/descoberta/web-signals.ts
+msgid "Top 100 thousand"
+msgstr "Top 100 mil"
 
 #: src/pages/AdminCredits.tsx
 msgid "Top-up"

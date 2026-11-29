@@ -134,7 +134,13 @@ export function descobertaRoutes(ctx: RouterContext) {
       filters?.hideAccounts === true ? accountCnpjRoots(deps.prisma, spaceId) : [],
     ]);
     const knownRoots = [...new Set([...known, ...accounts])];
-    return companyBaseQueryOf(filters, { knownRoots, limit });
+    // The site audience and technology filters travel with the query as they come; the database reads them.
+    return {
+      ...companyBaseQueryOf(filters, { knownRoots, limit }),
+      ...(filters?.trafficBand ? { trafficBand: filters.trafficBand } : {}),
+      ...(filters?.techs ? { techs: filters.techs } : {}),
+      ...(filters?.hasWebsiteSignals === true ? { hasWebsiteSignals: true } : {}),
+    };
   };
 
   /** Marks the companies already in Minhas Contas, so the screen shows the badge and keeps them out of a selection. */

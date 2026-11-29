@@ -164,3 +164,30 @@ describe("Descoberta filter state & CompanyBaseFilter mapper", () => {
     ).toThrow(DescobertaFilterError);
   });
 });
+
+describe("site audience and technology filters", () => {
+  it("send the bands and technologies chosen, and nothing when none is", () => {
+    expect(
+      toCompanyBaseFilter({
+        ...EMPTY_DESCOBERTA_FILTERS,
+        trafficBands: ["top10k", "unranked"],
+        techs: ["shopify", "metaPixel"],
+      }),
+    ).toMatchObject({ trafficBand: ["top10k", "unranked"], techs: ["shopify", "metaPixel"] });
+    const none = toCompanyBaseFilter(EMPTY_DESCOBERTA_FILTERS);
+    expect(none).not.toHaveProperty("trafficBand");
+    expect(none).not.toHaveProperty("techs");
+  });
+
+  it("count as one active filter, whichever of the two is used", () => {
+    const base = countActiveFilters(EMPTY_DESCOBERTA_FILTERS);
+    expect(countActiveFilters({ ...EMPTY_DESCOBERTA_FILTERS, techs: ["wix"] })).toBe(base + 1);
+    expect(
+      countActiveFilters({
+        ...EMPTY_DESCOBERTA_FILTERS,
+        trafficBands: ["top1m"],
+        techs: ["wix", "ga"],
+      }),
+    ).toBe(base + 1);
+  });
+});

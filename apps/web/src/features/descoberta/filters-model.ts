@@ -4,6 +4,8 @@ import type {
   CompanySize,
   DescobertaCompany,
   DiscoverySegmentId,
+  TrafficBand,
+  WebTech,
 } from "@althius/contracts";
 import { CompanyBaseFilterSchema, isoDateDaysAgo, segmentById } from "@althius/contracts";
 import { revenueCeilings } from "../../lib/discovery/revenue-bands";
@@ -82,6 +84,9 @@ export interface DescobertaUiFilters {
   // 12. Contatos e Redes Sociais (Instagram, Facebook, LinkedIn, Site, X; deve conter/ou/e)
   socialChannels: SocialChannel[];
   socialMatchMode: SocialMatchMode;
+  /** The site's audience band (any of these) and the technologies on its homepage (any of these). */
+  trafficBands: TrafficBand[];
+  techs: WebTech[];
   hasPhone: TriBool;
   hasEmailDomain: TriBool;
   // 13. Dívidas Públicas (total, FGTS, previdenciária, não previdenciária)
@@ -140,6 +145,8 @@ export const EMPTY_DESCOBERTA_FILTERS: DescobertaUiFilters = {
   foreignPartner: "",
   socialChannels: [],
   socialMatchMode: "must_contain",
+  trafficBands: [],
+  techs: [],
   hasPhone: "",
   hasEmailDomain: "",
   hasDebt: "",
@@ -359,6 +366,8 @@ export function buildCompanyBaseFilter(ui: DescobertaUiFilters): CompanyBaseFilt
     ...(hasLinkedin ? { hasLinkedin: true } : {}),
     ...(hasFacebook ? { hasFacebook: true } : {}),
     ...(anyMode ? { socialAny: channels } : {}),
+    ...(ui.trafficBands.length > 0 ? { trafficBand: ui.trafficBands } : {}),
+    ...(ui.techs.length > 0 ? { techs: ui.techs } : {}),
     ...(domain ? { domain } : {}),
     ...(triToBool(ui.hasPhone) === true ? { hasPhone: true } : {}),
     ...(triToBool(ui.hasEmailDomain) === true ? { hasEmailDomain: true } : {}),
@@ -435,6 +444,7 @@ export function countActiveFilters(ui: DescobertaUiFilters): number {
     count += 1;
   }
   if (ui.socialChannels.length > 0 || ui.hasPhone || ui.hasEmailDomain) count += 1;
+  if (ui.trafficBands.length > 0 || ui.techs.length > 0) count += 1;
   if (ui.hasDebt || ui.debtKind || ui.debtMinInput.trim()) count += 1;
   if (ui.simplesAnnex.length > 0) count += 1;
   return count;
@@ -501,9 +511,11 @@ function writeJsonStorage(key: string, value: unknown): void {
  * keeps meaning the same thing: the Site channel is added, so no hidden filter is left behind.
  */
 function withoutWebsiteSwitch(preset: SavedDescobertaPreset): SavedDescobertaPreset {
-  const { hasWebsiteOnly, ...filters } = preset.filters as DescobertaUiFilters & {
+  const { hasWebsiteOnly, ...saved } = preset.filters as DescobertaUiFilters & {
     hasWebsiteOnly?: boolean;
   };
+  // A search saved before a filter existed has no value for it: it starts empty instead of breaking the panel.
+  const filters: DescobertaUiFilters = { ...EMPTY_DESCOBERTA_FILTERS, ...saved };
   if (!hasWebsiteOnly) return { ...preset, filters };
   const channels = filters.socialChannels ?? [];
   return {

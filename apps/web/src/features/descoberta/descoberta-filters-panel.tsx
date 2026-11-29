@@ -53,7 +53,7 @@ const GROUP_SEARCH_KEYWORDS: ReadonlyArray<{ id: string; terms: string }> = [
   {
     id: "contatos-redes",
     terms:
-      "contatos redes sociais instagram facebook linkedin site x twitter telefone email dominio",
+      "contatos redes sociais instagram facebook linkedin site x twitter telefone email dominio audiencia trafego ranking tranco tecnologias shopify wordpress wix nuvemshop rd station pixel meta google tag manager analytics whatsapp",
   },
   { id: "dividas", terms: "dividas publicas ativa pgfn fgts previdenciaria uniao fiscal" },
   { id: "comex", terms: "comercio exterior comex importa importador exporta exportador mdic ano" },
