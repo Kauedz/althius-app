@@ -1273,7 +1273,10 @@ export async function setAccountWon(
   won: boolean,
   now: Date = new Date(),
 ): Promise<AccountOpResult<AccountRowWithRelations>> {
-  const before = await getAccountRow(prisma, spaceId, id);
+  const before = await prisma.targetAccount.findFirst({
+    where: { id, spaceId },
+    select: { wonAt: true },
+  });
   if (!before) return { ok: false, error: NOT_FOUND };
   if (won && !before.wonAt) {
     await prisma.targetAccount.updateMany({

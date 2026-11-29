@@ -29,12 +29,80 @@ import type {
 } from "@althius/contracts";
 import { isRetryableError, retryDelayMs } from "@althius/core";
 import { fetchFresh } from "@althius/core/query";
+import type { QueryClient } from "@tanstack/react-query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { RunnerBot } from "../discovery/use-discovery";
 import { INBOX_ENABLED } from "../features";
 import { useSpaceQueries } from "../query";
 import { rpc, withSpaceHeaders } from "../rpc";
+
+/** How long to hold a self-echo slot so a mutation that already updated the cache does not refetch the whole list. */
+const SELF_ECHO_TTL_MS = 5_000;
+
+function isAccountRecord(value: unknown): value is Account {
+  return Boolean(value && typeof value === "object" && "id" in value && "stage" in value);
+}
+
+/**
+ * Optimistically patches one account across all cached `accounts.list` queries and its `accounts.get` cache,
+ * returning a rollback function in case the server rejects the write.
+ */
+function patchAccountCaches(
+  queryClient: QueryClient,
+  listKey: readonly unknown[],
+  detailKey: readonly unknown[],
+  id: string,
+  patch: Partial<Account>,
+): () => void {
+  const previousLists = queryClient.getQueriesData<Account[]>({ queryKey: listKey });
+  const previousDetail = queryClient.getQueryData<AccountDetail>(detailKey);
+  for (const [key, items] of previousLists) {
+    if (!Array.isArray(items)) continue;
+    let changed = false;
+    const next = items.map((item) => {
+      if (item.id !== id) return item;
+      changed = true;
+      return { ...item, ...patch };
+    });
+    if (changed) queryClient.setQueryData<Account[]>(key, next);
+  }
+  if (previousDetail && previousDetail.id === id) {
+    queryClient.setQueryData<AccountDetail>(detailKey, { ...previousDetail, ...patch });
+  }
+  return () => {
+    for (const [key, items] of previousLists) {
+      queryClient.setQueryData(key, items);
+    }
+    if (previousDetail !== undefined) {
+      queryClient.setQueryData(detailKey, previousDetail);
+    }
+  };
+}
+
+/** Merges the authoritative account DTO returned by a write RPC into cached list and detail queries. */
+function reconcileAccountCaches(
+  queryClient: QueryClient,
+  listKey: readonly unknown[],
+  detailKey: readonly unknown[],
+  updated: Account | AccountDetail,
+): void {
+  const lists = queryClient.getQueriesData<Account[]>({ queryKey: listKey });
+  for (const [key, items] of lists) {
+    if (!Array.isArray(items)) continue;
+    let changed = false;
+    const next = items.map((item) => {
+      if (item.id !== updated.id) return item;
+      changed = true;
+      return { ...item, ...updated };
+    });
+    if (changed) queryClient.setQueryData<Account[]>(key, next);
+  }
+  const detail = queryClient.getQueryData<AccountDetail>(detailKey);
+  if (detail && detail.id === updated.id) {
+    queryClient.setQueryData<AccountDetail>(detailKey, { ...detail, ...updated });
+  }
+}
 
 export interface AccountsData {
   accounts: Account[];
@@ -81,25 +149,53 @@ export function useAccount(id: string): {
 } {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
-  const query = useQuery(queries.accounts.get.queryOptions({ input: { id } }));
+  const detailOptions = queries.accounts.get.queryOptions({ input: { id } });
+  const query = useQuery(detailOptions);
+  const listKey = queries.accounts.list.key();
+  const detailKey = detailOptions.queryKey;
   return {
     account: query.data,
     loading: query.isPending,
     notFound: query.isError,
     async transfer(assignedUserId: string) {
-      await rpc.accounts.transfer({ id, assignedUserId });
-      await queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() });
-      await queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() });
+      const rollback = patchAccountCaches(queryClient, listKey, detailKey, id, {
+        assignedUserId,
+        assignedUserName: null,
+      });
+      try {
+        const updated = await rpc.accounts.transfer({ id, assignedUserId });
+        if (isAccountRecord(updated)) {
+          reconcileAccountCaches(queryClient, listKey, detailKey, updated);
+        }
+      } catch (error) {
+        rollback();
+        throw error;
+      }
     },
     async move(stage: AssignableAccountStage) {
-      await rpc.accounts.move({ id, stage });
-      await queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() });
-      await queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() });
+      const rollback = patchAccountCaches(queryClient, listKey, detailKey, id, { stage });
+      try {
+        const updated = await rpc.accounts.move({ id, stage });
+        if (isAccountRecord(updated)) {
+          reconcileAccountCaches(queryClient, listKey, detailKey, updated);
+        }
+      } catch (error) {
+        rollback();
+        throw error;
+      }
     },
     async win(won: boolean) {
-      await rpc.accounts.win({ id, won });
-      await queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() });
-      await queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() });
+      const wonAt = won ? (query.data?.wonAt ?? new Date().toISOString()) : null;
+      const rollback = patchAccountCaches(queryClient, listKey, detailKey, id, { wonAt });
+      try {
+        const updated = await rpc.accounts.win({ id, won });
+        if (isAccountRecord(updated)) {
+          reconcileAccountCaches(queryClient, listKey, detailKey, updated);
+        }
+      } catch (error) {
+        rollback();
+        throw error;
+      }
     },
     async setNextStep(input: { nextStepAt?: string | null; nextStepNote?: string | null }) {
       await rpc.accounts.setNextStep({ id, ...input });
@@ -319,9 +415,13 @@ export function useAccountInteractions(
   };
 }
 
+const EMPTY_ACCOUNTS: Account[] = [];
+const EMPTY_CONTACTS: Contact[] = [];
+
 /**
  * The workspace's accounts and contacts, kept current: a change by a bot or another person reaches the
- * screen through the live stream, and a write made here reads fresh data back.
+ * screen through the live stream, and inline account edits update the cache optimistically and reconcile
+ * with the server response without refetching the full accounts and contacts lists.
  */
 export function useAccounts({ archived = false }: { archived?: boolean } = {}): AccountsData {
   const queries = useSpaceQueries();
@@ -331,6 +431,29 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}): 
   const contactsOptions = queries.contacts.list.queryOptions({ input: {} });
   const accountsQuery = useQuery(accountsOptions);
   const contactsQuery = useQuery(contactsOptions);
+  const selfEchoDeadlinesRef = useRef<number[]>([]);
+
+  const markSelfWrite = () => {
+    const deadline = Date.now() + SELF_ECHO_TTL_MS;
+    selfEchoDeadlinesRef.current.push(deadline);
+    return () => {
+      const idx = selfEchoDeadlinesRef.current.indexOf(deadline);
+      if (idx !== -1) selfEchoDeadlinesRef.current.splice(idx, 1);
+    };
+  };
+
+  const consumeSelfEcho = () => {
+    const now = Date.now();
+    const list = selfEchoDeadlinesRef.current;
+    while (list.length > 0 && (list[0] ?? 0) <= now) {
+      list.shift();
+    }
+    if (list.length > 0) {
+      list.shift();
+      return true;
+    }
+    return false;
+  };
 
   const reload = async () => {
     await Promise.all([
@@ -349,6 +472,7 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}): 
 
   useEffect(() => {
     let active = true;
+    let connectedOnce = false;
     let controller: AbortController | undefined;
     let cancelRetry: (() => void) | undefined;
     const refresh = () =>
@@ -371,9 +495,20 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}): 
         try {
           const stream = await rpc.accounts.subscribe(undefined, { signal: controller.signal });
           if (!active) return;
-          await refresh();
-          for await (const _ of stream) {
+          // Only catch up on reconnect: the initial mount already fetched via useQuery above.
+          if (connectedOnce) await refresh();
+          connectedOnce = true;
+          for await (const event of stream) {
             if (!active) return;
+            if (
+              event &&
+              typeof event === "object" &&
+              "kind" in event &&
+              (event as { kind?: string }).kind === "heartbeat"
+            ) {
+              continue;
+            }
+            if (consumeSelfEcho()) continue;
             await refresh();
           }
         } catch (cause) {
@@ -399,26 +534,50 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}): 
     };
   }, [queries, queryClient, archived]);
 
+  const listKey = queries.accounts.list.key();
+  const detailKeyFor = (id: string) =>
+    queries.accounts.get.queryOptions({ input: { id } }).queryKey;
+
+  const optimisticAccountWrite = async (
+    id: string,
+    patch: Partial<Account>,
+    write: () => Promise<Account | AccountDetail | undefined>,
+  ) => {
+    const detailKey = detailKeyFor(id);
+    const rollback = patchAccountCaches(queryClient, listKey, detailKey, id, patch);
+    const cancelEcho = markSelfWrite();
+    try {
+      const updated = await write();
+      if (isAccountRecord(updated)) {
+        reconcileAccountCaches(queryClient, listKey, detailKey, updated);
+      }
+    } catch (error) {
+      cancelEcho();
+      rollback();
+      throw error;
+    }
+  };
+
   return {
-    accounts: accountsQuery.data ?? [],
-    contacts: contactsQuery.data ?? [],
+    accounts: accountsQuery.data ?? EMPTY_ACCOUNTS,
+    contacts: contactsQuery.data ?? EMPTY_CONTACTS,
     loading: accountsQuery.isPending || contactsQuery.isPending,
     error: Boolean(accountsQuery.error ?? contactsQuery.error),
-    async moveAccount(id, stage) {
-      await rpc.accounts.move({ id, stage });
-      await reload();
+    moveAccount(id, stage) {
+      return optimisticAccountWrite(id, { stage }, () => rpc.accounts.move({ id, stage }));
     },
-    async winAccount(id, won) {
-      await rpc.accounts.win({ id, won });
-      await reload();
+    winAccount(id, won) {
+      const existing = (accountsQuery.data ?? EMPTY_ACCOUNTS).find((item) => item.id === id);
+      const wonAt = won ? (existing?.wonAt ?? new Date().toISOString()) : null;
+      return optimisticAccountWrite(id, { wonAt }, () => rpc.accounts.win({ id, won }));
     },
-    async transferAccount(id, assignedUserId) {
-      await rpc.accounts.transfer({ id, assignedUserId });
-      await reload();
+    transferAccount(id, assignedUserId) {
+      return optimisticAccountWrite(id, { assignedUserId, assignedUserName: null }, () =>
+        rpc.accounts.transfer({ id, assignedUserId }),
+      );
     },
-    async setFit(id, fit) {
-      await rpc.accounts.update({ id, fit });
-      await reload();
+    setFit(id, fit) {
+      return optimisticAccountWrite(id, { fit }, () => rpc.accounts.update({ id, fit }));
     },
     async createAccount(input) {
       await rpc.accounts.create(input);
