@@ -126,21 +126,13 @@ export const DELEGATION_TOOL_NAMES = new Set<string>([
   ...FLEET_TOOL_NAMES,
 ]);
 
-/** The one place the schedule prompt is explained; every branch of the schemas points here instead of repeating it. */
-const SCHEDULE_START_GUIDANCE =
-  "startAt: the first run is the first match at or after it; without an offset it is read in timezone. If you already did this period's work yourself, set startAt so the first run does not repeat it. ";
-
-const SCHEDULE_PROMPT_GUIDANCE =
-  'Prompt: concrete steps for when the schedule fires: what to use, what to extract, and how to report. Name the connected plugin tools to call when one covers the data (e.g. GITHUB_LIST_RELEASES for owner/repo), preferring them over the computer browser or web search; for a website without one, describe the pages and actions to take in the computer\'s browser. This prompt is all a future run knows, and it runs in new circumstances: write the user\'s lasting request in full, keeping every standing item and preference, including their swap and skip rules. A decision that only fit this time, such as an item swapped or skipped because it was out of stock or anything the user said "this week" or "this time" about, becomes a condition, never a permanent change ("skip sourdough if it is out of stock", not "skip sourdough").';
-
 const scheduleCreateProperties = {
   name: { type: "string", description: "Short label shown in Routines." },
   prompt: {
     type: "string",
     description:
-      "What to do when the schedule fires, written as the user's lasting request in full (see the tool description).",
+      'Concrete steps for when the schedule fires: what to use, what to extract, and how to report. Name the connected plugin tools to call when one covers the data (e.g. GITHUB_LIST_RELEASES for owner/repo), preferring them over the computer browser or web search; for a website without one, describe the pages and actions to take in the computer\'s browser. This prompt is all a future run knows, and it runs in new circumstances: write the user\'s lasting request in full, keeping every standing item and preference, including their swap and skip rules. A decision that only fit this time, such as an item swapped or skipped because it was out of stock or anything the user said "this week" or "this time" about, becomes a condition, never a permanent change ("skip sourdough if it is out of stock", not "skip sourdough").',
   },
-
   timezone: { type: "string", description: "IANA timezone (default: the user's timezone)." },
 };
 
@@ -185,7 +177,7 @@ const scheduleTimingSpecs = {
   watch: {
     type: "object",
     description:
-      'Run only when something changes, checked without a model every everyMinutes (minimum 5, default 15). kind files: paths on your computer. kind command: a shell command run in your folder every interval without a model or per-run approval; its output is compared. kind tool: a read-only connected tool and its args. If nothing changed, the routine does not run. Watch one named thing (a folder, a list, a search), never a whole account. For a list result, set track to the field naming each item and the fields whose change counts, e.g. a mail search -> track ["id"]; a Drive folder -> ["id", "modifiedTime"].',
+      'Run only when something changes, checked without a model every everyMinutes (minimum 5, default 15). kind files: paths on your computer. kind command: a shell command run in your folder every interval without a model or per-run approval, equivalent to running the command yourself; its output is compared. kind tool: a read-only connected tool and its args. If nothing changed, the routine does not run. Watch one named thing (a folder, a list, a search), never a whole account. For a list result, set track: e.g. new email matching a search -> the mail search tool with its query, track ["id"]; a Drive folder -> the tool listing that folder\'s files, track ["id", "modifiedTime"]; a ClickUp list -> the tool listing its tasks, track ["id", "date_updated"].',
     properties: {
       kind: { type: "string", enum: ["files", "command", "tool"] },
       paths: { type: "array", items: { type: "string" } },
@@ -210,7 +202,8 @@ const scheduleTimingSpecs = {
 
 const startAtSpec = {
   type: "string",
-  description: "ISO date or datetime a repeating schedule starts (see the tool description).",
+  description:
+    "ISO date or datetime a repeating schedule starts; the first run is the first match at or after it. Without an offset, read in timezone. If you already did this period's work yourself, set startAt so the first run does not repeat it.",
 };
 
 function scheduleCreateBranch(
@@ -1797,7 +1790,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "committee_find",
     description:
-      "Find people of an account's buying committee with the platform's own lookups and the apps the person chose: their name, job title, e-mail (personal first, work as the fallback), phone (mobile first) and LinkedIn profile. Pass the job titles that would buy what the workspace sells in roles (a few, such as the head of purchasing or of operations). Pass the request's providers object verbatim as providers: the tool itself runs the chosen apps, so never call an app tool yourself. It costs no platform credits, so never quote a price for committee people. Call it straight away when asked. Answers the people it found, with notFound for the ones it could not. With contactIds it completes the e-mail and phone of people the account already has instead of searching for new ones. With a CNPJ, the registry's partners are also recorded as suggestions and come in `partners`: in a small company the administrator partner usually decides, so name them first. Each person found is already recorded in the account as a suggestion, with the e-mail, phone and profile that were found: do not add them again. To place one in the committee, call contact_add with their name and committeeRole (it completes the same person); a person who does not fit is not added. If the answer has an error or stop, tell the person the people search is unavailable and do not name any supplier. If the answer says an app is not connected, tell the person that the app they chose is not connected here. Whenever people is empty, with or without an error, you may then read the company's own website and public pages (web_fetch or web_search) to find its directors, and record only the people those pages actually name with contact_add. People already in the committee are left out.",
+      "Find people of an account's buying committee with the platform's own lookups and the apps the person chose: their name, job title, e-mail (personal first, work as the fallback), phone (mobile first) and LinkedIn profile. Pass the job titles that would buy what the workspace sells in roles (a few, such as the head of purchasing or of operations). Pass the request's providers object verbatim as providers: the tool itself runs the chosen apps, so never call an app tool yourself. Buying committee contact enrichment uses the workspace's connected providers and costs 0 platform credits (never quote 9 credits or platform credit charges for committee people). Call it straight away when asked. Answers the people it found, with notFound for the ones it could not. With contactIds it completes the e-mail and phone of people the account already has instead of searching for new ones. When the account has a CNPJ, the company's partners from the public registry are also recorded as suggestions at no cost and come in `partners`: in a small company the administrator partner usually decides, so name them first. Each person found is already recorded in the account as a suggestion, with the e-mail, phone and profile that were found: do not add them again. To place one in the committee, call contact_add with their name and committeeRole (it completes the same person); a person who does not fit is not added. If the answer has an error or stop, tell the person the people search is unavailable and do not name any supplier. If the answer says an app is not connected, tell the person that the app they chose is not connected here. Whenever people is empty, with or without an error, you may then read the company's own website and public pages (web_fetch or web_search) to find its directors, and record only the people those pages actually name with contact_add. People already in the committee are left out.",
     inputSchema: {
       type: "object",
       properties: {
@@ -2331,9 +2324,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "schedule_create",
     description:
-      'Create a reminder or recurring job for this bot. Use for "remind me in 10 minutes" or "every morning send a joke". Repeats: cron or every/unit (min 1 minute), optionally from startAt. One-shot: runAt, delayMinutes, or delaySeconds. A repeating job carries out the user\'s lasting request each time, not a copy of what was decided today. ' +
-      SCHEDULE_START_GUIDANCE +
-      SCHEDULE_PROMPT_GUIDANCE,
+      'Create a reminder or recurring job for this bot. Use for "remind me in 10 minutes" or "every morning send a joke". Repeats: cron or every/unit (min 1 minute), optionally from startAt. One-shot: runAt, delayMinutes, or delaySeconds. A repeating job carries out the user\'s lasting request each time, not a copy of what was decided today.',
     inputSchema: scheduleCreateInputSchema,
   },
   {
@@ -2344,9 +2335,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "schedule_update",
     description:
-      "Edit one of this bot's schedules by routineId instead of cancelling and recreating it. Send only what changes. Timing fields replace the current timing; startAt alone moves the next run of the current repeat. active false pauses it. " +
-      SCHEDULE_START_GUIDANCE +
-      SCHEDULE_PROMPT_GUIDANCE,
+      "Edit one of this bot's schedules by routineId instead of cancelling and recreating it. Send only what changes. Timing fields replace the current timing; startAt alone moves the next run of the current repeat. active false pauses it.",
     inputSchema: {
       type: "object",
       properties: {
@@ -2735,9 +2724,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   {
     name: "create_child_routine",
     description:
-      "Schedule a routine that wakes a bot in this space in its own thread. Identify it by bot_id or bot_name (exact). Repeats: cron or every/unit (min 1 minute). One-shot: runAt, delayMinutes, or delaySeconds. Needs the owner's approval. " +
-      SCHEDULE_START_GUIDANCE +
-      SCHEDULE_PROMPT_GUIDANCE,
+      "Schedule a routine that wakes a bot in this space in its own thread. Identify it by bot_id or bot_name (exact). Repeats: cron or every/unit (min 1 minute). One-shot: runAt, delayMinutes, or delaySeconds. Needs the owner's approval.",
     inputSchema: createChildRoutineInputSchema,
   },
   {
