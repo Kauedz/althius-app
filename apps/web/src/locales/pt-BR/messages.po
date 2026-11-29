@@ -2035,6 +2035,10 @@ msgid "Analyze our Meta, Google, and LinkedIn Ads campaigns for the last {rangeD
 msgstr "Analise nossas campanhas de Meta, Google e LinkedIn Ads dos últimos {rangeDays} dias e resuma a eficiência por moeda."
 
 #: src/lib/work-status-label.ts
+msgid "Analyzed job posts"
+msgstr "Analisei vagas abertas"
+
+#: src/lib/work-status-label.ts
 msgid "Analyzing job posts…"
 msgstr "Analisando vagas…"
 
@@ -2922,6 +2926,14 @@ msgstr "Montando o gráfico…"
 msgid "Builds an outreach sequence (email, WhatsApp, LinkedIn) that only starts after you approve it."
 msgstr "Monta uma cadência de abordagem (e-mail, WhatsApp, LinkedIn) que só começa depois da sua aprovação."
 
+#: src/lib/work-status-label.ts
+msgid "Built the buying committee"
+msgstr "Montei o comitê de compra"
+
+#: src/lib/work-status-label.ts
+msgid "Built the chart"
+msgstr "Montei o gráfico"
+
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/shell/agent-import.tsx
 msgid "Built-in"
@@ -3493,6 +3505,10 @@ msgid "Checked {checked}"
 msgstr "Verificado {checked}"
 
 #: src/lib/work-status-label.ts
+msgid "Checked ads"
+msgstr "Conferi anúncios"
+
+#: src/lib/work-status-label.ts
 msgid "Checking ads…"
 msgstr "Verificando anúncios…"
 
@@ -3878,6 +3894,10 @@ msgstr "Recolher resumo"
 #: src/pages/accounts/account-signals.tsx
 msgid "Collected"
 msgstr "Coletado"
+
+#: src/lib/work-status-label.ts
+msgid "Collected signals"
+msgstr "Coletei sinais"
 
 #: src/lib/work-status-label.ts
 msgid "Collecting signals…"
@@ -6841,6 +6861,10 @@ msgid "Enrich account"
 msgstr "Enriquecer conta"
 
 #: src/lib/work-status-label.ts
+msgid "Enriched contacts"
+msgstr "Completei contatos"
+
+#: src/lib/work-status-label.ts
 msgid "Enriching contacts…"
 msgstr "Enriquecendo contatos…"
 
@@ -8291,6 +8315,10 @@ msgstr "Como podemos ajudar?"
 msgid "How did you hear about us?"
 msgstr "Como você nos conheceu?"
 
+#: src/components/ToolActivityDisclosure.tsx
+msgid "How I got here"
+msgstr "Como cheguei nisso"
+
 #: src/pages/sequences/step-preview.tsx
 msgid "How it arrives"
 msgstr "Como chega"
@@ -9398,6 +9426,10 @@ msgstr "Procure sinais de compra novos de {label} com os monitores de sinais que
 #: src/pages/accounts/account-registry.tsx
 msgid "Look up"
 msgstr "Consultar"
+
+#: src/lib/work-status-label.ts
+msgid "Looked up company data"
+msgstr "Consultei dados da empresa"
 
 #: src/pages/accounts/saved-searches.tsx
 msgid "Looking for companies in {place}…"
@@ -11974,6 +12006,14 @@ msgid "Organize the sidebar"
 msgstr "Organizar barra lateral"
 
 #: src/lib/work-status-label.ts
+msgid "Organized accounts and contacts"
+msgstr "Organizei contas e contatos"
+
+#: src/lib/work-status-label.ts
+msgid "Organized the data"
+msgstr "Organizei os dados"
+
+#: src/lib/work-status-label.ts
 msgid "Organizing accounts and contacts…"
 msgstr "Organizando contas e contatos…"
 
@@ -12500,6 +12540,14 @@ msgstr "Preferências"
 msgid "Prepare the recommended next step in draft form for human approval before sending."
 msgstr "Prepare o próximo passo recomendado em rascunho para aprovação humana antes de enviar."
 
+#: src/lib/work-status-label.ts
+msgid "Prepared the message"
+msgstr "Preparei a mensagem"
+
+#: src/lib/work-status-label.ts
+msgid "Prepared the sequence"
+msgstr "Preparei a sequência"
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Prepares a short message citing the new signal on Fit, Hot, or Outreach accounts."
 msgstr "Prepara uma mensagem curta citando o novo sinal em contas Fit, Quente ou Abordagem."
@@ -12964,6 +13012,10 @@ msgstr "Saiba mais"
 msgid "Read replies aloud"
 msgstr "Leia as respostas em voz alta"
 
+#: src/lib/work-status-label.ts
+msgid "Read reviews"
+msgstr "Li avaliações"
+
 #: src/pages/accounts/account-notes.tsx
 msgid "Read the CRM's notes again"
 msgstr "Ler de novo as observações do CRM"
@@ -13025,6 +13077,10 @@ msgstr "Recordar da memória inteligente"
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Recall only"
 msgstr "Somente lembrar"
+
+#: src/lib/work-status-label.ts
+msgid "Recalled the conversation"
+msgstr "Relembrei a conversa"
 
 #: src/lib/work-status-label.ts
 msgid "Recalling the conversation…"
@@ -13640,6 +13696,10 @@ msgstr "Pesquisa"
 #: src/pages/shell/message-cards.tsx
 msgid "Research & writing"
 msgstr "Pesquisa e redação"
+
+#: src/lib/work-status-label.ts
+msgid "Researched online"
+msgstr "Pesquisei na internet"
 
 #: src/lib/work-status-label.ts
 msgid "Researching…"
@@ -14521,6 +14581,10 @@ msgstr "Pesquisa: {0}"
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Search: {detail}"
 msgstr "Busca: {detail}"
+
+#: src/lib/work-status-label.ts
+msgid "Searched for companies"
+msgstr "Busquei empresas"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Searches the internet and brings titles, links and excerpts."

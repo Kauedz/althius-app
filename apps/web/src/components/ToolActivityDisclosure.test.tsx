@@ -37,7 +37,37 @@ describe("ToolActivityDisclosure", () => {
     expect(renderToStaticMarkup(<ToolActivityDisclosure live={false} />)).toBe("");
   });
 
-  it("has no control that could open the steps, and no tool counts or names", () => {
+  it("shows a closed list of the kinds of work once the reply is done, and nothing else of the run", () => {
+    const html = renderToStaticMarkup(
+      <ToolActivityDisclosure
+        live={false}
+        steps={[
+          { label: "web_search" },
+          { label: "discovery_search" },
+          { label: "discovery_search" },
+          { label: "COMPOSIO_SEARCH_TOOLS" },
+          { label: "committee_find" },
+        ]}
+      />,
+    );
+    expect(html).toContain('data-testid="work-trail"');
+    expect(html).not.toContain("<details open");
+    expect(visibleText(html)).toBe(
+      "How I got here Researched online Searched for companies Built the buying committee",
+    );
+    expect(visibleText(html)).not.toMatch(
+      /composio|search_tools|discovery_search|committee_find|×|\d/i,
+    );
+  });
+
+  it("has no list when the run did nothing worth naming", () => {
+    const html = renderToStaticMarkup(
+      <ToolActivityDisclosure live={false} steps={[{ label: "ask_user" }]} />,
+    );
+    expect(html).toBe("");
+  });
+
+  it("has no control that could open the live steps, and no tool counts or names", () => {
     const html = renderToStaticMarkup(<ToolActivityDisclosure live />);
     expect(html).not.toContain("aria-expanded");
     expect(html).not.toContain("<button");

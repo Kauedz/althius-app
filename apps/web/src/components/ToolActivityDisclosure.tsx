@@ -1,7 +1,9 @@
 import type { ThreadMessage } from "@althius/contracts";
 import type { ToolStepKind } from "@althius/core";
-import { currentToolStepKind } from "@althius/core";
-import { workStatusLabel } from "../lib/work-status-label";
+import { currentToolStepKind, workTrail } from "@althius/core";
+import { Trans } from "@lingui/react/macro";
+import { Check } from "lucide-react";
+import { workStatusDoneLabel, workStatusLabel } from "../lib/work-status-label";
 
 type Steps = readonly { label: string }[] | undefined;
 
@@ -31,11 +33,40 @@ function WorkingDots() {
 }
 
 /**
+ * What a finished reply did, as a short list the person can open: "Searched for companies", "Built the buying
+ * committee". Only kinds of work from a fixed list of lines. Which tool, provider or model was behind a step, how many
+ * steps there were and what the bot wrote between them are never shown, and neither is any reasoning.
+ */
+function WorkTrail({ steps }: { steps: Steps }) {
+  const lines = workTrail(steps).flatMap((kind) => {
+    const line = workStatusDoneLabel(kind);
+    return line ? [{ kind, line }] : [];
+  });
+  if (lines.length === 0) return null;
+  return (
+    <details data-testid="work-trail" className="group w-fit max-w-full text-[13px]">
+      <summary className="cursor-pointer list-none text-muted-foreground transition-colors select-none hover:text-foreground focus-brand">
+        <Trans>How I got here</Trans>
+      </summary>
+      <ul className="mt-1.5 space-y-1 border-s border-border/60 ps-3">
+        {lines.map(({ kind, line }) => (
+          <li key={kind} className="flex items-center gap-2 text-foreground/75">
+            <Check aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+            {line}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/**
  * What the person sees while a bot uses tools: a live, friendly line about the work ("Looking up company
- * data…"). Which tool, which provider and how many steps are never shown, and nothing remains once the run ends.
+ * data…"), and once the reply is done a short "How I got here" list of the kinds of work. Which tool, which
+ * provider and how many steps are never shown.
  */
 export function ToolActivityDisclosure({ live, steps }: { live: boolean; steps?: Steps }) {
-  if (!live) return null;
+  if (!live) return <WorkTrail steps={steps} />;
   const kind = currentToolStepKind(steps);
   return (
     <div
