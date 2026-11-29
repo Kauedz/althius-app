@@ -6,6 +6,7 @@ import {
   sanitizeAssistantBlocks,
   sanitizeAssistantText,
   toolStepKind,
+  workTrail,
 } from "./assistant-voice.js";
 
 describe("toolStepKind", () => {
@@ -235,5 +236,30 @@ describe("contact vendor and tool leak sanitization", () => {
     expect(
       sanitizeAssistantText("No additional committee members were found for Calvin Klein."),
     ).toBe("Não foram encontrados outros membros do comitê para Calvin Klein.");
+  });
+});
+
+describe("workTrail", () => {
+  it("lists the kinds of work in the order they happened, once each", () => {
+    expect(
+      workTrail([
+        { label: "web_search" },
+        { label: "discovery_search" },
+        { label: "web_fetch" },
+        { label: "discovery_search" },
+      ]),
+    ).toEqual(["research", "discovery"]);
+  });
+
+  it("leaves out what says nothing about the work, and an empty run has no trail", () => {
+    expect(workTrail([{ label: "ask_user" }, { label: "message_user" }])).toEqual([]);
+    expect(workTrail(undefined)).toEqual([]);
+    expect(workTrail([])).toEqual([]);
+  });
+
+  it("is only kinds: nothing of a tool's own name survives", () => {
+    const trail = workTrail([{ label: "COMPOSIO_SEARCH_TOOLS" }, { label: "committee_find" }]);
+    for (const kind of trail) expect(["committee", "research", "working"]).toContain(kind);
+    expect(JSON.stringify(trail)).not.toMatch(/COMPOSIO|committee_find/);
   });
 });

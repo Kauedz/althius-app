@@ -16,6 +16,22 @@ export function currentToolStepKind(steps: readonly { label: string }[] | undefi
   return last ? toolStepKind(last.label) : "working";
 }
 
+/** The kinds that say nothing about what was done: they never make a line of the trail. */
+const UNINFORMATIVE_KINDS: readonly ToolStepKind[] = ["thinking", "writing", "working"];
+
+/**
+ * What a finished run did, in the order it did it and without repeats, as kinds of work and nothing else: never a
+ * tool, a provider, a model, a count or what the bot wrote between steps. The screen turns each kind into a fixed line.
+ */
+export function workTrail(steps: readonly { label: string }[] | undefined): ToolStepKind[] {
+  const trail: ToolStepKind[] = [];
+  for (const step of steps ?? []) {
+    const kind = toolStepKind(step.label);
+    if (!UNINFORMATIVE_KINDS.includes(kind) && !trail.includes(kind)) trail.push(kind);
+  }
+  return trail;
+}
+
 /** How a step reads inside a sentence, when a reply names a tool instead of the work. */
 const STEP_NOUNS: Record<ToolStepKind, string> = {
   thinking: "essa etapa",
