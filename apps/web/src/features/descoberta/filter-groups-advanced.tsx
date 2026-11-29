@@ -27,6 +27,7 @@ import type {
 import { BRAZIL_REGION_STATES } from "./filters-model";
 import { formatCepDisplay } from "./format";
 import { SocialScribbleIcon } from "./scribbles";
+import { trafficBandOptions, WEB_TECH_OPTIONS } from "./web-signals";
 
 const REGIONS: readonly BrazilMacroRegion[] = [
   "Sudeste",
@@ -386,6 +387,8 @@ export function FilterGroupsAdvanced({
           forceOpen={forceExpand}
           activeCount={
             filters.socialChannels.length +
+            filters.trafficBands.length +
+            filters.techs.length +
             (filters.hasPhone ? 1 : 0) +
             (filters.hasEmailDomain ? 1 : 0)
           }
@@ -393,6 +396,8 @@ export function FilterGroupsAdvanced({
             onChange({
               socialChannels: [],
               socialMatchMode: "must_contain",
+              trafficBands: [],
+              techs: [],
               hasPhone: "",
               hasEmailDomain: "",
             })
@@ -463,6 +468,58 @@ export function FilterGroupsAdvanced({
               );
             })}
           </div>
+
+          <fieldset className="flex flex-col gap-1.5 border-t border-border/50 pt-2">
+            <legend className="mb-1 text-xs font-medium text-muted-foreground">
+              <Trans>Site audience</Trans>
+            </legend>
+            {trafficBandOptions().map((band) => (
+              <label
+                key={band.value}
+                htmlFor={`descoberta-traffic-${band.value}`}
+                className="flex cursor-pointer items-center gap-2 text-xs"
+              >
+                <Checkbox
+                  id={`descoberta-traffic-${band.value}`}
+                  checked={filters.trafficBands.includes(band.value)}
+                  onCheckedChange={(on) =>
+                    onChange({
+                      trafficBands: on
+                        ? [...filters.trafficBands, band.value]
+                        : filters.trafficBands.filter((item) => item !== band.value),
+                    })
+                  }
+                />
+                <span>{band.label}</span>
+              </label>
+            ))}
+          </fieldset>
+
+          <fieldset className="grid grid-cols-2 gap-1.5 border-t border-border/50 pt-2">
+            <legend className="col-span-2 mb-1 text-xs font-medium text-muted-foreground">
+              <Trans>Site technologies</Trans>
+            </legend>
+            {WEB_TECH_OPTIONS.map((tech) => (
+              <label
+                key={tech.value}
+                htmlFor={`descoberta-tech-${tech.value}`}
+                className="flex cursor-pointer items-center gap-1.5 text-xs"
+              >
+                <Checkbox
+                  id={`descoberta-tech-${tech.value}`}
+                  checked={filters.techs.includes(tech.value)}
+                  onCheckedChange={(on) =>
+                    onChange({
+                      techs: on
+                        ? [...filters.techs, tech.value]
+                        : filters.techs.filter((item) => item !== tech.value),
+                    })
+                  }
+                />
+                <span className="truncate">{tech.label}</span>
+              </label>
+            ))}
+          </fieldset>
 
           <div className="grid grid-cols-2 gap-1.5 border-t border-border/50 pt-2">
             <label

@@ -1615,6 +1615,10 @@ msgstr "Ajouter une tâche en cours"
 msgid "Add passkey"
 msgstr "Ajouter une clé d’accès"
 
+#: src/pages/accounts/account-profiles.tsx
+msgid "Add profile"
+msgstr ""
+
 #: src/pages/model-settings/providers-section.tsx
 msgid "Add provider"
 msgstr "Ajouter un fournisseur"
@@ -3128,6 +3132,7 @@ msgstr "Ne peut pas lire les images"
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-notes.tsx
+#: src/pages/accounts/account-profiles.tsx
 #: src/pages/accounts/account-site.tsx
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/call-intelligence.tsx
@@ -6601,6 +6606,10 @@ msgstr "Modifier"
 #: src/pages/automations/automation-row.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Edit {0}"
+msgstr ""
+
+#: src/pages/accounts/account-profiles.tsx
+msgid "Edit {name}"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -11343,6 +11352,10 @@ msgstr ""
 msgid "not personalized"
 msgstr ""
 
+#: src/features/descoberta/web-signals.ts
+msgid "Not ranked"
+msgstr ""
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Not sent"
 msgstr ""
@@ -13323,6 +13336,10 @@ msgstr ""
 msgid "Remove {label}"
 msgstr ""
 
+#: src/pages/accounts/account-profiles.tsx
+msgid "Remove {name}"
+msgstr ""
+
 #: src/components/VaultSettings.tsx
 msgid "Remove {secretName}? Bots will no longer be able to use it."
 msgstr "Retirer {secretName} ? Les bots ne pourront plus l'utiliser."
@@ -14054,6 +14071,10 @@ msgstr "samedi"
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Save"
 msgstr "Enregistrer"
+
+#: src/pages/accounts/account-profiles.tsx
+msgid "Save {name}"
+msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Save a file"
@@ -15285,6 +15306,14 @@ msgstr ""
 msgid "Site"
 msgstr ""
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Site audience"
+msgstr ""
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Site technologies"
+msgstr ""
+
 #: src/features/descoberta/filter-groups-cadastral.tsx
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/discovery-profile.tsx
@@ -16057,6 +16086,10 @@ msgstr "Test en cours…"
 msgid "That does not look like an e-mail address."
 msgstr ""
 
+#: src/pages/accounts/account-profiles.tsx
+msgid "That is not an address of {name}."
+msgstr ""
+
 #: src/pages/accounts/account-site.tsx
 msgid "That site can't be used."
 msgstr ""
@@ -16777,6 +16810,18 @@ msgstr "Outils"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Tools the company adopts, switches, or abandons."
+msgstr ""
+
+#: src/features/descoberta/web-signals.ts
+msgid "Top 1 million"
+msgstr ""
+
+#: src/features/descoberta/web-signals.ts
+msgid "Top 10 thousand"
+msgstr ""
+
+#: src/features/descoberta/web-signals.ts
+msgid "Top 100 thousand"
 msgstr ""
 
 #: src/pages/AdminCredits.tsx

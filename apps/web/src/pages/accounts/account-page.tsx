@@ -120,6 +120,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
     clearRegistry,
     setLocation,
     setSite,
+    setLink,
     lookupLocation,
     transfer,
     move,
@@ -524,6 +525,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
             onWin={win}
             onTransfer={transfer}
             onSite={setSite}
+            onLink={setLink}
             onLocationSave={setLocation}
             onLocationLookup={lookupLocation}
             onRegistryRefresh={refreshRegistry}

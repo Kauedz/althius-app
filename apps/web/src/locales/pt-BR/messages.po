@@ -1615,6 +1615,10 @@ msgstr "Adicionar trabalho pendente"
 msgid "Add passkey"
 msgstr "Adicionar chave de acesso"
 
+#: src/pages/accounts/account-profiles.tsx
+msgid "Add profile"
+msgstr "Adicionar perfil"
+
 #: src/pages/model-settings/providers-section.tsx
 msgid "Add provider"
 msgstr "Adicionar provedor"
@@ -3128,6 +3132,7 @@ msgstr "Não pode ler imagens"
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/account-notes.tsx
+#: src/pages/accounts/account-profiles.tsx
 #: src/pages/accounts/account-site.tsx
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/call-intelligence.tsx
@@ -6602,6 +6607,10 @@ msgstr "Editar"
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Edit {0}"
 msgstr "Editar {0}"
+
+#: src/pages/accounts/account-profiles.tsx
+msgid "Edit {name}"
+msgstr "Editar {name}"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Edit a group"
@@ -11343,6 +11352,10 @@ msgstr "Não optante"
 msgid "not personalized"
 msgstr "sem personalização"
 
+#: src/features/descoberta/web-signals.ts
+msgid "Not ranked"
+msgstr "Sem ranking"
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Not sent"
 msgstr "Não enviado"
@@ -13323,6 +13336,10 @@ msgstr "Remover {item}"
 msgid "Remove {label}"
 msgstr "Remover {label}"
 
+#: src/pages/accounts/account-profiles.tsx
+msgid "Remove {name}"
+msgstr "Remover {name}"
+
 #: src/components/VaultSettings.tsx
 msgid "Remove {secretName}? Bots will no longer be able to use it."
 msgstr "Remover {secretName}? Os bots não poderão mais usá-lo."
@@ -14054,6 +14071,10 @@ msgstr "sábado"
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Save"
 msgstr "Salvar"
+
+#: src/pages/accounts/account-profiles.tsx
+msgid "Save {name}"
+msgstr "Salvar {name}"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Save a file"
@@ -15285,6 +15306,14 @@ msgstr "Desde a última execução"
 msgid "Site"
 msgstr "Site"
 
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Site audience"
+msgstr "Audiência do site"
+
+#: src/features/descoberta/filter-groups-advanced.tsx
+msgid "Site technologies"
+msgstr "Tecnologias do site"
+
 #: src/features/descoberta/filter-groups-cadastral.tsx
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/discovery-profile.tsx
@@ -16057,6 +16086,10 @@ msgstr "Testando…"
 msgid "That does not look like an e-mail address."
 msgstr "Isso não parece um endereço de e-mail."
 
+#: src/pages/accounts/account-profiles.tsx
+msgid "That is not an address of {name}."
+msgstr "Esse não é um endereço do {name}."
+
 #: src/pages/accounts/account-site.tsx
 msgid "That site can't be used."
 msgstr "Esse site não pode ser usado."
@@ -16778,6 +16811,18 @@ msgstr "Ferramentas"
 #: src/lib/signals/localized-signals.ts
 msgid "Tools the company adopts, switches, or abandons."
 msgstr "Ferramentas que a empresa adota, troca ou abandona."
+
+#: src/features/descoberta/web-signals.ts
+msgid "Top 1 million"
+msgstr "Top 1 milhão"
+
+#: src/features/descoberta/web-signals.ts
+msgid "Top 10 thousand"
+msgstr "Top 10 mil"
+
+#: src/features/descoberta/web-signals.ts
+msgid "Top 100 thousand"
+msgstr "Top 100 mil"
 
 #: src/pages/AdminCredits.tsx
 msgid "Top-up"

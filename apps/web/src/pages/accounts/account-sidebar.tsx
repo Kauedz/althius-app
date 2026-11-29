@@ -1,5 +1,6 @@
 import type {
   AccountDetail,
+  AccountLinkNetwork,
   AccountLocation,
   AssignableAccountStage,
   Contact,
@@ -11,6 +12,7 @@ import type { ReactNode } from "react";
 import { AccountLocationSection } from "./account-location";
 import { FitLabel, SignalScoreGauge } from "./account-parts";
 import { OwnerPicker, StagePicker } from "./account-pickers";
+import { AccountProfileRows } from "./account-profiles";
 import { AccountRegistry } from "./account-registry";
 import { AccountSection, SectionEmpty } from "./account-section";
 import { AccountSite } from "./account-site";
@@ -39,6 +41,7 @@ export function AccountSidebar({
   onWin,
   onTransfer,
   onSite,
+  onLink,
   onLocationSave,
   onLocationLookup,
   onRegistryRefresh,
@@ -56,6 +59,7 @@ export function AccountSidebar({
   onWin: (won: boolean) => Promise<void>;
   onTransfer: (userId: string) => Promise<void>;
   onSite: (domain: string | null) => Promise<void>;
+  onLink: (network: AccountLinkNetwork, value: string | null) => Promise<void>;
   onLocationSave: (input: Omit<SetLocationInput, "id">) => Promise<void>;
   onLocationLookup: (postalCode: string) => Promise<AccountLocation | null>;
   onRegistryRefresh: (cnpj: string | undefined) => Promise<void>;
@@ -104,6 +108,7 @@ export function AccountSidebar({
           <DetailRow label={<Trans>Website</Trans>}>
             <AccountSite domain={account.domain} archived={archived} onSave={onSite} />
           </DetailRow>
+          <AccountProfileRows links={account.links} archived={archived} onSave={onLink} />
           <DetailRow label={<Trans>Last contact</Trans>}>
             {account.lastContactAt ? (
               new Date(account.lastContactAt).toLocaleDateString(i18n?.locale)

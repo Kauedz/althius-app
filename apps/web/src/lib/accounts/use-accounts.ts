@@ -2,6 +2,7 @@ import type {
   AcceptCallNoteInput,
   Account,
   AccountDetail,
+  AccountLinkNetwork,
   AccountLocation,
   AccountNote,
   AddContactHandleInput,
@@ -69,6 +70,8 @@ export function useAccount(id: string): {
   setLocation(input: Omit<SetLocationInput, "id">): Promise<void>;
   /** Changes the site, or removes it with null; the server refuses what is no site or another account has. */
   setSite(domain: string | null): Promise<void>;
+  /** Writes a social profile (an address or a handle), or takes it off with null; the server checks it is that network's. */
+  setLink(network: AccountLinkNetwork, value: string | null): Promise<void>;
   transfer(assignedUserId: string): Promise<void>;
   move(stage: AssignableAccountStage): Promise<void>;
   win(won: boolean): Promise<void>;
@@ -111,6 +114,10 @@ export function useAccount(id: string): {
       await rpc.accounts.update({ id, domain });
       await queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() });
       await queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() });
+    },
+    async setLink(network, value) {
+      await rpc.accounts.update({ id, links: { [network]: value } });
+      await queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() });
     },
     async setLocation(input) {
       await rpc.accounts.setLocation({ id, ...input });

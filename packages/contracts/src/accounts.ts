@@ -102,6 +102,57 @@ export function normalizeCompanyName(name: string): string {
     .trim();
 }
 
+/** The social profiles an account can carry, besides its site. */
+export const ACCOUNT_LINK_NETWORKS = ["instagram", "x", "linkedin", "facebook"] as const;
+export type AccountLinkNetwork = (typeof ACCOUNT_LINK_NETWORKS)[number];
+export const ACCOUNT_LINK_MAX_LENGTH = 300;
+
+const LINK_HOSTS: Record<AccountLinkNetwork, RegExp> = {
+  instagram: /^(?:[a-z0-9-]+\.)*instagram\.com$/,
+  x: /^(?:[a-z0-9-]+\.)*(?:x|twitter)\.com$/,
+  linkedin: /^(?:[a-z0-9-]+\.)*linkedin\.com$/,
+  facebook: /^(?:[a-z0-9-]+\.)*(?:facebook\.com|fb\.com)$/,
+};
+const LINK_HANDLE_URL: Record<AccountLinkNetwork, (handle: string) => string> = {
+  instagram: (handle) => `https://www.instagram.com/${handle}`,
+  x: (handle) => `https://x.com/${handle}`,
+  linkedin: (handle) => `https://www.linkedin.com/company/${handle}`,
+  facebook: (handle) => `https://www.facebook.com/${handle}`,
+};
+
+/**
+ * A profile as a person writes it, an address or just the handle ("@acme"), as the address of that network, or null
+ * when it is not one of that network's. Only that network's own hosts are accepted, so a link never points elsewhere.
+ */
+export function normalizeAccountLink(network: AccountLinkNetwork, input: string): string | null {
+  const text = input.trim();
+  if (!text || text.length > ACCOUNT_LINK_MAX_LENGTH) return null;
+  if (/^@?[A-Za-z0-9._-]+$/.test(text)) {
+    const handle = text.replace(/^@/, "");
+    return handle ? LINK_HANDLE_URL[network](handle) : null;
+  }
+  let url: URL;
+  try {
+    url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  if (!LINK_HOSTS[network].test(url.hostname.toLowerCase())) return null;
+  const path = url.pathname.replace(/\/+$/, "");
+  if (!path) return null;
+  return `https://${url.hostname.toLowerCase()}${path}`;
+}
+
+/** What is shown for each network: the address, or null when the account has none. */
+export const AccountLinksSchema = z.object({
+  instagram: z.string().nullable(),
+  x: z.string().nullable(),
+  linkedin: z.string().nullable(),
+  facebook: z.string().nullable(),
+});
+export type AccountLinks = z.infer<typeof AccountLinksSchema>;
+
 export const ACCOUNT_NAME_MAX_LENGTH = 200;
 export const ACCOUNT_SEGMENT_MAX_LENGTH = 80;
 export const SIGNAL_PHRASE_MAX_LENGTH = 300;
@@ -274,6 +325,8 @@ export const AccountDetailSchema = AccountSchema.extend({
   sentToCrmAt: z.string().nullable(),
   /** The company's record in a connected CRM, when it was found there. */
   crmLink: AccountCrmLinkSchema.nullable().optional(),
+  /** Its social profiles: what a person wrote, else what the company base found for its CNPJ. */
+  links: AccountLinksSchema.optional(),
 });
 export type AccountDetail = z.infer<typeof AccountDetailSchema>;
 
@@ -384,6 +437,15 @@ export const UpdateAccountInput = z.object({
   cnpj: z.string().trim().nullable().optional(),
   segment: z.string().trim().max(ACCOUNT_SEGMENT_MAX_LENGTH).nullable().optional(),
   fit: FitSchema.nullable().optional(),
+  /** A profile to set, or null to take it off. A network left out is not touched. */
+  links: z
+    .object({
+      instagram: z.string().trim().max(ACCOUNT_LINK_MAX_LENGTH).nullable().optional(),
+      x: z.string().trim().max(ACCOUNT_LINK_MAX_LENGTH).nullable().optional(),
+      linkedin: z.string().trim().max(ACCOUNT_LINK_MAX_LENGTH).nullable().optional(),
+      facebook: z.string().trim().max(ACCOUNT_LINK_MAX_LENGTH).nullable().optional(),
+    })
+    .optional(),
 });
 export type UpdateAccountInput = z.infer<typeof UpdateAccountInput>;
 

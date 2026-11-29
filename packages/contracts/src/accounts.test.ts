@@ -9,6 +9,7 @@ import {
   isSignalValid,
   MoveAccountInput,
   mergeRegistryContacts,
+  normalizeAccountLink,
   normalizeCnpj,
   normalizeDomain,
   withRegistryContact,
@@ -125,5 +126,33 @@ describe("registry contacts", () => {
       "registry",
       "registry",
     ]);
+  });
+});
+
+describe("normalizeAccountLink", () => {
+  it.each([
+    ["instagram", "@acme", "https://www.instagram.com/acme"],
+    ["instagram", "acme.oficial", "https://www.instagram.com/acme.oficial"],
+    ["instagram", "http://instagram.com/acme/?hl=pt", "https://instagram.com/acme"],
+    ["x", "@acme", "https://x.com/acme"],
+    ["x", "twitter.com/acme", "https://twitter.com/acme"],
+    ["linkedin", "acme-ltda", "https://www.linkedin.com/company/acme-ltda"],
+    ["linkedin", "https://br.linkedin.com/company/acme/", "https://br.linkedin.com/company/acme"],
+    ["facebook", "www.facebook.com/acme", "https://www.facebook.com/acme"],
+    ["facebook", "https://fb.com/acme", "https://fb.com/acme"],
+  ] as const)("reads %s %s as %s", (network, input, expected) => {
+    expect(normalizeAccountLink(network, input)).toBe(expected);
+  });
+
+  it.each([
+    ["instagram", "https://facebook.com/acme"],
+    ["x", "https://evil.example/x.com/acme"],
+    ["linkedin", "javascript:alert(1)"],
+    ["facebook", "https://facebook.com.evil.example/acme"],
+    ["instagram", "https://instagram.com/"],
+    ["instagram", ""],
+    ["linkedin", "two words"],
+  ] as const)("refuses %s %s", (network, input) => {
+    expect(normalizeAccountLink(network, input)).toBeNull();
   });
 });

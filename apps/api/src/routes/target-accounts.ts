@@ -48,6 +48,7 @@ import {
   markMatrixAccountAttention,
   readReplyNotices,
   removeContactHandle,
+  resolveAccountLinks,
   setAccountArchived,
   setAccountLocation,
   setAccountNextStep,
@@ -102,8 +103,17 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         const row = await getAccountDetailRow(deps.prisma, context.actor.spaceId, input.id);
         if (!row) throw refuse("Account not found.");
         const link = await activeCrmLink(deps.prisma, context.actor.spaceId, input.id);
+        // What the company base found for this CNPJ shows until a person writes or takes off a profile.
+        const found =
+          row.legalIdentifier?.length === 14
+            ? await deps.prisma.companyEnrichment.findUnique({
+                where: { cnpj: row.legalIdentifier },
+                select: { instagram: true, linkedin: true, facebook: true },
+              })
+            : null;
         return {
           ...toAccountDetailDto(row, new Date()),
+          links: resolveAccountLinks(row.socialLinks, found),
           crmLink: link ? toCrmLinkDto(link) : null,
         };
       }),

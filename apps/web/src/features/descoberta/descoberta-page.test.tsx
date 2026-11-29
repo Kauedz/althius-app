@@ -348,6 +348,50 @@ describe("DescobertaPage (Driva layout · Parte 1)", () => {
     );
   });
 
+  it("asks for a site audience and technologies from the social group, and shows them under the links of a company already analyzed", async () => {
+    api.descoberta.search.mockResolvedValue({
+      items: [
+        companyDto({ trafficBand: "top100k", techs: ["shopify", "gtm"] }),
+        companyDto({ cnpj: "98765432000188", root: "98765432", tradeName: "Beta Cargas" }),
+      ],
+      nextCursor: null,
+      total: 2,
+      totalIsExact: true,
+    });
+    await mount();
+
+    // Only a company whose homepage was analyzed says anything about it.
+    const rows = container.querySelectorAll("tbody tr");
+    expect(rows[0]?.querySelector('[data-testid="descoberta-web-signals"]')?.textContent).toBe(
+      "Top 100 thousand · Shopify, Google Tag Manager",
+    );
+    expect(rows[1]?.querySelector('[data-testid="descoberta-web-signals"]')).toBeNull();
+
+    // Searching the filters for a technology opens the group that holds it.
+    const searchInput = container.querySelector<HTMLInputElement>('[aria-label="Search filters"]')!;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    await act(async () => {
+      setter?.call(searchInput, "shopify");
+      searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () =>
+      container.querySelector<HTMLElement>("#descoberta-traffic-top10k")?.click(),
+    );
+    await act(async () =>
+      container.querySelector<HTMLElement>("#descoberta-tech-shopify")?.click(),
+    );
+    await settle();
+    await settleDebounce();
+
+    expect(api.descoberta.search).toHaveBeenLastCalledWith({
+      filters: expect.objectContaining({ trafficBand: ["top10k"], techs: ["shopify"] }),
+      limit: 50,
+    });
+    expect(
+      container.querySelector('[data-testid="descoberta-filters-panel"]')?.textContent,
+    ).toContain("Filters (4)");
+  });
+
   it("handles bulk selection, offers no export, and paginates by cursor with 'Itens por página'", async () => {
     api.discovery.add.mockResolvedValue({
       result: "added",

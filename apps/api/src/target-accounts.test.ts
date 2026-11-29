@@ -196,6 +196,46 @@ describe("accounts API", () => {
     expect(args[0].where).toEqual({ id: "acc-1", spaceId: "space-1" });
   });
 
+  it("shows an account's profiles: the company base's for its CNPJ, and a person's over them", async () => {
+    const accountCrmLink = { findFirst: vi.fn(async () => null) };
+    const companyEnrichment = {
+      findUnique: vi.fn(async () => ({
+        instagram: "https://www.instagram.com/found",
+        linkedin: "https://www.linkedin.com/company/found",
+        facebook: null,
+      })),
+    };
+    const findFirst = vi.fn(async () =>
+      accountRow({
+        legalIdentifier: "11222333000181",
+        socialLinks: { linkedin: "https://www.linkedin.com/company/mine", facebook: null },
+      }),
+    );
+    const { client } = setup({ targetAccount: { findFirst }, accountCrmLink, companyEnrichment });
+    const account = await client.accounts.get({ id: "acc-1" });
+    expect(companyEnrichment.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { cnpj: "11222333000181" } }),
+    );
+    expect(account.links).toEqual({
+      instagram: "https://www.instagram.com/found",
+      x: null,
+      linkedin: "https://www.linkedin.com/company/mine",
+      facebook: null,
+    });
+  });
+
+  it("asks the company base nothing for an account with no CNPJ", async () => {
+    const companyEnrichment = { findUnique: vi.fn(async () => null) };
+    const { client } = setup({
+      targetAccount: { findFirst: vi.fn(async () => accountRow({ legalIdentifier: null })) },
+      accountCrmLink: { findFirst: vi.fn(async () => null) },
+      companyEnrichment,
+    });
+    const account = await client.accounts.get({ id: "acc-1" });
+    expect(companyEnrichment.findUnique).not.toHaveBeenCalled();
+    expect(account.links).toEqual({ instagram: null, x: null, linkedin: null, facebook: null });
+  });
+
   it("answers not found for an account of another space", async () => {
     const { client } = setup({ targetAccount: { findFirst: vi.fn(async () => null) } });
     await expect(client.accounts.get({ id: "other" })).rejects.toMatchObject({
