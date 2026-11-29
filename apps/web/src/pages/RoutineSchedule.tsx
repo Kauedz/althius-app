@@ -2,29 +2,23 @@ import type { CronFreq, CronPreset, CronUnit } from "@althius/core";
 import {
   CRON_FREQS,
   clampIntervalAmount,
+  clockFrom24,
+  clockTo24,
   cronFromPreset,
   cronIntervalAmounts,
   describeCronPreset,
-  localizedClock,
+  presetMonthDay,
+  presetWeekdays,
   russianIntervalUnit,
 } from "@althius/core";
 import { Input, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Clock } from "lucide-react";
+import { WeekdayToggle } from "../components/WeekdayToggle";
 import { cronLabels, cronUnitLabel } from "../lib/cron";
 
 const UNITS: CronUnit[] = ["minutes", "hours", "days"];
-const TIMES = [
-  "6:00 AM",
-  "7:00 AM",
-  "8:00 AM",
-  "9:00 AM",
-  "12:00 PM",
-  "3:00 PM",
-  "6:00 PM",
-  "9:00 PM",
-];
 
 const TIMED: CronFreq[] = ["Every day", "Weekdays", "Every week", "Every month"];
 
@@ -64,7 +58,6 @@ export function RoutineSchedule({
 }) {
   const { i18n, t } = useLingui();
   const { lead, detail } = describeCronPreset(value, cronLabels(i18n.locale));
-  const times = TIMES.includes(value.time) ? TIMES : [...TIMES, value.time];
   const numbers = cronIntervalAmounts(value.unit, value.n);
 
   function patch(partial: Partial<CronPreset>) {
@@ -105,15 +98,28 @@ export function RoutineSchedule({
   );
 
   const timeSelect = (
+    <Input
+      type="time"
+      value={clockTo24(value.time)}
+      aria-label={t`Time of day`}
+      onChange={(event) => {
+        const time = clockFrom24(event.target.value);
+        if (time) patch({ time });
+      }}
+      className="h-7 w-28"
+    />
+  );
+
+  const monthDaySelect = (
     <NativeSelect
       size="sm"
-      value={value.time}
-      aria-label={t`Time of day`}
-      onChange={(event) => patch({ time: event.target.value })}
+      value={String(presetMonthDay(value))}
+      aria-label={t`Day of the month`}
+      onChange={(event) => patch({ monthDay: Number(event.target.value) })}
     >
-      {times.map((time) => (
-        <NativeSelectOption key={time} value={time}>
-          {localizedClock(time, i18n.locale)}
+      {Array.from({ length: 28 }, (_, index) => index + 1).map((day) => (
+        <NativeSelectOption key={day} value={String(day)}>
+          {t`Day ${day}`}
         </NativeSelectOption>
       ))}
     </NativeSelect>
@@ -159,6 +165,7 @@ export function RoutineSchedule({
             </Trans>
           )
         ) : null}
+        {value.freq === "Every month" ? monthDaySelect : null}
         {TIMED.includes(value.freq) ? <Trans>at {timeSelect}</Trans> : null}
         {value.freq === "Advanced" ? (
           <Input
@@ -170,6 +177,14 @@ export function RoutineSchedule({
           />
         ) : null}
       </div>
+      {value.freq === "Every week" ? (
+        <div className="mt-2.5">
+          <WeekdayToggle
+            value={presetWeekdays(value)}
+            onChange={(weekdays) => patch({ weekdays })}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

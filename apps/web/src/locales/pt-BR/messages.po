@@ -5899,10 +5899,12 @@ msgstr "dia"
 msgid "Day"
 msgstr "Dia"
 
+#: src/pages/RoutineSchedule.tsx
 #: src/pages/signals/signal-schedule-field.tsx
 msgid "Day {day}"
 msgstr "Dia {day}"
 
+#: src/pages/RoutineSchedule.tsx
 #: src/pages/signals/signal-schedule-field.tsx
 msgid "Day of the month"
 msgstr "Dia do mês"
@@ -5919,7 +5921,7 @@ msgstr "Trabalho do dia a dia"
 msgid "days"
 msgstr "dias"
 
-#: src/pages/signals/signal-schedule-field.tsx
+#: src/components/WeekdayToggle.tsx
 msgid "Days of the week"
 msgstr "Dias da semana"
 

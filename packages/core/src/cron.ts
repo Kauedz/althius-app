@@ -50,6 +50,10 @@ export type CronPreset = {
   unit: CronUnit;
   time: string;
   cron: string;
+  /** For "Every week": the days it runs, 0 = Sunday. Absent means Monday only. */
+  weekdays?: number[];
+  /** For "Every month": the day of the month, 1 to 28. Absent means the 1st. */
+  monthDay?: number;
 };
 
 export type CronPresetInput = {
@@ -58,7 +62,36 @@ export type CronPresetInput = {
   unit?: CronUnit;
   time?: string;
   cron?: string;
+  weekdays?: number[];
+  monthDay?: number;
 };
+
+/** The days a weekly preset runs: its own, or Monday. Sorted, without repeats, only real days. */
+export function presetWeekdays(preset: { weekdays?: number[] | undefined }): number[] {
+  const days = [
+    ...new Set((preset.weekdays ?? []).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)),
+  ];
+  return days.length > 0 ? days.sort((a, b) => a - b) : [1];
+}
+
+/** The day of the month a monthly preset runs: its own from 1 to 28, or the 1st. */
+export function presetMonthDay(preset: { monthDay?: number | undefined }): number {
+  const day = Math.trunc(preset.monthDay ?? 1);
+  return Number.isFinite(day) ? Math.min(28, Math.max(1, day)) : 1;
+}
+
+/** A schedule time ("9:00 PM") as an input of type time wants it ("21:00"). */
+export function clockTo24(time: string): string {
+  const { hour, minute } = parseClock(time);
+  const ok = Number.isInteger(hour) && hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59;
+  return ok ? `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}` : "09:00";
+}
+
+/** What an input of type time gives ("21:00") as a schedule time ("9:00 PM"); null when it is not a clock. */
+export function clockFrom24(value: string): string | null {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
+  return match ? formatClock(Number(match[1]), Number(match[2])) : null;
+}
 
 export function defaultCronPreset(): CronPreset {
   return { freq: "Every day", n: 3, unit: "minutes", time: "9:00 AM", cron: "" };
@@ -96,8 +129,9 @@ export function cronFromPreset(input: CronPresetInput): string {
   }
   const { hour, minute } = parseClock(input.time ?? "9:00 AM");
   if (input.freq === "Weekdays") return `${minute} ${hour} * * ${WEEKDAYS}`;
-  if (input.freq === "Every week") return `${minute} ${hour} * * 1`;
-  if (input.freq === "Every month") return `${minute} ${hour} 1 * *`;
+  if (input.freq === "Every week")
+    return `${minute} ${hour} * * ${presetWeekdays(input).join(",")}`;
+  if (input.freq === "Every month") return `${minute} ${hour} ${presetMonthDay(input)} * *`;
   return `${minute} ${hour} * * *`;
 }
 
@@ -152,6 +186,15 @@ export function presetFromCron(cron: string): CronPreset {
   }
   if (day === "*" && dow === "*") {
     return { ...base, freq: "Every day", time };
+  }
+  if (day === "*") {
+    const days = cronWeekdays(dow);
+    if (days && days.size > 0 && days.size < 7) {
+      return { ...base, freq: "Every week", time, weekdays: [...days].sort((a, b) => a - b) };
+    }
+  }
+  if (dow === "*" && isInt(day) && Number(day) >= 2 && Number(day) <= 28) {
+    return { ...base, freq: "Every month", time, monthDay: Number(day) };
   }
   return { ...base, freq: "Advanced", cron: trimmed };
 }
@@ -267,10 +310,20 @@ export function describeCronPreset(
     return { lead: labels.weekdays, detail: labels.atTime(preset.time) };
   }
   if (preset.freq === "Every week") {
-    return { lead: labels.everyMonday, detail: labels.atTime(preset.time) };
+    const days = presetWeekdays(preset);
+    const only = days.length === 1 && days[0] === 1;
+    return {
+      lead: only ? labels.everyMonday : describeWeekdays(new Set(days), labels),
+      detail: labels.atTime(preset.time),
+    };
   }
   if (preset.freq === "Every month") {
-    return { lead: labels.monthly, detail: labels.onThe1stAt(preset.time) };
+    const monthDay = presetMonthDay(preset);
+    return {
+      lead: labels.monthly,
+      detail:
+        monthDay === 1 ? labels.onThe1stAt(preset.time) : labels.onDayAt(monthDay, preset.time),
+    };
   }
   return { lead: labels.everyDay, detail: labels.atTime(preset.time) };
 }
