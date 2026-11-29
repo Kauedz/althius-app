@@ -390,13 +390,19 @@ describe("the company data service in front of the other sources", () => {
   const names = (companies: unknown[]) =>
     companies.map((company) => (company as { name: string }).name);
 
-  it("answers what the imported registry cannot: a site, the head count of the group, the taxation", async () => {
+  it("answers what the imported registry cannot: a site and the taxation", async () => {
     const { router, kipflow, others } = setup({ baseCovers: true });
     expect(names(await router.search(criteria({ hasWebsite: true }), 5))).toEqual(["kipflow"]);
-    expect(names(await router.search(criteria({ employeesMin: 20 }), 5))).toEqual(["kipflow"]);
     expect(names(await router.search(criteria({ taxRegimes: ["real"] }), 5))).toEqual(["kipflow"]);
-    expect(kipflow.search).toHaveBeenCalledTimes(3);
+    expect(kipflow.search).toHaveBeenCalledTimes(2);
     expect(others.search).not.toHaveBeenCalled();
+  });
+
+  it("leaves the head count to the company base, which holds an estimate for it", async () => {
+    const { router, kipflow, others } = setup({ baseCovers: true });
+    expect(names(await router.search(criteria({ employeesMin: 20 }), 5))).toEqual(["others"]);
+    expect(kipflow.search).not.toHaveBeenCalled();
+    expect(others.search).toHaveBeenCalledTimes(1);
   });
 
   it("answers a search by activity in a place the registry does not hold", async () => {

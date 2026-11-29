@@ -1,11 +1,12 @@
-import { COMMITTEE_MEMBER_CREDITS } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { findCommittee } from "./committee-tools.js";
-import type { EnrichedMember, EnrichmentProvider } from "./enrichment.js";
+import type { ConnectedCommitteeSource } from "./committee-connected-providers.js";
+import type { EnrichedMember } from "./enrichment.js";
 
 /**
  * "The committee was found" has to mean "the people are in the account". These run the search over a small contact
- * table and read the table afterwards, not the answer.
+ * table and read the table afterwards, not the answer. People come from the apps the workspace connected, and the
+ * search never charges platform credits.
  */
 
 function credits() {
@@ -61,17 +62,21 @@ function database(known: Array<Record<string, unknown>> = []) {
   };
 }
 
-function provider(over: Partial<EnrichmentProvider> = {}): EnrichmentProvider {
-  return {
-    person: vi.fn(),
-    company: vi.fn(),
-    workEmail: vi.fn(async () => null),
-    phone: vi.fn(async () => null),
-    people: vi.fn(async () => []),
-    companyLinkedin: vi.fn(async () => null),
-    linkedinEmployees: vi.fn(async () => []),
-    ...over,
-  } as EnrichmentProvider;
+type Lookups = {
+  people?: ReturnType<typeof vi.fn>;
+  workEmail?: ReturnType<typeof vi.fn>;
+  phone?: ReturnType<typeof vi.fn>;
+};
+
+/** A connected app as the search sees it: it finds people, and the e-mail and phone of a named person. */
+function connectedApp(over: Lookups = {}) {
+  const source = {
+    app: "apollo",
+    people: over.people ?? vi.fn(async () => []),
+    workEmail: over.workEmail ?? vi.fn(async () => null),
+    phone: over.phone ?? vi.fn(async () => null),
+  };
+  return source as typeof source & ConnectedCommitteeSource;
 }
 
 const rita: EnrichedMember = {
@@ -87,22 +92,31 @@ const caio: EnrichedMember = {
   linkedinUrl: "https://linkedin.com/in/caio",
 };
 
-const run = (db: ReturnType<typeof database>, lookup: EnrichmentProvider, args = {}) =>
-  findCommittee({
+function search(
+  db: ReturnType<typeof database>,
+  app: ConnectedCommitteeSource | undefined,
+  args: Record<string, unknown> = {},
+  meter = credits(),
+) {
+  return findCommittee({
     context: { spaceId: "ws_1", userId: "u1" },
     botId: "bot-1",
     runId: "run-1",
     effectKey: "fx-1",
     prisma: db.prisma,
-    provider: lookup,
-    credits: credits(),
+    credits: meter,
+    connected: app ? new Map([["apollo", app]]) : new Map(),
     args: { accountId: "acc-1", people: 2, ...args },
-  });
+  } as never);
+}
 
 describe("the people the committee search finds are recorded in the account", () => {
   it("records each person with the e-mail, phone and profile that were found, as a suggestion", async () => {
     const db = database();
-    const result = (await run(db, provider({ people: vi.fn(async () => [rita, caio]) }))) as {
+    const result = (await search(
+      db,
+      connectedApp({ people: vi.fn(async () => [rita, caio]) }),
+    )) as {
       people: Array<{ name: string; contactId?: string }>;
     };
     expect(db.rows).toHaveLength(2);
@@ -119,88 +133,64 @@ describe("the people the committee search finds are recorded in the account", ()
     expect(result.people.map((person) => person.contactId)).toEqual(["c-1", "c-2"]);
   });
 
-  it("says where each detail came from and how sure it is", async () => {
+  it("says the details came from a connected app, and charges nothing", async () => {
     const db = database();
-    const lookup = provider({
+    const meter = credits();
+    const app = connectedApp({
       people: vi.fn(async () => [{ ...caio }]),
-      workEmail: vi.fn(async () => ({ email: "caio@acme.com.br", verified: true })),
+      workEmail: vi.fn(async () => "caio@acme.com.br"),
       phone: vi.fn(async () => "+5511988887777"),
     });
-    await run(db, lookup, { people: 1 });
+    const result = (await search(db, app, { people: 1 }, meter)) as { creditsSpent: number };
     expect(db.rows[0]).toMatchObject({
       email: "caio@acme.com.br",
       phone: "+5511988887777",
       provenance: {
-        email: { source: "platform_ai", confidence: "verified" },
-        phone: { source: "platform_ai", confidence: "probable" },
-        linkedinUrl: { source: "platform_ai", confidence: "probable" },
+        email: { source: "connected_app" },
+        phone: { source: "connected_app" },
+        linkedinUrl: { source: "connected_app" },
       },
     });
+    expect(result.creditsSpent).toBe(0);
+    expect(meter.spend).not.toHaveBeenCalled();
   });
 
-  it("calls an e-mail the lookup did not confirm probable, not verified", async () => {
+  it("asks the person to connect a provider when none is connected, and records nobody", async () => {
     const db = database();
-    const lookup = provider({
-      people: vi.fn(async () => [{ ...caio }]),
-      workEmail: vi.fn(async () => ({ email: "caio@acme.com.br" })),
-    });
-    await run(db, lookup, { people: 1 });
-    expect(db.rows[0]).toMatchObject({
-      provenance: { email: { source: "platform_ai", confidence: "probable" } },
-    });
-  });
-
-  it("leaves out an e-mail or phone that was found but not paid for", async () => {
-    const db = database();
-    const meter = credits();
-    // Credits run out after the profile: the e-mail and the phone are not charged, so they are not kept.
-    let spends = 0;
-    meter.spend.mockImplementation(async () =>
-      ++spends === 1
-        ? { ok: true as const, entryId: "e1" }
-        : ({ ok: false as const, balance: {} } as never),
-    );
-    await findCommittee({
-      context: { spaceId: "ws_1", userId: "u1" },
-      botId: "bot-1",
-      runId: "run-1",
-      effectKey: "fx-1",
-      prisma: db.prisma,
-      provider: provider({ people: vi.fn(async () => [rita]) }),
-      credits: meter,
-      args: { accountId: "acc-1", people: 1 },
-    });
-    expect(db.rows[0]).toMatchObject({ name: "Rita Souza", email: null, phone: null });
+    const result = (await search(db, undefined)) as { error?: string; guidance?: string };
+    expect(result.error).toBeTruthy();
+    expect(result.guidance).toMatch(/connect a provider/i);
+    expect(db.rows).toHaveLength(0);
   });
 
   it("does not record a person the account already has, nor a second row when the bot adds them", async () => {
     const db = database([
       { id: "c-0", spaceId: "ws_1", accountId: "acc-1", name: "Rita Souza", email: null },
     ]);
-    await run(db, provider({ people: vi.fn(async () => [rita, caio]) }));
+    await search(db, connectedApp({ people: vi.fn(async () => [rita, caio]) }));
     expect(db.rows.map((row) => row.name)).toEqual(["Rita Souza", "Caio Lima"]);
   });
 
-  it("looks up, charges and keeps only the details that were asked for", async () => {
-    const lookup = provider({
+  it("looks up and keeps only the details that were asked for", async () => {
+    const app = connectedApp({
       people: vi.fn(async () => [{ ...caio }]),
-      workEmail: vi.fn(async () => ({ email: "caio@acme.com.br", verified: true })),
+      workEmail: vi.fn(async () => "caio@acme.com.br"),
       phone: vi.fn(async () => "+5511988887777"),
     });
     const onlyEmail = database();
-    await run(onlyEmail, lookup, { people: 1, include: ["email"] });
-    expect(lookup.phone).not.toHaveBeenCalled();
+    await search(onlyEmail, app, { people: 1, include: ["email"] });
+    expect(app.phone).not.toHaveBeenCalled();
     expect(onlyEmail.rows[0]).toMatchObject({ email: "caio@acme.com.br", phone: null });
 
     const onlyPhone = database();
-    (lookup.workEmail as ReturnType<typeof vi.fn>).mockClear();
-    await run(onlyPhone, lookup, { people: 1, include: ["phone"] });
-    expect(lookup.workEmail).not.toHaveBeenCalled();
+    app.workEmail.mockClear();
+    await search(onlyPhone, app, { people: 1, include: ["phone"] });
+    expect(app.workEmail).not.toHaveBeenCalled();
     expect(onlyPhone.rows[0]).toMatchObject({ email: null, phone: "+5511988887777" });
 
     // Neither: the profile alone, and nothing about e-mail or phone is looked up, even if the search returned them.
     const profileOnly = database();
-    await run(profileOnly, provider({ people: vi.fn(async () => [rita]) }), {
+    await search(profileOnly, connectedApp({ people: vi.fn(async () => [rita]) }), {
       people: 1,
       include: [],
     });
@@ -214,7 +204,7 @@ describe("the people the committee search finds are recorded in the account", ()
         throw new Error("database down");
       },
     );
-    const result = (await run(db, provider({ people: vi.fn(async () => [caio]) }), {
+    const result = (await search(db, connectedApp({ people: vi.fn(async () => [caio]) }), {
       people: 1,
     })) as { people: Array<{ name: string; contactId?: string }> };
     expect(result.people).toEqual([expect.objectContaining({ name: "Caio Lima" })]);
@@ -236,33 +226,24 @@ describe("completing the people the account already has", () => {
     ...over,
   });
 
-  const lookupWith = (email: string | null, phone: string | null) =>
-    provider({
-      workEmail: vi.fn(async () => (email ? { email, verified: true } : null)),
+  const appWith = (email: string | null, phone: string | null) =>
+    connectedApp({
+      workEmail: vi.fn(async () => email),
       phone: vi.fn(async () => phone),
       people: vi.fn(async () => []),
     });
 
-  it("fills in the e-mail and the phone, charging only those, and never searches for new people", async () => {
+  it("fills in the e-mail and the phone, charging nothing, and never searches for new people", async () => {
     const db = database([partner()]);
     const meter = credits();
-    const lookup = lookupWith("maria@acme.com.br", "+5511977776666");
-    const result = (await findCommittee({
-      context: { spaceId: "ws_1", userId: "u1" },
-      botId: "bot-1",
-      runId: "run-1",
-      effectKey: "fx-1",
-      prisma: db.prisma,
-      provider: lookup,
-      credits: meter,
-      args: { accountId: "acc-1", contactIds: ["c-1"] },
-    })) as { people: Array<{ contactId: string }>; creditsSpent: number };
-    expect(lookup.people).not.toHaveBeenCalled();
-    // The e-mail (1) and the phone (2); the profile is not bought again.
-    expect(result.creditsSpent).toBe(
-      COMMITTEE_MEMBER_CREDITS.email + COMMITTEE_MEMBER_CREDITS.phone,
-    );
-    expect(meter.spend).toHaveBeenCalledTimes(2);
+    const app = appWith("maria@acme.com.br", "+5511977776666");
+    const result = (await search(db, app, { contactIds: ["c-1"] }, meter)) as {
+      people: Array<{ contactId: string }>;
+      creditsSpent: number;
+    };
+    expect(app.people).not.toHaveBeenCalled();
+    expect(result.creditsSpent).toBe(0);
+    expect(meter.spend).not.toHaveBeenCalled();
     expect(db.rows).toHaveLength(1);
     expect(db.rows[0]).toMatchObject({
       name: "Maria Inventada Souza",
@@ -270,28 +251,21 @@ describe("completing the people the account already has", () => {
       email: "maria@acme.com.br",
       phone: "+5511977776666",
       provenance: {
-        email: { source: "platform_ai", confidence: "verified" },
-        phone: { source: "platform_ai", confidence: "probable" },
+        email: { source: "connected_app" },
+        phone: { source: "connected_app" },
       },
     });
     expect(result.people[0]?.contactId).toBe("c-1");
   });
 
-  it("charges nothing for a person nothing was found for", async () => {
+  it("reports nothing found for a person nothing was found for", async () => {
     const db = database([partner()]);
-    const meter = credits();
-    const result = (await findCommittee({
-      context: { spaceId: "ws_1", userId: "u1" },
-      botId: "bot-1",
-      runId: "run-1",
-      effectKey: "fx-1",
-      prisma: db.prisma,
-      provider: lookupWith(null, null),
-      credits: meter,
-      args: { accountId: "acc-1", contactIds: ["c-1"] },
-    })) as { found: number; notFound: number; creditsSpent: number };
+    const result = (await search(db, appWith(null, null), { contactIds: ["c-1"] })) as {
+      found: number;
+      notFound: number;
+      creditsSpent: number;
+    };
     expect(result).toMatchObject({ found: 0, notFound: 1, creditsSpent: 0 });
-    expect(meter.spend).not.toHaveBeenCalled();
     expect(db.rows[0]).toMatchObject({ email: null, phone: null });
   });
 
@@ -300,21 +274,11 @@ describe("completing the people the account already has", () => {
       partner({ id: "c-1", name: "Maria Inventada Souza", email: "maria@acme.com.br" }),
       partner({ id: "c-2", name: "Carlos Inventado Lima" }),
     ]);
-    const lookup = lookupWith("carlos@acme.com.br", "+5511955554444");
-    const result = (await findCommittee({
-      context: { spaceId: "ws_1", userId: "u1" },
-      botId: "bot-1",
-      runId: "run-1",
-      effectKey: "fx-1",
-      prisma: db.prisma,
-      provider: lookup,
-      credits: credits(),
-      args: { accountId: "acc-1", contactIds: ["c-1", "c-2"], include: ["email"] },
-    })) as { creditsSpent: number };
+    const app = appWith("carlos@acme.com.br", "+5511955554444");
+    await search(db, app, { contactIds: ["c-1", "c-2"], include: ["email"] });
     // The phone was switched off, and Maria already has her e-mail: only Carlos's e-mail is looked up.
-    expect(lookup.phone).not.toHaveBeenCalled();
-    expect(lookup.workEmail).toHaveBeenCalledTimes(1);
-    expect(result.creditsSpent).toBe(COMMITTEE_MEMBER_CREDITS.email);
+    expect(app.phone).not.toHaveBeenCalled();
+    expect(app.workEmail).toHaveBeenCalledTimes(1);
     expect(db.rows[0]).toMatchObject({ email: "maria@acme.com.br", phone: null });
     expect(db.rows[1]).toMatchObject({ email: "carlos@acme.com.br", phone: null });
   });
@@ -324,40 +288,10 @@ describe("completing the people the account already has", () => {
       partner({ phone: "+5511900000000" }),
       partner({ id: "c-9", accountId: "acc-2", name: "Outra Pessoa" }),
     ]);
-    await findCommittee({
-      context: { spaceId: "ws_1", userId: "u1" },
-      botId: "bot-1",
-      runId: "run-1",
-      effectKey: "fx-1",
-      prisma: db.prisma,
-      provider: lookupWith("maria@acme.com.br", "+5511977776666"),
-      credits: credits(),
-      args: { accountId: "acc-1", contactIds: ["c-1", "c-9"] },
+    await search(db, appWith("maria@acme.com.br", "+5511977776666"), {
+      contactIds: ["c-1", "c-9"],
     });
     expect(db.rows[0]).toMatchObject({ email: "maria@acme.com.br", phone: "+5511900000000" });
     expect(db.rows[1]).toMatchObject({ email: null });
-  });
-
-  it("stops charging when the credits run out, keeping only what was paid for", async () => {
-    const db = database([partner()]);
-    const meter = credits();
-    let spends = 0;
-    meter.spend.mockImplementation(async () =>
-      ++spends === 1
-        ? { ok: true as const, entryId: "e1" }
-        : ({ ok: false as const, balance: {} } as never),
-    );
-    const result = (await findCommittee({
-      context: { spaceId: "ws_1", userId: "u1" },
-      botId: "bot-1",
-      runId: "run-1",
-      effectKey: "fx-1",
-      prisma: db.prisma,
-      provider: lookupWith("maria@acme.com.br", "+5511977776666"),
-      credits: meter,
-      args: { accountId: "acc-1", contactIds: ["c-1"] },
-    })) as { noCredits?: boolean };
-    expect(result.noCredits).toBe(true);
-    expect(db.rows[0]).toMatchObject({ email: "maria@acme.com.br", phone: null });
   });
 });

@@ -138,11 +138,13 @@ describe("the credits of a search in the chat follow the companies delivered", (
     const db = database() as unknown as {
       discoveryCandidate: { findFirst: (...args: unknown[]) => unknown };
     };
-    // Two of the three companies are already candidates of this workspace.
-    let calls = 0;
-    db.discoveryCandidate.findFirst = vi.fn(async () =>
-      ++calls <= 2 ? { id: "known", createdAt: new Date(), status: "new" } : null,
-    );
+    // Two of the three companies are already candidates of this workspace. A candidate that is only waiting is found
+    // by the "already there" lookup; the "dismissed" lookup (asked first) finds nothing.
+    let known = 0;
+    db.discoveryCandidate.findFirst = vi.fn(async (args: unknown) => {
+      if ((args as { where?: { status?: string } }).where?.status === "dismissed") return null;
+      return ++known <= 2 ? { id: "known", createdAt: new Date(), status: "new" } : null;
+    });
     const result = await discoverySearch(
       { prisma: db as never, provider: finds(3), credits: m.credits },
       { spaceId: "space-1", exactCount: 3 },
