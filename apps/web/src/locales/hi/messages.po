@@ -6694,6 +6694,10 @@ msgstr ""
 msgid "Edits a recipe made by the user."
 msgstr ""
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Edits ICP, memory and accounts, and runs searches within their credit limit."
+msgstr ""
+
 #: src/components/approval-ask-text.ts
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/accounts/contact-photo.tsx
@@ -12038,10 +12042,6 @@ msgstr ""
 #: src/pages/sequences/sequences-table.tsx
 msgid "Owner"
 msgstr "मालिक"
-
-#: src/pages/SpaceMembersSection.tsx
-msgid "Owner can do everything and sets each member's credit limit. Editor edits memory, ICP, personas and accounts and runs searches within the limit (100 credits a month unless the Owner changes it). Reader views and chats with the bot, without editing."
-msgstr ""
 
 #. placeholder {0}: pageIndex + 1
 #: src/features/descoberta/descoberta-table.tsx
@@ -17509,6 +17509,10 @@ msgstr ""
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "View source"
+msgstr ""
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "Views and chats with the bots, without editing."
 msgstr ""
 
 #: src/features/descoberta/mapa/components/MapRightControls.tsx

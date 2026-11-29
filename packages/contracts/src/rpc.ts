@@ -568,7 +568,7 @@ export const appContract = {
         .input(
           z.object({
             email: z.string().trim().email().max(320),
-            role: z.enum(["admin", "member"]).default("member"),
+            role: z.enum(["admin", "member", "viewer"]).default("member"),
             spaceId: Id.optional(),
           }),
         )

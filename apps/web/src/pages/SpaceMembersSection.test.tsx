@@ -47,6 +47,35 @@ vi.mock("@althius/ui-web", () => ({
       {children}
     </option>
   ),
+  OptionSelect: ({
+    value,
+    options,
+    onValueChange,
+    disabled,
+    id,
+    "aria-label": ariaLabel,
+  }: {
+    value: string | null;
+    options: { value: string; label: string }[];
+    onValueChange: (value: string) => void;
+    disabled?: boolean;
+    id?: string;
+    "aria-label"?: string;
+  }) => (
+    <select
+      id={id}
+      aria-label={ariaLabel}
+      value={value ?? ""}
+      disabled={disabled}
+      onChange={(event) => onValueChange(event.target.value)}
+    >
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  ),
   Skeleton: (props: React.ComponentProps<"div">) => <div data-testid="skeleton" {...props} />,
   Spinner: (props: React.ComponentProps<"span">) => <span data-testid="spinner" {...props} />,
 }));
@@ -288,7 +317,7 @@ describe("SpaceMembersSection", () => {
     expect(container.querySelector('[data-testid="space-invite-link-inv_1"]')).toBeNull();
   });
 
-  it("lets the Dono pick Dono, Editor or Leitor for a member, never at the invitation", async () => {
+  it("lets the Dono pick Dono, Editor or Leitor for a member, and Editor or Leitor at the invitation", async () => {
     mockListData = {
       members: [
         {
@@ -327,8 +356,57 @@ describe("SpaceMembersSection", () => {
     expect(row?.textContent).toContain("Monthly credit limit");
     expect(row?.textContent).toContain("Remove");
     const inviteForm = container.querySelector('[data-testid="space-members-invite"]');
-    expect(inviteForm?.querySelector("select")).toBeNull();
-    expect(inviteForm?.textContent).not.toContain("Role");
+    const inviteSelect = inviteForm?.querySelector("select");
+    expect([...(inviteSelect?.options ?? [])].map((option) => option.textContent)).toEqual([
+      "Editor",
+      "Leitor",
+    ]);
+  });
+
+  it("invites as Editor by default and as Leitor when picked, saying what each can do", async () => {
+    mockListData = {
+      members: [
+        {
+          userId: "u_you",
+          name: "Dono",
+          email: "dono@exemplo.com.br",
+          role: "owner",
+          joinedAt: "2026-11-05T15:00:00.000Z",
+          isYou: true,
+        },
+      ],
+      invitations: [],
+      seats: { used: 1, limit: 5 },
+      canManage: true,
+      yourRole: "owner",
+    };
+    mockRpc.spaces.members.invite.mockResolvedValue({ id: "inv_1", emailSent: true });
+    await renderComponent();
+    const inviteForm = container.querySelector('[data-testid="space-members-invite"]')!;
+    const about = () => inviteForm.querySelector('[data-testid="invite-role-about"]')?.textContent;
+    expect(about()).toContain("Edits ICP, memory and accounts");
+    const emailInput = inviteForm.querySelector('input[type="email"]') as HTMLInputElement;
+    await setInputValue(emailInput, "novo@exemplo.com.br");
+    const send = () =>
+      [...inviteForm.querySelectorAll("button")].find((b) => b.textContent === "Send invite")!;
+    await act(async () => send().click());
+    expect(mockRpc.spaces.members.invite).toHaveBeenLastCalledWith({
+      email: "novo@exemplo.com.br",
+      role: "member",
+    });
+
+    const select = inviteForm.querySelector("select") as HTMLSelectElement;
+    await act(async () => {
+      select.value = "viewer";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(about()).toContain("without editing");
+    await setInputValue(emailInput, "leitor@exemplo.com.br");
+    await act(async () => send().click());
+    expect(mockRpc.spaces.members.invite).toHaveBeenLastCalledWith({
+      email: "leitor@exemplo.com.br",
+      role: "viewer",
+    });
   });
 
   it("does not offer Remove on the owner to an admin, since only an owner can remove an owner", async () => {

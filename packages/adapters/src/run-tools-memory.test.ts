@@ -37,3 +37,34 @@ describe("search_memory", () => {
     expect(search).not.toHaveBeenCalled();
   });
 });
+
+describe("update_icp", () => {
+  function runIcp(role: string | undefined) {
+    const finish = vi.fn((value: unknown) => value);
+    const update = vi.fn();
+    const ctx = {
+      deps: {
+        prisma: { spaceMember: { findFirst: vi.fn(async () => (role ? { role } : null)) } },
+        memory: { read: update, commit: update },
+      },
+      run: { spaceId: "s", userId: "u" },
+      runId: "r",
+      thread: { id: "t" },
+      context: { spaceId: "s" },
+    };
+    const call = {
+      name: "update_icp",
+      args: { organizacaoAlvo: { segmento: "Indústria" } },
+      finish,
+    };
+    return { done: memoryTools.update_icp!(ctx as never, call as never), update };
+  }
+
+  it("refuses a Leitor without touching the ICP", async () => {
+    const { done, update } = runIcp("viewer");
+    expect(await done).toEqual({
+      error: "Leitor cannot change the ICP. Ask an Editor or the Dono.",
+    });
+    expect(update).not.toHaveBeenCalled();
+  });
+});

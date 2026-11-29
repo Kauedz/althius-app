@@ -6694,6 +6694,10 @@ msgstr "Edita um post no calendário de Marketing. Editar um post aprovado volta
 msgid "Edits a recipe made by the user."
 msgstr "Edita uma receita criada pelo usuário."
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Edits ICP, memory and accounts, and runs searches within their credit limit."
+msgstr "Edita ICP, memória e contas e faz buscas dentro do limite de créditos."
+
 #: src/components/approval-ask-text.ts
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/accounts/contact-photo.tsx
@@ -12038,10 +12042,6 @@ msgstr "Acima de R$ 4,8 milhões por ano"
 #: src/pages/sequences/sequences-table.tsx
 msgid "Owner"
 msgstr "Proprietário"
-
-#: src/pages/SpaceMembersSection.tsx
-msgid "Owner can do everything and sets each member's credit limit. Editor edits memory, ICP, personas and accounts and runs searches within the limit (100 credits a month unless the Owner changes it). Reader views and chats with the bot, without editing."
-msgstr "Dono faz tudo e define o limite de crédito de cada um. Editor edita memória, ICP, personas e contas e roda buscas dentro do limite (100 créditos por mês, se o Dono não mudar). Leitor vê e conversa com o bot, sem editar."
 
 #. placeholder {0}: pageIndex + 1
 #: src/features/descoberta/descoberta-table.tsx
@@ -17510,6 +17510,10 @@ msgstr "Ver post publicado"
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "View source"
 msgstr "Ver origem"
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "Views and chats with the bots, without editing."
+msgstr "Vê e conversa com os bots, sem editar."
 
 #: src/features/descoberta/mapa/components/MapRightControls.tsx
 #: src/features/descoberta/mapa/components/RoutePanel.tsx

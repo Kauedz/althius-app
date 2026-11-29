@@ -9,7 +9,10 @@ export type InviteLocale = "pt-BR" | "en";
 const COPY = {
   "pt-BR": {
     someone: "Um colega",
-    roles: { owner: "dono", admin: "administrador", member: "membro" } as Record<string, string>,
+    roles: { owner: "dono", admin: "administrador", member: "editor", viewer: "leitor" } as Record<
+      string,
+      string
+    >,
     subject: (who: string, company: string) => `${who} convidou você para ${company} no Althius`,
     body: (who: string, company: string, role: string) =>
       `${who} convidou você para fazer parte de ${company} no Althius, como ${role}.`,
@@ -20,7 +23,10 @@ const COPY = {
   },
   en: {
     someone: "A teammate",
-    roles: { owner: "owner", admin: "admin", member: "member" } as Record<string, string>,
+    roles: { owner: "owner", admin: "admin", member: "editor", viewer: "reader" } as Record<
+      string,
+      string
+    >,
     subject: (who: string, company: string) => `${who} invited you to ${company} on Althius`,
     body: (who: string, company: string, role: string) =>
       `${who} invited you to join ${company} on Althius as ${role}.`,
