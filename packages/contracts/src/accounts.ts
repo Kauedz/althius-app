@@ -135,6 +135,8 @@ export const AccountSchema = z.object({
   /** When the company was won. Apart from the stage: a won account can also be In CRM. Null until then. */
   wonAt: z.string().nullable().optional(),
   hotSignals: z.number().int().nonnegative(),
+  /** 0 to 100, from how many signals the account has and how recent they are. Absent from older servers. */
+  signalScore: z.number().int().min(0).max(100).optional(),
   lastSignal: AccountSignalSummarySchema.nullable(),
   /** When the newest interaction happened; null until there is one. */
   lastContactAt: z.string().nullable(),

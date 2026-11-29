@@ -9,7 +9,7 @@ import { Button } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import { AccountLocationSection } from "./account-location";
-import { FitLabel, HeatBadge } from "./account-parts";
+import { FitLabel, SignalScoreGauge } from "./account-parts";
 import { OwnerPicker, StagePicker } from "./account-pickers";
 import { AccountRegistry } from "./account-registry";
 import { AccountSection, SectionEmpty } from "./account-section";
@@ -96,7 +96,7 @@ export function AccountSidebar({
             <FitLabel fit={account.fit} />
           </DetailRow>
           <DetailRow label={<Trans>Heat</Trans>}>
-            <HeatBadge fit={account.fit} hotSignals={account.hotSignals} showEmpty />
+            <SignalScoreGauge score={account.signalScore ?? 0} />
           </DetailRow>
           <DetailRow label={<Trans>Segment</Trans>}>
             <span className="block truncate">{account.segment ?? "—"}</span>

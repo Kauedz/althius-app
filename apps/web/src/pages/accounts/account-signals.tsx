@@ -1,4 +1,5 @@
 import type { Signal } from "@althius/contracts";
+import { signalWeight } from "@althius/contracts";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ExternalLink } from "lucide-react";
 import { Fragment } from "react";
@@ -90,19 +91,39 @@ function sourceHostname(url: string): string {
   }
 }
 
+/** How a signal counts today: in full for 15 days, less after, and not at all from 60. */
+function useFreshness(signal: Signal) {
+  const { t } = useLingui();
+  const weight = signalWeight(signal.firedAt, new Date());
+  if (weight >= 1) return { label: t`Recent`, tone: "text-success" };
+  if (weight > 0) return { label: t`Older, counts less`, tone: "text-warning" };
+  return { label: t`No longer counts`, tone: "text-muted-foreground" };
+}
+
+/** The proof of a signal: when it counts, where it came from, how sure it is, and the way to read it at the source. */
 function Details({ signal }: { signal: Signal }) {
-  const { i18n } = useLingui();
+  const { t, i18n } = useLingui();
+  const freshness = useFreshness(signal);
   const evidenceHref = safeExternalUrl(signal.evidenceUrl);
   const sourceHref = !evidenceHref ? safeExternalUrl(signal.source) : null;
   const linkHref = evidenceHref ?? sourceHref;
   const sourceLabel = signal.source?.trim();
+  const published = signal.publishedAt ? formatSignalDate(signal.publishedAt, i18n?.locale) : "";
+  const confidence =
+    typeof signal.confidence === "number"
+      ? Math.round(Math.max(0, Math.min(1, signal.confidence)) * 100)
+      : null;
 
   return (
     <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-muted-foreground">
-      <span className="rounded-md border border-border px-1.5 py-0.5">
-        {signal.valid ? <Trans>Valid</Trans> : <Trans>Expired</Trans>}
+      <span className={`rounded-md border border-border px-1.5 py-0.5 ${freshness.tone}`}>
+        {freshness.label}
       </span>
-      <time dateTime={signal.firedAt}>{formatSignalDate(signal.firedAt, i18n?.locale)}</time>
+      <time dateTime={signal.firedAt} title={t`Collected`}>
+        {formatSignalDate(signal.firedAt, i18n?.locale)}
+      </time>
+      {published ? <span>{t`Published ${published}`}</span> : null}
+      {confidence !== null ? <span>{t`Confidence ${confidence}%`}</span> : null}
       {sourceLabel && (!linkHref || evidenceHref) ? <span>{sourceLabel}</span> : null}
       {linkHref ? (
         <a
@@ -136,9 +157,9 @@ export function AccountSignals({ signals }: { signals: Signal[] }) {
           <LinkifiedText text={latest.phrase} />
         </p>
         {latest.snippet ? (
-          <p className="text-xs text-muted-foreground">
+          <blockquote className="border-l-2 border-border pl-3 text-xs text-muted-foreground">
             <LinkifiedText text={latest.snippet} />
-          </p>
+          </blockquote>
         ) : null}
         <Details signal={latest} />
       </article>
@@ -150,9 +171,9 @@ export function AccountSignals({ signals }: { signals: Signal[] }) {
                 <LinkifiedText text={signal.phrase} />
               </p>
               {signal.snippet ? (
-                <p className="text-xs text-muted-foreground">
+                <blockquote className="border-l-2 border-border pl-3 text-xs text-muted-foreground">
                   <LinkifiedText text={signal.snippet} />
-                </p>
+                </blockquote>
               ) : null}
               <Details signal={signal} />
             </li>

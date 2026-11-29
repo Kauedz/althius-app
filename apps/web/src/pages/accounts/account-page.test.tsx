@@ -322,19 +322,27 @@ describe("AccountPage", () => {
     expect(site?.getAttribute("rel")).toContain("noopener");
     expect(container.textContent).toContain("Logística");
     expect(container.querySelector("#details")?.textContent).toContain("Prospectora");
-    // A score from 1 to 3, with the reasons, and never "hot" or "cold" in words.
+    // The signal score out of 100, with what makes it, and never "hot" or "cold" in words.
     expect(
-      container.querySelector(
-        '[aria-label="Heat 2 of 3. Has: 2 signals in the last 30 days; Fit confirmed. Missing: fewer than 3 signals."]',
-      ),
-    ).not.toBeNull();
+      container.querySelector('[data-testid="signal-score"]')?.getAttribute("aria-label"),
+    ).toContain("Signal score");
   });
 
-  it("says the reasons for the heat in the open, since touch cannot hover", async () => {
+  it("says the reasons for the score in the open, since touch cannot hover", async () => {
     api.accounts.get.mockResolvedValue(detail());
+    api.signals.list.mockResolvedValue([
+      {
+        id: "s-1",
+        accountId: "acc-1",
+        phrase: "Opened 3 jobs",
+        source: "linkedin",
+        firedAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+        valid: true,
+      },
+    ]);
     await mount();
-    expect(container.querySelector('[data-testid="heat-reasons"]')?.textContent).toBe(
-      "Has: 2 signals in the last 30 days; Fit confirmed. Missing: fewer than 3 signals.",
+    expect(container.querySelector('[data-testid="signal-score-reasons"]')?.textContent).toBe(
+      "1 signal in the last 15 days.",
     );
   });
 

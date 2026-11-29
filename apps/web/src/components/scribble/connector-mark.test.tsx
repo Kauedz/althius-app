@@ -25,9 +25,16 @@ it("resolves curated catalog slugs to official logo keys", () => {
   expect(matchConnectorLogoKey("tiktok-for-business")).toBe("tiktok-for-business");
 });
 
+it("draws the committee providers, matching them by id or by the name on screen", () => {
+  for (const name of ["apollo", "clay", "hunter", "lusha", "tomba", "treg", "kipflow", "speedio"]) {
+    expect(matchConnectorLogoKey(name), name).toBe(name);
+  }
+  expect(matchConnectorLogoKey("Treg.to")).toBe("treg");
+});
+
 it("covers every curated connector with a scribble treatment", () => {
   const catalog = peekConnectorLogoCatalog()!;
-  expect(HAND_DRAWN_CONNECTOR_KEYS.length).toBe(116);
+  expect(HAND_DRAWN_CONNECTOR_KEYS.length).toBe(120);
   for (const slug of HAND_DRAWN_CONNECTOR_KEYS) {
     const logo = catalog[slug];
     expect(logo, slug).toBeTruthy();

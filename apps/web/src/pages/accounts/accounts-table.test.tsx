@@ -382,10 +382,16 @@ describe("ContactsTable", () => {
   });
 });
 
-it("shows a dash that says there is no score yet for an account with nothing to judge", async () => {
+it("shows a score of zero for an account with no signals", async () => {
   await show(<AccountsTable accounts={[account({ fit: null, hotSignals: 0 })]} />);
   const cell = container.querySelectorAll("tbody tr td")[1]!;
-  const dash = cell.querySelector('[role="img"]');
-  expect(dash?.getAttribute("aria-label")).toBe("No score yet");
-  expect(dash?.textContent).toBe("—");
+  const gauge = cell.querySelector('[data-testid="signal-score"]');
+  expect(gauge?.getAttribute("aria-label")).toBe("Signal score 0 of 100");
+  expect(gauge?.textContent).toBe("0");
+});
+
+it("shows the account's signal score, from its recent signals", async () => {
+  await show(<AccountsTable accounts={[account({ signalScore: 66 })]} />);
+  const cell = container.querySelectorAll("tbody tr td")[1]!;
+  expect(cell.querySelector('[data-testid="signal-score"]')?.textContent).toBe("66");
 });
