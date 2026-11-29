@@ -510,6 +510,19 @@ describe("the Orbe's instructions", () => {
   });
 });
 
+describe("the Orbe's tools", () => {
+  it("are always on, so the panel shows no tool list and no switch to manage its bots, and keeps both for any other bot", async () => {
+    await render("Coordinates", { spawnKey: "onboarding:first" });
+    expect(container.querySelector('[data-testid="bot-settings-tools"]')).toBeNull();
+    expect(container.textContent).not.toContain("Manage the bots it creates");
+    act(() => root.unmount());
+    root = createRoot(container);
+    await render("Billing");
+    expect(container.querySelector('[data-testid="bot-settings-tools"]')).not.toBeNull();
+    expect(container.textContent).toContain("Manage the bots it creates");
+  });
+});
+
 describe("instruction settings refresh", () => {
   it("refreshes a saved field against its latest baseline before the parent catches up", async () => {
     const initial = bot();

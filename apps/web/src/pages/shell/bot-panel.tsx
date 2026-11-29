@@ -795,20 +795,22 @@ export function BotSettings({
                   }}
                 />
               </div>
-              <div className="flex min-h-11 items-center justify-between gap-3 text-sm">
-                <label htmlFor={`${ids}-fleet-management`} className={rowLabelClass}>
-                  <Trans>Manage the bots it creates</Trans>
-                </label>
-                <Switch
-                  id={`${ids}-fleet-management`}
-                  checked={fleetManagement}
-                  disabled={saving}
-                  onCheckedChange={(checked) => {
-                    setFleetManagement(checked);
-                    void enqueueSave({ fleetManagement: checked });
-                  }}
-                />
-              </div>
+              {isPrimaryBot(bot) ? null : (
+                <div className="flex min-h-11 items-center justify-between gap-3 text-sm">
+                  <label htmlFor={`${ids}-fleet-management`} className={rowLabelClass}>
+                    <Trans>Manage the bots it creates</Trans>
+                  </label>
+                  <Switch
+                    id={`${ids}-fleet-management`}
+                    checked={fleetManagement}
+                    disabled={saving}
+                    onCheckedChange={(checked) => {
+                      setFleetManagement(checked);
+                      void enqueueSave({ fleetManagement: checked });
+                    }}
+                  />
+                </div>
+              )}
             </SettingsGroup>
             {isPrimaryBot(bot) ? null : <InstructionSettings key={bot.id} bot={bot} />}
             <SettingsGroup label={t`How other bots see it`} plain>
@@ -824,19 +826,21 @@ export function BotSettings({
                 className="min-h-16 resize-none field-sizing-content"
               />
             </SettingsGroup>
-            <SettingsGroup label={t`Tools`} plain>
-              <section data-testid="bot-settings-tools">
-                <BotToolsList
-                  disabled={disabledBuiltinTools}
-                  fleetManagement={fleetManagement}
-                  onChange={(next) => {
-                    setError(null);
-                    setDisabledBuiltinTools(next);
-                    void enqueueSave({ disabledBuiltinTools: next });
-                  }}
-                />
-              </section>
-            </SettingsGroup>
+            {isPrimaryBot(bot) ? null : (
+              <SettingsGroup label={t`Tools`} plain>
+                <section data-testid="bot-settings-tools">
+                  <BotToolsList
+                    disabled={disabledBuiltinTools}
+                    fleetManagement={fleetManagement}
+                    onChange={(next) => {
+                      setError(null);
+                      setDisabledBuiltinTools(next);
+                      void enqueueSave({ disabledBuiltinTools: next });
+                    }}
+                  />
+                </section>
+              </SettingsGroup>
+            )}
             <div className="divide-y divide-border/50 overflow-hidden rounded-xl border border-border/60 bg-card px-4">
               <button
                 type="button"

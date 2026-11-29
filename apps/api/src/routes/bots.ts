@@ -436,10 +436,11 @@ export function botsRoutes(ctx: RouterContext) {
             ...(input.crossSpaceCommunication !== undefined
               ? { crossSpaceCommunication: input.crossSpaceCommunication }
               : {}),
-            ...(input.fleetManagement !== undefined
+            // The Orbe's tools are always on: what is sent for its switches is ignored.
+            ...(input.fleetManagement !== undefined && !isPrimaryBot(existing)
               ? { fleetManagement: input.fleetManagement }
               : {}),
-            ...(input.disabledBuiltinTools !== undefined
+            ...(input.disabledBuiltinTools !== undefined && !isPrimaryBot(existing)
               ? { disabledBuiltinTools: input.disabledBuiltinTools }
               : {}),
           },

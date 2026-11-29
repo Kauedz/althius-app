@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  botToolSwitches,
   isPrimaryBot,
   isPrimaryBotName,
   isReservedPrimaryBotName,
@@ -42,5 +43,24 @@ describe("the main bot", () => {
     expect(isReservedPrimaryBotName("SDR Outbound")).toBe(false);
     expect(isReservedPrimaryBotName("Chief")).toBe(false);
     expect(isReservedPrimaryBotName("")).toBe(false);
+  });
+});
+
+describe("the tool switches a bot runs with", () => {
+  const stored = {
+    disabledBuiltinTools: ["discovery_search", "web_fetch"],
+    fleetManagement: false,
+  };
+
+  it("keeps every tool on and the bots it manages on for the Orbe, whatever was stored", () => {
+    expect(botToolSwitches({ ...stored, spawnKey: PRIMARY_BOT_SPAWN_KEY })).toEqual({
+      disabledBuiltinTools: [],
+      fleetManagement: true,
+    });
+  });
+
+  it("leaves what was chosen for any other bot", () => {
+    expect(botToolSwitches({ ...stored, spawnKey: null })).toEqual(stored);
+    expect(botToolSwitches({})).toEqual({ disabledBuiltinTools: [], fleetManagement: false });
   });
 });
