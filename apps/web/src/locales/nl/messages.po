@@ -1078,6 +1078,10 @@ msgstr ""
 msgid "@{0}"
 msgstr "@{0}"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "@BotFather token"
+msgstr ""
+
 #. placeholder {0}: dayEvents.length - MAX_CHIPS_PER_DAY
 #: src/pages/automations/automations-calendar.tsx
 msgid "+{0} more"
@@ -1184,6 +1188,10 @@ msgstr ""
 #: src/pages/Onboarding.tsx
 msgid "A sign-in tab opened at <0>{0}</0>. Enter this code there — this window keeps waiting:"
 msgstr "Er is een aanmeldtabblad geopend op <0>{0}</0>. Voer daar deze code in — dit venster blijft wachten:"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "a source error"
+msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "a source filter"
@@ -2061,13 +2069,12 @@ msgstr ""
 msgid "Announcements"
 msgstr ""
 
-#: src/features/descoberta/filter-groups-cadastral.tsx
-msgid "Annual revenue range"
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "Annual revenue"
 msgstr ""
 
-#: src/pages/memory/memory-grifo-page.tsx
-#: src/pages/memory/memory-overview.tsx
-msgid "Anotações compartilhadas"
+#: src/features/descoberta/filter-groups-cadastral.tsx
+msgid "Annual revenue range"
 msgstr ""
 
 #: src/lib/activity-list-filters.ts
@@ -2444,10 +2451,6 @@ msgstr "om {timeSelect}"
 msgid "At least one ad connection needs re-authorization."
 msgstr ""
 
-#: src/pages/accounts/search-launcher.tsx
-msgid "Até {estimate} créditos, só empresas qualificadas. Se os créditos não cobrirem o total, a busca usa o que houver e para quando acabarem."
-msgstr ""
-
 #: src/pages/published-forms-section.tsx
 msgid "Ativo"
 msgstr ""
@@ -2630,6 +2633,10 @@ msgstr ""
 msgid "Base URL"
 msgstr "Basis-URL"
 
+#: src/pages/sequences/step-preview.tsx
+msgid "Based on your profile and connections"
+msgstr ""
+
 #: src/components/VaultSettings.tsx
 msgid "Basic auth"
 msgstr "Basisauthenticatie"
@@ -2661,6 +2668,10 @@ msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Beta"
+msgstr ""
+
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "Biggest challenges"
 msgstr ""
 
 #. placeholder {0}: lossName(biggestFunnelLoss(funnel))
@@ -2935,6 +2946,10 @@ msgstr ""
 msgid "Buy"
 msgstr ""
 
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "Buyer job title"
+msgstr ""
+
 #: src/pages/accounts/account-page.tsx
 msgid "Buying committee"
 msgstr ""
@@ -2945,6 +2960,10 @@ msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Buying committee roles and priorities."
+msgstr ""
+
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Buying process"
 msgstr ""
 
 #: src/pages/AdminComputerCostCard.tsx
@@ -2963,8 +2982,9 @@ msgstr ""
 msgid "Cadastrais"
 msgstr ""
 
-#: src/pages/sequences/step-preview.tsx
-msgid "Caixa de entrada"
+#: src/pages/memory/memory-grifo-page.tsx
+#: src/pages/memory/memory-overview.tsx
+msgid "Cadence rules"
 msgstr ""
 
 #: src/features/descoberta/descoberta-dashboard.tsx
@@ -3081,10 +3101,6 @@ msgstr ""
 
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Campaigns list"
-msgstr ""
-
-#: src/pages/published-forms-section.tsx
-msgid "Campos padrão: nome, e-mail, empresa, telefone, cargo e mensagem. O consentimento LGPD é obrigatório."
 msgstr ""
 
 #: src/App.tsx
@@ -3247,6 +3263,10 @@ msgstr ""
 msgid "Caption is required."
 msgstr ""
 
+#: src/pages/published-forms-section.tsx
+msgid "Capture forms"
+msgstr ""
+
 #: src/pages/Artifacts.tsx
 msgid "Card view"
 msgstr "Kaartweergave"
@@ -3288,11 +3308,12 @@ msgid "Certification"
 msgstr ""
 
 #: src/pages/accounts/account-committee.tsx
+#: src/pages/memory/memory-icp-tabs.tsx
 msgid "Champion"
 msgstr ""
 
 #: src/pages/memory/memory-overview.tsx
-msgid "Champion, decisor e influenciador de cada compra."
+msgid "Champion, decision maker and influencer of each purchase."
 msgstr ""
 
 #: src/pages/ProfilePhotoRow.tsx
@@ -3391,10 +3412,6 @@ msgstr "Chats"
 
 #: src/pages/shell/command-palette.tsx
 msgid "Chats and runs"
-msgstr ""
-
-#: src/pages/accounts/committee-search.tsx
-msgid "Chave de API do Tomba"
 msgstr ""
 
 #: src/components/ComputersUnavailableHint.tsx
@@ -3872,10 +3889,6 @@ msgstr "Kleur {color}"
 msgid "column {index}"
 msgstr "kolom {index}"
 
-#: src/pages/sequences/step-preview.tsx
-msgid "Com base no seu perfil e conexões"
-msgstr ""
-
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Comfortable"
 msgstr "Comfortabel"
@@ -3934,10 +3947,6 @@ msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Community discussions"
-msgstr ""
-
-#: src/pages/memory/memory-overview.tsx
-msgid "Como as mensagens são escritas e como a cadência corre."
 msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
@@ -4068,6 +4077,10 @@ msgstr ""
 msgid "Company points"
 msgstr ""
 
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "Company type"
+msgstr ""
+
 #: src/pages/memory/memory-overview.tsx
 msgid "Company website"
 msgstr ""
@@ -4113,6 +4126,10 @@ msgstr ""
 #: src/pages/sequences/sequences-page.tsx
 msgid "Completed"
 msgstr "Voltooid"
+
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Complexity matrix"
+msgstr ""
 
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "Comprador"
@@ -4178,15 +4195,6 @@ msgstr ""
 
 #: src/pages/sequences/sequences-table.tsx
 msgid "Conditional branches"
-msgstr ""
-
-#. placeholder {0}: data.username
-#: src/pages/MessagingSettingsPanel.tsx
-msgid "Conectado como @{0}. Vincule abaixo com um código."
-msgstr ""
-
-#: src/pages/MessagingSettingsPanel.tsx
-msgid "Conectado. Vincule abaixo com um código."
 msgstr ""
 
 #: src/pages/MessagingSettingsPanel.tsx
@@ -4292,7 +4300,7 @@ msgid "Connect a personal WhatsApp number, not a business one, so the company do
 msgstr ""
 
 #: src/pages/accounts/committee-search.tsx
-msgid "Connect a provider (Apollo, Clay, Hunter, Lusha, Tomba or your Treg.to, Kipflow or Speedio credentials) to enrich the buying committee on your own account."
+msgid "Connect a provider to enrich the buying committee on your own account."
 msgstr ""
 
 #: src/pages/approvals/approvals-page.tsx
@@ -4438,8 +4446,17 @@ msgstr ""
 msgid "Connected {0}."
 msgstr "{0} gekoppeld."
 
+#. placeholder {0}: data.username
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Connected as @{0}. Link below with a code."
+msgstr ""
+
 #: src/pages/hub/agenda-tab.tsx
 msgid "Connected calendars"
+msgstr ""
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Connected. Link below with a code."
 msgstr ""
 
 #: src/pages/sequences/sender-accounts.tsx
@@ -4568,10 +4585,6 @@ msgstr ""
 msgid "Contracts signed in the national public procurement registry (PNCP)."
 msgstr ""
 
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Contrato público assinado e BNDES ou FINEP contratado entram aqui assim que a fonte oficial estiver ligada. Licitação sozinha não qualifica."
-msgstr ""
-
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Conversations"
@@ -4579,10 +4592,6 @@ msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Conversive: asked about the need or offered a next step"
-msgstr ""
-
-#: src/pages/sequences/step-preview.tsx
-msgid "Convite com nota"
 msgstr ""
 
 #: src/pages/published-forms-section.tsx
@@ -4753,6 +4762,10 @@ msgstr ""
 msgid "Could not change password"
 msgstr "Wachtwoord wijzigen mislukt"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Could not change the role"
+msgstr ""
+
 #: src/components/integrations/space-availability.tsx
 msgid "Could not change where this is available"
 msgstr ""
@@ -4900,6 +4913,10 @@ msgstr "Dit artefact verwijderen mislukt."
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Could not delete trigger"
+msgstr ""
+
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Could not disconnect"
 msgstr ""
 
 #: src/pages/MemorySettingsOverlay.tsx
@@ -5133,6 +5150,10 @@ msgstr ""
 msgid "Could not query the radar right now. Try again."
 msgstr ""
 
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "Could not reach Orbe"
+msgstr ""
+
 #: src/lib/model-connection-preflight.ts
 msgid "Could not reach the model server."
 msgstr "De modelserver is niet bereikbaar."
@@ -5316,6 +5337,22 @@ msgstr "Die stem opslaan mislukt"
 #: src/components/VaultSettings.tsx
 msgid "Could not save the credential"
 msgstr "De gegevens opslaan mislukt"
+
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "Could not save the ICP"
+msgstr ""
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "Could not save the limit"
+msgstr ""
+
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "Could not save the persona"
+msgstr ""
+
+#: src/pages/memory/memory-cadence-rules.tsx
+msgid "Could not save the rules"
+msgstr ""
 
 #: src/features/descoberta/descoberta-page.tsx
 msgid "Could not save the tag."
@@ -5783,6 +5820,10 @@ msgstr ""
 msgid "Credits belong to the workspace. Private spaces spend from the same allowance."
 msgstr ""
 
+#: src/pages/accounts/discovery-progress.tsx
+msgid "Credits ran out mid-search. We delivered {delivered} qualified companies of {requested} requested. Add credits to continue."
+msgstr ""
+
 #: src/pages/published-forms-section.tsx
 msgid "Criar"
 msgstr ""
@@ -5956,6 +5997,7 @@ msgid "Debts registered against the company and what they add up to, in the offi
 msgstr ""
 
 #: src/pages/accounts/account-committee.tsx
+#: src/pages/memory/memory-icp-tabs.tsx
 msgid "Decision maker"
 msgstr ""
 
@@ -5978,6 +6020,10 @@ msgstr "Standaard"
 #: src/pages/shell/composer-controls.tsx
 msgid "Default ({0})"
 msgstr "Standaard ({0})"
+
+#: src/pages/published-forms-section.tsx
+msgid "Default fields: name, email, company, phone, job title and message. LGPD consent is required."
+msgstr ""
 
 #: src/pages/shell/agent-import.tsx
 msgid "Default from Hermes"
@@ -6206,6 +6252,10 @@ msgstr ""
 msgid "Dictation failed."
 msgstr ""
 
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Digital presence"
+msgstr ""
+
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Direct message via LinkedIn bridge (for existing connections). Connection requests must be sent on LinkedIn."
 msgstr ""
@@ -6349,7 +6399,7 @@ msgid "Document changed. Reopen to edit the latest version."
 msgstr "Het document is gewijzigd. Open het opnieuw om de nieuwste versie te bewerken."
 
 #: src/pages/memory/memory-overview.tsx
-msgid "Documentos que os agentes sempre levam em conta."
+msgid "Documents the agents always take into account."
 msgstr ""
 
 #: src/features/descoberta/descoberta-page.tsx
@@ -6369,10 +6419,6 @@ msgstr ""
 #: src/pages/shell/message-view.tsx
 msgid "Done"
 msgstr "Klaar"
-
-#: src/pages/SpaceMembersSection.tsx
-msgid "Dono faz tudo e define o limite de crédito de cada um. Editor edita memória, ICP, personas e contas e roda buscas dentro do limite (100 créditos por mês, se o Dono não mudar). Leitor vê e conversa com o bot, sem editar."
-msgstr ""
 
 #: src/components/ModelCredits.tsx
 msgid "Downgrade at renewal"
@@ -6514,6 +6560,10 @@ msgstr ""
 
 #: src/features/descoberta/descoberta-filters-panel.tsx
 msgid "E.g. Mid-size industries in the South"
+msgstr ""
+
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "Each account's committee is built from these personas. Anyone who doesn't fit joins as Others."
 msgstr ""
 
 #: src/pages/McpServersOverlay.tsx
@@ -6859,19 +6909,7 @@ msgid "Error details"
 msgstr "Foutdetails"
 
 #: src/pages/memory/memory-cadence-rules.tsx
-msgid "Escreva do jeito que fala. Toda cadência nova e toda reescrita leem isto antes, e uma regra daqui vence o jeito padrão do escritor."
-msgstr ""
-
-#: src/pages/sequences/step-preview.tsx
-msgid "Escreva uma mensagem..."
-msgstr ""
-
-#: src/pages/memory/memory-cadence-rules.tsx
 msgid "Escrita"
-msgstr ""
-
-#: src/pages/sequences/step-preview.tsx
-msgid "Especialista em"
 msgstr ""
 
 #: src/features/descoberta/filter-groups-cadastral.tsx
@@ -6936,10 +6974,6 @@ msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Estimates"
-msgstr ""
-
-#: src/pages/company-graph/company-graph-panel.tsx
-msgid "Etapas e critérios do primeiro contato até a decisão de compra."
 msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -7208,6 +7242,10 @@ msgstr "Extra hoog"
 msgid "Facilities and new site"
 msgstr ""
 
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Factors that make it easier or harder to close the deal."
+msgstr ""
+
 #: src/components/CloudAgentCard.tsx
 msgid "failed"
 msgstr "mislukt"
@@ -7242,10 +7280,6 @@ msgstr "Foutafhandeling"
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Fast replies"
-msgstr ""
-
-#: src/pages/company-graph/company-graph-panel.tsx
-msgid "Fatores que facilitam ou dificultam fechar o negócio."
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -7323,6 +7357,10 @@ msgstr "Bestanden of mappen, één per regel"
 
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Fill in the missing variables first"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Fills in the ICP and Personas in Memory while you answer Orbe's questions."
 msgstr ""
 
 #: src/components/ColumnFilterHeader.tsx
@@ -7592,6 +7630,10 @@ msgstr ""
 msgid "Following"
 msgstr ""
 
+#: src/pages/sequences/step-preview.tsx
+msgid "for"
+msgstr ""
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "For what happened outside Althius: a call, a meeting, a message from your phone."
 msgstr ""
@@ -7645,6 +7687,10 @@ msgstr ""
 msgid "Forgot password?"
 msgstr "Wachtwoord vergeten?"
 
+#: src/pages/published-forms-section.tsx
+msgid "Form name"
+msgstr ""
+
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Form submitted"
@@ -7652,10 +7698,6 @@ msgstr ""
 
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Format"
-msgstr ""
-
-#: src/pages/published-forms-section.tsx
-msgid "Formulários de captura"
 msgstr ""
 
 #: src/pages/shell/computer-panel.tsx
@@ -8223,6 +8265,10 @@ msgstr ""
 msgid "How it arrives"
 msgstr ""
 
+#: src/pages/memory/memory-overview.tsx
+msgid "How messages are written and how the cadence runs."
+msgstr ""
+
 #: src/pages/RoutineSchedule.tsx
 msgid "How often"
 msgstr "Hoe vaak"
@@ -8287,7 +8333,7 @@ msgid "ICP"
 msgstr ""
 
 #: src/pages/memory/memory-icp-tabs.tsx
-msgid "ICP salvo"
+msgid "ICP saved"
 msgstr ""
 
 #: src/pages/Auth.tsx
@@ -8301,6 +8347,10 @@ msgstr ""
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Ideal companies"
 msgstr "Ideale bedrijven"
+
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "Ideal customer profile (ICP)"
+msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Ideal customer profile criteria."
@@ -8471,6 +8521,7 @@ msgid "Inativo"
 msgstr ""
 
 #: src/pages/hub/hub-page.tsx
+#: src/pages/sequences/step-preview.tsx
 msgid "Inbox"
 msgstr ""
 
@@ -8504,11 +8555,16 @@ msgstr ""
 msgid "Incoming call"
 msgstr "Inkomend gesprek"
 
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "Industry / segment"
+msgstr ""
+
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Industry and market segment."
 msgstr ""
 
 #: src/pages/accounts/account-committee.tsx
+#: src/pages/memory/memory-icp-tabs.tsx
 msgid "Influencer"
 msgstr ""
 
@@ -8656,6 +8712,10 @@ msgstr ""
 msgid "Invitation sent to {invitedEmail}"
 msgstr ""
 
+#: src/pages/sequences/step-preview.tsx
+msgid "Invitation with note"
+msgstr ""
+
 #: src/pages/AdminCompanies.tsx
 msgid "Invitations"
 msgstr ""
@@ -8748,6 +8808,10 @@ msgstr ""
 
 #: src/pages/signals/signal-search-options.tsx
 msgid "Job title (optional)"
+msgstr ""
+
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "Job title / function"
 msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
@@ -8991,10 +9055,6 @@ msgstr "Licht"
 msgid "Limit of {MAX_ROUTE_STOPS} stops reached on the route."
 msgstr ""
 
-#: src/pages/SpaceMembersSection.tsx
-msgid "Limite mensal de créditos"
-msgstr ""
-
 #: src/pages/RoutineEditor.tsx
 msgid "Linear issue"
 msgstr "Linear-issue"
@@ -9061,6 +9121,10 @@ msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
 msgid "LinkedIn jobs"
+msgstr ""
+
+#: src/pages/sequences/step-preview.tsx
+msgid "LinkedIn member"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -9369,10 +9433,6 @@ msgstr ""
 msgid "Main model"
 msgstr "Hoofdmodel"
 
-#: src/pages/accounts/discovery-tab.tsx
-msgid "Mais filtros"
-msgstr ""
-
 #: src/lib/builtin-tool-text.ts
 msgid "Make a chart"
 msgstr ""
@@ -9501,10 +9561,6 @@ msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Matched in the registry"
-msgstr ""
-
-#: src/pages/company-graph/company-graph-panel.tsx
-msgid "Matriz de complexidade"
 msgstr ""
 
 #: src/features/descoberta/filter-groups-advanced.tsx
@@ -9731,10 +9787,6 @@ msgstr "Leden ({0})"
 msgid "Members and invites"
 msgstr ""
 
-#: src/pages/sequences/step-preview.tsx
-msgid "Membro do LinkedIn"
-msgstr ""
-
 #: src/lib/builtin-tool-text.ts
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/MemorySettingsOverlay.tsx
@@ -9902,6 +9954,10 @@ msgstr ""
 msgid "Meta ads"
 msgstr ""
 
+#: src/pages/accounts/saved-searches.tsx
+msgid "Meta token without Library access: complete verification at facebook.com/ads/library/api"
+msgstr ""
+
 #: src/components/approval-ask-text.ts
 msgid "Method"
 msgstr "Methode"
@@ -9946,10 +10002,6 @@ msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Mine"
-msgstr ""
-
-#: src/pages/accounts/accounts-page.tsx
-msgid "Minhas contas"
 msgstr ""
 
 #: src/pages/model-settings/compatible-model-fields.tsx
@@ -10166,6 +10218,10 @@ msgstr ""
 msgid "Monthly allowance reset to default"
 msgstr ""
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Monthly credit limit"
+msgstr ""
+
 #: src/components/ModelCredits.tsx
 msgid "Monthly credits"
 msgstr ""
@@ -10207,6 +10263,10 @@ msgstr ""
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "More computer actions"
 msgstr "Meer computeracties"
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "More filters"
+msgstr ""
 
 #: src/docs/DocsPortal.tsx
 msgid "More pages"
@@ -10384,34 +10444,6 @@ msgstr ""
 msgid "Names"
 msgstr ""
 
-#: src/pages/MessagingSettingsPanel.tsx
-msgid "Não foi possível desconectar"
-msgstr ""
-
-#: src/pages/memory/memory-icp-tabs.tsx
-msgid "Não foi possível falar com o Orbe"
-msgstr ""
-
-#: src/pages/SpaceMembersSection.tsx
-msgid "Não foi possível mudar o papel"
-msgstr ""
-
-#: src/pages/memory/memory-icp-tabs.tsx
-msgid "Não foi possível salvar a persona"
-msgstr ""
-
-#: src/pages/memory/memory-cadence-rules.tsx
-msgid "Não foi possível salvar as regras"
-msgstr ""
-
-#: src/pages/memory/memory-icp-tabs.tsx
-msgid "Não foi possível salvar o ICP"
-msgstr ""
-
-#: src/pages/SpaceMembersSection.tsx
-msgid "Não foi possível salvar o limite"
-msgstr ""
-
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Nature of the public debt"
 msgstr ""
@@ -10466,18 +10498,6 @@ msgstr "Heeft jou nodig"
 #: src/pages/shell/import-status.ts
 msgid "Needs: {names}"
 msgstr "Vereist: {names}"
-
-#: src/pages/memory/memory-icp-tabs.tsx
-msgid "Nenhum bot disponível para conversar"
-msgstr ""
-
-#: src/pages/published-forms-section.tsx
-msgid "Nenhum formulário criado."
-msgstr ""
-
-#: src/pages/published-forms-section.tsx
-msgid "Nenhuma submissão ainda."
-msgstr ""
 
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Network"
@@ -10541,6 +10561,10 @@ msgstr ""
 
 #: src/pages/accounts/edit-contact-dialog.tsx
 msgid "New e-mail"
+msgstr ""
+
+#: src/pages/published-forms-section.tsx
+msgid "New form"
 msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -10823,6 +10847,10 @@ msgstr ""
 msgid "No booking calendar yet"
 msgstr "Nog geen afspraakagenda"
 
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "No bot available to chat with"
+msgstr ""
+
 #: src/pages/memory/memory-grifo-page.tsx
 msgid "No bot available to start the interview"
 msgstr ""
@@ -10930,6 +10958,10 @@ msgstr ""
 #: src/features/descoberta/filter-groups-advanced.tsx
 #: src/pages/accounts/discovery-filters.tsx
 msgid "No foreign partner"
+msgstr ""
+
+#: src/pages/published-forms-section.tsx
+msgid "No forms created."
 msgstr ""
 
 #: src/pages/sequences/sequence-times.ts
@@ -11154,6 +11186,10 @@ msgstr ""
 msgid "No submissions"
 msgstr ""
 
+#: src/pages/published-forms-section.tsx
+msgid "No submissions yet."
+msgstr ""
+
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "No tax debt"
 msgstr ""
@@ -11194,10 +11230,6 @@ msgstr ""
 #: src/pages/hub/agenda-tab.tsx
 msgid "No-show"
 msgstr "Niet verschenen"
-
-#: src/pages/published-forms-section.tsx
-msgid "Nome do formulário"
-msgstr ""
 
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "Non-profit"
@@ -11328,10 +11360,6 @@ msgstr ""
 msgid "Not working"
 msgstr "Werkt niet"
 
-#: src/pages/sequences/step-preview.tsx
-msgid "Nota no convite:"
-msgstr ""
-
 #: src/pages/accounts/account-notes.tsx
 msgid "Note"
 msgstr ""
@@ -11340,6 +11368,10 @@ msgstr ""
 #: src/pages/accounts/interaction-timeline.tsx
 msgctxt "interaction kind"
 msgid "Note"
+msgstr ""
+
+#: src/pages/sequences/step-preview.tsx
+msgid "Note on the invitation:"
 msgstr ""
 
 #: src/pages/accounts/call-intelligence.tsx
@@ -11419,10 +11451,6 @@ msgstr ""
 msgid "Nova regra…"
 msgstr ""
 
-#: src/pages/published-forms-section.tsx
-msgid "Novo formulário"
-msgstr ""
-
 #: src/pages/ActivityList.tsx
 msgid "Now"
 msgstr "Nu"
@@ -11436,24 +11464,12 @@ msgstr ""
 msgid "Number of branches"
 msgstr ""
 
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "Number of employees"
+msgstr ""
+
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Number of partners"
-msgstr ""
-
-#: src/pages/memory/memory-icp-tabs.tsx
-msgid "O comitê de cada conta é montado a partir destas personas. Quem não se encaixa entra como Outros."
-msgstr ""
-
-#: src/pages/memory/memory-overview.tsx
-msgid "O Orbe lê o site e monta o grafo com você."
-msgstr ""
-
-#: src/pages/memory/memory-overview.tsx
-msgid "O que os agentes aprenderam e guardaram para todos."
-msgstr ""
-
-#: src/pages/MessagingSettingsPanel.tsx
-msgid "O Telegram não aceitou este token"
 msgstr ""
 
 #: src/pages/McpOAuthCallback.tsx
@@ -11484,6 +11500,10 @@ msgstr "OAuth verlopen"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Objection handling"
+msgstr ""
+
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "Objections"
 msgstr ""
 
 #: src/components/ComputerModeCard.tsx
@@ -11895,6 +11915,10 @@ msgstr ""
 msgid "Orbe is reserved for the main orchestrator bot. Choose a specialist name."
 msgstr ""
 
+#: src/pages/memory/memory-overview.tsx
+msgid "Orbe reads the site and builds the graph with you."
+msgstr ""
+
 #: src/pages/memory-providers/SupermemorySettingsForm.tsx
 msgid "Organization API key"
 msgstr "Organisatie-API-sleutel"
@@ -11914,10 +11938,6 @@ msgstr ""
 #: src/pages/shell/chat-context.tsx
 msgid "Original message unavailable"
 msgstr "Oorspronkelijk bericht niet beschikbaar"
-
-#: src/pages/accounts/discovery-progress.tsx
-msgid "Os créditos acabaram no meio da busca. Entregamos {delivered} empresas qualificadas de {requested} pedidas. Recarregue créditos para continuar."
-msgstr ""
 
 #: src/pages/accounts/account-committee.tsx
 msgid "Other"
@@ -11989,6 +12009,10 @@ msgstr ""
 msgid "Owner"
 msgstr "Eigenaar"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Owner can do everything and sets each member's credit limit. Editor edits memory, ICP, personas and accounts and runs searches within the limit (100 credits a month unless the Owner changes it). Reader views and chats with the bot, without editing."
+msgstr ""
+
 #. placeholder {0}: pageIndex + 1
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Page {0}"
@@ -12033,10 +12057,6 @@ msgstr ""
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "Papel"
-msgstr ""
-
-#: src/pages/sequences/step-preview.tsx
-msgid "para"
 msgstr ""
 
 #: src/features/descoberta/descoberta-page.tsx
@@ -12187,10 +12207,6 @@ msgid "Peak: {0}"
 msgstr ""
 
 #: src/pages/sequences/step-preview.tsx
-msgid "Pedido de conexão"
-msgstr ""
-
-#: src/pages/sequences/step-preview.tsx
 msgid "Pendente"
 msgstr ""
 
@@ -12234,10 +12250,6 @@ msgstr ""
 msgid "per day"
 msgstr ""
 
-#: src/pages/memory/memory-icp-tabs.tsx
-msgid "Perfil de cliente ideal (ICP)"
-msgstr ""
-
 #: src/pages/shell/bot-panel.tsx
 msgid "Permissions"
 msgstr "Machtigingen"
@@ -12256,7 +12268,7 @@ msgid "Persona"
 msgstr "Persona"
 
 #: src/pages/memory/memory-icp-tabs.tsx
-msgid "Persona salva"
+msgid "Persona saved"
 msgstr ""
 
 #: src/components/SignupSurvey.tsx
@@ -12430,10 +12442,6 @@ msgid "Posts with images need the app's public address configured on the server.
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
-msgid "Preenche o ICP e as Personas da Memória enquanto você responde às perguntas do Orbe."
-msgstr ""
-
-#: src/lib/builtin-tool-text.ts
 msgid "Preencher o ICP"
 msgstr ""
 
@@ -12455,10 +12463,6 @@ msgstr ""
 
 #: src/lib/work-status-label.ts
 msgid "Preparing the sequence…"
-msgstr ""
-
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Presença digital"
 msgstr ""
 
 #: src/components/ApprovalRulePreview.tsx
@@ -12552,10 +12556,6 @@ msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Problems faced before buying."
-msgstr ""
-
-#: src/pages/company-graph/company-graph-panel.tsx
-msgid "Processo de compra"
 msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -12732,7 +12732,7 @@ msgid "Publications and content"
 msgstr ""
 
 #: src/pages/published-forms-section.tsx
-msgid "Publique um formulário e crie contas/contatos automaticamente."
+msgid "Publish a form and create accounts/contacts automatically."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -12799,10 +12799,6 @@ msgstr ""
 #. placeholder {0}: score.quality
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "quality {0}/5"
-msgstr ""
-
-#: src/pages/memory/memory-overview.tsx
-msgid "Quem é o cliente ideal: a empresa-alvo e o comprador."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -13021,16 +13017,16 @@ msgstr ""
 msgid "Reclame Aqui"
 msgstr ""
 
-#: src/pages/shell/bot-panel.tsx
-msgid "Recomendado: um modelo forte para o Orbe, que coordena tudo e confere o trabalho dos especialistas."
-msgstr ""
-
-#: src/pages/shell/bot-panel.tsx
-msgid "Recomendado: um modelo mais barato e rápido para especialistas; o Orbe revisa a resposta final."
-msgstr ""
-
 #: src/pages/PluginsOverlay.tsx
 msgid "Recommended"
+msgstr ""
+
+#: src/pages/shell/bot-panel.tsx
+msgid "Recommended: a cheaper, faster model for specialists; Orbe reviews the final answer."
+msgstr ""
+
+#: src/pages/shell/bot-panel.tsx
+msgid "Recommended: a strong model for Orbe, which coordinates everything and checks the specialists' work."
 msgstr ""
 
 #: src/components/integrations/plugin-marketplace.tsx
@@ -13193,6 +13189,7 @@ msgid "Refund requests and offset declarations the company filed with the tax au
 msgstr ""
 
 #: src/features/descoberta/filter-groups-advanced.tsx
+#: src/pages/memory/memory-icp-tabs.tsx
 msgid "Region"
 msgstr ""
 
@@ -13218,11 +13215,6 @@ msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Registry status"
-msgstr ""
-
-#: src/pages/memory/memory-grifo-page.tsx
-#: src/pages/memory/memory-overview.tsx
-msgid "Regras de cadência"
 msgstr ""
 
 #: src/pages/memory/memory-cadence-rules.tsx
@@ -13569,11 +13561,8 @@ msgstr "Antwoordt op {0}"
 msgid "Reprovadas"
 msgstr ""
 
-#: src/pages/accounts/discovery-filters.tsx
-msgid "Reputação"
-msgstr ""
-
 #: src/lib/signals/localized-signals.ts
+#: src/pages/accounts/discovery-filters.tsx
 msgid "Reputation"
 msgstr ""
 
@@ -13832,6 +13821,10 @@ msgstr ""
 #: src/pages/accounts/edit-contact-dialog.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "Role"
+msgstr ""
+
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "Role in the purchase"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -14627,10 +14620,6 @@ msgstr ""
 msgid "Segments (optional, comma-separated)"
 msgstr ""
 
-#: src/pages/accounts/committee-search.tsx
-msgid "Segredo do Tomba"
-msgstr ""
-
 #. placeholder {0}: account.name
 #. placeholder {0}: contact.name
 #: src/pages/accounts/accounts-table.tsx
@@ -15003,6 +14992,11 @@ msgstr ""
 msgid "Shared"
 msgstr "Gedeeld"
 
+#: src/pages/memory/memory-grifo-page.tsx
+#: src/pages/memory/memory-overview.tsx
+msgid "Shared notes"
+msgstr ""
+
 #: src/components/SpreadsheetPreview.tsx
 msgid "Sheets"
 msgstr ""
@@ -15220,6 +15214,10 @@ msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Signals:"
+msgstr ""
+
+#: src/pages/accounts/discovery-filters.tsx
+msgid "Signed public contracts and BNDES or FINEP financing appear here once the official source is connected. A tender alone doesn't qualify."
 msgstr ""
 
 #: src/features/descoberta/mapa/components/MapRightControls.tsx
@@ -15494,6 +15492,10 @@ msgstr "Dit antwoord voorlezen"
 msgid "Speaking"
 msgstr "Spreekt"
 
+#: src/pages/sequences/step-preview.tsx
+msgid "Specialist in"
+msgstr ""
+
 #: src/pages/signals/signal-dialog.tsx
 msgid "Specific accounts"
 msgstr ""
@@ -15522,6 +15524,10 @@ msgstr ""
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Stage changed"
+msgstr ""
+
+#: src/pages/company-graph/company-graph-panel.tsx
+msgid "Stages and criteria from first contact to the buying decision."
 msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -15713,7 +15719,7 @@ msgid "Subject"
 msgstr ""
 
 #: src/pages/published-forms-section.tsx
-msgid "Submissões"
+msgid "Submissions"
 msgstr ""
 
 #: src/pages/model-settings/connection-controls.tsx
@@ -15901,6 +15907,10 @@ msgstr ""
 msgid "Talking to you"
 msgstr ""
 
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "Target company pains"
+msgstr ""
+
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Tax debt status"
 msgstr ""
@@ -15985,7 +15995,7 @@ msgid "Telegram did not accept this token"
 msgstr ""
 
 #: src/pages/MessagingSettingsPanel.tsx
-msgid "Telegram do espaço"
+msgid "Telegram didn't accept this token"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -16715,21 +16725,17 @@ msgstr ""
 msgid "Toggle filters"
 msgstr ""
 
-#: src/pages/MessagingSettingsPanel.tsx
-msgid "Token do @BotFather"
-msgstr ""
-
-#: src/pages/MessagingSettingsPanel.tsx
-msgid "Token do bot do Telegram"
-msgstr ""
-
-#: src/pages/accounts/saved-searches.tsx
-msgid "Token do Meta sem acesso à Biblioteca: conclua a verificação em facebook.com/ads/library/api"
-msgstr ""
-
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Tokens"
 msgstr "Tokens"
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Tomba API key"
+msgstr ""
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Tomba secret"
+msgstr ""
 
 #: src/pages/sequences/sequence-times.ts
 msgid "tomorrow at {time}"
@@ -16933,10 +16939,6 @@ msgstr "Typ je antwoord"
 msgid "Types"
 msgstr ""
 
-#: src/pages/accounts/discovery-tab.tsx
-msgid "um erro na fonte"
-msgstr ""
-
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/interactions-inbox.tsx
@@ -17042,6 +17044,10 @@ msgstr "Naamloos"
 #. placeholder {0}: money(high)
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Up to {0}"
+msgstr ""
+
+#: src/pages/accounts/search-launcher.tsx
+msgid "Up to {estimate} credits, qualified companies only. If credits don't cover the total, the search uses what's left and stops when they run out."
 msgstr ""
 
 #: src/components/DesktopUpdates.tsx
@@ -17258,10 +17264,6 @@ msgstr ""
 msgid "Use my subscription or API key"
 msgstr ""
 
-#: src/pages/MessagingSettingsPanel.tsx
-msgid "Use o bot do próprio espaço: crie um no @BotFather e cole o token. Ele fica no cofre e ninguém consegue ver depois."
-msgstr ""
-
 #: src/components/teach/TeachRecordingChrome.tsx
 msgid "Use Protected input for passwords."
 msgstr "Gebruik Beveiligde invoer voor wachtwoorden."
@@ -17278,9 +17280,17 @@ msgstr ""
 msgid "Use the screen"
 msgstr ""
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Use the workspace's own bot: create one with @BotFather and paste the token. It stays in the vault and no one can view it afterwards."
+msgstr ""
+
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "Use up to 512 letters, digits, _ or -."
 msgstr "Gebruik maximaal 512 letters, cijfers, _ of -."
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "Used {used} this month"
+msgstr ""
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Used for quick replies during voice calls on your own connected provider. Leave empty to pick a fast model from your connected provider automatically."
@@ -17328,10 +17338,6 @@ msgstr ""
 msgid "Using your API key. Free plan ends {freeUntil}."
 msgstr "Je eigen API-sleutel wordt gebruikt. Gratis abonnement eindigt op {freeUntil}."
 
-#: src/pages/SpaceMembersSection.tsx
-msgid "Usou {used} este mês"
-msgstr ""
-
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Valid WhatsApp number"
@@ -17368,10 +17374,6 @@ msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Vendor replacement"
-msgstr ""
-
-#: src/pages/accounts/discovery-tab.tsx
-msgid "Ver no mapa"
 msgstr ""
 
 #: src/lib/accounts/contact-origin.ts
@@ -17424,6 +17426,10 @@ msgstr ""
 
 #: src/features/descoberta/descoberta-dashboard.tsx
 msgid "View company list"
+msgstr ""
+
+#: src/pages/accounts/discovery-tab.tsx
+msgid "View on map"
 msgstr ""
 
 #. placeholder {0}: person.name
@@ -17667,6 +17673,14 @@ msgstr "Welk resultaat ga je aantonen?"
 msgid "What should this routine do each time it runs?"
 msgstr "Wat moet deze routine elke keer doen?"
 
+#: src/pages/memory/memory-overview.tsx
+msgid "What the agents learned and saved for everyone."
+msgstr ""
+
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "What the best customers have in common"
+msgstr ""
+
 #: src/lib/signals/localized-signals.ts
 msgid "What the company publishes, by channel."
 msgstr ""
@@ -17823,6 +17837,10 @@ msgstr ""
 msgid "Who joins, leaves, or changes roles at the company and among its buyers."
 msgstr ""
 
+#: src/pages/memory/memory-overview.tsx
+msgid "Who the ideal customer is: the target company and the buyer."
+msgstr ""
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "Who wrote"
 msgstr ""
@@ -17909,6 +17927,14 @@ msgstr "Werkt met je ChatGPT- of Claude-abonnement."
 msgid "Workspace"
 msgstr "Werkruimte"
 
+#: src/pages/MessagingSettingsPanel.tsx
+msgid "Workspace Telegram"
+msgstr ""
+
+#: src/pages/sequences/step-preview.tsx
+msgid "Write a message..."
+msgstr ""
+
 #: src/pages/accounts/account-notes.tsx
 msgid "Write a note"
 msgstr ""
@@ -17923,6 +17949,10 @@ msgstr ""
 
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Write the post copy..."
+msgstr ""
+
+#: src/pages/memory/memory-cadence-rules.tsx
+msgid "Write the way you talk. Every new cadence and every rewrite reads this first, and a rule here beats the writer's default style."
 msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx

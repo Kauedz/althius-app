@@ -156,8 +156,8 @@ function LinkedInPreview({
   const { t } = useLingui();
   const isConnection = isPlainConnection(step) || step.linkedinKind === "connection_note";
   const headline = data.account?.name
-    ? `${t`Especialista em`} ${data.account.name}`
-    : t`Membro do LinkedIn`;
+    ? `${t`Specialist in`} ${data.account.name}`
+    : t`LinkedIn member`;
 
   if (isConnection) {
     return (
@@ -172,7 +172,9 @@ function LinkedInPreview({
             <span className="text-xs font-medium text-[#0a66c2] dark:text-[#70b5f9]">{t`LinkedIn`}</span>
             <span className="text-xs text-muted-foreground">
               ·{" "}
-              {step.linkedinKind === "connection_note" ? t`Convite com nota` : t`Pedido de conexão`}
+              {step.linkedinKind === "connection_note"
+                ? t`Invitation with note`
+                : t`Connection request`}
             </span>
           </div>
           <span className="rounded-full border border-border/50 bg-background/80 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
@@ -197,7 +199,7 @@ function LinkedInPreview({
               </div>
               <span className="text-xs text-muted-foreground leading-snug">{headline}</span>
               <span className="mt-0.5 text-xs text-muted-foreground/80">
-                {t`Com base no seu perfil e conexões`}
+                {t`Based on your profile and connections`}
               </span>
             </div>
           </div>
@@ -206,7 +208,7 @@ function LinkedInPreview({
           {step.linkedinKind === "connection_note" ? (
             <div className="rounded-xl border border-[#d0d7de] bg-[#f8fafd] p-3.5 text-xs text-foreground dark:border-[#444c56] dark:bg-[#23272d]">
               <div className="mb-1.5 flex items-center gap-1 text-xs font-medium text-[#0a66c2] dark:text-[#70b5f9]">
-                <span>{t`Nota no convite:`}</span>
+                <span>{t`Note on the invitation:`}</span>
               </div>
               <div className="text-[13px] leading-relaxed whitespace-pre-wrap break-words">
                 {message}
@@ -287,7 +289,7 @@ function LinkedInPreview({
 
         {/* Decorative composer */}
         <div className="mt-3 -mx-3.5 -mb-3.5 flex items-center justify-between border-t border-border bg-card px-3 py-2 text-xs text-muted-foreground sm:-mx-4 sm:-mb-4">
-          <span>{t`Escreva uma mensagem...`}</span>
+          <span>{t`Write a message...`}</span>
           <div className="flex items-center gap-2">
             <Paperclip className="size-4" aria-hidden="true" />
             <Smile className="size-4" aria-hidden="true" />
@@ -326,7 +328,7 @@ function EmailPreview({
         <div className="flex items-center gap-2">
           <span className="flex items-center gap-1.5 rounded-md border border-border/80 bg-background px-2 py-0.5 font-medium text-foreground shadow-2xs">
             <Mail className="size-3.5 text-primary" aria-hidden="true" />
-            <span>{t`Caixa de entrada`}</span>
+            <span>{t`Inbox`}</span>
           </span>
         </div>
         <div className="flex items-center gap-2.5 text-muted-foreground">
@@ -368,7 +370,7 @@ function EmailPreview({
               <span className="text-xs text-muted-foreground">&lt;{senderEmail}&gt;</span>
             </div>
             <div className="flex items-center gap-1 text-xs text-muted-foreground">
-              <span>{t`para`}</span>
+              <span>{t`for`}</span>
               <span className="font-medium text-foreground">{contact}</span>
               {data.contact?.email ? <span>&lt;{data.contact.email}&gt;</span> : null}
               <ChevronDown className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />

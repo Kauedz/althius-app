@@ -17,8 +17,8 @@ export function useCategoryLabels() {
     pains: t`Pains`,
     out_of_target: t`Out of target`,
     ideal_companies: t`Ideal companies`,
-    buying_process: t`Processo de compra`,
-    complexity_matrix: t`Matriz de complexidade`,
+    buying_process: t`Buying process`,
+    complexity_matrix: t`Complexity matrix`,
     sector: t`Sector`,
     website: t`Website`,
   };
@@ -29,8 +29,8 @@ export function useCategoryLabels() {
     pains: t`Problems faced before buying.`,
     out_of_target: t`Accounts outside the target profile.`,
     ideal_companies: t`Companies you won, and what they have in common.`,
-    buying_process: t`Etapas e critérios do primeiro contato até a decisão de compra.`,
-    complexity_matrix: t`Fatores que facilitam ou dificultam fechar o negócio.`,
+    buying_process: t`Stages and criteria from first contact to the buying decision.`,
+    complexity_matrix: t`Factors that make it easier or harder to close the deal.`,
     sector: t`Industry and market segment.`,
     website: t`Company website.`,
   };

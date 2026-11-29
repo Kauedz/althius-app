@@ -9,6 +9,7 @@ import {
   writeIcpGrifo,
 } from "@althius/contracts";
 import { Button, Input, Textarea, toast } from "@althius/ui-web";
+import { t as translate } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageCircle, Search } from "lucide-react";
@@ -118,7 +119,7 @@ function useStartBotConversation() {
   async function start(text: string, stay = false) {
     const botId = findPrimaryBotId(bots);
     if (!botId) {
-      toast.error(t`Nenhum bot disponível para conversar`);
+      toast.error(t`No bot available to chat with`);
       return null;
     }
     setBusy(true);
@@ -127,7 +128,7 @@ function useStartBotConversation() {
       if (!stay) navigate(`/app/${botId}`);
       return botId;
     } catch {
-      toast.error(t`Não foi possível falar com o Orbe`);
+      toast.error(t`Could not reach Orbe`);
       return null;
     } finally {
       setBusy(false);
@@ -139,32 +140,32 @@ function useStartBotConversation() {
 type OrgField = keyof IcpGrifo["organizacaoAlvo"];
 type BuyerField = keyof IcpGrifo["perfilConsumidor"];
 
-const ORG_FORM: ReadonlyArray<readonly [OrgField, string, boolean]> = [
-  ["segmentoIndustria", "Segmento / indústria", false],
-  ["regiaoAtuacao", "Região de atuação", false],
-  ["numeroColaboradores", "Número de colaboradores", false],
-  ["receitaAnual", "Faturamento anual", false],
-  ["tipoEmpresa", "Tipo de empresa", false],
-  ["doresEmpresa", "Dores da empresa-alvo", true],
-  ["caracteristicasSucesso", "O que os melhores clientes têm em comum", true],
+const orgForm = (): ReadonlyArray<readonly [OrgField, string, boolean]> => [
+  ["segmentoIndustria", translate`Industry / segment`, false],
+  ["regiaoAtuacao", translate`Region`, false],
+  ["numeroColaboradores", translate`Number of employees`, false],
+  ["receitaAnual", translate`Annual revenue`, false],
+  ["tipoEmpresa", translate`Company type`, false],
+  ["doresEmpresa", translate`Target company pains`, true],
+  ["caracteristicasSucesso", translate`What the best customers have in common`, true],
 ];
-const BUYER_FORM: ReadonlyArray<readonly [BuyerField, string, boolean]> = [
-  ["cargoFuncao", "Cargo do comprador", false],
-  ["papelProcessoCompra", "Papel na compra", false],
-  ["maioresDesafios", "Maiores desafios", true],
+const buyerForm = (): ReadonlyArray<readonly [BuyerField, string, boolean]> => [
+  ["cargoFuncao", translate`Buyer job title`, false],
+  ["papelProcessoCompra", translate`Role in the purchase`, false],
+  ["maioresDesafios", translate`Biggest challenges`, true],
 ];
 
 /** How much of the ICP form is filled, and how many of the three personas have anything in them. */
 export function icpProgress(grifo: IcpGrifo) {
   const filled = [
-    ...ORG_FORM.map(([f]) => grifo.organizacaoAlvo[f]),
-    ...BUYER_FORM.map(([f]) => grifo.perfilConsumidor[f]),
+    ...orgForm().map(([f]) => grifo.organizacaoAlvo[f]),
+    ...buyerForm().map(([f]) => grifo.perfilConsumidor[f]),
   ].filter((value) => value.trim().length > 0).length;
   const personas = GRIFO_PERSONA_KEYS.filter((key) =>
     Object.values(grifo.personas[key]).some((value) => value.trim().length > 0),
   ).length;
   return {
-    icp: { filled, total: ORG_FORM.length + BUYER_FORM.length },
+    icp: { filled, total: orgForm().length + buyerForm().length },
     personas: { filled: personas, total: GRIFO_PERSONA_KEYS.length },
   };
 }
@@ -200,24 +201,24 @@ export function IcpTab() {
     try {
       await save(draft);
       setDirty(false);
-      toast.success(t`ICP salvo`);
+      toast.success(t`ICP saved`);
     } catch {
-      toast.error(t`Não foi possível salvar o ICP`);
+      toast.error(t`Could not save the ICP`);
     } finally {
       setSaving(false);
     }
   }
   const filled = [
-    ...ORG_FORM.map(([f]) => draft.organizacaoAlvo[f]),
-    ...BUYER_FORM.map(([f]) => draft.perfilConsumidor[f]),
+    ...orgForm().map(([f]) => draft.organizacaoAlvo[f]),
+    ...buyerForm().map(([f]) => draft.perfilConsumidor[f]),
   ].filter((v) => v.trim().length > 0).length;
-  const total = ORG_FORM.length + BUYER_FORM.length;
+  const total = orgForm().length + buyerForm().length;
 
   return (
     <div className="flex flex-col gap-4" data-testid="memory-icp-tab">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-baseline gap-2 text-base font-medium text-foreground">
-          <Trans>Perfil de cliente ideal (ICP)</Trans>
+          <Trans>Ideal customer profile (ICP)</Trans>
           <span className="text-[13px] font-normal text-muted-foreground tabular-nums">
             {filled}/{total}
           </span>
@@ -248,7 +249,7 @@ export function IcpTab() {
             <h3 className="text-sm font-medium text-foreground">
               <Trans>Empresa-alvo</Trans>
             </h3>
-            {ORG_FORM.map(([field, label, long]) => (
+            {orgForm().map(([field, label, long]) => (
               <IcpField
                 key={field}
                 label={label}
@@ -262,7 +263,7 @@ export function IcpTab() {
             <h3 className="text-sm font-medium text-foreground">
               <Trans>Comprador</Trans>
             </h3>
-            {BUYER_FORM.map(([field, label, long]) => (
+            {buyerForm().map(([field, label, long]) => (
               <IcpField
                 key={field}
                 label={label}
@@ -318,16 +319,16 @@ function IcpField({
   );
 }
 
-const PERSONA_TITLES: Record<GrifoPersonaKey, string> = {
-  champion: "Champion",
-  decision_maker: "Decisor",
-  influencer: "Influenciador",
-};
-const PERSONA_FORM: ReadonlyArray<readonly [keyof GrifoPersonaProfile, string, boolean]> = [
-  ["cargoFuncao", "Cargo / função", false],
-  ["papelProcessoCompra", "Papel na compra", false],
-  ["maioresDesafios", "Maiores desafios", true],
-  ["objecoes", "Objeções", true],
+const personaTitles = (): Record<GrifoPersonaKey, string> => ({
+  champion: translate`Champion`,
+  decision_maker: translate`Decision maker`,
+  influencer: translate`Influencer`,
+});
+const personaForm = (): ReadonlyArray<readonly [keyof GrifoPersonaProfile, string, boolean]> => [
+  ["cargoFuncao", translate`Job title / function`, false],
+  ["papelProcessoCompra", translate`Role in the purchase`, false],
+  ["maioresDesafios", translate`Biggest challenges`, true],
+  ["objecoes", translate`Objections`, true],
 ];
 
 /** Aba Personas: Champion, Decisor e Influenciador; the committee search reads these. */
@@ -343,9 +344,9 @@ export function PersonasTab() {
     try {
       await save({ ...grifo, personas: { ...grifo.personas, [editing]: draft } });
       setEditing(null);
-      toast.success(t`Persona salva`);
+      toast.success(t`Persona saved`);
     } catch {
-      toast.error(t`Não foi possível salvar a persona`);
+      toast.error(t`Could not save the persona`);
     } finally {
       setSaving(false);
     }
@@ -355,8 +356,8 @@ export function PersonasTab() {
     <div className="flex flex-col gap-3" data-testid="memory-personas-tab">
       <p className="text-xs text-muted-foreground">
         <Trans>
-          O comitê de cada conta é montado a partir destas personas. Quem não se encaixa entra como
-          Outros.
+          Each account's committee is built from these personas. Anyone who doesn't fit joins as
+          Others.
         </Trans>
       </p>
       <div className="grid gap-4 @3xl:grid-cols-3">
@@ -366,7 +367,7 @@ export function PersonasTab() {
           return (
             <section key={key} className="ui-card flex min-w-0 flex-col gap-2 p-4">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-medium text-foreground">{PERSONA_TITLES[key]}</h3>
+                <h3 className="text-sm font-medium text-foreground">{personaTitles()[key]}</h3>
                 {isEditing ? null : (
                   <Button
                     variant="ghost"
@@ -380,7 +381,7 @@ export function PersonasTab() {
                   </Button>
                 )}
               </div>
-              {PERSONA_FORM.map(([field, label, long]) =>
+              {personaForm().map(([field, label, long]) =>
                 isEditing ? (
                   <IcpField
                     key={field}

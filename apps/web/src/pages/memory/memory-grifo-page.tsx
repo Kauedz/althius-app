@@ -130,12 +130,12 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
       body: <PersonasTab />,
     },
     cadence: {
-      title: t`Regras de cadência`,
+      title: t`Cadence rules`,
       width: "data-[side=right]:sm:max-w-2xl",
       body: <CadenceRulesEditor />,
     },
     notes: {
-      title: t`Anotações compartilhadas`,
+      title: t`Shared notes`,
       width: "data-[side=right]:sm:max-w-2xl",
       body: <SpaceMemorySection plain />,
     },

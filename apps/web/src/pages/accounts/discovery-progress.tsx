@@ -42,13 +42,17 @@ export function DiscoveryProgress({
         </span>
       </div>
       {waiting ? (
-        <p className="text-xs text-muted-foreground" role="status" data-testid="discovery-brand-phrase">
+        <p
+          className="text-xs text-muted-foreground"
+          role="status"
+          data-testid="discovery-brand-phrase"
+        >
           {discoveryBrandPhraseAt(nowMs)}
         </p>
       ) : null}
       {limited && !waiting ? (
         <p role="status" className="text-xs text-muted-foreground">
-          {t`Os créditos acabaram no meio da busca. Entregamos ${delivered} empresas qualificadas de ${requested} pedidas. Recarregue créditos para continuar.`}
+          {t`Credits ran out mid-search. We delivered ${delivered} qualified companies of ${requested} requested. Add credits to continue.`}
         </p>
       ) : null}
     </div>

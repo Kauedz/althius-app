@@ -324,7 +324,7 @@ describe("SpaceMembersSection", () => {
       "Editor",
       "Leitor",
     ]);
-    expect(row?.textContent).toContain("Limite mensal de créditos");
+    expect(row?.textContent).toContain("Monthly credit limit");
     expect(row?.textContent).toContain("Remove");
     const inviteForm = container.querySelector('[data-testid="space-members-invite"]');
     expect(inviteForm?.querySelector("select")).toBeNull();

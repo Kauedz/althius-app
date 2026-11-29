@@ -123,7 +123,7 @@ function FunnelPanel({ funnel }: { funnel: DiscoveryFunnel }) {
   const lossName = (loss: ReturnType<typeof biggestFunnelLoss>) => {
     switch (loss) {
       case "source_error":
-        return t`um erro na fonte`;
+        return t`a source error`;
       case "no_postings":
         return t`the sources listed no postings`;
       case "date":
@@ -755,7 +755,7 @@ export function DiscoveryTab({
             className="hidden shrink-0 gap-1.5 rounded-full lg:inline-flex"
           >
             <PanelLeft aria-hidden="true" className="size-3.5" />
-            <Trans>Mais filtros</Trans>
+            <Trans>More filters</Trans>
           </Button>
           <SearchLauncher
             filters={filtersForSearch}
@@ -779,11 +779,11 @@ export function DiscoveryTab({
             }}
             onSave={describesSearch(filters) ? () => setSaveOpen(true) : undefined}
           />
-          <IconTooltip label={t`Mais filtros`}>
+          <IconTooltip label={t`More filters`}>
             <Button
               size="icon-sm"
               variant="outline"
-              aria-label={t`Mais filtros`}
+              aria-label={t`More filters`}
               onClick={() => setFiltersOpen(true)}
               className="relative"
             >
@@ -825,7 +825,7 @@ export function DiscoveryTab({
             onClick={() => setShowMap((open) => !open)}
           >
             <MapIcon aria-hidden="true" className="size-3.5" />
-            <Trans>Ver no mapa</Trans>
+            <Trans>View on map</Trans>
           </Button>
         </div>
       </div>
@@ -1030,7 +1030,7 @@ export function DiscoveryTab({
           data-testid="discovery-customize"
         >
           <DialogHeader>
-            <DialogTitle>{t`Mais filtros`}</DialogTitle>
+            <DialogTitle>{t`More filters`}</DialogTitle>
           </DialogHeader>
           <DiscoveryProfileCard
             prompt={customProfile}

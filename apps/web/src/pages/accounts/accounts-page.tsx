@@ -162,7 +162,7 @@ function AccountsPageContent() {
               <Trans>Descobrir</Trans>
             </TabsTrigger>
             <TabsTrigger value="accounts">
-              <Trans>Minhas contas</Trans>
+              <Trans>My accounts</Trans>
             </TabsTrigger>
             <TabsTrigger value="contacts">
               <Trans>Contatos</Trans>

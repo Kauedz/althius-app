@@ -281,7 +281,7 @@ const startSearch = async () => {
   );
 };
 async function openMap() {
-  await act(async () => button("Ver no mapa")?.click());
+  await act(async () => button("View on map")?.click());
 }
 
 /** Opens Customize filters and explicitly delegates the search to a bot beside the map. */
@@ -289,7 +289,7 @@ const startSearchWithBot = async () => {
   await act(async () =>
     (
       container.querySelector<HTMLElement>('button[aria-label="Customize filters"]') ??
-      container.querySelector<HTMLElement>('button[aria-label="Mais filtros"]')
+      container.querySelector<HTMLElement>('button[aria-label="More filters"]')
     )?.click(),
   );
   await act(async () => button("Run with bot", document.body)?.click());
@@ -995,7 +995,7 @@ describe("the saved searches", () => {
     ]);
     await mount();
     await choose("Logística PE");
-    expect(container.textContent).toContain("Biggest loss: um erro na fonte.");
+    expect(container.textContent).toContain("Biggest loss: a source error.");
   });
 
   it("say plainly when a search cannot run: no credits, no key, a failure", async () => {

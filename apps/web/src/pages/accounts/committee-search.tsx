@@ -374,10 +374,7 @@ export function CommitteeSearch({
       />
       {!hasAnyCommitteeConnector ? (
         <p className="text-xs text-muted-foreground" data-testid="committee-no-connectors">
-          <Trans>
-            Connect a provider (Apollo, Clay, Hunter, Lusha, Tomba or your Treg.to, Kipflow or
-            Speedio credentials) to enrich the buying committee on your own account.
-          </Trans>
+          <Trans>Connect a provider to enrich the buying committee on your own account.</Trans>
         </p>
       ) : null}
       {rejectedApps.map((app) => (
@@ -478,8 +475,8 @@ export function CommitteeSearch({
                 autoComplete="off"
                 value={byokUsername}
                 onChange={(event) => setByokUsername(event.target.value)}
-                placeholder={t`Chave de API do Tomba`}
-                aria-label={t`Chave de API do Tomba`}
+                placeholder={t`Tomba API key`}
+                aria-label={t`Tomba API key`}
                 className="min-w-40 flex-1"
               />
               <Input
@@ -487,8 +484,8 @@ export function CommitteeSearch({
                 autoComplete="off"
                 value={byokPassword}
                 onChange={(event) => setByokPassword(event.target.value)}
-                placeholder={t`Segredo do Tomba`}
-                aria-label={t`Segredo do Tomba`}
+                placeholder={t`Tomba secret`}
+                aria-label={t`Tomba secret`}
                 className="min-w-40 flex-1"
               />
             </>

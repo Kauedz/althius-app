@@ -111,7 +111,7 @@ export function MemoryOverview({
       <SectionCard
         section="icp"
         title={t`ICP`}
-        description={t`Quem é o cliente ideal: a empresa-alvo e o comprador.`}
+        description={t`Who the ideal customer is: the target company and the buyer.`}
         icon={<Target aria-hidden="true" className="size-4" />}
         progress={icp}
         onOpen={onOpen}
@@ -119,23 +119,23 @@ export function MemoryOverview({
       <SectionCard
         section="personas"
         title={t`Personas`}
-        description={t`Champion, decisor e influenciador de cada compra.`}
+        description={t`Champion, decision maker and influencer of each purchase.`}
         icon={<UsersRound aria-hidden="true" className="size-4" />}
         progress={personas}
         onOpen={onOpen}
       />
       <SectionCard
         section="cadence"
-        title={t`Regras de cadência`}
-        description={t`Como as mensagens são escritas e como a cadência corre.`}
+        title={t`Cadence rules`}
+        description={t`How messages are written and how the cadence runs.`}
         icon={<ListChecks aria-hidden="true" className="size-4" />}
         progress={cadence}
         onOpen={onOpen}
       />
       <SectionCard
         section="notes"
-        title={t`Anotações compartilhadas`}
-        description={t`O que os agentes aprenderam e guardaram para todos.`}
+        title={t`Shared notes`}
+        description={t`What the agents learned and saved for everyone.`}
         icon={<NotebookText aria-hidden="true" className="size-4" />}
         progress={notes}
         onOpen={onOpen}
@@ -143,7 +143,7 @@ export function MemoryOverview({
       <SectionCard
         section="files"
         title={t`Arquivos`}
-        description={t`Documentos que os agentes sempre levam em conta.`}
+        description={t`Documents the agents always take into account.`}
         icon={<FileText aria-hidden="true" className="size-4" />}
         progress={files}
         onOpen={onOpen}
@@ -162,7 +162,7 @@ export function MemoryOverview({
           </span>
         </span>
         <span className="text-[13px] text-muted-foreground">
-          <Trans>O Orbe lê o site e monta o grafo com você.</Trans>
+          <Trans>Orbe reads the site and builds the graph with you.</Trans>
         </span>
         <span className="flex flex-wrap items-center gap-2">
           <Input

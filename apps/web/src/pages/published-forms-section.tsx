@@ -71,15 +71,15 @@ export function FormsSection() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-base font-medium text-foreground">
-            <Trans>Formulários de captura</Trans>
+            <Trans>Capture forms</Trans>
           </h2>
           <p className="text-xs text-muted-foreground">
-            <Trans>Publique um formulário e crie contas/contatos automaticamente.</Trans>
+            <Trans>Publish a form and create accounts/contacts automatically.</Trans>
           </p>
         </div>
         <Button size="sm" onClick={() => setOpen(true)}>
           <Plus className="mr-1.5 size-3.5" />
-          <Trans>Novo formulário</Trans>
+          <Trans>New form</Trans>
         </Button>
       </div>
 
@@ -87,7 +87,7 @@ export function FormsSection() {
         <Skeleton className="h-24 w-full rounded-lg" />
       ) : forms.length === 0 ? (
         <Card className="p-6 text-sm text-muted-foreground">
-          <Trans>Nenhum formulário criado.</Trans>
+          <Trans>No forms created.</Trans>
         </Card>
       ) : (
         <div className="grid gap-3">
@@ -124,7 +124,7 @@ export function FormsSection() {
                   )}
                 </Button>
                 <Button variant="outline" size="sm" onClick={() => void openSubs(form)}>
-                  <Trans>Submissões</Trans>
+                  <Trans>Submissions</Trans>
                 </Button>
                 <a
                   href={form.url}
@@ -145,19 +145,19 @@ export function FormsSection() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              <Trans>Novo formulário</Trans>
+              <Trans>New form</Trans>
             </DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-3">
             <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder={t`Nome do formulário`}
+              placeholder={t`Form name`}
             />
             <p className="text-xs text-muted-foreground">
               <Trans>
-                Campos padrão: nome, e-mail, empresa, telefone, cargo e mensagem. O consentimento
-                LGPD é obrigatório.
+                Default fields: name, email, company, phone, job title and message. LGPD consent is
+                required.
               </Trans>
             </p>
             <div className="flex justify-end gap-2">
@@ -180,7 +180,7 @@ export function FormsSection() {
           <div className="max-h-[60vh] overflow-auto">
             {subs.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                <Trans>Nenhuma submissão ainda.</Trans>
+                <Trans>No submissions yet.</Trans>
               </p>
             ) : (
               <table className="w-full text-sm">
