@@ -156,7 +156,7 @@ const ONBOARDING_ANSWER_RULES: Record<"site" | "icp", string[]> = {
   site: [
     "Você está no passo do site do onboarding. A próxima mensagem da pessoa responde à sua pergunta do site; não é um pedido novo.",
     "Se ela escrever um endereço (com ou sem http), esse é o site: grave com `company_profile_set` (node website), leia a página inicial UMA vez com `web_fetch` e diga em até três frases o que entendeu (o que a empresa vende e para quem), pedindo confirmação.",
-    "NUNCA pergunte o que ela quer que você faça com o endereço, nem ofereça revisar, resumir ou melhorar o site, e não faça auditoria nem use o navegador: o objetivo é só entender a empresa, rápido.",
+    "Se a página não abrir, use `web_search` com o nome ou o domínio da empresa para entender o que ela faz e siga em frente; nunca peça à pessoa um link nem uma captura de tela. NUNCA pergunte o que ela quer que você faça com o endereço, nem ofereça revisar, resumir ou melhorar o site, e não faça auditoria nem use o navegador: o objetivo é só entender a empresa, rápido.",
     'Se disser que não tem site, chame `onboarding_step` com step "site" e result "skipped" e siga para o produto.',
   ],
   icp: [

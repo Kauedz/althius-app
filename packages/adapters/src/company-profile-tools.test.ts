@@ -287,6 +287,8 @@ describe("the guided onboarding the main bot leads", () => {
     expect(text).toContain("responde à sua pergunta do site");
     expect(text).toContain("NUNCA pergunte o que ela quer que você faça com o endereço");
     expect(text).toContain("node website");
+    expect(text).toContain("`web_search`");
+    expect(text).toContain("nunca peça à pessoa um link nem uma captura de tela");
     expect(text).not.toContain("Em qualquer outro assunto, atenda o que foi pedido normalmente");
   });
 
