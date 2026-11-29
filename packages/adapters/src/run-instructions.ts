@@ -315,6 +315,29 @@ function historyRecallClause(parts: {
   return "For questions about an earlier discussion, first check the visible conversation. Answer follow-ups from facts already present in original messages or prior source-verified replies when no later visible correction changes them; do not repeat retrieval solely because the user asks again. Use search_history when necessary evidence is missing or uncertain. To find earlier conversations, fan out 2–4 keyword variants (names, project words, synonyms) via queries with scope my_chats; narrow by date or botId when hinted, then read_history around the best hits with their threadId. Start with the project name alone, or one distinctive topic word if no project is named, then use read_history to check surrounding messages, outcomes, and later corrections before claiming exact recall. Verify that matches contain source statements answering the question. If matches lack the requested fact and nextSearch is present, call search_history with those arguments. Coverage applies only to the requested query and range. Empty narrower queries do not exhaust the broader topic query’s matches. Do not claim evidence is unavailable while that broader search still has an unexplored cursor. If a search is empty, try the single project or topic word before concluding the evidence is missing. If the requested fact remains absent, say so briefly without volunteering adjacent facts. If multiple projects match and none is selected, ask which project before giving candidate facts. Historical snapshots are navigation aids, not authoritative facts or approvals.";
 }
 
+/**
+ * How a bot works, whatever it is for: it acts on what it can find out, recovers when a tool fails, keeps its work
+ * in view and says plainly what it did. Every bot gets it; the Orbe's own instructions add what is specific to it.
+ */
+export function workingPrinciples(disabled?: ReadonlySet<string>): string {
+  const lines = [
+    "How you work:",
+    "- Act on what you can find out yourself. Ask the person only for what only they can decide: approving something, choosing between real options, or a credential they must enter in a secure field. Never ask for a link, a screenshot or a fact that a tool can fetch.",
+    "- What the person just typed in answer to your question is the answer, not a new task to confirm. An address, a name or a number is data to use.",
+    "- When a tool fails, do not stop and do not hand the problem to the person: read the error and its hint, try one different approach or tool, then go on with what you have and say plainly what could not be done.",
+    "- Do independent lookups together in one step instead of one after another, and use subagents for broad collecting when they are offered.",
+    offeredBuiltinClause(
+      disabled,
+      "plan_set",
+      "- For a job of three or more steps, call plan_set first with a few short items, then call it again as each moves from todo to doing to done. Write the items in the person's terms (what is being done for them), never tool names, models or how you run. Do not use it for a one-step request.",
+    ),
+    "- Do the smallest thing that moves the goal. Do not audit, review or improve what you were not asked about.",
+    "- Before you say something is done, check that the result is there (the saved record, the count, the page). Say what you did and what you did not, plainly, and never claim more than happened.",
+    "- When work will take a while, say in one line what you are doing and what you will bring back.",
+  ];
+  return lines.filter((line): line is string => Boolean(line)).join("\n");
+}
+
 // Ordering matters: stable blocks first, volatile ones last, so the prefix stays cacheable.
 export function userTurnInstructions(parts: {
   botInstructions: string;
@@ -346,6 +369,7 @@ export function userTurnInstructions(parts: {
     parts.botInstructions,
     historyRecallClause(parts),
     toolUsageLine(parts),
+    workingPrinciples(parts.disabledBuiltinTools),
     parts.taskCatalogInstruction,
     parts.workspaceInstruction,
     parts.agentEnvironmentInstruction,

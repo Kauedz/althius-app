@@ -313,6 +313,13 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     name: z.string(),
   }),
   z.object({
+    /** The short plan a bot is following for a job of several steps, ticked off as it goes. */
+    kind: z.literal("plan"),
+    items: z
+      .array(z.object({ text: z.string(), status: z.enum(["todo", "doing", "done"]) }))
+      .max(8),
+  }),
+  z.object({
     /** A picture of a screen that the onboarding shows for a step; the app has them, so only the step travels. */
     kind: z.literal("guide_image"),
     step: z.string(),

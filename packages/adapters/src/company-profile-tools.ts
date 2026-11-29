@@ -148,6 +148,23 @@ export async function companyProfileSet(input: {
   };
 }
 
+/**
+ * While the person is in the site or the profile step, what they write is the answer to the question just asked, not a
+ * new request. Without this the bot treated a typed address as a task and asked what to do with it.
+ */
+const ONBOARDING_ANSWER_RULES: Record<"site" | "icp", string[]> = {
+  site: [
+    "Você está no passo do site do onboarding. A próxima mensagem da pessoa responde à sua pergunta do site; não é um pedido novo.",
+    "Se ela escrever um endereço (com ou sem http), esse é o site: grave com `company_profile_set` (node website), leia a página inicial UMA vez com `web_fetch` e diga em até três frases o que entendeu (o que a empresa vende e para quem), pedindo confirmação.",
+    "Se a página não abrir, use `web_search` com o nome ou o domínio da empresa para entender o que ela faz e siga em frente; nunca peça à pessoa um link nem uma captura de tela. NUNCA pergunte o que ela quer que você faça com o endereço, nem ofereça revisar, resumir ou melhorar o site, e não faça auditoria nem use o navegador: o objetivo é só entender a empresa, rápido.",
+    'Se disser que não tem site, chame `onboarding_step` com step "site" e result "skipped" e siga para o produto.',
+  ],
+  icp: [
+    "Você está no passo do perfil do onboarding. Cada mensagem da pessoa responde à pergunta que você acabou de fazer; não é um pedido novo.",
+    "Grave com `company_profile_set` o que ela confirmou, devolva em uma frase curta e faça a próxima pergunta, uma por vez. Sem listas de perguntas, sem auditorias e sem tarefas longas.",
+  ],
+};
+
 type OnboardingDb = Pick<PrismaClient, "onboardingProgress" | "space" | "platformCreditEntry">;
 
 /**
@@ -240,9 +257,15 @@ export async function onboardingContextOf(input: {
   const document = snapshot.documents[0];
   const profile = document ? parseCompanyProfile(document.content) : emptyCompanyProfile();
   if (onboardingProgress(profile).percent >= 100) return undefined;
+  const answering =
+    guided?.status === "active" && (guided.current === "site" || guided.current === "icp");
   return [
     "<onboarding>",
-    "Conduza o onboarding quando a pessoa pedir para iniciar ou continuar, ou aceitar a sua oferta. Em qualquer outro assunto, atenda o que foi pedido normalmente. Grave com `company_profile_set` só o que a pessoa confirmou.",
+    ...(answering
+      ? ONBOARDING_ANSWER_RULES[guided.current as "site" | "icp"]
+      : [
+          "Conduza o onboarding quando a pessoa pedir para iniciar ou continuar, ou aceitar a sua oferta. Em qualquer outro assunto, atenda o que foi pedido normalmente. Grave com `company_profile_set` só o que a pessoa confirmou.",
+        ]),
     // The guided onboarding already offered itself in a card; without one, the offer is the bot's to make, once.
     ...(guided?.status === "active" && guided.current
       ? [

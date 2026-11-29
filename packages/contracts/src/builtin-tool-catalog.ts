@@ -137,6 +137,7 @@ export const BUILTIN_TOOL_CATALOG = {
   forget_memory: { category: "memory", placement: "hidden" },
   company_profile_set: { category: "memory", placement: "hidden" },
   onboarding_step: { category: "memory", placement: "hidden" },
+  plan_set: { category: "memory", placement: "hidden" },
   search_history: { category: "memory", placement: "hidden" },
   read_history: { category: "memory", placement: "hidden" },
   // routines

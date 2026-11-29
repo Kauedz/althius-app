@@ -23,6 +23,7 @@ import { CollaborationMarker } from "../../components/ai/CollaborationMarker";
 import { CloudAgentCard } from "../../components/CloudAgentCard";
 import { DataResultCard, isDataResultArtifact } from "../../components/DataResultCard";
 import { GuideImage } from "../../components/GuideImage";
+import { PlanCard } from "../../components/PlanCard";
 import { isPublishedPageArtifact, PublishedPageCard } from "../../components/PublishedPageCard";
 import { SubagentCard } from "../../components/SubagentCard";
 import {
@@ -457,6 +458,13 @@ export const MessageView = memo(function MessageView({
             return (
               <div key={i} className="flex justify-start">
                 <McpApprovalCard botId={botId} threadId={message.threadId} block={block} />
+              </div>
+            );
+          }
+          if (block.kind === "plan") {
+            return (
+              <div key={i} className="flex justify-start">
+                <PlanCard items={block.items} />
               </div>
             );
           }

@@ -29,6 +29,7 @@ import {
   userTurnInstructions,
   VOICE_CALL_INSTRUCTION,
   voiceCallInstruction,
+  workingPrinciples,
 } from "./run-instructions.js";
 import { createRunWorkspaceCheckpoint } from "./run-lifecycle.js";
 import { isTerminalModelSetupError } from "./run-model.js";
@@ -1366,6 +1367,7 @@ describe("userTurnInstructions", () => {
     expect(instructions).toEqual([
       "Bot instructions",
       computerLine,
+      workingPrinciples(),
       "This entire computer workspace is your private home.",
       "Agent environment",
       ...stableMiddle,
@@ -1401,6 +1403,7 @@ describe("userTurnInstructions", () => {
     expect(instructions).toEqual([
       "Bot instructions",
       computerLine,
+      workingPrinciples(),
       "This entire computer workspace is your private home.",
       ...stableMiddle,
       archiveBot,
@@ -1429,6 +1432,7 @@ describe("userTurnInstructions", () => {
     expect(instructions).toEqual([
       "Bot instructions",
       computerLine,
+      workingPrinciples(),
       "Catalog guidance",
       "This entire computer workspace is your private home.",
       ...stableMiddle,
@@ -4282,4 +4286,17 @@ describe("cross-chat history grant", () => {
       ).toBe(false);
     },
   );
+});
+
+describe("workingPrinciples", () => {
+  it("tells every bot to act first, recover from failures and verify", () => {
+    const text = workingPrinciples();
+    expect(text).toContain("Never ask for a link, a screenshot");
+    expect(text).toContain("try one different approach");
+    expect(text).toContain("plan_set");
+  });
+
+  it("drops the plan line when the plan tool is not offered", () => {
+    expect(workingPrinciples(new Set(["plan_set"]))).not.toContain("plan_set");
+  });
 });

@@ -101,6 +101,7 @@ export const BUILTIN_TOOL_NAMES = [
   "company_phones",
   "company_profile_set",
   "onboarding_step",
+  "plan_set",
   "signal_add",
   "signal_collect",
   "probe_candidates",

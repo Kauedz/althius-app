@@ -40,6 +40,8 @@ const COPY = {
   "pt-BR": {
     welcome: (name: string | undefined) =>
       `${name ? `Oi, ${name}!` : "Oi!"} Eu sou o Orbe, o assistente do Althius. Eu encontro empresas que combinam com o seu negócio, descubro quem decide a compra e preparo as mensagens para falar com elas. Nada é enviado sem a sua aprovação.`,
+    afterOffer:
+      "Ótimo! Eu encontro empresas que combinam com o seu negócio, descubro quem decide a compra e preparo as mensagens para falar com elas. Nada é enviado sem a sua aprovação.",
     ready:
       "Primeiro eu preciso entender o seu negócio. Leva poucos minutos e você pode parar quando quiser.",
     go: "Vamos!",
@@ -55,6 +57,8 @@ const COPY = {
   en: {
     welcome: (name: string | undefined) =>
       `${name ? `Hi ${name}!` : "Hi!"} I'm Orbe, the Althius assistant. I find companies that fit your business, work out who decides the purchase and prepare the messages to reach them. Nothing is sent without your approval.`,
+    afterOffer:
+      "Great! I find companies that fit your business, work out who decides the purchase and prepare the messages to reach them. Nothing is sent without your approval.",
     ready:
       "First I need to understand your business. It takes a few minutes and you can stop whenever you like.",
     go: "Let's go!",
@@ -150,11 +154,15 @@ async function postStep(
   target: Target,
   locale: Locale,
   step: string,
+  /** The person was already greeted by the offer they just accepted, so the welcome does not greet again. */
+  greeted = false,
 ): Promise<void> {
   const copy = COPY[locale];
   if (step === "welcome") {
-    const name = await firstName(deps, actor);
-    await post(deps, target, [{ kind: "text", text: copy.welcome(name) }]);
+    const name = greeted ? undefined : await firstName(deps, actor);
+    await post(deps, target, [
+      { kind: "text", text: greeted ? copy.afterOffer : copy.welcome(name) },
+    ]);
     await post(deps, target, [
       choice(copy.ready, [
         { id: onboardingOptionId("next", "welcome"), label: copy.go },
@@ -337,7 +345,7 @@ export async function answerOnboardingOption(
   if (parsed.action === "start") {
     const first = ONBOARDING_STEPS[progress.track][0];
     await activateOnboarding(deps.prisma, { ...ids, current: first });
-    await postStep(deps, actor, target, progress.locale, first);
+    await postStep(deps, actor, target, progress.locale, first, true);
     return true;
   }
   const step = parsed.step;
