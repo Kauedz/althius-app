@@ -1023,8 +1023,8 @@ exec /usr/bin/sync "$@"
     expect(readdirSync(snapshot).sort()).toEqual([
       "SHA256SUMS",
       "SOURCE_SIZE_KB",
-      "appdata.tgz",
       "althius.dump",
+      "appdata.tgz",
     ]);
   });
 });
@@ -1056,8 +1056,8 @@ describe("encrypted production backups", { timeout: 20_000 }, () => {
       expect(readdirSync(snapshot).sort()).toEqual([
         "SHA256SUMS",
         "SOURCE_SIZE_KB",
-        "appdata.tgz.age",
         "althius.dump.age",
+        "appdata.tgz.age",
       ]);
       for (const name of ["althius.dump.age", "appdata.tgz.age"]) {
         const sealed = readFileSync(path.join(snapshot, name), "utf8");

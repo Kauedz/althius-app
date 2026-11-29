@@ -561,10 +561,12 @@ export function buildCnpjBaseWhere(
         AND (${query.exporter === true}::bool IS NOT TRUE OR t."exporter" = true)
     )`);
   }
-  // Enrichment is a small table next to the base: the matching CNPJs are listed once and looked up by key,
-  // instead of probing it for every establishment.
+  // Enrichment is a small table next to the base. A plain semi-join lets the planner start from it when few companies
+  // match (a site and an Instagram) and walk the newest-first index when many do. Listing the keys into an array
+  // (`= ANY(ARRAY(...))`) hid their number: every establishment was compared with the whole list, and a search for a
+  // site and an Instagram took eighteen seconds where this takes a few milliseconds.
   const enrichedWith = (condition: Prisma.Sql) =>
-    Prisma.sql`e."cnpj" = ANY(ARRAY(SELECT en."cnpj" FROM "company_enrichments" en WHERE ${condition}))`;
+    Prisma.sql`e."cnpj" IN (SELECT en."cnpj" FROM "company_enrichments" en WHERE ${condition})`;
   const channelHas = {
     website: Prisma.sql`en."website" <> ''`,
     instagram: Prisma.sql`en."instagram" <> ''`,

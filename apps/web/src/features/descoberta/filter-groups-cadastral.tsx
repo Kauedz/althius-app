@@ -1,6 +1,6 @@
 import type { CompanySize, DiscoverySegmentId } from "@althius/contracts";
 import { DISCOVERY_SEGMENTS, isoDateDaysAgo } from "@althius/contracts";
-import { Button, Checkbox, Input, NativeSelect, NativeSelectOption, Switch } from "@althius/ui-web";
+import { Button, Checkbox, Input, NativeSelect, NativeSelectOption } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { FilterAccordionGroup, FiveLevelCnaePicker, ValueChips } from "./filter-primitives";
@@ -150,19 +150,9 @@ export function FilterGroupsCadastral({
           title={t`Website/Domain`}
           source={siteSource}
           forceOpen={forceExpand}
-          activeCount={(filters.hasWebsiteOnly ? 1 : 0) + (filters.domainQuery.trim() ? 1 : 0)}
-          onClear={() => onChange({ hasWebsiteOnly: false, domainQuery: "" })}
+          activeCount={filters.domainQuery.trim() ? 1 : 0}
+          onClear={() => onChange({ domainQuery: "" })}
         >
-          <div className="flex items-center justify-between gap-2">
-            <label htmlFor="filter-has-website" className="cursor-pointer text-xs">
-              <Trans>Only companies with a website</Trans>
-            </label>
-            <Switch
-              id="filter-has-website"
-              checked={filters.hasWebsiteOnly}
-              onCheckedChange={(checked) => onChange({ hasWebsiteOnly: checked })}
-            />
-          </div>
           <Input
             aria-label={t`Filter by domain`}
             placeholder={t`E.g. company.com.br`}

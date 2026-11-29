@@ -11614,10 +11614,6 @@ msgstr "Online store"
 msgid "Only approved posts with a date are eligible for scheduled publishing."
 msgstr "Only approved posts with a date are eligible for scheduled publishing."
 
-#: src/features/descoberta/filter-groups-cadastral.tsx
-msgid "Only companies with a website"
-msgstr "Only companies with a website"
-
 #. placeholder {0}: hours / 24
 #: src/lib/signals/use-monitor-prompt.ts
 msgid "Only count what was published in the last {0} days."
