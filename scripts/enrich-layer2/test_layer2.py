@@ -1,0 +1,89 @@
+import gzip
+import unittest
+
+from common import (
+    canonicalize_url,
+    extract_cnpjs_from_html,
+    extract_socials_from_html,
+    is_valid_cnpj,
+    normalize_br_phone,
+    normalize_cep,
+)
+from commoncrawl import extract_homepages_from_cdx_block, parse_warc_html
+from osm_enrich import match_osm_to_receita
+
+
+class Layer2Tests(unittest.TestCase):
+    def test_cnpj_validation_and_extraction(self):
+        # 11.222.333/0001-81 is a well-known synthetic valid check-digit CNPJ
+        self.assertTrue(is_valid_cnpj("11.222.333/0001-81"))
+        self.assertTrue(is_valid_cnpj("11222333000181"))
+        self.assertFalse(is_valid_cnpj("11.222.333/0001-80"))
+        self.assertFalse(is_valid_cnpj("00.000.000/0000-00"))
+        self.assertFalse(is_valid_cnpj("11.111.111/1111-11"))
+
+        html = "<footer>CNPJ: 11.222.333/0001-81 | Fake: 11.222.333/0001-99</footer>"
+        self.assertEqual(extract_cnpjs_from_html(html), ["11222333000181"])
+
+    def test_canonicalize_url_and_socials(self):
+        self.assertEqual(canonicalize_url("https://www.aurora.example.test/?utm=1", "website"), "https://www.aurora.example.test")
+        self.assertIsNone(canonicalize_url("https://cnpj.biz/11222333000181", "website"))
+        self.assertIsNone(canonicalize_url("https://www.ifood.com.br/delivery/loja", "website"))
+        self.assertEqual(canonicalize_url("@aurora.ofc", "instagram"), "https://www.instagram.com/aurora.ofc")
+        self.assertIsNone(canonicalize_url("https://www.linkedin.com/in/joao-silva/", "linkedin"))
+
+        html = (
+            '{"sameAs":["https:\\/\\/instagram.com\\/wix\\/","https:\\/\\/instagram.com\\/aurora.ofc\\/"]}'
+            '<a href="https://facebook.com/sharer.php?u=x">s</a>'
+            '<a href="https://facebook.com/auroraoficial">fb</a>'
+            '<a href="https://br.linkedin.com/company/aurora-ltda/">li</a>'
+        )
+        self.assertEqual(
+            extract_socials_from_html(html),
+            {
+                "instagram": "https://www.instagram.com/aurora.ofc",
+                "facebook": "https://www.facebook.com/auroraoficial",
+                "linkedin": "https://www.linkedin.com/company/aurora-ltda",
+            },
+        )
+
+    def test_warc_and_cdx_parsing(self):
+        warc = (
+            b"WARC/1.0\r\nWARC-Type: response\r\n\r\n"
+            b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n"
+            b"<html><body>CNPJ 11.222.333/0001-81</body></html>"
+        )
+        self.assertIn("11.222.333/0001-81", parse_warc_html(gzip.compress(warc)))
+
+        cdx = "\n".join([
+            'br,com,aurora)/ 20261110 {"url":"https://aurora.com.br/","status":"200","mime":"text/html","filename":"f.warc.gz","offset":"10","length":"500"}',
+            'br,com,aurora)/sobre 20261110 {"url":"https://aurora.com.br/sobre","status":"200","mime":"text/html","filename":"f.warc.gz","offset":"600","length":"500"}',
+            'br,com,cnpjbiz)/ 20261110 {"url":"https://cnpj.biz/","status":"200","mime":"text/html","filename":"f.warc.gz","offset":"1200","length":"500"}',
+        ])
+        seen: set[str] = set()
+        recs = extract_homepages_from_cdx_block(gzip.compress(cdx.encode()), "br,com,", seen)
+        self.assertEqual(len(recs), 1)
+        self.assertEqual(recs[0]["host"], "aurora.com.br")
+
+    def test_osm_matching_and_normalizers(self):
+        self.assertEqual(normalize_br_phone("+55 (11) 98765-4321"), "11987654321")
+        self.assertEqual(normalize_cep("01310-100"), "01310100")
+
+        self.assertEqual(
+            match_osm_to_receita("Padaria Solaris", "phone", "SOLARIS PAES", "SOLARIS ALIMENTOS LTDA"),
+            0.95,
+        )
+        self.assertIsNone(
+            match_osm_to_receita("Padaria Estrela", "phone", "SOLARIS PAES", "SOLARIS ALIMENTOS LTDA"),
+        )
+        self.assertEqual(
+            match_osm_to_receita("Solaris Engenharia Paulista", "cep", "SOLARIS PAULISTA", "SOLARIS ENGENHARIA PAULISTA LTDA"),
+            0.88,
+        )
+        self.assertIsNone(
+            match_osm_to_receita("Padaria Central", "cep", "MERCADO CENTRAL", "CENTRAL COMERCIO LTDA"),
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
