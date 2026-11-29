@@ -180,7 +180,7 @@ export function CadenceRulesEditor() {
       />
       <RuleGroup title={t`Fluxo`} rules={draft.flow} onChange={(next) => change("flow", next)} />
       {unsaved ? (
-        <div className="sticky bottom-0 flex justify-end gap-2 bg-background py-3">
+        <div className="sticky bottom-0 -mx-4 flex justify-end gap-2 border-t border-border/60 bg-panel px-4 py-3">
           {dirty ? (
             <Button
               variant="ghost"

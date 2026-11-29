@@ -123,19 +123,27 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
   }
 
   const sections: Record<MemorySection, { title: string; width: string; body: ReactNode }> = {
-    icp: { title: t`ICP`, width: "sm:max-w-3xl", body: <IcpTab /> },
-    personas: { title: t`Personas`, width: "sm:max-w-5xl", body: <PersonasTab /> },
+    icp: { title: t`ICP`, width: "data-[side=right]:sm:max-w-3xl", body: <IcpTab /> },
+    personas: {
+      title: t`Personas`,
+      width: "data-[side=right]:sm:max-w-5xl",
+      body: <PersonasTab />,
+    },
     cadence: {
       title: t`Regras de cadência`,
-      width: "sm:max-w-2xl",
+      width: "data-[side=right]:sm:max-w-2xl",
       body: <CadenceRulesEditor />,
     },
     notes: {
       title: t`Anotações compartilhadas`,
-      width: "sm:max-w-2xl",
+      width: "data-[side=right]:sm:max-w-2xl",
       body: <SpaceMemorySection plain />,
     },
-    files: { title: t`Arquivos`, width: "sm:max-w-2xl", body: <SpaceKnowledgeSection /> },
+    files: {
+      title: t`Arquivos`,
+      width: "data-[side=right]:sm:max-w-2xl",
+      body: <SpaceKnowledgeSection />,
+    },
   };
   const current = openSection ? sections[openSection] : null;
 
@@ -157,11 +165,15 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
       <CompanyGraphSection workspaceName={workspaceName} />
 
       <Sheet open={openSection !== null} onOpenChange={(open) => !open && setOpenSection(null)}>
-        <SheetContent side="right" className={`w-full ${current?.width ?? ""}`}>
+        <SheetContent
+          side="right"
+          initialFocus={false}
+          className={`data-[side=right]:w-full ${current?.width ?? ""}`}
+        >
           <SheetHeader>
             <SheetTitle>{current?.title}</SheetTitle>
           </SheetHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">{current?.body}</div>
+          <div className="@container min-h-0 flex-1 overflow-y-auto px-4 pb-6">{current?.body}</div>
         </SheetContent>
       </Sheet>
     </div>
