@@ -433,6 +433,11 @@ msgstr ""
 msgid "{0} steps"
 msgstr ""
 
+#. placeholder {0}: app.name
+#: src/pages/accounts/committee-search.tsx
+msgid "{0} stopped accepting its key. Connect it again."
+msgstr ""
+
 #. placeholder {0}: parts.amount
 #: src/components/ArtifactFileCard.tsx
 msgid "{0} TB"
@@ -4291,6 +4296,10 @@ msgstr ""
 
 #: src/pages/approvals/approvals-page.tsx
 msgid "Connect a sender account to send directly from Approvals."
+msgstr ""
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Connect again"
 msgstr ""
 
 #: src/pages/sequences/sequence-times.ts

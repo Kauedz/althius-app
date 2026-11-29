@@ -1,10 +1,13 @@
-import type { LoginStep } from "@althius/adapters";
+import type { CommitteeKeyApp, LoginStep } from "@althius/adapters";
 import {
   CHANNEL_NETWORK,
+  COMMITTEE_KEY_APPS,
   LOGIN_FLOW,
   MATRIX_LINE_USER,
   MatrixRequestError,
   probeMatrixUser,
+  rejectedCommitteeKeys,
+  setCommitteeKeyRejected,
   whatsappIdentifier,
 } from "@althius/adapters";
 import { teamInviteEmail, testEmail } from "@althius/auth";
@@ -38,18 +41,18 @@ import {
 } from "@althius/db";
 import { ORPCError } from "@orpc/server";
 import { canManageSpaceConnections, isAdmin } from "../admins.js";
+import { listApiBalancesAsAdmin } from "../api-balances.js";
 import {
   grantCreditsAsAdmin,
   listCreditsAsAdmin,
   setAllowanceAsAdmin,
   setCostCapAsAdmin,
 } from "../credits-admin.js";
-import { listApiBalancesAsAdmin } from "../api-balances.js";
+import { deliverEmail, emailDelivers, emailMode } from "../invite-delivery.js";
 import {
   getMetaAdLibraryIndexStatusAsAdmin,
   requestMetaAdLibraryIndexAsAdmin,
 } from "../meta-ad-library-index-admin.js";
-import { deliverEmail, emailDelivers, emailMode } from "../invite-delivery.js";
 import {
   deleteOrganizationWithAccounts,
   OrganizationDeletionError,
@@ -73,6 +76,11 @@ async function requireAdminAccess(deps: Parameters<typeof isAdmin>[0], userId: s
  * Each person's own e-mail, WhatsApp and LinkedIn accounts used to send sequences: Gmail through Composio, WhatsApp
  * and LinkedIn through the Matrix bridges.
  */
+/** The providers kept with the workspace's own key, which the service can turn away. */
+function isKeyApp(provider: string): provider is CommitteeKeyApp {
+  return (COMMITTEE_KEY_APPS as readonly string[]).includes(provider);
+}
+
 export function senderAccountsRoutes(ctx: RouterContext) {
   const { authed, deps } = ctx;
   const refuse = (message: string) => new ORPCError("BAD_REQUEST", { message });
@@ -412,6 +420,9 @@ export function senderAccountsRoutes(ctx: RouterContext) {
           }
           try {
             await deps.workspaceTreg.remove(context.actor.spaceId);
+            await setCommitteeKeyRejected(deps.prisma, "treg", context.actor.spaceId, false).catch(
+              () => undefined,
+            );
           } catch {
             throw refuse("Could not remove this key");
           }
@@ -429,7 +440,19 @@ export function senderAccountsRoutes(ctx: RouterContext) {
             deps.workspaceDirect?.configured("lusha", spaceId) ?? false,
             deps.workspaceDirect?.configured("tomba", spaceId) ?? false,
           ]);
-          return { treg, kipflow, speedio, driva, lusha, tomba };
+          // A key the service has turned away since it was saved: it needs connecting again.
+          const rejected = await rejectedCommitteeKeys(deps.prisma, spaceId).catch(
+            () => new Set<string>(),
+          );
+          return {
+            treg,
+            kipflow,
+            speedio,
+            driva,
+            lusha,
+            tomba,
+            rejected: Object.fromEntries([...rejected].map((app) => [app, true])),
+          };
         }),
       saveWorkspaceCommitteeProvider: authed.enrichmentSetup.saveWorkspaceCommitteeProvider.handler(
         async ({ context, input }) => {
@@ -490,6 +513,15 @@ export function senderAccountsRoutes(ctx: RouterContext) {
             if (error instanceof ORPCError) throw error;
             throw refuse("Could not save credentials");
           }
+          // A key the service accepted just now is no longer one it turned away.
+          if (isKeyApp(input.provider)) {
+            await setCommitteeKeyRejected(
+              deps.prisma,
+              input.provider,
+              context.actor.spaceId,
+              false,
+            ).catch(() => undefined);
+          }
           return { ok: true as const };
         },
       ),
@@ -507,6 +539,11 @@ export function senderAccountsRoutes(ctx: RouterContext) {
               else await deps.workspaceDriva?.remove(spaceId);
             } catch {
               throw refuse("Could not remove credentials");
+            }
+            if (isKeyApp(input.provider)) {
+              await setCommitteeKeyRejected(deps.prisma, input.provider, spaceId, false).catch(
+                () => undefined,
+              );
             }
             return { ok: true as const };
           },

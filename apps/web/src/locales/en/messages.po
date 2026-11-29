@@ -433,6 +433,11 @@ msgstr "{0} step"
 msgid "{0} steps"
 msgstr "{0} steps"
 
+#. placeholder {0}: app.name
+#: src/pages/accounts/committee-search.tsx
+msgid "{0} stopped accepting its key. Connect it again."
+msgstr "{0} stopped accepting its key. Connect it again."
+
 #. placeholder {0}: parts.amount
 #: src/components/ArtifactFileCard.tsx
 msgid "{0} TB"
@@ -4292,6 +4297,10 @@ msgstr "Connect a provider (Apollo, Clay, Hunter, Lusha, Tomba or your Treg.to, 
 #: src/pages/approvals/approvals-page.tsx
 msgid "Connect a sender account to send directly from Approvals."
 msgstr "Connect a sender account to send directly from Approvals."
+
+#: src/pages/accounts/committee-search.tsx
+msgid "Connect again"
+msgstr "Connect again"
 
 #: src/pages/sequences/sequence-times.ts
 msgid "Connect an account for this channel"

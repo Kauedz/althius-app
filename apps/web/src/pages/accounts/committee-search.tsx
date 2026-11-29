@@ -41,6 +41,8 @@ export interface CommitteeConnector {
   id: string;
   name: string;
   connected: boolean;
+  /** Its saved key stopped being accepted since it was saved: it needs connecting again. */
+  rejected?: boolean;
   authKind?: "oauth" | "api_key";
 }
 
@@ -227,6 +229,7 @@ export function CommitteeSearch({
     list.some((provider) => provider !== "althius"),
   );
   const hasAnyCommitteeConnector = connectors.some((connector) => connector.connected);
+  const rejectedApps = connectors.filter((connector) => connector.rejected);
 
   function chooseProvider(method: CommitteeMethodId, choice: CommitteeChoice) {
     const next = { ...providers, [method]: choice };
@@ -377,6 +380,16 @@ export function CommitteeSearch({
           </Trans>
         </p>
       ) : null}
+      {rejectedApps.map((app) => (
+        <p
+          key={app.id}
+          role="status"
+          data-testid={`committee-key-rejected-${app.id}`}
+          className="text-xs text-destructive"
+        >
+          {t`${app.name} stopped accepting its key. Connect it again.`}
+        </p>
+      ))}
       {on.length > 0 ? (
         <ul className="m-0 flex list-none flex-col rounded-lg border border-border p-0">
           {COMMITTEE_METHODS.filter((method) => on.includes(method.id)).map((method) => {
@@ -409,6 +422,8 @@ export function CommitteeSearch({
                       >
                         {connecting === choice ? (
                           <Trans>Connecting…</Trans>
+                        ) : rejectedApps.some((app) => app.id === choice) ? (
+                          <Trans>Connect again</Trans>
                         ) : choice === "speedio" ? (
                           <Trans>Connect with credentials</Trans>
                         ) : choiceIsByok ? (

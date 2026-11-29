@@ -25,6 +25,7 @@ import { ApifySettings } from "./apify-settings.js";
 import { bookingCalendarCreateTool, bookingCalendarListTool } from "./booking-tools.js";
 import {
   committeeAppsToReconnect,
+  committeeKeysToReconnect,
   connectedCommitteeSources,
 } from "./committee-connected-providers.js";
 import { committeeWithPartners, recordPartners } from "./committee-partners.js";
@@ -659,10 +660,12 @@ export const taskTools: ToolHandlers = {
       workspaceDriva,
       workspaceDirect,
     }).catch(() => undefined);
-    const reconnect = await committeeAppsToReconnect({
-      prisma: ctx.deps.prisma,
-      spaceId: ctx.run.spaceId,
-    }).catch(() => undefined);
+    const reconnect = await Promise.all([
+      committeeAppsToReconnect({ prisma: ctx.deps.prisma, spaceId: ctx.run.spaceId }),
+      committeeKeysToReconnect({ prisma: ctx.deps.prisma, spaceId: ctx.run.spaceId }),
+    ])
+      .then((lists) => lists.flat())
+      .catch(() => undefined);
     return call.finish(
       await committeeWithPartners({
         partners: {

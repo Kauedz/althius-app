@@ -57,9 +57,19 @@ export function useCommitteeSources(): {
       }
       if (typeof rpc.enrichmentSetup?.workspaceTregStatus === "function") {
         const res = await rpc.enrichmentSetup.workspaceTregStatus();
-        return { treg: res.configured, kipflow: false, speedio: false };
+        return {
+          treg: res.configured,
+          kipflow: false,
+          speedio: false,
+          rejected: {} as Record<string, boolean>,
+        };
       }
-      return { treg: false, kipflow: false, speedio: false };
+      return {
+        treg: false,
+        kipflow: false,
+        speedio: false,
+        rejected: {} as Record<string, boolean>,
+      };
     },
   });
   const lgpd = useLgpd(TERM);
@@ -68,6 +78,7 @@ export function useCommitteeSources(): {
       .filter((row) => row.connectorId === "composio" && row.status === "connected")
       .map((row) => row.provider),
   );
+  const rejected: Record<string, boolean> = byokStatus.data?.rejected ?? {};
   if (byokStatus.data?.treg) connected.add("treg");
   if (byokStatus.data?.kipflow) connected.add("kipflow");
   if (byokStatus.data?.speedio) connected.add("speedio");
@@ -80,6 +91,7 @@ export function useCommitteeSources(): {
       id,
       name: APP_NAMES[id],
       connected: connected.has(id),
+      ...(rejected[id] ? { rejected: true } : {}),
       authKind: BYOK_PROVIDERS.has(id) ? "api_key" : "oauth",
     })),
     lgpd: { remembered: lgpd.remembered, accept: lgpd.accept },
