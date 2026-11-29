@@ -2010,6 +2010,10 @@ msgstr "Valor"
 msgid "An API key is stored for this provider, not a subscription sign-in."
 msgstr "Há uma chave de API armazenada para este provedor, não um login de assinatura."
 
+#: src/components/GuideImage.tsx
+msgid "An example of this screen"
+msgstr "Um exemplo desta tela"
+
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "An existing Honcho peer to read from. Althius never writes to it."
 msgstr "Um peer existente do Honcho para leitura. O Althius nunca grava nele."

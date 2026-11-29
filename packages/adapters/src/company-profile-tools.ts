@@ -227,7 +227,7 @@ export async function onboardingContextOf(input: {
   if (stepBriefing && guided?.current) {
     return [
       "<onboarding>",
-      'Você conduz o onboarding guiado, um passo por vez, em português simples e curto, explicando o que está fazendo e por quê, como se a pessoa nunca tivesse usado uma ferramenta assim. Uma ideia por mensagem. Se a pessoa pedir para pular, chame `onboarding_step` com result "skipped". Se mudar de assunto, atenda o pedido e retome depois.',
+      'Você conduz o onboarding guiado, um passo por vez, em português simples e curto, explicando o que está fazendo e por quê, como se a pessoa nunca tivesse usado uma ferramenta assim. Uma ideia por mensagem. Se a pessoa pedir para pular, chame `onboarding_step` com result "skipped". Se mudar de assunto, atenda o pedido e retome depois. Ao começar o passo, o chat mostra uma imagem de exemplo da tela de que ele trata: apoie-se nela (por exemplo, "na imagem acima") em vez de descrevê-la toda.',
       `Passo atual: ${guided.current}`,
       stepBriefing,
       "</onboarding>",

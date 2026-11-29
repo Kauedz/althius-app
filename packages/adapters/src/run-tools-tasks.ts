@@ -1,6 +1,10 @@
 import { discoverySearchJob } from "@althius/adapter-kit";
 import type { CompanySizeCode } from "@althius/contracts";
-import { AGENDA_FEATURE_ENABLED, POSTED_WITHIN_VALUES } from "@althius/contracts";
+import {
+  AGENDA_FEATURE_ENABLED,
+  ONBOARDING_GUIDE_IMAGE_STEPS,
+  POSTED_WITHIN_VALUES,
+} from "@althius/contracts";
 import type { RoundFilters } from "./account-tools.js";
 import {
   accountCreate,
@@ -32,6 +36,21 @@ import { committeeWithPartners, recordPartners } from "./committee-partners.js";
 import { findCommittee } from "./committee-tools.js";
 import { companyPhones } from "./company-phones-tool.js";
 import { companyProfileSet, onboardingStepDone } from "./company-profile-tools.js";
+
+/** When the onboarding moves on to a step that has a picture of its screen, the chat shows it before the explanation. */
+async function showStepImage(
+  ctx: { deps: Parameters<typeof publishMessage>[0]; run: Parameters<typeof publishMessage>[1] },
+  result: unknown,
+): Promise<void> {
+  const next = (result as { nextStep?: { step?: unknown } } | null)?.nextStep?.step;
+  if (typeof next !== "string" || !ONBOARDING_GUIDE_IMAGE_STEPS.includes(next)) return;
+  try {
+    await publishMessage(ctx.deps, ctx.run, "bot", [{ kind: "guide_image", step: next }]);
+  } catch {
+    // The explanation goes on without the picture.
+  }
+}
+
 import {
   desktopProtectionGuardMessage,
   protectedComputerLifecycleRefusal,
@@ -617,30 +636,30 @@ export const taskTools: ToolHandlers = {
     );
   },
   async company_profile_set(ctx, call) {
-    return call.finish(
-      await companyProfileSet({
-        memory: ctx.deps.memory,
-        prisma: ctx.deps.prisma,
-        context: ctx.context,
-        spaceId: ctx.run.spaceId,
-        userId: ctx.run.userId,
-        bot: ctx.bot,
-        runId: ctx.runId,
-        threadId: ctx.thread.id,
-        args: call.args,
-      }),
-    );
+    const result = await companyProfileSet({
+      memory: ctx.deps.memory,
+      prisma: ctx.deps.prisma,
+      context: ctx.context,
+      spaceId: ctx.run.spaceId,
+      userId: ctx.run.userId,
+      bot: ctx.bot,
+      runId: ctx.runId,
+      threadId: ctx.thread.id,
+      args: call.args,
+    });
+    await showStepImage(ctx, result);
+    return call.finish(result);
   },
   async onboarding_step(ctx, call) {
-    return call.finish(
-      await onboardingStepDone({
-        prisma: ctx.deps.prisma,
-        bot: ctx.bot,
-        spaceId: ctx.run.spaceId,
-        userId: ctx.run.userId,
-        args: call.args,
-      }),
-    );
+    const result = await onboardingStepDone({
+      prisma: ctx.deps.prisma,
+      bot: ctx.bot,
+      spaceId: ctx.run.spaceId,
+      userId: ctx.run.userId,
+      args: call.args,
+    });
+    await showStepImage(ctx, result);
+    return call.finish(result);
   },
   async committee_find(ctx, call) {
     const provider = ctx.providers.enrichment;

@@ -2010,6 +2010,10 @@ msgstr "金額"
 msgid "An API key is stored for this provider, not a subscription sign-in."
 msgstr "このプロバイダーにはサブスクリプションのログインではなく、APIキーが保存されています。"
 
+#: src/components/GuideImage.tsx
+msgid "An example of this screen"
+msgstr ""
+
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "An existing Honcho peer to read from. Althius never writes to it."
 msgstr "読み取り元となる既存のHonchoピアです。Althiusが書き込むことはありません。"
