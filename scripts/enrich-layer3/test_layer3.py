@@ -251,6 +251,41 @@ class Layer3Tests(unittest.TestCase):
         self.assertIn("FOR UPDATE SKIP LOCKED", qsql)
         self.assertIn("interval '15 minutes'", qsql)
 
+    def test_web_signals_rank_bands_and_jsonl_merge(self):
+        import tempfile
+        from web_signals import (
+            classify_traffic_band,
+            domain_from_url,
+            load_jsonl_tech_map,
+            lookup_domain_rank,
+            parse_rank_csv_lines,
+            registrable_domain,
+        )
+
+        self.assertEqual(domain_from_url("https://www.Solaris.com.br/sobre"), "solaris.com.br")
+        self.assertEqual(registrable_domain("loja.solaris.com.br"), "solaris.com.br")
+        self.assertEqual(registrable_domain("app.aurora.com"), "aurora.com")
+
+        self.assertEqual(classify_traffic_band(1), "top10k")
+        self.assertEqual(classify_traffic_band(10_000), "top10k")
+        self.assertEqual(classify_traffic_band(10_001), "top100k")
+        self.assertEqual(classify_traffic_band(100_000), "top100k")
+        self.assertEqual(classify_traffic_band(500_000), "top1m")
+        self.assertEqual(classify_traffic_band(1_500_000), "unranked")
+        self.assertEqual(classify_traffic_band(None), "unranked")
+
+        ranks: dict[str, int] = {}
+        parse_rank_csv_lines(["4200,solaris.com.br", "50000,solaris.com.br", "95000,aurora.com"], ranks)
+        self.assertEqual(lookup_domain_rank("loja.solaris.com.br", ranks), 4200)
+        self.assertEqual(lookup_domain_rank("aurora.com", ranks), 95000)
+        self.assertIsNone(lookup_domain_rank("desconhecida.com.br", ranks))
+
+        with tempfile.NamedTemporaryFile("w", suffix=".jsonl", encoding="utf-8") as fh:
+            fh.write('{"cnpj":"11222333000181","tech_stack":["shopify","gtm","unknownTool"]}\n')
+            fh.flush()
+            tech_map = load_jsonl_tech_map(fh.name)
+            self.assertEqual(tech_map, {"11222333000181": ["gtm", "shopify"]})
+
 
 if __name__ == "__main__":
     unittest.main()

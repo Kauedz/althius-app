@@ -1,3 +1,4 @@
+import type { TrafficBand, WebTech } from "@althius/contracts";
 import { escapeSearchWildcards } from "@althius/core";
 import type { PrismaClient } from "./generated/prisma/client.js";
 import { Prisma } from "./generated/prisma/client.js";
@@ -220,6 +221,12 @@ export type CnpjBaseQuery = {
   hasFacebook?: boolean | undefined;
   /** Any of these channels (OU): at least one of them was found for the company. */
   socialAny?: ("website" | "instagram" | "linkedin" | "facebook")[] | undefined;
+  /** Website audience ranking band (OU): any of these Tranco / Cloudflare Radar tiers. */
+  trafficBand?: TrafficBand[] | undefined;
+  /** Website technologies detected on the homepage (OU): companies using any of these. */
+  techs?: WebTech[] | undefined;
+  /** Only companies whose website has already been analyzed into company_web_signals. */
+  hasWebsiteSignals?: boolean | undefined;
   /** Lower-case fragment of the company's site or registry e-mail domain. */
   domainKey?: string | undefined;
   /** Several states at once; combined with `state` when both are set. */
@@ -585,6 +592,20 @@ export function buildCnpjBaseWhere(
           " OR ",
         )})`,
       ),
+    );
+  }
+  const webSignalParts: Prisma.Sql[] = [];
+  if (query.trafficBand && query.trafficBand.length > 0) {
+    webSignalParts.push(Prisma.sql`ws."trafficBand" = ANY(${query.trafficBand}::text[])`);
+  }
+  if (query.techs && query.techs.length > 0) {
+    webSignalParts.push(Prisma.sql`ws."techs" && ${query.techs}::text[]`);
+  }
+  if (webSignalParts.length > 0 || query.hasWebsiteSignals === true) {
+    const cond =
+      webSignalParts.length > 0 ? Prisma.join(webSignalParts, " AND ") : Prisma.sql`TRUE`;
+    where.push(
+      Prisma.sql`e."cnpj" IN (SELECT ws."cnpj" FROM "company_web_signals" ws WHERE ${cond})`,
     );
   }
   if (query.domainKey) {
