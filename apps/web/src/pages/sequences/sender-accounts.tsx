@@ -11,6 +11,7 @@ import {
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
+import { ConnectorMark } from "../../components/scribble/connector-mark";
 import type { MailboxProvider } from "../../lib/sequences/mailbox";
 import { MAILBOXES } from "../../lib/sequences/mailbox";
 import type { BridgeApi } from "./bridge-connect-dialog";
@@ -63,7 +64,7 @@ function ChannelRow({
   return (
     <li className="flex flex-col">
       <div className="flex items-center gap-3 px-4 py-3">
-        <ChannelMark channel={channel} size={26} />
+        <ChannelMark channel={channel} size={26} branded />
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-[15px] font-medium text-foreground">
             {labels[channel]}
@@ -128,6 +129,11 @@ function ChannelRow({
                     key={provider}
                     onClick={() => void run(() => onConnect(channel, provider))}
                   >
+                    <ConnectorMark
+                      name={MAILBOXES[provider].displayName}
+                      slug={provider}
+                      size={20}
+                    />
                     {MAILBOXES[provider].displayName}
                   </DropdownMenuItem>
                 ))}

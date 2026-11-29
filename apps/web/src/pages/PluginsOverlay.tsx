@@ -65,6 +65,7 @@ import {
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { IconTooltip } from "../components/IconTooltip";
+import { IconStack } from "../components/icon-stack";
 import { AssistantAccessPanel } from "../components/integrations/AssistantAccessPanel";
 import { AssistantCards } from "../components/integrations/AssistantCards";
 import { IntegrationSetup } from "../components/integrations/IntegrationSetup";
@@ -774,30 +775,45 @@ export function PluginsOverlay({
 
     return (
       <div data-testid="connection-detail" className="space-y-5">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="text-muted-foreground"
+          aria-label={t`Back`}
+          onClick={closeDetail}
+        >
+          <ChevronLeft />
+        </Button>
+
+        <div className="flex flex-col items-center gap-1 text-center">
+          <IconStack className="mb-3">
+            <ConnectorIcon name={item.name} slug={item.slug} logo={item.logo} size={28} />
+          </IconStack>
+          <div className="text-[17px] font-medium text-foreground">{item.name}</div>
+          {item.description ? (
+            <p className="max-w-sm text-[13px] text-muted-foreground">{item.description}</p>
+          ) : null}
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
             <Button
               type="button"
-              variant="ghost"
-              size="icon-sm"
-              className="text-muted-foreground"
-              aria-label={t`Back`}
-              onClick={closeDetail}
+              size="sm"
+              disabled={connecting || uninstalling}
+              onClick={() => void connect(item)}
             >
-              <ChevronLeft />
+              <Plus data-icon="inline-start" />
+              {connecting ? <Trans>Adding…</Trans> : <Trans>Add another</Trans>}
             </Button>
-            <ConnectorIcon name={item.name} slug={item.slug} logo={item.logo} />
-            <div className="truncate text-[17px] font-medium text-foreground">{item.name}</div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={uninstalling || connecting}
+              onClick={() => void uninstall(item)}
+            >
+              {uninstalling ? <Trans>Removing…</Trans> : <Trans>Uninstall</Trans>}
+            </Button>
           </div>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={uninstalling || connecting}
-            onClick={() => void uninstall(item)}
-          >
-            {uninstalling ? <Trans>Removing…</Trans> : <Trans>Uninstall</Trans>}
-          </Button>
         </div>
 
         <section data-testid="connection-accounts" className="space-y-1">
@@ -833,17 +849,6 @@ export function PluginsOverlay({
               </Button>
             </div>
           ))}
-          <Button
-            type="button"
-            variant="ghost"
-            className="h-9 px-2 text-[14px] text-muted-foreground"
-            size="sm"
-            disabled={connecting || uninstalling}
-            onClick={() => void connect(item)}
-          >
-            <Plus />
-            {connecting ? <Trans>Adding…</Trans> : <Trans>Add another</Trans>}
-          </Button>
         </section>
 
         {toolsLoading || tools.length > 0 ? (
