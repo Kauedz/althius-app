@@ -109,6 +109,16 @@ vi.mock("../../lib/rpc", () => ({
   selectedSpaceId: () => null,
 }));
 
+// The hidden-customer test is hidden on the screens for now; these tests still cover its panel.
+vi.mock("../../lib/signals/visible-signals", async () => {
+  const { signalTypesToFollow } = await import("@althius/core/signal-catalog");
+  return {
+    isHiddenSignal: () => false,
+    visibleSignalTypes: () => signalTypesToFollow(),
+    hiddenSignalTypes: () => [],
+  };
+});
+
 import { SignalsPage } from "./signals-page";
 
 const routine = (id: string, name: string, active = true) => ({
@@ -391,6 +401,32 @@ describe("SignalsPage", () => {
     expect(sent.prompt).not.toContain("signal_collect");
     expect(sent.agentContext).toContain("signal_add");
     expect(sent.agentContext).toContain('"vagas"');
+  });
+
+  it("looks only at recent postings of one job when asked", async () => {
+    api.routines.listForMentions.mockResolvedValue([{ botId: "b-1", routines: [] }]);
+    await mount();
+    await open(container.querySelector('article[aria-label="Job openings"]'));
+    const opened = dialog();
+    if (!opened) throw new Error("dialog missing");
+    const posted = opened.querySelector<HTMLElement>('[aria-label="Posted"]');
+    await act(async () => posted?.click());
+    const option = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find(
+      (el) => el.textContent?.trim() === "Last 48 hours",
+    );
+    await act(async () => option?.click());
+    const role = opened.querySelector<HTMLInputElement>('input[aria-label="Job title"]');
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    await act(async () => {
+      setter?.call(role, "SDR");
+      role?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => button(opened, "Monitor")?.click());
+    const sent = api.routines.create.mock.calls[0]?.[0] as { prompt: string; agentContext: string };
+    expect(sent.prompt).toContain("published in the last 48 hours");
+    expect(sent.prompt).toContain("Only for this job: SDR.");
+    expect(sent.agentContext).toContain('topic "SDR"');
+    expect(sent.agentContext).toContain("within the last 48 hours");
   });
 
   it("watches only the kinds that stay ticked", async () => {

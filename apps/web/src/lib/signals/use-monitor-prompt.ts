@@ -4,6 +4,30 @@ import { useLingui } from "@lingui/react/macro";
 import { useLocalizedSignals } from "./localized-signals";
 import type { MonitorTargetAccount } from "./use-signal-overview";
 
+/** How far back a search for postings looks: the hours or days, or since the last run. */
+export const SEARCH_WINDOWS = ["last-run", "24h", "48h", "72h", "7d", "30d"] as const;
+export type SearchWindow = (typeof SEARCH_WINDOWS)[number];
+
+/** What narrows a search for job openings: how recent, and one job in particular. */
+export interface SignalSearchOptions {
+  window: SearchWindow;
+  /** A job title or area to look for, empty for any. */
+  role: string;
+}
+
+export const DEFAULT_SEARCH_OPTIONS: SignalSearchOptions = { window: "last-run", role: "" };
+
+/** The signals the recency and the job title apply to. */
+export const hasSearchOptions = (type: { id: string }) => type.id === "vagas";
+
+const WINDOW_HOURS: Record<Exclude<SearchWindow, "last-run">, number> = {
+  "24h": 24,
+  "48h": 48,
+  "72h": 72,
+  "7d": 7 * 24,
+  "30d": 30 * 24,
+};
+
 /**
  * What the bot is asked to do each time the monitor runs. Visible text stays natural; tool ids and field names
  * go only in agentContext for the model.
@@ -15,8 +39,25 @@ export function useMonitorPrompt() {
     type: SignalType,
     kindIds: readonly string[],
     selectedAccounts: readonly MonitorTargetAccount[] = [],
+    options: SignalSearchOptions = DEFAULT_SEARCH_OPTIONS,
   ) => {
     const loc = localizeType(type);
+    const narrowed = hasSearchOptions(type);
+    const role = narrowed ? options.role.trim().slice(0, 120) : "";
+    const hours = narrowed && options.window !== "last-run" ? WINDOW_HOURS[options.window] : null;
+    const windowText =
+      hours === null
+        ? ""
+        : hours > 72
+          ? t`Only count what was published in the last ${hours / 24} days.`
+          : t`Only count what was published in the last ${hours} hours.`;
+    const roleText = role ? t`Only for this job: ${role}.` : "";
+    const narrowContext = [
+      role ? `Pass topic "${role}" to signal_collect so it searches for that job.` : "",
+      hours === null
+        ? ""
+        : `Keep only items whose publishedAt is within the last ${hours} hours; ignore older ones.`,
+    ].filter(Boolean);
     const hasSpecificAccounts = selectedAccounts.length > 0;
     const accountNames = selectedAccounts.map((item) => item.name).join(", ");
     const accountScopeContext = hasSpecificAccounts
@@ -48,10 +89,14 @@ export function useMonitorPrompt() {
           hasSpecificAccounts
             ? t`Check each selected account on the web and collect evidence for this signal (add its LinkedIn, Instagram or Facebook when you know them). Record only what really shows this signal since the last run, and tell me how many you recorded.`
             : t`Go through the accounts in my list. For each one, collect evidence for this signal (add its LinkedIn, Instagram or Facebook when you know them). Record only what really shows this signal since the last run, and tell me how many you recorded.`,
-        ].join("\n\n"),
+          [windowText, roleText].filter(Boolean).join(" "),
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
         agentContext: [
           accountScopeContext,
           `For each one, call signal_collect once for each typeId in ${typeIds} with the accountId (add its LinkedIn, Instagram or Facebook when you know them).`,
+          ...narrowContext,
           "Read the evidence it returns and record with signal_add only what really shows this signal since the last run, passing typeId, evidenceUrl, snippet, publishedAt, confidence and dedupeKey.",
         ].join("\n"),
       };

@@ -219,6 +219,7 @@ describe("AccountActions", () => {
     const boxes = [...document.body.querySelectorAll<HTMLElement>('[role="checkbox"]')];
     expect(boxes.length).toBeGreaterThan(3);
     expect(document.body.textContent).toContain("Job openings");
+    expect(document.body.textContent).not.toContain("Mystery shopper test");
     // Leave one signal: the search goes only for it.
     for (const box of boxes.slice(1)) await act(async () => box.click());
     await act(async () => bodyButton("Search now")?.click());

@@ -54,7 +54,7 @@ export function SignalScheduleField({
           aria-label={t`Time of day`}
           value={value.time}
           onChange={(event) => patch({ time: event.target.value })}
-          className="w-28"
+          className="w-32"
         />
       </div>
       {value.frequency === "weekly" ? (

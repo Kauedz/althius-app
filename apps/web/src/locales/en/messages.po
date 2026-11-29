@@ -8741,6 +8741,14 @@ msgstr "Job openings by role"
 msgid "Job postings"
 msgstr "Job postings"
 
+#: src/pages/signals/signal-search-options.tsx
+msgid "Job title"
+msgstr "Job title"
+
+#: src/pages/signals/signal-search-options.tsx
+msgid "Job title (optional)"
+msgstr "Job title (optional)"
+
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Jobs"
 msgstr "Jobs"
@@ -8825,13 +8833,30 @@ msgstr "Label"
 msgid "Language"
 msgstr "Language"
 
+#: src/pages/signals/signal-search-options.tsx
+msgid "Last 24 hours"
+msgstr "Last 24 hours"
+
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/signals/signal-search-options.tsx
 msgid "Last 30 days"
 msgstr "Last 30 days"
+
+#: src/pages/signals/signal-search-options.tsx
+msgid "Last 48 hours"
+msgstr "Last 48 hours"
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Last 60 days"
 msgstr "Last 60 days"
+
+#: src/pages/signals/signal-search-options.tsx
+msgid "Last 7 days"
+msgstr "Last 7 days"
+
+#: src/pages/signals/signal-search-options.tsx
+msgid "Last 72 hours"
+msgstr "Last 72 hours"
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Last 90 days"
@@ -11560,6 +11585,19 @@ msgstr "Only approved posts with a date are eligible for scheduled publishing."
 msgid "Only companies with a website"
 msgstr "Only companies with a website"
 
+#. placeholder {0}: hours / 24
+#: src/lib/signals/use-monitor-prompt.ts
+msgid "Only count what was published in the last {0} days."
+msgstr "Only count what was published in the last {0} days."
+
+#: src/lib/signals/use-monitor-prompt.ts
+msgid "Only count what was published in the last {hours} hours."
+msgstr "Only count what was published in the last {hours} hours."
+
+#: src/lib/signals/use-monitor-prompt.ts
+msgid "Only for this job: {role}."
+msgstr "Only for this job: {role}."
+
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Only space owners and admins can edit this document"
@@ -12373,6 +12411,10 @@ msgstr "Post rejected"
 #: src/pages/RoutineEditor.tsx
 msgid "POST to"
 msgstr "POST to"
+
+#: src/pages/signals/signal-search-options.tsx
+msgid "Posted"
+msgstr "Posted"
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Posted within"
@@ -15215,6 +15257,10 @@ msgstr "Simples: all"
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Sinais"
 msgstr "Sinais"
+
+#: src/pages/signals/signal-search-options.tsx
+msgid "Since the last run"
+msgstr "Since the last run"
 
 #: src/components/VaultSettings.tsx
 #: src/pages/accounts/account-site.tsx

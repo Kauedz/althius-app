@@ -106,7 +106,7 @@ export function RoutineSchedule({
         const time = clockFrom24(event.target.value);
         if (time) patch({ time });
       }}
-      className="h-7 w-28"
+      className="h-7 w-32"
     />
   );
 
