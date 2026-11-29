@@ -204,7 +204,7 @@ export function ContactsTable({
       label
     );
   return (
-    <Table className="min-w-[36rem]">
+    <Table className="min-w-0 [&_td:not(:first-child)]:break-words [&_td:not(:first-child)]:whitespace-normal">
       <TableHeader>
         <TableRow>
           <TableHead className={FIRST_HEAD}>

@@ -5,7 +5,7 @@ import {
   DESCOBERTA_TAG_BATCH_MAX,
   DESCOBERTA_TAG_MAX_LENGTH,
 } from "@althius/contracts";
-import { Button, Spinner, ToggleGroup, ToggleGroupItem, toast } from "@althius/ui-web";
+import { Button, MorphingInfinity, ToggleGroup, ToggleGroupItem, toast } from "@althius/ui-web";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
@@ -459,7 +459,7 @@ export function DescobertaPage({
   return (
     <div
       data-testid="descoberta-page"
-      className="flex min-h-[36rem] flex-1 flex-col gap-3 pb-2 lg:h-full"
+      className="flex min-h-[36rem] flex-1 flex-col gap-3 pb-2 lg:h-full lg:min-h-0"
     >
       {/* Top bar: filters toggle and the view selector (Dashboard · Mapa · Lista de Empresas · Lista de Pessoas) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -565,8 +565,8 @@ export function DescobertaPage({
           ) : subTab === "mapa" ? (
             <Suspense
               fallback={
-                <div className="flex min-h-[28rem] flex-1 items-center justify-center">
-                  <Spinner className="size-5" aria-hidden="true" />
+                <div className="flex min-h-[28rem] flex-1 items-center justify-center text-muted-foreground">
+                  <MorphingInfinity aria-label={t`Loading map`} className="size-24" />
                 </div>
               }
             >
@@ -594,7 +594,7 @@ export function DescobertaPage({
                     )
                   }
                   onAddCompanyToAccounts={(company) => addCompaniesToAccounts([company])}
-                  className="min-h-[32rem] flex-1"
+                  className="min-h-[24rem] flex-1 lg:min-h-0"
                   onOpenCompany={(company) => {
                     replaceFilters({ ...EMPTY_DESCOBERTA_FILTERS, nameInput: company.cnpj });
                     setSubTab("empresas");

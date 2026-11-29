@@ -1,4 +1,5 @@
-import { cn } from "@althius/ui-web";
+import { cn, MorphingInfinity } from "@althius/ui-web";
+import { useLingui } from "@lingui/react/macro";
 import type { GeoJSONSource, Map as MapLibre, MapMouseEvent } from "maplibre-gl";
 import { LngLatBounds, Map as MapLibreMap, setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -484,9 +485,11 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
   },
   ref,
 ) {
+  const { t } = useLingui();
   const containerRef = useRef<HTMLElement>(null);
   const mapRef = useRef<MapLibre | null>(null);
   const [unavailable, setUnavailable] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [styleRevision, setStyleRevision] = useState(0);
 
   // Keep latest props accessible inside MapLibre event listeners without re-binding.
@@ -625,6 +628,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
 
     created.on("load", () => {
       styleLoaded = true;
+      setLoaded(true);
       emitViewport();
     });
 
@@ -988,11 +992,18 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
   }
 
   return (
-    <section
-      ref={containerRef}
-      aria-label={ariaLabel}
-      data-testid="descoberta-map-canvas"
-      className={cn("size-full overflow-hidden", cursorClass)}
-    />
+    <div className="relative size-full">
+      <section
+        ref={containerRef}
+        aria-label={ariaLabel}
+        data-testid="descoberta-map-canvas"
+        className={cn("size-full overflow-hidden", cursorClass)}
+      />
+      {loaded ? null : (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-muted/30 text-muted-foreground">
+          <MorphingInfinity aria-label={t`Loading map`} className="size-24" />
+        </div>
+      )}
+    </div>
   );
 });

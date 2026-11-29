@@ -2688,6 +2688,10 @@ msgstr ""
 msgid "Billing"
 msgstr ""
 
+#: src/pages/shell/avatar-studio-popover.tsx
+msgid "Black or white, following the theme"
+msgstr ""
+
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Block"
@@ -9298,6 +9302,11 @@ msgstr ""
 #: src/pages/PluginsOverlay.tsx
 msgid "Loading integrations…"
 msgstr "Integrationen werden geladen…"
+
+#: src/features/descoberta/descoberta-page.tsx
+#: src/features/descoberta/mapa/components/MapCanvas.tsx
+msgid "Loading map"
+msgstr ""
 
 #: src/pages/MemorySettingsOverlay.tsx
 msgid "Loading memory settings…"
