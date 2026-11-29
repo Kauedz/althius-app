@@ -7,6 +7,7 @@ import { rpc } from "../../lib/rpc";
 import { useLocalizedSignals } from "../../lib/signals/localized-signals";
 import { useMonitorPrompt } from "../../lib/signals/use-monitor-prompt";
 import { useSignalMonitors } from "../../lib/signals/use-signal-monitors";
+import type { MonitorTargetAccount } from "../../lib/signals/use-signal-overview";
 import { useSignalOverview } from "../../lib/signals/use-signal-overview";
 import { useSignalConnections } from "../../lib/signals/use-signal-setup";
 import { hiddenSignalTypes, visibleSignalTypes } from "../../lib/signals/visible-signals";
