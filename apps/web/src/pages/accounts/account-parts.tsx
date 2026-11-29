@@ -155,19 +155,22 @@ export function SignalScoreGauge({
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
   return (
     <IconTooltip label={text.explanation}>
-      <Badge
-        variant="outline"
+      <span
         role="img"
-        // Focusable, so the reasons open from the keyboard and not only under a mouse.
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: the reasons open on focus, so a keyboard user must reach it
         tabIndex={0}
         aria-label={text.explanation}
         data-testid="signal-score"
-        className={cn("h-auto flex-col border-0 bg-transparent p-0", large ? "gap-1" : "gap-0")}
+        // Not a Badge: a Badge sizes every svg inside it to 12px, which hid the gauge.
+        className={cn(
+          "inline-flex flex-col items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          large ? "gap-1" : "gap-0",
+        )}
       >
         <svg
           viewBox="0 0 100 58"
           aria-hidden="true"
-          className={large ? "h-[72px] w-[124px]" : "h-[26px] w-[44px]"}
+          className={large ? "h-[84px] w-[144px]" : "h-[34px] w-[58px]"}
         >
           <path
             d="M 10 52 A 40 40 0 0 1 90 52"
@@ -198,8 +201,8 @@ export function SignalScoreGauge({
             {clamped}
           </text>
         </svg>
-        {large ? <span className="text-xs text-muted-foreground ">{t`Signal score`}</span> : null}
-      </Badge>
+        {large ? <span className="text-xs text-muted-foreground">{t`Signal score`}</span> : null}
+      </span>
     </IconTooltip>
   );
 }
