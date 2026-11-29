@@ -365,7 +365,7 @@ export function AskCard({
       ) : typedAnswer ? (
         <blockquote
           data-testid="ask-answer"
-          className="mt-3 whitespace-pre-wrap break-words border-s-2 border-border ps-3 text-[15px] leading-[1.5] text-muted-foreground"
+          className="mt-3 whitespace-pre-wrap break-words rounded-md bg-muted/40 px-3 py-2 text-[15px] leading-[1.5] text-muted-foreground"
         >
           {typedAnswer}
         </blockquote>

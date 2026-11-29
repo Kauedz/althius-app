@@ -271,7 +271,7 @@ export function PostMediaField({
             >
               {t`Choose files`}
             </Button>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {platform === "linkedin"
                 ? t`JPEG or PNG up to ${imageMb} MB · MP4 up to ${videoMb} MB`
                 : t`JPEG or PNG up to ${imageMb} MB · MP4 or MOV up to ${videoMb} MB`}

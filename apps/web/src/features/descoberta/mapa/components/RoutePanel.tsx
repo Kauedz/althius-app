@@ -106,7 +106,7 @@ export function RoutePanel({
               type="button"
               size="xs"
               variant="ghost"
-              className="h-6 rounded-full px-2 text-[11px] text-muted-foreground"
+              className="h-6 rounded-full px-2 text-xs text-muted-foreground"
               onClick={onClearStops}
             >
               <Trans>Clear</Trans>
@@ -142,7 +142,7 @@ export function RoutePanel({
               <span className="text-muted-foreground">·</span>
               <span>{formatDurationSeconds(route.durationSeconds)}</span>
               {route.source === "straight-line" ? (
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" className="text-xs">
                   <Trans>estimated</Trans>
                 </Badge>
               ) : null}
@@ -195,7 +195,7 @@ export function RoutePanel({
                 >
                   <GripVertical className="size-3.5" />
                 </span>
-                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground tabular-nums">
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground tabular-nums">
                   {index + 1}
                 </span>
                 <button
@@ -205,7 +205,7 @@ export function RoutePanel({
                 >
                   <span className="truncate text-xs font-medium text-foreground">{stop.name}</span>
                   {stop.address || stop.city ? (
-                    <span className="truncate text-[10px] text-muted-foreground">
+                    <span className="truncate text-xs text-muted-foreground">
                       {stop.address ?? `${stop.city}${stop.state ? ` - ${stop.state}` : ""}`}
                     </span>
                   ) : null}
@@ -253,7 +253,7 @@ export function RoutePanel({
         {stops.length >= 2 ? (
           <div className="flex flex-col gap-2 border-t border-border/60 pt-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-foreground">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
                 <Car className="size-3.5 text-primary" />
                 <Trans>Along the way</Trans>
               </span>
@@ -265,7 +265,7 @@ export function RoutePanel({
                     aria-pressed={corridorKm === km}
                     onClick={() => onCorridorKmChange(km)}
                     className={cn(
-                      "rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors tabular-nums",
+                      "rounded-full border px-2 py-0.5 text-xs font-medium transition-colors tabular-nums",
                       corridorKm === km
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-border/70 text-muted-foreground hover:bg-accent",
@@ -281,7 +281,7 @@ export function RoutePanel({
               <p
                 role="status"
                 data-testid="route-corridor-truncated"
-                className="text-[11px] text-warning"
+                className="text-xs text-warning"
               >
                 <Trans>
                   There are more companies along the route than listed. Narrow the corridor or the
@@ -295,7 +295,7 @@ export function RoutePanel({
                 <Trans>Finding companies near the route…</Trans>
               </div>
             ) : corridorCompanies.length === 0 ? (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 <Trans>No other company found in this corridor.</Trans>
               </p>
             ) : (
@@ -316,7 +316,7 @@ export function RoutePanel({
                       <span className="truncate text-xs font-medium text-foreground">
                         {companyDisplayName(company)}
                       </span>
-                      <span className="text-[10px] text-muted-foreground tabular-nums">
+                      <span className="text-xs text-muted-foreground tabular-nums">
                         {t`${formatDistanceKm(company.distanceToRouteKm)} from the route`}
                       </span>
                     </button>
@@ -325,7 +325,7 @@ export function RoutePanel({
                       size="xs"
                       variant="outline"
                       disabled={isFull}
-                      className="h-6 shrink-0 rounded-full px-2 text-[10px]"
+                      className="h-6 shrink-0 rounded-full px-2 text-xs"
                       onClick={() => onAddCorridorCompany(company)}
                     >
                       <Plus className="size-3" />

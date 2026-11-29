@@ -22,10 +22,10 @@ describe("brand font", () => {
     }
   });
 
-  it("puts titles, brand labels and the gradient title in Oswald", () => {
+  it("puts titles and brand labels in Oswald", () => {
     expect(css).toMatch(/h1,\s*h2,\s*h3\s*\{\s*font-family: var\(--font-heading\);/);
     expect(css).toMatch(/@utility label-brand \{\s*font-family: var\(--font-heading\);/);
-    expect(css).toMatch(/@utility text-brand-gradient \{\s*font-family: var\(--font-heading\);/);
+    expect(css).not.toContain("text-brand-gradient");
   });
 
   it("imports the Oswald weights from the manual", () => {

@@ -3103,6 +3103,7 @@ msgstr "無法讀取影像"
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/markdown-link-prompt.tsx
+#: src/components/OverLimitDialog.tsx
 #: src/components/PasskeySettings.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/components/VaultSettings.tsx
@@ -8699,6 +8700,10 @@ msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "It is saved on {name}'s contact."
+msgstr ""
+
+#: src/components/OverLimitDialog.tsx
+msgid "It spends more credits than your limit for the month allows."
 msgstr ""
 
 #: src/pages/AssistantConnectPage.tsx
@@ -14311,6 +14316,7 @@ msgstr ""
 msgid "Search accounts"
 msgstr ""
 
+#: src/components/OverLimitDialog.tsx
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Search anyway"
 msgstr ""
@@ -16530,6 +16536,10 @@ msgstr "這將從每個空間移除該連線。"
 #: src/pages/Auth.tsx
 msgid "This reset link is invalid or expired"
 msgstr "此重設連結無效或已過期"
+
+#: src/components/OverLimitDialog.tsx
+msgid "This search is over your monthly limit"
+msgstr ""
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "This search was removed."

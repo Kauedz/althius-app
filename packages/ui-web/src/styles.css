@@ -162,20 +162,6 @@
   }
 }
 
-/* A page title in the brand gradient: the primary color, then the warm end of the brand. */
-@utility text-brand-gradient {
-  font-family: var(--font-heading);
-  background-image: linear-gradient(
-    100deg,
-    var(--primary) 0%,
-    var(--primary) 45%,
-    var(--brand-warm) 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
 /* Native <details> fold-outs slide open and closed instead of snapping. */
 @media (prefers-reduced-motion: no-preference) {
   :root {

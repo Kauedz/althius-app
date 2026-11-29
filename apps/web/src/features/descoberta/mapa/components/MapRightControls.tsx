@@ -24,6 +24,7 @@ import {
   Radar,
   Route,
 } from "lucide-react";
+import { IconTooltip } from "../../../../components/IconTooltip";
 import type { MapBaseStyle, MapLayerVisibility, MapToolMode } from "../types";
 
 /**
@@ -100,126 +101,134 @@ export function MapRightControls({
     >
       {/* Map style + zoom + geolocation + fullscreen */}
       <div className="menu-surface flex flex-col items-center gap-0.5 rounded-2xl border border-border/70 p-1">
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          className={railBtn(baseStyle === "detailed")}
-          aria-label={baseStyle === "detailed" ? t`Simple map` : t`Detailed map`}
-          aria-pressed={baseStyle === "detailed"}
-          title={baseStyle === "detailed" ? t`Simple map` : t`Detailed map`}
-          onClick={onToggleBaseStyle}
-        >
-          {baseStyle === "detailed" ? (
-            <MapIcon className="size-4" />
-          ) : (
-            <Building2 className="size-4" />
-          )}
-        </Button>
+        <IconTooltip label={baseStyle === "detailed" ? t`Simple map` : t`Detailed map`} side="left">
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className={railBtn(baseStyle === "detailed")}
+            aria-label={baseStyle === "detailed" ? t`Simple map` : t`Detailed map`}
+            aria-pressed={baseStyle === "detailed"}
+            onClick={onToggleBaseStyle}
+          >
+            {baseStyle === "detailed" ? (
+              <MapIcon className="size-4" />
+            ) : (
+              <Building2 className="size-4" />
+            )}
+          </Button>
+        </IconTooltip>
 
         <Separator className="my-0.5 w-6" />
 
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          className={railBtn()}
-          aria-label={t`Zoom in map`}
-          title={t`Zoom in (+)`}
-          onClick={onZoomIn}
-        >
-          <Plus className="size-4" />
-        </Button>
+        <IconTooltip label={t`Zoom in (+)`} side="left">
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className={railBtn()}
+            aria-label={t`Zoom in map`}
+            onClick={onZoomIn}
+          >
+            <Plus className="size-4" />
+          </Button>
+        </IconTooltip>
 
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          className={railBtn()}
-          aria-label={t`Zoom out map`}
-          title={t`Zoom out (−)`}
-          onClick={onZoomOut}
-        >
-          <Minus className="size-4" />
-        </Button>
+        <IconTooltip label={t`Zoom out (−)`} side="left">
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className={railBtn()}
+            aria-label={t`Zoom out map`}
+            onClick={onZoomOut}
+          >
+            <Minus className="size-4" />
+          </Button>
+        </IconTooltip>
 
         <Separator className="my-0.5 w-6" />
 
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          disabled={locating}
-          className={railBtn(locating)}
-          aria-label={t`My location`}
-          title={t`My location`}
-          onClick={onLocateMe}
-        >
-          <Crosshair className={cn("size-4", locating && "animate-spin")} />
-        </Button>
+        <IconTooltip label={t`My location`} side="left">
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            disabled={locating}
+            className={railBtn(locating)}
+            aria-label={t`My location`}
+            onClick={onLocateMe}
+          >
+            <Crosshair className={cn("size-4", locating && "animate-spin")} />
+          </Button>
+        </IconTooltip>
 
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          className={railBtn(isFullscreen)}
-          aria-label={isFullscreen ? t`Exit full screen` : t`Full screen`}
-          aria-pressed={isFullscreen}
-          title={isFullscreen ? t`Exit full screen` : t`Full screen`}
-          onClick={onToggleFullscreen}
-        >
-          {isFullscreen ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
-        </Button>
+        <IconTooltip label={isFullscreen ? t`Exit full screen` : t`Full screen`} side="left">
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className={railBtn(isFullscreen)}
+            aria-label={isFullscreen ? t`Exit full screen` : t`Full screen`}
+            aria-pressed={isFullscreen}
+            onClick={onToggleFullscreen}
+          >
+            {isFullscreen ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+          </Button>
+        </IconTooltip>
       </div>
 
       {/* Interactive prospecting tools: Draw area, Radar, Route, Layers */}
       <div className="menu-surface flex flex-col items-center gap-0.5 rounded-2xl border border-border/70 p-1">
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          className={railBtn(toolMode === "draw")}
-          aria-label={t`Draw area`}
-          aria-pressed={toolMode === "draw"}
-          title={t`Draw area`}
-          onClick={() => onSelectToolMode(toolMode === "draw" ? "pan" : "draw")}
-        >
-          <Pentagon className="size-4" />
-        </Button>
+        <IconTooltip label={t`Draw area`} side="left">
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className={railBtn(toolMode === "draw")}
+            aria-label={t`Draw area`}
+            aria-pressed={toolMode === "draw"}
+            onClick={() => onSelectToolMode(toolMode === "draw" ? "pan" : "draw")}
+          >
+            <Pentagon className="size-4" />
+          </Button>
+        </IconTooltip>
 
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          className={railBtn(toolMode === "radar" || radarOpen)}
-          aria-label={t`Radar`}
-          aria-pressed={toolMode === "radar" || radarOpen}
-          title={t`Radius radar`}
-          onClick={onToggleRadarPanel}
-        >
-          <Radar className="size-4" />
-        </Button>
+        <IconTooltip label={t`Radius radar`} side="left">
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className={railBtn(toolMode === "radar" || radarOpen)}
+            aria-label={t`Radar`}
+            aria-pressed={toolMode === "radar" || radarOpen}
+            onClick={onToggleRadarPanel}
+          >
+            <Radar className="size-4" />
+          </Button>
+        </IconTooltip>
 
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          className={railBtn(toolMode === "route" || routeOpen)}
-          aria-label={t`Route`}
-          aria-pressed={toolMode === "route" || routeOpen}
-          title={t`Visit route`}
-          onClick={onToggleRoutePanel}
-        >
-          <Route className="size-4" />
-          {routeStopsCount > 0 ? (
-            <Badge
-              variant="default"
-              className="pointer-events-none absolute -top-1 -right-1 h-4 min-w-4 px-1 text-[10px] leading-none"
-            >
-              {routeStopsCount}
-            </Badge>
-          ) : null}
-        </Button>
+        <IconTooltip label={t`Visit route`} side="left">
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className={railBtn(toolMode === "route" || routeOpen)}
+            aria-label={t`Route`}
+            aria-pressed={toolMode === "route" || routeOpen}
+            onClick={onToggleRoutePanel}
+          >
+            <Route className="size-4" />
+            {routeStopsCount > 0 ? (
+              <Badge
+                variant="default"
+                className="pointer-events-none absolute -top-1 -right-1 h-4 min-w-4 px-1 text-xs leading-none"
+              >
+                {routeStopsCount}
+              </Badge>
+            ) : null}
+          </Button>
+        </IconTooltip>
 
         <Separator className="my-0.5 w-6" />
 

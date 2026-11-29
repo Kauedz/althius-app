@@ -72,7 +72,7 @@ export function AccountCommittee({
                     </span>
                   ) : null}
                   {isGenericContact(contact) ? (
-                    <span className="ml-2 inline-flex items-center rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[11px] font-normal text-muted-foreground">
+                    <span className="ml-2 inline-flex items-center rounded-full bg-foreground/[0.06] px-2 py-0.5 text-xs font-normal text-muted-foreground">
                       <Trans>Generic contact</Trans>
                     </span>
                   ) : null}
@@ -109,7 +109,7 @@ export function AccountCommittee({
                 <ContactPhoto person={contact} />
                 <span>{contact.name}</span>
                 {isGenericContact(contact) ? (
-                  <span className="inline-flex items-center rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[11px] font-normal text-muted-foreground">
+                  <span className="inline-flex items-center rounded-full bg-foreground/[0.06] px-2 py-0.5 text-xs font-normal text-muted-foreground">
                     <Trans>Generic contact</Trans>
                   </span>
                 ) : null}

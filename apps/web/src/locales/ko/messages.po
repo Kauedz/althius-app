@@ -3103,6 +3103,7 @@ msgstr "이미지를 읽을 수 없음"
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/markdown-link-prompt.tsx
+#: src/components/OverLimitDialog.tsx
 #: src/components/PasskeySettings.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/components/VaultSettings.tsx
@@ -8699,6 +8700,10 @@ msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "It is saved on {name}'s contact."
+msgstr ""
+
+#: src/components/OverLimitDialog.tsx
+msgid "It spends more credits than your limit for the month allows."
 msgstr ""
 
 #: src/pages/AssistantConnectPage.tsx
@@ -14311,6 +14316,7 @@ msgstr ""
 msgid "Search accounts"
 msgstr ""
 
+#: src/components/OverLimitDialog.tsx
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Search anyway"
 msgstr ""
@@ -16530,6 +16536,10 @@ msgstr ""
 #: src/pages/Auth.tsx
 msgid "This reset link is invalid or expired"
 msgstr "이 재설정 링크는 유효하지 않거나 만료되었습니다"
+
+#: src/components/OverLimitDialog.tsx
+msgid "This search is over your monthly limit"
+msgstr ""
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "This search was removed."

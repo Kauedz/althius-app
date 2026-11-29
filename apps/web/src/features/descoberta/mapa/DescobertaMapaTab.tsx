@@ -740,7 +740,7 @@ export function DescobertaMapaTab({
               <Button
                 type="button"
                 size="xs"
-                className="h-6 rounded-full px-2.5 text-[11px]"
+                className="h-6 rounded-full px-2.5 text-xs"
                 onClick={handleDrawClose}
               >
                 <Check className="size-3" />

@@ -815,7 +815,7 @@ export function FunnelTriggersPanel({
                 }`}
               >
                 <span className="text-xs font-medium text-foreground">{option.title}</span>
-                <span className="text-[11px] leading-snug text-muted-foreground">
+                <span className="text-xs leading-snug text-muted-foreground">
                   {option.desc}
                 </span>
               </button>

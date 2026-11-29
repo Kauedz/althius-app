@@ -101,7 +101,7 @@ export function FormsSection() {
                   </Badge>
                 </div>
                 <p className="truncate font-mono text-xs text-muted-foreground">{form.url}</p>
-                <p className="truncate text-[11px] text-muted-foreground">{form.embedCode}</p>
+                <p className="truncate text-xs text-muted-foreground">{form.embedCode}</p>
               </div>
               <div className="flex items-center gap-2">
                 <Button variant="outline" size="sm" onClick={() => void copy(form)}>

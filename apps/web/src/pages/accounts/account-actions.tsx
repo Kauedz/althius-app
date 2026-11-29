@@ -156,9 +156,11 @@ export function EnrichAccountAction({
         <EnrichScribble size={16} />
         <Trans>Enrich account</Trans>
       </Button>
-      <span className="text-xs text-muted-foreground">
-        {t`Reserves ${committeeCreditsCeiling(DEFAULT_PEOPLE)} credits`}
-      </span>
+      {committeeCreditsCeiling(DEFAULT_PEOPLE) > 0 ? (
+        <span className="text-xs text-muted-foreground">
+          {t`Reserves ${committeeCreditsCeiling(DEFAULT_PEOPLE)} credits`}
+        </span>
+      ) : null}
       {failed ? (
         <p role="alert" className="text-[13px] text-destructive">
           <Trans>Couldn't do it. Try again.</Trans>
@@ -265,9 +267,11 @@ export function AccountActions({
               <EnrichScribble size={16} />
               <Trans>Enrich account</Trans>
             </Button>
-            <span className="text-xs text-muted-foreground">
-              {t`Reserves ${committeeCreditsCeiling(DEFAULT_PEOPLE)} credits`}
-            </span>
+            {committeeCreditsCeiling(DEFAULT_PEOPLE) > 0 ? (
+              <span className="text-xs text-muted-foreground">
+                {t`Reserves ${committeeCreditsCeiling(DEFAULT_PEOPLE)} credits`}
+              </span>
+            ) : null}
           </div>
         ) : null}
         {account.sentToCrmAt ? (

@@ -813,7 +813,7 @@ export function InteractionsInbox({
                 <span
                   key={src.slug}
                   data-testid="inbox-source"
-                  className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"
+                  className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"
                 >
                   <ConnectorMark name={src.name} slug={src.slug} size={16} />
                   <span>{src.name}</span>
@@ -1075,7 +1075,7 @@ export function InteractionsInbox({
         <div className="grid min-h-[400px] grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)]">
           {/* Left thread list */}
           <div className="flex flex-col border-b border-border lg:border-r lg:border-b-0">
-            <div className="flex items-center justify-between border-b border-border bg-muted/20 px-3.5 py-2 text-[11px] font-medium text-muted-foreground">
+            <div className="flex items-center justify-between border-b border-border bg-muted/20 px-3.5 py-2 text-xs font-medium text-muted-foreground">
               <span>
                 <Trans>Conversations</Trans>
               </span>
@@ -1143,14 +1143,14 @@ export function InteractionsInbox({
                         </div>
                         <time
                           dateTime={thread.latestAt}
-                          className="shrink-0 text-[11px] text-muted-foreground tabular-nums"
+                          className="shrink-0 text-xs text-muted-foreground tabular-nums"
                         >
                           {formatDay(thread.dayDate)} · {clockLabel(thread.latestAt, locale)}
                         </time>
                       </div>
 
                       {commercialMode && thread.accountName && accountOptions.length > 1 ? (
-                        <div className="truncate text-[11px] text-muted-foreground">
+                        <div className="truncate text-xs text-muted-foreground">
                           {thread.accountName}
                         </div>
                       ) : null}
@@ -1165,7 +1165,7 @@ export function InteractionsInbox({
                                 : t`Empty message`)}
                         </p>
                         {msgCount > 1 ? (
-                          <span className="shrink-0 rounded-full border border-border bg-background px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
+                          <span className="shrink-0 rounded-full border border-border bg-background px-1.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
                             {msgCount}
                           </span>
                         ) : null}
@@ -1176,7 +1176,7 @@ export function InteractionsInbox({
                           {thread.needsReply ? (
                             <span
                               data-testid="inbox-thread-needs-reply"
-                              className="inline-flex items-center rounded border border-border bg-muted/50 px-1.5 py-0.5 text-[10px] font-medium text-foreground"
+                              className="inline-flex items-center rounded border border-border bg-muted/50 px-1.5 py-0.5 text-xs font-medium text-foreground"
                             >
                               <Trans>Needs reply</Trans>
                             </span>
@@ -1184,7 +1184,7 @@ export function InteractionsInbox({
                           {thread.assignedUserName ? (
                             <span
                               data-testid="inbox-thread-assignee"
-                              className="inline-flex items-center gap-1 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                              className="inline-flex items-center gap-1 rounded border border-border bg-background px-1.5 py-0.5 text-xs text-muted-foreground"
                             >
                               {thread.assignedUserName}
                             </span>
@@ -1213,7 +1213,7 @@ export function InteractionsInbox({
                         <h3 className="truncate text-sm font-medium text-foreground">
                           {selectedThread.contact?.name ?? t`Unknown contact`}
                         </h3>
-                        <span className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/40 px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                        <span className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/40 px-1.5 py-0.5 text-xs text-muted-foreground">
                           <ChannelMark channel={selectedThread.channel} size={12} />
                           <span>{labels.channel(selectedThread.channel)}</span>
                         </span>
@@ -1222,7 +1222,7 @@ export function InteractionsInbox({
                             type="button"
                             data-testid="inbox-account-link"
                             onClick={() => onOpenAccount(selectedThread.accountId)}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-[11px] font-medium text-foreground hover:bg-muted"
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-xs font-medium text-foreground hover:bg-muted"
                           >
                             <Building2
                               className="size-3 text-muted-foreground"
@@ -1326,7 +1326,7 @@ export function InteractionsInbox({
 
                     {visibleThreads.length > 1 ? (
                       <div className="flex items-center gap-1 border-l border-border pl-2">
-                        <span className="px-1 text-[11px] text-muted-foreground tabular-nums">
+                        <span className="px-1 text-xs text-muted-foreground tabular-nums">
                           {selectedIndex + 1} / {visibleThreads.length}
                         </span>
                         <Button
@@ -1502,7 +1502,7 @@ export function InteractionsInbox({
                       <Fragment key={day.id}>
                         <div
                           data-testid="inbox-day-separator"
-                          className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground"
+                          className="flex items-center gap-2 text-xs font-medium text-muted-foreground"
                         >
                           <span className="h-px flex-1 bg-border" />
                           <span>{formatDay(day.dayDate)}</span>
@@ -1548,16 +1548,16 @@ export function InteractionsInbox({
                                   <div className="flex flex-wrap items-center gap-1.5">
                                     <span className="font-medium text-foreground">{sender}</span>
                                     {addr ? (
-                                      <span className="text-[11px] text-muted-foreground">
+                                      <span className="text-xs text-muted-foreground">
                                         · {addr}
                                       </span>
                                     ) : null}
                                     {msg.origin === "manual" ? (
-                                      <span className="text-[11px] text-muted-foreground">
+                                      <span className="text-xs text-muted-foreground">
                                         · <Trans>Recorded by hand</Trans>
                                       </span>
                                     ) : commercialMode && msg.origin === "sequence" ? (
-                                      <span className="text-[11px] text-muted-foreground">
+                                      <span className="text-xs text-muted-foreground">
                                         · <Trans>Sequence</Trans>
                                       </span>
                                     ) : null}
@@ -1724,7 +1724,7 @@ export function InteractionsInbox({
                         </div>
 
                         {replyChannel === "linkedin" ? (
-                          <div className="text-[11px] text-muted-foreground">
+                          <div className="text-xs text-muted-foreground">
                             <Trans>
                               Direct message via LinkedIn bridge (for existing connections).
                               Connection requests must be sent on LinkedIn.

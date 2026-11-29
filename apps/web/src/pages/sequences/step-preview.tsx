@@ -75,7 +75,7 @@ function WhatsAppPreview({ contact, message }: { contact: string; message: React
           </span>
           <div className="flex min-w-0 flex-col">
             <span className="truncate text-sm font-medium leading-tight text-white">{contact}</span>
-            <span className="text-[11px] font-normal text-emerald-100 dark:text-emerald-400">
+            <span className="text-xs font-normal text-emerald-100 dark:text-emerald-400">
               {t`online`}
             </span>
           </div>
@@ -101,7 +101,7 @@ function WhatsAppPreview({ contact, message }: { contact: string; message: React
 
         {/* Date chip */}
         <div className="relative z-10 mb-3 flex justify-center">
-          <span className="rounded-md bg-white/90 px-2.5 py-0.5 text-[11px] font-medium tracking-wide text-neutral-600 uppercase shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] dark:bg-[#182229]/90 dark:text-neutral-300">
+          <span className="rounded-md bg-white/90 px-2.5 py-0.5 text-xs font-medium tracking-wide text-neutral-600 uppercase shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] dark:bg-[#182229]/90 dark:text-neutral-300">
             {t`Hoje`}
           </span>
         </div>
@@ -111,7 +111,7 @@ function WhatsAppPreview({ contact, message }: { contact: string; message: React
           <div className="text-[13.5px] leading-relaxed whitespace-pre-wrap break-words">
             {message}
           </div>
-          <div className="mt-1 -mb-0.5 flex items-center justify-end gap-1 text-[11px] text-neutral-500 dark:text-neutral-300/80">
+          <div className="mt-1 -mb-0.5 flex items-center justify-end gap-1 text-xs text-neutral-500 dark:text-neutral-300/80">
             <span>12:00</span>
             <CheckCheck className="size-3.5 text-[#53bdeb]" aria-hidden="true" />
           </div>
@@ -175,7 +175,7 @@ function LinkedInPreview({
               {step.linkedinKind === "connection_note" ? t`Convite com nota` : t`Pedido de conexão`}
             </span>
           </div>
-          <span className="rounded-full border border-border/50 bg-background/80 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+          <span className="rounded-full border border-border/50 bg-background/80 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
             {t`Pendente`}
           </span>
         </div>
@@ -196,7 +196,7 @@ function LinkedInPreview({
                 <span className="text-xs font-normal text-muted-foreground">· 2º</span>
               </div>
               <span className="text-xs text-muted-foreground leading-snug">{headline}</span>
-              <span className="mt-0.5 text-[11px] text-muted-foreground/80">
+              <span className="mt-0.5 text-xs text-muted-foreground/80">
                 {t`Com base no seu perfil e conexões`}
               </span>
             </div>
@@ -205,7 +205,7 @@ function LinkedInPreview({
           {/* Connection note or plain connection */}
           {step.linkedinKind === "connection_note" ? (
             <div className="rounded-xl border border-[#d0d7de] bg-[#f8fafd] p-3.5 text-xs text-foreground dark:border-[#444c56] dark:bg-[#23272d]">
-              <div className="mb-1.5 flex items-center gap-1 text-[11px] font-medium text-[#0a66c2] dark:text-[#70b5f9]">
+              <div className="mb-1.5 flex items-center gap-1 text-xs font-medium text-[#0a66c2] dark:text-[#70b5f9]">
                 <span>{t`Nota no convite:`}</span>
               </div>
               <div className="text-[13px] leading-relaxed whitespace-pre-wrap break-words">
@@ -250,7 +250,7 @@ function LinkedInPreview({
           </span>
           <div className="flex min-w-0 flex-col">
             <span className="truncate text-xs font-medium text-foreground">{contact}</span>
-            <span className="truncate text-[11px] text-muted-foreground">{headline}</span>
+            <span className="truncate text-xs text-muted-foreground">{headline}</span>
           </div>
         </div>
         <div className="flex items-center gap-2.5 text-muted-foreground">
@@ -277,7 +277,7 @@ function LinkedInPreview({
           <div className="flex max-w-[85%] min-w-0 flex-col">
             <div className="mb-1 flex items-baseline gap-2">
               <strong className="text-xs font-medium text-foreground">{sender}</strong>
-              <span className="text-[11px] text-muted-foreground">12:00</span>
+              <span className="text-xs text-muted-foreground">12:00</span>
             </div>
             <div className="rounded-lg rounded-tl-none border border-border/70 bg-card p-3 text-[13px] leading-relaxed text-foreground shadow-2xs whitespace-pre-wrap break-words">
               {message}
@@ -365,9 +365,9 @@ function EmailPreview({
           <div className="flex min-w-0 flex-col gap-0.5">
             <div className="flex flex-wrap items-center gap-1.5">
               <strong className="text-[13px] font-medium text-foreground">{sender}</strong>
-              <span className="text-[11px] text-muted-foreground">&lt;{senderEmail}&gt;</span>
+              <span className="text-xs text-muted-foreground">&lt;{senderEmail}&gt;</span>
             </div>
-            <div className="flex items-center gap-1 text-[11.5px] text-muted-foreground">
+            <div className="flex items-center gap-1 text-xs text-muted-foreground">
               <span>{t`para`}</span>
               <span className="font-medium text-foreground">{contact}</span>
               {data.contact?.email ? <span>&lt;{data.contact.email}&gt;</span> : null}
@@ -375,7 +375,7 @@ function EmailPreview({
             </div>
           </div>
         </div>
-        <span className="mt-0.5 shrink-0 text-[11px] text-muted-foreground">{t`Hoje, 10:42`}</span>
+        <span className="mt-0.5 shrink-0 text-xs text-muted-foreground">{t`Hoje, 10:42`}</span>
       </div>
 
       {/* Email Reading Body */}

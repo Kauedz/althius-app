@@ -136,7 +136,7 @@ export function ExternalConversationSettings({
               </Button>
             </IconTooltip>
           ) : (
-            <span className="text-[11.5px] text-muted-foreground/70">
+            <span className="text-xs text-muted-foreground/70">
               <Trans>{bot.name} default</Trans>
             </span>
           )}

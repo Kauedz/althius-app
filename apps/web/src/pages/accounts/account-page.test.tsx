@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { committeeCreditsCeiling } from "@althius/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";
@@ -442,7 +441,7 @@ describe("AccountPage", () => {
     api.threads.send.mockResolvedValue({ taskId: "t", runId: "r", seq: 1 });
     await mount();
     await openTab("Contacts");
-    expect(container.textContent).toContain(`Reserves ${committeeCreditsCeiling(3)} credits`);
+    expect(container.textContent).not.toContain("Reserves");
     const enrich = [...container.querySelectorAll("button")].find((b) =>
       b.textContent?.includes("Enrich account"),
     );

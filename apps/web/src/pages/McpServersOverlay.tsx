@@ -887,13 +887,13 @@ export function McpServersOverlay({
                         />
                         {statusText ? (
                           <p
-                            className={`mt-1.5 text-[11px] ${server.oauthStatus === "reconnect" ? "text-warning" : "text-muted-foreground"}`}
+                            className={`mt-1.5 text-xs ${server.oauthStatus === "reconnect" ? "text-warning" : "text-muted-foreground"}`}
                           >
                             {statusText}
                           </p>
                         ) : null}
                         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                          <span className="text-[11px] text-muted-foreground">
+                          <span className="text-xs text-muted-foreground">
                             <Trans>Agents:</Trans>
                           </span>
                           {bots.map((bot) => {

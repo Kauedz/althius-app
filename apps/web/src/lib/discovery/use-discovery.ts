@@ -138,7 +138,8 @@ export interface RoundsData {
   reload(): Promise<void>;
   create(input: CreateRoundInput): Promise<Round>;
   /** Runs a search now, at the cost the person confirmed. */
-  run(id: string, credits: number): Promise<void>;
+  /** Runs a search; above the member's own monthly limit it fails with {@link overLimitMessage} until confirmed. */
+  run(id: string, credits: number, confirmOverLimit?: boolean): Promise<void>;
   update(input: UpdateRoundInput): Promise<void>;
   remove(id: string): Promise<void>;
 }
@@ -147,6 +148,16 @@ export interface RoundsData {
 const RUN_POLL_MS = 4_000;
 
 /** The searches of the workspace. While one is waiting to run, the list and the candidates are read again. */
+/**
+ * What a run above the member's own monthly credit limit says, so the screen can ask before spending; null for any
+ * other failure.
+ */
+export function overLimitMessage(error: unknown): string | null {
+  const data = (error as { data?: { code?: string } } | null)?.data;
+  if (data?.code !== "member_credit_limit") return null;
+  return error instanceof Error && error.message ? error.message : "";
+}
+
 export function useRounds(): RoundsData {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
@@ -165,18 +176,12 @@ export function useRounds(): RoundsData {
       await refresh();
       return round;
     },
-    async run(id, credits) {
-      try {
-        await rpc.discovery.runRound({ id, credits });
-      } catch (error) {
-        // Above the member's own monthly limit the person confirms before spending.
-        const data = (error as { data?: { code?: string } } | null)?.data;
-        if (data?.code !== "member_credit_limit") throw error;
-        const message =
-          error instanceof Error ? error.message : "Esta busca passa do seu limite do mês.";
-        if (typeof window === "undefined" || !window.confirm(message)) throw error;
-        await rpc.discovery.runRound({ id, credits, confirmOverLimit: true });
-      }
+    async run(id, credits, confirmOverLimit = false) {
+      await rpc.discovery.runRound({
+        id,
+        credits,
+        ...(confirmOverLimit ? { confirmOverLimit } : {}),
+      });
       await refresh();
     },
     async update(input) {

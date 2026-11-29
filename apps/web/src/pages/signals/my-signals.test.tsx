@@ -92,6 +92,28 @@ describe("MySignals", () => {
     expect(onRunNow).toHaveBeenCalledWith("r-1");
   });
 
+  it("leaves out the counts that are zero, and the whole strip when all are", () => {
+    act(() =>
+      root.render(
+        <MemoryRouter>
+          <MySignals monitors={[]} hotAccounts={0} activeSequences={4} onToggle={vi.fn()} />
+        </MemoryRouter>,
+      ),
+    );
+    const strip = container.querySelector('[data-testid="signals-kpis"]')?.textContent ?? "";
+    expect(strip).toContain("Sequences");
+    expect(strip).not.toContain("Hot accounts");
+    expect(strip).not.toContain("Active signals");
+    act(() =>
+      root.render(
+        <MemoryRouter>
+          <MySignals monitors={[]} hotAccounts={0} activeSequences={0} onToggle={vi.fn()} />
+        </MemoryRouter>,
+      ),
+    );
+    expect(container.querySelector('[data-testid="signals-kpis"]')).toBeNull();
+  });
+
   it("shows empty state when there are no monitors", () => {
     render([]);
     expect(container.textContent).toContain("No signals monitored yet");

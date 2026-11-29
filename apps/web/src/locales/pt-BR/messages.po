@@ -3103,6 +3103,7 @@ msgstr "Não pode ler imagens"
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/components/markdown-link-prompt.tsx
+#: src/components/OverLimitDialog.tsx
 #: src/components/PasskeySettings.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/components/VaultSettings.tsx
@@ -8700,6 +8701,10 @@ msgstr "Relatos de problemas"
 #: src/pages/accounts/account-interactions.tsx
 msgid "It is saved on {name}'s contact."
 msgstr "Fica salvo no contato de {name}."
+
+#: src/components/OverLimitDialog.tsx
+msgid "It spends more credits than your limit for the month allows."
+msgstr "Gasta mais créditos do que o seu limite do mês permite."
 
 #: src/pages/AssistantConnectPage.tsx
 msgid "It will read your accounts, notes and saved searches."
@@ -14311,6 +14316,7 @@ msgstr "Pesquisar {label}"
 msgid "Search accounts"
 msgstr "Buscar contas"
 
+#: src/components/OverLimitDialog.tsx
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Search anyway"
 msgstr "Buscar mesmo assim"
@@ -16530,6 +16536,10 @@ msgstr "Isto remove a conexão de todos os espaços."
 #: src/pages/Auth.tsx
 msgid "This reset link is invalid or expired"
 msgstr "Este link de redefinição é inválido ou expirou"
+
+#: src/components/OverLimitDialog.tsx
+msgid "This search is over your monthly limit"
+msgstr "Esta busca passa do seu limite do mês"
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "This search was removed."

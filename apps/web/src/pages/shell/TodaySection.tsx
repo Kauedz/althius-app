@@ -73,7 +73,7 @@ function TodaySectionContent({ botId }: { botId: string }) {
                   <span className="min-w-0 truncate text-foreground">{item.title}</span>
                   {dueDay ? (
                     <span
-                      className={`shrink-0 text-[11.5px] ${
+                      className={`shrink-0 text-xs ${
                         overdue
                           ? "font-medium text-destructive"
                           : dueToday
@@ -84,7 +84,7 @@ function TodaySectionContent({ botId }: { botId: string }) {
                       {dueDay}
                     </span>
                   ) : item.priority === "high" ? (
-                    <span className="shrink-0 text-[11.5px] font-medium text-destructive">
+                    <span className="shrink-0 text-xs font-medium text-destructive">
                       <Trans>High</Trans>
                     </span>
                   ) : null}
@@ -106,7 +106,7 @@ function TodaySectionContent({ botId }: { botId: string }) {
                     {acc.nextStepNote ? ` · ${acc.nextStepNote}` : ""}
                   </Link>
                   <span
-                    className={`shrink-0 text-[11.5px] ${
+                    className={`shrink-0 text-xs ${
                       overdue
                         ? "font-medium text-destructive"
                         : dueToday
@@ -123,7 +123,7 @@ function TodaySectionContent({ botId }: { botId: string }) {
             {data.routines.map((routine) => (
               <div key={`rt-${routine.id}`} className="flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate text-foreground">{routine.name}</span>
-                <span className="shrink-0 text-[11.5px] text-muted-foreground">
+                <span className="shrink-0 text-xs text-muted-foreground">
                   {routine.nextRunAt.slice(0, 10)}
                 </span>
               </div>

@@ -163,7 +163,7 @@ export function DiscoveryProfileCard({
             <Trans>Save profile</Trans>
           </Button>
         )}
-        <span className="ms-auto text-[11.5px] tabular-nums text-muted-foreground">
+        <span className="ms-auto text-xs tabular-nums text-muted-foreground">
           {prompt.length}/{MAX_PROFILE_PROMPT}
         </span>
       </div>

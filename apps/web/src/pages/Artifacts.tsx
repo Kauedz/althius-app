@@ -658,11 +658,11 @@ function ArtifactCard({
           </span>
           <div className="flex items-center gap-1.5">
             {artifact.versionCount > 1 ? (
-              <span className="rounded-md bg-muted px-2 py-1 text-[11px] font-medium text-muted-foreground">
+              <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
                 {`v${artifact.version}`}
               </span>
             ) : null}
-            <span className="rounded-md bg-muted px-2 py-1 text-[11px] font-medium text-muted-foreground">
+            <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
               {mimeLabel(artifact.mimeType)}
             </span>
           </div>
@@ -733,7 +733,7 @@ function ArtifactRow({
           </span>
           <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{artifact.name}</span>
           {artifact.versionCount > 1 ? (
-            <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+            <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
               {`v${artifact.version}`}
             </span>
           ) : null}
@@ -743,7 +743,7 @@ function ArtifactRow({
             {artifact.description}
           </div>
         ) : null}
-        <div className="flex items-center gap-1.5 ps-8 text-[11.5px] text-muted-foreground">
+        <div className="flex items-center gap-1.5 ps-8 text-xs text-muted-foreground">
           {bot ? (
             <>
               <BotAvatar
@@ -931,7 +931,7 @@ function PreviewPane({
           <div className="relative h-full overflow-hidden rounded-2xl border border-border">
             <ArtifactPreview artifact={state.artifact} bytes={state.bytes} />
             {state.artifact.mimeType === "text/html" ? (
-              <div className="absolute bottom-3 end-3 flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1.5 text-[11px] text-white">
+              <div className="absolute bottom-3 end-3 flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1.5 text-xs text-white">
                 <Lock size={12} strokeWidth={2} />
                 <span>
                   <Trans>Isolated preview — no access to your account</Trans>

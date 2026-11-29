@@ -497,7 +497,7 @@ export function StepEditor({
                 type="button"
                 aria-expanded={showVars}
                 onClick={() => setShowVars((v) => !v)}
-                className="inline-flex cursor-pointer items-center gap-1 self-end rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-muted-foreground shadow-2xs hover:text-foreground lg:absolute lg:top-1/2 lg:right-0 lg:-translate-y-1/2 lg:rounded-r-none lg:border-r-0 lg:px-1.5 lg:py-2.5 lg:[writing-mode:vertical-rl]"
+                className="inline-flex cursor-pointer items-center gap-1 self-end rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground shadow-2xs hover:text-foreground lg:absolute lg:top-1/2 lg:right-0 lg:-translate-y-1/2 lg:rounded-r-none lg:border-r-0 lg:px-1.5 lg:py-2.5 lg:[writing-mode:vertical-rl]"
               >
                 <Code2 aria-hidden="true" className="size-3" />
                 <span>{t`Variables`}</span>

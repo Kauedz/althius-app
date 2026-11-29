@@ -148,7 +148,7 @@ function ProspectDraftCard({
             <CompanyMark
               name={draft.accountName}
               domain={draft.accountDomain}
-              className="size-6 text-[11px]"
+              className="size-6 text-xs"
             />
             <span className="truncate text-sm font-medium text-foreground">
               {draft.accountName}
@@ -317,7 +317,7 @@ function ApprovalCard({
             <CompanyMark
               name={sequence.accountName}
               domain={sequence.accountDomain}
-              className="size-6 text-[11px]"
+              className="size-6 text-xs"
             />
             <span className="truncate text-sm text-muted-foreground">{sequence.accountName}</span>
           </span>

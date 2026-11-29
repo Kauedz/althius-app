@@ -243,7 +243,9 @@ describe("AccountActions", () => {
 
   it("asks the bot to enrich the account with clean text and shows credit ceiling", async () => {
     const { onAsk } = render();
-    expect(container.textContent).toContain(`Reserves ${committeeCreditsCeiling(3)} credits`);
+    // Committee search spends no platform credits, so no reservation is announced.
+    expect(committeeCreditsCeiling(3)).toBe(0);
+    expect(container.textContent).not.toContain("Reserves");
     const enrich = button("Enrich account");
     expect(enrich?.querySelector('svg[data-mark="enrich"]')).not.toBeNull();
     expect(enrich?.querySelector("svg.lucide-sparkles")).toBeNull();

@@ -90,7 +90,7 @@ function RailNotices({
             <span
               aria-hidden="true"
               data-testid="rail-notices-badge"
-              className="t-badge-pop absolute end-1 top-1 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-primary px-0.5 text-[9px] font-medium leading-none text-primary-foreground tabular-nums ring-2 ring-sidebar"
+              className="t-badge-pop absolute end-1 top-1 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-primary px-0.5 text-xs font-medium leading-none text-primary-foreground tabular-nums ring-2 ring-sidebar"
             >
               {unread > 9 ? "9+" : unread}
             </span>

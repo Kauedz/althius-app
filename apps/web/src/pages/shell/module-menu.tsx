@@ -81,7 +81,7 @@ export function RailModuleMenu({ active, onSelect, waiting = {} }: ModuleMenuPro
                 <span
                   aria-hidden="true"
                   data-module-waiting
-                  className="absolute -end-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-medium leading-none text-primary-foreground tabular-nums ring-2 ring-sidebar"
+                  className="absolute -end-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-xs font-medium leading-none text-primary-foreground tabular-nums ring-2 ring-sidebar"
                 >
                   {count > MAX_BADGE ? `${MAX_BADGE}+` : count}
                 </span>

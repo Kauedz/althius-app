@@ -196,7 +196,7 @@ function FlipButton({
       aria-label={label}
       title={label}
       onClick={() => void onFlip(note.id).catch(() => undefined)}
-      className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
       <ArrowLeftRight size={11} strokeWidth={1.8} aria-hidden="true" />
       <span>{label}</span>
@@ -278,8 +278,8 @@ function TimelineMessageRow({
     <li
       data-speaker={mine ? "workspace" : "person"}
       className={cn(
-        "flex flex-col gap-1 border-l-2 py-1 pl-3",
-        mine ? "border-border" : "border-success/60",
+        "flex flex-col gap-1 rounded-lg px-3 py-2",
+        mine ? "bg-muted/40" : "bg-success/10",
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -483,7 +483,7 @@ function Entry({
         </div>
 
         {!expanded && (summaryPreview || preview) ? (
-          <div className="mt-1.5 flex items-center justify-between gap-2 border-l-2 border-border pl-3">
+          <div className="mt-1.5 flex items-center justify-between gap-2 rounded-md bg-muted/40 px-3 py-2">
             <p className="line-clamp-2 text-[13px] text-muted-foreground">
               {summaryPreview ?? (preview ? (sequencePaused(preview) ?? preview.note) : undefined)}
             </p>

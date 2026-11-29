@@ -15,7 +15,13 @@ import { useQuery } from "@tanstack/react-query";
 import { Ban, Loader2, UserPlus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { useDiscovery, useLgpd, useRounds } from "../../lib/discovery/use-discovery";
+import { OverLimitDialog } from "../../components/OverLimitDialog";
+import {
+  overLimitMessage,
+  useDiscovery,
+  useLgpd,
+  useRounds,
+} from "../../lib/discovery/use-discovery";
 import { useSpaceQueries } from "../../lib/query";
 import { AccountLink, CompanyMark } from "../accounts/account-parts";
 import { CandidateWhy } from "../accounts/candidate-evidence";
@@ -101,6 +107,7 @@ function ShortRun({ round, shown }: { round: Round; shown: number }) {
   const rounds = useRounds();
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
+  const [overLimit, setOverLimit] = useState<string | null>(null);
   const headline = labels.short(round, shown);
   if (!headline) return null;
   const next = labels.nextStep(round, shown);
@@ -113,24 +120,43 @@ function ShortRun({ round, shown }: { round: Round; shown: number }) {
     criteria: round.criteria,
   }).estimate;
 
-  async function widen() {
+  async function widen(confirmOverLimit = false) {
     if (!next || state === "busy") return;
     setState("busy");
     try {
-      await rounds.update({ id: round.id, criteria: next.criteria });
-      await rounds.run(round.id, cost);
+      if (!confirmOverLimit) await rounds.update({ id: round.id, criteria: next.criteria });
+      await rounds.run(round.id, cost, confirmOverLimit);
       setState("idle");
-    } catch {
-      setState("failed");
+    } catch (error) {
+      const message = overLimitMessage(error);
+      if (message !== null) {
+        setOverLimit(message);
+        setState("idle");
+      } else {
+        setState("failed");
+      }
     }
   }
 
   return (
     <div className="flex flex-col gap-1 px-1" data-testid="discovery-short-run">
+      <OverLimitDialog
+        message={overLimit}
+        onCancel={() => setOverLimit(null)}
+        onConfirm={() => {
+          setOverLimit(null);
+          void widen(true);
+        }}
+      />
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="text-[13px] font-medium text-foreground">{headline}.</span>
         {next ? (
-          <Button size="sm" variant="outline" disabled={state === "busy"} onClick={widen}>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={state === "busy"}
+            onClick={() => void widen()}
+          >
             {state === "busy" ? (
               <Loader2
                 aria-hidden="true"
@@ -330,21 +356,21 @@ export function DiscoveryResultsCard({ roundId, since }: { roundId: string; sinc
     if (!match) return null;
     if (match.tier === "high") {
       return (
-        <Badge variant="secondary" className="text-[11px] font-normal">
+        <Badge variant="secondary" className="text-xs font-normal">
           {t`Verified`}
         </Badge>
       );
     }
     if (match.note === "marca/produto") {
       return (
-        <Badge variant="outline" className="text-[11px] font-normal text-muted-foreground">
+        <Badge variant="outline" className="text-xs font-normal text-muted-foreground">
           {t`Brand/product`}
         </Badge>
       );
     }
     if (match.tier === "medium") {
       return (
-        <Badge variant="outline" className="text-[11px] font-normal text-muted-foreground">
+        <Badge variant="outline" className="text-xs font-normal text-muted-foreground">
           {t`Probable`}
         </Badge>
       );
@@ -422,7 +448,7 @@ export function DiscoveryResultsCard({ roundId, since }: { roundId: string; sinc
                           />
                         ) : null}
                         {candidate.legalIdentifier ? (
-                          <span className="truncate text-[11px] tabular-nums text-muted-foreground">
+                          <span className="truncate text-xs tabular-nums text-muted-foreground">
                             {formatCnpj(candidate.legalIdentifier)}
                           </span>
                         ) : null}

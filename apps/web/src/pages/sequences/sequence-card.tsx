@@ -45,7 +45,7 @@ export function SequenceCard({
             <CompanyMark
               name={sequence.accountName}
               domain={sequence.accountDomain}
-              className="size-5 text-[11px]"
+              className="size-5 text-xs"
             />
             <Link
               to={`/app/contas/${sequence.accountId}`}

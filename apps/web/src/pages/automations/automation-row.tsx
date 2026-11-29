@@ -74,7 +74,7 @@ export function AutomationRow({
             {routine.name}
           </span>
           {routine.active ? null : (
-            <span className="shrink-0 rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[11px] text-muted-foreground">
+            <span className="shrink-0 rounded-full bg-foreground/[0.06] px-2 py-0.5 text-xs text-muted-foreground">
               <Trans>Paused</Trans>
             </span>
           )}

@@ -61,17 +61,17 @@ export function FilterAccordionGroup({
           <span className="flex min-w-0 items-center gap-1.5">
             <span className="truncate">{title}</span>
             {activeCount > 0 ? (
-              <span className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-primary/15 px-1.5 text-[11px] font-medium text-primary tabular-nums">
+              <span className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-primary/15 px-1.5 text-xs font-medium text-primary tabular-nums">
                 {activeCount}
               </span>
             ) : null}
             {badge ? (
-              <Badge variant="neutral" className="h-4 px-1.5 text-[10px] font-normal">
+              <Badge variant="neutral" className="h-4 px-1.5 text-xs font-normal">
                 {badge}
               </Badge>
             ) : null}
             {unavailable ? (
-              <Badge variant="warning" className="h-4 px-1.5 text-[10px] font-normal">
+              <Badge variant="warning" className="h-4 px-1.5 text-xs font-normal">
                 <Trans>unavailable</Trans>
               </Badge>
             ) : null}
@@ -97,7 +97,7 @@ export function FilterAccordionGroup({
             type="button"
             size="xs"
             variant="ghost"
-            className="h-6 shrink-0 px-1.5 text-[11px]"
+            className="h-6 shrink-0 px-1.5 text-xs"
             onClick={onClear}
           >
             <Trans>Clear</Trans>
@@ -295,7 +295,7 @@ export function FiveLevelCnaePicker({
       />
 
       {!query.trim() ? (
-        <div className="flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
           <button
             type="button"
             onClick={() => setTrail([])}
@@ -353,7 +353,7 @@ export function FiveLevelCnaePicker({
                     <span className="font-medium text-foreground tabular-nums">
                       {node.codeDisplay}
                     </span>
-                    <span className="rounded bg-muted px-1 py-px text-[10px] text-muted-foreground">
+                    <span className="rounded bg-muted px-1 py-px text-xs text-muted-foreground">
                       {levelLabels[node.level]}
                     </span>
                   </span>

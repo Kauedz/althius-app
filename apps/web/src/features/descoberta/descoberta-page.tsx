@@ -513,7 +513,7 @@ export function DescobertaPage({
               {displayTotal !== undefined ? (
                 <span
                   data-testid="descoberta-total-badge"
-                  className="ml-1.5 text-[11px] text-muted-foreground tabular-nums"
+                  className="ml-1.5 text-xs text-muted-foreground tabular-nums"
                 >
                   {formatCompactCount(displayTotal, locale)}
                 </span>

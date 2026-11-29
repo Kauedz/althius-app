@@ -49,6 +49,12 @@ export function MySignals({
   const locale = i18n?.locale || "pt-BR";
   const [expanded, setExpanded] = useState(false);
   const [started, setStarted] = useState<ReadonlySet<string>>(new Set());
+  // A count of zero tells nothing, so only the counts that are something are shown.
+  const stats = [
+    { label: t`Active signals`, value: monitors.filter((monitor) => monitor.active).length },
+    { label: t`Hot accounts`, value: hotAccounts },
+    { label: t`Sequences`, value: activeSequences },
+  ].filter((stat) => stat.value > 0);
   const sorted = [...monitors].sort((a, b) => Number(b.active) - Number(a.active));
   const visible = expanded ? sorted : sorted.slice(0, COLLAPSED);
   async function runNow(routineId: string) {
@@ -84,17 +90,16 @@ export function MySignals({
               <Trans>Open automations</Trans>
             </Link>
           ) : null}
-          <dl
-            className="ui-card flex flex-wrap divide-x divide-border/60 p-0"
-            data-testid="signals-kpis"
-          >
-            <Stat
-              label={t`Active signals`}
-              value={monitors.filter((monitor) => monitor.active).length}
-            />
-            <Stat label={t`Hot accounts`} value={hotAccounts} />
-            <Stat label={t`Sequences`} value={activeSequences} />
-          </dl>
+          {stats.length > 0 ? (
+            <dl
+              className="ui-card flex flex-wrap divide-x divide-border/60 p-0"
+              data-testid="signals-kpis"
+            >
+              {stats.map((stat) => (
+                <Stat key={stat.label} label={stat.label} value={stat.value} />
+              ))}
+            </dl>
+          ) : null}
         </div>
       </div>
       {monitors.length === 0 ? (

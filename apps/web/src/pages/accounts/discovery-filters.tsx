@@ -356,7 +356,7 @@ export function CnaePicker({
             <ul className="max-h-56 overflow-y-auto rounded-lg border border-border p-1">
               {searchGroups.map((group) => (
                 <li key={group.sector} className="mb-2 last:mb-0">
-                  <div className="px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+                  <div className="px-2.5 py-1 text-xs font-medium text-muted-foreground">
                     {group.sector}
                   </div>
                   <ul className="flex flex-col gap-0.5">{group.items.map(renderActivityItem)}</ul>
@@ -375,7 +375,7 @@ export function CnaePicker({
             </div>
             {popularGroups.map((group) => (
               <div key={group.sector} className="mb-2 last:mb-0">
-                <div className="px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+                <div className="px-2.5 py-1 text-xs font-medium text-muted-foreground">
                   {group.sector}
                 </div>
                 <ul className="flex flex-col gap-0.5">{group.items.map(renderActivityItem)}</ul>
@@ -504,7 +504,7 @@ function FilterGroup({
   const tag = badge ? (
     <span
       data-testid="filter-group-badge"
-      className="ms-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-px text-[11px] font-normal text-amber-700 dark:text-amber-300"
+      className="ms-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-px text-xs font-normal text-amber-700 dark:text-amber-300"
     >
       {badge}
     </span>

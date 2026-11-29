@@ -19,7 +19,7 @@ export function ComingSoonBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-medium tracking-wide text-primary uppercase ring-1 ring-primary/30 ring-inset",
+        "inline-flex items-center rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-medium tracking-wide text-primary uppercase ring-1 ring-primary/30 ring-inset",
         className,
       )}
     >

@@ -1,10 +1,11 @@
 import type { Candidate, DiscoveryFunnel, Round } from "@althius/contracts";
-import { applyDiscoveryDefaults, isReviewCandidate } from "@althius/contracts";
 import {
+  applyDiscoveryDefaults,
   biggestFunnelLoss,
   discoveryCredits,
   discoverySearchAgentContext,
   filtersToSearchRequest,
+  isReviewCandidate,
   segmentById,
 } from "@althius/contracts";
 import type { RoleCnaeCheck } from "@althius/core/signal-catalog";
@@ -28,6 +29,7 @@ import { Bot, List, Map as MapIcon, PanelLeft, SlidersHorizontal } from "lucide-
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
 import { preconnectMapHost } from "../../components/maps/map-host";
+import { OverLimitDialog } from "../../components/OverLimitDialog";
 import type { DiscoveryFilters } from "../../lib/discovery/filters";
 import {
   anyFilter,
@@ -39,6 +41,7 @@ import {
   validateDiscoveryFilters,
 } from "../../lib/discovery/filters";
 import {
+  overLimitMessage,
   useDiscovery,
   useLgpd,
   useRounds,
@@ -54,12 +57,12 @@ import type { CandidateActions, CompanyPanelEmptyState } from "./company-panel";
 import { CompanyPanel } from "./company-panel";
 import { DiscoveryFiltersPanel } from "./discovery-filters";
 import { DiscoveryProfileCard } from "./discovery-profile";
+import { DiscoveryProgress, DiscoveryResultTabs } from "./discovery-progress";
+import { DiscoveryQueryChips, type DiscoveryQueryChipsHandle } from "./discovery-query-chips";
 import { ExclusionsSheet } from "./exclusions-sheet";
 import { LgpdDialog } from "./lgpd-dialog";
 import { SaveSearchDialog } from "./save-search-dialog";
 import { ActiveSearch, SavedSearches, useRoundLabels } from "./saved-searches";
-import { DiscoveryProgress, DiscoveryResultTabs } from "./discovery-progress";
-import { DiscoveryQueryChips, type DiscoveryQueryChipsHandle } from "./discovery-query-chips";
 import { SearchLauncher } from "./search-launcher";
 import { usePins } from "./use-pins";
 
@@ -240,6 +243,9 @@ export function DiscoveryTab({
 }) {
   const { t, i18n } = useLingui();
   const rounds = useRounds();
+  const [overLimit, setOverLimit] = useState<{ message: string; id: string; cost: number } | null>(
+    null,
+  );
   const queries = useSpaceQueries();
   // Until the first import of the Federal Revenue data finishes, a search by activity has nothing to read.
   const registry = useQuery(queries.discovery.registryBase.queryOptions());
@@ -371,7 +377,9 @@ export function DiscoveryTab({
     }
     setBlockedCheck(null);
 
-    const criteria = applyDiscoveryDefaults(roundToUse ? roundToUse.criteria : criteriaOf(searchFilters));
+    const criteria = applyDiscoveryDefaults(
+      roundToUse ? roundToUse.criteria : criteriaOf(searchFilters),
+    );
     const maxResults = roundToUse?.maxResults ?? exactCount;
     const cost = discoveryCredits({ requested: maxResults, criteria }).estimate;
     setStartingDirect(true);
@@ -404,7 +412,33 @@ export function DiscoveryTab({
         setRoundId(created.id);
       }
       activeRoundWasRunning.current = true;
-      await rounds.run(id, cost);
+      try {
+        await rounds.run(id, cost);
+      } catch (error) {
+        const message = overLimitMessage(error);
+        if (message === null) throw error;
+        // Past the person's own monthly limit: ask first, and run it only if they say so.
+        activeRoundWasRunning.current = false;
+        setOverLimit({ message, id, cost });
+        return;
+      }
+      toast.info(t`Search started — companies will appear on the map as they are confirmed.`);
+      await discovery.reload();
+    } catch {
+      activeRoundWasRunning.current = false;
+      toast.error(t`Could not start search`);
+    } finally {
+      setStartingDirect(false);
+    }
+  }
+  async function runOverLimit() {
+    const pending = overLimit;
+    setOverLimit(null);
+    if (!pending) return;
+    setStartingDirect(true);
+    activeRoundWasRunning.current = true;
+    try {
+      await rounds.run(pending.id, pending.cost, true);
       toast.info(t`Search started — companies will appear on the map as they are confirmed.`);
       await discovery.reload();
     } catch {
@@ -667,7 +701,10 @@ export function DiscoveryTab({
     busy,
     failed: failed.has(candidate.id),
     onSend: isReviewCandidate(candidate.profile)
-      ? () => void act([candidate.id], async (id) => { await discovery.includeReview(id); })
+      ? () =>
+          void act([candidate.id], async (id) => {
+            await discovery.includeReview(id);
+          })
       : () => ask([candidate.id]),
     onDismiss: () => void act([candidate.id], (id) => discovery.dismiss(id)),
     onExclude: () => void act([candidate.id], (id) => discovery.exclude(id)),
@@ -685,6 +722,11 @@ export function DiscoveryTab({
 
   return (
     <div className="flex min-h-[36rem] flex-1 flex-col gap-3 pb-4 lg:h-full">
+      <OverLimitDialog
+        message={overLimit?.message ?? null}
+        onCancel={() => setOverLimit(null)}
+        onConfirm={() => void runOverLimit()}
+      />
       <div className="flex flex-wrap items-center gap-2">
         <form
           onSubmit={(event) => {
@@ -883,48 +925,48 @@ export function DiscoveryTab({
         </aside>
         <section className="ui-card relative flex min-h-[26rem] flex-1 flex-col overflow-hidden rounded-[14px] lg:min-h-[32rem]">
           <div
-              className={cn(
-                "relative shrink-0",
-                showMap
-                  ? cn("border-b border-border", listFolded ? "min-h-0 flex-1" : "h-64 lg:h-[38%]")
-                  : "hidden",
-              )}
-            >
-              <Suspense fallback={<div aria-hidden="true" className="size-full bg-muted" />}>
-                <div className="size-full">
-                  <DiscoveryMap
-                    candidates={visible}
-                    pins={pins}
-                    active={activeId ?? openId ?? undefined}
-                    focus={openId ?? undefined}
-                    inset={0}
-                    actionsOf={actionsOf}
-                    onOpen={setOpenId}
-                    onHover={setActiveId}
-                  />
-                </div>
-              </Suspense>
-              {waiting && !dock && (listFolded || count > 0) ? (
-                <div
-                  role="status"
-                  data-testid="discovery-running-banner"
-                  className="menu-surface absolute top-3 right-3 z-20 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-foreground shadow-sm"
-                >
-                  <Spinner className="size-3.5" aria-hidden="true" />
-                  <Trans>Searching for companies…</Trans>
-                </div>
-              ) : null}
-              {listFolded ? (
-                <Button
-                  variant="outline"
-                  className="menu-surface absolute top-3 left-3 z-10 h-8 rounded-full border-0 px-3 text-[13px]"
-                  onClick={() => setListMinimized(false)}
-                >
-                  <List aria-hidden="true" />
-                  {count === 1 ? t`${count} company` : t`${count} companies`}
-                </Button>
-              ) : null}
-            </div>
+            className={cn(
+              "relative shrink-0",
+              showMap
+                ? cn("border-b border-border", listFolded ? "min-h-0 flex-1" : "h-64 lg:h-[38%]")
+                : "hidden",
+            )}
+          >
+            <Suspense fallback={<div aria-hidden="true" className="size-full bg-muted" />}>
+              <div className="size-full">
+                <DiscoveryMap
+                  candidates={visible}
+                  pins={pins}
+                  active={activeId ?? openId ?? undefined}
+                  focus={openId ?? undefined}
+                  inset={0}
+                  actionsOf={actionsOf}
+                  onOpen={setOpenId}
+                  onHover={setActiveId}
+                />
+              </div>
+            </Suspense>
+            {waiting && !dock && (listFolded || count > 0) ? (
+              <div
+                role="status"
+                data-testid="discovery-running-banner"
+                className="menu-surface absolute top-3 right-3 z-20 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-foreground shadow-sm"
+              >
+                <Spinner className="size-3.5" aria-hidden="true" />
+                <Trans>Searching for companies…</Trans>
+              </div>
+            ) : null}
+            {listFolded ? (
+              <Button
+                variant="outline"
+                className="menu-surface absolute top-3 left-3 z-10 h-8 rounded-full border-0 px-3 text-[13px]"
+                onClick={() => setListMinimized(false)}
+              >
+                <List aria-hidden="true" />
+                {count === 1 ? t`${count} company` : t`${count} companies`}
+              </Button>
+            ) : null}
+          </div>
           {waiting && !dock && !showMap && count > 0 ? (
             <div
               role="status"

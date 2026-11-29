@@ -317,7 +317,7 @@ function FilterChip({ label, onClear }: { label: string; onClear: () => void }) 
   return (
     <button
       type="button"
-      className="inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[11.5px] text-foreground hover:bg-accent"
+      className="inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-muted/40 px-2 py-0.5 text-xs text-foreground hover:bg-accent"
       onClick={onClear}
       aria-label={t`Clear filter ${label}`}
     >
