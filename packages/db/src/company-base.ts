@@ -587,15 +587,34 @@ export type EnrichmentJob = {
 
 export async function takeEnrichmentBatch(db: Db, limit: number): Promise<EnrichmentJob[]> {
   return db.$queryRaw<EnrichmentJob[]>`
-    WITH next AS (
-      SELECT e."cnpj"
+    WITH stale AS (
+      SELECT e."cnpj", e."priority"
       FROM "company_enrichments" e
-      WHERE e."status" IN ('pending', 'running')
+      WHERE e."status" = 'running'
+        AND e."updatedAt" < now() - interval '15 minutes'
         AND (e."nextCheckAt" IS NULL OR e."nextCheckAt" <= now())
-        AND (e."status" = 'pending' OR e."updatedAt" < now() - interval '15 minutes')
-      ORDER BY e."priority" ASC, e."cnpj"
+      ORDER BY e."updatedAt" ASC, e."cnpj" ASC
       LIMIT ${limit}
       FOR UPDATE SKIP LOCKED
+    ),
+    pending AS (
+      SELECT e."cnpj", e."priority"
+      FROM "company_enrichments" e
+      WHERE e."status" = 'pending'
+        AND (e."nextCheckAt" IS NULL OR e."nextCheckAt" <= now())
+      ORDER BY e."priority" ASC, e."cnpj" ASC
+      LIMIT ${limit}
+      FOR UPDATE SKIP LOCKED
+    ),
+    next AS (
+      SELECT c."cnpj"
+      FROM (
+        SELECT "cnpj", "priority" FROM stale
+        UNION ALL
+        SELECT "cnpj", "priority" FROM pending
+      ) c
+      ORDER BY c."priority" ASC, c."cnpj" ASC
+      LIMIT ${limit}
     ),
     upd AS (
       UPDATE "company_enrichments" q

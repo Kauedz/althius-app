@@ -163,10 +163,13 @@ describe("company enrichment queue & weekly segments", () => {
     expect(statements.some((sql) => sql.includes('SET "enqueuedAt" ='))).toBe(true);
   });
 
-  it("includes Receita emailDomain when taking an enrichment batch", async () => {
+  it("includes Receita emailDomain and splits stale/pending CTEs for partial indexes", async () => {
     const { db, queries } = recorder();
     await takeEnrichmentBatch(db, 4);
     expect(queries[0]).toContain('est."emailDomain"');
+    expect(queries[0]).toContain("e.\"status\" = 'pending'");
+    expect(queries[0]).toContain("e.\"status\" = 'running'");
+    expect(queries[0]).not.toContain("IN ('pending', 'running')");
   });
 
   it("pages companies missing socials in cnpj keyset order", async () => {
