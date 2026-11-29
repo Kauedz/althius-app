@@ -134,7 +134,11 @@ describe("consent grants", () => {
     expect(deps.prisma.spaceModelRoleChoice.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { userId: actor.userId, spaceId: actor.spaceId } }),
     );
-    expect(deps.prisma.userModelRoleChoice.findMany).not.toHaveBeenCalled();
+    // A Space that keeps its own models but has none for the main purpose follows the account's for that one purpose
+    // (so it can still run), but the account's whole list is never what gets disclosed.
+    expect(deps.prisma.userModelRoleChoice.findMany).not.toHaveBeenCalledWith(
+      expect.objectContaining({ orderBy: [{ role: "asc" }, { position: "asc" }] }),
+    );
   });
   it("discloses only the selected voice provider before a voice action", async () => {
     const { deps, actor } = setup();

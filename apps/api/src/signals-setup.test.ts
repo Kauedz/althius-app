@@ -1,4 +1,5 @@
 import type { Actor } from "@althius/contracts";
+import { PLATFORM_ACTION_CREDITS } from "@althius/contracts";
 import { spendPlatformCredits } from "@althius/db";
 import { createRouterClient } from "@orpc/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -192,7 +193,11 @@ describe("approving a hidden-customer test", () => {
     });
     expect(spendPlatformCredits).toHaveBeenCalledWith(
       prisma,
-      expect.objectContaining({ credits: 3, action: "signal.probe", source: "probe:pr-1" }),
+      expect.objectContaining({
+        credits: PLATFORM_ACTION_CREDITS["signal.probe"],
+        action: "signal.probe",
+        source: "probe:pr-1",
+      }),
       expect.any(Date),
     );
     expect(matrixClient.startChat).toHaveBeenCalledWith(
