@@ -1,5 +1,5 @@
 import type { SignalType } from "@althius/core/signal-catalog";
-import { SIGNAL_FAMILIES, signalTypesToFollow } from "@althius/core/signal-catalog";
+import { SIGNAL_FAMILIES } from "@althius/core/signal-catalog";
 import { useLingui } from "@lingui/react/macro";
 import { useState, useSyncExternalStore } from "react";
 import { getAutomationsPageEnabled, subscribeAutomationsPageEnabled } from "../../lib/bootstrap";
@@ -9,6 +9,7 @@ import { useMonitorPrompt } from "../../lib/signals/use-monitor-prompt";
 import { useSignalMonitors } from "../../lib/signals/use-signal-monitors";
 import { useSignalOverview } from "../../lib/signals/use-signal-overview";
 import { useSignalConnections } from "../../lib/signals/use-signal-setup";
+import { hiddenSignalTypes, visibleSignalTypes } from "../../lib/signals/visible-signals";
 import { MySignals } from "./my-signals";
 import { SignalCard } from "./signal-card";
 import { SignalDialog } from "./signal-dialog";
@@ -46,7 +47,12 @@ export function SignalsPage() {
   const monitorOf = (type: SignalType) =>
     monitors.find((monitor) => matchesType(monitor.name, type));
   const openedMonitor = opened ? monitorOf(opened) : undefined;
-  const followed = signalTypesToFollow();
+  const followed = visibleSignalTypes();
+  // Runs made for a hidden signal keep running, but stay out of the list.
+  const hidden = hiddenSignalTypes();
+  const shownMonitors = monitors.filter(
+    (monitor) => !hidden.some((type) => matchesType(monitor.name, type)),
+  );
 
   const cards = (types: SignalType[]) =>
     types.map((type) => (
@@ -63,7 +69,7 @@ export function SignalsPage() {
     <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-auto px-6 pb-6">
       <SignalsHero />
       <MySignals
-        monitors={monitors}
+        monitors={shownMonitors}
         hotAccounts={hotAccounts}
         activeSequences={activeSequences}
         onToggle={setActive}
@@ -96,8 +102,13 @@ export function SignalsPage() {
         connected={connections.connected}
         canManage={connections.canManage}
         apifyAvailable={connections.apifyAvailable}
-        onAdd={(botId, selected, schedule, kindIds, selectedAccounts) => {
-          const { text: prompt, agentContext } = monitorPrompt(selected, kindIds, selectedAccounts);
+        onAdd={(botId, selected, schedule, kindIds, selectedAccounts, options) => {
+          const { text: prompt, agentContext } = monitorPrompt(
+            selected,
+            kindIds,
+            selectedAccounts,
+            options,
+          );
           const [only] = selectedAccounts;
           const name =
             selectedAccounts.length === 1 && only

@@ -44,6 +44,7 @@ import {
 } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import { ORPCError } from "@orpc/server";
+import { cachedMapQuery } from "../map-cache.js";
 import type { RouterContext } from "./context.js";
 
 /** What a company from the preloaded base becomes on its way to Minhas Contas. */
@@ -264,7 +265,9 @@ export function descobertaRoutes(ctx: RouterContext) {
               };
         }
         if (input.level === "uf") {
-          const rows = await mapCountByState(deps.prisma, query).catch(aggregateTimeout);
+          const rows = await cachedMapQuery(["uf", query], () =>
+            mapCountByState(deps.prisma, query),
+          ).catch(aggregateTimeout);
           return {
             level: "uf" as const,
             geoPrecision,
@@ -272,9 +275,9 @@ export function descobertaRoutes(ctx: RouterContext) {
           };
         }
         if (input.level === "municipality") {
-          const rows = await mapCountByMunicipality(deps.prisma, query, input.bbox).catch(
-            aggregateTimeout,
-          );
+          const rows = await cachedMapQuery(["municipality", query, input.bbox], () =>
+            mapCountByMunicipality(deps.prisma, query, input.bbox),
+          ).catch(aggregateTimeout);
           return {
             level: "municipality" as const,
             geoPrecision,
@@ -294,9 +297,10 @@ export function descobertaRoutes(ctx: RouterContext) {
           });
         }
         const cellDegrees = gridCellDegrees(input.zoom ?? 8);
-        const rows = await mapCountByGrid(deps.prisma, query, input.bbox, cellDegrees).catch(
-          aggregateTimeout,
-        );
+        const bbox = input.bbox;
+        const rows = await cachedMapQuery(["grid", query, bbox, cellDegrees], () =>
+          mapCountByGrid(deps.prisma, query, bbox, cellDegrees),
+        ).catch(aggregateTimeout);
         return {
           level: "grid" as const,
           cellDegrees,
@@ -315,7 +319,9 @@ export function descobertaRoutes(ctx: RouterContext) {
         if (geoPrecision === "none") return { items: [], truncated: false, geoPrecision };
         const query = await queryOf(input.filters, input.limit, context.actor.spaceId);
         try {
-          const result = await mapPoints(deps.prisma, query, input.bbox);
+          const result = await cachedMapQuery(["points", query, input.bbox], () =>
+            mapPoints(deps.prisma, query, input.bbox),
+          );
           const items = await markAccounts(context.actor.spaceId, result.items);
           return { ...result, items, geoPrecision };
         } catch {

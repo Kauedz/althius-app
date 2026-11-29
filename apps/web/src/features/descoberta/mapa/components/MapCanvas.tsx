@@ -556,8 +556,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
         style: resolveMapStyle(latest.current.baseStyle, latest.current.theme),
         bounds: BRAZIL_BOUNDS,
         fitBoundsOptions: { padding: 36 },
-        // OpenStreetMap / OpenFreeMap credit is required by their licences.
-        attributionControl: { compact: true },
+        attributionControl: false,
         dragRotate: false,
         pitchWithRotate: false,
       });

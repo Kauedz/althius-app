@@ -18,10 +18,13 @@ import { useState } from "react";
 import { useLocalizedSignals } from "../../lib/signals/localized-signals";
 import type { SignalSchedule } from "../../lib/signals/signal-schedule";
 import { DEFAULT_SIGNAL_SCHEDULE } from "../../lib/signals/signal-schedule";
+import type { SignalSearchOptions } from "../../lib/signals/use-monitor-prompt";
+import { DEFAULT_SEARCH_OPTIONS, hasSearchOptions } from "../../lib/signals/use-monitor-prompt";
 import type { MonitorTargetAccount } from "../../lib/signals/use-signal-overview";
 import { HiddenCustomerPanel } from "./hidden-customer-panel";
 import { ApifyConnection, CollectorBadges, CollectorSources } from "./signal-collector";
 import { SignalScheduleField } from "./signal-schedule-field";
+import { SignalSearchOptionsField } from "./signal-search-options";
 
 type Bot = { id: string; name: string };
 type AccountScope = "all" | "selected";
@@ -47,11 +50,13 @@ function MonitorForm({
     schedule: SignalSchedule,
     kindIds: string[],
     selectedAccounts: MonitorTargetAccount[],
+    options: SignalSearchOptions,
   ) => Promise<void>;
   onClose: () => void;
 }) {
   const { t } = useLingui();
   const { localizeKind } = useLocalizedSignals();
+  const [options, setOptions] = useState<SignalSearchOptions>(DEFAULT_SEARCH_OPTIONS);
   const [botId, setBotId] = useState("");
   // Every kind starts picked; unticking narrows the signal. All picked is the whole signal.
   const [picked, setPicked] = useState(() => new Set(type.kinds.map((kind) => kind.id)));
@@ -92,7 +97,7 @@ function MonitorForm({
     setBusy(true);
     setFailed(false);
     try {
-      await onAdd(chosen, type, schedule, kindIds, selectedAccounts);
+      await onAdd(chosen, type, schedule, kindIds, selectedAccounts, options);
       onClose();
     } catch {
       setFailed(true);
@@ -129,12 +134,16 @@ function MonitorForm({
           ))}
         </fieldset>
       ) : null}
+      {hasSearchOptions(type) ? (
+        <SignalSearchOptionsField value={options} onChange={setOptions} />
+      ) : null}
       <SignalScheduleField value={schedule} onChange={setSchedule} />
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid gap-2 sm:grid-cols-2">
         {bots.length > 1 ? (
           <NativeSelect
             aria-label={t`Bot`}
             value={chosen}
+            className="w-full"
             onChange={(event) => setBotId(event.target.value)}
           >
             {bots.map((bot) => (
@@ -148,6 +157,7 @@ function MonitorForm({
           <NativeSelect
             aria-label={t`Accounts to monitor`}
             value={accountScope}
+            className="w-full"
             onChange={(event) => setAccountScope(event.target.value as AccountScope)}
           >
             <NativeSelectOption value="all">{t`All accounts`}</NativeSelectOption>
@@ -308,6 +318,7 @@ export function SignalDialog({
     schedule: SignalSchedule,
     kindIds: string[],
     selectedAccounts: MonitorTargetAccount[],
+    options: SignalSearchOptions,
   ) => Promise<void>;
   onConnectApify: (signal: AbortSignal) => Promise<"connected" | "pending" | "aborted">;
   /** Runs the signal's monitor now; absent when it has none. */
@@ -333,11 +344,7 @@ export function SignalDialog({
       }}
     >
       {type && collector ? (
-        <DialogContent
-          className={
-            probe ? "max-h-[85vh] overflow-y-auto sm:max-w-xl" : "max-h-[85vh] overflow-y-auto"
-          }
-        >
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl [&>*]:min-w-0">
           <DialogHeader>
             <DialogTitle>{localized?.name ?? type.name}</DialogTitle>
             <DialogDescription>{localized?.description ?? type.description}</DialogDescription>

@@ -8741,6 +8741,14 @@ msgstr ""
 msgid "Job postings"
 msgstr ""
 
+#: src/pages/signals/signal-search-options.tsx
+msgid "Job title"
+msgstr ""
+
+#: src/pages/signals/signal-search-options.tsx
+msgid "Job title (optional)"
+msgstr ""
+
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Jobs"
 msgstr ""
@@ -8825,12 +8833,29 @@ msgstr "תווית"
 msgid "Language"
 msgstr "שפה"
 
+#: src/pages/signals/signal-search-options.tsx
+msgid "Last 24 hours"
+msgstr ""
+
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/signals/signal-search-options.tsx
 msgid "Last 30 days"
+msgstr ""
+
+#: src/pages/signals/signal-search-options.tsx
+msgid "Last 48 hours"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Last 60 days"
+msgstr ""
+
+#: src/pages/signals/signal-search-options.tsx
+msgid "Last 7 days"
+msgstr ""
+
+#: src/pages/signals/signal-search-options.tsx
+msgid "Last 72 hours"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -11560,6 +11585,19 @@ msgstr ""
 msgid "Only companies with a website"
 msgstr ""
 
+#. placeholder {0}: hours / 24
+#: src/lib/signals/use-monitor-prompt.ts
+msgid "Only count what was published in the last {0} days."
+msgstr ""
+
+#: src/lib/signals/use-monitor-prompt.ts
+msgid "Only count what was published in the last {hours} hours."
+msgstr ""
+
+#: src/lib/signals/use-monitor-prompt.ts
+msgid "Only for this job: {role}."
+msgstr ""
+
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Only space owners and admins can edit this document"
@@ -12373,6 +12411,10 @@ msgstr ""
 #: src/pages/RoutineEditor.tsx
 msgid "POST to"
 msgstr "POST אל"
+
+#: src/pages/signals/signal-search-options.tsx
+msgid "Posted"
+msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Posted within"
@@ -15214,6 +15256,10 @@ msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Sinais"
+msgstr ""
+
+#: src/pages/signals/signal-search-options.tsx
+msgid "Since the last run"
 msgstr ""
 
 #: src/components/VaultSettings.tsx

@@ -1,4 +1,4 @@
-import { signalCollector, signalTypesToFollow } from "@althius/core/signal-catalog";
+import { signalCollector } from "@althius/core/signal-catalog";
 import {
   Button,
   Checkbox,
@@ -16,13 +16,20 @@ import { useState } from "react";
 import { useLocalizedSignals } from "../../lib/signals/localized-signals";
 import type { SignalSchedule } from "../../lib/signals/signal-schedule";
 import { DEFAULT_SIGNAL_SCHEDULE } from "../../lib/signals/signal-schedule";
-import { useMonitorPrompt } from "../../lib/signals/use-monitor-prompt";
+import type { SignalSearchOptions } from "../../lib/signals/use-monitor-prompt";
+import {
+  DEFAULT_SEARCH_OPTIONS,
+  hasSearchOptions,
+  useMonitorPrompt,
+} from "../../lib/signals/use-monitor-prompt";
+import { visibleSignalTypes } from "../../lib/signals/visible-signals";
 import { SignalScheduleField } from "../signals/signal-schedule-field";
+import { SignalSearchOptionsField } from "../signals/signal-search-options";
 import type { ActionBot } from "./account-actions";
 
 /** The signals of the catalog a bot can check on an account: not the hidden-customer test, nor what is not built yet. */
 function checkableSignals() {
-  return signalTypesToFollow().filter((type) => {
+  return visibleSignalTypes().filter((type) => {
     const collector = signalCollector(type.id);
     return collector.kind !== "active-probe" && collector.availability !== "soon";
   });
@@ -62,6 +69,7 @@ export function AccountSignalsDialog({
   const monitorPrompt = useMonitorPrompt();
   const types = checkableSignals();
   const [picked, setPicked] = useState(() => new Set(types.map((type) => type.id)));
+  const [options, setOptions] = useState<SignalSearchOptions>(DEFAULT_SEARCH_OPTIONS);
   const [scheduling, setScheduling] = useState(false);
   const [schedule, setSchedule] = useState<SignalSchedule>(DEFAULT_SIGNAL_SCHEDULE);
   const [botId, setBotId] = useState("");
@@ -75,7 +83,7 @@ export function AccountSignalsDialog({
     setBusy(true);
     setFailed(false);
     try {
-      const parts = selected.map((type) => monitorPrompt(type, [], [account]));
+      const parts = selected.map((type) => monitorPrompt(type, [], [account], options));
       await action({
         text: parts.map((part) => part.text).join("\n\n"),
         agentContext: parts.map((part) => part.agentContext).join("\n\n"),
@@ -90,7 +98,7 @@ export function AccountSignalsDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
-      <DialogContent>
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl [&>*]:min-w-0">
         <DialogHeader>
           <DialogTitle>{t`Signals for ${account.name}`}</DialogTitle>
           <DialogDescription>
@@ -121,9 +129,13 @@ export function AccountSignalsDialog({
             </label>
           ))}
         </fieldset>
+        {selected.some(hasSearchOptions) ? (
+          <SignalSearchOptionsField value={options} onChange={setOptions} />
+        ) : null}
         {bots.length > 1 ? (
           <NativeSelect
             aria-label={t`Bot`}
+            className="w-full"
             value={chosen}
             onChange={(event) => setBotId(event.target.value)}
           >

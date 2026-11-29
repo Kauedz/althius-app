@@ -243,8 +243,8 @@ export function IcpTab() {
         </div>
       </div>
       {loading ? null : (
-        <div className="grid gap-4 md:grid-cols-2">
-          <section className="ui-card flex flex-col gap-3 p-4">
+        <div className="grid gap-4 @xl:grid-cols-2">
+          <section className="ui-card flex min-w-0 flex-col gap-3 p-4">
             <h3 className="text-sm font-medium text-foreground">
               <Trans>Empresa-alvo</Trans>
             </h3>
@@ -258,7 +258,7 @@ export function IcpTab() {
               />
             ))}
           </section>
-          <section className="ui-card flex flex-col gap-3 p-4">
+          <section className="ui-card flex min-w-0 flex-col gap-3 p-4">
             <h3 className="text-sm font-medium text-foreground">
               <Trans>Comprador</Trans>
             </h3>
@@ -359,12 +359,12 @@ export function PersonasTab() {
           Outros.
         </Trans>
       </p>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 @3xl:grid-cols-3">
         {GRIFO_PERSONA_KEYS.map((key) => {
           const persona = grifo.personas[key];
           const isEditing = editing === key && draft;
           return (
-            <section key={key} className="ui-card flex flex-col gap-2 p-4">
+            <section key={key} className="ui-card flex min-w-0 flex-col gap-2 p-4">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-medium text-foreground">{PERSONA_TITLES[key]}</h3>
                 {isEditing ? null : (
