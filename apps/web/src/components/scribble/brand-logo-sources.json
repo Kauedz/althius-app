@@ -463,5 +463,21 @@
     "source": "marca Grok (x.ai/grok) sobre um bloco de tinta desenhado, para o Grok Bot",
     "ref": "site/x.ai-grok"
   },
-  "_how": "Geometria traçada do logo oficial (ref) normalizada para 0–100 e desenhada no traço do ChannelMark; gerado por tools/scribble-logos."
+  "_how": "Geometria traçada do logo oficial (ref) normalizada para 0–100 e desenhada no traço do ChannelMark; gerado por tools/scribble-logos.",
+  "tomba": {
+    "source": "Composio logo CDN (official app icon)",
+    "ref": "composio"
+  },
+  "treg": {
+    "source": "treg.to site icon (the two squares, drawn in ink)",
+    "ref": "treg.to/favicon.ico"
+  },
+  "kipflow": {
+    "source": "official Kipflow logo supplied by the team, symbol traced",
+    "ref": "kipflow-branco.svg"
+  },
+  "speedio": {
+    "source": "Stand-in dial: the official artwork could not be fetched",
+    "ref": "stand-in"
+  }
 }

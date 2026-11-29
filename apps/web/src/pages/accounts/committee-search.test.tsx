@@ -124,7 +124,6 @@ const CONNECTORS = [
   { id: "treg", name: "Treg.to", connected: false, authKind: "api_key" as const },
   { id: "kipflow", name: "Kipflow", connected: false, authKind: "api_key" as const },
   { id: "speedio", name: "Speedio", connected: false, authKind: "api_key" as const },
-  { id: "driva", name: "Driva.io", connected: false, authKind: "api_key" as const },
 ];
 
 let container: HTMLDivElement;
@@ -205,7 +204,6 @@ describe("CommitteeSearch (G28)", () => {
       "Treg.to",
       "Kipflow",
       "Speedio",
-      "Driva.io",
       "All",
     ]);
     expect(providers("emails")).toEqual([
@@ -217,7 +215,6 @@ describe("CommitteeSearch (G28)", () => {
       "Treg.to",
       "Kipflow",
       "Speedio",
-      "Driva.io",
       "All",
     ]);
     expect(providers("phones")).toEqual([
@@ -227,7 +224,6 @@ describe("CommitteeSearch (G28)", () => {
       "Tomba",
       "Treg.to",
       "Speedio",
-      "Driva.io",
       "All",
     ]);
     expect(method("public")?.textContent).toBe("Public recordsReceita");
@@ -270,9 +266,7 @@ describe("CommitteeSearch (G28)", () => {
     render({ onSaveByokProvider });
     await click(chip("emails", "Tomba"));
     await click(button("Connect with API key"));
-    const inputs = [
-      ...container.querySelectorAll<HTMLInputElement>('input[type="password"]'),
-    ];
+    const inputs = [...container.querySelectorAll<HTMLInputElement>('input[type="password"]')];
     expect(inputs).toHaveLength(2);
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
     await act(async () => {
@@ -305,7 +299,7 @@ describe("CommitteeSearch (G28)", () => {
     expect(onSaveTregKey).toHaveBeenCalledWith("treg_ws_secret_key");
   });
 
-  it("connects Kipflow and Driva.io via inline BYOK API key and Speedio via Basic Auth", async () => {
+  it("connects Kipflow via inline BYOK API key and Speedio via Basic Auth", async () => {
     const onSaveByokProvider = vi.fn(async () => {});
     render({ onSaveByokProvider });
 
@@ -350,24 +344,6 @@ describe("CommitteeSearch (G28)", () => {
       provider: "speedio",
       username: "speedio_user",
       password: "speedio_pass",
-    });
-
-    // Driva.io (API key)
-    await click(chip("profiles", "Driva.io"));
-    await click(button("Connect with API key"));
-    const drivaInput = container.querySelector<HTMLInputElement>(
-      '[data-testid="byok-credentials-form-driva"] input[type="password"]',
-    );
-    expect(drivaInput).not.toBeNull();
-    await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-      setter?.call(drivaInput, "driva_bearer_token");
-      drivaInput?.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await click(button("Save key"));
-    expect(onSaveByokProvider).toHaveBeenCalledWith({
-      provider: "driva",
-      token: "driva_bearer_token",
     });
   });
 

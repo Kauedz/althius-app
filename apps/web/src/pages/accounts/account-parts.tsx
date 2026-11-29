@@ -1,6 +1,5 @@
 import { useLinkFavicon } from "@althius/chat-ui/web";
-import type { Account, AccountStage, CommitteeMember, Fit, HeatItem } from "@althius/contracts";
-import { accountHeat } from "@althius/contracts";
+import type { Account, AccountStage, CommitteeMember, Fit } from "@althius/contracts";
 import { Badge, cn } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { Flame } from "lucide-react";
@@ -107,76 +106,53 @@ export function ContactLink({
   );
 }
 
-/**
- * The heat of an account as a score from 1 to 3 next to a flame, with the reasons on hover: what it has and what it
- * lacks. It never says hot or cold in words, and shows nothing while there is nothing to judge.
- */
-/** The score and the words that explain it, shared by the badge on a list and the reasons on the account's page. */
-function useHeatText(fit: Fit | null, hotSignals: number) {
+/** The words that explain a signal score: how many signals count in full and how many count less. */
+function useSignalScoreText(score: number, detail?: { fresh: number; older: number }) {
   const { t } = useLingui();
-  const heat = accountHeat({ fit, hotSignals });
-  if (!heat) return null;
-  // The count and what three or more is worth are one line, not the same number said twice.
-  const many = heat.met.some((item) => item.reason === "many_signals");
-  const has = (item: HeatItem) => {
-    if (item.reason === "recent_signals") {
-      const count = item.count ?? 0;
-      if (many) return t`${count} signals in the last 30 days (3+ is worth 2 points)`;
-      return count === 1
-        ? t`1 signal in the last 30 days`
-        : t`${count} signals in the last 30 days`;
-    }
-    return t`Fit confirmed`;
-  };
-  const lacks = (item: HeatItem) => {
-    if (item.reason === "recent_signals") return t`no signals in the last 30 days`;
-    if (item.reason === "many_signals") return t`fewer than 3 signals`;
-    return t`Fit not confirmed`;
-  };
-  const gained = heat.met
-    .filter((item) => item.reason !== "many_signals")
-    .map(has)
-    .join("; ");
-  // Outside the profile is said once, up front: it is why the score is 1, not one more thing that is missing.
-  const lost = heat.missing
-    .filter((item) => !(heat.capped && item.reason === "fit"))
-    .map(lacks)
-    .join("; ");
-  const title = t`Heat ${heat.score} of 3`;
-  const reasons = [
-    heat.capped ? t`Out of profile: heat capped at 1.` : "",
-    gained ? t`Has: ${gained}.` : "",
-    lost ? t`Missing: ${lost}.` : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-  return { score: heat.score, title, reasons, explanation: `${title}. ${reasons}`.trim() };
+  const title = t`Signal score ${score} of 100`;
+  if (!detail) return { title, reasons: "", explanation: title };
+  const { fresh, older } = detail;
+  const parts = [
+    fresh > 0
+      ? fresh === 1
+        ? t`1 signal in the last 15 days`
+        : t`${fresh} signals in the last 15 days`
+      : "",
+    older > 0
+      ? older === 1
+        ? t`1 older signal, counting less`
+        : t`${older} older signals, counting less`
+      : "",
+  ].filter(Boolean);
+  const reasons = parts.length > 0 ? `${parts.join("; ")}.` : t`No recent signals.`;
+  return { title, reasons, explanation: `${title}. ${reasons}` };
+}
+
+/** Under 25 is faint, up to 60 is a warning, from 60 it is strong; the color agrees with the number. */
+function scoreTone(score: number): string {
+  if (score >= 60) return "stroke-success";
+  if (score >= 25) return "stroke-warning";
+  return "stroke-muted-foreground";
 }
 
 /**
- * The heat of an account as a score from 1 to 3 next to a flame, with the reasons on hover or focus: what it has and
- * what it lacks. Strong heat (2 or 3) is in the accent color and weak heat (1, or outside the profile) is muted, so
- * the color agrees with the number. It never says hot or cold in words. While there is nothing to judge it shows
- * nothing, or a dash that says so when `showEmpty` is set, as a table column needs.
+ * The signal score of an account, from 0 to 100, as a gauge with the number in it: how much recent evidence of a
+ * reason to buy the account has. The small size sits in a list or a card; the large one on the account's page, with
+ * its name. The reasons open on hover or focus, and `detail` adds how many signals are fresh and how many older.
  */
-export function HeatBadge({
-  fit,
-  hotSignals,
-  showEmpty = false,
+export function SignalScoreGauge({
+  score,
+  detail,
+  size = "sm",
 }: {
-  fit: Fit | null;
-  hotSignals: number;
-  showEmpty?: boolean;
+  score: number;
+  detail?: { fresh: number; older: number };
+  size?: "sm" | "lg";
 }) {
   const { t } = useLingui();
-  const text = useHeatText(fit, hotSignals);
-  if (!text) {
-    return showEmpty ? (
-      <span role="img" aria-label={t`No score yet`} className="text-muted-foreground">
-        —
-      </span>
-    ) : null;
-  }
+  const text = useSignalScoreText(score, detail);
+  const large = size === "lg";
+  const clamped = Math.max(0, Math.min(100, Math.round(score)));
   return (
     <IconTooltip label={text.explanation}>
       <Badge
@@ -185,24 +161,64 @@ export function HeatBadge({
         // Focusable, so the reasons open from the keyboard and not only under a mouse.
         tabIndex={0}
         aria-label={text.explanation}
-        className={cn(
-          "gap-1 tabular-nums",
-          text.score >= 2 ? "text-primary" : "text-muted-foreground",
-        )}
+        data-testid="signal-score"
+        className={cn("h-auto flex-col border-0 bg-transparent p-0", large ? "gap-1" : "gap-0")}
       >
-        <Flame strokeWidth={1.8} aria-hidden="true" />
-        {text.score}/3
+        <svg
+          viewBox="0 0 100 58"
+          aria-hidden="true"
+          className={large ? "h-[72px] w-[124px]" : "h-[26px] w-[44px]"}
+        >
+          <path
+            d="M 10 52 A 40 40 0 0 1 90 52"
+            fill="none"
+            pathLength={100}
+            strokeWidth={large ? 9 : 11}
+            strokeLinecap="round"
+            className="stroke-border"
+          />
+          {clamped > 0 ? (
+            <path
+              d="M 10 52 A 40 40 0 0 1 90 52"
+              fill="none"
+              pathLength={100}
+              strokeWidth={large ? 9 : 11}
+              strokeLinecap="round"
+              strokeDasharray={`${clamped} 100`}
+              className={scoreTone(clamped)}
+            />
+          ) : null}
+          <text
+            x="50"
+            y="50"
+            textAnchor="middle"
+            className="fill-foreground font-light tabular-nums"
+            style={{ fontSize: large ? 34 : 30 }}
+          >
+            {clamped}
+          </text>
+        </svg>
+        {large ? (
+          <span className="text-[11px] tracking-wide text-muted-foreground uppercase">
+            {t`Signal score`}
+          </span>
+        ) : null}
       </Badge>
     </IconTooltip>
   );
 }
 
-/** Why the account has the heat it has, as plain text: touch has no hover, so the page says it in the open. */
-export function HeatReasons({ fit, hotSignals }: { fit: Fit | null; hotSignals: number }) {
-  const text = useHeatText(fit, hotSignals);
-  if (!text) return null;
+/** Why the account has the score it has, as plain text: touch has no hover, so the page says it in the open. */
+export function SignalScoreReasons({
+  score,
+  detail,
+}: {
+  score: number;
+  detail: { fresh: number; older: number };
+}) {
+  const text = useSignalScoreText(score, detail);
   return (
-    <p data-testid="heat-reasons" className="text-xs text-muted-foreground">
+    <p data-testid="signal-score-reasons" className="text-xs text-muted-foreground">
       {text.reasons}
     </p>
   );

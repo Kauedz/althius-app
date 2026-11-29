@@ -34,6 +34,7 @@ import {
   normalizeCnpj,
   normalizeCompanyName,
   normalizeDomain,
+  signalScore,
 } from "@althius/contracts";
 import type {
   TargetAccount as AccountRow,
@@ -122,6 +123,10 @@ export function toAccountDto(row: AccountRowWithRelations, now: Date): Account {
     hotSignals: row.signals.filter(
       (signal) => isSignalValid(signal.firedAt.toISOString(), now) && !isRegistrySignal(signal),
     ).length,
+    signalScore: signalScore(
+      row.signals.map((signal) => ({ ...signal, firedAt: signal.firedAt.toISOString() })),
+      now,
+    ).score,
     lastSignal: last
       ? { phrase: last.phrase, firedAt: last.firedAt.toISOString(), source: last.source }
       : null,

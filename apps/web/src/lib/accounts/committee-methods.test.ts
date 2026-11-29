@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import {
   COMMITTEE_METHODS,
+  choiceFor,
   chosenCommitteeProviders,
   committeeProvidersKey,
   readCommitteeProviders,
@@ -12,12 +13,18 @@ import {
 describe("committee methods and who serves them", () => {
   it("gives each method the BYOK providers decided by G28 and keeps public records free", () => {
     expect(Object.fromEntries(COMMITTEE_METHODS.map((m) => [m.id, m.providers]))).toEqual({
-      profiles: ["apollo", "clay", "lusha", "tomba", "treg", "kipflow", "speedio", "driva"],
-      emails: ["apollo", "clay", "hunter", "lusha", "tomba", "treg", "kipflow", "speedio", "driva"],
+      profiles: ["apollo", "clay", "lusha", "tomba", "treg", "kipflow", "speedio"],
+      emails: ["apollo", "clay", "hunter", "lusha", "tomba", "treg", "kipflow", "speedio"],
       public: ["althius"],
-      phones: ["apollo", "clay", "lusha", "tomba", "treg", "speedio", "driva"],
+      phones: ["apollo", "clay", "lusha", "tomba", "treg", "speedio"],
     });
     expect(COMMITTEE_METHODS.map((m) => m.combine)).toEqual([true, true, false, true]);
+  });
+
+  it("treats a provider saved earlier but no longer offered, such as Driva.io, as every connected one", () => {
+    const saved = { profiles: "driva" as const };
+    expect(choiceFor(saved, "profiles")).toBe("all");
+    expect(chosenCommitteeProviders(saved, new Set(["kipflow"])).profiles).toEqual(["kipflow"]);
   });
 
   it("never falls back to operator Althius intelligence outside public records when no BYOK apps are connected", () => {

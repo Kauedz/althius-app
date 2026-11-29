@@ -15,8 +15,7 @@ export type CommitteeProviderId =
   | "tomba"
   | "treg"
   | "kipflow"
-  | "speedio"
-  | "driva";
+  | "speedio";
 export type CommitteeChoice = CommitteeProviderChoice;
 
 export const COMMITTEE_APP_PROVIDERS = [
@@ -28,13 +27,12 @@ export const COMMITTEE_APP_PROVIDERS = [
   "treg",
   "kipflow",
   "speedio",
-  "driva",
 ] as const;
 export type CommitteeAppId = (typeof COMMITTEE_APP_PROVIDERS)[number];
 
 /**
  * G28: Committee search runs strictly via user-connected providers (Apollo, Clay, Hunter, Lusha, Tomba via Composio,
- * or the workspace's own API credentials for Treg.to, Kipflow, Speedio, or Driva.io). Public records (CNPJ / partners)
+ * or the workspace's own API credentials for Treg.to, Kipflow or Speedio). Public records (CNPJ / partners)
  * remain free public data.
  */
 export const COMMITTEE_METHODS: ReadonlyArray<{
@@ -44,28 +42,18 @@ export const COMMITTEE_METHODS: ReadonlyArray<{
 }> = [
   {
     id: "profiles",
-    providers: ["apollo", "clay", "lusha", "tomba", "treg", "kipflow", "speedio", "driva"],
+    providers: ["apollo", "clay", "lusha", "tomba", "treg", "kipflow", "speedio"],
     combine: true,
   },
   {
     id: "emails",
-    providers: [
-      "apollo",
-      "clay",
-      "hunter",
-      "lusha",
-      "tomba",
-      "treg",
-      "kipflow",
-      "speedio",
-      "driva",
-    ],
+    providers: ["apollo", "clay", "hunter", "lusha", "tomba", "treg", "kipflow", "speedio"],
     combine: true,
   },
   { id: "public", providers: ["althius"], combine: false },
   {
     id: "phones",
-    providers: ["apollo", "clay", "lusha", "tomba", "treg", "speedio", "driva"],
+    providers: ["apollo", "clay", "lusha", "tomba", "treg", "speedio"],
     combine: true,
   },
 ];
@@ -77,6 +65,11 @@ export function choiceFor(
   const saved = providers[method];
   if (method === "public") return saved ?? "althius";
   if (!saved || saved === "althius") return "all";
+  // A provider the screen no longer offers (one saved earlier) counts as every connected one.
+  const offered = COMMITTEE_METHODS.find((item) => item.id === method)?.providers ?? [];
+  if (saved !== "all" && saved !== "none" && !offered.includes(saved as CommitteeProviderId)) {
+    return "all";
+  }
   return saved;
 }
 

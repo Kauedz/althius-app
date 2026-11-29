@@ -638,14 +638,6 @@ msgstr ""
 msgid "{count} selected"
 msgstr ""
 
-#: src/pages/accounts/account-parts.tsx
-msgid "{count} signals in the last 30 days"
-msgstr ""
-
-#: src/pages/accounts/account-parts.tsx
-msgid "{count} signals in the last 30 days (3+ is worth 2 points)"
-msgstr ""
-
 #: src/pages/sequences/step-list.tsx
 msgid "{count} step"
 msgstr ""
@@ -705,6 +697,10 @@ msgstr "{days} g önce"
 
 #: src/features/descoberta/descoberta-page.tsx
 msgid "{excludedCount} companies added to the exclusion list."
+msgstr ""
+
+#: src/pages/accounts/account-parts.tsx
+msgid "{fresh} signals in the last 15 days"
 msgstr ""
 
 #: src/components/markdown-copy.tsx
@@ -857,6 +853,10 @@ msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "{name}'s number"
+msgstr ""
+
+#: src/pages/accounts/account-parts.tsx
+msgid "{older} older signals, counting less"
 msgstr ""
 
 #: src/pages/marketing/channels-strip.tsx
@@ -1099,7 +1099,11 @@ msgid "1 member"
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
-msgid "1 signal in the last 30 days"
+msgid "1 older signal, counting less"
+msgstr ""
+
+#: src/pages/accounts/account-parts.tsx
+msgid "1 signal in the last 15 days"
 msgstr ""
 
 #: src/components/integrations/space-availability.tsx
@@ -3834,6 +3838,10 @@ msgstr ""
 msgid "Collapse summary"
 msgstr ""
 
+#: src/pages/accounts/account-signals.tsx
+msgid "Collected"
+msgstr ""
+
 #: src/lib/work-status-label.ts
 msgid "Collecting signals…"
 msgstr ""
@@ -4179,6 +4187,10 @@ msgstr ""
 msgid "Conectar"
 msgstr ""
 
+#: src/pages/accounts/account-signals.tsx
+msgid "Confidence {confidence}%"
+msgstr ""
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Configure a plugin catalog on the server to connect apps."
 msgstr ""
@@ -4274,7 +4286,7 @@ msgid "Connect a personal WhatsApp number, not a business one, so the company do
 msgstr ""
 
 #: src/pages/accounts/committee-search.tsx
-msgid "Connect a provider (Apollo, Clay, Hunter, Lusha, Tomba or your Treg.to, Kipflow, Speedio or Driva.io credentials) to enrich the buying committee on your own account."
+msgid "Connect a provider (Apollo, Clay, Hunter, Lusha, Tomba or your Treg.to, Kipflow or Speedio credentials) to enrich the buying committee on your own account."
 msgstr ""
 
 #: src/pages/approvals/approvals-page.tsx
@@ -7114,10 +7126,6 @@ msgstr ""
 msgid "expired"
 msgstr "süresi doldu"
 
-#: src/pages/accounts/account-signals.tsx
-msgid "Expired"
-msgstr ""
-
 #: src/pages/ApiBalancesPanel.tsx
 msgid "Expires {reset}"
 msgstr ""
@@ -7271,10 +7279,6 @@ msgstr ""
 
 #: src/lib/voice-description.ts
 msgid "female"
-msgstr ""
-
-#: src/pages/accounts/account-parts.tsx
-msgid "fewer than 3 signals"
 msgstr ""
 
 #: src/features/descoberta/filter-groups-advanced.tsx
@@ -7548,14 +7552,6 @@ msgstr ""
 #: src/pages/accounts/filters-menu.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Fit"
-msgstr ""
-
-#: src/pages/accounts/account-parts.tsx
-msgid "Fit confirmed"
-msgstr ""
-
-#: src/pages/accounts/account-parts.tsx
-msgid "Fit not confirmed"
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
@@ -8002,10 +7998,6 @@ msgstr ""
 msgid "Has tax debt"
 msgstr ""
 
-#: src/pages/accounts/account-parts.tsx
-msgid "Has: {gained}."
-msgstr ""
-
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Hashtags"
 msgstr ""
@@ -8058,11 +8050,6 @@ msgstr "Örnek dinle"
 #: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
 msgid "Heat"
-msgstr ""
-
-#. placeholder {0}: heat.score
-#: src/pages/accounts/account-parts.tsx
-msgid "Heat {0} of 3"
 msgstr ""
 
 #: src/features/descoberta/mapa/components/MapRightControls.tsx
@@ -10047,10 +10034,6 @@ msgstr ""
 msgid "Missing name"
 msgstr ""
 
-#: src/pages/accounts/account-parts.tsx
-msgid "Missing: {lost}."
-msgstr ""
-
 #: src/pages/accounts/edit-contact-dialog.tsx
 msgid "Mobile, Work, Personal…"
 msgstr ""
@@ -10963,6 +10946,10 @@ msgstr ""
 msgid "No longer active"
 msgstr "Artık etkin değil"
 
+#: src/pages/accounts/account-signals.tsx
+msgid "No longer counts"
+msgstr ""
+
 #: src/pages/PluginsOverlay.tsx
 msgid "No managed app catalog is configured on this deployment."
 msgstr ""
@@ -11053,6 +11040,10 @@ msgstr ""
 msgid "No recent searches yet."
 msgstr ""
 
+#: src/pages/accounts/account-parts.tsx
+msgid "No recent signals."
+msgstr ""
+
 #: src/components/integrations/IntegrationSetup.tsx
 msgid "No remote MCP servers found"
 msgstr ""
@@ -11105,10 +11096,6 @@ msgstr ""
 msgid "No scheduled occurrences in this period."
 msgstr ""
 
-#: src/pages/accounts/account-parts.tsx
-msgid "No score yet"
-msgstr ""
-
 #: src/pages/AdminCompanies.tsx
 msgid "No seat limit"
 msgstr ""
@@ -11131,10 +11118,6 @@ msgstr ""
 
 #: src/pages/accounts/account-signals.tsx
 msgid "No signals"
-msgstr ""
-
-#: src/pages/accounts/account-parts.tsx
-msgid "no signals in the last 30 days"
 msgstr ""
 
 #: src/pages/accounts/signal-picker.tsx
@@ -11506,6 +11489,10 @@ msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "ok"
+msgstr ""
+
+#: src/pages/accounts/account-signals.tsx
+msgid "Older, counts less"
 msgstr ""
 
 #: src/pages/model-settings/connection-controls.tsx
@@ -11953,10 +11940,6 @@ msgstr ""
 
 #: src/pages/accounts/saved-searches.tsx
 msgid "Out of credits"
-msgstr ""
-
-#: src/pages/accounts/account-parts.tsx
-msgid "Out of profile: heat capped at 1."
 msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -12750,6 +12733,10 @@ msgstr ""
 msgid "Published"
 msgstr ""
 
+#: src/pages/accounts/account-signals.tsx
+msgid "Published {published}"
+msgstr ""
+
 #: src/components/SidebarFooter.tsx
 #: src/pages/PublishedApps.tsx
 msgid "Published apps"
@@ -12995,6 +12982,7 @@ msgid "Receita phone preview. Add the company to My Accounts to see the full num
 msgstr ""
 
 #: src/features/descoberta/descoberta-filters-panel.tsx
+#: src/pages/accounts/account-signals.tsx
 #: src/pages/ActivityList.tsx
 msgid "Recent"
 msgstr "Son"
@@ -15190,6 +15178,14 @@ msgstr ""
 msgid "Signal probe"
 msgstr ""
 
+#: src/pages/accounts/account-parts.tsx
+msgid "Signal score"
+msgstr ""
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Signal score {score} of 100"
+msgstr ""
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "signals"
 msgstr ""
@@ -17315,10 +17311,6 @@ msgstr "Kendi API anahtarın kullanılıyor. Ücretsiz plan {freeUntil} tarihind
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "Usou {used} este mês"
-msgstr ""
-
-#: src/pages/accounts/account-signals.tsx
-msgid "Valid"
 msgstr ""
 
 #: src/pages/sequences/new-sequence-dialog.tsx

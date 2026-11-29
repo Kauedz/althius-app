@@ -638,14 +638,6 @@ msgstr "{count} opened outside the dates asked"
 msgid "{count} selected"
 msgstr "{count} selected"
 
-#: src/pages/accounts/account-parts.tsx
-msgid "{count} signals in the last 30 days"
-msgstr "{count} signals in the last 30 days"
-
-#: src/pages/accounts/account-parts.tsx
-msgid "{count} signals in the last 30 days (3+ is worth 2 points)"
-msgstr "{count} signals in the last 30 days (3+ is worth 2 points)"
-
 #: src/pages/sequences/step-list.tsx
 msgid "{count} step"
 msgstr "{count} step"
@@ -706,6 +698,10 @@ msgstr "{days}d ago"
 #: src/features/descoberta/descoberta-page.tsx
 msgid "{excludedCount} companies added to the exclusion list."
 msgstr "{excludedCount} companies added to the exclusion list."
+
+#: src/pages/accounts/account-parts.tsx
+msgid "{fresh} signals in the last 15 days"
+msgstr "{fresh} signals in the last 15 days"
 
 #: src/components/markdown-copy.tsx
 msgid "{from}–{to} of {total} rows"
@@ -858,6 +854,10 @@ msgstr "{name}'s LinkedIn profile"
 #: src/pages/accounts/account-interactions.tsx
 msgid "{name}'s number"
 msgstr "{name}'s number"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "{older} older signals, counting less"
+msgstr "{older} older signals, counting less"
 
 #: src/pages/marketing/channels-strip.tsx
 #: src/pages/marketing/post-composer-sheet.tsx
@@ -1099,8 +1099,12 @@ msgid "1 member"
 msgstr "1 member"
 
 #: src/pages/accounts/account-parts.tsx
-msgid "1 signal in the last 30 days"
-msgstr "1 signal in the last 30 days"
+msgid "1 older signal, counting less"
+msgstr "1 older signal, counting less"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "1 signal in the last 15 days"
+msgstr "1 signal in the last 15 days"
 
 #: src/components/integrations/space-availability.tsx
 msgid "1 space"
@@ -3834,6 +3838,10 @@ msgstr "Collapse filters"
 msgid "Collapse summary"
 msgstr "Collapse summary"
 
+#: src/pages/accounts/account-signals.tsx
+msgid "Collected"
+msgstr "Collected"
+
 #: src/lib/work-status-label.ts
 msgid "Collecting signals…"
 msgstr "Collecting signals…"
@@ -4179,6 +4187,10 @@ msgstr "Conectado. Vincule abaixo com um código."
 msgid "Conectar"
 msgstr "Conectar"
 
+#: src/pages/accounts/account-signals.tsx
+msgid "Confidence {confidence}%"
+msgstr "Confidence {confidence}%"
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Configure a plugin catalog on the server to connect apps."
 msgstr "Configure a plugin catalog on the server to connect apps."
@@ -4274,8 +4286,8 @@ msgid "Connect a personal WhatsApp number, not a business one, so the company do
 msgstr "Connect a personal WhatsApp number, not a business one, so the company does not suspect the test. This number is only used for these tests, never for sequences."
 
 #: src/pages/accounts/committee-search.tsx
-msgid "Connect a provider (Apollo, Clay, Hunter, Lusha, Tomba or your Treg.to, Kipflow, Speedio or Driva.io credentials) to enrich the buying committee on your own account."
-msgstr "Connect a provider (Apollo, Clay, Hunter, Lusha, Tomba or your Treg.to, Kipflow, Speedio or Driva.io credentials) to enrich the buying committee on your own account."
+msgid "Connect a provider (Apollo, Clay, Hunter, Lusha, Tomba or your Treg.to, Kipflow or Speedio credentials) to enrich the buying committee on your own account."
+msgstr "Connect a provider (Apollo, Clay, Hunter, Lusha, Tomba or your Treg.to, Kipflow or Speedio credentials) to enrich the buying committee on your own account."
 
 #: src/pages/approvals/approvals-page.tsx
 msgid "Connect a sender account to send directly from Approvals."
@@ -7114,10 +7126,6 @@ msgstr "Expected fit is low; results may be scarce."
 msgid "expired"
 msgstr "expired"
 
-#: src/pages/accounts/account-signals.tsx
-msgid "Expired"
-msgstr "Expired"
-
 #: src/pages/ApiBalancesPanel.tsx
 msgid "Expires {reset}"
 msgstr "Expires {reset}"
@@ -7272,10 +7280,6 @@ msgstr "Federal Revenue records"
 #: src/lib/voice-description.ts
 msgid "female"
 msgstr "female"
-
-#: src/pages/accounts/account-parts.tsx
-msgid "fewer than 3 signals"
-msgstr "fewer than 3 signals"
 
 #: src/features/descoberta/filter-groups-advanced.tsx
 #: src/pages/accounts/discovery-filters.tsx
@@ -7549,14 +7553,6 @@ msgstr "First touch on form submission"
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Fit"
 msgstr "Fit"
-
-#: src/pages/accounts/account-parts.tsx
-msgid "Fit confirmed"
-msgstr "Fit confirmed"
-
-#: src/pages/accounts/account-parts.tsx
-msgid "Fit not confirmed"
-msgstr "Fit not confirmed"
 
 #: src/pages/accounts/account-parts.tsx
 msgid "Fit not evaluated"
@@ -8002,10 +7998,6 @@ msgstr ""
 msgid "Has tax debt"
 msgstr "Has tax debt"
 
-#: src/pages/accounts/account-parts.tsx
-msgid "Has: {gained}."
-msgstr "Has: {gained}."
-
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Hashtags"
 msgstr "Hashtags"
@@ -8059,11 +8051,6 @@ msgstr "Hear a sample"
 #: src/pages/accounts/accounts-table.tsx
 msgid "Heat"
 msgstr "Heat"
-
-#. placeholder {0}: heat.score
-#: src/pages/accounts/account-parts.tsx
-msgid "Heat {0} of 3"
-msgstr "Heat {0} of 3"
 
 #: src/features/descoberta/mapa/components/MapRightControls.tsx
 msgid "Heat map"
@@ -10047,10 +10034,6 @@ msgstr "Missing li_at or JSESSIONID cookies. Copy them from browser DevTools or 
 msgid "Missing name"
 msgstr "Missing name"
 
-#: src/pages/accounts/account-parts.tsx
-msgid "Missing: {lost}."
-msgstr "Missing: {lost}."
-
 #: src/pages/accounts/edit-contact-dialog.tsx
 msgid "Mobile, Work, Personal…"
 msgstr "Mobile, Work, Personal…"
@@ -10963,6 +10946,10 @@ msgstr "No live sequence"
 msgid "No longer active"
 msgstr "No longer active"
 
+#: src/pages/accounts/account-signals.tsx
+msgid "No longer counts"
+msgstr "No longer counts"
+
 #: src/pages/PluginsOverlay.tsx
 msgid "No managed app catalog is configured on this deployment."
 msgstr "No managed app catalog is configured on this deployment."
@@ -11053,6 +11040,10 @@ msgstr "No published pages"
 msgid "No recent searches yet."
 msgstr "No recent searches yet."
 
+#: src/pages/accounts/account-parts.tsx
+msgid "No recent signals."
+msgstr "No recent signals."
+
 #: src/components/integrations/IntegrationSetup.tsx
 msgid "No remote MCP servers found"
 msgstr "No remote MCP servers found"
@@ -11105,10 +11096,6 @@ msgstr "No saved searches"
 msgid "No scheduled occurrences in this period."
 msgstr "No scheduled occurrences in this period."
 
-#: src/pages/accounts/account-parts.tsx
-msgid "No score yet"
-msgstr "No score yet"
-
 #: src/pages/AdminCompanies.tsx
 msgid "No seat limit"
 msgstr "No seat limit"
@@ -11132,10 +11119,6 @@ msgstr "No sequences yet"
 #: src/pages/accounts/account-signals.tsx
 msgid "No signals"
 msgstr "No signals"
-
-#: src/pages/accounts/account-parts.tsx
-msgid "no signals in the last 30 days"
-msgstr "no signals in the last 30 days"
 
 #: src/pages/accounts/signal-picker.tsx
 msgid "No signals match this search."
@@ -11507,6 +11490,10 @@ msgstr "Offline"
 #: src/pages/accounts/discovery-tab.tsx
 msgid "ok"
 msgstr "ok"
+
+#: src/pages/accounts/account-signals.tsx
+msgid "Older, counts less"
+msgstr "Older, counts less"
 
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -11954,10 +11941,6 @@ msgstr ""
 #: src/pages/accounts/saved-searches.tsx
 msgid "Out of credits"
 msgstr "Out of credits"
-
-#: src/pages/accounts/account-parts.tsx
-msgid "Out of profile: heat capped at 1."
-msgstr "Out of profile: heat capped at 1."
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Out of target"
@@ -12750,6 +12733,10 @@ msgstr "published"
 msgid "Published"
 msgstr "Published"
 
+#: src/pages/accounts/account-signals.tsx
+msgid "Published {published}"
+msgstr "Published {published}"
+
 #: src/components/SidebarFooter.tsx
 #: src/pages/PublishedApps.tsx
 msgid "Published apps"
@@ -12995,6 +12982,7 @@ msgid "Receita phone preview. Add the company to My Accounts to see the full num
 msgstr "Receita phone preview. Add the company to My Accounts to see the full number."
 
 #: src/features/descoberta/descoberta-filters-panel.tsx
+#: src/pages/accounts/account-signals.tsx
 #: src/pages/ActivityList.tsx
 msgid "Recent"
 msgstr "Recent"
@@ -15190,6 +15178,14 @@ msgstr "Signal check"
 msgid "Signal probe"
 msgstr "Signal probe"
 
+#: src/pages/accounts/account-parts.tsx
+msgid "Signal score"
+msgstr "Signal score"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Signal score {score} of 100"
+msgstr "Signal score {score} of 100"
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "signals"
 msgstr "signals"
@@ -17316,10 +17312,6 @@ msgstr "Using your API key. Free plan ends {freeUntil}."
 #: src/pages/SpaceMembersSection.tsx
 msgid "Usou {used} este mês"
 msgstr "Usou {used} este mês"
-
-#: src/pages/accounts/account-signals.tsx
-msgid "Valid"
-msgstr "Valid"
 
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx

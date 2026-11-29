@@ -4,11 +4,14 @@ import { cn } from "@althius/ui-web/lib/utils";
 import { Toggle as TogglePrimitive } from "@base-ui/react/toggle";
 import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
+import type { ReactNode } from "react";
 import { useId } from "react";
 
 export interface SegmentedOption {
   value: string;
   label: string;
+  /** A mark drawn before the label, such as a connector's logo. */
+  icon?: ReactNode;
   /** Still choosable, but drawn quieter: an option that needs a step (such as connecting) before it works. */
   muted?: boolean;
 }
@@ -70,7 +73,10 @@ export function SegmentedControl({
                   transition={reduce ? { duration: 0 } : SLIDE}
                 />
               ) : null}
-              <span className="relative">{option.label}</span>
+              <span className="relative inline-flex items-center gap-1.5">
+                {option.icon}
+                {option.label}
+              </span>
             </TogglePrimitive>
           );
         })}

@@ -9,11 +9,11 @@ import { COMMITTEE_APP_PROVIDERS } from "./committee-methods";
 
 const TERM: LgpdKind = "committee_enrichment";
 
-const BYOK_PROVIDERS = new Set(["treg", "kipflow", "speedio", "driva", "lusha", "tomba"]);
+const BYOK_PROVIDERS = new Set(["treg", "kipflow", "speedio", "lusha", "tomba"]);
 
 /**
  * The providers a workspace may connect for buying-committee search (Composio OAuth + workspace BYOK API keys for
- * Treg.to, Kipflow, Speedio, and Driva.io).
+ * Treg.to, Kipflow and Speedio).
  */
 const APP_NAMES: Record<(typeof COMMITTEE_APP_PROVIDERS)[number], string> = {
   apollo: "Apollo",
@@ -24,7 +24,6 @@ const APP_NAMES: Record<(typeof COMMITTEE_APP_PROVIDERS)[number], string> = {
   treg: "Treg.to",
   kipflow: "Kipflow",
   speedio: "Speedio",
-  driva: "Driva.io",
 };
 
 /** Which committee providers the workspace has connected, and whether this person has accepted the data term. */
@@ -37,17 +36,15 @@ export function useCommitteeSources(): {
   saveTregKey(token: string): Promise<void>;
   /** Removes the workspace-scoped Treg.to API key. */
   removeTregKey(): Promise<void>;
-  /** Saves workspace-scoped BYOK credentials for Treg.to, Kipflow, Speedio, or Driva.io. */
+  /** Saves workspace-scoped BYOK credentials for Treg.to, Kipflow, Speedio, Lusha or Tomba. */
   saveByokProvider(
     input:
-      | { provider: "treg" | "kipflow" | "driva" | "lusha"; token: string }
+      | { provider: "treg" | "kipflow" | "lusha"; token: string }
       | { provider: "speedio"; username: string; password: string }
       | { provider: "tomba"; token: string; secret: string },
   ): Promise<void>;
   /** Removes workspace-scoped BYOK credentials for a provider. */
-  removeByokProvider(
-    provider: "treg" | "kipflow" | "speedio" | "driva" | "lusha" | "tomba",
-  ): Promise<void>;
+  removeByokProvider(provider: "treg" | "kipflow" | "speedio" | "lusha" | "tomba"): Promise<void>;
 } {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
@@ -60,9 +57,9 @@ export function useCommitteeSources(): {
       }
       if (typeof rpc.enrichmentSetup?.workspaceTregStatus === "function") {
         const res = await rpc.enrichmentSetup.workspaceTregStatus();
-        return { treg: res.configured, kipflow: false, speedio: false, driva: false };
+        return { treg: res.configured, kipflow: false, speedio: false };
       }
-      return { treg: false, kipflow: false, speedio: false, driva: false };
+      return { treg: false, kipflow: false, speedio: false };
     },
   });
   const lgpd = useLgpd(TERM);
@@ -74,9 +71,10 @@ export function useCommitteeSources(): {
   if (byokStatus.data?.treg) connected.add("treg");
   if (byokStatus.data?.kipflow) connected.add("kipflow");
   if (byokStatus.data?.speedio) connected.add("speedio");
-  if (byokStatus.data?.driva) connected.add("driva");
-  if (byokStatus.data && "lusha" in byokStatus.data && byokStatus.data.lusha) connected.add("lusha");
-  if (byokStatus.data && "tomba" in byokStatus.data && byokStatus.data.tomba) connected.add("tomba");
+  if (byokStatus.data && "lusha" in byokStatus.data && byokStatus.data.lusha)
+    connected.add("lusha");
+  if (byokStatus.data && "tomba" in byokStatus.data && byokStatus.data.tomba)
+    connected.add("tomba");
   return {
     connectors: COMMITTEE_APP_PROVIDERS.map((id) => ({
       id,

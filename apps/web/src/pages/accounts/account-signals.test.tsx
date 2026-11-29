@@ -15,12 +15,14 @@ vi.mock("@lingui/react/macro", () => {
 
 import { AccountSignals, formatSignalDate, safeExternalUrl } from "./account-signals";
 
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+
 const signal = (overrides: Partial<Signal>): Signal => ({
   id: "s-1",
   accountId: "acc-1",
   phrase: "Opened a new office",
   source: null,
-  firedAt: "2026-10-01T00:00:00.000Z",
+  firedAt: daysAgo(2),
   valid: true,
   ...overrides,
 });
@@ -45,17 +47,40 @@ function render(signals: Signal[]) {
 }
 
 describe("AccountSignals", () => {
-  it("marks signals under 30 days as valid and older ones as expired", () => {
+  it("marks a signal recent for 15 days, then older, and gone from 60", () => {
     render([
-      signal({ id: "s-2", phrase: "Hired a head of sales", valid: true }),
-      signal({ id: "s-1", phrase: "Opened a new office", valid: false }),
+      signal({ id: "s-3", phrase: "Hired a head of sales", firedAt: daysAgo(3) }),
+      signal({ id: "s-2", phrase: "Opened a new office", firedAt: daysAgo(30), valid: true }),
+      signal({ id: "s-1", phrase: "Raised a round", firedAt: daysAgo(75), valid: false }),
     ]);
     const latest = container.querySelector("article");
     expect(latest?.textContent).toContain("Hired a head of sales");
-    expect(latest?.textContent).toContain("Valid");
+    expect(latest?.textContent).toContain("Recent");
     const history = container.querySelector("ol");
-    expect(history?.textContent).toContain("Opened a new office");
-    expect(history?.textContent).toContain("Expired");
+    expect(history?.textContent).toContain("Older, counts less");
+    expect(history?.textContent).toContain("No longer counts");
+  });
+
+  it("shows the proof: the evidence words, the date it was published, how sure it is and the link", () => {
+    render([
+      signal({
+        snippet: "We are hiring a Head of Sales in São Paulo.",
+        publishedAt: "2026-11-20T00:00:00.000Z",
+        confidence: 0.85,
+        evidenceUrl: "https://www.gupy.example.com/vaga/123",
+        source: "vagas",
+      }),
+    ]);
+    const proof = container.querySelector("article");
+    expect(proof?.querySelector("blockquote")?.textContent).toBe(
+      "We are hiring a Head of Sales in São Paulo.",
+    );
+    expect(proof?.textContent).toContain("Published");
+    expect(proof?.textContent).toContain("Confidence 85%");
+    expect(
+      proof?.querySelector<HTMLAnchorElement>('a[href="https://www.gupy.example.com/vaga/123"]')
+        ?.textContent,
+    ).toBe("gupy.example.com");
   });
 
   it("shows the source when there is one", () => {

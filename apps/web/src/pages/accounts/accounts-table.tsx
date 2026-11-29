@@ -19,7 +19,7 @@ import {
   CommitteeStack,
   CompanyMark,
   FitLabel,
-  HeatBadge,
+  SignalScoreGauge,
   useStageLabel,
 } from "./account-parts";
 import { OwnerPicker, StagePicker } from "./account-pickers";
@@ -216,7 +216,7 @@ export function AccountsTable({
               </span>
             </TableCell>
             <TableCell>
-              <HeatBadge fit={account.fit} hotSignals={account.hotSignals} showEmpty />
+              <SignalScoreGauge score={account.signalScore ?? 0} />
             </TableCell>
             <TableCell>
               <FitLabel fit={account.fit} />

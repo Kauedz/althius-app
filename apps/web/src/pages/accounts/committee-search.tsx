@@ -19,6 +19,7 @@ import {
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
+import { ConnectorMark } from "../../components/scribble/connector-mark";
 import type {
   CommitteeChoice,
   CommitteeMethodId,
@@ -43,21 +44,15 @@ export interface CommitteeConnector {
   authKind?: "oauth" | "api_key";
 }
 
-export type ByokCommitteeProviderId =
-  | "treg"
-  | "kipflow"
-  | "speedio"
-  | "driva"
-  | "lusha"
-  | "tomba";
+export type ByokCommitteeProviderId = "treg" | "kipflow" | "speedio" | "lusha" | "tomba";
 
 export type ByokCommitteeProviderInput =
-  | { provider: "treg" | "kipflow" | "driva" | "lusha"; token: string }
+  | { provider: "treg" | "kipflow" | "lusha"; token: string }
   | { provider: "speedio"; username: string; password: string }
   | { provider: "tomba"; token: string; secret: string };
 
 // Lusha and Tomba connect directly with the workspace's own keys, in a secret field.
-const BYOK_PROVIDER_IDS = new Set<string>(["treg", "kipflow", "speedio", "driva", "lusha", "tomba"]);
+const BYOK_PROVIDER_IDS = new Set<string>(["treg", "kipflow", "speedio", "lusha", "tomba"]);
 
 function isByokProvider(id: string): id is ByokCommitteeProviderId {
   return BYOK_PROVIDER_IDS.has(id);
@@ -165,7 +160,7 @@ function useMethodText() {
 
 /**
  * Asks a bot to find the people of the account's buying committee using the workspace's own connected providers
- * (Apollo, Clay, Hunter, Lusha, Tomba via Composio, or Treg.to, Kipflow, Speedio and Driva.io via workspace BYOK
+ * (Apollo, Clay, Hunter, Lusha, Tomba via Composio, or Treg.to, Kipflow and Speedio via workspace BYOK
  * credentials). Never uses operator treg.to or spends platform credits automatically.
  */
 export function CommitteeSearch({
@@ -194,7 +189,7 @@ export function CommitteeSearch({
   onConnect?: (id: string, signal: AbortSignal) => Promise<"connected" | "pending" | "aborted">;
   /** Saves the workspace's own Treg.to API key (never logged or echoed back). */
   onSaveTregKey?: (token: string) => Promise<void>;
-  /** Saves workspace-scoped BYOK credentials for Treg.to, Kipflow, Speedio, or Driva.io. */
+  /** Saves workspace-scoped BYOK credentials for Treg.to, Kipflow, Speedio, Lusha or Tomba. */
   onSaveByokProvider?: (input: ByokCommitteeProviderInput) => Promise<void>;
 }) {
   const { t } = useLingui();
@@ -377,8 +372,8 @@ export function CommitteeSearch({
       {!hasAnyCommitteeConnector ? (
         <p className="text-xs text-muted-foreground" data-testid="committee-no-connectors">
           <Trans>
-            Connect a provider (Apollo, Clay, Hunter, Lusha, Tomba or your Treg.to, Kipflow, Speedio
-            or Driva.io credentials) to enrich the buying committee on your own account.
+            Connect a provider (Apollo, Clay, Hunter, Lusha, Tomba or your Treg.to, Kipflow or
+            Speedio credentials) to enrich the buying committee on your own account.
           </Trans>
         </p>
       ) : null}
@@ -431,6 +426,17 @@ export function CommitteeSearch({
                         ...method.providers.map((provider) => ({
                           value: provider,
                           label: providerName(provider),
+                          ...(provider === "althius"
+                            ? {}
+                            : {
+                                icon: (
+                                  <ConnectorMark
+                                    name={providerName(provider)}
+                                    slug={provider}
+                                    size={16}
+                                  />
+                                ),
+                              }),
                           muted: provider !== "althius" && !connected.has(provider),
                         })),
                         ...(method.combine ? [{ value: "all", label: t`All` }] : []),
@@ -446,7 +452,9 @@ export function CommitteeSearch({
       {byokOpen && canSaveByok(byokOpen) ? (
         <div
           className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/40 p-2.5"
-          data-testid={byokOpen === "treg" ? "treg-api-key-form" : `byok-credentials-form-${byokOpen}`}
+          data-testid={
+            byokOpen === "treg" ? "treg-api-key-form" : `byok-credentials-form-${byokOpen}`
+          }
         >
           {byokOpen === "tomba" ? (
             <>
@@ -501,19 +509,10 @@ export function CommitteeSearch({
               className="min-w-48 flex-1"
             />
           )}
-          <Button
-            size="sm"
-            disabled={byokSaving || !canSubmitByok}
-            onClick={() => void saveByok()}
-          >
+          <Button size="sm" disabled={byokSaving || !canSubmitByok} onClick={() => void saveByok()}>
             {byokSaving ? <Trans>Verifying…</Trans> : <Trans>Save key</Trans>}
           </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={byokSaving}
-            onClick={closeByokForm}
-          >
+          <Button size="sm" variant="ghost" disabled={byokSaving} onClick={closeByokForm}>
             <Trans>Cancel</Trans>
           </Button>
         </div>
