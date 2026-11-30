@@ -34,6 +34,8 @@ describe("toolRequiresApproval", () => {
     expect(toolRequiresApproval("forget_secret", false)).toBe(true);
     expect(toolRequiresApproval("forget_memory", false)).toBe(true);
     expect(toolRequiresApproval("list_secrets", false)).toBe(false);
+    // The company profile fills in as the person answers the Orbe, so each answer is not a request to review.
+    expect(toolRequiresApproval("company_profile_set", false)).toBe(false);
     // A random value the bot cannot read exposes nothing, and never replaces a saved credential.
     expect(toolRequiresApproval("generate_secret", false)).toBe(false);
     expect(toolRequiresApproval("delete_bot", false)).toBe(true);

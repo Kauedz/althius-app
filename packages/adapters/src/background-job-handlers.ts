@@ -11,6 +11,7 @@ import type {
   SecretStore,
 } from "@althius/adapter-kit";
 import { messagingDeliverJob } from "@althius/adapter-kit";
+import type { MessageBlock } from "@althius/contracts";
 import type { PrismaClient, ThreadEvents } from "@althius/db";
 import { runAsSystem, runAsTenant } from "@althius/db";
 import { getLogger } from "@althius/logging";
@@ -19,6 +20,7 @@ import { runCallIntelligenceJob } from "./call-intelligence.js";
 import { settleCallRequest } from "./call-request.js";
 import type { CloudAgentConnection } from "./cloud-agent-factory.js";
 import { pollCloudAgent } from "./cloud-agent-poll.js";
+import { advanceOnboardingStep } from "./company-profile-tools.js";
 import { expireComputerControl } from "./computer-control.js";
 import { scheduleComputerSleep, sleepComputerIfIdle } from "./computer-idle.js";
 import { performComputerUpdate } from "./computer-update.js";
@@ -56,6 +58,22 @@ function asOwner<Key, P extends Key>(
 
 const OWNER = { spaceId: true, userId: true } as const;
 
+/** One line per company a search brought, so the person sees them in the chat and not only in another screen. */
+function companyLines(
+  companies: ReadonlyArray<{ name: string; city?: string; state?: string; industry?: string }>,
+): string {
+  return companies
+    .slice(0, 10)
+    .map((company) => {
+      const place = [company.city, company.state].filter(Boolean).join("/");
+      const detail = [place, company.industry].filter(Boolean).join(" · ");
+      return `- ${company.name}${detail ? ` (${detail})` : ""}`;
+    })
+    .join("\n");
+}
+
+/** What closes the message of the first companies, so the person knows how to go on without knowing what to type. */
+const CONTINUE_ONBOARDING = 'Quando quiser seguir, é só responder "continuar".';
 export function createBackgroundJobHandlers(deps: {
   executor: ReturnType<typeof createRunExecutor>;
   prisma: PrismaClient;
@@ -154,6 +172,7 @@ export function createBackgroundJobHandlers(deps: {
           botId: true,
           userId: true,
           trigger: true,
+          bot: { select: { spawnKey: true } },
         },
       });
       if (!row) return;
@@ -177,7 +196,21 @@ export function createBackgroundJobHandlers(deps: {
         },
       );
       const roundId = payload.args.savedSearchId ?? payload.args.roundId;
-      const blocks =
+      // The person who is in the guided onboarding sees the first companies here and goes on from them: the step
+      // closes with the search, not with a turn of the bot that has long ended.
+      const onboarding =
+        result.ok && result.found > 0 && row.userId && row.bot
+          ? await advanceOnboardingStep({
+              prisma: deps.prisma as unknown as Parameters<
+                typeof advanceOnboardingStep
+              >[0]["prisma"],
+              bot: row.bot,
+              spaceId: row.spaceId,
+              userId: row.userId,
+              step: "discovery",
+            })
+          : false;
+      const blocks: MessageBlock[] =
         result.ok && roundId && result.found > 0
           ? [{ kind: "discovery_results" as const, roundId: String(roundId), since: payload.since }]
           : [
@@ -186,7 +219,7 @@ export function createBackgroundJobHandlers(deps: {
                 text: result.ok
                   ? [
                       result.found > 0
-                        ? `A busca terminou e encontrou ${result.found} ${result.found === 1 ? "empresa" : "empresas"}.`
+                        ? `A busca terminou e encontrou ${result.found} ${result.found === 1 ? "empresa" : "empresas"}:\n${companyLines(result.companies)}`
                         : "A busca terminou e não encontrou novas empresas.",
                       result.warning
                         ? "Atenção: o cargo combina pouco com o CNAE escolhido, então parte delas pode não ter a vaga."
@@ -194,10 +227,11 @@ export function createBackgroundJobHandlers(deps: {
                       `Veja em [Descoberta](${DISCOVERY_VIEW}).`,
                     ]
                       .filter(Boolean)
-                      .join(" ")
+                      .join("\n\n")
                   : "A busca não pôde ser concluída. Tente novamente em instantes.",
               },
             ];
+      if (onboarding) blocks.push({ kind: "text", text: CONTINUE_ONBOARDING });
       try {
         await publishMessage(deps, row, "bot", blocks, undefined, clientNonce);
       } catch (error) {

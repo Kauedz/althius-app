@@ -185,6 +185,28 @@ async function finishCurrentStep(
   return following && instructions ? { next: { step: following, instructions } } : {};
 }
 
+/**
+ * Closes the step the person is on when something other than the Orbe's own turn finishes it, such as the search of
+ * the first companies ending in the background. Does nothing for a bot that is not the main one or a step that is not
+ * the current one, and returns whether it moved the onboarding on.
+ */
+export async function advanceOnboardingStep(input: {
+  prisma: Partial<OnboardingDb>;
+  bot: { spawnKey?: string | null };
+  spaceId: string;
+  userId: string;
+  step: string;
+}): Promise<boolean> {
+  if (!isPrimaryBot(input.bot) || !input.prisma.onboardingProgress) return false;
+  const finished = await finishCurrentStep(
+    input.prisma as OnboardingDb,
+    { spaceId: input.spaceId, userId: input.userId },
+    input.step,
+    "done",
+  ).catch(() => undefined);
+  return finished !== undefined;
+}
+
 /** The tool the Orbe calls to say a step it led is finished or skipped. */
 export async function onboardingStepDone(input: {
   prisma: Partial<OnboardingDb>;

@@ -383,3 +383,65 @@ it("says a low role and CNAE fit in the message, with a link to Discovery", asyn
   expect(blocks[0]?.text).toContain("combina pouco com o CNAE");
   expect(blocks[0]?.text).toContain("[Descoberta](/app/contas?tab=discovery)");
 });
+
+it("lists the first companies in the chat and moves the owner's onboarding on from the discovery step", async () => {
+  vi.mocked(publishMessage).mockClear();
+  const run = {
+    id: "run-3",
+    spaceId: "space-1",
+    userId: "user-1",
+    threadId: "thread-1",
+    botId: "bot-1",
+    trigger: "user_message",
+    bot: { spawnKey: "onboarding:first" },
+  };
+  const update = vi.fn(async () => ({}));
+  const prisma = {
+    run: { findUnique: vi.fn(async () => run) },
+    message: { findFirst: vi.fn(async () => null) },
+    onboardingProgress: {
+      findFirst: vi.fn(async () => ({
+        status: "active",
+        track: "owner",
+        current: "discovery",
+        steps: {},
+        locale: "pt-BR",
+      })),
+      findUnique: vi.fn(async () => ({
+        status: "active",
+        track: "owner",
+        current: "discovery",
+        steps: {},
+        locale: "pt-BR",
+      })),
+      update,
+      upsert: update,
+      updateMany: update,
+    },
+  };
+  const handlers = createBackgroundJobHandlers({
+    prisma,
+    discovery: { provider: { name: "test-provider" } },
+  } as unknown as Parameters<typeof createBackgroundJobHandlers>[0]);
+  vi.mocked(discoverySearch).mockResolvedValue({
+    ok: true,
+    found: 2,
+    companies: [
+      { name: "Acme Importadora", city: "Campinas", state: "SP", industry: "Comércio" },
+      { name: "Beta Trading" },
+    ],
+  } as never);
+
+  await handlers["discovery.search"]({
+    runId: "run-3",
+    callId: "call-1",
+    since: "2026-11-19T12:00:00.000Z",
+    args: { exactCount: 10 },
+  });
+
+  const blocks = vi.mocked(publishMessage).mock.calls[0]?.[3] as Array<{ text?: string }>;
+  expect(blocks[0]?.text).toContain("- Acme Importadora (Campinas/SP · Comércio)");
+  expect(blocks[0]?.text).toContain("- Beta Trading");
+  // The person is told how to go on once the step has moved.
+  expect(blocks[1]?.text).toContain("continuar");
+});
