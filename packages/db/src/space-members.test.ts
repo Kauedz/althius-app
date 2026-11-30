@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "./client.js";
 import {
   acceptSpaceInvitation,
+  cancelSpaceInvitation,
   inviteSpaceMember,
   loadSpaceMembersView,
   removeSpaceMember,
@@ -118,6 +119,88 @@ describe("space-members authorization and isolation", () => {
         role: "owner",
       }),
     ).rejects.toThrow(SpaceMembersError);
+  });
+
+  describe("setSpaceMemberRole and the organization's own role", () => {
+    /** The actor owns the space; `organizationRole` is what they are in the organization. */
+    const promote = async (organizationRole: string) => {
+      const memberUpdate = vi.fn();
+      const spaceMemberUpdate = vi.fn();
+      const tx = {
+        spaceMember: { update: spaceMemberUpdate, count: vi.fn(async () => 0) },
+        member: { update: memberUpdate },
+      };
+      const prisma = {
+        spaceMember: {
+          findUnique: vi
+            .fn()
+            .mockResolvedValueOnce({
+              role: "owner",
+              organizationId: "org-1",
+              member: { role: organizationRole },
+            })
+            .mockResolvedValueOnce({
+              role: "member",
+              organizationId: "org-1",
+              member: { id: "mem-2", role: "member", user: { email: "u2@ex.com", name: "U2" } },
+              createdAt: new Date(),
+            }),
+        },
+        $transaction: vi.fn(async (cb: (client: typeof tx) => Promise<unknown>) => cb(tx)),
+      } as unknown as PrismaClient;
+      await setSpaceMemberRole(prisma, {
+        spaceId: "space-1",
+        actorUserId: "user-1",
+        userId: "user-2",
+        role: "owner",
+      }).catch(() => undefined);
+      return { memberUpdate, spaceMemberUpdate };
+    };
+
+    it("does not make someone an owner of the organization when only a space owner promotes them", async () => {
+      // A member who created a space owns it and nothing wider: promoting themselves there must not reach billing.
+      const { memberUpdate, spaceMemberUpdate } = await promote("member");
+      expect(spaceMemberUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { role: "owner" } }),
+      );
+      expect(memberUpdate).not.toHaveBeenCalled();
+    });
+
+    it("still carries the promotion to the organization when an owner of the organization makes it", async () => {
+      const { memberUpdate } = await promote("owner");
+      expect(memberUpdate).toHaveBeenCalledWith({
+        where: { id: "mem-2" },
+        data: { role: "owner" },
+      });
+    });
+  });
+
+  it("cancelSpaceInvitation only reaches this space's invitations and the organization-wide ones", async () => {
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const prisma = {
+      spaceMember: {
+        findUnique: vi.fn(async () => ({
+          role: "admin",
+          organizationId: "org-1",
+          member: { role: "admin" },
+        })),
+      },
+      invitation: { updateMany },
+    } as unknown as PrismaClient;
+    await cancelSpaceInvitation(prisma, {
+      spaceId: "space-1",
+      userId: "u1",
+      invitationId: "inv-1",
+    });
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: "inv-1",
+          organizationId: "org-1",
+          OR: [{ spaceId: "space-1" }, { spaceId: null }],
+        }),
+      }),
+    );
   });
 
   it("removeSpaceMember prevents admin from removing an owner", async () => {

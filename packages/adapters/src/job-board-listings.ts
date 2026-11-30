@@ -1,6 +1,10 @@
 import { BRAZIL_STATES, POSTED_WITHIN_DAYS, type PostedWithin } from "@althius/contracts";
 import type { FoundCompany } from "./discovery-provider.js";
-import { formatCnpj, isBoardTemplateCnpj, stripRepeatedTemplateCnpjs } from "./hiring-company-cnpj.js";
+import {
+  formatCnpj,
+  isBoardTemplateCnpj,
+  stripRepeatedTemplateCnpjs,
+} from "./hiring-company-cnpj.js";
 import { extractJobPostingsFromText, isRejectedCompanyName } from "./job-posting-extract.js";
 import { fetchSafeWebText } from "./web-ssrf.js";
 
@@ -42,7 +46,7 @@ const PT_MONTHS: Record<string, number> = {
   fevereiro: 2,
   mar: 3,
   marco: 3,
-  "março": 3,
+  março: 3,
   abr: 4,
   abril: 4,
   mai: 5,
@@ -115,7 +119,9 @@ export function infoJobsListingUrls(role: string, place: ListingPlace, pages = 1
   for (let page = 1; page <= Math.max(1, pages); page += 1) {
     const query = new URLSearchParams({ campo: "griddate", orden: "desc" });
     if (page > 1) query.set("pagina", String(page));
-    urls.push(`https://www.infojobs.com.br/vagas-de-${roleSlug}-em-${placeSlug}.aspx?${query.toString()}`);
+    urls.push(
+      `https://www.infojobs.com.br/vagas-de-${roleSlug}-em-${placeSlug}.aspx?${query.toString()}`,
+    );
   }
   return urls;
 }
@@ -145,16 +151,23 @@ export function parseRelativeJobDate(text: string, now: Date): Date | undefined 
     const day = Number(dmy[1]);
     const month = Number(dmy[2]);
     const yearRaw = dmy[3];
-    const year = yearRaw ? (yearRaw.length === 2 ? 2000 + Number(yearRaw) : Number(yearRaw)) : today.year;
+    const year = yearRaw
+      ? yearRaw.length === 2
+        ? 2000 + Number(yearRaw)
+        : Number(yearRaw)
+      : today.year;
     let date = atUtcDay(year, month, day);
     if (date && date.getTime() > now.getTime() + 12 * 86_400_000) {
       date = atUtcDay(year - 1, month, day);
     }
     return date;
   }
-  const mon = folded.match(/\b(\d{1,2})\s+(de\s+)?(jan(?:eiro)?|fev(?:ereiro)?|mar(?:co|ço)?|abr(?:il)?|mai(?:o)?|jun(?:ho)?|jul(?:ho)?|ago(?:sto)?|set(?:embro)?|out(?:ubro)?|nov(?:embro)?|dez(?:embro)?)\b/);
+  const mon = folded.match(
+    /\b(\d{1,2})\s+(de\s+)?(jan(?:eiro)?|fev(?:ereiro)?|mar(?:co|ço)?|abr(?:il)?|mai(?:o)?|jun(?:ho)?|jul(?:ho)?|ago(?:sto)?|set(?:embro)?|out(?:ubro)?|nov(?:embro)?|dez(?:embro)?)\b/,
+  );
   if (mon) {
-    const month = PT_MONTHS[mon[3]!.normalize("NFD").replace(/\p{M}/gu, "").slice(0, 3)] ?? PT_MONTHS[mon[3]!];
+    const month =
+      PT_MONTHS[mon[3]!.normalize("NFD").replace(/\p{M}/gu, "").slice(0, 3)] ?? PT_MONTHS[mon[3]!];
     if (!month) return undefined;
     let date = atUtcDay(today.year, month, Number(mon[1]));
     if (date && date.getTime() > now.getTime() + 12 * 86_400_000) {
@@ -165,21 +178,29 @@ export function parseRelativeJobDate(text: string, now: Date): Date | undefined 
   return undefined;
 }
 
-function calendarDay(now: Date, timeZone = "America/Sao_Paulo"): { year: number; month: number; day: number } {
+function calendarDay(
+  now: Date,
+  timeZone = "America/Sao_Paulo",
+): { year: number; month: number; day: number } {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
   }).formatToParts(now);
-  const num = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((part) => part.type === type)?.value);
+  const num = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((part) => part.type === type)?.value);
   return { year: num("year"), month: num("month"), day: num("day") };
 }
 
 function atUtcDay(year: number, month: number, day: number): Date | undefined {
   if (month < 1 || month > 12 || day < 1 || day > 31) return undefined;
   const date = new Date(Date.UTC(year, month - 1, day));
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
     return undefined;
   }
   return date;
@@ -198,7 +219,9 @@ function decodeEntities(value: string): string {
 }
 
 function stripTags(value: string): string {
-  return decodeEntities(value.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+  return decodeEntities(value.replace(/<[^>]+>/g, " "))
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function firstMatch(html: string, pattern: RegExp): string | undefined {
@@ -211,11 +234,15 @@ function cleanCompany(name: string): string | undefined {
   const trimmed = stripInfoJobsBadge(
     name
       .replace(/\s+/g, " ")
-      .replace(/^(oportunidades|carreiras|portal de vagas(?: externas)?|vagas)(?:\s+(?:da|do|de|em))?\s+/i, "")
+      .replace(
+        /^(oportunidades|carreiras|portal de vagas(?: externas)?|vagas)(?:\s+(?:da|do|de|em))?\s+/i,
+        "",
+      )
       .replace(/\s*[-–—]\s*(portal de vagas|vagas externas|carreiras).*$/i, "")
       .trim(),
   );
-  if (!trimmed || CONFIDENTIAL_COMPANY.test(trimmed) || isRejectedCompanyName(trimmed)) return undefined;
+  if (!trimmed || CONFIDENTIAL_COMPANY.test(trimmed) || isRejectedCompanyName(trimmed))
+    return undefined;
   return trimmed;
 }
 
@@ -231,20 +258,28 @@ function stateCodeOf(value: string | undefined): string | undefined {
   if (!value) return undefined;
   const trimmed = value.trim();
   if (/^[A-Za-z]{2}$/.test(trimmed)) return trimmed.toUpperCase();
-  const folded = trimmed
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase();
+  const folded = trimmed.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   return BRAZIL_STATES.find(
     (item) => item.name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase() === folded,
   )?.code;
 }
 
-export function gupyListingUrl(role: string, place: ListingPlace, offset = 0, limit = 20): string | undefined {
+export function gupyListingUrl(
+  role: string,
+  place: ListingPlace,
+  offset = 0,
+  limit = 20,
+): string | undefined {
   const jobName = role.trim();
   if (!jobName) return undefined;
-  const query = new URLSearchParams({ jobName, limit: String(Math.max(1, limit)), offset: String(Math.max(0, offset)) });
-  const stateName = place.stateName?.trim() || BRAZIL_STATES.find((item) => item.code === place.state?.trim().toUpperCase())?.name;
+  const query = new URLSearchParams({
+    jobName,
+    limit: String(Math.max(1, limit)),
+    offset: String(Math.max(0, offset)),
+  });
+  const stateName =
+    place.stateName?.trim() ||
+    BRAZIL_STATES.find((item) => item.code === place.state?.trim().toUpperCase())?.name;
   if (stateName) query.set("state", stateName);
   if (place.city?.trim()) query.set("city", place.city.trim());
   return `https://portal.gupy.io/api/job-search/jobs?${query.toString()}`;
@@ -266,20 +301,24 @@ export function parseGupyListing(
     if (!item || typeof item !== "object") continue;
     const job = item as Record<string, unknown>;
     const title = typeof job.name === "string" ? job.name.trim() : "";
-    const company = typeof job.careerPageName === "string" ? cleanCompany(job.careerPageName) : undefined;
+    const company =
+      typeof job.careerPageName === "string" ? cleanCompany(job.careerPageName) : undefined;
     const url = typeof job.jobUrl === "string" ? job.jobUrl.trim() : "";
     if (!title || !company || !url) continue;
     const publishedRaw = typeof job.publishedDate === "string" ? job.publishedDate : undefined;
     const published = publishedRaw ? new Date(publishedRaw) : undefined;
     const city = typeof job.city === "string" && job.city.trim() ? job.city.trim() : undefined;
-    const state = stateCodeOf(typeof job.state === "string" ? job.state : undefined) || options.defaultState;
+    const state =
+      stateCodeOf(typeof job.state === "string" ? job.state : undefined) || options.defaultState;
     listings.push({
       url,
       title,
       company,
       ...(city ? { city } : {}),
       ...(state ? { state } : {}),
-      ...(published && !Number.isNaN(published.getTime()) ? { publishedAt: published.toISOString() } : {}),
+      ...(published && !Number.isNaN(published.getTime())
+        ? { publishedAt: published.toISOString() }
+        : {}),
       source: "gupy",
     });
   }
@@ -287,7 +326,6 @@ export function parseGupyListing(
 }
 
 export type BoardListingRequest = { source: JobBoardListingSource; url: string };
-
 
 /** Public LinkedIn guest search: company, date and company page, no login. */
 export function linkedInTimeRange(postedWithin?: PostedWithin): string {
@@ -340,7 +378,10 @@ function parseLinkedInLocation(
 ): { city?: string; state?: string } {
   const raw = text?.replace(/\s+/g, " ").trim();
   if (!raw) return defaultState ? { state: defaultState } : {};
-  const parts = raw.split(",").map((item) => item.trim()).filter(Boolean);
+  const parts = raw
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
   const withoutCountry = parts.filter((item) => !/^(brazil|brasil)$/i.test(item));
   let state: string | undefined;
   let city: string | undefined;
@@ -371,7 +412,10 @@ export function parseLinkedInListing(
         "",
     );
     const company = cleanCompany(
-      firstMatch(card, /href="https?:\/\/(?:www\.)?linkedin\.com\/company\/[^"]*"[^>]*>([\s\S]*?)<\//i) ||
+      firstMatch(
+        card,
+        /href="https?:\/\/(?:www\.)?linkedin\.com\/company\/[^"]*"[^>]*>([\s\S]*?)<\//i,
+      ) ||
         firstMatch(card, /class="[^"]*base-search-card__subtitle[^"]*"[^>]*>([\s\S]*?)<\//i) ||
         "",
     );
@@ -399,7 +443,9 @@ export function parseLinkedInListing(
       title,
       company,
       ...place,
-      ...(published && !Number.isNaN(published.getTime()) ? { publishedAt: published.toISOString() } : {}),
+      ...(published && !Number.isNaN(published.getTime())
+        ? { publishedAt: published.toISOString() }
+        : {}),
       ...(companyPage ? { companyPage: companyPage.split("?")[0] } : {}),
       source: "linkedin",
     });
@@ -420,7 +466,10 @@ export function boardListingRequests(
     if (url) jobs.push({ source: "gupy", url });
   }
   for (const role of wanted.slice(0, 3)) {
-    for (const url of linkedInGuestListingUrls(role, place, { postedWithin: options.postedWithin, pages: 2 })) {
+    for (const url of linkedInGuestListingUrls(role, place, {
+      postedWithin: options.postedWithin,
+      pages: 2,
+    })) {
       jobs.push({ source: "linkedin", url });
     }
   }
@@ -449,7 +498,10 @@ export function parseListingPage(
   return parseInfoJobsListing(body, options);
 }
 
-export function parseCathoListing(html: string, options: { now?: Date; origin?: string; defaultState?: string } = {}): JobBoardListing[] {
+export function parseCathoListing(
+  html: string,
+  options: { now?: Date; origin?: string; defaultState?: string } = {},
+): JobBoardListing[] {
   const now = options.now ?? new Date();
   const origin = options.origin ?? "https://www.catho.com.br";
   const listings: JobBoardListing[] = [];
@@ -461,7 +513,10 @@ export function parseCathoListing(html: string, options: { now?: Date; origin?: 
     const title =
       firstMatch(card, /<a\b[^>]*title="([^"]+)"[^>]*data-navigation-offer/i) ||
       firstMatch(card, /<h2[^>]*class="title_offer"[^>]*>[\s\S]*?<a[^>]*>([\s\S]*?)<\/a>/i);
-    const companyRaw = firstMatch(card, /<p class="mb-2">\s*<span class="text-12">([\s\S]*?)<\/span>/i);
+    const companyRaw = firstMatch(
+      card,
+      /<p class="mb-2">\s*<span class="text-12">([\s\S]*?)<\/span>/i,
+    );
     const company = companyRaw ? cleanCompany(stripTags(companyRaw)) : undefined;
     if (!title || !company) continue;
     const dateText =
@@ -477,7 +532,9 @@ export function parseCathoListing(html: string, options: { now?: Date; origin?: 
       title: stripTags(title),
       company,
       ...(place.city ? { city: place.city } : {}),
-      ...(place.state || options.defaultState ? { state: place.state || options.defaultState } : {}),
+      ...(place.state || options.defaultState
+        ? { state: place.state || options.defaultState }
+        : {}),
       ...(published ? { publishedAt: published.toISOString() } : {}),
       source: "catho",
     });
@@ -485,7 +542,10 @@ export function parseCathoListing(html: string, options: { now?: Date; origin?: 
   return listings;
 }
 
-export function parseInfoJobsListing(html: string, options: { now?: Date; origin?: string; defaultState?: string } = {}): JobBoardListing[] {
+export function parseInfoJobsListing(
+  html: string,
+  options: { now?: Date; origin?: string; defaultState?: string } = {},
+): JobBoardListing[] {
   const now = options.now ?? new Date();
   const origin = options.origin ?? "https://www.infojobs.com.br";
   const listings: JobBoardListing[] = [];
@@ -499,12 +559,16 @@ export function parseInfoJobsListing(html: string, options: { now?: Date; origin
     const title = firstMatch(card, /js_vacancyTitle[^>]*>\s*([\s\S]*?)\s*<\/h2>/i);
     const companyRaw =
       firstMatch(card, /href="[^"]*\/empresa-[^"]+"[^>]*>\s*([\s\S]*?)\s*<\/a>/i) ||
-      firstMatch(card, /href="https?:\/\/www\.infojobs\.com\.br\/empresa-[^"]+"[^>]*>\s*([\s\S]*?)\s*<\/a>/i);
+      firstMatch(
+        card,
+        /href="https?:\/\/www\.infojobs\.com\.br\/empresa-[^"]+"[^>]*>\s*([\s\S]*?)\s*<\/a>/i,
+      );
     const company = companyRaw ? cleanCompany(stripTags(companyRaw)) : undefined;
     if (!title || !company) continue;
     const dateValue = firstMatch(card, /data-value="(\d{4}[/-]\d{1,2}[/-]\d{1,2}[^"]*)"/i);
     const dateText =
-      dateValue || firstMatch(card, /<div class="text-medium small text-nowrap">\s*([^<]+)\s*<\/div>/i);
+      dateValue ||
+      firstMatch(card, /<div class="text-medium small text-nowrap">\s*([^<]+)\s*<\/div>/i);
     const published = dateText ? parseRelativeJobDate(dateText, now) : undefined;
     const place = parsePlace(stripTags(card));
     const state = place.state || options.defaultState;
@@ -522,10 +586,17 @@ export function parseInfoJobsListing(html: string, options: { now?: Date; origin
 }
 
 function parsePlace(text: string): { city?: string; state?: string } {
-  const cleaned = text.replace(/\d+\s*vagas?/i, "").replace(/[-–]/g, " ").replace(/\s+/g, " ").trim();
+  const cleaned = text
+    .replace(/\d+\s*vagas?/i, "")
+    .replace(/[-–]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   const withState = cleaned.match(/([A-Za-zÀ-ÿ'. ]+?)\s*[-,]\s*([A-Z]{2})\b/);
-  if (withState) return { city: withState[1]!.replace(/^(vaga|vagas)\s+/i, "").trim(), state: withState[2] };
-  const cityOnly = cleaned.match(/\b(S[aã]o Paulo|Rio de Janeiro|Campinas|Guarulhos|Osasco|Santo Andr[eé]|S[aã]o Bernardo do Campo|Barueri)\b/i);
+  if (withState)
+    return { city: withState[1]!.replace(/^(vaga|vagas)\s+/i, "").trim(), state: withState[2] };
+  const cityOnly = cleaned.match(
+    /\b(S[aã]o Paulo|Rio de Janeiro|Campinas|Guarulhos|Osasco|Santo Andr[eé]|S[aã]o Bernardo do Campo|Barueri)\b/i,
+  );
   if (cityOnly) {
     const city = cityOnly[1]!;
     return { city, state: /rio de janeiro/i.test(city) ? "RJ" : "SP" };
@@ -541,7 +612,8 @@ export function hydrateListingFromJobPage(listing: JobBoardListing, html: string
   const fromPosting = formatCnpj(listing.cnpj ?? "") ?? formatCnpj(posting?.cnpj ?? "");
   const cnpj = fromPosting && !isBoardTemplateCnpj(fromPosting) ? fromPosting : undefined;
   const publishedAt = listing.publishedAt || posting?.datePosted;
-  const company = listing.company || (posting?.companyName ? cleanCompany(posting.companyName) : undefined);
+  const company =
+    listing.company || (posting?.companyName ? cleanCompany(posting.companyName) : undefined);
   const title = posting?.title || listing.title;
   const city = listing.city || posting?.city;
   const state = listing.state || posting?.state;
@@ -574,7 +646,9 @@ async function mapPool<T, R>(
       }
     }
   };
-  await Promise.all(Array.from({ length: Math.max(1, Math.min(concurrency, items.length || 1)) }, run));
+  await Promise.all(
+    Array.from({ length: Math.max(1, Math.min(concurrency, items.length || 1)) }, run),
+  );
   return out;
 }
 
@@ -585,22 +659,32 @@ async function defaultFetch(url: string, options: { signal?: AbortSignal }) {
       timeoutMs: 12_000,
       maxBytes: 512 * 1024,
       userAgent: JOB_BOARD_LISTING_USER_AGENT,
-      headers: { "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8", Accept: "application/json,text/html,application/xhtml+xml" },
+      headers: {
+        "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
+        Accept: "application/json,text/html,application/xhtml+xml",
+      },
       truncate: true,
     });
-    return { status: response.status, body: response.body };
+    // The safe fetch throws on any answer that is not a success, so what comes back here is one.
+    return { status: 200, body: response.body };
   } catch {
     return null;
   }
 }
 
-
-function isWithinPostedWindow(publishedAt: Date, postedWithin: PostedWithin, now = new Date()): boolean {
+function isWithinPostedWindow(
+  publishedAt: Date,
+  postedWithin: PostedWithin,
+  now = new Date(),
+): boolean {
   const days = POSTED_WITHIN_DAYS[postedWithin];
   return now.getTime() - publishedAt.getTime() <= days * 86_400_000;
 }
 
-export function listingToFoundCompany(listing: JobBoardListing, signalId: string): FoundCompany | null {
+export function listingToFoundCompany(
+  listing: JobBoardListing,
+  signalId: string,
+): FoundCompany | null {
   if (!listing.company) return null;
   const cnpj = listing.cnpj?.replace(/\D/g, "");
   return {
@@ -609,7 +693,12 @@ export function listingToFoundCompany(listing: JobBoardListing, signalId: string
     ...(listing.state ? { state: listing.state } : {}),
     country: "BR",
     ...(listing.city || listing.state
-      ? { location: { ...(listing.city ? { city: listing.city } : {}), ...(listing.state ? { state: listing.state } : {}) } }
+      ? {
+          location: {
+            ...(listing.city ? { city: listing.city } : {}),
+            ...(listing.state ? { state: listing.state } : {}),
+          },
+        }
       : {}),
     ...(cnpj && cnpj.length === 14 ? { cnpj } : {}),
     evidence: {
@@ -675,7 +764,11 @@ export async function collectJobBoardListings(input: {
     if (input.acceptCompany && !input.acceptCompany(row.company)) return;
     if (input.postedWithin && row.publishedAt) {
       const published = new Date(row.publishedAt);
-      if (!Number.isNaN(published.getTime()) && !isWithinPostedWindow(published, input.postedWithin, now)) return;
+      if (
+        !Number.isNaN(published.getTime()) &&
+        !isWithinPostedWindow(published, input.postedWithin, now)
+      )
+        return;
     }
     seen.add(row.url);
     seen.add(row.company.toLowerCase());
@@ -724,12 +817,17 @@ async function streamListingPages(input: {
         return;
       }
       if (!page || page.status >= 400 || !page.body) continue;
-      const rows = parseListingPage(job.source, page.body, { now: input.now, defaultState: input.place.state });
+      const rows = parseListingPage(job.source, page.body, {
+        now: input.now,
+        defaultState: input.place.state,
+      });
       if (rows.length > 0) await input.onRows(rows);
       if (input.shouldStop()) stop = true;
     }
   };
-  await Promise.all(Array.from({ length: Math.max(1, Math.min(input.concurrency, input.jobs.length || 1)) }, run));
+  await Promise.all(
+    Array.from({ length: Math.max(1, Math.min(input.concurrency, input.jobs.length || 1)) }, run),
+  );
 }
 
 /**
@@ -737,21 +835,19 @@ async function streamListingPages(input: {
  * as it arrives, so hydration and Receita can start before the full board sweep finishes.
  * `onBatch` may return `"stop"` to cancel further page starts (in-flight pages still settle).
  */
-export async function streamJobBoardListings(
-  input: {
-    roles: readonly string[];
-    place: ListingPlace;
-    postedWithin?: PostedWithin;
-    now?: Date;
-    fetch?: ListingFetch;
-    signal?: AbortSignal;
-    deadlineMs?: number;
-    maxListings?: number;
-    concurrency?: number;
-    acceptCompany?: (name: string) => boolean;
-    onBatch: (rows: JobBoardListing[]) => Promise<"continue" | "stop"> | "continue" | "stop";
-  },
-): Promise<JobBoardListing[]> {
+export async function streamJobBoardListings(input: {
+  roles: readonly string[];
+  place: ListingPlace;
+  postedWithin?: PostedWithin;
+  now?: Date;
+  fetch?: ListingFetch;
+  signal?: AbortSignal;
+  deadlineMs?: number;
+  maxListings?: number;
+  concurrency?: number;
+  acceptCompany?: (name: string) => boolean;
+  onBatch: (rows: JobBoardListing[]) => Promise<"continue" | "stop"> | "continue" | "stop";
+}): Promise<JobBoardListing[]> {
   const fetchPage = input.fetch ?? defaultFetch;
   const now = input.now ?? new Date();
   const started = Date.now();
@@ -768,12 +864,19 @@ export async function streamJobBoardListings(
     if (input.place.state && row.state?.toUpperCase() !== input.place.state.toUpperCase()) {
       return undefined;
     }
-    if (input.place.city && row.city?.trim().toLocaleLowerCase("pt-BR") !== input.place.city.trim().toLocaleLowerCase("pt-BR")) {
+    if (
+      input.place.city &&
+      row.city?.trim().toLocaleLowerCase("pt-BR") !==
+        input.place.city.trim().toLocaleLowerCase("pt-BR")
+    ) {
       return undefined;
     }
     if (input.postedWithin && row.publishedAt) {
       const published = new Date(row.publishedAt);
-      if (!Number.isNaN(published.getTime()) && !isWithinPostedWindow(published, input.postedWithin, now)) {
+      if (
+        !Number.isNaN(published.getTime()) &&
+        !isWithinPostedWindow(published, input.postedWithin, now)
+      ) {
         return undefined;
       }
     }

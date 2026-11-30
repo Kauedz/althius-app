@@ -336,7 +336,7 @@ describe("dispatchDueSteps", () => {
   it.each([
     [true, "pauses for a person when the account replied or called since the last step"],
     [false, "follows the No path when nothing happened since the last step"],
-  ] as const)("reads the account's history before the No path: %s (%s)", async (touched) => {
+  ] as const)("reads the account's history before the No path: %s (%s)", async (touched, _name) => {
     const stepUpdateMany = vi.fn(async () => ({ count: 1 }));
     const seqUpdateMany = vi.fn(async () => ({ count: 1 }));
     const interactionFind = vi.fn(async () => (touched ? { id: "i-1" } : null));
@@ -406,10 +406,11 @@ describe("dispatchDueSteps", () => {
       }),
     );
     const paused = seqUpdateMany.mock.calls.some(
-      ([call]) => (call as { data: { status?: string } }).data.status === "paused",
+      (args) => (args as unknown as [{ data: { status?: string } }])[0].data.status === "paused",
     );
     const followedNo = seqUpdateMany.mock.calls.some(
-      ([call]) => (call as { data: { outcomes?: unknown } }).data.outcomes !== undefined,
+      (args) =>
+        (args as unknown as [{ data: { outcomes?: unknown } }])[0].data.outcomes !== undefined,
     );
     expect(paused).toBe(touched);
     expect(followedNo).toBe(!touched);

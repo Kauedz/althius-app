@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it } from "vitest";
-import { SpaceMembersViewSchema } from "./space-members.js";
+import { SpaceMembersViewSchema, viewerMayCallRpc } from "./space-members.js";
 
 describe("SpaceMembersViewSchema", () => {
   it("accepts a populated roster", () => {
@@ -31,5 +31,35 @@ describe("SpaceMembersViewSchema", () => {
     });
     expect(parsed.members[0]?.email).toBe("kaue@althius.app");
     expect(parsed.invitations).toHaveLength(1);
+  });
+});
+
+describe("viewerMayCallRpc", () => {
+  it("lets a Leitor chat, read and change their own account", () => {
+    for (const path of [
+      ["threads", "send"],
+      ["threads", "answer"],
+      ["account", "update"],
+      ["spaces", "list"],
+      ["accounts", "list"],
+      ["sequences", "list"],
+    ]) {
+      expect(viewerMayCallRpc(path), path.join(".")).toBe(true);
+    }
+  });
+
+  it("refuses the writes whose verb is not an obvious one", () => {
+    for (const path of [
+      ["sequences", "end"],
+      ["sequences", "answer"],
+      ["funnelTriggers", "killAutopilot"],
+      ["marketing", "engagement", "forget"],
+      ["descoberta", "enqueueEnrichment"],
+      ["crm", "check"],
+      ["accounts", "update"],
+      ["memory", "save"],
+    ]) {
+      expect(viewerMayCallRpc(path), path.join(".")).toBe(false);
+    }
   });
 });

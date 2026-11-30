@@ -116,8 +116,6 @@ import {
   stripeBillingConfigFromEnv,
   TregSignalCollector,
   telegramFromVault,
-  withWorkspaceTelegramBots,
-  WorkspaceTelegramSettings,
   telegramSettings,
   toTeamChatInbound,
   UserDeviceHub,
@@ -125,13 +123,15 @@ import {
   userDeviceForwardSecret,
   userDeviceInternalAddress,
   verifyModelServesAgents,
+  WorkspaceDirectKeys,
   WorkspaceDrivaSettings,
   WorkspaceKipflowSettings,
   WorkspaceSpeedioSettings,
-  WorkspaceDirectKeys,
+  WorkspaceTelegramSettings,
   WorkspaceTregSettings,
   whatsappLineSurfaces,
   withSecretPersistence,
+  withWorkspaceTelegramBots,
 } from "@althius/adapters";
 import { createAuth, isBlockedAuthPath, loopbackTwinOrigins } from "@althius/auth";
 import type { Actor, AuthCapabilities } from "@althius/contracts";
@@ -1225,14 +1225,16 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     if (actor) {
       enrichLogContext({ "user.id": actor.userId, "space.id": actor.spaceId });
       // Leitor: reads and chats with the bot, never changes the workspace.
-      const rpcPath = new URL(c.req.url).pathname.replace(/^\/rpc\/?/, "").split("/").filter(Boolean);
+      const rpcPath = new URL(c.req.url).pathname
+        .replace(/^\/rpc\/?/, "")
+        .split("/")
+        .filter(Boolean);
       if (!viewerMayCallRpc(rpcPath)) {
-        const membership = await prisma.spaceMember
-          .findUnique({
-            where: { spaceId_userId: { spaceId: actor.spaceId, userId: actor.userId } },
-            select: { role: true },
-          })
-          .catch(() => null);
+        // A lookup that fails is an error, not a pass: swallowing it would treat a Leitor as an Editor.
+        const membership = await prisma.spaceMember.findUnique({
+          where: { spaceId_userId: { spaceId: actor.spaceId, userId: actor.userId } },
+          select: { role: true },
+        });
         if (isViewerRole(membership?.role)) {
           return c.json(
             {

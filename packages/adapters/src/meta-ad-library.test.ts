@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { clearGoogleAdsTransparencyCache } from "./google-ads-transparency.js";
 import {
   adsArchiveUrl,
   adsKeywordsOf,
@@ -8,14 +9,13 @@ import {
   advertisersFromPublicLibrary,
   linkedInAdLibrarySearchUrl,
   looksLikeAccountingQuery,
-  metaAdLibraryTokenFromEnv,
-  metaGraphErrorIsTos,
   META_AD_LIBRARY_TOS_SOURCE_FAILURE,
   MetaAdLibraryDiscovery,
+  metaAdLibraryTokenFromEnv,
+  metaGraphErrorIsTos,
   pageIdFromLibraryUrl,
   publicAdLibrarySearchUrl,
 } from "./meta-ad-library.js";
-import { clearGoogleAdsTransparencyCache } from "./google-ads-transparency.js";
 
 beforeEach(() => {
   clearGoogleAdsTransparencyCache();
@@ -203,7 +203,7 @@ describe("MetaAdLibraryDiscovery", () => {
   it("explains the failure when the library cannot be read and nothing is listed", async () => {
     const search = { search: vi.fn(async () => []) };
     const provider = new MetaAdLibraryDiscovery({
-      search,
+      search: search as never,
       token: () => undefined,
       fetch: vi.fn(async () => {
         throw new Error("should not be called without a token");
@@ -219,7 +219,6 @@ describe("MetaAdLibraryDiscovery", () => {
     expect(found).toEqual([]);
     expect(stats[0]?.sourceFailure).toBe("meta_ad_library_blocked");
   });
-
 
   it("explains a Meta identity/ToS refusal with a clear sourceFailure and keeps the token out of the URL", async () => {
     const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
@@ -240,7 +239,7 @@ describe("MetaAdLibraryDiscovery", () => {
     });
     const search = { search: vi.fn(async () => []) };
     const provider = new MetaAdLibraryDiscovery({
-      search,
+      search: search as never,
       fetch: fetchImpl as unknown as typeof fetch,
       token: () => "secret-token",
     });
@@ -258,9 +257,7 @@ describe("MetaAdLibraryDiscovery", () => {
   });
 
   it("detects the Graph ToS error body whether or not it is wrapped in error", () => {
-    expect(
-      metaGraphErrorIsTos({ error: { code: 10, error_subcode: 2332002 } }),
-    ).toBe(true);
+    expect(metaGraphErrorIsTos({ error: { code: 10, error_subcode: 2332002 } })).toBe(true);
     expect(metaGraphErrorIsTos({ error: { code: 10, error_subcode: 1 } })).toBe(false);
     expect(metaGraphErrorIsTos({ error: { code: 190 } })).toBe(false);
   });
@@ -270,8 +267,12 @@ describe("MetaAdLibraryDiscovery", () => {
     const google: Array<{ sourceFailure?: string }> = [];
     const search = { search: vi.fn(async () => []) };
     const provider = new MetaAdLibraryDiscovery({
-      search,
-      fetch: vi.fn(async () => ({ ok: false, status: 403, text: async () => "" })) as unknown as typeof fetch,
+      search: search as never,
+      fetch: vi.fn(async () => ({
+        ok: false,
+        status: 403,
+        text: async () => "",
+      })) as unknown as typeof fetch,
     });
     expect(
       await provider.search(
@@ -297,7 +298,8 @@ describe("MetaAdLibraryDiscovery", () => {
   it("lists Google advertisers from the public SearchSuggestions RPC", async () => {
     const fetchImpl = vi.fn(async () => ({
       ok: true,
-      text: async () => '{"1":[{"1":"Contabilíssimo","3":"BR"},{"1":"Yellow Contabilidade","3":"BR"}]}',
+      text: async () =>
+        '{"1":[{"1":"Contabilíssimo","3":"BR"},{"1":"Yellow Contabilidade","3":"BR"}]}',
     })) as unknown as typeof fetch;
     const provider = new MetaAdLibraryDiscovery({ fetch: fetchImpl });
     const stats: Array<{ sourceFailure?: string; named?: number }> = [];
@@ -315,7 +317,8 @@ describe("MetaAdLibraryDiscovery", () => {
   it("keeps Google advertisers that have no UF when the search is limited to a state, and does not mark the source unavailable", async () => {
     const fetchImpl = vi.fn(async () => ({
       ok: true,
-      text: async () => '{"1":[{"1":"BL Contabilidade","3":"BR"},{"1":"GSM Contabilidade","3":"BR"}]}',
+      text: async () =>
+        '{"1":[{"1":"BL Contabilidade","3":"BR"},{"1":"GSM Contabilidade","3":"BR"}]}',
     })) as unknown as typeof fetch;
     const provider = new MetaAdLibraryDiscovery({ fetch: fetchImpl });
     const stats: Array<{ sourceFailure?: string }> = [];
@@ -340,7 +343,9 @@ describe("MetaAdLibraryDiscovery", () => {
         };
       }
       if (href.includes("GetAdvertiserById")) {
-        const body = JSON.parse(new URLSearchParams(String(init?.body ?? "")).get("f.req") ?? "{}") as { "1"?: string };
+        const body = JSON.parse(
+          new URLSearchParams(String(init?.body ?? "")).get("f.req") ?? "{}",
+        ) as { "1"?: string };
         expect(body["1"]).toBe("AR04866190593383989249");
         return {
           ok: true,
@@ -373,7 +378,9 @@ describe("MetaAdLibraryDiscovery", () => {
     expect(found[0]?.cnpj).toBe("12345678000190");
     expect(found[0]?.name).toBe("BL CONTABILIDADE LTDA");
     expect(found[0]?.domain).toBe("blcontabilidade.com.br");
-    expect(found[0]?.evidence?.[0]?.url).toContain("adstransparency.google.com/advertiser/AR04866190593383989249");
+    expect(found[0]?.evidence?.url).toContain(
+      "adstransparency.google.com/advertiser/AR04866190593383989249",
+    );
     expect(registry.byDomain).toHaveBeenCalled();
   });
 
@@ -396,7 +403,7 @@ describe("MetaAdLibraryDiscovery", () => {
         state: "SP",
       })),
     };
-    const provider = new MetaAdLibraryDiscovery({ search, registry });
+    const provider = new MetaAdLibraryDiscovery({ search: search as never, registry });
     const stats: Array<{ sourceFailure?: string; returned: number }> = [];
     const found = await provider.search(
       { query: "contabilidade", signal: "anuncios-linkedin", state: "SP", country: "BR" },
@@ -406,7 +413,7 @@ describe("MetaAdLibraryDiscovery", () => {
     );
     expect(found).toHaveLength(1);
     expect(found[0]?.cnpj).toBe("12345678000190");
-    expect(found[0]?.evidence?.[0]?.source).toBe("linkedin-ads");
+    expect(found[0]?.evidence?.source).toBe("linkedin-ads");
     expect(stats[0]?.sourceFailure).toBeUndefined();
   });
 

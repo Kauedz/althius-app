@@ -247,6 +247,8 @@ const LEFT_REASONS: Record<LeftReason, string> = {
   closed: "were closed at the Federal Revenue since the last import",
   place: "were outside the place asked",
   known: "are already in the workspace",
+  no_name: "had no usable company name",
+  not_in_place: "were listed outside the place asked",
 };
 
 /** The funnel in one sentence, for an empty or short answer. */

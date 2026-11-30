@@ -2,6 +2,7 @@ import { ATTACHMENT_MAX_BASE64_LENGTH } from "@althius/contracts";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import {
+  MAX_AUDIO_UPLOAD_REQUEST_BYTES,
   MAX_AUTH_REQUEST_BYTES,
   MAX_RPC_REQUEST_BYTES,
   mountApiRequestBodyLimits,
@@ -34,6 +35,24 @@ describe("API request body limits", () => {
     expect(await rejected.json()).toEqual({
       error: "Request body is too large. Upload limit: 25 MiB per file.",
     });
+  });
+  it("refuses a recording upload larger than a recording may be, before its body is read", async () => {
+    const app = new Hono();
+    mountApiRequestBodyLimits(app);
+    const read = vi.fn(async () => "read");
+    app.post("/api/interactions/:id/audio", async (c) => c.text(await read()));
+    const send = (length: number) =>
+      app.request("/api/interactions/int-1/audio", {
+        method: "POST",
+        headers: {
+          "content-length": String(length),
+          "content-type": "multipart/form-data; boundary=x",
+        },
+        body: "x",
+      });
+    expect((await send(MAX_AUDIO_UPLOAD_REQUEST_BYTES)).status).toBe(200);
+    expect((await send(MAX_AUDIO_UPLOAD_REQUEST_BYTES + 1)).status).toBe(413);
+    expect(read).toHaveBeenCalledTimes(1);
   });
   it("keeps the RPC allowance above the largest supported attachment envelope", () => {
     expect(MAX_RPC_REQUEST_BYTES).toBeGreaterThan(ATTACHMENT_MAX_BASE64_LENGTH);

@@ -9,14 +9,15 @@ import type {
   SearchStats,
 } from "./discovery-provider.js";
 import { inPlace } from "./discovery-provider.js";
+import type { CostReport } from "./enrichment.js";
 import type { PageExtractor } from "./firecrawl-client.js";
-import type { SignalRegistryLookup } from "./searxng-firecrawl-discovery.js";
 import {
   cnpjDigitsOf,
   lookupGoogleAdvertiserById,
   mergeGoogleAdvertiser,
   searchGoogleAdsSuggestions,
 } from "./google-ads-transparency.js";
+import type { SignalRegistryLookup } from "./searxng-firecrawl-discovery.js";
 
 /** CNAE of bookkeeping and accounting offices (Receita 6920-6/01). */
 export const ACCOUNTING_CNAE = "6920601";
@@ -44,7 +45,6 @@ const GENERIC_LIBRARY_TITLES = new Set(
     "meta ad library",
   ].map((name) => name.toLowerCase()),
 );
-
 
 /** Shown when the official token exists but Graph returns code 10 / subcode 2332002 (identity/ToS). */
 export const META_AD_LIBRARY_TOS_SOURCE_FAILURE =
@@ -80,7 +80,10 @@ function graphErrorOf(payload: unknown): { code?: unknown; error_subcode?: unkno
 export function metaGraphErrorIsTos(payload: unknown): boolean {
   const error = graphErrorOf(payload);
   if (!error) return false;
-  return Number(error.code) === META_AD_LIBRARY_TOS_CODE && Number(error.error_subcode) === META_AD_LIBRARY_TOS_SUBCODE;
+  return (
+    Number(error.code) === META_AD_LIBRARY_TOS_CODE &&
+    Number(error.error_subcode) === META_AD_LIBRARY_TOS_SUBCODE
+  );
 }
 
 export function isMetaAdLibraryTosError(value: unknown): boolean {
@@ -332,7 +335,10 @@ function advertisersFromLibraryMarkdown(markdown: string, pageUrl?: string): Met
   return rows;
 }
 
-type ArchiveResponse = { data?: unknown[]; error?: { message?: unknown; code?: unknown; error_subcode?: unknown } };
+type ArchiveResponse = {
+  data?: unknown[];
+  error?: { message?: unknown; code?: unknown; error_subcode?: unknown };
+};
 
 export class MetaAdLibraryDiscovery implements DiscoveryProvider {
   readonly name = "Meta Ad Library";
@@ -345,7 +351,7 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
   async search(
     criteria: DiscoveryCriteria,
     limit: number,
-    _onCost?: (provider: string, micros: number) => void,
+    _onCost?: CostReport,
     onStats?: (stats: SearchStats) => void,
     scope?: SearchScope,
   ): Promise<FoundCompany[]> {
@@ -518,7 +524,9 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
         left.no_name = (left.no_name ?? 0) + 1;
         continue;
       }
-      const hasKnownPlace = Boolean(company.city || company.state || company.location?.city || company.location?.state);
+      const hasKnownPlace = Boolean(
+        company.city || company.state || company.location?.city || company.location?.state,
+      );
       if (hasKnownPlace && !inPlace(company, criteria)) {
         left.not_in_place = (left.not_in_place ?? 0) + 1;
         continue;
@@ -553,9 +561,7 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
       const queries: string[] = [];
       for (const keyword of keywords) {
         queries.push(`${keyword} site:linkedin.com/ad-library`);
-        queries.push(
-          `"${keyword}" "Ad Library" LinkedIn ${country === "BR" ? "Brasil" : country}`,
-        );
+        queries.push(`"${keyword}" "Ad Library" LinkedIn ${country === "BR" ? "Brasil" : country}`);
       }
       for (const query of queries.slice(0, 6)) {
         try {
@@ -600,7 +606,12 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
     const left: Partial<Record<LeftReason, number>> = {};
     for (const advertiser of unique) {
       if (companies.length >= limit) break;
-      const company = await this.companyOf(advertiser, criteria, "anuncios-linkedin", "linkedin-ads");
+      const company = await this.companyOf(
+        advertiser,
+        criteria,
+        "anuncios-linkedin",
+        "linkedin-ads",
+      );
       if (!company) {
         left.no_name = (left.no_name ?? 0) + 1;
         continue;
@@ -630,7 +641,6 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
     return metaAdLibraryTokenFromEnv();
   }
 
-
   private async searchWeb(query: string, signal?: AbortSignal): Promise<WebSearchHit[]> {
     if (!this.deps.search) return [];
     return this.deps.search.search(
@@ -640,7 +650,7 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
         traceId: "",
         spaceId: "",
         userId: "",
-        ...(signal ? { signal } : {}),
+        signal: signal ?? new AbortController().signal,
       },
     );
   }
@@ -748,13 +758,20 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
     const name = advertiser.name.trim();
     if (name.length < 3) return undefined;
     const domain = domainOf(advertiser.website);
-    const extractedCnpj = advertiser.cnpj ?? cnpjDigitsOf(advertiser.legalName) ?? cnpjDigitsOf(name);
+    const extractedCnpj =
+      advertiser.cnpj ?? cnpjDigitsOf(advertiser.legalName) ?? cnpjDigitsOf(name);
     let cnpj: string | undefined;
     let legalName: string | undefined = advertiser.legalName;
     let city: string | undefined = advertiser.city;
     let state: string | undefined = advertiser.state;
     const registry = this.deps.registry;
-    const namesToMatch = [...new Set([advertiser.legalName, name].filter((value): value is string => Boolean(value && value.trim().length >= 3)))];
+    const namesToMatch = [
+      ...new Set(
+        [advertiser.legalName, name].filter((value): value is string =>
+          Boolean(value && value.trim().length >= 3),
+        ),
+      ),
+    ];
     if (registry) {
       if (domain) {
         const rows = await registry.byDomain(domain).catch(() => []);
@@ -796,9 +813,9 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
           : `https://adstransparency.google.com/?region=${country}&q=${encodeURIComponent(name)}`
         : typeId === "anuncios-linkedin"
           ? linkedInAdLibrarySearchUrl(name, country)
-        : advertiser.pageId
-          ? `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=${country}&view_all_page_id=${advertiser.pageId}&search_type=page`
-          : publicAdLibrarySearchUrl(name, country));
+          : advertiser.pageId
+            ? `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=${country}&view_all_page_id=${advertiser.pageId}&search_type=page`
+            : publicAdLibrarySearchUrl(name, country));
     const startedAt = advertiser.startedAt;
     return {
       name: legalName || name,
@@ -816,20 +833,18 @@ export class MetaAdLibraryDiscovery implements DiscoveryProvider {
             },
           }
         : {}),
-      evidence: [
-        {
-          typeId,
-          source,
-          url: libraryUrl,
-          phrase:
-            source === "google-ads"
-              ? "Anúncio na Central de Transparência de Anúncios do Google"
-              : source === "linkedin-ads"
-                ? "Anúncio na Biblioteca de Anúncios do LinkedIn"
-                : "Anúncio ativo na Biblioteca de Anúncios da Meta",
-          ...(startedAt ? { publishedAt: startedAt } : {}),
-        },
-      ],
+      evidence: {
+        typeId,
+        source,
+        url: libraryUrl,
+        phrase:
+          source === "google-ads"
+            ? "Anúncio na Central de Transparência de Anúncios do Google"
+            : source === "linkedin-ads"
+              ? "Anúncio na Biblioteca de Anúncios do LinkedIn"
+              : "Anúncio ativo na Biblioteca de Anúncios da Meta",
+        ...(startedAt ? { publishedAt: startedAt } : {}),
+      },
       ...(cnpj
         ? {
             profile: {
@@ -853,7 +868,6 @@ function publicSearchQueries(keywords: string[], country: string): string[] {
   }
   return queries.slice(0, 6);
 }
-
 
 /** Public LinkedIn Ad Library search URL for a keyword and country. */
 export function linkedInAdLibrarySearchUrl(keyword: string, country = "BR"): string {
@@ -933,7 +947,7 @@ export function advertisersFromLinkedInLibrary(input: {
     add(match[1], match[2]);
   }
   for (const match of markdown.matchAll(
-    /(?:advertiser|anunciante|payer|pago por|paid for by)\s*[:\-]\s*([^\n|]{3,120})/gi,
+    /(?:advertiser|anunciante|payer|pago por|paid for by)\s*[:-]\s*([^\n|]{3,120})/gi,
   )) {
     add(match[1], input.pageUrl);
   }
@@ -941,9 +955,9 @@ export function advertisersFromLinkedInLibrary(input: {
     /linkedin\.com\/ad-library\/search\?[^\s)"']*accountOwner=([^&\s)"']+)/gi,
   )) {
     try {
-      add(decodeURIComponent(match[1].replace(/\+/g, " ")), input.pageUrl);
+      add(decodeURIComponent((match[1] ?? "").replace(/\+/g, " ")), input.pageUrl);
     } catch {
-      add(match[1], input.pageUrl);
+      add(match[1] ?? "", input.pageUrl);
     }
   }
   return [...byKey.values()];
@@ -980,10 +994,7 @@ function sourceFailureOf(input: {
   return "meta_ad_library_blocked";
 }
 
-function statsOf(
-  companies: FoundCompany[],
-  extra: Partial<SearchStats> = {},
-): SearchStats {
+function statsOf(companies: FoundCompany[], extra: Partial<SearchStats> = {}): SearchStats {
   return {
     returned: extra.returned ?? companies.length,
     named: companies.length,

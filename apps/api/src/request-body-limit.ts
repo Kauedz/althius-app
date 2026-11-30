@@ -1,9 +1,12 @@
+import { MAX_TRANSCRIBE_BYTES } from "@althius/adapters";
 import { ATTACHMENT_MAX_BYTES, attachmentSizeLabel } from "@althius/contracts";
 import type { Hono, MiddlewareHandler } from "hono";
 import { cancelBody } from "./http-body.js";
 
 export const MAX_AUTH_REQUEST_BYTES = 64 * 1024;
 export const MAX_RPC_REQUEST_BYTES = 16 * 1024 * 1024;
+/** An uploaded recording, as multipart or base64 JSON, plus room for the envelope. */
+export const MAX_AUDIO_UPLOAD_REQUEST_BYTES = 4 * Math.ceil(MAX_TRANSCRIBE_BYTES / 3) + 4096;
 
 /** Bound JSON entry points before their framework parsers buffer the request. */
 export function requestBodyLimit(
@@ -74,4 +77,6 @@ export function mountApiRequestBodyLimits(
     `Request body is too large. Upload limit: ${attachmentSizeLabel(maxUploadSizeBytes)} per file.`,
   );
   app.use("/rpc/*", rpcLimit);
+  // The recording upload reads a multipart body whole; without this a member could send one of any size.
+  app.use("/api/interactions/:id/audio", requestBodyLimit(MAX_AUDIO_UPLOAD_REQUEST_BYTES));
 }

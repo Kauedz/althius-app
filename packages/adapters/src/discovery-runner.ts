@@ -9,22 +9,22 @@ import {
   applyDiscoveryDefaults,
   brlCentsToMicros,
   CandidateProfileSchema,
-  DEFAULT_PROVIDER_COST_CAP_BRL_CENTS,
-  DiscoveryCriteriaSchema,
-  evaluateDiscoveryCondition,
-  planDiscoverySearch,
-  receitaMatchPersisted,
-  sanitizeCandidateProfile,
   caveatsForCompany,
   caveatsForUnverifiedRequirements,
-  UNVERIFIED_CNPJ_CAVEAT,
+  DEFAULT_PROVIDER_COST_CAP_BRL_CENTS,
+  DiscoveryCriteriaSchema,
+  type ExecutionCase,
+  evaluateDiscoveryCondition,
   failedReceitaBulkCuts,
   isCadastralRequirement,
   mergeCaveats,
   needsMapsRating,
-  sortSignalsByRarity,
-  type ExecutionCase,
+  planDiscoverySearch,
   type ResultBucket,
+  receitaMatchPersisted,
+  sanitizeCandidateProfile,
+  sortSignalsByRarity,
+  UNVERIFIED_CNPJ_CAVEAT,
 } from "@althius/contracts";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
@@ -38,19 +38,11 @@ import {
 } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import type { CompanyRegistryProvider } from "./company-registry.js";
-import {
-  bucketAfterReceitaConfirmation,
-  criteriaByRoundIds,
-  hasUnverifiedRequiredFilter,
-  repairReceitaReviewCandidates,
-} from "./receita-review-repair.js";
 import { isDisconnectedError } from "./composio-apify-discovery.js";
 import type { CnpjFinder } from "./discovery-cascade.js";
 import { enrichAll, type ReceitaLookupMemo } from "./discovery-cascade.js";
 import type { DiscoveryReservation } from "./discovery-credits.js";
 import { reserveDiscoveryCredits, settleDiscoveryCredits } from "./discovery-credits.js";
-import { verifyDiscoveryRequirements } from "./discovery-verifiers.js";
-import type { MapsRatingVerifier } from "./maps-rating-verifier.js";
 import {
   emptyDiscoveryFunnel,
   finishDiscoveryFunnel,
@@ -63,9 +55,17 @@ import {
   isSizeUnconfirmed,
   normalizePlace,
 } from "./discovery-provider.js";
+import { verifyDiscoveryRequirements } from "./discovery-verifiers.js";
 import { EnrichmentCallError } from "./enrichment.js";
 import type { EnrichmentCredits } from "./enrichment-credits.js";
+import type { MapsRatingVerifier } from "./maps-rating-verifier.js";
 import type { PostalCodeProvider } from "./postal-code.js";
+import {
+  bucketAfterReceitaConfirmation,
+  criteriaByRoundIds,
+  hasUnverifiedRequiredFilter,
+  repairReceitaReviewCandidates,
+} from "./receita-review-repair.js";
 
 type Round = Awaited<ReturnType<typeof claimDueRounds>>[number];
 
@@ -251,7 +251,10 @@ export async function runRound(
   if (!spent.ok) return done("no_credits");
   if ("reservation" in spent) held = spent.reservation;
   const heldEntryId = held?.entryId ?? null;
-  await repairReceitaReviewCandidates(deps.prisma, { spaceId: round.spaceId, roundId: round.id }).catch(() => 0);
+  await repairReceitaReviewCandidates(deps.prisma, {
+    spaceId: round.spaceId,
+    roundId: round.id,
+  }).catch(() => 0);
   await requalifyOpenCandidates(deps.prisma, round.spaceId, { roundId: round.id }).catch(() => 0);
 
   /** What the platform's own paid services billed, by service, apart from the data service's lookups. */
@@ -278,7 +281,7 @@ export async function runRound(
     const tier = company.profile?.match?.tier;
     return tier !== undefined && tier !== "high";
   };
-  let unconfirmedAdded = 0;
+  const unconfirmedAdded = 0;
 
   /**
    * Hands companies to the workspace as they come: verified ("high" or legacy) companies fill requested slots and bill
@@ -323,7 +326,9 @@ export async function runRound(
     let delivered = 0;
     const maxReview = Math.min(10, payableTarget);
     for (const company of fitting) {
-      const cadastral = verifyDiscoveryRequirements(company, criteria).filter(isCadastralRequirement);
+      const cadastral = verifyDiscoveryRequirements(company, criteria).filter(
+        isCadastralRequirement,
+      );
       if (failedReceitaBulkCuts(cadastral)) {
         rejected += 1;
         continue;
@@ -374,7 +379,10 @@ export async function runRound(
       const qualifiedProfile = sanitizeCandidateProfile({
         ...(next.profile ?? {}),
         ...(isSizeUnconfirmed(next, criteria) ? { sizeUnconfirmed: true } : {}),
-        qualification: { bucket: review ? ("review" as const) : ("qualified" as const), requirements },
+        qualification: {
+          bucket: review ? ("review" as const) : ("qualified" as const),
+          requirements,
+        },
       });
       // Never charge a qualified slot unless the Receita confirmation will actually be stored.
       if (!persistableReview && !receitaMatchPersisted(qualifiedProfile, next.cnpj)) {
@@ -398,7 +406,11 @@ export async function runRound(
         },
       );
       if ("error" in result) continue;
-      if (result.result === "excluded" || result.result === "in_accounts" || result.result === "dismissed_recent") {
+      if (
+        result.result === "excluded" ||
+        result.result === "in_accounts" ||
+        result.result === "dismissed_recent"
+      ) {
         skipped += 1;
         continue;
       }
@@ -674,9 +686,14 @@ export async function requalifyOpenCandidates(
   );
   let changed = 0;
   for (const row of rows) {
-    const profile = sanitizeCandidateProfile(row.profile) ?? CandidateProfileSchema.safeParse(row.profile).data ?? {};
+    const profile =
+      sanitizeCandidateProfile(row.profile) ??
+      CandidateProfileSchema.safeParse(row.profile).data ??
+      {};
     const location = (row.location ?? {}) as { city?: string; state?: string; country?: string };
-    const criteria = criteriaByRound.get((row as { roundId?: string }).roundId ?? "") ?? {};
+    const criteria = criteriaByRound.get((row as { roundId?: string }).roundId ?? "") ?? {
+      country: "BR",
+    };
     const requirements = verifyDiscoveryRequirements(
       {
         name: row.name,
@@ -692,7 +709,7 @@ export async function requalifyOpenCandidates(
     const receitaMatched = receitaMatchPersisted(profile, row.legalIdentifier);
     const storedReqs = profile.qualification?.requirements ?? requirements;
     const mergedReqs = requirements.length > 0 ? requirements : storedReqs;
-    let next = bucketAfterReceitaConfirmation({
+    const next = bucketAfterReceitaConfirmation({
       requirements: mergedReqs,
       caveats: profile.caveats,
       receitaMatched,

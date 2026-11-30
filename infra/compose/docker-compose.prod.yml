@@ -45,8 +45,15 @@ x-app-environment: &app-environment
   TICKET_BOARD_ENABLED:
   ASSISTANT_IMMEDIATE_ACK:
   ASSISTANT_PREWARM_COMPUTER:
-  ASSISTANT_TODAY_VIEW_ENABLED:
   ASSISTANT_EXTENDED_TOOLS_ENABLED:
+  # Optional integrations the code reads; empty unless the operator sets them in .env.
+  SIGNALS_APIFY_ACTOR_GUPY:
+  SIGNALS_APIFY_ACTOR_RECLAME_AQUI:
+  GOOGLE_PLACES_API_KEY:
+  GOOGLE_PLACES_KEY:
+  GOOGLE_MAPS_API_KEY:
+  TELEGRAM_BOT_USERNAME:
+  ALTHIUS_CNPJ_DAILY_URL:
   COMPUTER_TIMING_ENABLED:
   COMPUTER_OBSERVATION_JPEG_ENABLED:
   COMPUTER_OBSERVATION_JPEG_QUALITY:
@@ -62,20 +69,13 @@ x-app-environment: &app-environment
   COMPUTER_SPACE_COST_CAP_USD_MONTH:
   E2B_SESSION_LIMIT_MS:
   DATA_TOOLS_ENABLED:
-  TEAM_MAP_ENABLED:
-  TEAM_MAP_BROADCAST_ENABLED:
-  AUTOMATIONS_PAGE_ENABLED:
-  AGENT_IMPORT_LOCAL_APPS_ENABLED:
-  SCREENS_GRID_ENABLED:
   MARKETING_ADS_DASHBOARD_ENABLED:
   MARKETING_POSTS_ENABLED:
   MARKETING_POST_PUBLISHING_ENABLED:
   INSTAGRAM_ENGAGEMENT_ENABLED:
   INSTAGRAM_ENGAGEMENT_LIKES_ENABLED:
-  ACCOUNT_BACKUP_ENCRYPTION_ENABLED:
   PUBLISHED_APPS_ENABLED:
   PUBLISHED_APPS_ORIGIN:
-  ANNOUNCEMENTS_ENABLED:
   USER_DEVICES_ENABLED:
   BOT_MESSAGE_MAX_HOPS:
   ALTHIUS_MESSAGE_USER_MAX_CHARS:
@@ -364,7 +364,7 @@ services:
     profiles: [pitr]
     # Tagged with a hash of Dockerfile.pitr and pitr-agent.sh, so a deploy builds it once per change
     # instead of on every run (compose-service.test.ts checks the hash).
-    image: althius-pitr:aa7cf1bde2aa8051
+    image: althius-pitr:b63d274f73cbe29a
     build:
       context: .
       dockerfile: Dockerfile.pitr
@@ -477,6 +477,17 @@ services:
     mem_limit: ${ALTHIUS_API_MEMORY_LIMIT:-2g}
     environment:
       <<: *app-environment
+      ACCOUNT_BACKUP_ENCRYPTION_ENABLED:
+      AGENT_IMPORT_LOCAL_APPS_ENABLED:
+      ANNOUNCEMENTS_ENABLED:
+      ASSISTANT_TODAY_VIEW_ENABLED:
+      AUTOMATIONS_PAGE_ENABLED:
+      SCREENS_GRID_ENABLED:
+      TEAM_MAP_BROADCAST_ENABLED:
+      TEAM_MAP_ENABLED:
+      APIFY_TOKEN:
+      APIFY_API_TOKEN:
+      ASSISTANT_ACCESS_ENABLED:
       # Sign-in, sessions, billing and inbound webhooks: API only.
       API_HOST: "0.0.0.0"
       API_PORT:
@@ -580,6 +591,9 @@ services:
     mem_limit: ${ALTHIUS_WORKER_MEMORY_LIMIT:-2g}
     environment:
       <<: *app-environment
+      WEB_ORIGIN:
+      FIRECRAWL_API_URL:
+      FIRECRAWL_URL:
       GRAPHILE_WORKER_CONCURRENCY:
     volumes:
       - appdata:/data

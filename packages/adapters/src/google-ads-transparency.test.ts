@@ -5,9 +5,9 @@ import {
   cnpjDigitsOf,
   detailsFromAdvertiserLookup,
   GOOGLE_ADS_ADVERTISER_URL,
+  GOOGLE_ADS_SUGGESTIONS_URL,
   googleAdsAdvertiserBody,
   googleAdsSuggestionsBody,
-  GOOGLE_ADS_SUGGESTIONS_URL,
   lookupGoogleAdvertiserById,
   mergeGoogleAdvertiser,
   searchGoogleAdsSuggestions,
@@ -20,7 +20,10 @@ beforeEach(() => {
 describe("Google Ads Transparency SearchSuggestions", () => {
   it("encodes the public unauthenticated body without a region field", () => {
     const body = googleAdsSuggestionsBody("contabilidade", 15);
-    const parsed = JSON.parse(new URLSearchParams(body).get("f.req") ?? "{}") as Record<string, unknown>;
+    const parsed = JSON.parse(new URLSearchParams(body).get("f.req") ?? "{}") as Record<
+      string,
+      unknown
+    >;
     expect(parsed).toEqual({ "1": "contabilidade", "2": 15, "3": 15, "5": { "1": 1 } });
     expect(body).not.toMatch(/"7"/);
   });
@@ -45,8 +48,7 @@ describe("Google Ads Transparency SearchSuggestions", () => {
       expect(init.method).toBe("POST");
       return {
         ok: true,
-        text: async () =>
-          `)]}'\n{"1":[{"1":"Pjotei","3":"BR"},{"1":"Alldax","3":"BR"}]}`,
+        text: async () => `)]}'\n{"1":[{"1":"Pjotei","3":"BR"},{"1":"Alldax","3":"BR"}]}`,
       };
     }) as unknown as typeof fetch;
     const rows = await searchGoogleAdsSuggestions({
@@ -135,8 +137,8 @@ describe("Google Ads Transparency GetAdvertiserById", () => {
 describe("Google Ads Transparency backoff and cache", () => {
   it("retries a 429, honors Retry-After, and caches a successful suggestions reply", async () => {
     const delay = vi.fn(async () => {});
-    const fetchImpl = vi.fn(async () => {
-      if (fetchImpl.mock.calls.length === 1) {
+    const fetchMock: ReturnType<typeof vi.fn> = vi.fn(async () => {
+      if (fetchMock.mock.calls.length === 1) {
         return {
           ok: false,
           status: 429,
@@ -150,7 +152,8 @@ describe("Google Ads Transparency backoff and cache", () => {
         headers: { get: () => null },
         text: async () => `)]}'\n{"1":[{"1":"Valorix","3":"BR"}]}`,
       };
-    }) as unknown as typeof fetch;
+    });
+    const fetchImpl = fetchMock as unknown as typeof fetch;
     const rows = await searchGoogleAdsSuggestions({
       keyword: "contabilidade",
       country: "BR",
@@ -158,7 +161,7 @@ describe("Google Ads Transparency backoff and cache", () => {
       delay,
     });
     expect(rows.map((row) => row.name)).toEqual(["Valorix"]);
-    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(delay).toHaveBeenCalledWith(1000);
 
     const again = await searchGoogleAdsSuggestions({

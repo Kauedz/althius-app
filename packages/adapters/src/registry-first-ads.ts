@@ -838,7 +838,7 @@ export function createRegistryFirstAdsDiscovery(deps: {
                   {
                     name: review.name,
                     domains: review.domain ? [review.domain] : [],
-                    adLibraryUrl: review.evidence?.url,
+                    adLibraryUrl: review.evidence?.url ?? undefined,
                   },
                   country,
                 ),
