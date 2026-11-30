@@ -64,7 +64,7 @@ function ChannelRow({
   return (
     <li className="flex flex-col">
       <div className="flex items-center gap-3 px-4 py-3">
-        <ChannelMark channel={channel} size={26} branded />
+        <ChannelMark channel={channel} size={26} />
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-[15px] font-medium text-foreground">
             {labels[channel]}
