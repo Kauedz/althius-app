@@ -3,54 +3,38 @@
  * github.com/DavidHDev/react-bits; MIT + Commons Clause, see THIRD_PARTY_NOTICES.md) applied to the shared table.
  */
 
-import { TableBody, TableRow } from "@althius/ui-web/components/ui/table";
+import { TableRow } from "@althius/ui-web/components/ui/table";
 import { MotionConfig, motion } from "motion/react";
 import type { ComponentProps } from "react";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+/** Only the first rows take part: a long list shows the rest at once instead of making them wait their turn. */
+const STAGGERED_ROWS = 20;
 
-const MotionBody = motion.create(TableBody);
 const MotionRow = motion.create(TableRow);
 
 /**
- * A table body whose `RevealTableRow`s rise in one after another when it mounts; a row added later rises on its own.
- * It plays on mount, not on scroll: a table sits on screen when its page opens, and a tbody is not observed reliably.
+ * A row that rises in when it mounts, a little after the one above it (its `index`). It plays on mount, not on
+ * scroll: a table sits on screen when its page opens.
  */
-export function RevealTableBody({
-  stagger = 0.035,
+export function RevealTableRow({
+  index,
   ...props
 }: Omit<
-  ComponentProps<typeof TableBody>,
+  ComponentProps<typeof TableRow>,
   "onAnimationStart" | "onDrag" | "onDragStart" | "onDragEnd"
 > & {
-  stagger?: number;
+  index: number;
 }) {
+  // One component either way, so a row that moves past the cut on a re-sort keeps its state.
   return (
     <MotionConfig reducedMotion="user">
-      <MotionBody
+      <MotionRow
         {...props}
-        initial="hidden"
-        animate="shown"
-        variants={{ hidden: {}, shown: { transition: { staggerChildren: stagger } } }}
+        initial={index < STAGGERED_ROWS ? { opacity: 0, y: 8 } : false}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: EASE, delay: index * 0.03 }}
       />
     </MotionConfig>
-  );
-}
-
-/** One row of a `RevealTableBody`. */
-export function RevealTableRow(
-  props: Omit<
-    ComponentProps<typeof TableRow>,
-    "onAnimationStart" | "onDrag" | "onDragStart" | "onDragEnd"
-  >,
-) {
-  return (
-    <MotionRow
-      {...props}
-      variants={{
-        hidden: { opacity: 0, y: 8 },
-        shown: { opacity: 1, y: 0, transition: { duration: 0.4, ease: EASE } },
-      }}
-    />
   );
 }

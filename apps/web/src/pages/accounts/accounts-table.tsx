@@ -1,5 +1,5 @@
 import type { Account, AssignableAccountStage } from "@althius/contracts";
-import { Button, Checkbox, cn } from "@althius/ui-web";
+import { Button, Checkbox, cn, RevealTableRow } from "@althius/ui-web";
 import {
   Table,
   TableBody,
@@ -45,6 +45,7 @@ export function useAccountColumns(): Record<AccountColumn, ColumnValues<Account>
 }
 
 const AccountTableRow = memo(function AccountTableRow({
+  index,
   account,
   fromPath,
   selected,
@@ -66,6 +67,7 @@ const AccountTableRow = memo(function AccountTableRow({
   onArchive,
   onRestore,
 }: {
+  index: number;
   account: Account;
   fromPath: string;
   selected: boolean;
@@ -99,7 +101,8 @@ const AccountTableRow = memo(function AccountTableRow({
   );
 
   return (
-    <TableRow
+    <RevealTableRow
+      index={index}
       className="h-11 cursor-pointer"
       data-state={isSelectedRow ? "selected" : undefined}
       onMouseEnter={onRowHover ? () => onRowHover(account.id) : undefined}
@@ -234,7 +237,7 @@ const AccountTableRow = memo(function AccountTableRow({
           )}
         </TableCell>
       ) : null}
-    </TableRow>
+    </RevealTableRow>
   );
 });
 
@@ -387,9 +390,10 @@ export function AccountsTable({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {accounts.map((account) => (
+        {accounts.map((account, index) => (
           <AccountTableRow
             key={account.id}
+            index={index}
             account={account}
             fromPath={fromPath}
             selected={Boolean(selectionIds?.has(account.id))}

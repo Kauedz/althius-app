@@ -1,4 +1,4 @@
-import { Button, toast } from "@althius/ui-web";
+import { BlurTitle, Button, toast } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { Menu } from "lucide-react";
 import { useSyncExternalStore } from "react";
@@ -96,7 +96,10 @@ export function ModulePage({
       </div>
       <h1 className="flex items-center gap-3 px-6 pt-6 pb-4 text-heading2 md:pt-10">
         <Icon aria-hidden="true" weight="light" className="size-6 shrink-0 text-muted-foreground" />
-        <span className="font-light tracking-wide text-foreground uppercase">{titles[module]}</span>
+        <BlurTitle
+          text={titles[module]}
+          className="font-light tracking-wide text-foreground uppercase"
+        />
       </h1>
       {tip && !itemId ? <FirstVisitTip id={module}>{tip}</FirstVisitTip> : null}
       <div key={`${module}:${itemId ?? ""}`} className="t-page-enter flex min-h-0 flex-1 flex-col">

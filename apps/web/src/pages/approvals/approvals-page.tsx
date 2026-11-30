@@ -8,19 +8,10 @@ import type {
   ProspectReplyDraft,
   RejectProspectDraftInput,
 } from "@althius/contracts";
-import {
-  Badge,
-  Button,
-  cn,
-  Input,
-  Reveal,
-  RevealTableBody,
-  RevealTableRow,
-  Textarea,
-  toast,
-} from "@althius/ui-web";
+import { Badge, Button, cn, Input, Reveal, RevealTableRow, Textarea, toast } from "@althius/ui-web";
 import {
   Table,
+  TableBody,
   TableCell,
   TableHead,
   TableHeader,
@@ -665,8 +656,8 @@ export function ApprovalsPage({
                   </TableHead>
                 </TableRow>
               </TableHeader>
-              <RevealTableBody>
-                {shown.map((item) => {
+              <TableBody>
+                {shown.map((item, index) => {
                   const key = itemKey(item);
                   const isOpen = opened === key;
                   const date = itemDate(item);
@@ -674,6 +665,7 @@ export function ApprovalsPage({
                   return [
                     <RevealTableRow
                       key={key}
+                      index={index}
                       data-testid={`approval-row-${key}`}
                       data-state={isOpen ? "selected" : undefined}
                       className="h-14 cursor-pointer"
@@ -723,7 +715,7 @@ export function ApprovalsPage({
                     ) : null,
                   ];
                 })}
-              </RevealTableBody>
+              </TableBody>
             </Table>
           ) : null}
         </>
