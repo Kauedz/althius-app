@@ -20,6 +20,8 @@ const APPROVAL_EXEMPT_TOOLS = new Set([
   "remember",
   // Fills the workspace ICP form while the person answers the Orbe's questions; the person sees it live and edits it.
   "update_icp",
+  // The same: the profile fills in as the person answers, who sees it and can change it.
+  "company_profile_set",
   "onboarding_step",
   "plan_set",
   "request_takeover",

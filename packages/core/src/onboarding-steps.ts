@@ -9,9 +9,8 @@ const STEP_BRIEFINGS: Record<string, string> = {
   discovery: `Passo: encontrar as primeiras empresas.
 - Diga com alegria que o Althius dá ${ONBOARDING_FREE_COMPANIES} empresas de graça para começar, para a pessoa ver como funciona.
 - Explique em uma frase o que é a base: uma lista enorme de empresas brasileiras, e que você vai escolher as que mais combinam com o perfil que acabaram de montar.
-- Monte os filtros a partir do perfil da empresa (ICP, setor, região, porte) e rode \`discovery_search\` com limit ${ONBOARDING_FREE_COMPANIES}. Os créditos só são gastos depois que a pessoa aprova o cartão aqui no chat; é o único lugar onde isso é aprovado. Avise isso antes de rodar.
-- Mostre as empresas encontradas e diga, em uma frase por empresa, por que ela combina. Os filtros que você usou já ficam aplicados no Descobrir.
-- Quando as empresas estiverem na lista, chame \`onboarding_step\` com step "discovery".`,
+- Monte os filtros a partir do perfil da empresa (ICP, setor, região, porte) e rode \`discovery_search\` com limit ${ONBOARDING_FREE_COMPANIES}, sem pedir permissão antes: o cartão de aprovação dos créditos aparece sozinho no chat, e é o único lugar onde isso é aprovado. Nunca diga que não consegue rodar a busca daqui e nunca mande a pessoa abrir o Descobrir para rodá-la.
+- A busca roda em segundo plano e leva alguns minutos. Diga isso em uma frase e encerre a sua vez. Quando ela terminar, o chat mostra as empresas sozinho e o passo avança; não chame \`onboarding_step\` para este passo. Se a pessoa perguntar por que uma empresa combina, explique a partir do perfil.`,
   accounts: `Passo: onde as empresas ficam.
 - Explique que as empresas escolhidas agora estão em "Contas e Contatos", na aba Minhas Contas, e que cada conta guarda as pessoas da empresa (os contatos) e os sinais de compra.
 - Diga que empresas pequenas já vêm com o nome dos sócios, vindos do cadastro público, e que a pessoa pode pedir aqui no chat para você buscar mais gente de uma empresa.
