@@ -2,7 +2,6 @@ import type { SequenceChannel } from "@althius/contracts";
 import { cn } from "@althius/ui-web";
 import { Mail } from "lucide-react";
 import type { ReactNode } from "react";
-import { ConnectorMark } from "../../components/scribble/connector-mark";
 
 /** The two networks lucide does not draw, in the same thin outline as its envelope. */
 const LINE_MARKS: Record<Exclude<SequenceChannel, "email">, ReactNode> = {
@@ -25,26 +24,18 @@ const LINE_MARKS: Record<Exclude<SequenceChannel, "email">, ReactNode> = {
   ),
 };
 
-const BRANDED: Record<Exclude<SequenceChannel, "email">, string> = {
-  linkedin: "LinkedIn",
-  whatsapp: "WhatsApp",
-};
-
 /**
  * The channel's mark: one plain outline per channel, all drawn alike, so a channel reads the same wherever it is
- * listed. Where the person connects it, `branded` draws LinkedIn and WhatsApp with their own logos, the same
- * component the connectors use. E-mail has no brand of its own, since it goes out from Gmail or Outlook. Decorative:
- * the name sits beside it.
+ * listed, the sender accounts included. None carries a brand colour; the connectors keep their own logos, and e-mail,
+ * which goes out from Gmail or Outlook, has no brand of its own. Decorative: the name sits beside it.
  */
 export function ChannelMark({
   channel,
   size = 20,
-  branded = false,
   className,
 }: {
   channel: SequenceChannel;
   size?: number;
-  branded?: boolean;
   className?: string;
 }) {
   const shared = {
@@ -55,18 +46,6 @@ export function ChannelMark({
     style: { width: size, height: size },
   };
   if (channel === "email") return <Mail {...shared} strokeWidth={1.6} />;
-  if (branded) {
-    return (
-      <span
-        aria-hidden="true"
-        data-channel={channel}
-        className={cn("inline-flex shrink-0", className)}
-        style={{ width: size, height: size }}
-      >
-        <ConnectorMark name={BRANDED[channel]} slug={channel} size={size} />
-      </span>
-    );
-  }
   return (
     <svg
       {...shared}
