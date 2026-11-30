@@ -15,7 +15,9 @@ export type { BotAvatarActivitySource } from "./bot-avatar-activity.js";
 export { BotAvatarActivityProvider } from "./bot-avatar-activity.js";
 export { BrandPulse } from "./brand-pulse.js";
 export { CelestialBody } from "./celestial-body.js";
-export { Reveal, RevealGroup, RevealItem } from "./components/bits/reveal.js";
+export { BlurTitle } from "./components/bits/blur-title.js";
+export { Arrive, Reveal, RevealGroup, RevealItem } from "./components/bits/reveal.js";
+export { RevealTableRow } from "./components/bits/reveal-table.js";
 export {
   default as ShapeGrid,
   type ShapeGridProps,

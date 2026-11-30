@@ -1,5 +1,5 @@
 import type { Contact } from "@althius/contracts";
-import { Button, Checkbox, cn } from "@althius/ui-web";
+import { Button, Checkbox, cn, RevealTableRow } from "@althius/ui-web";
 import {
   Table,
   TableBody,
@@ -238,9 +238,10 @@ export function ContactsTable({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {contacts.map((contact) => (
-          <TableRow
+        {contacts.map((contact, index) => (
+          <RevealTableRow
             key={contact.id}
+            index={index}
             data-contact-id={contact.id}
             className="h-11 transition-colors data-[found=true]:bg-accent"
           >
@@ -307,7 +308,7 @@ export function ContactsTable({
                 </span>
               </TableCell>
             ) : null}
-          </TableRow>
+          </RevealTableRow>
         ))}
       </TableBody>
     </Table>

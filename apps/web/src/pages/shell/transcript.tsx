@@ -6,6 +6,7 @@ import type {
 } from "@althius/contracts";
 import type { FoldedTranscript } from "@althius/core";
 import {
+  continuedMessageIds,
   expandPeerReplies,
   groupVoiceChats,
   isPeerReceiptBlocks,
@@ -19,7 +20,7 @@ import {
   voiceChatHoldsMessage,
 } from "@althius/core";
 import type { GroupAvatarMember } from "@althius/ui-web";
-import { AlthiusMark, Button, cn, Spinner } from "@althius/ui-web";
+import { AlthiusMark, Arrive, Button, cn, Spinner } from "@althius/ui-web";
 import { i18n } from "@lingui/core";
 import { useLingui } from "@lingui/react/macro";
 import { ArrowDown } from "lucide-react";
@@ -186,6 +187,35 @@ export const Transcript = memo(function Transcript({
   );
   const separatorIds = timeSeparatorIds(shownMessages);
   const unreadDividerId = unreadDividerMessageId(shownMessages, unreadAfterSeq, olderCursor);
+  const threadItems = groupVoiceChats(reactionView.visibleMessages);
+  // A run of messages from one author names it once, at the top.
+  const continued = continuedMessageIds(threadItems, {
+    breaks: new Set([
+      ...separatorIds,
+      ...(unreadDividerId ? [unreadDividerId] : []),
+      ...reactionView.visibleMessages
+        .filter((message) => message.replyToMessageId)
+        .map((message) => message.id),
+    ]),
+    shown: (message) => messageHasVisibleBlocks(message.blocks, showToolActivity),
+    authorOf: (message) => authorName?.(message),
+  });
+  // What is on screen when the chat opens stays put; a message that arrives after it rises in.
+  const seenIds = useRef<Set<string> | null>(null);
+  if (seenIds.current === null && visibleReceipts.length > 0) {
+    seenIds.current = new Set(visibleReceipts.map((message) => message.id));
+  }
+  const arrivingIds = new Set(
+    seenIds.current
+      ? visibleReceipts
+          .slice(-3)
+          .filter((message) => !seenIds.current?.has(message.id))
+          .map((message) => message.id)
+      : [],
+  );
+  useEffect(() => {
+    for (const message of visibleReceipts) seenIds.current?.add(message.id);
+  });
   const activityKind = liveActivityKind(messages);
   // Nothing to report yet means the bot is still reading the message.
   const workingLabel = toolStepLabel(activityKind ?? "thinking");
@@ -476,7 +506,7 @@ export const Transcript = memo(function Transcript({
             <AlthiusMark className="h-16 w-auto" />
           </div>
         ) : null}
-        {groupVoiceChats(reactionView.visibleMessages).map((item) => {
+        {threadItems.map((item) => {
           if (item.kind === "voiceChat") {
             return (
               <div key={item.key}>
@@ -505,6 +535,7 @@ export const Transcript = memo(function Transcript({
           if (!messageHasVisibleBlocks(message.blocks, showToolActivity)) return null;
           const peerReceipt = isPeerReceiptBlocks(message.blocks);
           const messageReactions = reactionView.reactions.get(message.id);
+          const continues = continued.has(message.id);
           return (
             <Fragment key={message.id}>
               {separatorIds.has(message.id) ? (
@@ -515,88 +546,94 @@ export const Transcript = memo(function Transcript({
               ) : null}
               <div
                 data-message-id={message.id}
-                className={peerReceipt ? "relative py-0.5" : "group/message relative hover:z-[1]"}
+                className={
+                  peerReceipt
+                    ? "relative py-0.5"
+                    : cn("group/message relative hover:z-[1]", !continues && "not-first:mt-2")
+                }
               >
-                <div
-                  className={
-                    peerReceipt
-                      ? undefined
-                      : `relative flex ${message.role === "user" && !authorName?.(message) ? "justify-end" : "justify-start"}`
-                  }
-                >
+                <Arrive play={arrivingIds.has(message.id)}>
                   <div
-                    data-testid={peerReceipt ? undefined : "message-bubble-frame"}
                     className={
                       peerReceipt
                         ? undefined
-                        : message.blocks.some(
-                              (block) => block.kind === "ask" || block.kind === "mcp_approval",
-                            )
-                          ? "relative w-full min-w-0 max-w-full"
-                          : `relative ${message.blocks.some((block) => block.kind === "app_connect") ? "w-full" : "w-fit"} min-w-0 ${bubbleFrameWidth(message.role)}`
+                        : `relative flex ${message.role === "user" && !authorName?.(message) ? "justify-end" : "justify-start"}`
                     }
                   >
-                    <MessageView
-                      artifactTarget={artifactTarget}
-                      message={message}
-                      markedUnread={message.id === markedUnreadMessageId}
-                      mentions={mentionView.mentions.get(message.id)}
-                      canAnswer={answerableAskIds.has(message.id)}
-                      canDismiss={dismissableAskIds.has(message.id)}
-                      onOpenBot={onOpenBot}
-                      onOpenPeerMessages={onOpenPeerMessages}
-                      peerExchange={exchanges.lines.get(message.id)}
-                      onAnswer={onAnswer}
-                      speakerName={
+                    <div
+                      data-testid={peerReceipt ? undefined : "message-bubble-frame"}
+                      className={
                         peerReceipt
                           ? undefined
-                          : message.role === "bot"
-                            ? memberName?.(message.botId)
+                          : message.blocks.some(
+                                (block) => block.kind === "ask" || block.kind === "mcp_approval",
+                              )
+                            ? "relative w-full min-w-0 max-w-full"
+                            : `relative ${message.blocks.some((block) => block.kind === "app_connect") ? "w-full" : "w-fit"} min-w-0 ${bubbleFrameWidth(message.role)}`
+                      }
+                    >
+                      <MessageView
+                        artifactTarget={artifactTarget}
+                        message={message}
+                        markedUnread={message.id === markedUnreadMessageId}
+                        mentions={mentionView.mentions.get(message.id)}
+                        canAnswer={answerableAskIds.has(message.id)}
+                        canDismiss={dismissableAskIds.has(message.id)}
+                        onOpenBot={onOpenBot}
+                        onOpenPeerMessages={onOpenPeerMessages}
+                        peerExchange={exchanges.lines.get(message.id)}
+                        onAnswer={onAnswer}
+                        speakerName={
+                          peerReceipt || continues
+                            ? undefined
+                            : message.role === "bot"
+                              ? memberName?.(message.botId)
+                              : undefined
+                        }
+                        personName={continues ? undefined : authorName?.(message)}
+                        memberName={memberName}
+                        peerBot={peerBot}
+                        replyParent={
+                          message.replyToMessageId
+                            ? messageById.get(message.replyToMessageId)
                             : undefined
-                      }
-                      personName={authorName?.(message)}
-                      memberName={memberName}
-                      peerBot={peerBot}
-                      replyParent={
-                        message.replyToMessageId
-                          ? messageById.get(message.replyToMessageId)
-                          : undefined
-                      }
-                      onJumpToMessage={jumpToMessage}
-                      onRefresh={onRefresh}
-                      onBotChanged={onBotChanged}
-                      onAddRoutine={onAddRoutine}
-                      voiceReady={voiceReady}
-                      speaking={speakingMessageId === message.id}
-                      onSpeak={() => onSpeak(message)}
-                      onOpenComputer={onOpenComputer}
-                      onOpenImportSetup={onOpenImportSetup}
-                      showToolActivity={showToolActivity}
-                      onReply={onReply}
-                      onMarkUnread={onMarkUnread}
-                      onReact={onReact}
-                    />
+                        }
+                        onJumpToMessage={jumpToMessage}
+                        onRefresh={onRefresh}
+                        onBotChanged={onBotChanged}
+                        onAddRoutine={onAddRoutine}
+                        voiceReady={voiceReady}
+                        speaking={speakingMessageId === message.id}
+                        onSpeak={() => onSpeak(message)}
+                        onOpenComputer={onOpenComputer}
+                        onOpenImportSetup={onOpenImportSetup}
+                        showToolActivity={showToolActivity}
+                        onReply={onReply}
+                        onMarkUnread={onMarkUnread}
+                        onReact={onReact}
+                      />
+                    </div>
                   </div>
-                </div>
-                {!peerReceipt && messageReactions ? (
-                  <div
-                    data-testid="message-reactions"
-                    className={cn(
-                      "mt-1 flex flex-wrap gap-1",
-                      message.role === "user" && "justify-end",
-                    )}
-                  >
-                    {[...messageReactions].map(([emoji, count]) => (
-                      <span
-                        key={emoji}
-                        className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs"
-                      >
-                        {emoji}
-                        {count > 1 ? ` ${count}` : ""}
-                      </span>
-                    ))}
-                  </div>
-                ) : null}
+                  {!peerReceipt && messageReactions ? (
+                    <div
+                      data-testid="message-reactions"
+                      className={cn(
+                        "mt-1 flex flex-wrap gap-1",
+                        message.role === "user" && "justify-end",
+                      )}
+                    >
+                      {[...messageReactions].map(([emoji, count]) => (
+                        <span
+                          key={emoji}
+                          className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs"
+                        >
+                          {emoji}
+                          {count > 1 ? ` ${count}` : ""}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
+                </Arrive>
               </div>
             </Fragment>
           );

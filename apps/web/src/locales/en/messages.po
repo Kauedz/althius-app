@@ -1350,6 +1350,7 @@ msgstr "Action requested from the app"
 #: src/features/descoberta/descoberta-table.tsx
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/sequences/sequences-table.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Actions"
@@ -3407,6 +3408,10 @@ msgstr "Chart failed to render: {error}"
 msgid "Chart metric"
 msgstr "Chart metric"
 
+#: src/pages/approvals/approvals-page.tsx
+msgid "Chat"
+msgstr "Chat"
+
 #: src/pages/shell/composer-mentions.tsx
 msgid "Chat Settings"
 msgstr "Chat Settings"
@@ -4036,6 +4041,7 @@ msgstr "Companies you won, and what they have in common."
 #: src/pages/accounts/accounts-table.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/discovery-profile.tsx
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/sequences-table.tsx
@@ -5948,6 +5954,7 @@ msgstr "Data service"
 msgid "Data source connected"
 msgstr "Data source connected"
 
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Date"
 msgstr "Date"
@@ -6231,6 +6238,7 @@ msgid "Detailed map"
 msgstr "Detailed map"
 
 #: src/pages/accounts/account-sidebar.tsx
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/RoutineRunHistory.tsx
 #: src/pages/shell/composer-error.tsx
 msgid "Details"
@@ -6452,6 +6460,7 @@ msgid "Downloading…"
 msgstr "Downloading…"
 
 #: src/pages/AdminAnnouncements.tsx
+#: src/pages/approvals/approvals-page.tsx
 msgid "Draft"
 msgstr "Draft"
 
@@ -6487,11 +6496,6 @@ msgstr "Draft response on inbound reply"
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Draft skill"
 msgstr "Draft skill"
-
-#. placeholder {0}: draft.botName
-#: src/pages/approvals/approvals-page.tsx
-msgid "Drafted by {0}"
-msgstr "Drafted by {0}"
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Drafting off"
@@ -7753,6 +7757,7 @@ msgstr "Friday"
 
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/ActivityList.tsx
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "From"
@@ -12421,6 +12426,7 @@ msgstr "Point on the map"
 msgid "Poor service"
 msgstr "Poor service"
 
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Post"
 msgstr "Post"
@@ -12650,19 +12656,6 @@ msgstr "proposed"
 msgid "Proposed"
 msgstr "Proposed"
 
-#. placeholder {0}: sequence.createdByName
-#: src/pages/approvals/approvals-page.tsx
-msgid "Proposed by {0}"
-msgstr "Proposed by {0}"
-
-#: src/pages/approvals/approvals-page.tsx
-msgid "Proposed posts"
-msgstr "Proposed posts"
-
-#: src/pages/approvals/approvals-page.tsx
-msgid "Proposed sequences"
-msgstr "Proposed sequences"
-
 #: src/lib/builtin-tool-text.ts
 msgid "Proposes changes to the ICP, personas, offer, cases, objections or tone, which you approve in Settings → Memory."
 msgstr "Proposes changes to the ICP, personas, offer, cases, objections or tone, which you approve in Settings → Memory."
@@ -12678,10 +12671,6 @@ msgstr "Prospect bot mode"
 #: src/pages/approvals/approvals-page.tsx
 msgid "Prospect drafts"
 msgstr "Prospect drafts"
-
-#: src/pages/approvals/approvals-page.tsx
-msgid "Prospect message drafts"
-msgstr "Prospect message drafts"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Prospecting"
@@ -13803,6 +13792,7 @@ msgstr "Return to Suggest"
 msgid "Revenue work: outreach, qualification, buying committees, and channel copy."
 msgstr "Revenue work: outreach, qualification, buying committees, and channel copy."
 
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Review"
 msgstr "Review"
@@ -14905,6 +14895,7 @@ msgid "Sentry alert"
 msgstr "Sentry alert"
 
 #: src/pages/accounts/interactions-inbox.tsx
+#: src/pages/approvals/approvals-page.tsx
 #: src/pages/sequences/sequences-table.tsx
 msgid "Sequence"
 msgstr "Sequence"
@@ -16948,6 +16939,7 @@ msgstr "Turn notes or transcripts into minutes, tasks, and follow-up."
 
 #: src/components/approval-ask-text.ts
 #: src/components/VaultSettings.tsx
+#: src/pages/approvals/approvals-page.tsx
 msgid "Type"
 msgstr "Type"
 
@@ -17563,10 +17555,6 @@ msgstr "Waiting for you to connect…"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Waiting for you to send the code…"
 msgstr "Waiting for you to send the code…"
-
-#: src/pages/approvals/approvals-page.tsx
-msgid "Waiting in chats"
-msgstr "Waiting in chats"
 
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
