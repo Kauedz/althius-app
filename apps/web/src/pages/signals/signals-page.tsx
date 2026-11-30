@@ -7,18 +7,16 @@ import { rpc } from "../../lib/rpc";
 import { useLocalizedSignals } from "../../lib/signals/localized-signals";
 import { useMonitorPrompt } from "../../lib/signals/use-monitor-prompt";
 import { useSignalMonitors } from "../../lib/signals/use-signal-monitors";
-import type { MonitorTargetAccount } from "../../lib/signals/use-signal-overview";
 import { useSignalOverview } from "../../lib/signals/use-signal-overview";
 import { useSignalConnections } from "../../lib/signals/use-signal-setup";
 import { hiddenSignalTypes, visibleSignalTypes } from "../../lib/signals/visible-signals";
 import { MySignals } from "./my-signals";
 import { SignalCard } from "./signal-card";
 import { SignalDialog } from "./signal-dialog";
-import { SignalShelf } from "./signal-shelf";
-import { SignalsHero, UpcomingSignalsShelf } from "./signals-hero";
+import { SignalFamilySection } from "./signal-family-section";
 import { WhenNear } from "./when-near";
 
-/** The signals the bots can watch for, on shelves, and the ones they already do. */
+/** The signals the bots can watch for, by family, and the ones they already do. */
 export function SignalsPage() {
   const { t } = useLingui();
   const { localizeFamily, localizeType } = useLocalizedSignals();
@@ -57,18 +55,11 @@ export function SignalsPage() {
 
   const cards = (types: SignalType[]) =>
     types.map((type) => (
-      <SignalCard
-        key={type.id}
-        type={type}
-        active={activeOf(type)}
-        onOpen={setOpened}
-        className="w-60 shrink-0 sm:w-64"
-      />
+      <SignalCard key={type.id} type={type} active={activeOf(type)} onOpen={setOpened} />
     ));
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-auto px-6 pb-6">
-      <SignalsHero />
+    <div className="flex min-h-0 flex-1 flex-col gap-10 overflow-auto px-6 pb-10">
       <MySignals
         monitors={shownMonitors}
         hotAccounts={hotAccounts}
@@ -83,13 +74,17 @@ export function SignalsPage() {
         const inFamily = followed.filter((type) => type.familyId === family.id);
         return inFamily.length > 0 ? (
           <WhenNear key={family.id}>
-            <SignalShelf id={`family-${family.id}`} title={localizeFamily(family).name}>
+            <SignalFamilySection
+              id={`family-${family.id}`}
+              familyId={family.id}
+              title={localizeFamily(family).name}
+              count={inFamily.length}
+            >
               {cards(inFamily)}
-            </SignalShelf>
+            </SignalFamilySection>
           </WhenNear>
         ) : null;
       })}
-      <UpcomingSignalsShelf />
       <SignalDialog
         type={opened}
         bots={bots}

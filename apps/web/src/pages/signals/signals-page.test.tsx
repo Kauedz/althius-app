@@ -289,13 +289,16 @@ describe("SignalsPage", () => {
     expect(mine).not.toContain("Daily news");
   });
 
-  it("leads with the coming-soon Tax Reform banner and its catalog row", async () => {
+  it("lists the catalog by family, with no coming-soon banner or row", async () => {
     await mount();
-    expect(container.querySelector('[data-testid="signals-hero"]')).not.toBeNull();
-    const upcoming = container.querySelector('[data-testid="upcoming-signals"]');
-    const cards = upcoming?.querySelectorAll(".signal-shelf > li") ?? [];
-    expect(cards.length).toBeGreaterThanOrEqual(5);
-    expect(Array.from(cards).some((card) => card.querySelector("button"))).toBe(false);
+    expect(container.querySelector('[data-testid="signals-hero"]')).toBeNull();
+    expect(container.querySelector('[data-testid="upcoming-signals"]')).toBeNull();
+    const sections = container.querySelectorAll('section[id^="family-"]');
+    expect(sections.length).toBeGreaterThan(0);
+    for (const section of sections) {
+      expect(section.querySelector("h2")?.textContent).toBeTruthy();
+      expect(section.querySelectorAll("article").length).toBeGreaterThan(0);
+    }
   });
 
   it("pauses a monitor", async () => {

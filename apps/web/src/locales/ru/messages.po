@@ -1160,20 +1160,12 @@ msgstr ""
 msgid "A bit of everything"
 msgstr ""
 
-#: src/lib/signals/upcoming-signals.ts
-msgid "A change in the rules that affects your accounts."
-msgstr ""
-
 #: src/pages/RoutineEditor.tsx
 msgid "A command's output"
 msgstr "Вывод команды"
 
 #: src/lib/signals/localized-signals.ts
 msgid "A mystery lead reaches out to the company and evaluates response quality."
-msgstr ""
-
-#: src/lib/signals/upcoming-signals.ts
-msgid "A new obligation with a date coming up (DeRE, national NFS-e, NFGas/NFAg)."
 msgstr ""
 
 #: src/pages/marketing/post-media-field.tsx
@@ -1310,10 +1302,6 @@ msgstr ""
 
 #: src/components/VaultSettings.tsx
 msgid "Account vault"
-msgstr ""
-
-#: src/lib/signals/upcoming-signals.ts
-msgid "Accounting firms and the reform"
 msgstr ""
 
 #: src/pages/accounts/account-page.tsx
@@ -2622,10 +2610,6 @@ msgstr ""
 msgid "Back"
 msgstr "Назад"
 
-#: src/pages/signals/signal-shelf.tsx
-msgid "Back in {title}"
-msgstr ""
-
 #: src/pages/Auth.tsx
 msgid "Back to sign in"
 msgstr "Вернуться ко входу"
@@ -3611,10 +3595,6 @@ msgstr ""
 msgid "City"
 msgstr ""
 
-#: src/lib/signals/upcoming-signals.ts
-msgid "City joining the national NFS-e"
-msgstr ""
-
 #: src/features/descoberta/filter-primitives.tsx
 msgid "Class"
 msgstr ""
@@ -3935,15 +3915,9 @@ msgstr ""
 msgid "coming soon"
 msgstr ""
 
-#: src/lib/signals/upcoming-signals.ts
 #: src/pages/RoutineEditor.tsx
-#: src/pages/signals/signals-hero.tsx
 msgid "Coming soon"
 msgstr "Скоро"
-
-#: src/lib/signals/upcoming-signals.ts
-msgid "Coming soon: Tax Reform signals"
-msgstr ""
 
 #: src/pages/signals/signal-dialog.tsx
 msgid "Coming soon: this signal has no source to read from yet."
@@ -4024,10 +3998,6 @@ msgstr ""
 msgid "Companies found"
 msgstr ""
 
-#: src/lib/signals/upcoming-signals.ts
-msgid "Companies in cities moving to the national NFS-e."
-msgstr ""
-
 #: src/features/descoberta/descoberta-dashboard.tsx
 msgid "Companies in the query"
 msgstr ""
@@ -4050,10 +4020,6 @@ msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Companies that sell online, with the store's address."
-msgstr ""
-
-#: src/lib/signals/upcoming-signals.ts
-msgid "Companies whose products fall under the Imposto Seletivo."
 msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
@@ -7426,10 +7392,6 @@ msgstr ""
 msgid "Filter accounts"
 msgstr ""
 
-#: src/lib/signals/upcoming-signals.ts
-msgid "Filter and prospect by the company's tax profile."
-msgstr ""
-
 #: src/pages/GroupPanel.tsx
 msgid "Filter bots"
 msgstr ""
@@ -7627,10 +7589,6 @@ msgstr "Завершено."
 msgid "Finishing MCP connection…"
 msgstr "Завершение подключения MCP…"
 
-#: src/lib/signals/upcoming-signals.ts
-msgid "Firms that will guide their client portfolio through the reform."
-msgstr ""
-
 #. placeholder {0}: score.firstReplyMinutes
 #. placeholder {1}: score.quality ?? "-"
 #: src/pages/signals/hidden-customer-panel.tsx
@@ -7757,10 +7715,6 @@ msgstr ""
 
 #: src/pages/shell/computer-panel.tsx
 msgid "Forward"
-msgstr ""
-
-#: src/pages/signals/signal-shelf.tsx
-msgid "Forward in {title}"
 msgstr ""
 
 #: src/pages/accounts/saved-searches.tsx
@@ -8245,10 +8199,6 @@ msgstr ""
 
 #: src/lib/voice-description.ts
 msgid "Hindi"
-msgstr ""
-
-#: src/lib/signals/upcoming-signals.ts
-msgid "Hiring a tax analyst or citing IBS/CBS in job openings."
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -9829,10 +9779,6 @@ msgstr ""
 msgid "MEI (<=81K)"
 msgstr ""
 
-#: src/lib/signals/upcoming-signals.ts
-msgid "MEI and fiscal documents"
-msgstr ""
-
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "MEI only"
 msgstr ""
@@ -9843,10 +9789,6 @@ msgstr ""
 
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "MEI: all"
-msgstr ""
-
-#: src/lib/signals/upcoming-signals.ts
-msgid "MEIs facing the new fiscal document rules."
 msgstr ""
 
 #: src/lib/identity-display.ts
@@ -10265,7 +10207,6 @@ msgid "Monitor this buying signal for the selected accounts ({accountNames}): {0
 msgstr ""
 
 #: src/pages/signals/signal-dialog.tsx
-#: src/pages/signals/signals-hero.tsx
 msgid "Monitoring"
 msgstr ""
 
@@ -10764,7 +10705,6 @@ msgstr ""
 #: src/features/descoberta/descoberta-people.tsx
 #: src/features/descoberta/descoberta-table.tsx
 #: src/pages/sequences/sequence-timeline.tsx
-#: src/pages/signals/signals-hero.tsx
 msgid "Next"
 msgstr ""
 
@@ -10812,10 +10752,6 @@ msgstr ""
 
 #: src/pages/accounts/call-intelligence.tsx
 msgid "Next step saved"
-msgstr ""
-
-#: src/pages/signals/signals-hero.tsx
-msgid "Next wave of Tax Reform signals"
 msgstr ""
 
 #: src/pages/accounts/agenda-tab.tsx
@@ -12588,7 +12524,6 @@ msgstr ""
 #: src/docs/DocsPortal.tsx
 #: src/features/descoberta/descoberta-people.tsx
 #: src/features/descoberta/descoberta-table.tsx
-#: src/pages/signals/signals-hero.tsx
 msgid "Previous"
 msgstr ""
 
@@ -12749,16 +12684,7 @@ msgid "Prospect message drafts"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
-#: src/pages/signals/signals-hero.tsx
 msgid "Prospecting"
-msgstr ""
-
-#: src/pages/signals/signals-hero.tsx
-msgid "Prospecting and monitoring"
-msgstr ""
-
-#: src/lib/signals/upcoming-signals.ts
-msgid "Prospecting and monitoring of who is affected by IBS, CBS and the Selective Tax."
 msgstr ""
 
 #: src/components/teach/TeachRecordingChrome.tsx
@@ -13259,14 +13185,6 @@ msgstr ""
 #. placeholder {0}: post.title || post.caption.slice(0, 40)
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Refine this {platform} post (\"{0}\")."
-msgstr ""
-
-#: src/lib/signals/upcoming-signals.ts
-msgid "Reform calendar per account"
-msgstr ""
-
-#: src/lib/signals/upcoming-signals.ts
-msgid "Reform-related job openings"
 msgstr ""
 
 #: src/components/ErrorBoundary.tsx
@@ -14005,10 +13923,6 @@ msgstr "Строка"
 msgid "Row {row}: {0}"
 msgstr ""
 
-#: src/lib/signals/upcoming-signals.ts
-msgid "Rule change alert"
-msgstr ""
-
 #. placeholder {0}: round.name
 #: src/pages/accounts/saved-searches.tsx
 msgid "Run {0}"
@@ -14641,14 +14555,6 @@ msgstr ""
 msgid "Sector"
 msgstr ""
 
-#: src/lib/signals/upcoming-signals.ts
-msgid "Sector with a differentiated regime"
-msgstr ""
-
-#: src/lib/signals/upcoming-signals.ts
-msgid "Sectors with a reduced rate or a specific CBS/IBS regime."
-msgstr ""
-
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Security"
 msgstr "Безопасность"
@@ -14797,14 +14703,6 @@ msgstr ""
 
 #: src/pages/accounts/selection-bar.tsx
 msgid "Selection"
-msgstr ""
-
-#: src/lib/signals/upcoming-signals.ts
-msgid "Selective Tax"
-msgstr ""
-
-#: src/pages/signals/signals-hero.tsx
-msgid "Selective Tax, tax profile, the reform calendar for each account and rule change alerts."
 msgstr ""
 
 #: src/pages/memory-providers/ConnectionModeFields.tsx
@@ -15381,19 +15279,11 @@ msgstr ""
 msgid "Simples annex"
 msgstr ""
 
-#: src/lib/signals/upcoming-signals.ts
-msgid "Simples in the IBS/CBS window"
-msgstr ""
-
 #: src/features/descoberta/filter-groups-cadastral.tsx
 #: src/lib/discovery/tax-regime.ts
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Simples Nacional"
-msgstr ""
-
-#: src/lib/signals/upcoming-signals.ts
-msgid "Simples Nacional companies that sell B2B and must decide whether to move to the regular regime before the deadline."
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -16077,21 +15967,9 @@ msgstr ""
 msgid "Tax debt: any"
 msgstr ""
 
-#: src/lib/signals/upcoming-signals.ts
-msgid "Tax obligation with a deadline"
-msgstr ""
-
 #: src/lib/signals/localized-signals.ts
 #: src/pages/signals/signal-collector.tsx
 msgid "Tax offsets"
-msgstr ""
-
-#: src/lib/signals/upcoming-signals.ts
-msgid "Tax profile"
-msgstr ""
-
-#: src/pages/signals/signals-hero.tsx
-msgid "Tax Reform"
 msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
@@ -16367,10 +16245,6 @@ msgstr "Поставщик ограничивает частоту запрос�
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "the rating filter"
-msgstr ""
-
-#: src/lib/signals/upcoming-signals.ts
-msgid "The reform milestones that apply to each account in your list."
 msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
