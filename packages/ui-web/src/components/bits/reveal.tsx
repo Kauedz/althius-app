@@ -103,3 +103,31 @@ export function RevealItem({
     </Component>
   );
 }
+
+/**
+ * Something that has just arrived (a new chat message): it rises and fades in once when it mounts with `play`, and
+ * simply shows otherwise, so what was already there when the screen opened stays put. No blur: a filter left on a
+ * message would trap the fixed-position menus inside it.
+ */
+export function Arrive({
+  play,
+  children,
+  className,
+}: {
+  play: boolean;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <MotionConfig reducedMotion="user">
+      <motion.div
+        className={className}
+        initial={play ? { opacity: 0, y: 10 } : false}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.38, ease: EASE }}
+      >
+        {children}
+      </motion.div>
+    </MotionConfig>
+  );
+}
