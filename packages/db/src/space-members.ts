@@ -126,7 +126,7 @@ async function _spaceOrganizationId(prisma: PrismaClient, spaceId: string): Prom
 export async function requireSpaceManager(
   prisma: PrismaClient,
   input: { spaceId: string; userId: string },
-): Promise<{ organizationId: string; role: string; isOwner: boolean }> {
+): Promise<{ organizationId: string; role: string; organizationRole: string; isOwner: boolean }> {
   const membership = await prisma.spaceMember.findUnique({
     where: { spaceId_userId: { spaceId: input.spaceId, userId: input.userId } },
     select: { role: true, organizationId: true, member: { select: { role: true } } },
@@ -137,7 +137,12 @@ export async function requireSpaceManager(
     throw new SpaceMembersError("Only owners and admins can manage members.", "forbidden");
   }
   const isOwner = isOwnerRole(membership.role) || isOwnerRole(membership.member.role);
-  return { organizationId: membership.organizationId, role: membership.role, isOwner };
+  return {
+    organizationId: membership.organizationId,
+    role: membership.role,
+    organizationRole: membership.member.role,
+    isOwner,
+  };
 }
 
 export async function loadSpaceMembersView(
@@ -334,7 +339,13 @@ export async function cancelSpaceInvitation(
 ) {
   const { organizationId } = await requireSpaceManager(prisma, input);
   const updated = await prisma.invitation.updateMany({
-    where: { id: input.invitationId, organizationId, status: "pending" },
+    // Only this space's own invitations, or the organization-wide ones; another space's belong to its managers.
+    where: {
+      id: input.invitationId,
+      organizationId,
+      status: "pending",
+      OR: [{ spaceId: input.spaceId }, { spaceId: null }],
+    },
     data: { status: "canceled" },
   });
   if (updated.count === 0) throw new SpaceMembersError("Invitation not found.", "not_found");
@@ -383,7 +394,9 @@ export async function setSpaceMemberRole(
       where: { spaceId_userId: { spaceId: input.spaceId, userId: input.userId } },
       data: { role: input.role },
     });
-    if (manager.isOwner) {
+    // The organization's own role (it decides billing) follows a promotion only when an owner of the organization makes
+    // it. Whoever owns a space only, such as a member who just created one, changes that space's role and nothing wider.
+    if (isOwnerRole(manager.organizationRole)) {
       if (input.role === "owner") {
         await tx.member.update({
           where: { id: target.member.id },

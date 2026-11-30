@@ -78,30 +78,36 @@ describe("verifyDiscoveryRequirements", () => {
   });
 });
 
-  it("marks a hiring posting without a date as não verificado when postedWithin is set", () => {
-    const states = verifyDiscoveryRequirements(company, { ...base, postedWithin: "7d" });
-    expect(states.find((item) => item.id === "abertura-de-vagas")).toEqual(
-      expect.objectContaining({ state: "nao_verificado", reason: "data_nao_encontrada" }),
-    );
-  });
+it("marks a hiring posting without a date as não verificado when postedWithin is set", () => {
+  const states = verifyDiscoveryRequirements(company, { ...base, postedWithin: "7d" });
+  expect(states.find((item) => item.id === "abertura-de-vagas")).toEqual(
+    expect.objectContaining({ state: "nao_verificado", reason: "data_nao_encontrada" }),
+  );
+});
 
-  it("reproves a hiring posting older than postedWithin", () => {
-    const states = verifyDiscoveryRequirements(
-      { ...company, evidence: { typeId: "abertura-de-vagas", publishedAt: "2025-01-01T00:00:00.000Z" } },
-      { ...base, postedWithin: "7d" },
-    );
-    expect(states.find((item) => item.id === "abertura-de-vagas")).toEqual(
-      expect.objectContaining({ state: "reprovado", reason: "publicado_fora_da_janela" }),
-    );
-  });
+it("reproves a hiring posting older than postedWithin", () => {
+  const states = verifyDiscoveryRequirements(
+    {
+      ...company,
+      evidence: { typeId: "abertura-de-vagas", publishedAt: "2025-01-01T00:00:00.000Z" },
+    },
+    { ...base, postedWithin: "7d" },
+  );
+  expect(states.find((item) => item.id === "abertura-de-vagas")).toEqual(
+    expect.objectContaining({ state: "reprovado", reason: "publicado_fora_da_janela" }),
+  );
+});
 
-  it("confirms a hiring posting inside the postedWithin window", () => {
-    const states = verifyDiscoveryRequirements(
-      { ...company, evidence: { typeId: "abertura-de-vagas", publishedAt: new Date().toISOString() } },
-      { ...base, postedWithin: "7d" },
-    );
-    expect(states.find((item) => item.id === "abertura-de-vagas")?.state).toBe("confirmado");
-  });
+it("confirms a hiring posting inside the postedWithin window", () => {
+  const states = verifyDiscoveryRequirements(
+    {
+      ...company,
+      evidence: { typeId: "abertura-de-vagas", publishedAt: new Date().toISOString() },
+    },
+    { ...base, postedWithin: "7d" },
+  );
+  expect(states.find((item) => item.id === "abertura-de-vagas")?.state).toBe("confirmado");
+});
 
 describe("qualification needs a confident Receita CNPJ match", () => {
   it("leaves a company without a Receita match as não verificado, not confirmado", () => {
@@ -126,8 +132,16 @@ describe("qualification needs a confident Receita CNPJ match", () => {
   });
 
   it("reproves a staffing agency unless the filters target recruitment", () => {
-    const agency = { ...company, name: "TOP PEOPLE", profile: { ...company.profile, cnae: { code: "7810500" } } };
-    const states = verifyDiscoveryRequirements(agency, { ...base, cnaes: undefined, jobRoles: ["vendas"] });
+    const agency = {
+      ...company,
+      name: "TOP PEOPLE",
+      profile: { ...company.profile, cnae: { code: "7810500" } },
+    };
+    const states = verifyDiscoveryRequirements(agency, {
+      ...base,
+      cnaes: undefined,
+      jobRoles: ["vendas"],
+    });
     expect(states.find((item) => item.id === "agencia")).toEqual(
       expect.objectContaining({ state: "reprovado", reason: "agencia_recrutamento" }),
     );
@@ -146,7 +160,7 @@ describe("national scope", () => {
         state: "SP",
         profile: {
           registryStatus: "ATIVA",
-          match: { method: "registry", confidence: 90, tier: "high" },
+          match: { method: "registry", confidence: 90, tier: "high" } as never,
           mei: false,
           openedAt: "2021-03-01",
           rating: 4.8,

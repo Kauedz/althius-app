@@ -1,14 +1,14 @@
+import type { WebSearchHit, WebSearchProvider } from "@althius/adapter-kit";
 import {
   BRAZIL_STATES,
   DEFAULT_POSTED_WITHIN,
+  type DiscoveryCriteria,
   MAX_INVESTIGATION_PAGES_PER_SEARCH,
   POSTED_WITHIN_DAYS,
-  type DiscoveryCriteria,
   type PostedWithin,
 } from "@althius/contracts";
-import type { WebSearchHit, WebSearchProvider } from "@althius/adapter-kit";
 import { getLogger } from "@althius/logging";
-import { expandJobRoles, jobTitleMatchesRoles } from "./discovery-role-families.js";
+import { cnpjsIn } from "./discovery-cascade.js";
 import type {
   DiscoveryProvider,
   FoundCompany,
@@ -17,28 +17,28 @@ import type {
   SearchStats,
 } from "./discovery-provider.js";
 import { inPlace } from "./discovery-provider.js";
-import { isBoardTemplateCnpj } from "./hiring-company-cnpj.js";
-import { isExcludedStaffingCompany } from "./staffing-company.js";
+import { expandJobRoles, jobTitleMatchesRoles } from "./discovery-role-families.js";
 import type { PageExtractor } from "./firecrawl-client.js";
-import { cnpjsIn } from "./discovery-cascade.js";
 import { extractBrazilianPhone, extractCompanyFactsFromPage } from "./firecrawl-client.js";
+import { isBoardTemplateCnpj } from "./hiring-company-cnpj.js";
+import {
+  hydrateJobBoardListings,
+  type JobBoardListing,
+  type ListingFetch,
+  listingToFoundCompany,
+  streamJobBoardListings,
+  stripRepeatedTemplateCnpjs,
+} from "./job-board-listings.js";
 import {
   companyDomainsFromJobUrl,
   corporateDomainFrom,
   extractJobPostingsFromText,
   isRejectedCompanyName,
   isRejectedJobListing,
-  jobPagePriority,
   type JobPostingFields,
+  jobPagePriority,
 } from "./job-posting-extract.js";
-import {
-  hydrateJobBoardListings,
-  streamJobBoardListings,
-  stripRepeatedTemplateCnpjs,
-  listingToFoundCompany,
-  type JobBoardListing,
-  type ListingFetch,
-} from "./job-board-listings.js";
+import { isExcludedStaffingCompany } from "./staffing-company.js";
 
 /** How many SearXNG queries run at once (the service is lightweight). */
 export const SIGNAL_SEARCH_CONCURRENCY = 2;
@@ -147,7 +147,11 @@ const EN_MONTHS: Record<string, number> = {
 function atUtcDay(year: number, month: number, day: number): Date | undefined {
   if (month < 1 || month > 12 || day < 1 || day > 31) return undefined;
   const date = new Date(Date.UTC(year, month - 1, day));
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
     return undefined;
   }
   return date;
@@ -176,7 +180,9 @@ export function parsePostedDateFromText(text: string, now = new Date()): Date | 
   const raw = text.replace(/\s+/g, " ").trim();
   if (!raw) return undefined;
 
-  const iso = raw.match(/\b(20\d{2})-([01]\d)-([0-3]\d)(?:[T\s]([0-2]\d):([0-5]\d)(?::([0-5]\d))?)?/);
+  const iso = raw.match(
+    /\b(20\d{2})-([01]\d)-([0-3]\d)(?:[T\s]([0-2]\d):([0-5]\d)(?::([0-5]\d))?)?/,
+  );
   if (iso) {
     if (iso[4]) {
       const date = new Date(
@@ -196,7 +202,7 @@ export function parsePostedDateFromText(text: string, now = new Date()): Date | 
     }
   }
 
-  const br = raw.match(/\b([0-3]?\d)[\/\-]([01]?\d)[\/\-](20\d{2})\b/);
+  const br = raw.match(/\b([0-3]?\d)[/-]([01]?\d)[/-](20\d{2})\b/);
   if (br) {
     const date = atUtcDay(Number(br[3]), Number(br[2]), Number(br[1]));
     if (date) return date;
@@ -227,7 +233,9 @@ export function parsePostedDateFromText(text: string, now = new Date()): Date | 
 
   const relPt = lower.match(/\bhá\s+(\d+)\s+(hora|horas|dia|dias|semana|semanas|m[eê]s|meses)\b/);
   if (relPt) return fromRelative(Number(relPt[1]), relPt[2]!, now);
-  const relEn = lower.match(/\b(?:posted\s+)?(\d+)\s+(hour|hours|day|days|week|weeks|month|months)\s+ago\b/);
+  const relEn = lower.match(
+    /\b(?:posted\s+)?(\d+)\s+(hour|hours|day|days|week|weeks|month|months)\s+ago\b/,
+  );
   if (relEn) return fromRelative(Number(relEn[1]), relEn[2]!, now);
   return undefined;
 }
@@ -242,14 +250,18 @@ export function isWithinPostedWindow(
 }
 
 /** Maps a discovery recency window onto SearXNG's day/week/month time_range. */
-export function searxTimeRangeOf(postedWithin: PostedWithin | undefined): "day" | "week" | "month" | undefined {
+export function searxTimeRangeOf(
+  postedWithin: PostedWithin | undefined,
+): "day" | "week" | "month" | undefined {
   if (!postedWithin) return undefined;
   if (postedWithin === "24h") return "day";
   if (postedWithin === "30d") return "month";
   return "week";
 }
 
-export function placeTerms(criteria: Pick<DiscoveryCriteria, "state" | "cities" | "city">): string[] {
+export function placeTerms(
+  criteria: Pick<DiscoveryCriteria, "state" | "cities" | "city">,
+): string[] {
   const terms: string[] = [];
   const code = criteria.state?.trim().toUpperCase();
   const state = code ? BRAZIL_STATES.find((item) => item.code === code) : undefined;
@@ -262,11 +274,7 @@ export function placeTerms(criteria: Pick<DiscoveryCriteria, "state" | "cities" 
 }
 
 function foldTerm(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .trim();
+  return value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").trim();
 }
 
 export function searchTermsOf(criteria: DiscoveryCriteria): string[] {
@@ -301,11 +309,18 @@ export function jobRoleQueryVariants(criteria: DiscoveryCriteria): string[] {
 
 function queryForBoard(board: SignalBoard, subject: string, place: string): string | undefined {
   if (board.id === "careers") {
-    const query = [subject, '"vaga de emprego"', '"trabalhe conosco"', place].filter(Boolean).join(" ");
+    const query = [subject, '"vaga de emprego"', '"trabalhe conosco"', place]
+      .filter(Boolean)
+      .join(" ");
     return query || undefined;
   }
   if (board.id === "ads-web" || board.id === "meta" || board.id === "google") {
-    const query = [subject, board.site, '("biblioteca de anúncios" OR "ads library" OR anúncios)', place]
+    const query = [
+      subject,
+      board.site,
+      '("biblioteca de anúncios" OR "ads library" OR anúncios)',
+      place,
+    ]
       .filter(Boolean)
       .join(" ");
     return query || undefined;
@@ -348,7 +363,9 @@ export function buildSignalDiscoveryQueries(
   for (const subject of primary) {
     for (const board of early) push(board, subject);
   }
-  for (const subject of [subjects[0], ...rest].filter((item, index, all): item is string => !!item && all.indexOf(item) === index).slice(0, 4)) {
+  for (const subject of [subjects[0], ...rest]
+    .filter((item, index, all): item is string => !!item && all.indexOf(item) === index)
+    .slice(0, 4)) {
     for (const board of later) push(board, subject);
   }
   for (const subject of rest) {
@@ -430,7 +447,7 @@ export function parseJobListing(
   }
 
   const companyLine = text.match(
-    /(?:empresa|company|contratante|advertiser|anunciante)\s*[:\-]\s*([^\n|]{3,80})/i,
+    /(?:empresa|company|contratante|advertiser|anunciante)\s*[:-]\s*([^\n|]{3,80})/i,
   );
   if (!name && companyLine) name = cleanCompanyName(companyLine[1]!);
   if (!name) return null;
@@ -457,7 +474,9 @@ export function parseJobListing(
     ...(city ? { city } : {}),
     ...(state ? { state } : {}),
     country: "BR",
-    ...(city || state ? { location: { ...(city ? { city } : {}), ...(state ? { state } : {}) } } : {}),
+    ...(city || state
+      ? { location: { ...(city ? { city } : {}), ...(state ? { state } : {}) } }
+      : {}),
     ...(cnpj ? { cnpj } : {}),
     evidence: {
       typeId: options.signalId,
@@ -514,7 +533,10 @@ export type SignalRegistryLookup = {
   }) => Promise<SignalRegistryMatch | null>;
 };
 
-function pickUniqueMatch(rows: SignalRegistryMatch[], company: FoundCompany): SignalRegistryMatch | undefined {
+function pickUniqueMatch(
+  rows: SignalRegistryMatch[],
+  company: FoundCompany,
+): SignalRegistryMatch | undefined {
   let pool = rows;
   if (company.state) {
     const inState = rows.filter((row) => !row.state || row.state === company.state);
@@ -572,9 +594,12 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
 
     const now = () => (this.deps.now ?? Date.now)();
     const deadline = now() + (scope?.deadlineMs ?? SIGNAL_SEARCH_DEADLINE_MS);
-    const signalId = criteria.signal ?? (this.deps.kind === "ads" ? "anuncios-meta" : "abertura-de-vagas");
+    const signalId =
+      criteria.signal ?? (this.deps.kind === "ads" ? "anuncios-meta" : "abertura-de-vagas");
     const postedWithin =
-      this.deps.kind === "jobs" ? (criteria.postedWithin ?? DEFAULT_POSTED_WITHIN) : criteria.postedWithin;
+      this.deps.kind === "jobs"
+        ? (criteria.postedWithin ?? DEFAULT_POSTED_WITHIN)
+        : criteria.postedWithin;
     const roles = criteria.jobRoles ?? [];
     await scope?.onProgress?.({
       stage: "scrape",
@@ -592,7 +617,10 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
     let delivered = 0;
     const cap = Math.max(
       0,
-      Math.min(MAX_INVESTIGATION_PAGES_PER_SEARCH, this.deps.maxPages ?? MAX_INVESTIGATION_PAGES_PER_SEARCH),
+      Math.min(
+        MAX_INVESTIGATION_PAGES_PER_SEARCH,
+        this.deps.maxPages ?? MAX_INVESTIGATION_PAGES_PER_SEARCH,
+      ),
     );
     const target = Math.max(1, scope?.target ?? limit);
     const looksQualified = (company: FoundCompany) =>
@@ -601,7 +629,11 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
           (company.profile?.match?.tier === "high" || company.profile?.registryStatus) &&
           company.evidence?.publishedAt &&
           (!postedWithin ||
-            isWithinPostedWindow(new Date(company.evidence.publishedAt), postedWithin, new Date(now()))),
+            isWithinPostedWindow(
+              new Date(company.evidence.publishedAt),
+              postedWithin,
+              new Date(now()),
+            )),
       );
 
     const qualifiedCount = () => found.filter(looksQualified).length;
@@ -614,11 +646,21 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
       ...company,
       cnpj: match.cnpj,
       name: match.legalName?.trim() || company.name,
-      ...(match.domain ? { domain: match.domain } : company.domain ? { domain: company.domain } : {}),
-      profile: { ...company.profile, match: { tier: "high" as const } },
+      ...(match.domain
+        ? { domain: match.domain }
+        : company.domain
+          ? { domain: company.domain }
+          : {}),
+      profile: {
+        ...company.profile,
+        match: { method: "registry", confidence: 90, tier: "high" as const },
+      },
     });
 
-    const attachRegistry = async (company: FoundCompany, pageUrl: string): Promise<FoundCompany> => {
+    const attachRegistry = async (
+      company: FoundCompany,
+      pageUrl: string,
+    ): Promise<FoundCompany> => {
       const lookup = this.deps.registry;
       let current = company;
       if (current.cnpj && isBoardTemplateCnpj(current.cnpj)) {
@@ -671,18 +713,28 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
         leave("activity");
         return undefined;
       }
-      if (this.deps.kind === "jobs" && roles.length > 0 && !jobTitleMatchesRoles(company.evidence?.phrase, roles)) {
+      if (
+        this.deps.kind === "jobs" &&
+        roles.length > 0 &&
+        !jobTitleMatchesRoles(company.evidence?.phrase, roles)
+      ) {
         return undefined;
       }
       const publishedRaw = company.evidence?.publishedAt;
       if (publishedRaw && postedWithin) {
         const published = new Date(publishedRaw);
-        if (!Number.isNaN(published.getTime()) && !isWithinPostedWindow(published, postedWithin, new Date(now()))) {
+        if (
+          !Number.isNaN(published.getTime()) &&
+          !isWithinPostedWindow(published, postedWithin, new Date(now()))
+        ) {
           leave("posted");
           return undefined;
         }
       }
-      if ((criteria.state || criteria.city || (criteria.cities?.length ?? 0) > 0) && !inPlace(company, criteria)) {
+      if (
+        (criteria.state || criteria.city || (criteria.cities?.length ?? 0) > 0) &&
+        !inPlace(company, criteria)
+      ) {
         if (company.city || company.state) {
           leave("place");
           return undefined;
@@ -697,7 +749,8 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
         if (facts.cnpjs[0] && !isBoardTemplateCnpj(facts.cnpjs[0])) {
           company = { ...company, cnpj: facts.cnpjs[0] };
         }
-        if (facts.phone) company = { ...company, profile: { ...company.profile, phone: facts.phone } };
+        if (facts.phone)
+          company = { ...company, profile: { ...company.profile, phone: facts.phone } };
       }
       company = await attachRegistry(company, pageUrl);
       const key = (company.cnpj?.slice(0, 8) || company.domain || company.name).toLowerCase();
@@ -733,7 +786,9 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
       for (const [index, settled] of pages.entries()) {
         const url = pending[index]!.hit.url;
         const markdown =
-          settled.status === "fulfilled" && settled.value.markdown ? settled.value.markdown : undefined;
+          settled.status === "fulfilled" && settled.value.markdown
+            ? settled.value.markdown
+            : undefined;
         extracted.set(url, markdown ?? "");
         const row = hitsByUrl.get(url)!;
         const hostBoard = boardOfUrl(url, boards) ?? row.board;
@@ -758,12 +813,20 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
       }
     };
 
-
-    if (this.deps.kind === "jobs" && this.deps.listingFetch && this.deps.listingFetch !== "none" && remaining() > 4_000) {
-      const stateMeta = criteria.state
-        ? BRAZIL_STATES.find((item) => item.code === criteria.state.trim().toUpperCase())
+    if (
+      this.deps.kind === "jobs" &&
+      this.deps.listingFetch &&
+      this.deps.listingFetch !== "none" &&
+      remaining() > 4_000
+    ) {
+      const stateCode = criteria.state?.trim().toUpperCase();
+      const stateMeta = stateCode
+        ? BRAZIL_STATES.find((item) => item.code === stateCode)
         : undefined;
-      const listingFetch = this.deps.listingFetch && this.deps.listingFetch !== "none" && this.deps.listingFetch !== "default" ? this.deps.listingFetch : undefined;
+      const listingFetch =
+        this.deps.listingFetch && this.deps.listingFetch !== "default"
+          ? this.deps.listingFetch
+          : undefined;
       let acceptedTotal = 0;
       let listedTotal = 0;
       const hydrateLater: JobBoardListing[] = [];
@@ -783,7 +846,8 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
       };
 
       const deliverAccepted = async (fresh: FoundCompany[]): Promise<"continue" | "stop"> => {
-        if (fresh.length === 0) return delivered >= target || qualifiedCount() >= target ? "stop" : "continue";
+        if (fresh.length === 0)
+          return delivered >= target || qualifiedCount() >= target ? "stop" : "continue";
         acceptedTotal += fresh.length;
         if (scope?.onFound) {
           const count = await scope.onFound(fresh);
@@ -917,8 +981,9 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
         }
       }
 
-      const unusedHigh = [...hitsByUrl.values()].filter((row) => !extracted.has(row.hit.url) && row.score >= 40)
-        .length;
+      const unusedHigh = [...hitsByUrl.values()].filter(
+        (row) => !extracted.has(row.hit.url) && row.score >= 40,
+      ).length;
       if (unusedHigh > 0 || extracted.size === 0) {
         await extractPending();
       }
@@ -929,7 +994,12 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
     }
 
     // Parse leftover hits we did not extract (snippets only), then one last extract wave if budget remains.
-    if (extracted.size < cap && remaining() > 1_000 && delivered < target && qualifiedCount() < target) {
+    if (
+      extracted.size < cap &&
+      remaining() > 1_000 &&
+      delivered < target &&
+      qualifiedCount() < target
+    ) {
       await extractPending();
     }
     for (const row of hitsByUrl.values()) {
@@ -955,7 +1025,8 @@ export class SearxngFirecrawlDiscovery implements DiscoveryProvider {
     }
 
     const inPlaceCount = found.filter(
-      (company) => !criteria.state || inPlace(company, criteria) || (!company.city && !company.state),
+      (company) =>
+        !criteria.state || inPlace(company, criteria) || (!company.city && !company.state),
     ).length;
     onStats?.({
       returned,

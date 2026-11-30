@@ -274,7 +274,8 @@ describe("the internal searxng discovery service", () => {
     expect(settings.server?.limiter).toBe(false);
     expect(settings.server?.public_instance).toBe(false);
     expect(settings.outgoing?.request_timeout).toBe(3);
-    const expectedEngines = ["bing", "brave", "duckduckgo", "mojeek", "qwant", "wikipedia"];
+    // The list avoids DuckDuckGo, which answers a CAPTCHA (see the comment in infra/searxng/settings.yml).
+    const expectedEngines = ["bing", "brave", "google", "mojeek", "qwant", "startpage"];
     expect([...(settings.use_default_settings?.engines?.keep_only ?? [])].sort()).toEqual(
       expectedEngines,
     );

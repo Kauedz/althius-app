@@ -21,9 +21,7 @@ export type MapsRatingVerifier = {
 
 const PLACES_FIND_URL = "https://maps.googleapis.com/maps/api/place/findplacefromtext/json";
 
-export function placesApiKeyFromEnv(
-  env: NodeJS.ProcessEnv = process.env,
-): string | undefined {
+export function placesApiKeyFromEnv(env: NodeJS.ProcessEnv = process.env): string | undefined {
   const key =
     env.GOOGLE_PLACES_API_KEY?.trim() ||
     env.GOOGLE_MAPS_API_KEY?.trim() ||
@@ -49,15 +47,21 @@ export function ratingFromSearchHits(hits: readonly WebSearchHit[]): MapsRatingR
       };
     }
   }
-  const mapsHit = hits.find((hit) => typeof hit.url === "string" && /google\.[^/]*\/maps/i.test(hit.url));
+  const mapsHit = hits.find(
+    (hit) => typeof hit.url === "string" && /google\.[^/]*\/maps/i.test(hit.url),
+  );
   if (mapsHit?.url) return { mapsUrl: mapsHit.url, source: "none" };
   return { source: "none" };
 }
 
 export function ratingFromPlaceFind(payload: unknown): MapsRatingResult {
-  const body = payload && typeof payload === "object" ? (payload as Record<string, unknown>) : undefined;
+  const body =
+    payload && typeof payload === "object" ? (payload as Record<string, unknown>) : undefined;
   const candidates = Array.isArray(body?.candidates) ? body.candidates : [];
-  const first = candidates[0] && typeof candidates[0] === "object" ? (candidates[0] as Record<string, unknown>) : undefined;
+  const first =
+    candidates[0] && typeof candidates[0] === "object"
+      ? (candidates[0] as Record<string, unknown>)
+      : undefined;
   if (!first) return { source: "none" };
   const rating = typeof first.rating === "number" ? first.rating : undefined;
   const reviews =
@@ -66,7 +70,8 @@ export function ratingFromPlaceFind(payload: unknown): MapsRatingResult {
   const mapsUrl = placeId
     ? `https://www.google.com/maps/place/?q=place_id:${encodeURIComponent(placeId)}`
     : undefined;
-  if (rating === undefined && reviews === undefined) return { source: "none", ...(mapsUrl ? { mapsUrl } : {}) };
+  if (rating === undefined && reviews === undefined)
+    return { source: "none", ...(mapsUrl ? { mapsUrl } : {}) };
   return {
     ...(rating !== undefined ? { rating } : {}),
     ...(reviews !== undefined ? { reviews } : {}),
@@ -98,7 +103,8 @@ export function createMapsRatingVerifier(deps: {
           const response = await fetchImpl(url, { signal });
           if (response.ok) {
             const fromPlaces = ratingFromPlaceFind(await response.json());
-            if (fromPlaces.rating !== undefined || fromPlaces.reviews !== undefined) return fromPlaces;
+            if (fromPlaces.rating !== undefined || fromPlaces.reviews !== undefined)
+              return fromPlaces;
           }
         } catch {
           // Fall through to SearXNG / Firecrawl.
@@ -110,7 +116,13 @@ export function createMapsRatingVerifier(deps: {
       try {
         hits = await deps.search.search(
           { query: mapsSearchQuery(company), maxResults: 8, ...(signal ? { signal } : {}) },
-          { operationId: "discovery-maps-rating", traceId: "", spaceId: "", userId: "", ...(signal ? { signal } : {}) },
+          {
+            operationId: "discovery-maps-rating",
+            traceId: "",
+            spaceId: "",
+            userId: "",
+            signal: signal ?? new AbortController().signal,
+          },
         );
       } catch {
         return { source: "none" };

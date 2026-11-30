@@ -73,6 +73,8 @@ export type SearchProgress = {
 export type SearchScope = {
   spaceId: string;
   roundId?: string;
+  /** Stops the search when the run is cancelled. */
+  signal?: AbortSignal;
   onFound?: (companies: FoundCompany[]) => Promise<number | undefined>;
   onProgress?: (progress: SearchProgress) => Promise<void> | void;
   /** How long the search may keep looking. */
@@ -107,7 +109,11 @@ export type LeftReason =
   | "activity"
   | "place"
   | "known"
-  | "closed";
+  | "closed"
+  /** A listing with no usable company name. */
+  | "no_name"
+  /** A listing outside the place the search asked for. */
+  | "not_in_place";
 
 export type SearchStats = {
   returned: number;

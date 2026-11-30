@@ -57,7 +57,7 @@ export function cnpjDigitsOf(text?: string): string | undefined {
   if (!text) return undefined;
   const match = text.match(CNPJ_IN_TEXT);
   if (!match) return undefined;
-  const digits = match[1].replace(/\D/g, "");
+  const digits = (match[1] ?? "").replace(/\D/g, "");
   return digits.length === 14 ? digits : undefined;
 }
 
@@ -81,7 +81,14 @@ function pushAdvertiser(found: GoogleAdsAdvertiser[], seen: Set<string>, row: Go
 }
 
 function countryOf(row: Record<string, unknown>): string | undefined {
-  for (const candidate of [row["3"], row["2"], row.country, row.region, row.countryCode, row.country_code]) {
+  for (const candidate of [
+    row["3"],
+    row["2"],
+    row.country,
+    row.region,
+    row.countryCode,
+    row.country_code,
+  ]) {
     const value = asString(candidate)?.toUpperCase();
     if (value && COUNTRY.test(value)) return value;
   }
@@ -105,7 +112,9 @@ export function advertisersFromSearchSuggestions(
   const visit = (node: unknown): void => {
     if (Array.isArray(node)) {
       const name = asString(node[0]) ?? asString(node[1]);
-      const countryCode = [node[1], node[2], node[3]].map(asString).find((item) => item && COUNTRY.test(item));
+      const countryCode = [node[1], node[2], node[3]]
+        .map(asString)
+        .find((item) => item && COUNTRY.test(item));
       const advertiserId = [node[1], node[2], node[3]]
         .map(asString)
         .find((item) => item && ADVERTISER_ID.test(item));
@@ -185,10 +194,13 @@ export function detailsFromAdvertiserLookup(
   const country = countryOf(inner) ?? countryOf(root);
   const strings: string[] = [];
   collectStrings(payload, strings);
-  const website = strings.find((value) => /^https?:\/\//i.test(value) && !/adstransparency\.google\.com/i.test(value));
+  const website = strings.find(
+    (value) => /^https?:\/\//i.test(value) && !/adstransparency\.google\.com/i.test(value),
+  );
   const cnpj =
-    cnpjDigitsOf(asString(inner.cnpj) ?? asString(inner.taxId) ?? asString(inner.tax_id) ?? legalName) ??
-    strings.map(cnpjDigitsOf).find((value) => value !== undefined);
+    cnpjDigitsOf(
+      asString(inner.cnpj) ?? asString(inner.taxId) ?? asString(inner.tax_id) ?? legalName,
+    ) ?? strings.map(cnpjDigitsOf).find((value) => value !== undefined);
   const city = asString(inner.city) ?? asString(asRecord(inner.location)?.city);
   const state = asString(inner.state) ?? asString(asRecord(inner.location)?.state);
   if (!name && !legalName && !cnpj && !website) return undefined;
@@ -234,7 +246,11 @@ export function clearGoogleAdsTransparencyCache(): void {
   advertiserCache.clear();
 }
 
-function readCache<T>(cache: Map<string, CacheEntry<T>>, key: string, now: number): CacheEntry<T> | undefined {
+function readCache<T>(
+  cache: Map<string, CacheEntry<T>>,
+  key: string,
+  now: number,
+): CacheEntry<T> | undefined {
   const entry = cache.get(key);
   if (!entry) return undefined;
   if (entry.expiresAt <= now) {
@@ -255,11 +271,15 @@ function writeCache<T>(
   cache.set(key, { expiresAt: now + ttlMs, ...(error ? { error } : { value }) });
 }
 
-function retryAfterMs(response: { headers?: { get?(name: string): string | null } }, attempt: number): number {
+function retryAfterMs(
+  response: { headers?: { get?(name: string): string | null } },
+  attempt: number,
+): number {
   const raw = response.headers?.get?.("retry-after");
   if (raw) {
     const seconds = Number(raw);
-    if (Number.isFinite(seconds) && seconds >= 0) return Math.min(8_000, Math.max(200, seconds * 1000));
+    if (Number.isFinite(seconds) && seconds >= 0)
+      return Math.min(8_000, Math.max(200, seconds * 1000));
   }
   return Math.min(8_000, 400 * 2 ** attempt);
 }
@@ -396,11 +416,11 @@ export function mergeGoogleAdvertiser(
       : base.legalName
         ? { legalName: base.legalName }
         : {}),
-    ...(details.country ?? base.country ? { country: details.country ?? base.country } : {}),
+    ...((details.country ?? base.country) ? { country: details.country ?? base.country } : {}),
     advertiserId: details.advertiserId ?? base.advertiserId,
-    ...(details.website ?? base.website ? { website: details.website ?? base.website } : {}),
-    ...(details.cnpj ?? base.cnpj ? { cnpj: details.cnpj ?? base.cnpj } : {}),
-    ...(details.city ?? base.city ? { city: details.city ?? base.city } : {}),
-    ...(details.state ?? base.state ? { state: details.state ?? base.state } : {}),
+    ...((details.website ?? base.website) ? { website: details.website ?? base.website } : {}),
+    ...((details.cnpj ?? base.cnpj) ? { cnpj: details.cnpj ?? base.cnpj } : {}),
+    ...((details.city ?? base.city) ? { city: details.city ?? base.city } : {}),
+    ...((details.state ?? base.state) ? { state: details.state ?? base.state } : {}),
   };
 }

@@ -34,13 +34,28 @@ function database(rounds: unknown[] = [roundRow()]) {
     targetAccount: { findFirst: vi.fn(async () => null) },
     discoveryCandidate: {
       findFirst: vi.fn(async (): Promise<unknown> => null),
-      findMany: vi.fn(async () => created.map((row, index) => ({ id: `cand-${index + 1}`, status: "new", spaceId: "ws", ...row }))),
-      updateMany: vi.fn(async ({ where, data }: { where: Record<string, unknown>; data: Record<string, unknown> }) => {
-        const id = where.id;
-        const row = created.find((item, index) => (id ? `cand-${index + 1}` === id : false));
-        if (row && data.profile) row.profile = data.profile;
-        return { count: row ? 1 : 0 };
-      }),
+      findMany: vi.fn(async () =>
+        created.map((row, index) => ({
+          id: `cand-${index + 1}`,
+          status: "new",
+          spaceId: "ws",
+          ...row,
+        })),
+      ),
+      updateMany: vi.fn(
+        async ({
+          where,
+          data,
+        }: {
+          where: Record<string, unknown>;
+          data: Record<string, unknown>;
+        }) => {
+          const id = where.id;
+          const row = created.find((item, index) => (id ? `cand-${index + 1}` === id : false));
+          if (row && data.profile) row.profile = data.profile;
+          return { count: row ? 1 : 0 };
+        },
+      ),
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
         created.push(data);
         return { id: `cand-${created.length}`, createdAt: NOW, status: "new", ...data };
@@ -79,7 +94,10 @@ const provider = (result: FoundCompany[] | Error, cost = 0): DiscoveryProvider =
 
 const receitaOk = {
   country: "BR",
-  profile: { registryStatus: "ATIVA", match: { method: "registry" as const, confidence: 90, tier: "high" as const } },
+  profile: {
+    registryStatus: "ATIVA",
+    match: { method: "registry" as const, confidence: 90, tier: "high" as const },
+  },
 };
 const acme = {
   name: "Acme Cargas",
@@ -102,7 +120,17 @@ describe("running a round", () => {
     const db = database();
     const c = credits();
     const search = provider(
-      [acme, { name: "Beta", domain: "beta.example", city: "Recife", state: "PE", cnpj: "22333444000192", ...receitaOk }],
+      [
+        acme,
+        {
+          name: "Beta",
+          domain: "beta.example",
+          city: "Recife",
+          state: "PE",
+          cnpj: "22333444000192",
+          ...receitaOk,
+        },
+      ],
       1500,
     );
     const [run] = await createDiscoveryRunner(deps(db, search, c))();
@@ -185,7 +213,17 @@ describe("running a round", () => {
     const [run] = await createDiscoveryRunner(
       deps(
         db,
-        provider([acme, { name: "Beta", domain: "beta.example", city: "Recife", state: "PE", cnpj: "22333444000192", ...receitaOk }]),
+        provider([
+          acme,
+          {
+            name: "Beta",
+            domain: "beta.example",
+            city: "Recife",
+            state: "PE",
+            cnpj: "22333444000192",
+            ...receitaOk,
+          },
+        ]),
         c,
       ),
     )();
@@ -304,7 +342,7 @@ describe("running a round", () => {
         };
       }
       return null;
-    });
+    }) as never;
     db.candidate.updateMany = vi.fn(async () => ({ count: 0 }));
     const [run] = await createDiscoveryRunner(deps(db, provider([acme])))();
     expect(run).toEqual({
@@ -476,9 +514,23 @@ describe("running a round", () => {
         ),
       },
     };
-    const unconfirmed = { name: "Acme Cargas", domain: "acme.example", industry: "Logística", city: "Recife", state: "PE" };
-    const betaUnconfirmed = { name: "Beta Transportes", domain: "beta.example", city: "Recife", state: "PE" };
-    const [run] = await createDiscoveryRunner({ ...deps(db, provider([unconfirmed, betaUnconfirmed])), cascade })();
+    const unconfirmed = {
+      name: "Acme Cargas",
+      domain: "acme.example",
+      industry: "Logística",
+      city: "Recife",
+      state: "PE",
+    };
+    const betaUnconfirmed = {
+      name: "Beta Transportes",
+      domain: "beta.example",
+      city: "Recife",
+      state: "PE",
+    };
+    const [run] = await createDiscoveryRunner({
+      ...deps(db, provider([unconfirmed, betaUnconfirmed])),
+      cascade,
+    })();
     expect(run).toMatchObject({ status: "ok", found: 1 });
     expect(db.created).toHaveLength(1);
     expect(db.finished[0]).toMatchObject({
@@ -596,8 +648,12 @@ describe("running a round", () => {
       caveats?: Array<{ code?: string; message?: string }>;
     };
     expect(profile.qualification?.bucket).toBe("review");
-    expect(profile.caveats?.some((note) => /Site não encontrado/i.test(note.message))).toBe(true);
-    expect(profile.caveats?.some((note) => /Telefone não encontrado/i.test(note.message))).toBe(true);
+    expect(profile.caveats?.some((note) => /Site não encontrado/i.test(note.message ?? ""))).toBe(
+      true,
+    );
+    expect(
+      profile.caveats?.some((note) => /Telefone não encontrado/i.test(note.message ?? "")),
+    ).toBe(true);
   });
 
   it("hands each step's companies over as they are confirmed, says what it is doing, and never passes the number asked", async () => {
@@ -653,11 +709,16 @@ describe("Receita match persistence", () => {
       state: "SP",
       country: "BR",
       evidence: { typeId: "abertura-de-vagas", source: "gupy", phrase: "Analista" },
-      profile: { registryStatus: "ATIVA", match: { method: "registry", confidence: 90, tier: "high" as const } },
+      profile: {
+        registryStatus: "ATIVA",
+        match: { method: "registry", confidence: 90, tier: "high" as const },
+      },
     };
     const run = await runRound(
       { prisma: db.prisma, provider: provider([company]), credits: credits() },
-      roundRow({ criteria: { query: "contador", signal: "abertura-de-vagas", state: "SP", country: "BR" } }),
+      roundRow({
+        criteria: { query: "contador", signal: "abertura-de-vagas", state: "SP", country: "BR" },
+      }) as never,
       NOW,
     );
     expect(db.created[0]?.profile).toMatchObject({
@@ -680,10 +741,15 @@ describe("Receita match persistence", () => {
     };
     const run = await runRound(
       { prisma: db.prisma, provider: provider([company]), credits: credits() },
-      roundRow({ criteria: { query: "vendedor", signal: "abertura-de-vagas", state: "SP", country: "BR" } }),
+      roundRow({
+        criteria: { query: "vendedor", signal: "abertura-de-vagas", state: "SP", country: "BR" },
+      }) as never,
       NOW,
     );
-    expect(db.created[0]?.profile?.qualification?.bucket).toBe("review");
+    expect(
+      (db.created[0]?.profile as { qualification?: { bucket?: string } } | undefined)?.qualification
+        ?.bucket,
+    ).toBe("review");
     expect(run?.credits).toEqual({ charged: 0, refunded: 10 });
   });
 
@@ -698,7 +764,10 @@ describe("Receita match persistence", () => {
         registryStatus: "ATIVA",
         match: { method: "registry", confidence: 90, tier: "high" },
         cnae: { code: "6920601", description: "x".repeat(400) },
-        qualification: { bucket: "qualified", requirements: [{ id: "cnpj", group: "cadastrais", state: "confirmado" }] },
+        qualification: {
+          bucket: "qualified",
+          requirements: [{ id: "cnpj", group: "cadastrais", state: "confirmado" }],
+        },
       },
     };
     const updateMany = vi.fn(async () => ({ count: 1 }));
@@ -713,71 +782,86 @@ describe("Receita match persistence", () => {
   });
 });
 
-
-  it("does not let a later search's requalify change another search's buckets", async () => {
-    const { requalifyOpenCandidates } = await import("./discovery-runner.js");
-    const updateMany = vi.fn(async () => ({ count: 1 }));
-    const earlier = {
-      id: "cand-pr",
-      roundId: "round-pr",
-      name: "Virtue Contadores",
-      legalIdentifier: "30201935000369",
-      location: { state: "PR", country: "BR" },
-      profile: {
-        registryStatus: "ATIVA",
-        match: { method: "registry", confidence: 90, tier: "high" },
-        qualification: { bucket: "qualified", requirements: [{ id: "cnpj", group: "cadastrais", state: "confirmado" }] },
+it("does not let a later search's requalify change another search's buckets", async () => {
+  const { requalifyOpenCandidates } = await import("./discovery-runner.js");
+  const updateMany = vi.fn(async () => ({ count: 1 }));
+  const earlier = {
+    id: "cand-pr",
+    roundId: "round-pr",
+    name: "Virtue Contadores",
+    legalIdentifier: "30201935000369",
+    location: { state: "PR", country: "BR" },
+    profile: {
+      registryStatus: "ATIVA",
+      match: { method: "registry", confidence: 90, tier: "high" },
+      qualification: {
+        bucket: "qualified",
+        requirements: [{ id: "cnpj", group: "cadastrais", state: "confirmado" }],
       },
-    };
-    const findMany = vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
-      if (where.roundId && where.roundId !== "round-br") return [];
-      return [];
-    });
-    const prisma = {
-      discoveryCandidate: { findMany, updateMany },
-      discoveryRound: { findMany: vi.fn(async () => []) },
-    };
-    const changed = await requalifyOpenCandidates(prisma as never, "ws", { roundId: "round-br" });
-    expect(changed).toBe(0);
-    expect(updateMany).not.toHaveBeenCalled();
-    expect(findMany.mock.calls[0]?.[0]?.where).toMatchObject({ spaceId: "ws", status: "new", roundId: "round-br" });
-    void earlier;
+    },
+  };
+  const findMany = vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
+    if (where.roundId && where.roundId !== "round-br") return [];
+    return [];
   });
+  const prisma = {
+    discoveryCandidate: { findMany, updateMany },
+    discoveryRound: { findMany: vi.fn(async () => []) },
+  };
+  const changed = await requalifyOpenCandidates(prisma as never, "ws", { roundId: "round-br" });
+  expect(changed).toBe(0);
+  expect(updateMany).not.toHaveBeenCalled();
+  expect(findMany.mock.calls[0]?.[0]?.where).toMatchObject({
+    spaceId: "ws",
+    status: "new",
+    roundId: "round-br",
+  });
+  void earlier;
+});
 
-  it("moves a Qualificada that still has unverified required filters back to review", async () => {
-    const { requalifyOpenCandidates } = await import("./discovery-runner.js");
-    const updateMany = vi.fn(async () => ({ count: 1 }));
-    const prisma = {
-      discoveryCandidate: {
-        findMany: vi.fn(async () => [
-          {
-            id: "cand-2",
-            roundId: "round-2",
-            name: "Jet Crazy",
-            legalIdentifier: "70138711000102",
-            location: { city: "São Paulo", state: "SP", country: "BR" },
-            profile: {
-              registryStatus: "ATIVA",
-              match: { method: "registry", confidence: 90, tier: "high" },
-              caveats: [
-                { code: "unverified_website", message: "Site não encontrado; mantida para revisar.", source: "presenca" },
-              ],
-              qualification: {
-                bucket: "qualified",
-                requirements: [{ id: "site", group: "presenca", state: "nao_verificado", reason: "nao_encontrei" }],
+it("moves a Qualificada that still has unverified required filters back to review", async () => {
+  const { requalifyOpenCandidates } = await import("./discovery-runner.js");
+  const updateMany = vi.fn(async () => ({ count: 1 }));
+  const prisma = {
+    discoveryCandidate: {
+      findMany: vi.fn(async () => [
+        {
+          id: "cand-2",
+          roundId: "round-2",
+          name: "Jet Crazy",
+          legalIdentifier: "70138711000102",
+          location: { city: "São Paulo", state: "SP", country: "BR" },
+          profile: {
+            registryStatus: "ATIVA",
+            match: { method: "registry", confidence: 90, tier: "high" },
+            caveats: [
+              {
+                code: "unverified_website",
+                message: "Site não encontrado; mantida para revisar.",
+                source: "presenca",
               },
+            ],
+            qualification: {
+              bucket: "qualified",
+              requirements: [
+                { id: "site", group: "presenca", state: "nao_verificado", reason: "nao_encontrei" },
+              ],
             },
           },
-        ]),
-        updateMany,
-      },
-      discoveryRound: {
-        findMany: vi.fn(async () => [
-          { id: "round-2", criteria: { query: "comercio", hasWebsite: true, country: "BR" } },
-        ]),
-      },
-    };
-    const changed = await requalifyOpenCandidates(prisma as never, "ws");
-    expect(changed).toBe(1);
-    expect(updateMany.mock.calls[0]?.[0]?.data?.profile?.qualification?.bucket).toBe("review");
-  });
+        },
+      ]),
+      updateMany,
+    },
+    discoveryRound: {
+      findMany: vi.fn(async () => [
+        { id: "round-2", criteria: { query: "comercio", hasWebsite: true, country: "BR" } },
+      ]),
+    },
+  };
+  const changed = await requalifyOpenCandidates(prisma as never, "ws");
+  expect(changed).toBe(1);
+  const call = updateMany.mock.calls[0] as unknown as
+    | [{ data?: { profile?: { qualification?: { bucket?: string } } } }]
+    | undefined;
+  expect(call?.[0]?.data?.profile?.qualification?.bucket).toBe("review");
+});

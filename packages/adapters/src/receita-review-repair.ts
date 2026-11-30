@@ -1,23 +1,19 @@
 import {
+  type CandidateCaveat,
+  type CandidateProfile,
+  caveatsForUnverifiedRequirements,
+  type DiscoveryCriteria,
   evaluateDiscoveryCondition,
   highReceitaMatch,
   mergeCandidateProfiles,
   mergeCaveats,
-  receitaMatchPersisted,
-  sanitizeCandidateProfile,
-  caveatsForUnverifiedRequirements,
-  type CandidateCaveat,
-  type CandidateProfile,
-  type DiscoveryCriteria,
   type RequirementResult,
   type ResultBucket,
+  receitaMatchPersisted,
+  sanitizeCandidateProfile,
 } from "@althius/contracts";
+import { type CnpjBaseResult, cnpjEstablishmentsByCnpjs, type PrismaClient } from "@althius/db";
 import { verifyDiscoveryRequirements } from "./discovery-verifiers.js";
-import {
-  cnpjEstablishmentsByCnpjs,
-  type CnpjBaseResult,
-  type PrismaClient,
-} from "@althius/db";
 
 function compact(value: string): string {
   return value
@@ -42,12 +38,18 @@ export function nameMatchesReceita(name: string, row: CnpjBaseResult): boolean {
   const compactLegal = compact(row.legalName ?? "");
   const compactTrade = compact(row.tradeName ?? "");
   if (compactFound && (compactFound === compactLegal || compactFound === compactTrade)) return true;
-  if (compactFound && compactLegal && (compactLegal.includes(compactFound) || compactFound.includes(compactLegal))) {
+  if (
+    compactFound &&
+    compactLegal &&
+    (compactLegal.includes(compactFound) || compactFound.includes(compactLegal))
+  ) {
     return compactFound.length >= 6 || compactLegal.length >= 6;
   }
   const foundWords = new Set(words(name));
   if (foundWords.size === 0) return false;
-  return [...words(row.legalName ?? ""), ...words(row.tradeName ?? "")].some((word) => foundWords.has(word));
+  return [...words(row.legalName ?? ""), ...words(row.tradeName ?? "")].some((word) =>
+    foundWords.has(word),
+  );
 }
 
 function registryProfileOf(row: CnpjBaseResult): CandidateProfile {
@@ -65,7 +67,6 @@ function registryProfileOf(row: CnpjBaseResult): CandidateProfile {
     }) ?? { registryStatus: "ATIVA", match: highReceitaMatch() }
   );
 }
-
 
 const UNVERIFIED_PREFIX = "unverified_";
 
@@ -102,7 +103,11 @@ export function bucketAfterReceitaConfirmation(input: {
 }): ResultBucket {
   const evaluated = evaluateDiscoveryCondition({ requirements: input.requirements });
   if (evaluated === "rejected" || evaluated === "skipped") return evaluated;
-  if (hasUnverifiedRequiredFilter(input.requirements, input.caveats, { receitaMatched: input.receitaMatched })) {
+  if (
+    hasUnverifiedRequiredFilter(input.requirements, input.caveats, {
+      receitaMatched: input.receitaMatched,
+    })
+  ) {
     return "review";
   }
   if (evaluated === "qualified") return "qualified";
@@ -120,7 +125,11 @@ export async function criteriaByRoundIds(
   const unique = [...new Set(ids.filter(Boolean))];
   if (unique.length === 0) return out;
   const findMany = (
-    prisma as { discoveryRound?: { findMany?: (args: unknown) => Promise<{ id: string; criteria: unknown }[]> } }
+    prisma as {
+      discoveryRound?: {
+        findMany?: (args: unknown) => Promise<{ id: string; criteria: unknown }[]>;
+      };
+    }
   ).discoveryRound?.findMany;
   if (!findMany) return out;
   const rows = await findMany({
@@ -167,7 +176,8 @@ export async function repairReceitaReviewCandidates(
     const profile = sanitizeCandidateProfile(row.profile);
     const cnpj = row.legalIdentifier ?? "";
     if (cnpj.replace(/\D/g, "").length !== 14) return false;
-    if (receitaMatchPersisted(profile, cnpj) && profile?.qualification?.bucket === "qualified") return false;
+    if (receitaMatchPersisted(profile, cnpj) && profile?.qualification?.bucket === "qualified")
+      return false;
     const bucket = profile?.qualification?.bucket;
     return bucket === "review" || bucket === undefined || !receitaMatchPersisted(profile, cnpj);
   });
@@ -186,7 +196,9 @@ export async function repairReceitaReviewCandidates(
     if (!hit || !nameMatchesReceita(row.name, hit)) continue;
     const restored = mergeCandidateProfiles(row.profile, registryProfileOf(hit));
     const location = (row.location ?? {}) as { city?: string; state?: string; country?: string };
-    const criteria = criteriaByRound.get((row as { roundId?: string }).roundId ?? "") ?? {};
+    const criteria = criteriaByRound.get((row as { roundId?: string }).roundId ?? "") ?? {
+      country: "BR",
+    };
     const requirements = verifyDiscoveryRequirements(
       {
         name: row.name,

@@ -213,10 +213,14 @@ describe("createRegistryFirstAdsDiscovery", () => {
     expect(found[0]?.evidence?.url).toContain("27558326500495522");
     expect(keywordSearch).not.toHaveBeenCalled();
     expect(pullSegmentAds).toHaveBeenCalled();
-    const pulled = pullSegmentAds.mock.calls[0]?.[0];
+    const pulled = (
+      pullSegmentAds.mock.calls[0] as unknown as
+        | [{ keywords?: unknown; perTerm?: number }]
+        | undefined
+    )?.[0];
     expect(pulled?.keywords).toEqual([...ACCOUNTING_SEGMENT_KEYWORDS]);
     expect(pulled?.perTerm).toBe(250);
-    const registryCriteria = registrySearch.mock.calls[0]?.[0] as DiscoveryCriteria;
+    const registryCriteria = (registrySearch.mock.calls[0] as unknown as [DiscoveryCriteria])[0];
     expect(registryCriteria.signal).toBeUndefined();
     expect(registryCriteria.cnaes).toEqual(["6920601", "6920602"]);
   });
