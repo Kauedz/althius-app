@@ -48,12 +48,22 @@ export function useSourceLabels(): Record<SignalSourceId, string> {
 const CHIP = "rounded-full border border-border px-2 py-0.5 text-caption text-muted-foreground ";
 
 /** What a signal uses, in a line of chips: its collector, its price, and whether a person approves each run. */
-export function CollectorBadges({ collector }: { collector: SignalCollector }) {
+export function CollectorBadges({
+  collector,
+  align = "center",
+}: {
+  collector: SignalCollector;
+  /** Centred in the dialog; on a card they line up with its text. */
+  align?: "center" | "start";
+}) {
   const { t } = useLingui();
   const kinds = useCollectorKindLabels();
   const credits = collector.creditsPerCheck;
   return (
-    <div className="flex flex-wrap justify-center gap-1.5" data-testid="collector-badges">
+    <div
+      className={`flex flex-wrap gap-1.5 ${align === "start" ? "justify-start" : "justify-center"}`}
+      data-testid="collector-badges"
+    >
       <span className={CHIP}>{kinds[collector.kind]}</span>
       {collector.availability === "soon" ? (
         <span className={CHIP}>{t`Soon`}</span>

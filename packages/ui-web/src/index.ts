@@ -15,6 +15,13 @@ export type { BotAvatarActivitySource } from "./bot-avatar-activity.js";
 export { BotAvatarActivityProvider } from "./bot-avatar-activity.js";
 export { BrandPulse } from "./brand-pulse.js";
 export { CelestialBody } from "./celestial-body.js";
+export { Reveal, RevealGroup, RevealItem } from "./components/bits/reveal.js";
+export {
+  default as ShapeGrid,
+  type ShapeGridProps,
+} from "./components/bits/shape-grid.js";
+export { default as SpotlightCard } from "./components/bits/spotlight-card.js";
+export { useTokenColor } from "./components/bits/use-token-color.js";
 export { CountUp, type CountUpProps } from "./components/motion/CountUp.js";
 export * from "./components/ui/alert-dialog.js";
 export * from "./components/ui/badge.js";

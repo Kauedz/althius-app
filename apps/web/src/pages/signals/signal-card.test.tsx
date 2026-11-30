@@ -14,7 +14,6 @@ vi.mock("@lingui/react/macro", () => {
 });
 
 import { SignalCard } from "./signal-card";
-import { coverOf } from "./signal-cover";
 
 const type = (overrides: Partial<SignalType> = {}): SignalType => ({
   id: "vagas",
@@ -48,7 +47,7 @@ describe("SignalCard", () => {
   it("shows the name and the description", async () => {
     await show(<SignalCard type={type()} active={0} onOpen={vi.fn()} />);
     const card = container.querySelector('article[aria-label="Job openings"]');
-    expect(card?.querySelector("h2")?.textContent).toBe("Job openings");
+    expect(card?.querySelector("h3")?.textContent).toBe("Job openings");
     expect(card?.textContent).toContain("Open jobs at the company, by role or department.");
   });
 
@@ -60,7 +59,7 @@ describe("SignalCard", () => {
     });
     await show(<SignalCard type={custom} active={0} onOpen={vi.fn()} />);
     const card = container.querySelector('article[aria-label="Custom Signal"]');
-    expect(card?.querySelector("h2")?.textContent).toBe("Custom Signal");
+    expect(card?.querySelector("h3")?.textContent).toBe("Custom Signal");
     expect(card?.textContent).toContain("Custom description text.");
   });
 
@@ -88,12 +87,5 @@ describe("SignalCard", () => {
     await show(<SignalCard type={signal} active={0} onOpen={onOpen} />);
     await act(async () => container.querySelector("button")?.click());
     expect(onOpen).toHaveBeenCalledWith(signal);
-  });
-
-  it("picks a deterministic cover and framing for each signal", () => {
-    expect(coverOf("vagas")).toEqual(coverOf("vagas"));
-    const covers = Array.from({ length: 16 }, (_, index) => coverOf(`signal-${index}`));
-    expect(new Set(covers.map((cover) => cover.image)).size).toBe(4);
-    expect(new Set(covers.map((cover) => cover.position)).size).toBeGreaterThan(1);
   });
 });
