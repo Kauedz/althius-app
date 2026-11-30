@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
@@ -61,6 +61,11 @@ const proposed = (id: string, name: string): Sequence => ({
   steps: [],
 });
 
+/** Where the page sent the reader. */
+function Where() {
+  return <output data-testid="where">{useLocation().pathname}</output>;
+}
+
 let container: HTMLDivElement;
 let root: Root;
 
@@ -71,6 +76,7 @@ async function mount() {
       <QueryClientProvider client={client}>
         <MemoryRouter>
           <ApprovalsPage />
+          <Where />
         </MemoryRouter>
       </QueryClientProvider>,
     ),
@@ -98,8 +104,9 @@ afterEach(async () => {
   container.remove();
 });
 
-const button = (label: string) =>
-  [...container.querySelectorAll("button")].find((b) => b.textContent === label);
+const button = (label: string, within: ParentNode = container) =>
+  [...within.querySelectorAll("button")].find((b) => b.textContent === label);
+const row = (key: string) => container.querySelector(`[data-testid="approval-row-${key}"]`);
 
 describe("ApprovalsPage", () => {
   it("asks only for the proposed sequences", async () => {
@@ -113,7 +120,7 @@ describe("ApprovalsPage", () => {
   it("links each proposal to its own page", async () => {
     api.sequences.list.mockResolvedValue([proposed("a", "Acme outreach")]);
     await mount();
-    expect(container.querySelector("article h2 a")?.getAttribute("href")).toBe("/app/sequencias/a");
+    expect(row("sequence-a")?.querySelector('a[href="/app/sequencias/a"]')).not.toBeNull();
   });
 
   it("approves one and reads the queue again", async () => {
@@ -148,7 +155,7 @@ describe("ApprovalsPage", () => {
     expect(note?.classList.contains("font-hand")).toBe(true);
   });
 
-  describe("each card", () => {
+  describe("each sequence row", () => {
     const withSteps = (): Sequence => ({
       ...proposed("a", "Acme outreach"),
       steps: [
@@ -197,10 +204,10 @@ describe("ApprovalsPage", () => {
     it("shows whose it is, the channels it goes out on, how many steps and who proposed it", async () => {
       api.sequences.list.mockResolvedValue([withSteps()]);
       await mount();
-      const card = container.querySelector("article");
+      const card = row("sequence-a");
       expect(card?.textContent).toContain("Acme Cargas");
       expect(card?.textContent).toContain("3 steps");
-      expect(card?.textContent).toContain("Proposed by Chief");
+      expect(card?.textContent).toContain("Chief");
       // E-mail twice and WhatsApp once: each channel is drawn once.
       expect(
         [...(card?.querySelectorAll("[data-channel]") ?? [])].map((icon) =>
@@ -217,20 +224,24 @@ describe("ApprovalsPage", () => {
       expect(container.textContent).not.toContain("Bye");
     });
 
-    it("opens the sequence from anywhere on the card, with the decisions kept above that link", async () => {
+    it("opens the sequence from anywhere on its row, but a decision stays a decision", async () => {
       api.sequences.list.mockResolvedValue([withSteps()]);
+      api.sequences.approve.mockResolvedValue({});
       await mount();
-      const link = container.querySelector("article h2 a");
-      expect(link?.className).toContain("after:absolute");
-      expect(link?.className).toContain("after:inset-0");
-      expect(button("Approve")?.closest('[class~="z-1"]')).not.toBeNull();
+      await act(async () => button("Approve")?.click());
+      expect(container.querySelector('[data-testid="where"]')?.textContent).toBe("/");
+      await act(async () => row("sequence-a")?.querySelector("td")?.click());
+      expect(container.querySelector('[data-testid="where"]')?.textContent).toBe(
+        "/app/sequencias/a",
+      );
     });
 
-    it("lays the cards out in a grid", async () => {
+    it("lists every request as a row of one table, like the accounts list", async () => {
       api.sequences.list.mockResolvedValue([withSteps(), proposed("b", "Beta outreach")]);
       await mount();
-      expect(container.querySelectorAll("ul > li")).toHaveLength(2);
-      expect(container.querySelector("ul")?.className).toContain("grid");
+      const table = container.querySelector('[data-testid="approvals-table"]');
+      expect(table?.tagName).toBe("TABLE");
+      expect(table?.querySelectorAll("tbody > tr")).toHaveLength(2);
     });
   });
 
@@ -260,6 +271,8 @@ describe("ApprovalsPage", () => {
     ]);
     api.threads.answer.mockResolvedValue({});
     await mount();
+    expect(container.textContent).not.toContain("example.test");
+    await act(async () => button("Review", row("chat-msg-1") ?? container)?.click());
     expect(container.textContent).toContain("example.test");
     expect(container.querySelector('a[href="/app/bot-1"]')?.textContent).toContain("Orbe");
     await act(async () => button("Allow once")?.click());
@@ -384,11 +397,15 @@ describe("ApprovalsPage", () => {
 
     await mount();
 
-    expect(container.querySelector('[data-testid="prospect-draft-draft-1"]')).toBeTruthy();
-    expect(container.textContent).toContain("Ana Lima");
+    expect(row("draft-draft-1")?.textContent).toContain("Ana Lima");
+    expect(container.querySelector('[data-testid="prospect-draft-draft-1"]')).toBeNull();
+    await act(async () => button("Review", row("draft-draft-no-sender") ?? container)?.click());
     expect(container.textContent).toContain(
       "Connect a sender account to send directly from Approvals.",
     );
+    // Opening another draft closes this one.
+    await act(async () => button("Review", row("draft-draft-1") ?? container)?.click());
+    expect(container.querySelector('[data-testid="prospect-draft-draft-no-sender"]')).toBeNull();
     expect(
       container.querySelector<HTMLButtonElement>('[data-testid="approve-draft-draft-1"]')?.disabled,
     ).toBe(true);
@@ -423,6 +440,7 @@ describe("ApprovalsPage", () => {
     });
 
     // Draft without sender has approve disabled, but can still be rejected
+    await act(async () => button("Review", row("draft-draft-no-sender") ?? container)?.click());
     const disabledApprove = container.querySelector<HTMLButtonElement>(
       '[data-testid="approve-draft-draft-no-sender"]',
     )!;
