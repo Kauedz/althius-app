@@ -207,6 +207,66 @@ export async function advanceOnboardingStep(input: {
   return finished !== undefined;
 }
 
+/**
+ * While the owner is in the discovery step, the Orbe waits for the search of the first companies inside its own turn, so
+ * it shows them and goes on to the next step without the person asking. Returns nothing when the person is not in that
+ * step (the search then runs as for any bot), `answered: false` when the wait ended first (the chat shows the companies
+ * when the search ends), and otherwise the chat's own message with the companies and the step that follows.
+ */
+export async function awaitOnboardingSearch(input: {
+  prisma: Partial<OnboardingDb> & Pick<PrismaClient, "message">;
+  bot: { spawnKey?: string | null };
+  spaceId: string;
+  userId: string;
+  threadId: string;
+  /** The search's own answer in the thread: its message carries this nonce. */
+  clientNonce: string;
+  signal: AbortSignal;
+  timeoutMs?: number;
+  intervalMs?: number;
+}): Promise<
+  { answered: boolean; text?: string; next?: { step: string; instructions: string } } | undefined
+> {
+  if (!isPrimaryBot(input.bot) || !input.prisma.onboardingProgress) return undefined;
+  const before = await getOnboardingProgress(
+    input.prisma as OnboardingDb,
+    input.spaceId,
+    input.userId,
+  ).catch(() => null);
+  if (before?.status !== "active" || before.current !== "discovery") return undefined;
+  const deadline = Date.now() + (input.timeoutMs ?? 150_000);
+  const interval = input.intervalMs ?? 2_000;
+  while (Date.now() < deadline && !input.signal.aborted) {
+    const answer = await input.prisma.message
+      .findFirst({
+        where: { threadId: input.threadId, clientNonce: input.clientNonce },
+        select: { blocks: true },
+      })
+      .catch(() => null);
+    if (answer) {
+      const blocks = (answer.blocks ?? []) as Array<{ kind?: string; text?: string }>;
+      const text = blocks.find((block) => block.kind === "text")?.text;
+      // The search ending closes the step; what follows is read from where the onboarding stands now.
+      const after = await getOnboardingProgress(
+        input.prisma as OnboardingDb,
+        input.spaceId,
+        input.userId,
+      ).catch(() => null);
+      const instructions =
+        after?.status === "active" && after.current && after.current !== "discovery"
+          ? onboardingStepBriefing(after.current)
+          : undefined;
+      return {
+        answered: true,
+        ...(text ? { text } : {}),
+        ...(instructions && after?.current ? { next: { step: after.current, instructions } } : {}),
+      };
+    }
+    await new Promise((resolve) => setTimeout(resolve, interval));
+  }
+  return { answered: false };
+}
+
 /** The tool the Orbe calls to say a step it led is finished or skipped. */
 export async function onboardingStepDone(input: {
   prisma: Partial<OnboardingDb>;

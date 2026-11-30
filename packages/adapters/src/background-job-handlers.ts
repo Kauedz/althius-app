@@ -172,6 +172,7 @@ export function createBackgroundJobHandlers(deps: {
           botId: true,
           userId: true,
           trigger: true,
+          status: true,
           bot: { select: { spawnKey: true } },
         },
       });
@@ -231,7 +232,9 @@ export function createBackgroundJobHandlers(deps: {
                   : "A busca não pôde ser concluída. Tente novamente em instantes.",
               },
             ];
-      if (onboarding) blocks.push({ kind: "text", text: CONTINUE_ONBOARDING });
+      // While the Orbe is still in its turn it carries on by itself; the line is for when that turn has ended.
+      const orbeStillWorking = row.status === "running" || row.status === "leased";
+      if (onboarding && !orbeStillWorking) blocks.push({ kind: "text", text: CONTINUE_ONBOARDING });
       try {
         await publishMessage(deps, row, "bot", blocks, undefined, clientNonce);
       } catch (error) {

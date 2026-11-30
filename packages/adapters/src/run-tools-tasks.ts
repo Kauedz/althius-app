@@ -35,7 +35,11 @@ import {
 import { committeeWithPartners, recordPartners } from "./committee-partners.js";
 import { findCommittee } from "./committee-tools.js";
 import { companyPhones } from "./company-phones-tool.js";
-import { companyProfileSet, onboardingStepDone } from "./company-profile-tools.js";
+import {
+  awaitOnboardingSearch,
+  companyProfileSet,
+  onboardingStepDone,
+} from "./company-profile-tools.js";
 import { planSet } from "./plan-tool.js";
 
 /** When the onboarding moves on to a step that has a picture of its screen, the chat shows it before the explanation. */
@@ -549,6 +553,27 @@ export const taskTools: ToolHandlers = {
     await deps.jobs.enqueue(
       discoverySearchJob(run.id, call.effectKey, since, args as Record<string, unknown>),
     );
+    // The owner's first companies: the Orbe stays with the search and goes on to the next step when it ends.
+    const waited = run.userId
+      ? await awaitOnboardingSearch({
+          prisma: deps.prisma as unknown as Parameters<typeof awaitOnboardingSearch>[0]["prisma"],
+          bot: ctx.bot,
+          spaceId: run.spaceId,
+          userId: run.userId,
+          threadId: run.threadId,
+          clientNonce: `discovery.search:${run.id}:${call.effectKey}`,
+          signal: ctx.context.signal,
+        })
+      : undefined;
+    if (waited?.answered) {
+      return call.finish({
+        ok: true,
+        status: "done",
+        ...(waited.text ? { chatMessage: waited.text } : {}),
+        ...(waited.next ? { nextStep: waited.next } : {}),
+        note: "The search finished and the chat already shows its companies. Do not list them again: say in one sentence what stands out, then go on.",
+      });
+    }
     return call.finish({
       ok: true,
       found: 0,

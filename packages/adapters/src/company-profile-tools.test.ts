@@ -6,6 +6,8 @@ import {
 } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
 import {
+  advanceOnboardingStep,
+  awaitOnboardingSearch,
   companyProfileSet,
   onboardingContextOf,
   onboardingStepDone,
@@ -302,5 +304,77 @@ describe("the guided onboarding the main bot leads", () => {
     });
     expect(text).toContain("faça a próxima pergunta, uma por vez");
     expect(text).toContain("Sem listas de perguntas");
+  });
+});
+
+describe("awaitOnboardingSearch", () => {
+  const progress = (current: string) => ({
+    status: "active",
+    current,
+    track: "owner",
+    steps: {},
+    locale: "pt-BR",
+  });
+  const setup = (rows: Array<ReturnType<typeof progress> | null>, answers: unknown[]) => {
+    const findUnique = vi.fn();
+    for (const row of rows) findUnique.mockResolvedValueOnce(row);
+    const findFirst = vi.fn(async () => null as unknown);
+    for (const answer of answers) findFirst.mockResolvedValueOnce(answer);
+    return {
+      prisma: { onboardingProgress: { findUnique }, message: { findFirst } } as never,
+      findFirst,
+    };
+  };
+  const input = (prisma: never, over: Record<string, unknown> = {}) => ({
+    prisma,
+    bot: PRIMARY,
+    spaceId: "ws_1",
+    userId: "u1",
+    threadId: "thread-1",
+    clientNonce: "discovery.search:run-1:call-1",
+    signal: new AbortController().signal,
+    intervalMs: 1,
+    timeoutMs: 200,
+    ...over,
+  });
+
+  it("waits for the search's answer and hands over the step that follows", async () => {
+    const { prisma: p } = setup(
+      [progress("discovery"), progress("accounts")],
+      [null, { blocks: [{ kind: "text", text: "A busca terminou e encontrou 10 empresas" }] }],
+    );
+    const result = await awaitOnboardingSearch(input(p));
+    expect(result?.answered).toBe(true);
+    expect(result?.text).toContain("10 empresas");
+    expect(result?.next?.step).toBe("accounts");
+    expect(result?.next?.instructions).toContain("Contas e Contatos");
+  });
+
+  it("gives up waiting when the search takes longer, leaving the chat to announce it", async () => {
+    const { prisma: p } = setup([progress("discovery")], []);
+    const result = await awaitOnboardingSearch(input(p, { timeoutMs: 20 }));
+    expect(result).toEqual({ answered: false });
+  });
+
+  it("does not wait for anyone who is not in the discovery step or is not the main bot", async () => {
+    const elsewhere = setup([progress("accounts")], []);
+    expect(await awaitOnboardingSearch(input(elsewhere.prisma))).toBeUndefined();
+    const other = setup([progress("discovery")], []);
+    expect(await awaitOnboardingSearch(input(other.prisma, { bot: OTHER }))).toBeUndefined();
+    expect(other.findFirst).not.toHaveBeenCalled();
+  });
+});
+
+describe("advanceOnboardingStep", () => {
+  it("does nothing for a bot that is not the main one", async () => {
+    expect(
+      await advanceOnboardingStep({
+        prisma: { onboardingProgress: {} } as never,
+        bot: OTHER,
+        spaceId: "ws_1",
+        userId: "u1",
+        step: "discovery",
+      }),
+    ).toBe(false);
   });
 });
