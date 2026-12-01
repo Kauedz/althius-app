@@ -241,4 +241,23 @@ describe("StepList as a tree", () => {
     const buttons = [...container.querySelectorAll("li button")].map((b) => b.textContent ?? "");
     expect(buttons.some((label) => label.includes("Extra trailing step"))).toBe(true);
   });
+
+  it("highlights the upstream/downstream path and dims the opposite branch when hovering a branch step", () => {
+    showTree();
+    const shells = () => [...container.querySelectorAll<HTMLElement>(".sp-node-shell")];
+    const noStepBtn = [...container.querySelectorAll("li button")].find((b) =>
+      b.textContent?.includes("By e-mail"),
+    );
+    expect(noStepBtn).toBeDefined();
+    act(() => {
+      noStepBtn?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+    });
+    expect(shells()[0]?.dataset.flow).toBe("lit");
+    expect(shells()[1]?.dataset.flow).toBe("dim");
+    expect(shells()[2]?.dataset.flow).toBe("lit");
+    act(() => {
+      noStepBtn?.dispatchEvent(new MouseEvent("mouseout", { bubbles: true }));
+    });
+    expect(shells().every((shell) => shell.dataset.flow === "idle")).toBe(true);
+  });
 });
