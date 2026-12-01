@@ -1,0 +1,285 @@
+/* Pipeline workflow graph styling for sequence steps (semantic tokens only, reduced-motion safe). */
+
+@property --sp-beam-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes sp-beam-orbit {
+  from {
+    --sp-beam-angle: 0deg;
+  }
+  to {
+    --sp-beam-angle: 360deg;
+  }
+}
+
+@keyframes sp-edge-flow {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes sp-port-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 0%, transparent);
+  }
+}
+
+/* Faint dotted workflow canvas with soft edge vignette. */
+.sp-canvas {
+  position: relative;
+  background-color: color-mix(in srgb, var(--background) 82%, var(--card));
+  background-image:
+    radial-gradient(
+      ellipse 80% 70% at 50% 45%,
+      transparent 40%,
+      color-mix(in srgb, var(--background) 55%, transparent) 100%
+    ),
+    radial-gradient(color-mix(in srgb, var(--border) 92%, transparent) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    16px 16px;
+}
+
+/* Pipeline node wrapper that supports an animated border beam when active/selected. */
+.sp-node-shell {
+  position: relative;
+  border-radius: var(--radius-xl);
+  padding: 1px;
+  background: color-mix(in srgb, var(--border) 85%, transparent);
+  transition:
+    opacity 180ms var(--ease-out-soft),
+    transform 180ms var(--ease-out-soft),
+    background-color 180ms var(--ease-out-soft),
+    box-shadow 180ms var(--ease-out-soft);
+}
+
+.sp-node-shell[data-state="sent"] {
+  background: color-mix(in srgb, var(--success) 42%, var(--border));
+}
+
+.sp-node-shell[data-flow="lit"] {
+  background: color-mix(in srgb, var(--foreground) 38%, var(--border));
+  box-shadow: 0 4px 16px -6px color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+
+.sp-node-shell[data-flow="dim"] {
+  opacity: 0.36;
+}
+
+.sp-node-shell[data-selected="true"] {
+  background: conic-gradient(
+    from var(--sp-beam-angle),
+    color-mix(in srgb, var(--border) 75%, transparent) 0deg,
+    color-mix(in srgb, var(--border) 75%, transparent) 245deg,
+    color-mix(in srgb, var(--primary) 70%, transparent) 295deg,
+    var(--foreground) 330deg,
+    var(--primary) 352deg,
+    color-mix(in srgb, var(--border) 75%, transparent) 360deg
+  );
+  animation: sp-beam-orbit 3.6s linear infinite;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--foreground) 10%, transparent),
+    0 6px 20px -8px color-mix(in srgb, var(--primary) 28%, transparent);
+}
+
+.sp-node-shell[data-selected="true"][data-state="sent"] {
+  background: conic-gradient(
+    from var(--sp-beam-angle),
+    color-mix(in srgb, var(--success) 35%, var(--border)) 0deg,
+    color-mix(in srgb, var(--success) 35%, var(--border)) 250deg,
+    var(--success) 325deg,
+    var(--foreground) 348deg,
+    color-mix(in srgb, var(--success) 35%, var(--border)) 360deg
+  );
+  box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--success) 30%, transparent);
+}
+
+/* Inner card surface sits inside the 1px beam shell. */
+.sp-node-card {
+  position: relative;
+  border-radius: calc(var(--radius-xl) - 1px);
+  background: var(--card);
+  transition: background-color 150ms var(--ease-out-soft);
+}
+
+.sp-node-card:hover {
+  background: color-mix(in srgb, var(--card) 86%, var(--foreground));
+}
+
+/* Connection port dots anchored at top/bottom centers of nodes. */
+.sp-port {
+  position: absolute;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--border);
+  background: var(--background);
+  transform: translateX(-50%);
+  z-index: 2;
+  pointer-events: none;
+  transition:
+    border-color 180ms var(--ease-out-soft),
+    background-color 180ms var(--ease-out-soft);
+}
+
+.sp-port-top {
+  top: -4px;
+}
+
+.sp-port-bottom {
+  bottom: -4px;
+}
+
+.sp-node-shell[data-selected="true"] .sp-port,
+.sp-node-shell[data-flow="lit"] .sp-port {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.sp-node-shell[data-selected="true"] .sp-port-bottom {
+  animation: sp-port-pulse 2s ease-in-out infinite;
+}
+
+.sp-node-shell[data-state="sent"] .sp-port {
+  border-color: var(--success);
+  background: var(--success);
+}
+
+/* Gateway (decision) node. */
+.sp-gate {
+  position: relative;
+  border: 1px solid var(--border);
+  background: var(--card);
+  transition:
+    border-color 180ms var(--ease-out-soft),
+    box-shadow 180ms var(--ease-out-soft),
+    opacity 180ms var(--ease-out-soft);
+}
+
+.sp-gate[data-flow="lit"] {
+  border-color: color-mix(in srgb, var(--foreground) 45%, var(--border));
+  box-shadow: 0 4px 14px -6px color-mix(in srgb, var(--foreground) 14%, transparent);
+}
+
+.sp-gate[data-awaiting="true"] {
+  border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+/* SVG edge lines & traveling data pulses. */
+.sp-edge-base {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  transition:
+    stroke 180ms var(--ease-out-soft),
+    opacity 180ms var(--ease-out-soft);
+}
+
+.sp-edge-base[data-tone="sent"] {
+  stroke: color-mix(in srgb, var(--success) 55%, var(--border));
+}
+
+.sp-edge-base[data-tone="yes"] {
+  stroke: color-mix(in srgb, var(--success) 50%, var(--border));
+}
+
+.sp-edge-base[data-tone="no"] {
+  stroke: color-mix(in srgb, var(--warning) 50%, var(--border));
+}
+
+.sp-edge-base[data-tone="active"] {
+  stroke: color-mix(in srgb, var(--primary) 55%, var(--border));
+}
+
+.sp-edge-base[data-flow="lit"] {
+  stroke: color-mix(in srgb, var(--foreground) 55%, var(--border));
+}
+
+.sp-edge-base[data-flow="dim"] {
+  opacity: 0.28;
+}
+
+.sp-edge-base[data-skipped="true"] {
+  stroke-dasharray: 4 4;
+  opacity: 0.32;
+}
+
+.sp-edge-pulse {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 0.28 0.72;
+  stroke-dashoffset: 1;
+  animation: sp-edge-flow 2.1s linear var(--sp-pulse-delay, 0ms) infinite;
+  pointer-events: none;
+}
+
+.sp-edge-pulse[data-tone="sent"],
+.sp-edge-pulse[data-tone="yes"] {
+  stroke: var(--success);
+}
+
+.sp-edge-pulse[data-tone="no"] {
+  stroke: var(--warning);
+}
+
+.sp-edge-pulse[data-flow="dim"] {
+  opacity: 0;
+}
+
+/* Status indicator dot inside node header. */
+.sp-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.sp-status-dot[data-status="sent"] {
+  background: var(--success);
+}
+
+.sp-status-dot[data-status="active"] {
+  background: var(--primary);
+  animation: sp-port-pulse 2s ease-in-out infinite;
+}
+
+.sp-status-dot[data-status="waiting"] {
+  background: var(--muted-foreground);
+  opacity: 0.45;
+}
+
+.sp-status-dot[data-status="skipped"] {
+  background: var(--border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-node-shell[data-selected="true"],
+  .sp-node-shell[data-selected="true"][data-state="sent"] {
+    animation: none;
+    background: var(--foreground);
+  }
+
+  .sp-edge-pulse {
+    display: none;
+  }
+
+  .sp-node-shell[data-selected="true"] .sp-port-bottom,
+  .sp-status-dot[data-status="active"] {
+    animation: none;
+  }
+}
