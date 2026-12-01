@@ -527,6 +527,59 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "computer_tool_status",
+    description:
+      "Check which dev runtimes (node, npm, pnpm, git, gh, python3, uv, tmux) and approved coding/deployment CLIs (claude-code, codex, gemini-cli, vercel, supabase, wrangler, gh, hermes) are installed on this bot's computer. Read-only.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        toolIds: {
+          type: "array",
+          items: {
+            type: "string",
+            enum: [
+              "claude-code",
+              "codex",
+              "gemini-cli",
+              "vercel",
+              "supabase",
+              "wrangler",
+              "gh",
+              "hermes",
+            ],
+          },
+          description:
+            "Optional subset of approved CLI IDs to inspect (defaults to all approved CLIs).",
+        },
+      },
+    },
+  },
+  {
+    name: "computer_install_tool",
+    description:
+      "Install one vetted coding or deployment CLI from the closed allowlist into this bot's isolated non-root home (/home/althius/.local/bin). Always requires explicit user approval before running. After installing, sign in via request_takeover (for browser OAuth) or request_secret (for API keys) — never ask the user to paste keys in chat.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        toolId: {
+          type: "string",
+          enum: [
+            "claude-code",
+            "codex",
+            "gemini-cli",
+            "vercel",
+            "supabase",
+            "wrangler",
+            "gh",
+            "hermes",
+          ],
+          description: "Exact allowlisted CLI identifier to install.",
+        },
+      },
+      required: ["toolId"],
+    },
+  },
+  {
     name: "request_takeover",
     description:
       "Ask the user to take over the computer screen for passwords, 2FA, CAPTCHA, payment, passkeys, or other protected input. Never ask the user to paste protected values in chat.",
@@ -757,6 +810,115 @@ export const builtinAgentTools: ConnectorTool[] = [
         query: { type: "string", description: "A few words that the document should contain." },
       },
       required: ["query"],
+    },
+  },
+  {
+    name: "search_log_read",
+    description:
+      "Read the workspace's persisted audit log of past web searches, opened URLs, signal checks, snippets, and discard reasons. Call this whenever the user asks what you searched, which results or links you saw, or why something was discarded.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        accountId: { type: "string", description: "Optional account id to filter logs." },
+        threadId: {
+          type: "string",
+          description: "Optional thread id (defaults to current workspace logs).",
+        },
+        signalTypeId: {
+          type: "string",
+          description: "Optional signal type id (e.g. vagas, licitacoes, noticias).",
+        },
+        query: { type: "string", description: "Optional substring to filter past search queries." },
+        limit: { type: "number", description: "Max entries to return (1-50, default 20)." },
+      },
+    },
+  },
+  {
+    name: "memory_fact_save",
+    description:
+      "Save or update a durable structured memory fact strictly isolated to this workspace (Hermes-style multi-tenant memory). Use for user preferences, workspace rules, account facts (tech stack, objections, decision makers), or strategic decisions. Upserts by (scope, scopeId, key).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        scope: {
+          type: "string",
+          enum: ["workspace", "account", "user", "bot"],
+          description: "Scope of the fact: workspace (default), account, user, or bot.",
+        },
+        scopeId: {
+          type: "string",
+          description:
+            "Target accountId when scope='account'. Optional for workspace/user/bot (filled automatically).",
+        },
+        category: {
+          type: "string",
+          enum: [
+            "preference",
+            "fact",
+            "decision",
+            "objection",
+            "tech_stack",
+            "contact_note",
+            "rule",
+          ],
+          description: "Category of the memory fact.",
+        },
+        key: {
+          type: "string",
+          description:
+            "Short stable snake_case key for deduplication, e.g. 'erp_principal' or 'icp_sp_ti'.",
+        },
+        content: {
+          type: "string",
+          description: "Concise factual statement to remember (max 1200 chars).",
+        },
+        source: {
+          type: "string",
+          description:
+            "Where this fact came from (e.g. 'chat', 'receita', 'web_search', 'signal_collect').",
+        },
+      },
+      required: ["category", "key", "content"],
+    },
+  },
+  {
+    name: "memory_fact_search",
+    description:
+      "Search durable structured memory facts saved in this workspace (workspace rules, user preferences, account tech stack, objections, decisions). Always isolated to the current workspace.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        scope: {
+          type: "string",
+          enum: ["workspace", "account", "user", "bot"],
+          description: "Optional scope filter.",
+        },
+        scopeId: {
+          type: "string",
+          description: "Optional scopeId (e.g. an accountId).",
+        },
+        category: {
+          type: "string",
+          enum: [
+            "preference",
+            "fact",
+            "decision",
+            "objection",
+            "tech_stack",
+            "contact_note",
+            "rule",
+          ],
+          description: "Optional category filter.",
+        },
+        query: {
+          type: "string",
+          description: "Optional keywords to search across keys and content.",
+        },
+        limit: {
+          type: "number",
+          description: "Max facts to return (1-50, default 20).",
+        },
+      },
     },
   },
   {
@@ -1324,6 +1486,203 @@ export const builtinAgentTools: ConnectorTool[] = [
           description: "nextCursor from the previous page. Omit for the first page.",
         },
       },
+    },
+    readOnly: true,
+  },
+  {
+    name: "account_get",
+    description:
+      "Read one target account in full: profile, Federal Revenue registry details, contacts, recorded signals, recent interactions, and active sequences. Pass accountId, cnpj, or exact company name.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        accountId: { type: "string", description: "Target account id." },
+        cnpj: { type: "string", description: "Company CNPJ (14 digits or formatted)." },
+        name: { type: "string", description: "Company name to look up in Minhas Contas." },
+      },
+    },
+    readOnly: true,
+  },
+  {
+    name: "credits_balance",
+    description:
+      "Check the workspace's real remaining platform credits (monthly allowance, top-up balance, reset date) and the user's monthly member credit allowance. Costs 0 credits.",
+    inputSchema: {
+      type: "object",
+      properties: {},
+    },
+    readOnly: true,
+  },
+  {
+    name: "descoberta_search",
+    description:
+      "Search the preloaded Federal Revenue (Receita Federal) company base with the exact filters of the Descobrir screen. Costs 0 credits. Returns the total count, a masked sample (default 5, max 10), normalized filters, and remaining workspace credits. Always use this instead of web_search when looking up Brazilian companies by CNAE, state, city, size, capital, employee count, opening date, website/tech, or name.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Free-text company name or keyword." },
+        cnaes: {
+          type: "array",
+          items: { type: "string" },
+          description: "CNAE codes (2 to 7 digits), e.g. ['6201501'] or ['62'].",
+        },
+        cnaeScope: { type: "string", enum: ["primary", "any"] },
+        state: { type: "string", description: "2-letter Brazilian UF, e.g. 'SP'." },
+        states: {
+          type: "array",
+          items: { type: "string" },
+          description: "List of 2-letter Brazilian UFs, e.g. ['SP', 'RJ'].",
+        },
+        city: {
+          type: "string",
+          description: "Municipality name, e.g. 'São Paulo' or 'Campinas, SP'.",
+        },
+        cities: { type: "array", items: { type: "string" } },
+        sizes: {
+          type: "array",
+          items: { type: "string", enum: ["mei", "me", "epp", "demais"] },
+          description: "Company size codes from Receita Federal.",
+        },
+        capitalMin: { type: "number", description: "Minimum share capital in BRL." },
+        capitalMax: { type: "number", description: "Maximum share capital in BRL." },
+        employeesMin: { type: "number", description: "Minimum employee headcount." },
+        employeesMax: { type: "number", description: "Maximum employee headcount." },
+        openedFrom: { type: "string", description: "Opening date >= YYYY-MM-DD." },
+        openedTo: { type: "string", description: "Opening date <= YYYY-MM-DD." },
+        simples: { type: "boolean", description: "Simples Nacional opt-in." },
+        mei: { type: "boolean", description: "MEI status." },
+        branch: { type: "string", enum: ["matriz", "filial"] },
+        hasWebsite: { type: "boolean" },
+        hasPhone: { type: "boolean" },
+        techs: {
+          type: "array",
+          items: {
+            type: "string",
+            enum: [
+              "shopify",
+              "wordpress",
+              "wix",
+              "nuvemshop",
+              "rdstation",
+              "metaPixel",
+              "gtm",
+              "ga",
+              "whatsapp",
+            ],
+          },
+        },
+        hideAccounts: {
+          type: "boolean",
+          description: "Exclude companies already in Minhas Contas.",
+        },
+        excludeKnown: {
+          type: "boolean",
+          description: "Exclude companies already known or excluded.",
+        },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 10,
+          description: "Sample size (default 5, max 10).",
+        },
+      },
+    },
+    readOnly: true,
+  },
+  {
+    name: "descoberta_estimate",
+    description:
+      "Calculate the exact credit cost to import N companies from the Receita base into Minhas Contas and check whether the workspace and user allowance can afford it. Always call this before descoberta_add_to_accounts. Costs 0 credits.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        quantity: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100,
+          description: "How many companies to import.",
+        },
+        filters: {
+          type: "object",
+          description: "Optional Descoberta filters returned by descoberta_search.",
+        },
+        cnpjs: {
+          type: "array",
+          items: { type: "string" },
+          description: "Optional explicit list of 14-digit CNPJs.",
+        },
+      },
+      required: ["quantity"],
+    },
+    readOnly: true,
+  },
+  {
+    name: "descoberta_add_to_accounts",
+    description:
+      "Import companies from the Federal Revenue base into Minhas Contas. SPENDS 1 CREDIT PER NEW ACCOUNT (companies already in Minhas Contas are skipped for free). Always shows a spend confirmation card to the user before executing. Pass either cnpjs or filters + quantity.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        quantity: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100,
+          description: "Maximum number of companies to import.",
+        },
+        cnpjs: {
+          type: "array",
+          items: { type: "string" },
+          description: "Specific 14-digit CNPJs to import.",
+        },
+        filters: {
+          type: "object",
+          description: "Normalized Descoberta filters from descoberta_search.",
+        },
+      },
+    },
+  },
+  {
+    name: "open_app_view",
+    description:
+      "Post a clickable button in the chat that opens a screen inside Althius — for example the Descobrir tab already pre-filtered with the exact criteria just searched, or a specific account page.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        view: {
+          type: "string",
+          enum: [
+            "descoberta",
+            "accounts",
+            "account",
+            "contacts",
+            "signals",
+            "sequences",
+            "approvals",
+            "memory",
+          ],
+          description: "Target screen to open.",
+        },
+        label: {
+          type: "string",
+          description:
+            "Short button label in Portuguese, e.g. 'Abrir 48.200 empresas de TI em SP'.",
+        },
+        summary: {
+          type: "string",
+          description: "Optional one-line summary of the applied filters.",
+        },
+        accountId: { type: "string", description: "Required when view is 'account'." },
+        subtab: {
+          type: "string",
+          enum: ["empresas", "mapa", "dashboard", "pessoas"],
+          description: "Optional subtab when view is 'descoberta'.",
+        },
+        filters: {
+          type: "object",
+          description: "Optional Descoberta filters to pre-apply when view is 'descoberta'.",
+        },
+      },
+      required: ["view"],
     },
     readOnly: true,
   },
@@ -1921,6 +2280,34 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "signal_list",
+    description:
+      "List buying signals already recorded in this workspace, optionally filtered by accountId, typeId, or recency (sinceDays). Costs 0 credits.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        accountId: { type: "string", description: "Optional target account id." },
+        typeId: {
+          type: "string",
+          description: "Optional catalog signal type id, e.g. 'vagas' or 'noticias'.",
+        },
+        sinceDays: {
+          type: "integer",
+          minimum: 1,
+          maximum: 365,
+          description: "Only signals fired in the last N days.",
+        },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100,
+          description: "Maximum number of signals (default 30).",
+        },
+      },
+    },
+    readOnly: true,
+  },
+  {
     name: "signal_add",
     description:
       "Record a buying signal on an account: a short phrase with its source. A signal under 30 days old makes the account hot. Do not record CNPJ or company registry lookups as signals; use account_update to record CNPJ or website.",
@@ -1955,6 +2342,87 @@ export const builtinAgentTools: ConnectorTool[] = [
         },
       },
       required: ["accountId", "phrase"],
+    },
+  },
+  {
+    name: "signal_run_batch",
+    description:
+      "Check multiple buying signals in parallel (bounded concurrency) for one workspace account in a single call, spending at most 1 credit for the entire run on that company (native free sources like registro, licitacoes, financiamento-bndes-finep, and reengajamento spend 0 credits). Always prefer signal_run_batch over calling signal_collect repeatedly when checking 2+ signals on one account. Returns a structured per-signal audit report with queries attempted, fresh evidence, discarded items with reasons, and useful company facts.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        accountId: { type: "string", description: "Target account id in Minhas Contas." },
+        company: { type: "string", description: "Exact company name when accountId is omitted." },
+        typeIds: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            "Array of catalog signal IDs to check in parallel (e.g. ['vagas', 'noticias', 'licitacoes', 'registro', 'financiamento-bndes-finep', 'reengajamento']).",
+        },
+        windowDays: {
+          type: "number",
+          description: "Recency window in days (default 90, max 365).",
+        },
+        tradeName: { type: "string", description: "Optional brand/trade name to sharpen queries." },
+        domain: { type: "string", description: "Optional company domain." },
+        cnpj: { type: "string", description: "Optional 14-digit CNPJ." },
+        linkedin: { type: "string", description: "Optional company LinkedIn URL or slug." },
+        instagram: { type: "string", description: "Optional Instagram handle without @." },
+        facebook: { type: "string", description: "Optional Facebook page URL." },
+      },
+      required: ["typeIds"],
+    },
+  },
+  {
+    name: "always_on_status",
+    description:
+      "Read the workspace's Always-On Revenue OS Standing Brief (interruption rules, quiet hours, daily immediate-interruption budget, cooldown, autonomous paid credit ceiling) and run a zero-LLM pipeline health scan detecting hot unworked accounts, overdue next steps, and stale accounts, plus a Morning Revenue Digest preview.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        includeDigestPreview: {
+          type: "boolean",
+          description:
+            "If true (default), include the formatted Morning Revenue Digest preview (null when nothing actionable).",
+        },
+      },
+    },
+  },
+  {
+    name: "always_on_configure",
+    description:
+      "Update the workspace's Always-On Standing Brief policy (enabled, quiet hours, daily immediate interruption budget, account cooldown hours, autonomous paid credit ceiling, and monitored free signals). Always requires explicit user approval.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        enabled: { type: "boolean", description: "Turn always-on monitoring on or off." },
+        digestHourLocal: {
+          type: "number",
+          description: "Local hour (0-23) for Morning Revenue Digest.",
+        },
+        timezone: { type: "string", description: "IANA timezone, e.g. 'America/Sao_Paulo'." },
+        quietHoursStart: { type: "number", description: "Quiet hours start hour (0-23)." },
+        quietHoursEnd: { type: "number", description: "Quiet hours end hour (0-23)." },
+        maxImmediateInterruptionsPerDay: {
+          type: "number",
+          description: "Max non-inbound immediate interruptions per day (0-10, default 3).",
+        },
+        accountCooldownHours: {
+          type: "number",
+          description:
+            "Minimum hours before alerting again on the same account and reason (1-168, default 48).",
+        },
+        autonomousPaidCreditsLimit: {
+          type: "number",
+          description:
+            "Daily paid credit ceiling for autonomous background work (default 0 = free sources only).",
+        },
+        monitorSignals: {
+          type: "array",
+          items: { type: "string" },
+          description: "Signal type IDs checked by the background monitor.",
+        },
+      },
     },
   },
   {

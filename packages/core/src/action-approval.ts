@@ -70,33 +70,51 @@ const EXPLICIT_APPROVAL_BUILTIN_TOOLS = new Set([
   // A search spends credits: each run is confirmed on a card, and cannot be allowed for good.
   "discovery_round_run",
   "discovery_search",
+  // Importing companies from the Receita base spends 1 credit per added account: always confirmed on a card.
+  "descoberta_add_to_accounts",
   // Finding the people of a buying committee spends credits too, on a card of its own.
   "committee_find",
   "set_child_instructions",
   "set_child_bot_model",
   "create_child_routine",
+  // Changing Standing Brief interruption rules or autonomous credit ceiling requires explicit confirmation.
+  "always_on_configure",
+  // Installing allowlisted coding CLIs into a bot computer always requires explicit user approval.
+  "computer_install_tool",
 ]);
 
 /** Tools that spend the workspace's credits: the person confirms each call with a click on a card. */
 const SPEND_CONFIRMATION_BUILTIN_TOOLS = new Set([
   "discovery_round_run",
   "discovery_search",
+  "descoberta_add_to_accounts",
   "committee_find",
 ]);
 
 const UNATTENDED_SAFE_BUILTIN_TOOLS = new Set([
+  "account_get",
+  "always_on_status",
   "browser_snapshot",
   "cloud_agent_status",
   "computer_observe",
+  "computer_tool_status",
+  "credits_balance",
+  "descoberta_estimate",
+  "descoberta_search",
   "list_files",
   "list_fleet",
   "list_secrets",
+  "memory_fact_save",
+  "memory_fact_search",
+  "open_app_view",
   "purchase_status",
   "read_file",
   "recall_memory",
+  "search_log_read",
   "search_memory",
   "request_takeover",
   "run_subagent",
+  "signal_list",
   "task_catalog",
   "schedule_list",
   "scratchpad_list",
@@ -269,6 +287,8 @@ const OWN_STATE_RESULT_TOOLS = new Set([
   "generate_secret",
   "list_fleet",
   "list_secrets",
+  "memory_fact_save",
+  "memory_fact_search",
   "message_user",
   "react_to_message",
   "read_history",

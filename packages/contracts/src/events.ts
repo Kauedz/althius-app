@@ -378,6 +378,23 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     /** When the run was asked for: the companies the search added from then on are this run's. */
     since: z.string(),
   }),
+  z.object({
+    /** Direct navigation card posted by an agent to open a filtered screen or account inside Althius. */
+    kind: z.literal("app_link"),
+    view: z.enum([
+      "descoberta",
+      "accounts",
+      "account",
+      "contacts",
+      "signals",
+      "sequences",
+      "approvals",
+      "memory",
+    ]),
+    label: z.string().min(1).max(160),
+    path: z.string().min(1).max(2048),
+    summary: z.string().max(400).optional(),
+  }),
 ]);
 export type MessageBlock = z.infer<typeof MessageBlock>;
 

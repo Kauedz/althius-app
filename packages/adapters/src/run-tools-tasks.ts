@@ -5,9 +5,18 @@ import {
   ONBOARDING_GUIDE_IMAGE_STEPS,
   POSTED_WITHIN_VALUES,
 } from "@althius/contracts";
+import type { AgentMemoryCategory, AgentMemoryScope } from "@althius/db";
+import {
+  AGENT_MEMORY_CATEGORIES,
+  AGENT_MEMORY_SCOPES,
+  queryAgentSearchLogs,
+  saveAgentMemoryFact,
+  searchAgentMemoryFacts,
+} from "@althius/db";
 import type { RoundFilters } from "./account-tools.js";
 import {
   accountCreate,
+  accountGet,
   accountList,
   accountMarkInCrm,
   accountNextStep,
@@ -24,6 +33,7 @@ import {
   interactionAdd,
   interactionList,
   signalAdd,
+  signalList,
 } from "./account-tools.js";
 import { ApifySettings } from "./apify-settings.js";
 import { bookingCalendarCreateTool, bookingCalendarListTool } from "./booking-tools.js";
@@ -40,6 +50,13 @@ import {
   companyProfileSet,
   onboardingStepDone,
 } from "./company-profile-tools.js";
+import {
+  buildAppViewLink,
+  creditsBalanceTool,
+  descobertaAddToAccountsTool,
+  descobertaEstimateTool,
+  descobertaSearchTool,
+} from "./descoberta-tools.js";
 import { planSet } from "./plan-tool.js";
 
 /** When the onboarding moves on to a step that has a picture of its screen, the chat shows it before the explanation. */
@@ -56,11 +73,17 @@ async function showStepImage(
   }
 }
 
+import { scanWorkspacePipelineHealth } from "./always-on-detectors.js";
 import {
   desktopProtectionGuardMessage,
   protectedComputerLifecycleRefusal,
 } from "./desktop-command-guard.js";
 import { platformCreditsOf } from "./enrichment-credits.js";
+import {
+  buildMorningRevenueDigest,
+  loadStandingBriefConfig,
+  saveStandingBriefConfig,
+} from "./interruption-policy.js";
 import {
   adsOverviewTool,
   adsSyncNowTool,
@@ -90,6 +113,7 @@ import {
   updateScratchpadItemFromTool,
 } from "./scratchpad-tools.js";
 import { sequenceList, sequencePropose } from "./sequence-tools.js";
+import { runSignalBatch } from "./signal-batch-runner.js";
 import {
   collectSignal,
   probeCandidatesTool,
@@ -281,6 +305,67 @@ export const taskTools: ToolHandlers = {
         cursor: args.cursor !== undefined ? String(args.cursor) : undefined,
       }),
     );
+  },
+  async account_get(ctx, call) {
+    const { deps, run } = ctx;
+    const { args } = call;
+    return call.finish(
+      await accountGet(deps, {
+        spaceId: run.spaceId,
+        viewerUserId: run.userId,
+        accountId: args.accountId !== undefined ? String(args.accountId) : undefined,
+        cnpj: args.cnpj !== undefined ? String(args.cnpj) : undefined,
+        name: args.name !== undefined ? String(args.name) : undefined,
+      }),
+    );
+  },
+  async credits_balance(ctx, call) {
+    return call.finish(
+      await creditsBalanceTool(
+        { prisma: ctx.deps.prisma, onAccountChange: ctx.deps.onAccountChange },
+        { spaceId: ctx.run.spaceId, userId: ctx.run.userId },
+      ),
+    );
+  },
+  async descoberta_search(ctx, call) {
+    return call.finish(
+      await descobertaSearchTool(
+        { prisma: ctx.deps.prisma, onAccountChange: ctx.deps.onAccountChange },
+        { spaceId: ctx.run.spaceId, args: call.args },
+      ),
+    );
+  },
+  async descoberta_estimate(ctx, call) {
+    return call.finish(
+      await descobertaEstimateTool(
+        { prisma: ctx.deps.prisma, onAccountChange: ctx.deps.onAccountChange },
+        { spaceId: ctx.run.spaceId, userId: ctx.run.userId, args: call.args },
+      ),
+    );
+  },
+  async descoberta_add_to_accounts(ctx, call) {
+    return call.finish(
+      await descobertaAddToAccountsTool(
+        { prisma: ctx.deps.prisma, onAccountChange: ctx.deps.onAccountChange },
+        {
+          spaceId: ctx.run.spaceId,
+          userId: ctx.run.userId,
+          botId: ctx.bot.id,
+          runId: ctx.runId,
+          args: call.args,
+        },
+      ),
+    );
+  },
+  async open_app_view(ctx, call) {
+    const built = buildAppViewLink(call.args);
+    if ("error" in built) return call.finish(built);
+    try {
+      await publishMessage(ctx.deps, ctx.run, "bot", [built.block]);
+    } catch {
+      // Even if mid-turn publish fails, return the path so the model can still reference it.
+    }
+    return call.finish({ ok: true, ...built.block });
   },
   async account_create(ctx, call) {
     const { deps, run, bot } = ctx;
@@ -781,6 +866,19 @@ export const taskTools: ToolHandlers = {
       }),
     );
   },
+  async signal_list(ctx, call) {
+    const { deps, run } = ctx;
+    const { args } = call;
+    return call.finish(
+      await signalList(deps, {
+        spaceId: run.spaceId,
+        accountId: args.accountId !== undefined ? String(args.accountId) : undefined,
+        typeId: args.typeId !== undefined ? String(args.typeId) : undefined,
+        sinceDays: typeof args.sinceDays === "number" ? args.sinceDays : undefined,
+        limit: typeof args.limit === "number" ? args.limit : undefined,
+      }),
+    );
+  },
   async signal_add(ctx, call) {
     const { deps, run, bot } = ctx;
     const { args } = call;
@@ -805,18 +903,192 @@ export const taskTools: ToolHandlers = {
   async signal_collect(ctx, call) {
     if (!ctx.providers.signals)
       return call.finish({ error: "Signal collection is not set up.", ...NOT_SET_UP });
-    return call.finish(
-      await collectSignal({
-        prisma: ctx.deps.prisma,
-        collector: ctx.providers.signals,
-        credits: platformCreditsOf(ctx.deps.prisma),
-        context: ctx.context,
-        botId: ctx.bot.id,
-        runId: ctx.runId,
-        effectKey: call.effectKey,
-        args: call.args,
-      }),
-    );
+    const res = await collectSignal({
+      prisma: ctx.deps.prisma,
+      collector: ctx.providers.signals,
+      credits: platformCreditsOf(ctx.deps.prisma),
+      context: ctx.context,
+      botId: ctx.bot.id,
+      runId: ctx.runId,
+      threadId: ctx.run.threadId,
+      effectKey: call.effectKey,
+      args: call.args,
+    });
+    if (!("error" in res)) {
+      ctx.state.signalAudits ??= [];
+      ctx.state.signalAudits.push({
+        company: res.company,
+        signalsChecked: [res.typeId],
+        sourcesChecked: res.sources.map((s) => s.sourceId),
+        queriesAttempted: res.queriesAttempted ?? [],
+        freshCount: res.found,
+        discarded: res.discardedItems ?? [],
+        usefulFacts: res.usefulFacts ?? [],
+      });
+    }
+    return call.finish(res);
+  },
+  async signal_run_batch(ctx, call) {
+    if (!ctx.providers.signals)
+      return call.finish({ error: "Signal collection is not set up.", ...NOT_SET_UP });
+    const res = await runSignalBatch({
+      prisma: ctx.deps.prisma,
+      collector: ctx.providers.signals,
+      credits: platformCreditsOf(ctx.deps.prisma),
+      context: ctx.context,
+      botId: ctx.bot.id,
+      runId: ctx.runId,
+      threadId: ctx.run.threadId,
+      effectKey: call.effectKey,
+      args: call.args,
+    });
+    if (!("error" in res)) {
+      ctx.state.signalAudits ??= [];
+      ctx.state.signalAudits.push({
+        company: res.company,
+        signalsChecked: res.perSignal.map((s) => s.typeId),
+        sourcesChecked: [...new Set(res.perSignal.flatMap((s) => s.sourcesChecked))],
+        queriesAttempted: res.perSignal.flatMap((s) => s.queriesAttempted),
+        freshCount: res.totalFreshItems,
+        discarded: res.perSignal.flatMap((s) => s.discarded),
+        usefulFacts: res.usefulFacts,
+      });
+    }
+    return call.finish(res);
+  },
+  async always_on_status(ctx, call) {
+    const config = await loadStandingBriefConfig(ctx.deps.prisma, ctx.run.spaceId);
+    const health = await scanWorkspacePipelineHealth({
+      prisma: ctx.deps.prisma,
+      spaceId: ctx.run.spaceId,
+      config,
+    });
+    const includeDigest = call.args.includeDigestPreview !== false;
+    const digestPreview = includeDigest
+      ? buildMorningRevenueDigest(
+          health.exceptions
+            .filter((e) => e.decision.tier !== "silent")
+            .map((e) => ({
+              kind: e.kind,
+              accountName: e.accountName,
+              title: e.title,
+              summary: e.summary,
+            })),
+        )
+      : undefined;
+    return call.finish({
+      standingBrief: config,
+      pipelineHealth: health,
+      ...(includeDigest ? { digestPreview } : {}),
+    });
+  },
+  async always_on_configure(ctx, call) {
+    const { args } = call;
+    const saved = await saveStandingBriefConfig(ctx.deps.prisma, {
+      spaceId: ctx.run.spaceId,
+      botId: ctx.bot.id,
+      userId: ctx.run.userId,
+      patch: {
+        ...(typeof args.enabled === "boolean" ? { enabled: args.enabled } : {}),
+        ...(typeof args.digestHourLocal === "number"
+          ? { digestHourLocal: args.digestHourLocal }
+          : {}),
+        ...(typeof args.timezone === "string" ? { timezone: args.timezone } : {}),
+        ...(typeof args.quietHoursStart === "number"
+          ? { quietHoursStart: args.quietHoursStart }
+          : {}),
+        ...(typeof args.quietHoursEnd === "number" ? { quietHoursEnd: args.quietHoursEnd } : {}),
+        ...(typeof args.maxImmediateInterruptionsPerDay === "number"
+          ? { maxImmediateInterruptionsPerDay: args.maxImmediateInterruptionsPerDay }
+          : {}),
+        ...(typeof args.accountCooldownHours === "number"
+          ? { accountCooldownHours: args.accountCooldownHours }
+          : {}),
+        ...(typeof args.autonomousPaidCreditsLimit === "number"
+          ? { autonomousPaidCreditsLimit: args.autonomousPaidCreditsLimit }
+          : {}),
+        ...(Array.isArray(args.monitorSignals)
+          ? { monitorSignals: args.monitorSignals.map((s) => String(s)) }
+          : {}),
+      },
+    });
+    return call.finish({ standingBrief: saved });
+  },
+  async search_log_read(ctx, call) {
+    const { args } = call;
+    const logs = await queryAgentSearchLogs(ctx.deps.prisma, {
+      spaceId: ctx.run.spaceId,
+      accountId: typeof args.accountId === "string" ? args.accountId : undefined,
+      threadId: typeof args.threadId === "string" ? args.threadId : undefined,
+      signalTypeId: typeof args.signalTypeId === "string" ? args.signalTypeId : undefined,
+      queryContains: typeof args.query === "string" ? args.query : undefined,
+      limit: typeof args.limit === "number" ? args.limit : undefined,
+    });
+    return call.finish({ count: logs.length, logs });
+  },
+  async memory_fact_save(ctx, call) {
+    const { args } = call;
+    const rawScope = typeof args.scope === "string" ? args.scope.trim() : "workspace";
+    const scope = (AGENT_MEMORY_SCOPES as readonly string[]).includes(rawScope)
+      ? (rawScope as AgentMemoryScope)
+      : "workspace";
+    const rawCategory = typeof args.category === "string" ? args.category.trim() : "fact";
+    const category = (AGENT_MEMORY_CATEGORIES as readonly string[]).includes(rawCategory)
+      ? (rawCategory as AgentMemoryCategory)
+      : "fact";
+    const scopeId =
+      typeof args.scopeId === "string" && args.scopeId.trim()
+        ? args.scopeId.trim()
+        : scope === "user"
+          ? ctx.run.userId
+          : scope === "bot"
+            ? ctx.bot.id
+            : ctx.run.spaceId;
+    const key = typeof args.key === "string" ? args.key.trim() : "";
+    const content = typeof args.content === "string" ? args.content.trim() : "";
+    if (!key || !content) {
+      return call.finish({ error: "Both key and content are required." });
+    }
+    try {
+      const saved = await saveAgentMemoryFact(ctx.deps.prisma, {
+        spaceId: ctx.run.spaceId,
+        scope,
+        scopeId,
+        category,
+        key,
+        content,
+        source: typeof args.source === "string" ? args.source : "chat",
+        createdByBotId: ctx.bot.id,
+        createdByUserId: ctx.run.userId,
+      });
+      return call.finish({ saved });
+    } catch (error) {
+      return call.finish({
+        error: error instanceof Error ? error.message : "Could not save memory fact.",
+      });
+    }
+  },
+  async memory_fact_search(ctx, call) {
+    const { args } = call;
+    const rawScope = typeof args.scope === "string" ? args.scope.trim() : undefined;
+    const scope =
+      rawScope && (AGENT_MEMORY_SCOPES as readonly string[]).includes(rawScope)
+        ? (rawScope as AgentMemoryScope)
+        : undefined;
+    const rawCategory = typeof args.category === "string" ? args.category.trim() : undefined;
+    const category =
+      rawCategory && (AGENT_MEMORY_CATEGORIES as readonly string[]).includes(rawCategory)
+        ? (rawCategory as AgentMemoryCategory)
+        : undefined;
+    const facts = await searchAgentMemoryFacts(ctx.deps.prisma, {
+      spaceId: ctx.run.spaceId,
+      scope,
+      scopeId: typeof args.scopeId === "string" ? args.scopeId : undefined,
+      category,
+      query: typeof args.query === "string" ? args.query : undefined,
+      limit: typeof args.limit === "number" ? args.limit : undefined,
+    });
+    return call.finish({ count: facts.length, facts });
   },
   async probe_candidates(ctx, call) {
     return call.finish(

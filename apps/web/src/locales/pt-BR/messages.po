@@ -1271,6 +1271,10 @@ msgstr "Padrão da conta"
 msgid "Account details"
 msgstr "Detalhes da conta"
 
+#: src/pages/signals/signal-collector.tsx
+msgid "Account history"
+msgstr "Histórico da conta"
+
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 msgid "Account ID"
@@ -1554,6 +1558,10 @@ msgstr "Adicionar CEP"
 #: src/pages/accounts/account-registry.tsx
 msgid "Add CNPJ"
 msgstr "Adicionar CNPJ"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Add companies from public base"
+msgstr "Adicionar empresas da base pública"
 
 #: src/components/VaultSettings.tsx
 msgid "Add credential"
@@ -2704,6 +2712,7 @@ msgid "Blocked"
 msgstr "Bloqueado"
 
 #: src/lib/signals/signal-source.ts
+#: src/pages/signals/signal-collector.tsx
 msgid "BNDES financing"
 msgstr "Financiamentos do BNDES"
 
@@ -3433,14 +3442,29 @@ msgstr "Conversas"
 msgid "Chats and runs"
 msgstr "Conversas e execuções"
 
+#. placeholder {0}: selected.length
+#. placeholder {1}: account.name
+#. placeholder {2}: signalNames.join(", ")
+#: src/pages/accounts/account-signals-dialog.tsx
+msgid "Check {0} signals for {1}: {2}."
+msgstr "Verificar {0} sinais em {1}: {2}."
+
 #: src/components/ComputersUnavailableHint.tsx
 #: src/pages/HostComputerPrompt.tsx
 msgid "Check again"
 msgstr "Verificar de novo"
 
 #: src/lib/builtin-tool-text.ts
+msgid "Check Always-On radar"
+msgstr "Consultar radar Always-On"
+
+#: src/lib/builtin-tool-text.ts
 msgid "Check buying signals"
 msgstr "Checar sinais de compra"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Check credit balance"
+msgstr "Consultar saldo de créditos"
 
 #: src/lib/signals/use-monitor-prompt.ts
 msgid "Check each selected account on the web and collect evidence for this signal (add its LinkedIn, Instagram or Facebook when you know them). Record only what really shows this signal since the last run, and tell me how many you recorded."
@@ -3470,6 +3494,10 @@ msgstr "Acompanhamento"
 #: src/lib/builtin-tool-text.ts
 msgid "Check Instagram engagement"
 msgstr "Verificar engajamento no Instagram"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Check installed dev CLIs"
+msgstr "Verificar CLIs de desenvolvimento instaladas"
 
 #: src/lib/model-connection-preflight.ts
 msgid "Check the API key or sign-in, then test again."
@@ -3522,6 +3550,18 @@ msgstr "Conferindo na Receita…"
 #: src/pages/HostComputerPrompt.tsx
 msgid "Checking…"
 msgstr "Verificando…"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Checks how many credits importing companies from the public base will cost and compares against available balance."
+msgstr "Calcula quantos créditos custa importar empresas da base pública e compara com o saldo disponível."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Checks multiple buying signals in parallel for one account for a single credit and returns a per-signal audit report."
+msgstr "Verifica vários sinais de compra em paralelo para uma conta por um único crédito e retorna um relatório auditável por sinal."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Checks which approved coding and deployment CLIs (Claude Code, Codex, Gemini CLI, Vercel, GitHub, Supabase) are installed on the bot's computer."
+msgstr "Verifica quais CLIs aprovadas de programação e deploy (Claude Code, Codex, Gemini CLI, Vercel, GitHub, Supabase) estão instaladas no computador do bot."
 
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Chief"
@@ -4219,6 +4259,10 @@ msgstr "Confiança {confidence}%"
 #: src/pages/PluginsOverlay.tsx
 msgid "Configure a plugin catalog on the server to connect apps."
 msgstr "Configure um catálogo de plugins no servidor para conectar aplicativos."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Configure Always-On brief"
+msgstr "Configurar Standing Brief Always-On"
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Configured servers"
@@ -5639,6 +5683,10 @@ msgstr "Não foi possível atualizar sua carteira"
 msgid "Count secondary activities too"
 msgstr "Contar CNAEs secundários também"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Counts and previews companies in the public CNPJ base by CNAE, state, city, size, capital and status at zero credit cost."
+msgstr "Conta e mostra prévia de empresas na base pública de CNPJs por CNAE, UF, cidade, porte, capital e situação sem gastar créditos."
+
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "CPL"
 msgstr "CPL"
@@ -6959,6 +7007,10 @@ msgstr "Estimativa (Receita Federal / IBGE)"
 #: src/pages/AdminComputerCostCard.tsx
 msgid "Estimate based on configured rates ({0} UTC). Actual invoices come from your provider."
 msgstr "Estimativa com base nas taxas configuradas ({0} UTC). A fatura real vem do provedor."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Estimate import credits"
+msgstr "Estimar créditos de importação"
 
 #. placeholder {0}: discoveryCredits({ requested: maxResults, criteria: criteriaOf(filters) }).estimate
 #: src/pages/accounts/save-search-dialog.tsx
@@ -8487,6 +8539,10 @@ msgstr "Importadoras e exportadoras"
 msgid "Imports"
 msgstr "Importa"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Imports companies from the public CNPJ base into Accounts using workspace credits, always after your confirmation."
+msgstr "Importa empresas da base pública de CNPJs para Minhas Contas usando créditos do workspace, sempre após sua confirmação."
+
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Impressions"
 msgstr "Impressões"
@@ -8618,12 +8674,24 @@ msgid "Inspect ad campaigns"
 msgstr "Consultar campanhas de anúncios"
 
 #: src/lib/builtin-tool-text.ts
+msgid "Inspect an account"
+msgstr "Inspecionar uma conta"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Inspect past searches"
+msgstr "Inspecionar buscas anteriores"
+
+#: src/lib/builtin-tool-text.ts
 msgid "Inspect table columns"
 msgstr "Inspecionar colunas da tabela"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Instagram and Facebook"
 msgstr "Instagram e Facebook"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Install approved dev CLI"
+msgstr "Instalar CLI de desenvolvimento aprovada"
 
 #: src/components/SidebarFooter.tsx
 msgid "Install update"
@@ -8632,6 +8700,10 @@ msgstr "Instalar atualização"
 #: src/components/McpServerHealthLine.tsx
 msgid "Installing…"
 msgstr "Instalando…"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Installs an approved coding or deployment CLI into the bot's isolated computer, always after your approval."
+msgstr "Instala uma CLI aprovada de programação ou deploy no computador isolado do bot, sempre após sua aprovação."
 
 #: src/pages/memory-providers/SupermemorySettingsForm.tsx
 msgid "Instance API key"
@@ -9206,6 +9278,10 @@ msgstr "Ouvindo"
 #: src/components/composer/HoldToTalk.tsx
 msgid "Listening…"
 msgstr "Ouvindo…"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Lists buying signals already saved on an account or across the workspace."
+msgstr "Lista sinais de compra já registrados em uma conta ou em todo o workspace."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Lists calls, meetings and messages with the account, newest first."
@@ -11727,6 +11803,10 @@ msgstr "Abrir site"
 msgid "Open a ticket"
 msgstr "Abrir ticket"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Open app screen"
+msgstr "Abrir tela do aplicativo"
+
 #: src/pages/signals/my-signals.tsx
 msgid "Open automations"
 msgstr "Abrir automações"
@@ -12429,6 +12509,10 @@ msgstr "Envios de plugins"
 msgid "Plugins"
 msgstr "Plugins"
 
+#: src/pages/signals/signal-collector.tsx
+msgid "PNCP tenders"
+msgstr "Licitações PNCP"
+
 #: src/features/descoberta/mapa/components/RadarPanel.tsx
 msgid "Point on the map"
 msgstr "Ponto no mapa"
@@ -12969,12 +13053,24 @@ msgid "Reading…"
 msgstr "Lendo…"
 
 #: src/lib/builtin-tool-text.ts
+msgid "Reads an account's full dossier: registry details, contacts, signals, interactions and sequences."
+msgstr "Lê o dossiê completo de uma conta: dados cadastrais, contatos, sinais, interações e sequências."
+
+#: src/lib/builtin-tool-text.ts
 msgid "Reads synced Meta, Google, and LinkedIn Ads campaign metrics separated by currency (read-only)."
 msgstr "Lê métricas sincronizadas de Meta, Google e LinkedIn Ads separadas por moeda (somente leitura)."
 
 #: src/lib/builtin-tool-text.ts
+msgid "Reads the audit log of web searches, pages opened, and signal checks already performed in this workspace."
+msgstr "Lê o registro de auditoria das buscas na web, páginas abertas e checagens de sinais já realizadas neste workspace."
+
+#: src/lib/builtin-tool-text.ts
 msgid "Reads the elements of the page open in the bot's browser."
 msgstr "Lê os elementos da página aberta no navegador do bot."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Reads the workspace credit balance and member allowance."
+msgstr "Lê o saldo de créditos do workspace e o limite mensal do membro."
 
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Reads your accounts, notes, searches and credits. Changes nothing."
@@ -13021,6 +13117,10 @@ msgstr "Relembrando a conversa…"
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Receita e-mail preview. Add the company to My Accounts to see it."
 msgstr "Prévia do e-mail da Receita. Adicione a empresa às Minhas Contas para ver."
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Receita Federal registry"
+msgstr "Cadastro Receita Federal"
 
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Receita phone preview. Add the company to My Accounts to see the full number."
@@ -13958,6 +14058,10 @@ msgstr "Executar agora"
 msgid "Run search"
 msgstr "Executar busca"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Run signal batch"
+msgstr "Executar lote de sinais"
+
 #. placeholder {0}: block.searchRun.name
 #: src/components/AskCard.tsx
 msgid "Run the search “{0}”?"
@@ -14128,6 +14232,10 @@ msgstr "Salvar busca"
 #: src/pages/accounts/account-site.tsx
 msgid "Save site"
 msgstr "Salvar site"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Save structured memory fact"
+msgstr "Salvar fato na memória estruturada"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Save the company profile"
@@ -14441,6 +14549,10 @@ msgstr "Buscar conversas antigas"
 msgid "Search people by name"
 msgstr "Buscar pessoas por nome"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Search public company base"
+msgstr "Buscar na base pública de empresas"
+
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Search replies"
 msgstr "Buscar respostas"
@@ -14477,6 +14589,10 @@ msgstr "Buscar sinais"
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Search started — companies will appear on the map as they are confirmed."
 msgstr "Busca iniciada — as empresas aparecerão no mapa conforme forem confirmadas."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Search structured memory facts"
+msgstr "Buscar fatos na memória estruturada"
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "Search the base and add the companies that fit to your accounts. Credits are only spent when you approve in the chat."
@@ -14601,6 +14717,10 @@ msgstr "Ver contatos"
 #: src/pages/shell/discovery-results-card.tsx
 msgid "See details"
 msgstr "Ver detalhes"
+
+#: src/lib/builtin-tool-text.ts
+msgid "See recorded signals"
+msgstr "Ver sinais registrados"
 
 #: src/lib/builtin-tool-text.ts
 msgid "See routines"
@@ -15145,6 +15265,10 @@ msgstr "Mostra as contas que podem receber um teste de atendimento e quanto rest
 #: src/lib/builtin-tool-text.ts
 msgid "Shows the names of the saved credentials, never the values."
 msgstr "Mostra os nomes das credenciais salvas, nunca os valores."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Shows the Standing Brief interruption rules, autonomous credit limit, and active pipeline exceptions at zero cost."
+msgstr "Mostra as regras de interrupção do Standing Brief, o teto autônomo de créditos e as exceções ativas do pipeline sem gastar créditos."
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Sidebar density"
@@ -17175,6 +17299,10 @@ msgstr "Atualizado {updated}"
 #: src/pages/settings-nav.ts
 msgid "Updates"
 msgstr "Atualizações"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Updates the Standing Brief quiet hours, daily interruption budget, monitored free signals, and autonomous credit ceiling after your approval."
+msgstr "Atualiza o horário silencioso, limite diário de interrupções, sinais gratuitos monitorados e teto autônomo de créditos do Standing Brief após sua aprovação."
 
 #: src/pages/MetaAdLibraryIndexPanel.tsx
 msgid "Updating"

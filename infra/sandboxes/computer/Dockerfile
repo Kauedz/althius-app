@@ -50,7 +50,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     jq \
     openssh-client \
+    tmux \
     unzip \
+    xz-utils \
     xclip \
     xsel \
     poppler-utils \
@@ -60,6 +62,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   && pdftotext -v \
   && pdfinfo -v \
   && pandoc --version \
+  && tmux -V \
   && python3 -c 'import openpyxl; print(openpyxl.__version__)' \
   && groupadd --gid 1000 althius \
   && useradd --uid 1000 --gid althius --create-home --shell /bin/bash althius \
@@ -121,6 +124,25 @@ RUN set -eux; \
   tar -xzf "$archive" -C /usr/local/bin --strip-components=2 "gh_${GH_VERSION}_linux_${gh_arch}/bin/gh"; \
   rm -f "$archive"; \
   gh --version
+# Official Node.js 22 LTS + pnpm for autonomous dev workflows and user-space coding CLIs
+# (installed under /home/althius/.local via NPM_CONFIG_PREFIX without root).
+ARG NODE_VERSION=22.14.0
+RUN set -eux; \
+  case "$TARGETARCH" in \
+    amd64) node_arch=x64; node_sha256=69b09dba5c8dcb05c4e4273a4340db1005abeafe3927efda2bc5b249e80437ec ;; \
+    arm64) node_arch=arm64; node_sha256=08bfbf538bad0e8cbb0269f0173cca28d705874a67a22f60b57d99dc99e30050 ;; \
+    *) echo "unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
+  esac; \
+  archive="$(mktemp)"; \
+  curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${node_arch}.tar.xz" -o "$archive"; \
+  echo "$node_sha256  $archive" | sha256sum -c -; \
+  tar -xJf "$archive" -C /usr/local --strip-components=1; \
+  rm -f "$archive"; \
+  corepack enable; \
+  corepack prepare pnpm@10.6.5 --activate; \
+  node --version; \
+  npm --version; \
+  pnpm --version
 ENV DISPLAY=:1
 ENV HOME=/home/althius
 # Keep UTF-8 explicit (an empty LANG broke non-ASCII file handling in the
@@ -130,7 +152,8 @@ RUN sed -i 's/^# zh_CN.UTF-8 UTF-8/zh_CN.UTF-8 UTF-8/' /etc/locale.gen && locale
 ENV LANG=C.UTF-8
 ENV UV_TOOL_DIR=/home/althius/.local/share/uv/tools \
     UV_TOOL_BIN_DIR=/home/althius/.local/bin \
-    UV_PYTHON_INSTALL_DIR=/home/althius/.local/share/uv/python
+    UV_PYTHON_INSTALL_DIR=/home/althius/.local/share/uv/python \
+    NPM_CONFIG_PREFIX=/home/althius/.local
 WORKDIR /home/althius
 # --chmod normalizes modes: a restrictive host umask (e.g. 077 on hardened hosts) would
 # otherwise leave these files unreadable to USER 1000 at runtime.

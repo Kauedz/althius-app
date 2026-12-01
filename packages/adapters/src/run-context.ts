@@ -32,6 +32,7 @@ import { subagentMarksUnread } from "./run-notifications.js";
 import { secretPausedToolResult } from "./run-secret.js";
 import type { createRunTrustLoaders } from "./run-trust.js";
 import type { inferScript } from "./scripted-runtime.js";
+import type { SignalTurnAudit } from "./signal-response-guard.js";
 import type { SignalCollectorProvider } from "./treg-signal-collector.js";
 import { restoreTurnCheckpoint, unresolvedTurnCheckpointCalls } from "./turn-checkpoint.js";
 
@@ -200,6 +201,8 @@ export interface RunState {
    * and so does a later attempt, including one with restored untrusted tool results.
    */
   tainted: boolean;
+  /** Signal collection audits collected during this turn for the deterministic response guard. */
+  signalAudits?: SignalTurnAudit[];
   earlierAttempt: Promise<boolean> | undefined;
   handedOff: boolean;
   terminalCheckpointComplete: boolean;

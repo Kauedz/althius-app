@@ -625,6 +625,8 @@ model Space {
   discoveryMatchEvents        DiscoveryMatchEvent[]
   descobertaCompanyTags       DescobertaCompanyTag[]
   onboardingProgress          OnboardingProgress[]
+  agentSearchLogs             AgentSearchLog[]
+  agentMemoryFacts            AgentMemoryFact[]
   agentSkillSpaces            AgentSkillSpace[]
   mcpServerSpaces             McpServerSpace[]
   capabilityInstallSpaces     CapabilityInstallSpace[]
@@ -4403,4 +4405,63 @@ model OnboardingProgress {
 
   @@id([spaceId, userId])
   @@map("onboarding_progress")
+}
+
+/// Persistent audit log of every web search, page fetch, and signal check performed by an agent,
+/// scoped to a workspace so bots never suffer search amnesia when asked what they searched or discarded.
+model AgentSearchLog {
+  id            String   @id @default(cuid())
+  spaceId       String
+  space         Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  botId         String?
+  threadId      String?
+  runId         String?
+  accountId     String?
+  signalTypeId  String?
+  toolName      String
+  query         String
+  strategy      String?
+  source        String?
+  resultCount   Int      @default(0)
+  urlsVisited   Json     @default("[]")
+  snippets      Json     @default("[]")
+  /// found | discarded | empty | error
+  outcome       String
+  discardReason String?
+  usefulFacts   Json?
+  createdAt     DateTime @default(now())
+
+  @@index([spaceId, createdAt])
+  @@index([spaceId, accountId, createdAt])
+  @@index([spaceId, threadId, createdAt])
+  @@index([spaceId, runId])
+  @@map("agent_search_logs")
+}
+
+/// Hermes-style structured long-term memory facts strictly isolated per workspace (`spaceId`),
+/// scoped to workspace, account, user, or bot with deduplicated keys.
+model AgentMemoryFact {
+  id              String    @id @default(cuid())
+  spaceId         String
+  space           Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  /// workspace | account | user | bot
+  scope           String
+  /// Identifier within the scope (spaceId, accountId, userId, or botId).
+  scopeId         String
+  /// preference | fact | decision | objection | tech_stack | contact_note | rule
+  category        String
+  key             String
+  content         String
+  source          String?
+  confidence      Float     @default(1.0)
+  createdByBotId  String?
+  createdByUserId String?
+  lastUsedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([spaceId, scope, scopeId, key])
+  @@index([spaceId, scope, scopeId])
+  @@index([spaceId, updatedAt])
+  @@map("agent_memory_facts")
 }

@@ -15,7 +15,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { FirstVisitTip } from "../../components/FirstVisitTip";
 import { EmptyState, ToolbarSearch } from "../../components/list-toolbar";
-import { DescobertaPage } from "../../features/descoberta";
+import { DescobertaPage, decodeDescobertaUrlFilters } from "../../features/descoberta";
 import type { ContactOrder } from "../../lib/accounts/contacts";
 import { searchContacts, sortContacts } from "../../lib/accounts/contacts";
 import { accountsToCsv, contactsToCsv, downloadCsv } from "../../lib/accounts/csv";
@@ -592,6 +592,15 @@ function AccountsPageContent() {
       {tab === "discovery" ? (
         <div className="rk-scroll flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden">
           <DescobertaPage
+            key={params.get("f") ?? "default"}
+            initialFilters={decodeDescobertaUrlFilters(params.get("f"))}
+            initialSubTab={
+              params.get("subtab") === "dashboard" ||
+              params.get("subtab") === "mapa" ||
+              params.get("subtab") === "pessoas"
+                ? (params.get("subtab") as "dashboard" | "mapa" | "pessoas")
+                : "empresas"
+            }
             onOpenAccount={(id) => navigate(`/app/contas/${id}`)}
             onOpenBot={(id) => navigate(`/app/${id}`)}
             initialCnaes={params.getAll("cnae").filter((code) => /^\d{2,7}$/.test(code))}

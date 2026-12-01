@@ -160,6 +160,7 @@ export function createJobReconciler(
     reconcileCrm?: () => Promise<void>;
     reconcileMarketing?: () => Promise<void>;
     reconcileFunnelTriggers?: () => Promise<void>;
+    reconcileSignalMonitor?: () => Promise<void>;
     reconcileBookings?: () => Promise<void>;
     reconcileCallAnalyses?: () => Promise<void>;
     /** Replies that arrive by polling: bridged chats not joined yet and the mailboxes people connected. */
@@ -223,6 +224,7 @@ export function createJobReconciler(
           deps.reconcileCrm,
           deps.reconcileMarketing,
           deps.reconcileFunnelTriggers,
+          deps.reconcileSignalMonitor,
           deps.reconcileBookings,
           deps.reconcileCallAnalyses,
           deps.reconcileInbound,

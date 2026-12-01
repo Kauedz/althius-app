@@ -428,6 +428,29 @@ export function useComposerActions({
           uploaded.set(pending.file, artifact.id);
           artifactIds.push(artifact.id);
         }
+        const pathname = typeof window !== "undefined" ? window.location.pathname : undefined;
+        const accountMatch = pathname?.match(/^\/app\/contas\/([a-zA-Z0-9_-]+)/);
+        const activeModule = pathname?.startsWith("/app/contas")
+          ? "accounts"
+          : pathname?.startsWith("/app/sinais")
+            ? "signals"
+            : pathname?.startsWith("/app/sequencias")
+              ? "sequences"
+              : pathname?.startsWith("/app/aprovacoes")
+                ? "approvals"
+                : pathname?.startsWith("/app/memoria")
+                  ? "memory"
+                  : pathname?.startsWith("/app/")
+                    ? "chat"
+                    : undefined;
+        const uiContext =
+          pathname || activeModule || accountMatch?.[1]
+            ? {
+                ...(pathname ? { pathname: pathname.slice(0, 300) } : {}),
+                ...(activeModule ? { activeModule } : {}),
+                ...(accountMatch?.[1] ? { selectedAccountId: accountMatch[1] } : {}),
+              }
+            : undefined;
         const payload = {
           ...(groupTarget ? { groupId: groupTarget } : { botId: botTarget! }),
           clientNonce,
@@ -435,6 +458,7 @@ export function useComposerActions({
           text: trimmed || undefined,
           mentions: plan.mentionPayload.length ? plan.mentionPayload : undefined,
           agentContext: plan.agentContext || undefined,
+          ...(uiContext ? { uiContext } : {}),
           artifactIds: artifactIds.length ? artifactIds : undefined,
           replyToMessageId: reroutedToGroup ? undefined : activeReplyTarget?.id,
           replyQuote: reroutedToGroup ? undefined : (activeReplyQuote ?? undefined),

@@ -32,9 +32,42 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
     name: t`Suggest a company`,
     about: t`Puts a company it found in the Discovery queue for someone to approve, discard or exclude.`,
   }),
+  descoberta_search: () => ({
+    name: t`Search public company base`,
+    about: t`Counts and previews companies in the public CNPJ base by CNAE, state, city, size, capital and status at zero credit cost.`,
+  }),
+  descoberta_estimate: () => ({
+    name: t`Estimate import credits`,
+    about: t`Checks how many credits importing companies from the public base will cost and compares against available balance.`,
+  }),
+  descoberta_add_to_accounts: () => ({
+    name: t`Add companies from public base`,
+    about: t`Imports companies from the public CNPJ base into Accounts using workspace credits, always after your confirmation.`,
+  }),
+  credits_balance: () => ({
+    name: t`Check credit balance`,
+    about: t`Reads the workspace credit balance and member allowance.`,
+  }),
+  open_app_view: () => ({ name: t`Open app screen` }),
+  signal_list: () => ({
+    name: t`See recorded signals`,
+    about: t`Lists buying signals already saved on an account or across the workspace.`,
+  }),
   signal_collect: () => ({
     name: t`Check buying signals`,
     about: t`Looks in an account for signals such as news, job posts, posts, ads and reviews.`,
+  }),
+  signal_run_batch: () => ({
+    name: t`Run signal batch`,
+    about: t`Checks multiple buying signals in parallel for one account for a single credit and returns a per-signal audit report.`,
+  }),
+  always_on_status: () => ({
+    name: t`Check Always-On radar`,
+    about: t`Shows the Standing Brief interruption rules, autonomous credit limit, and active pipeline exceptions at zero cost.`,
+  }),
+  always_on_configure: () => ({
+    name: t`Configure Always-On brief`,
+    about: t`Updates the Standing Brief quiet hours, daily interruption budget, monitored free signals, and autonomous credit ceiling after your approval.`,
   }),
   signal_add: () => ({
     name: t`Record a signal`,
@@ -43,6 +76,10 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
   account_list: () => ({
     name: t`See accounts`,
     about: t`Lists the accounts of the space with their stage, signals and committee.`,
+  }),
+  account_get: () => ({
+    name: t`Inspect an account`,
+    about: t`Reads an account's full dossier: registry details, contacts, signals, interactions and sequences.`,
   }),
   account_create: () => ({
     name: t`Add an account`,
@@ -265,6 +302,14 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
     name: t`Use the screen`,
     about: t`Clicks, types and scrolls on the bot's computer screen.`,
   }),
+  computer_tool_status: () => ({
+    name: t`Check installed dev CLIs`,
+    about: t`Checks which approved coding and deployment CLIs (Claude Code, Codex, Gemini CLI, Vercel, GitHub, Supabase) are installed on the bot's computer.`,
+  }),
+  computer_install_tool: () => ({
+    name: t`Install approved dev CLI`,
+    about: t`Installs an approved coding or deployment CLI into the bot's isolated computer, always after your approval.`,
+  }),
   shell: () => ({ name: t`Bot terminal` }),
   user_computer_shell: () => ({ name: t`Your computer's terminal` }),
   open_path: () => ({ name: t`Open a file or address on screen` }),
@@ -289,6 +334,12 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
   save_memory: () => ({ name: t`Save to smart memory` }),
   recall_memory: () => ({ name: t`Recall from smart memory` }),
   forget_memory: () => ({ name: t`Forget from memory` }),
+  memory_fact_save: () => ({ name: t`Save structured memory fact` }),
+  memory_fact_search: () => ({ name: t`Search structured memory facts` }),
+  search_log_read: () => ({
+    name: t`Inspect past searches`,
+    about: t`Reads the audit log of web searches, pages opened, and signal checks already performed in this workspace.`,
+  }),
   company_profile_set: () => ({ name: t`Save the company profile` }),
   onboarding_step: () => ({ name: t`Record an onboarding step` }),
   plan_set: () => ({ name: t`Show the plan` }),

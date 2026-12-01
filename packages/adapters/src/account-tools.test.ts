@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   accountCreate,
+  accountGet,
   accountList,
   accountMarkInCrm,
   accountNextStep,
@@ -17,6 +18,7 @@ import {
   interactionAdd,
   interactionList,
   signalAdd,
+  signalList,
 } from "./account-tools.js";
 
 const NOW = new Date("2026-10-31T12:00:00.000Z");
@@ -1419,5 +1421,124 @@ describe("accountNextStep", () => {
     })) as { account: { nextStepAt: string | null; nextStepNote: string | null } };
     expect(cleared.account.nextStepAt).toBeNull();
     expect(cleared.account.nextStepNote).toBeNull();
+  });
+});
+
+describe("accountGet & signalList", () => {
+  it("returns full account dossier by cnpj via accountGet", async () => {
+    const fullRow = accountRow({
+      id: "acc-opah",
+      name: "Opah IT Consulting",
+      legalIdentifier: "12345678000195",
+      domain: "opah.com.br",
+      registryData: null,
+      location: null,
+      enrichedAt: null,
+      enrichmentJson: null,
+      inCrmAt: null,
+    });
+    const contactRow = {
+      id: "ct-1",
+      spaceId: "ws",
+      accountId: "acc-opah",
+      name: "Ana Silva",
+      role: "CTO",
+      roleLevel: "c_level",
+      email: "ana@opah.com.br",
+      emailStatus: "valid",
+      phone: null,
+      phoneHasWhatsapp: null,
+      linkedinUrl: "https://linkedin.com/in/anasilva",
+      source: "apollo",
+      discardedAt: null,
+      createdAt: NOW,
+      updatedAt: NOW,
+      createdByBotId: "bot-1",
+      createdByUserId: "user-1",
+      account: { name: "Opah IT Consulting" },
+    };
+    const signalRow = {
+      id: "sig-1",
+      spaceId: "ws",
+      accountId: "acc-opah",
+      typeId: "vaga-cargo-alvo",
+      kind: "hiring",
+      title: "Vaga Engenheiro Senior",
+      summary: "Contratação aberta",
+      source: "gupy",
+      sourceUrl: "https://opah.gupy.io/job/1",
+      firedAt: NOW,
+      createdAt: NOW,
+      createdByBotId: "bot-1",
+      createdByUserId: "user-1",
+    };
+    const { deps: d } = deps({
+      targetAccount: {
+        findFirst: vi.fn(async () => fullRow),
+      },
+      targetContact: {
+        findMany: vi.fn(async () => [contactRow]),
+      },
+      targetAccountSignal: {
+        findMany: vi.fn(async () => [signalRow]),
+      },
+      targetInteraction: {
+        findMany: vi.fn(async () => []),
+      },
+      targetSequence: {
+        findMany: vi.fn(async () => [
+          {
+            id: "seq-1",
+            name: "Outbound CTO",
+            status: "draft",
+            createdAt: NOW,
+            updatedAt: NOW,
+          },
+        ]),
+      },
+    });
+    const res = await accountGet(d, { spaceId: "ws", cnpj: "12.345.678/0001-95" });
+    expect("error" in res).toBe(false);
+    if (!("error" in res)) {
+      expect(res.account.id).toBe("acc-opah");
+      expect(res.contacts).toHaveLength(1);
+      expect(res.signals).toHaveLength(1);
+      expect(res.signals[0]?.typeId).toBe("vaga-cargo-alvo");
+      expect(res.sequences).toHaveLength(1);
+    }
+  });
+
+  it("lists signals with account metadata via signalList", async () => {
+    const { deps: d } = deps({
+      targetAccountSignal: {
+        findMany: vi.fn(async () => [
+          {
+            id: "sig-1",
+            spaceId: "ws",
+            accountId: "acc-opah",
+            typeId: "licitacoes",
+            kind: "tender",
+            title: "Edital PNCP",
+            summary: "Serviços de TI",
+            source: "pncp",
+            sourceUrl: "https://pncp.gov.br/1",
+            firedAt: NOW,
+            createdAt: NOW,
+            createdByBotId: "bot-1",
+            createdByUserId: "user-1",
+            account: { name: "Opah IT" },
+          },
+        ]),
+      },
+    });
+    const res = await signalList(d, { spaceId: "ws", typeId: "licitacoes", sinceDays: 30 });
+    expect("error" in res).toBe(false);
+    if (!("error" in res)) {
+      expect(res.count).toBe(1);
+      expect(res.signals[0]).toMatchObject({
+        accountName: "Opah IT",
+        typeId: "licitacoes",
+      });
+    }
   });
 });

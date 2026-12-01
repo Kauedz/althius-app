@@ -1,9 +1,12 @@
-import { MAX_INVESTIGATION_PAGES_PER_SEARCH } from "@althius/contracts";
 import { createHash, randomUUID } from "node:crypto";
 import type { AdapterContext, WebSearchHit, WebSearchProvider } from "@althius/adapter-kit";
+import { MAX_INVESTIGATION_PAGES_PER_SEARCH } from "@althius/contracts";
 import type { SignalSourceId } from "@althius/core/signal-catalog";
+import type { CompanySearchVariant } from "./company-search-variants.js";
+import { companySearchVariants } from "./company-search-variants.js";
 import type { CostReport } from "./enrichment.js";
-import { createFirecrawlExtractor, type PageExtractor } from "./firecrawl-client.js";
+import type { PageExtractor } from "./firecrawl-client.js";
+import { createFirecrawlExtractor } from "./firecrawl-client.js";
 import { SEARXNG_DEFAULT_URL, SearxngWebSearchProvider } from "./searxng-web-search.js";
 import type {
   CallTag,
@@ -18,6 +21,8 @@ import { SearxngCircuitBreaker } from "./web-search-discovery.js";
 const MAX_SIGNAL_SEARCH_HITS = 8;
 /** Maximum candidate pages extracted via Firecrawl/HTTP per signal check (protects VPS RAM). */
 const MAX_SIGNAL_EXTRACTED_PAGES = 3;
+/** Maximum search strategies attempted before declaring empty (always tries at least 2 when available). */
+const MAX_SEARCH_STRATEGIES = 3;
 /** Timeout per SearXNG signal query. */
 const SIGNAL_SEARCH_TIMEOUT_MS = 8_000;
 /** Maximum snippet length kept per signal item. */
@@ -35,21 +40,34 @@ function dedupeKeyOf(sourceId: SignalSourceId, url: string | null, title: string
   return `${sourceId}:${createHash("sha256").update(basis).digest("hex").slice(0, 16)}`;
 }
 
-/** Builds a focused pt-BR SearXNG query for a company + signal source. */
-export function buildSignalSearchQuery(source: SignalSourceId, target: SignalTarget): string {
-  const company = `"${target.name.trim()}"`;
-  const domainHint = target.domain ? ` ${target.domain.trim()}` : "";
+function formatVariantQuery(
+  source: SignalSourceId,
+  variant: CompanySearchVariant,
+  target: SignalTarget,
+): string {
+  const company = variant.quoted ? `"${variant.term}"` : variant.term;
   const topic = target.topic?.trim() ? ` ${target.topic.trim()}` : "";
   switch (source) {
     case "news":
-      return `${company}${topic || " notícia expansão investimento lançamento"}`;
+      return `${company}${topic || " notícia expansão investimento lançamento"}`.trim();
     case "maps-reviews":
-      return `${company} avaliações google maps`;
+      return `${company} avaliações google maps`.trim();
     case "serp":
-      return `${company}${topic}${domainHint}`.trim();
+      return `${company}${topic}`.trim();
     default:
-      return `${company}${topic}${domainHint}`.trim();
+      return `${company}${topic}`.trim();
   }
+}
+
+/** Builds a focused pt-BR SearXNG query for a company + signal source (primary variant). */
+export function buildSignalSearchQuery(source: SignalSourceId, target: SignalTarget): string {
+  const variants = companySearchVariants(target);
+  const first = variants[0] ?? {
+    strategy: "short_legal_name" as const,
+    term: target.name.trim(),
+    quoted: true,
+  };
+  return formatVariantQuery(source, first, target);
 }
 
 /** Extracts an ISO date string if present in extracted Markdown or snippet. */
@@ -92,6 +110,7 @@ export type SearxngFirecrawlSignalCollectorOptions = {
 
 /**
  * G31 self-hosted signal collector: uses SearXNG to discover fresh URLs for a monitored company
+ * (automatically trying multiple search strategies — trade name, stripped legal name, domain, CNPJ)
  * and Firecrawl self-hosted (with lightweight HTTP fallback and SSRF validation) to extract clean
  * Markdown evidence at zero platform API cost (`costMicros: 0`).
  */
@@ -109,7 +128,10 @@ export class SearxngFirecrawlSignalCollector implements SignalCollectorProvider 
     this.timeoutMs = options.timeoutMs ?? SIGNAL_SEARCH_TIMEOUT_MS;
     this.maxExtractedPages = Math.max(
       0,
-      Math.min(MAX_INVESTIGATION_PAGES_PER_SEARCH, options.maxExtractedPages ?? MAX_SIGNAL_EXTRACTED_PAGES),
+      Math.min(
+        MAX_INVESTIGATION_PAGES_PER_SEARCH,
+        options.maxExtractedPages ?? MAX_SIGNAL_EXTRACTED_PAGES,
+      ),
     );
   }
 
@@ -141,34 +163,48 @@ export class SearxngFirecrawlSignalCollector implements SignalCollectorProvider 
       };
     }
 
-    const query = buildSignalSearchQuery(source, target);
-    const context: AdapterContext = {
-      operationId: randomUUID(),
-      traceId: "",
-      spaceId: tag.spaceId,
-      userId: "",
-      signal: AbortSignal.timeout(this.timeoutMs),
-    };
+    const variants = companySearchVariants(target).slice(0, MAX_SEARCH_STRATEGIES);
+    const queriesAttempted: string[] = [];
+    const strategiesTried: string[] = [];
+    let hits: WebSearchHit[] = [];
+    let lastError: string | undefined;
 
-    let hits: WebSearchHit[];
-    try {
-      hits = await this.search.search(
-        { query, maxResults: MAX_SIGNAL_SEARCH_HITS, signal: context.signal },
-        context,
-      );
-    } catch (error) {
+    for (const variant of variants) {
+      if (this.breaker.isOpen()) break;
+      const query = formatVariantQuery(source, variant, target);
+      queriesAttempted.push(query);
+      strategiesTried.push(variant.strategy);
+      const context: AdapterContext = {
+        operationId: randomUUID(),
+        traceId: "",
+        spaceId: tag.spaceId,
+        userId: "",
+        signal: AbortSignal.timeout(this.timeoutMs),
+      };
+      try {
+        const attemptHits = await this.search.search(
+          { query, maxResults: MAX_SIGNAL_SEARCH_HITS, signal: context.signal },
+          context,
+        );
+        if (attemptHits.length > 0) {
+          hits = attemptHits;
+          break;
+        }
+      } catch (error) {
+        lastError = error instanceof Error ? error.message : "SearXNG signal search failed";
+      }
+    }
+
+    if (hits.length === 0) {
       this.breaker.recordEmpty();
       return {
         sourceId: source,
         items: [],
         costMicros: 0,
-        error: error instanceof Error ? error.message : "SearXNG signal search failed",
+        queriesAttempted,
+        strategiesTried,
+        ...(lastError ? { error: lastError } : {}),
       };
-    }
-
-    if (hits.length === 0) {
-      this.breaker.recordEmpty();
-      return { sourceId: source, items: [], costMicros: 0 };
     }
     this.breaker.recordSuccess();
 
@@ -224,6 +260,8 @@ export class SearxngFirecrawlSignalCollector implements SignalCollectorProvider 
       sourceId: source,
       items,
       costMicros: 0,
+      queriesAttempted,
+      strategiesTried,
     };
   }
 }

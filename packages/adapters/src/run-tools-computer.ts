@@ -14,6 +14,7 @@ import {
   browserSnapshotFromTool,
   redactBrowserResult,
 } from "./browser-tools.js";
+import { computerInstallTool, computerToolStatus } from "./computer-dev-tools.js";
 import { BACKGROUND_WORK_LAUNCH } from "./computer-idle.js";
 import {
   prepareModelObservation,
@@ -562,5 +563,33 @@ export const computerTools: ToolHandlers = {
         throw error;
       }
     }, call.finish);
+  },
+  async computer_tool_status(ctx, call) {
+    const { deps, context } = ctx;
+    const toolIds = Array.isArray(call.args.toolIds)
+      ? call.args.toolIds.map((v) => String(v ?? "")).filter(Boolean)
+      : undefined;
+    const computer = await ctx.computer.get("tool", call.name);
+    return call.finish(
+      await computerToolStatus({
+        sandbox: deps.sandbox,
+        computer,
+        context,
+        toolIds,
+      }),
+    );
+  },
+  async computer_install_tool(ctx, call) {
+    const { deps, context } = ctx;
+    const toolId = String(call.args.toolId ?? "").trim();
+    const computer = await ctx.computer.get("tool", call.name);
+    ctx.computer.checkpoint.markDirty();
+    const res = await computerInstallTool({
+      sandbox: deps.sandbox,
+      computer,
+      context,
+      toolId,
+    });
+    return call.finish(res);
   },
 };

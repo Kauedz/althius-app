@@ -590,3 +590,89 @@ export function loadCompanyTags(spaceKey: string): Record<string, string[]> {
 export function setCompanyTagsMap(spaceKey: string, next: Record<string, string[]>): void {
   writeJsonStorage(`${TAGS_STORAGE_PREFIX}${spaceKey}`, next);
 }
+
+/** Decodes a base64url-encoded CompanyBaseFilter from `/app/contas?f=...`, returning undefined if invalid. */
+export function decodeDescobertaUrlFilters(raw: string | null): CompanyBaseFilter | undefined {
+  if (!raw || raw.length > 4_000) return undefined;
+  try {
+    const normalized = raw.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+    const bytes = Uint8Array.from(atob(padded), (ch) => ch.charCodeAt(0));
+    const json = new TextDecoder().decode(bytes);
+    const parsed = CompanyBaseFilterSchema.safeParse(JSON.parse(json));
+    return parsed.success ? parsed.data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Hydrates the Descobrir filter panel UI state from a validated CompanyBaseFilter. */
+export function uiFiltersFromCompanyBaseFilter(base: CompanyBaseFilter): DescobertaUiFilters {
+  const states = [...new Set([...(base.states ?? []), ...(base.state ? [base.state] : [])])];
+  const cities = [...new Set([...(base.cities ?? []), ...(base.city ? [base.city] : [])])];
+  const socialChannels: SocialChannel[] = [];
+  if (base.hasWebsite) socialChannels.push("website");
+  if (base.hasInstagram) socialChannels.push("instagram");
+  if (base.hasLinkedin) socialChannels.push("linkedin");
+  if (base.hasFacebook) socialChannels.push("facebook");
+  const tradeMode: TradeMode =
+    base.importer && base.exporter
+      ? "both"
+      : base.importer
+        ? "importer"
+        : base.exporter
+          ? "exporter"
+          : "";
+  return {
+    ...DEFAULT_DESCOBERTA_FILTERS,
+    base: base.excludeKnown ? "ineditas" : "receita",
+    ...(base.hideAccounts ? { hideAccounts: true } : {}),
+    nameInput: base.query ?? "",
+    names: base.names ?? [],
+    cnpjs: base.cnpjs ?? [],
+    domainQuery: base.domain ?? "",
+    situations: base.situations ?? DEFAULT_DESCOBERTA_FILTERS.situations,
+    openedFrom: base.openedFrom ?? "",
+    openedTo: base.openedTo ?? "",
+    primaryCnaes: base.cnaes ?? [],
+    employeesMinInput: base.employeesMin !== undefined ? String(base.employeesMin) : "",
+    employeesMaxInput: base.employeesMax !== undefined ? String(base.employeesMax) : "",
+    sizes: base.sizes ?? [],
+    legalNatureKind: base.legalNatureKind ?? "",
+    branch: base.branch ?? "",
+    simples: base.simples === true ? "yes" : base.simples === false ? "no" : "",
+    mei: base.mei === true ? "yes" : base.mei === false ? "no" : "",
+    branchCountMinInput: base.branchCountMin !== undefined ? String(base.branchCountMin) : "",
+    branchCountMaxInput: base.branchCountMax !== undefined ? String(base.branchCountMax) : "",
+    capitalMinInput: base.capitalMin !== undefined ? String(base.capitalMin) : "",
+    capitalMaxInput: base.capitalMax !== undefined ? String(base.capitalMax) : "",
+    states,
+    cities,
+    excludeCities: base.excludeCities ?? [],
+    districts: base.districts ?? [],
+    excludeDistricts: base.excludeDistricts ?? [],
+    postalCodes: base.postalCodes ?? [],
+    radiusFromCnpj: base.radiusFromCnpj ?? "",
+    radiusKmInput: base.radiusKm !== undefined ? String(base.radiusKm) : "",
+    partnerName: base.partnerName ?? "",
+    partnerQualification: base.partnerQualification ?? "",
+    partnerCountMinInput: base.partnerCountMin !== undefined ? String(base.partnerCountMin) : "",
+    partnerCountMaxInput: base.partnerCountMax !== undefined ? String(base.partnerCountMax) : "",
+    foreignPartner:
+      base.foreignPartner === true ? "yes" : base.foreignPartner === false ? "no" : "",
+    socialChannels:
+      base.socialAny && base.socialAny.length > 0 ? [...base.socialAny] : socialChannels,
+    socialMatchMode: base.socialAny && base.socialAny.length > 0 ? "any" : "must_contain",
+    trafficBands: base.trafficBand ?? [],
+    techs: base.techs ?? [],
+    hasPhone: base.hasPhone === true ? "yes" : base.hasPhone === false ? "no" : "",
+    hasEmailDomain:
+      base.hasEmailDomain === true ? "yes" : base.hasEmailDomain === false ? "no" : "",
+    hasDebt: base.hasDebt === true ? "yes" : base.hasDebt === false ? "no" : "",
+    debtKind: base.debtKind ?? "",
+    debtMinInput: base.debtMin !== undefined ? String(base.debtMin) : "",
+    tradeMode,
+    tradeYearInput: base.tradeYear !== undefined ? String(base.tradeYear) : "",
+    simplesAnnex: base.simplesAnnex ?? [],
+  };
+}
