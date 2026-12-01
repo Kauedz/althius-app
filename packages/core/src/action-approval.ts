@@ -70,6 +70,8 @@ const EXPLICIT_APPROVAL_BUILTIN_TOOLS = new Set([
   // A search spends credits: each run is confirmed on a card, and cannot be allowed for good.
   "discovery_round_run",
   "discovery_search",
+  // Importing companies from the Receita base spends 1 credit per added account: always confirmed on a card.
+  "descoberta_add_to_accounts",
   // Finding the people of a buying committee spends credits too, on a card of its own.
   "committee_find",
   "set_child_instructions",
@@ -81,22 +83,29 @@ const EXPLICIT_APPROVAL_BUILTIN_TOOLS = new Set([
 const SPEND_CONFIRMATION_BUILTIN_TOOLS = new Set([
   "discovery_round_run",
   "discovery_search",
+  "descoberta_add_to_accounts",
   "committee_find",
 ]);
 
 const UNATTENDED_SAFE_BUILTIN_TOOLS = new Set([
+  "account_get",
   "browser_snapshot",
   "cloud_agent_status",
   "computer_observe",
+  "credits_balance",
+  "descoberta_estimate",
+  "descoberta_search",
   "list_files",
   "list_fleet",
   "list_secrets",
+  "open_app_view",
   "purchase_status",
   "read_file",
   "recall_memory",
   "search_memory",
   "request_takeover",
   "run_subagent",
+  "signal_list",
   "task_catalog",
   "schedule_list",
   "scratchpad_list",

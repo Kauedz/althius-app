@@ -303,6 +303,16 @@ function describeApprovalAction(
   if (toolName === "committee_find") {
     return `looking for the buying committee of “${String(args.company ?? "")}”`;
   }
+  if (toolName === "descoberta_add_to_accounts") {
+    const qty = Number(
+      args.quantity ??
+        args.quantidade ??
+        args.max ??
+        (Array.isArray(args.cnpjs) ? args.cnpjs.length : 10),
+    );
+    const count = Number.isFinite(qty) && qty > 0 ? Math.floor(qty) : 10;
+    return `importing up to ${count} companies into Minhas Contas`;
+  }
   if (toolName === "create_space") {
     const name = args.name ? String(args.name) : "Untitled";
     return `Create space “${name}”`;
@@ -348,6 +358,19 @@ function formatApprovalDetail(
   batch: ToolBatch | undefined,
 ): string | undefined {
   const lines: string[] = [];
+  if (toolName === "descoberta_add_to_accounts") {
+    const qty = Number(
+      args.quantity ??
+        args.quantidade ??
+        args.max ??
+        (Array.isArray(args.cnpjs) ? args.cnpjs.length : 10),
+    );
+    const count = Number.isFinite(qty) && qty > 0 ? Math.floor(qty) : 10;
+    return [
+      `Costs up to ${count} credits (1 credit per new account).`,
+      "Companies already in Minhas Contas are skipped for free.",
+    ].join("\n");
+  }
   if (toolName === "discovery_round_run") {
     // What the run costs and brings, so the person decides with the numbers in front of them.
     return [

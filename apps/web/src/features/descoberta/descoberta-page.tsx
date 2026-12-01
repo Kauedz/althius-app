@@ -40,6 +40,7 @@ import {
   pushRecentSearch,
   saveFilterPreset,
   setCompanyTagsMap,
+  uiFiltersFromCompanyBaseFilter,
 } from "./filters-model";
 import { formatCompactCount } from "./format";
 import type { DescobertaAddToListInput, DescobertaAddToListOutput } from "./mapa/types";
@@ -90,6 +91,7 @@ export function DescobertaPage({
   initialCnaes,
   initialState,
   initialQuery,
+  initialFilters,
   initialSubTab = "empresas",
 }: {
   onOpenAccount: (accountId: string) => void;
@@ -97,6 +99,7 @@ export function DescobertaPage({
   initialCnaes?: string[] | undefined;
   initialState?: string | undefined;
   initialQuery?: string | undefined;
+  initialFilters?: CompanyBaseFilter | undefined;
   initialSubTab?: DescobertaSubTab;
 }) {
   const { t, i18n } = useLingui();
@@ -105,12 +108,19 @@ export function DescobertaPage({
 
   const [subTab, setSubTab] = useState<DescobertaSubTab>(initialSubTab);
   const [filtersOpen, setFiltersOpen] = useState(true);
-  const [filters, setFilters] = useState<DescobertaUiFilters>(() => ({
-    ...DEFAULT_DESCOBERTA_FILTERS,
-    ...(initialCnaes && initialCnaes.length > 0 ? { primaryCnaes: initialCnaes.slice(0, 10) } : {}),
-    ...(initialState ? { states: [initialState] } : {}),
-    ...(initialQuery ? { nameInput: initialQuery.slice(0, 120) } : {}),
-  }));
+  const [filters, setFilters] = useState<DescobertaUiFilters>(() => {
+    const base = initialFilters
+      ? uiFiltersFromCompanyBaseFilter(initialFilters)
+      : DEFAULT_DESCOBERTA_FILTERS;
+    return {
+      ...base,
+      ...(initialCnaes && initialCnaes.length > 0
+        ? { primaryCnaes: initialCnaes.slice(0, 10) }
+        : {}),
+      ...(initialState ? { states: [initialState] } : {}),
+      ...(initialQuery ? { nameInput: initialQuery.slice(0, 120) } : {}),
+    };
+  });
 
   const [pageSize, setPageSize] = useState(50);
   const [cursors, setCursors] = useState<Array<string | undefined>>([undefined]);

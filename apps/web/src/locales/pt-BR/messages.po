@@ -1555,6 +1555,10 @@ msgstr "Adicionar CEP"
 msgid "Add CNPJ"
 msgstr "Adicionar CNPJ"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Add companies from public base"
+msgstr "Adicionar empresas da base pública"
+
 #: src/components/VaultSettings.tsx
 msgid "Add credential"
 msgstr "Adicionar credencial"
@@ -3442,6 +3446,10 @@ msgstr "Verificar de novo"
 msgid "Check buying signals"
 msgstr "Checar sinais de compra"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Check credit balance"
+msgstr "Consultar saldo de créditos"
+
 #: src/lib/signals/use-monitor-prompt.ts
 msgid "Check each selected account on the web and collect evidence for this signal (add its LinkedIn, Instagram or Facebook when you know them). Record only what really shows this signal since the last run, and tell me how many you recorded."
 msgstr "Pesquise cada conta selecionada na internet e colete evidências desse sinal (inclua LinkedIn, Instagram ou Facebook quando souber). Registre apenas o que realmente comprova o sinal desde a última execução e me diga quantos você registrou."
@@ -3522,6 +3530,10 @@ msgstr "Conferindo na Receita…"
 #: src/pages/HostComputerPrompt.tsx
 msgid "Checking…"
 msgstr "Verificando…"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Checks how many credits importing companies from the public base will cost and compares against available balance."
+msgstr "Calcula quantos créditos custa importar empresas da base pública e compara com o saldo disponível."
 
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Chief"
@@ -5639,6 +5651,10 @@ msgstr "Não foi possível atualizar sua carteira"
 msgid "Count secondary activities too"
 msgstr "Contar CNAEs secundários também"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Counts and previews companies in the public CNPJ base by CNAE, state, city, size, capital and status at zero credit cost."
+msgstr "Conta e mostra prévia de empresas na base pública de CNPJs por CNAE, UF, cidade, porte, capital e situação sem gastar créditos."
+
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "CPL"
 msgstr "CPL"
@@ -6959,6 +6975,10 @@ msgstr "Estimativa (Receita Federal / IBGE)"
 #: src/pages/AdminComputerCostCard.tsx
 msgid "Estimate based on configured rates ({0} UTC). Actual invoices come from your provider."
 msgstr "Estimativa com base nas taxas configuradas ({0} UTC). A fatura real vem do provedor."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Estimate import credits"
+msgstr "Estimar créditos de importação"
 
 #. placeholder {0}: discoveryCredits({ requested: maxResults, criteria: criteriaOf(filters) }).estimate
 #: src/pages/accounts/save-search-dialog.tsx
@@ -8487,6 +8507,10 @@ msgstr "Importadoras e exportadoras"
 msgid "Imports"
 msgstr "Importa"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Imports companies from the public CNPJ base into Accounts using workspace credits, always after your confirmation."
+msgstr "Importa empresas da base pública de CNPJs para Minhas Contas usando créditos do workspace, sempre após sua confirmação."
+
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Impressions"
 msgstr "Impressões"
@@ -8616,6 +8640,10 @@ msgstr "Entradas"
 #: src/lib/builtin-tool-text.ts
 msgid "Inspect ad campaigns"
 msgstr "Consultar campanhas de anúncios"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Inspect an account"
+msgstr "Inspecionar uma conta"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Inspect table columns"
@@ -9206,6 +9234,10 @@ msgstr "Ouvindo"
 #: src/components/composer/HoldToTalk.tsx
 msgid "Listening…"
 msgstr "Ouvindo…"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Lists buying signals already saved on an account or across the workspace."
+msgstr "Lista sinais de compra já registrados em uma conta ou em todo o workspace."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Lists calls, meetings and messages with the account, newest first."
@@ -11727,6 +11759,10 @@ msgstr "Abrir site"
 msgid "Open a ticket"
 msgstr "Abrir ticket"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Open app screen"
+msgstr "Abrir tela do aplicativo"
+
 #: src/pages/signals/my-signals.tsx
 msgid "Open automations"
 msgstr "Abrir automações"
@@ -12969,12 +13005,20 @@ msgid "Reading…"
 msgstr "Lendo…"
 
 #: src/lib/builtin-tool-text.ts
+msgid "Reads an account's full dossier: registry details, contacts, signals, interactions and sequences."
+msgstr "Lê o dossiê completo de uma conta: dados cadastrais, contatos, sinais, interações e sequências."
+
+#: src/lib/builtin-tool-text.ts
 msgid "Reads synced Meta, Google, and LinkedIn Ads campaign metrics separated by currency (read-only)."
 msgstr "Lê métricas sincronizadas de Meta, Google e LinkedIn Ads separadas por moeda (somente leitura)."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Reads the elements of the page open in the bot's browser."
 msgstr "Lê os elementos da página aberta no navegador do bot."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Reads the workspace credit balance and member allowance."
+msgstr "Lê o saldo de créditos do workspace e o limite mensal do membro."
 
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Reads your accounts, notes, searches and credits. Changes nothing."
@@ -14441,6 +14485,10 @@ msgstr "Buscar conversas antigas"
 msgid "Search people by name"
 msgstr "Buscar pessoas por nome"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Search public company base"
+msgstr "Buscar na base pública de empresas"
+
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Search replies"
 msgstr "Buscar respostas"
@@ -14601,6 +14649,10 @@ msgstr "Ver contatos"
 #: src/pages/shell/discovery-results-card.tsx
 msgid "See details"
 msgstr "Ver detalhes"
+
+#: src/lib/builtin-tool-text.ts
+msgid "See recorded signals"
+msgstr "Ver sinais registrados"
 
 #: src/lib/builtin-tool-text.ts
 msgid "See routines"

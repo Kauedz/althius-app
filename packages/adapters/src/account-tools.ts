@@ -48,6 +48,7 @@ import {
   createSignal,
   enrichAccount,
   ensureNoShowFollowUpSequence,
+  getAccountDetailRow,
   getPlatformCredits,
   importAccounts,
   isConfidentCompanyMatch,
@@ -55,6 +56,7 @@ import {
   listContactRows,
   listInteractionRows,
   listRoundRows,
+  listSignalRows,
   markAccountInCrm,
   requestRoundRun,
   setAccountNextStep,
@@ -63,6 +65,7 @@ import {
   toContactDto,
   toInteractionDto,
   toRoundDto,
+  toSignalDto,
   updateAccount,
 } from "@althius/db";
 import type { AccountImportJobRecord, AccountImportJobStore } from "./accounts-import-job.js";
@@ -216,6 +219,115 @@ export async function accountList(
   return {
     accounts: shown.map((row) => toAccountDto(row, now)),
     ...(next ? { nextCursor: encodeCursor(next) } : {}),
+  };
+}
+
+/** Reads one workspace account in full (profile, registry, contacts, recorded signals, recent interactions, sequences). */
+export async function accountGet(
+  deps: AccountToolDeps,
+  input: {
+    spaceId: string;
+    viewerUserId?: string | undefined;
+    accountId?: string | undefined;
+    cnpj?: string | undefined;
+    name?: string | undefined;
+  },
+) {
+  let id = input.accountId?.trim();
+  if (!id && input.cnpj) {
+    const digits = normalizeCnpj(input.cnpj);
+    if (!digits) return { error: "Enter a valid 14-digit CNPJ." };
+    const found = await deps.prisma.targetAccount.findFirst({
+      where: { spaceId: input.spaceId, legalIdentifier: digits },
+      select: { id: true },
+    });
+    id = found?.id;
+  }
+  if (!id && input.name?.trim()) {
+    const q = input.name.trim();
+    const candidates = await deps.prisma.targetAccount.findMany({
+      where: {
+        spaceId: input.spaceId,
+        archivedAt: null,
+        name: { contains: q, mode: "insensitive" },
+      },
+      orderBy: { updatedAt: "desc" },
+      take: 10,
+      select: { id: true, name: true },
+    });
+    const normalized = q.toLowerCase();
+    const exact = candidates.find((row) => row.name.toLowerCase() === normalized);
+    id = exact?.id ?? candidates[0]?.id;
+  }
+  if (!id) return { error: "Account not found. Pass accountId, cnpj, or a matching name." };
+
+  const row = await getAccountDetailRow(deps.prisma, input.spaceId, id);
+  if (!row) return { error: "Account not found." };
+  const now = new Date();
+  const [contacts, signals, interactions, sequences] = await Promise.all([
+    listContactRows(deps.prisma, input.spaceId, row.id, 30),
+    listSignalRows(deps.prisma, input.spaceId, row.id),
+    listInteractionRows(deps.prisma, input.spaceId, row.id, input.viewerUserId ?? ""),
+    deps.prisma.targetSequence.findMany({
+      where: { spaceId: input.spaceId, accountId: row.id },
+      orderBy: { updatedAt: "desc" },
+      take: 10,
+      select: { id: true, name: true, status: true, createdAt: true, updatedAt: true },
+    }),
+  ]);
+  return {
+    account: toAccountDetailDto(row, now),
+    contacts: contacts.map((contact) => toContactDto(contact)),
+    signals: signals.slice(0, 25).map((signal) => toSignalDto(signal, now)),
+    totalSignals: signals.length,
+    interactions: interactions.slice(0, 15).map((interaction) => toInteractionDto(interaction)),
+    sequences: sequences.map((seq) => ({
+      id: seq.id,
+      name: seq.name,
+      status: seq.status,
+      createdAt: seq.createdAt.toISOString(),
+      updatedAt: seq.updatedAt.toISOString(),
+    })),
+  };
+}
+
+/** Lists recorded buying signals for one account or the whole workspace, newest first. */
+export async function signalList(
+  deps: AccountToolDeps,
+  input: {
+    spaceId: string;
+    accountId?: string | undefined;
+    typeId?: string | undefined;
+    sinceDays?: number | undefined;
+    limit?: number | undefined;
+  },
+) {
+  const limit =
+    typeof input.limit === "number" && Number.isFinite(input.limit)
+      ? Math.max(1, Math.min(100, Math.floor(input.limit)))
+      : 30;
+  const now = new Date();
+  const since =
+    typeof input.sinceDays === "number" && Number.isFinite(input.sinceDays) && input.sinceDays > 0
+      ? new Date(now.getTime() - Math.min(365, Math.floor(input.sinceDays)) * 86_400_000)
+      : undefined;
+  const rows = await deps.prisma.targetAccountSignal.findMany({
+    where: {
+      spaceId: input.spaceId,
+      ...(input.accountId?.trim() ? { accountId: input.accountId.trim() } : {}),
+      ...(input.typeId?.trim() ? { typeId: input.typeId.trim() } : {}),
+      ...(since ? { firedAt: { gte: since } } : {}),
+    },
+    include: { account: { select: { name: true } } },
+    orderBy: [{ firedAt: "desc" }, { id: "desc" }],
+    take: limit,
+  });
+  return {
+    count: rows.length,
+    signals: rows.map((row) => ({
+      ...toSignalDto(row, now),
+      accountName: row.account.name,
+    })),
   };
 }
 

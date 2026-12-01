@@ -8,6 +8,7 @@ import {
 import type { RoundFilters } from "./account-tools.js";
 import {
   accountCreate,
+  accountGet,
   accountList,
   accountMarkInCrm,
   accountNextStep,
@@ -24,6 +25,7 @@ import {
   interactionAdd,
   interactionList,
   signalAdd,
+  signalList,
 } from "./account-tools.js";
 import { ApifySettings } from "./apify-settings.js";
 import { bookingCalendarCreateTool, bookingCalendarListTool } from "./booking-tools.js";
@@ -40,6 +42,13 @@ import {
   companyProfileSet,
   onboardingStepDone,
 } from "./company-profile-tools.js";
+import {
+  buildAppViewLink,
+  creditsBalanceTool,
+  descobertaAddToAccountsTool,
+  descobertaEstimateTool,
+  descobertaSearchTool,
+} from "./descoberta-tools.js";
 import { planSet } from "./plan-tool.js";
 
 /** When the onboarding moves on to a step that has a picture of its screen, the chat shows it before the explanation. */
@@ -281,6 +290,67 @@ export const taskTools: ToolHandlers = {
         cursor: args.cursor !== undefined ? String(args.cursor) : undefined,
       }),
     );
+  },
+  async account_get(ctx, call) {
+    const { deps, run } = ctx;
+    const { args } = call;
+    return call.finish(
+      await accountGet(deps, {
+        spaceId: run.spaceId,
+        viewerUserId: run.userId,
+        accountId: args.accountId !== undefined ? String(args.accountId) : undefined,
+        cnpj: args.cnpj !== undefined ? String(args.cnpj) : undefined,
+        name: args.name !== undefined ? String(args.name) : undefined,
+      }),
+    );
+  },
+  async credits_balance(ctx, call) {
+    return call.finish(
+      await creditsBalanceTool(
+        { prisma: ctx.deps.prisma, onAccountChange: ctx.deps.onAccountChange },
+        { spaceId: ctx.run.spaceId, userId: ctx.run.userId },
+      ),
+    );
+  },
+  async descoberta_search(ctx, call) {
+    return call.finish(
+      await descobertaSearchTool(
+        { prisma: ctx.deps.prisma, onAccountChange: ctx.deps.onAccountChange },
+        { spaceId: ctx.run.spaceId, args: call.args },
+      ),
+    );
+  },
+  async descoberta_estimate(ctx, call) {
+    return call.finish(
+      await descobertaEstimateTool(
+        { prisma: ctx.deps.prisma, onAccountChange: ctx.deps.onAccountChange },
+        { spaceId: ctx.run.spaceId, userId: ctx.run.userId, args: call.args },
+      ),
+    );
+  },
+  async descoberta_add_to_accounts(ctx, call) {
+    return call.finish(
+      await descobertaAddToAccountsTool(
+        { prisma: ctx.deps.prisma, onAccountChange: ctx.deps.onAccountChange },
+        {
+          spaceId: ctx.run.spaceId,
+          userId: ctx.run.userId,
+          botId: ctx.bot.id,
+          runId: ctx.runId,
+          args: call.args,
+        },
+      ),
+    );
+  },
+  async open_app_view(ctx, call) {
+    const built = buildAppViewLink(call.args);
+    if ("error" in built) return call.finish(built);
+    try {
+      await publishMessage(ctx.deps, ctx.run, "bot", [built.block]);
+    } catch {
+      // Even if mid-turn publish fails, return the path so the model can still reference it.
+    }
+    return call.finish({ ok: true, ...built.block });
   },
   async account_create(ctx, call) {
     const { deps, run, bot } = ctx;
@@ -778,6 +848,19 @@ export const taskTools: ToolHandlers = {
         runId: ctx.runId,
         effectKey: call.effectKey,
         args: call.args,
+      }),
+    );
+  },
+  async signal_list(ctx, call) {
+    const { deps, run } = ctx;
+    const { args } = call;
+    return call.finish(
+      await signalList(deps, {
+        spaceId: run.spaceId,
+        accountId: args.accountId !== undefined ? String(args.accountId) : undefined,
+        typeId: args.typeId !== undefined ? String(args.typeId) : undefined,
+        sinceDays: typeof args.sinceDays === "number" ? args.sinceDays : undefined,
+        limit: typeof args.limit === "number" ? args.limit : undefined,
       }),
     );
   },

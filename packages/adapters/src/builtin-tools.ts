@@ -1328,6 +1328,203 @@ export const builtinAgentTools: ConnectorTool[] = [
     readOnly: true,
   },
   {
+    name: "account_get",
+    description:
+      "Read one target account in full: profile, Federal Revenue registry details, contacts, recorded signals, recent interactions, and active sequences. Pass accountId, cnpj, or exact company name.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        accountId: { type: "string", description: "Target account id." },
+        cnpj: { type: "string", description: "Company CNPJ (14 digits or formatted)." },
+        name: { type: "string", description: "Company name to look up in Minhas Contas." },
+      },
+    },
+    readOnly: true,
+  },
+  {
+    name: "credits_balance",
+    description:
+      "Check the workspace's real remaining platform credits (monthly allowance, top-up balance, reset date) and the user's monthly member credit allowance. Costs 0 credits.",
+    inputSchema: {
+      type: "object",
+      properties: {},
+    },
+    readOnly: true,
+  },
+  {
+    name: "descoberta_search",
+    description:
+      "Search the preloaded Federal Revenue (Receita Federal) company base with the exact filters of the Descobrir screen. Costs 0 credits. Returns the total count, a masked sample (default 5, max 10), normalized filters, and remaining workspace credits. Always use this instead of web_search when looking up Brazilian companies by CNAE, state, city, size, capital, employee count, opening date, website/tech, or name.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Free-text company name or keyword." },
+        cnaes: {
+          type: "array",
+          items: { type: "string" },
+          description: "CNAE codes (2 to 7 digits), e.g. ['6201501'] or ['62'].",
+        },
+        cnaeScope: { type: "string", enum: ["primary", "any"] },
+        state: { type: "string", description: "2-letter Brazilian UF, e.g. 'SP'." },
+        states: {
+          type: "array",
+          items: { type: "string" },
+          description: "List of 2-letter Brazilian UFs, e.g. ['SP', 'RJ'].",
+        },
+        city: {
+          type: "string",
+          description: "Municipality name, e.g. 'São Paulo' or 'Campinas, SP'.",
+        },
+        cities: { type: "array", items: { type: "string" } },
+        sizes: {
+          type: "array",
+          items: { type: "string", enum: ["mei", "me", "epp", "demais"] },
+          description: "Company size codes from Receita Federal.",
+        },
+        capitalMin: { type: "number", description: "Minimum share capital in BRL." },
+        capitalMax: { type: "number", description: "Maximum share capital in BRL." },
+        employeesMin: { type: "number", description: "Minimum employee headcount." },
+        employeesMax: { type: "number", description: "Maximum employee headcount." },
+        openedFrom: { type: "string", description: "Opening date >= YYYY-MM-DD." },
+        openedTo: { type: "string", description: "Opening date <= YYYY-MM-DD." },
+        simples: { type: "boolean", description: "Simples Nacional opt-in." },
+        mei: { type: "boolean", description: "MEI status." },
+        branch: { type: "string", enum: ["matriz", "filial"] },
+        hasWebsite: { type: "boolean" },
+        hasPhone: { type: "boolean" },
+        techs: {
+          type: "array",
+          items: {
+            type: "string",
+            enum: [
+              "shopify",
+              "wordpress",
+              "wix",
+              "nuvemshop",
+              "rdstation",
+              "metaPixel",
+              "gtm",
+              "ga",
+              "whatsapp",
+            ],
+          },
+        },
+        hideAccounts: {
+          type: "boolean",
+          description: "Exclude companies already in Minhas Contas.",
+        },
+        excludeKnown: {
+          type: "boolean",
+          description: "Exclude companies already known or excluded.",
+        },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 10,
+          description: "Sample size (default 5, max 10).",
+        },
+      },
+    },
+    readOnly: true,
+  },
+  {
+    name: "descoberta_estimate",
+    description:
+      "Calculate the exact credit cost to import N companies from the Receita base into Minhas Contas and check whether the workspace and user allowance can afford it. Always call this before descoberta_add_to_accounts. Costs 0 credits.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        quantity: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100,
+          description: "How many companies to import.",
+        },
+        filters: {
+          type: "object",
+          description: "Optional Descoberta filters returned by descoberta_search.",
+        },
+        cnpjs: {
+          type: "array",
+          items: { type: "string" },
+          description: "Optional explicit list of 14-digit CNPJs.",
+        },
+      },
+      required: ["quantity"],
+    },
+    readOnly: true,
+  },
+  {
+    name: "descoberta_add_to_accounts",
+    description:
+      "Import companies from the Federal Revenue base into Minhas Contas. SPENDS 1 CREDIT PER NEW ACCOUNT (companies already in Minhas Contas are skipped for free). Always shows a spend confirmation card to the user before executing. Pass either cnpjs or filters + quantity.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        quantity: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100,
+          description: "Maximum number of companies to import.",
+        },
+        cnpjs: {
+          type: "array",
+          items: { type: "string" },
+          description: "Specific 14-digit CNPJs to import.",
+        },
+        filters: {
+          type: "object",
+          description: "Normalized Descoberta filters from descoberta_search.",
+        },
+      },
+    },
+  },
+  {
+    name: "open_app_view",
+    description:
+      "Post a clickable button in the chat that opens a screen inside Althius — for example the Descobrir tab already pre-filtered with the exact criteria just searched, or a specific account page.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        view: {
+          type: "string",
+          enum: [
+            "descoberta",
+            "accounts",
+            "account",
+            "contacts",
+            "signals",
+            "sequences",
+            "approvals",
+            "memory",
+          ],
+          description: "Target screen to open.",
+        },
+        label: {
+          type: "string",
+          description:
+            "Short button label in Portuguese, e.g. 'Abrir 48.200 empresas de TI em SP'.",
+        },
+        summary: {
+          type: "string",
+          description: "Optional one-line summary of the applied filters.",
+        },
+        accountId: { type: "string", description: "Required when view is 'account'." },
+        subtab: {
+          type: "string",
+          enum: ["empresas", "mapa", "dashboard", "pessoas"],
+          description: "Optional subtab when view is 'descoberta'.",
+        },
+        filters: {
+          type: "object",
+          description: "Optional Descoberta filters to pre-apply when view is 'descoberta'.",
+        },
+      },
+      required: ["view"],
+    },
+    readOnly: true,
+  },
+  {
     name: "account_create",
     description:
       "Add a company to the workspace's accounts. Repeating a domain, CNPJ or company name finds the existing account and updates empty fields without creating a duplicate. New accounts start in discovery.",
@@ -1919,6 +2116,34 @@ export const builtinAgentTools: ConnectorTool[] = [
       },
       required: ["accountId"],
     },
+  },
+  {
+    name: "signal_list",
+    description:
+      "List buying signals already recorded in this workspace, optionally filtered by accountId, typeId, or recency (sinceDays). Costs 0 credits.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        accountId: { type: "string", description: "Optional target account id." },
+        typeId: {
+          type: "string",
+          description: "Optional catalog signal type id, e.g. 'vagas' or 'noticias'.",
+        },
+        sinceDays: {
+          type: "integer",
+          minimum: 1,
+          maximum: 365,
+          description: "Only signals fired in the last N days.",
+        },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100,
+          description: "Maximum number of signals (default 30).",
+        },
+      },
+    },
+    readOnly: true,
   },
   {
     name: "signal_add",

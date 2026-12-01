@@ -9,6 +9,7 @@ import type {
   MessageReaction,
   ReplyPreview,
   ThreadSnapshot,
+  ThreadUiContext,
 } from "@althius/contracts";
 import {
   committeeEnrichmentAgentContext,
@@ -21,6 +22,7 @@ import {
   BACKGROUND_RUN_TRIGGERS,
   callClientNonce,
   callIdFromClientNonce,
+  escapePromptData,
   isCallClientNonce,
   isConversationalRun,
   messageBypassesTakeoverWait,
@@ -43,6 +45,7 @@ import {
   createThreadMessageInTransaction,
   eligibleWaitingTextAnswer,
   expireComputerExecutionLeases,
+  getPlatformCredits,
   groupAccessWhere,
   IsolationError,
   issueSpendConfirmation,
@@ -731,16 +734,60 @@ function sendAttachmentBlocks(
  * proof of that click: a token good once, up to the credits the button showed. A tool call that carries it skips the
  * cost card; one that does not, shows the card, whatever the model says it was told.
  */
+async function formatUiContextBlock(
+  prisma: PrismaClient,
+  actor: Actor,
+  uiContext: ThreadUiContext | undefined,
+): Promise<string | undefined> {
+  if (!uiContext) return undefined;
+  const lines: string[] = [];
+  if (uiContext.activeModule)
+    lines.push(`- Active section: ${escapePromptData(uiContext.activeModule)}`);
+  if (uiContext.pathname) lines.push(`- Current route: ${escapePromptData(uiContext.pathname)}`);
+  if (uiContext.selectedAccountId) {
+    const label = uiContext.selectedAccountName
+      ? `${escapePromptData(uiContext.selectedAccountName)} (id: ${escapePromptData(uiContext.selectedAccountId)})`
+      : escapePromptData(uiContext.selectedAccountId);
+    lines.push(`- Open account: ${label}`);
+  }
+  if (uiContext.descobertaFiltersSummary) {
+    lines.push(
+      `- Active Descoberta filters: ${escapePromptData(uiContext.descobertaFiltersSummary)}`,
+    );
+  }
+  const space =
+    typeof prisma.space?.findUnique === "function"
+      ? await prisma.space
+          .findUnique({ where: { id: actor.spaceId }, select: { organizationId: true } })
+          .catch(() => null)
+      : null;
+  if (space?.organizationId) {
+    const credits = await getPlatformCredits(prisma, space.organizationId, new Date()).catch(
+      () => null,
+    );
+    if (credits) {
+      lines.push(
+        `- Available workspace credits: ${credits.balance.total} (monthly allowance: ${credits.monthlyAllowance})`,
+      );
+    }
+  }
+  if (lines.length === 0) return undefined;
+  return `<current_app_context>\n${lines.join("\n")}\n</current_app_context>`;
+}
+
 export async function agentContextWithConfirmation(
   prisma: PrismaClient,
   actor: Actor,
   input: {
     agentContext?: string;
+    uiContext?: ThreadUiContext;
     spendConfirmation?: { kind: "discovery"; credits: number };
     enrichmentRequest?: CommitteeEnrichmentRequest;
   },
 ): Promise<string | undefined> {
   const parts = [input.agentContext];
+  const uiBlock = await formatUiContextBlock(prisma, actor, input.uiContext);
+  if (uiBlock) parts.push(uiBlock);
   if (input.enrichmentRequest) parts.push(committeeEnrichmentAgentContext(input.enrichmentRequest));
   if (input.spendConfirmation) {
     const token = await issueSpendConfirmation(prisma, {
@@ -772,6 +819,8 @@ export async function sendThreadMessage(
     text?: string;
     /** Private model instructions; never shown in the chat bubble. */
     agentContext?: string;
+    /** Lightweight UI context of what the person is currently viewing. */
+    uiContext?: ThreadUiContext;
     /** The click that spends credits, which becomes a one-time token in the private instructions. */
     spendConfirmation?: { kind: "discovery"; credits: number };
     enrichmentRequest?: CommitteeEnrichmentRequest;

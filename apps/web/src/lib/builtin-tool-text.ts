@@ -32,6 +32,27 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
     name: t`Suggest a company`,
     about: t`Puts a company it found in the Discovery queue for someone to approve, discard or exclude.`,
   }),
+  descoberta_search: () => ({
+    name: t`Search public company base`,
+    about: t`Counts and previews companies in the public CNPJ base by CNAE, state, city, size, capital and status at zero credit cost.`,
+  }),
+  descoberta_estimate: () => ({
+    name: t`Estimate import credits`,
+    about: t`Checks how many credits importing companies from the public base will cost and compares against available balance.`,
+  }),
+  descoberta_add_to_accounts: () => ({
+    name: t`Add companies from public base`,
+    about: t`Imports companies from the public CNPJ base into Accounts using workspace credits, always after your confirmation.`,
+  }),
+  credits_balance: () => ({
+    name: t`Check credit balance`,
+    about: t`Reads the workspace credit balance and member allowance.`,
+  }),
+  open_app_view: () => ({ name: t`Open app screen` }),
+  signal_list: () => ({
+    name: t`See recorded signals`,
+    about: t`Lists buying signals already saved on an account or across the workspace.`,
+  }),
   signal_collect: () => ({
     name: t`Check buying signals`,
     about: t`Looks in an account for signals such as news, job posts, posts, ads and reviews.`,
@@ -43,6 +64,10 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
   account_list: () => ({
     name: t`See accounts`,
     about: t`Lists the accounts of the space with their stage, signals and committee.`,
+  }),
+  account_get: () => ({
+    name: t`Inspect an account`,
+    about: t`Reads an account's full dossier: registry details, contacts, signals, interactions and sequences.`,
   }),
   account_create: () => ({
     name: t`Add an account`,

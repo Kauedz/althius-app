@@ -422,6 +422,15 @@ const structuredMentionTarget = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("connector"), id: Id }),
 ]);
 
+export const ThreadUiContextSchema = z.object({
+  pathname: z.string().trim().max(300).optional(),
+  activeModule: z.string().trim().max(60).optional(),
+  selectedAccountId: Id.optional(),
+  selectedAccountName: z.string().trim().max(200).optional(),
+  descobertaFiltersSummary: z.string().trim().max(500).optional(),
+});
+export type ThreadUiContext = z.infer<typeof ThreadUiContextSchema>;
+
 const threadSendFields = threadTarget.safeExtend({
   imageHandling: z.enum(["confirm", "file"]).optional(),
   text: z.string().optional(),
@@ -430,6 +439,8 @@ const threadSendFields = threadTarget.safeExtend({
    * never written into the chat bubble the person sees.
    */
   agentContext: z.string().max(20000).optional(),
+  /** Lightweight UI state of what the person is currently viewing (tab, open account, active filters). */
+  uiContext: ThreadUiContextSchema.optional(),
   enrichmentRequest: CommitteeEnrichmentRequestSchema.optional(),
   /**
    * The person clicked a button that spends credits, and what it showed. The server turns this into a one-time token

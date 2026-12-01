@@ -34,20 +34,26 @@ export type BuiltinToolPlacement = "on" | "hidden" | "removed";
 
 export const BUILTIN_TOOL_CATALOG = {
   // prospecting
+  descoberta_search: { category: "prospecting", placement: "on" },
+  descoberta_estimate: { category: "prospecting", placement: "on" },
+  descoberta_add_to_accounts: { category: "prospecting", placement: "on" },
   discovery_search: { category: "prospecting", placement: "on" },
   discovery_round_create: { category: "prospecting", placement: "on" },
   discovery_round_list: { category: "prospecting", placement: "on" },
   discovery_round_run: { category: "prospecting", placement: "on" },
   discovery_propose: { category: "prospecting", placement: "on" },
+  signal_list: { category: "prospecting", placement: "on" },
   signal_collect: { category: "prospecting", placement: "on" },
   signal_add: { category: "prospecting", placement: "on" },
   // accounts
   account_list: { category: "accounts", placement: "on" },
+  account_get: { category: "accounts", placement: "on" },
   account_create: { category: "accounts", placement: "on" },
   accounts_export: { category: "accounts", placement: "on" },
   accounts_import: { category: "accounts", placement: "on" },
   account_next_step: { category: "accounts", placement: "on" },
   account_update: { category: "accounts", placement: "on" },
+  credits_balance: { category: "accounts", placement: "on" },
   contact_list: { category: "accounts", placement: "on" },
   contact_add: { category: "accounts", placement: "on" },
   interaction_list: { category: "accounts", placement: "on" },
@@ -85,6 +91,7 @@ export const BUILTIN_TOOL_CATALOG = {
   web_fetch: { category: "research", placement: "on" },
   // interaction
   ask_user: { category: "interaction", placement: "hidden" },
+  open_app_view: { category: "interaction", placement: "hidden" },
   message_user: { category: "interaction", placement: "hidden" },
   react_to_message: { category: "interaction", placement: "hidden" },
   request_takeover: { category: "interaction", placement: "hidden" },

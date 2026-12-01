@@ -15,8 +15,9 @@ import {
 import { BotAvatar, Button, cn, resolvePersonaColorDef } from "@althius/ui-web";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { UserRound } from "lucide-react";
+import { ArrowUpRight, UserRound } from "lucide-react";
 import { memo, useMemo } from "react";
+import { Link } from "react-router-dom";
 import { ArtifactFileCard } from "../../components/ArtifactFileCard";
 import { AskCard } from "../../components/AskCard";
 import { CollaborationMarker } from "../../components/ai/CollaborationMarker";
@@ -438,6 +439,32 @@ export const MessageView = memo(function MessageView({
             return (
               <div key={i} className="flex w-full justify-start">
                 <DiscoveryResultsCard roundId={block.roundId} since={block.since} />
+              </div>
+            );
+          }
+          if (block.kind === "app_link" && block.path.startsWith("/app/")) {
+            return (
+              <div key={i} className="flex justify-start">
+                <Link
+                  to={block.path}
+                  data-testid={`app-link-${block.view}`}
+                  className="ui-card focus-brand group inline-flex max-w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-start transition-colors hover:bg-muted/60"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-medium text-foreground">
+                      {block.label}
+                    </span>
+                    {block.summary ? (
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {block.summary}
+                      </span>
+                    ) : null}
+                  </span>
+                  <ArrowUpRight
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
+                  />
+                </Link>
               </div>
             );
           }

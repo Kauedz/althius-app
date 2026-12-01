@@ -1555,6 +1555,10 @@ msgstr ""
 msgid "Add CNPJ"
 msgstr ""
 
+#: src/lib/builtin-tool-text.ts
+msgid "Add companies from public base"
+msgstr ""
+
 #: src/components/VaultSettings.tsx
 msgid "Add credential"
 msgstr ""
@@ -3442,6 +3446,10 @@ msgstr ""
 msgid "Check buying signals"
 msgstr ""
 
+#: src/lib/builtin-tool-text.ts
+msgid "Check credit balance"
+msgstr ""
+
 #: src/lib/signals/use-monitor-prompt.ts
 msgid "Check each selected account on the web and collect evidence for this signal (add its LinkedIn, Instagram or Facebook when you know them). Record only what really shows this signal since the last run, and tell me how many you recorded."
 msgstr ""
@@ -3521,6 +3529,10 @@ msgstr ""
 #: src/components/DesktopUpdates.tsx
 #: src/pages/HostComputerPrompt.tsx
 msgid "Checking…"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Checks how many credits importing companies from the public base will cost and compares against available balance."
 msgstr ""
 
 #: src/pages/team-map/TeamMapPage.tsx
@@ -5639,6 +5651,10 @@ msgstr ""
 msgid "Count secondary activities too"
 msgstr ""
 
+#: src/lib/builtin-tool-text.ts
+msgid "Counts and previews companies in the public CNPJ base by CNAE, state, city, size, capital and status at zero credit cost."
+msgstr ""
+
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "CPL"
 msgstr ""
@@ -6958,6 +6974,10 @@ msgstr ""
 #. placeholder {0}: data.monthKey
 #: src/pages/AdminComputerCostCard.tsx
 msgid "Estimate based on configured rates ({0} UTC). Actual invoices come from your provider."
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Estimate import credits"
 msgstr ""
 
 #. placeholder {0}: discoveryCredits({ requested: maxResults, criteria: criteriaOf(filters) }).estimate
@@ -8487,6 +8507,10 @@ msgstr ""
 msgid "Imports"
 msgstr ""
 
+#: src/lib/builtin-tool-text.ts
+msgid "Imports companies from the public CNPJ base into Accounts using workspace credits, always after your confirmation."
+msgstr ""
+
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Impressions"
 msgstr ""
@@ -8615,6 +8639,10 @@ msgstr "Girdiler"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Inspect ad campaigns"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Inspect an account"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -9205,6 +9233,10 @@ msgstr ""
 
 #: src/components/composer/HoldToTalk.tsx
 msgid "Listening…"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Lists buying signals already saved on an account or across the workspace."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -11727,6 +11759,10 @@ msgstr ""
 msgid "Open a ticket"
 msgstr ""
 
+#: src/lib/builtin-tool-text.ts
+msgid "Open app screen"
+msgstr ""
+
 #: src/pages/signals/my-signals.tsx
 msgid "Open automations"
 msgstr ""
@@ -12969,11 +13005,19 @@ msgid "Reading…"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
+msgid "Reads an account's full dossier: registry details, contacts, signals, interactions and sequences."
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
 msgid "Reads synced Meta, Google, and LinkedIn Ads campaign metrics separated by currency (read-only)."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Reads the elements of the page open in the bot's browser."
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Reads the workspace credit balance and member allowance."
 msgstr ""
 
 #: src/components/integrations/AssistantAccessPanel.tsx
@@ -14441,6 +14485,10 @@ msgstr ""
 msgid "Search people by name"
 msgstr ""
 
+#: src/lib/builtin-tool-text.ts
+msgid "Search public company base"
+msgstr ""
+
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Search replies"
 msgstr ""
@@ -14600,6 +14648,10 @@ msgstr ""
 #: src/pages/accounts/discovery-map.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "See details"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "See recorded signals"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts

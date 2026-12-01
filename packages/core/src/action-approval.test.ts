@@ -1019,3 +1019,26 @@ describe("message_send", () => {
     expect(toolRequiresApproval("message_send", false)).toBe(true);
   });
 });
+
+describe("descoberta and account read tools", () => {
+  it("always requires spend confirmation for descoberta_add_to_accounts", () => {
+    expect(toolRequiresExplicitApproval("descoberta_add_to_accounts")).toBe(true);
+    expect(toolConfirmsSpend("descoberta_add_to_accounts")).toBe(true);
+    expect(toolRequiresApproval("descoberta_add_to_accounts", false)).toBe(true);
+  });
+
+  it("treats Bloco A read/navigation tools as safe without approval", () => {
+    for (const tool of [
+      "descoberta_search",
+      "descoberta_estimate",
+      "credits_balance",
+      "account_get",
+      "signal_list",
+      "open_app_view",
+    ]) {
+      expect(toolRequiresApproval(tool, false)).toBe(false);
+      expect(toolRequiresExplicitApproval(tool)).toBe(false);
+      expect(unattendedTriggerToolRequiresApproval("cron", tool, false)).toBe(false);
+    }
+  });
+});
