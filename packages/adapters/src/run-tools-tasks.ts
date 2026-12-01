@@ -107,6 +107,7 @@ import {
   updateScratchpadItemFromTool,
 } from "./scratchpad-tools.js";
 import { sequenceList, sequencePropose } from "./sequence-tools.js";
+import { runSignalBatch } from "./signal-batch-runner.js";
 import {
   collectSignal,
   probeCandidatesTool,
@@ -896,19 +897,58 @@ export const taskTools: ToolHandlers = {
   async signal_collect(ctx, call) {
     if (!ctx.providers.signals)
       return call.finish({ error: "Signal collection is not set up.", ...NOT_SET_UP });
-    return call.finish(
-      await collectSignal({
-        prisma: ctx.deps.prisma,
-        collector: ctx.providers.signals,
-        credits: platformCreditsOf(ctx.deps.prisma),
-        context: ctx.context,
-        botId: ctx.bot.id,
-        runId: ctx.runId,
-        threadId: ctx.run.threadId,
-        effectKey: call.effectKey,
-        args: call.args,
-      }),
-    );
+    const res = await collectSignal({
+      prisma: ctx.deps.prisma,
+      collector: ctx.providers.signals,
+      credits: platformCreditsOf(ctx.deps.prisma),
+      context: ctx.context,
+      botId: ctx.bot.id,
+      runId: ctx.runId,
+      threadId: ctx.run.threadId,
+      effectKey: call.effectKey,
+      args: call.args,
+    });
+    if (!("error" in res)) {
+      ctx.state.signalAudits ??= [];
+      ctx.state.signalAudits.push({
+        company: res.company,
+        signalsChecked: [res.typeId],
+        sourcesChecked: res.sources.map((s) => s.sourceId),
+        queriesAttempted: res.queriesAttempted ?? [],
+        freshCount: res.found,
+        discarded: res.discardedItems ?? [],
+        usefulFacts: res.usefulFacts ?? [],
+      });
+    }
+    return call.finish(res);
+  },
+  async signal_run_batch(ctx, call) {
+    if (!ctx.providers.signals)
+      return call.finish({ error: "Signal collection is not set up.", ...NOT_SET_UP });
+    const res = await runSignalBatch({
+      prisma: ctx.deps.prisma,
+      collector: ctx.providers.signals,
+      credits: platformCreditsOf(ctx.deps.prisma),
+      context: ctx.context,
+      botId: ctx.bot.id,
+      runId: ctx.runId,
+      threadId: ctx.run.threadId,
+      effectKey: call.effectKey,
+      args: call.args,
+    });
+    if (!("error" in res)) {
+      ctx.state.signalAudits ??= [];
+      ctx.state.signalAudits.push({
+        company: res.company,
+        signalsChecked: res.perSignal.map((s) => s.typeId),
+        sourcesChecked: [...new Set(res.perSignal.flatMap((s) => s.sourcesChecked))],
+        queriesAttempted: res.perSignal.flatMap((s) => s.queriesAttempted),
+        freshCount: res.totalFreshItems,
+        discarded: res.perSignal.flatMap((s) => s.discarded),
+        usefulFacts: res.usefulFacts,
+      });
+    }
+    return call.finish(res);
   },
   async search_log_read(ctx, call) {
     const { args } = call;

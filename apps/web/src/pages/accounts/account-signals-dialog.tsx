@@ -83,11 +83,35 @@ export function AccountSignalsDialog({
     setBusy(true);
     setFailed(false);
     try {
-      const parts = selected.map((type) => monitorPrompt(type, [], [account], options));
-      await action({
-        text: parts.map((part) => part.text).join("\n\n"),
-        agentContext: parts.map((part) => part.agentContext).join("\n\n"),
-      });
+      if (selected.length === 1) {
+        const single = monitorPrompt(selected[0]!, [], [account], options);
+        await action(single);
+      } else {
+        const signalNames = selected.map((type) => localizeType(type).name);
+        const typeIds = selected.map((type) => type.id);
+        const role = options.role.trim().slice(0, 120);
+        const windowDaysMap: Record<string, number> = {
+          "24h": 1,
+          "48h": 2,
+          "72h": 3,
+          "7d": 7,
+          "30d": 30,
+        };
+        const windowDays = windowDaysMap[options.window];
+        const batchArgs: Record<string, unknown> = {
+          accountId: account.id,
+          typeIds,
+          ...(windowDays ? { windowDays } : {}),
+          ...(role ? { topic: role } : {}),
+        };
+        const text = t`Check ${selected.length} signals for ${account.name}: ${signalNames.join(", ")}.`;
+        const agentContext = [
+          `Signal batch request for accountId="${account.id}" (name="${account.name}"${account.domain ? `, domain="${account.domain}"` : ""}).`,
+          `Call signal_run_batch ONCE with ${JSON.stringify(batchArgs)} instead of running signals one by one or searching the web blindly.`,
+          "Record every real, recent signal with signal_add, then answer with the 5-section report: Resultado, O que foi checado, Por que descartado/vazio, O que apareceu de útil mesmo assim, e Próximo passo.",
+        ].join("\n");
+        await action({ text, agentContext });
+      }
       onClose();
     } catch {
       setFailed(true);

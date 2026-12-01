@@ -71,6 +71,7 @@ import {
 import { scheduleRoutineRetry } from "./run-routines.js";
 import { applyTool } from "./run-tools.js";
 import { withRuntimeCleanup } from "./runtime-stream.js";
+import { ensureCompleteSignalReply } from "./signal-response-guard.js";
 import {
   peerReplyWithoutSentinel,
   stripNoResponseReply,
@@ -852,6 +853,20 @@ export async function completeRun(ctx: RunContext) {
   ) {
     reply.assembled = reply.lastDiscardedMidTurnNarration;
     reply.currentTextSegment = reply.assembled;
+  }
+  if (
+    !isBackgroundRunTrigger(run.trigger) &&
+    !ctx.state.handedOff &&
+    !reply.explicitNoResponse &&
+    ctx.state.signalAudits &&
+    ctx.state.signalAudits.length > 0
+  ) {
+    const guarded = ensureCompleteSignalReply(reply.assembled, ctx.state.signalAudits);
+    if (guarded !== reply.assembled) {
+      const added = reply.assembled.trim() ? guarded.slice(reply.assembled.trim().length) : guarded;
+      reply.assembled = guarded;
+      reply.currentTextSegment += added;
+    }
   }
   flushPendingTools(reply);
   // Silent-allowed runs can choose an explicit NO_RESPONSE or finish empty.

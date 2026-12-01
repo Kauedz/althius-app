@@ -3442,6 +3442,13 @@ msgstr "Chats"
 msgid "Chats and runs"
 msgstr "Chats and runs"
 
+#. placeholder {0}: selected.length
+#. placeholder {1}: account.name
+#. placeholder {2}: signalNames.join(", ")
+#: src/pages/accounts/account-signals-dialog.tsx
+msgid "Check {0} signals for {1}: {2}."
+msgstr "Check {0} signals for {1}: {2}."
+
 #: src/components/ComputersUnavailableHint.tsx
 #: src/pages/HostComputerPrompt.tsx
 msgid "Check again"
@@ -3539,6 +3546,10 @@ msgstr "Checking…"
 #: src/lib/builtin-tool-text.ts
 msgid "Checks how many credits importing companies from the public base will cost and compares against available balance."
 msgstr "Checks how many credits importing companies from the public base will cost and compares against available balance."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Checks multiple buying signals in parallel for one account for a single credit and returns a per-signal audit report."
+msgstr "Checks multiple buying signals in parallel for one account for a single credit and returns a per-signal audit report."
 
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Chief"
@@ -14022,6 +14033,10 @@ msgstr "Run now"
 #: src/components/AskCard.tsx
 msgid "Run search"
 msgstr "Run search"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Run signal batch"
+msgstr "Run signal batch"
 
 #. placeholder {0}: block.searchRun.name
 #: src/components/AskCard.tsx

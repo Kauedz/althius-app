@@ -44,6 +44,7 @@ export const BUILTIN_TOOL_CATALOG = {
   discovery_propose: { category: "prospecting", placement: "on" },
   signal_list: { category: "prospecting", placement: "on" },
   signal_collect: { category: "prospecting", placement: "on" },
+  signal_run_batch: { category: "prospecting", placement: "on" },
   signal_add: { category: "prospecting", placement: "on" },
   // accounts
   account_list: { category: "accounts", placement: "on" },

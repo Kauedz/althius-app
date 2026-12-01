@@ -57,6 +57,10 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
     name: t`Check buying signals`,
     about: t`Looks in an account for signals such as news, job posts, posts, ads and reviews.`,
   }),
+  signal_run_batch: () => ({
+    name: t`Run signal batch`,
+    about: t`Checks multiple buying signals in parallel for one account for a single credit and returns a per-signal audit report.`,
+  }),
   signal_add: () => ({
     name: t`Record a signal`,
     about: t`Notes a buying signal on an account, with its source. A signal under 30 days old makes the account hot.`,

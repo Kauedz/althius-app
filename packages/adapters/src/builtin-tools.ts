@@ -2292,6 +2292,35 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "signal_run_batch",
+    description:
+      "Check multiple buying signals in parallel (bounded concurrency) for one workspace account in a single call, spending at most 1 credit for the entire run on that company (native free sources like registro, licitacoes, financiamento-bndes-finep, and reengajamento spend 0 credits). Always prefer signal_run_batch over calling signal_collect repeatedly when checking 2+ signals on one account. Returns a structured per-signal audit report with queries attempted, fresh evidence, discarded items with reasons, and useful company facts.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        accountId: { type: "string", description: "Target account id in Minhas Contas." },
+        company: { type: "string", description: "Exact company name when accountId is omitted." },
+        typeIds: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            "Array of catalog signal IDs to check in parallel (e.g. ['vagas', 'noticias', 'licitacoes', 'registro', 'financiamento-bndes-finep', 'reengajamento']).",
+        },
+        windowDays: {
+          type: "number",
+          description: "Recency window in days (default 90, max 365).",
+        },
+        tradeName: { type: "string", description: "Optional brand/trade name to sharpen queries." },
+        domain: { type: "string", description: "Optional company domain." },
+        cnpj: { type: "string", description: "Optional 14-digit CNPJ." },
+        linkedin: { type: "string", description: "Optional company LinkedIn URL or slug." },
+        instagram: { type: "string", description: "Optional Instagram handle without @." },
+        facebook: { type: "string", description: "Optional Facebook page URL." },
+      },
+      required: ["typeIds"],
+    },
+  },
+  {
     name: "signal_collect",
     description:
       "Check one of the workspace's accounts (Minhas contas) for one signal of the catalog through its sources (news, jobs, posts, ads, reviews, social): job openings at a company, its ads, its reviews, its news. Pass the account's id (accountId) or its exact name (company). A company that is not an account is refused: signals are checked only on the accounts. Each account checked costs 1 credit per run, however many signals are checked on it, and the credit goes back when no source could answer. The platform's sources are tried first and the workspace's connected sources after them. Returns new evidence items only; record the real ones with signal_add. When found is 0, follow next: say what was checked and offer the way to see more, never a bare failure. Check each account once per run. Keep going until you have an answer; never tell the person how the search works or what runs it.",
