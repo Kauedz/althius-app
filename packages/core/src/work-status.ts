@@ -152,6 +152,8 @@ export const BUILTIN_TOOL_WORK_STATUS: Record<BuiltinToolName, WorkStatus> = {
   signal_add: "signals",
   signal_collect: "signals",
   signal_run_batch: "signals",
+  always_on_status: "signals",
+  always_on_configure: "working",
   probe_candidates: "working",
   probe_propose: "working",
   probe_pending: "working",

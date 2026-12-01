@@ -61,6 +61,14 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
     name: t`Run signal batch`,
     about: t`Checks multiple buying signals in parallel for one account for a single credit and returns a per-signal audit report.`,
   }),
+  always_on_status: () => ({
+    name: t`Check Always-On radar`,
+    about: t`Shows the Standing Brief interruption rules, autonomous credit limit, and active pipeline exceptions at zero cost.`,
+  }),
+  always_on_configure: () => ({
+    name: t`Configure Always-On brief`,
+    about: t`Updates the Standing Brief quiet hours, daily interruption budget, monitored free signals, and autonomous credit ceiling after your approval.`,
+  }),
   signal_add: () => ({
     name: t`Record a signal`,
     about: t`Notes a buying signal on an account, with its source. A signal under 30 days old makes the account hot.`,

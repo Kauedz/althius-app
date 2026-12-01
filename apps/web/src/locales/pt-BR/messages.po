@@ -3455,6 +3455,10 @@ msgid "Check again"
 msgstr "Verificar de novo"
 
 #: src/lib/builtin-tool-text.ts
+msgid "Check Always-On radar"
+msgstr "Consultar radar Always-On"
+
+#: src/lib/builtin-tool-text.ts
 msgid "Check buying signals"
 msgstr "Checar sinais de compra"
 
@@ -4247,6 +4251,10 @@ msgstr "Confiança {confidence}%"
 #: src/pages/PluginsOverlay.tsx
 msgid "Configure a plugin catalog on the server to connect apps."
 msgstr "Configure um catálogo de plugins no servidor para conectar aplicativos."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Configure Always-On brief"
+msgstr "Configurar Standing Brief Always-On"
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Configured servers"
@@ -15242,6 +15250,10 @@ msgstr "Mostra as contas que podem receber um teste de atendimento e quanto rest
 msgid "Shows the names of the saved credentials, never the values."
 msgstr "Mostra os nomes das credenciais salvas, nunca os valores."
 
+#: src/lib/builtin-tool-text.ts
+msgid "Shows the Standing Brief interruption rules, autonomous credit limit, and active pipeline exceptions at zero cost."
+msgstr "Mostra as regras de interrupção do Standing Brief, o teto autônomo de créditos e as exceções ativas do pipeline sem gastar créditos."
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Sidebar density"
 msgstr "Densidade da barra lateral"
@@ -17271,6 +17283,10 @@ msgstr "Atualizado {updated}"
 #: src/pages/settings-nav.ts
 msgid "Updates"
 msgstr "Atualizações"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Updates the Standing Brief quiet hours, daily interruption budget, monitored free signals, and autonomous credit ceiling after your approval."
+msgstr "Atualiza o horário silencioso, limite diário de interrupções, sinais gratuitos monitorados e teto autônomo de créditos do Standing Brief após sua aprovação."
 
 #: src/pages/MetaAdLibraryIndexPanel.tsx
 msgid "Updating"

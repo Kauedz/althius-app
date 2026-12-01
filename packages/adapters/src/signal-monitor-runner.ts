@@ -1,7 +1,23 @@
 import type { SignalSourceId } from "@althius/core/signal-catalog";
-import { signalCollector, signalTopic } from "@althius/core/signal-catalog";
+import { SIGNAL_SOURCES, signalCollector, signalTopic } from "@althius/core/signal-catalog";
 import type { PrismaClient } from "@althius/db";
-import { knownSignalKeys, recentSignalCheck, recordSignalCheck } from "@althius/db";
+import {
+  createSignal,
+  knownSignalKeys,
+  recentSignalCheck,
+  recordAgentSearchLog,
+  recordSignalCheck,
+  runAsSystem,
+  runAsTenant,
+} from "@althius/db";
+import { loadStandingBriefConfig } from "./interruption-policy.js";
+import {
+  collectBndesByCnpj,
+  collectLicitacoesByCnpj,
+  collectReengajamentoFromCrm,
+  collectRegistroFromReceita,
+} from "./native-signal-collectors.js";
+import { createSearxngFirecrawlSignalCollector } from "./searxng-firecrawl-signal-collector.js";
 import type { SignalCollectorProvider, SignalEvidence } from "./treg-signal-collector.js";
 
 /** Default cooldown between recurring self-hosted signal checks for the same account + source. */
@@ -20,19 +36,32 @@ export type MonitoredAccountRow = {
 export type SignalMonitorPrisma = Pick<
   PrismaClient,
   "targetAccount" | "targetAccountSignal" | "signalCheck"
->;
+> &
+  Partial<
+    Pick<
+      PrismaClient,
+      | "$queryRaw"
+      | "agentMemoryFact"
+      | "agentSearchLog"
+      | "funnelEvent"
+      | "space"
+      | "targetInteraction"
+      | "targetSequence"
+    >
+  >;
 
 export type SignalMonitorInput = {
   prisma: SignalMonitorPrisma;
-  collector: SignalCollectorProvider;
+  collector?: SignalCollectorProvider | undefined;
   spaceId: string;
   organizationId: string;
-  /** Signal catalog type IDs to monitor (e.g. `["noticias", "movimentacao", "mencoes"]`). */
+  /** Signal catalog type IDs to monitor (e.g. `["noticias", "licitacoes", "financiamento-bndes-finep", "registro", "reengajamento"]`). */
   signalTypeIds: string[];
   /** Cooldown in days before re-checking the same account/source. Default: 1 day. */
   cooldownDays?: number;
   /** Cap on accounts checked in one pass. Default: 10. */
   maxAccounts?: number;
+  fetcher?: typeof fetch;
   now?: Date;
 };
 
@@ -52,9 +81,10 @@ export type SignalMonitorSummary = {
 };
 
 /**
- * G31 recurring signal monitor: scans active target accounts of a single workspace (`spaceId`),
- * collects fresh web/news evidence via self-hosted SearXNG + Firecrawl (zero platform credits),
- * enforces per-account cooldown, deduplicates against recorded signals, and persists new evidence.
+ * Always-on recurring signal monitor: scans active target accounts of a single workspace (`spaceId`),
+ * collects fresh evidence via zero-credit sources (PNCP, BNDES, local Receita, local CRM, and
+ * self-hosted SearXNG + Firecrawl), enforces per-account cooldown, deduplicates against recorded
+ * signals, persists via `createSignal` so `signal_added` funnel events fire, and writes audit logs.
  */
 export async function runSpaceSignalMonitor(
   input: SignalMonitorInput,
@@ -90,12 +120,17 @@ export async function runSpaceSignalMonitor(
     let recorded = 0;
     let skippedCooldown = 0;
     const cnpjKey = (account.legalIdentifier ?? "").replace(/\D/g, "") || account.id;
+    const cnpj14 = cnpjKey.length === 14 ? cnpjKey : null;
 
     for (const typeId of input.signalTypeIds) {
       const catalog = signalCollector(typeId);
       if (!catalog || catalog.sources.length === 0) continue;
 
       for (const sourceId of catalog.sources) {
+        const via = SIGNAL_SOURCES[sourceId].via;
+        const isNativeFree = via === "public-free" || via === "internal";
+        if (!isNativeFree && !input.collector) continue;
+
         const recent = await recentSignalCheck(input.prisma, {
           spaceId: input.spaceId,
           cnpj: cnpjKey,
@@ -109,19 +144,58 @@ export async function runSpaceSignalMonitor(
         }
 
         const topic = signalTopic(typeId);
-        const collected = await input.collector.collect(
-          {
-            name: account.name,
-            ...(account.domain ? { domain: account.domain } : {}),
-            ...(cnpjKey.length === 14 ? { cnpj: cnpjKey } : {}),
-            ...(topic ? { topic } : {}),
-          },
-          sourceId,
-          { organizationId: input.organizationId, spaceId: input.spaceId },
-        );
+        const collected = isNativeFree
+          ? sourceId === "pncp-tenders"
+            ? await collectLicitacoesByCnpj({
+                cnpj: cnpj14,
+                companyName: account.name,
+                fetcher: input.fetcher,
+                now,
+              })
+            : sourceId === "bndes-operations"
+              ? await collectBndesByCnpj({
+                  cnpj: cnpj14,
+                  companyName: account.name,
+                  fetcher: input.fetcher,
+                  now,
+                })
+              : sourceId === "receita-registry"
+                ? await collectRegistroFromReceita({
+                    prisma: input.prisma,
+                    cnpj: cnpj14,
+                    companyName: account.name,
+                    now,
+                  })
+                : await collectReengajamentoFromCrm({
+                    prisma: input.prisma,
+                    spaceId: input.spaceId,
+                    accountId: account.id,
+                    now,
+                  })
+          : await input.collector!.collect(
+              {
+                name: account.name,
+                ...(account.domain ? { domain: account.domain } : {}),
+                ...(cnpj14 ? { cnpj: cnpj14 } : {}),
+                ...(topic ? { topic } : {}),
+              },
+              sourceId,
+              { organizationId: input.organizationId, spaceId: input.spaceId },
+            );
 
         checkedSources.push(sourceId);
-        if (collected.error) continue;
+        if (collected.error) {
+          await logMonitorAudit(input.prisma, {
+            spaceId: input.spaceId,
+            accountId: account.id,
+            signalTypeId: typeId,
+            sourceId,
+            query: collected.queriesAttempted?.join(" | ") ?? `${account.name} (${sourceId})`,
+            items: [],
+            error: collected.error,
+          });
+          continue;
+        }
 
         const freshItems = await filterFreshEvidence(input.prisma, account.id, collected.items);
         await recordSignalCheck(input.prisma, {
@@ -131,23 +205,59 @@ export async function runSpaceSignalMonitor(
           found: freshItems.length,
         });
 
+        await logMonitorAudit(input.prisma, {
+          spaceId: input.spaceId,
+          accountId: account.id,
+          signalTypeId: typeId,
+          sourceId,
+          query: collected.queriesAttempted?.join(" | ") ?? `${account.name} (${sourceId})`,
+          items: freshItems,
+          usefulFacts: collected.usefulFacts,
+        });
+
         for (const item of freshItems) {
-          await input.prisma.targetAccountSignal.create({
-            data: {
-              spaceId: input.spaceId,
-              accountId: account.id,
-              phrase: (item.title || item.snippet || topic || typeId).slice(0, 240),
-              typeId,
-              source: sourceId,
-              evidenceUrl: item.url,
-              snippet: item.snippet || item.title,
-              publishedAt: item.publishedAt ? new Date(item.publishedAt) : null,
-              confidence: item.confidence ?? 0.75,
-              dedupeKey: item.dedupeKey,
-            },
-          });
-          recorded += 1;
-          totalRecorded += 1;
+          const phrase = (item.title || item.snippet || topic || typeId).slice(0, 240);
+          // Prefer `createSignal` so `signal_added` FunnelEvent fires cleanly and wakes Revenue OS triggers.
+          if (typeof input.prisma.targetAccount.findFirst === "function") {
+            const created = await createSignal(
+              input.prisma,
+              input.spaceId,
+              {
+                accountId: account.id,
+                phrase,
+                typeId,
+                source: sourceId,
+                evidenceUrl: item.url ?? undefined,
+                snippet: item.snippet || item.title,
+                publishedAt: item.publishedAt ?? undefined,
+                confidence: item.confidence ?? 0.75,
+                dedupeKey: item.dedupeKey,
+              },
+              { createdByBotId: null, createdByUserId: null },
+              { detector: "always_on_signal_monitor", costCredits: 0 },
+            );
+            if (created.ok && !created.duplicate) {
+              recorded += 1;
+              totalRecorded += 1;
+            }
+          } else {
+            await input.prisma.targetAccountSignal.create({
+              data: {
+                spaceId: input.spaceId,
+                accountId: account.id,
+                phrase,
+                typeId,
+                source: sourceId,
+                evidenceUrl: item.url,
+                snippet: item.snippet || item.title,
+                publishedAt: item.publishedAt ? new Date(item.publishedAt) : null,
+                confidence: item.confidence ?? 0.75,
+                dedupeKey: item.dedupeKey,
+              },
+            });
+            recorded += 1;
+            totalRecorded += 1;
+          }
         }
       }
     }
@@ -167,6 +277,96 @@ export async function runSpaceSignalMonitor(
     signalsRecorded: totalRecorded,
     results,
   };
+}
+
+/**
+ * Worker reconciler pass: scans active workspaces whose Standing Brief is enabled, running only
+ * zero-credit sources (native Receita/PNCP/BNDES/CRM + self-hosted SearXNG when configured).
+ */
+export async function reconcileAlwaysOnSignals(input: {
+  prisma: PrismaClient;
+  maxSpaces?: number;
+  maxAccountsPerSpace?: number;
+  now?: Date;
+}): Promise<{ spacesScanned: number; accountsChecked: number; signalsRecorded: number }> {
+  const maxSpaces = Math.max(1, Math.min(20, input.maxSpaces ?? 5));
+  const maxAccountsPerSpace = Math.max(1, Math.min(10, input.maxAccountsPerSpace ?? 5));
+  const collector = createSearxngFirecrawlSignalCollector();
+
+  const spaces = await runAsSystem("always-on signal monitor spaces", () =>
+    input.prisma.space.findMany({
+      where: {
+        targetAccounts: { some: { archivedAt: null } },
+      },
+      orderBy: [{ createdAt: "desc" }],
+      take: maxSpaces,
+      select: { id: true, organizationId: true },
+    }),
+  );
+
+  let accountsChecked = 0;
+  let signalsRecorded = 0;
+  let spacesScanned = 0;
+
+  for (const space of spaces) {
+    const summary = await runAsTenant({ spaceId: space.id, userId: "system" }, async () => {
+      const config = await loadStandingBriefConfig(input.prisma, space.id);
+      if (!config.enabled) return null;
+      return runSpaceSignalMonitor({
+        prisma: input.prisma,
+        collector,
+        spaceId: space.id,
+        organizationId: space.organizationId,
+        signalTypeIds: config.monitorSignals,
+        maxAccounts: maxAccountsPerSpace,
+        now: input.now,
+      });
+    }).catch(() => null);
+
+    if (summary) {
+      spacesScanned += 1;
+      accountsChecked += summary.accountsChecked;
+      signalsRecorded += summary.signalsRecorded;
+    }
+  }
+
+  return { spacesScanned, accountsChecked, signalsRecorded };
+}
+
+async function logMonitorAudit(
+  prisma: SignalMonitorPrisma,
+  entry: {
+    spaceId: string;
+    accountId: string;
+    signalTypeId: string;
+    sourceId: SignalSourceId;
+    query: string;
+    items: SignalEvidence[];
+    usefulFacts?: string[];
+    error?: string;
+  },
+) {
+  if (typeof prisma.agentSearchLog?.create !== "function") return;
+  await recordAgentSearchLog(prisma as Pick<PrismaClient, "agentSearchLog">, {
+    spaceId: entry.spaceId,
+    accountId: entry.accountId,
+    signalTypeId: entry.signalTypeId,
+    toolName: "always_on_signal_monitor",
+    query: entry.query,
+    strategy: entry.sourceId,
+    source: entry.sourceId,
+    resultCount: entry.items.length,
+    urlsVisited: entry.items.map((i) => i.url).filter((u): u is string => Boolean(u)),
+    snippets: entry.items.map((i) => ({
+      ...(i.url ? { url: i.url } : {}),
+      title: i.title,
+      snippet: i.snippet,
+      publishedAt: i.publishedAt,
+    })),
+    outcome: entry.error ? "error" : entry.items.length > 0 ? "found" : "empty",
+    discardReason: entry.error ?? null,
+    usefulFacts: entry.usefulFacts?.length ? entry.usefulFacts : null,
+  }).catch(() => undefined);
 }
 
 async function filterFreshEvidence(

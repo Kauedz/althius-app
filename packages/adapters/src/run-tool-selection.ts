@@ -34,6 +34,7 @@ export const READ_ONLY_AGENT_TOOLS = new Set([
   "ticket_get",
   "account_list",
   "account_get",
+  "always_on_status",
   "credits_balance",
   "descoberta_search",
   "descoberta_estimate",

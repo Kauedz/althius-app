@@ -38,6 +38,7 @@ import {
   readMailboxReplies,
   reconcileActorHealth,
   reconcileAdsAcrossSpaces,
+  reconcileAlwaysOnSignals,
   reconcileCrm,
   reconcileFunnelTriggers,
   reconcileMeetingBookings,
@@ -541,6 +542,8 @@ async function main() {
   });
   let lastCrmPassAt = 0;
   const CRM_PASS_INTERVAL_MS = 10 * 60 * 1000;
+  let lastSignalMonitorPassAt = 0;
+  const SIGNAL_MONITOR_INTERVAL_MS = 6 * 60 * 60 * 1000;
   let lastPortalPassAt = 0;
   const PORTAL_PASS_INTERVAL_MS = 10 * 60 * 1000;
   let lastMailboxPassAt = 0;
@@ -661,6 +664,18 @@ async function main() {
     },
     reconcileFunnelTriggers: async () => {
       await runFunnelTriggersSafely();
+    },
+    reconcileSignalMonitor: async () => {
+      if (Date.now() - lastSignalMonitorPassAt < SIGNAL_MONITOR_INTERVAL_MS) return;
+      lastSignalMonitorPassAt = Date.now();
+      try {
+        const summary = await reconcileAlwaysOnSignals({ prisma });
+        if (summary.signalsRecorded > 0 || summary.accountsChecked > 0) {
+          logger.info("always-on signal monitor reconciled", summary);
+        }
+      } catch (error) {
+        logger.error("always-on signal monitor failed", error);
+      }
     },
     reconcileCallAnalyses: async () => {
       try {

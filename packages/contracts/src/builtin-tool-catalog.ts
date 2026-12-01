@@ -46,6 +46,8 @@ export const BUILTIN_TOOL_CATALOG = {
   signal_collect: { category: "prospecting", placement: "on" },
   signal_run_batch: { category: "prospecting", placement: "on" },
   signal_add: { category: "prospecting", placement: "on" },
+  always_on_status: { category: "prospecting", placement: "on" },
+  always_on_configure: { category: "prospecting", placement: "on" },
   // accounts
   account_list: { category: "accounts", placement: "on" },
   account_get: { category: "accounts", placement: "on" },

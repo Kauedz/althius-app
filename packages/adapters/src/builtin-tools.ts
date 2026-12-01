@@ -2321,6 +2321,58 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "always_on_status",
+    description:
+      "Read the workspace's Always-On Revenue OS Standing Brief (interruption rules, quiet hours, daily immediate-interruption budget, cooldown, autonomous paid credit ceiling) and run a zero-LLM pipeline health scan detecting hot unworked accounts, overdue next steps, and stale accounts, plus a Morning Revenue Digest preview.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        includeDigestPreview: {
+          type: "boolean",
+          description:
+            "If true (default), include the formatted Morning Revenue Digest preview (null when nothing actionable).",
+        },
+      },
+    },
+  },
+  {
+    name: "always_on_configure",
+    description:
+      "Update the workspace's Always-On Standing Brief policy (enabled, quiet hours, daily immediate interruption budget, account cooldown hours, autonomous paid credit ceiling, and monitored free signals). Always requires explicit user approval.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        enabled: { type: "boolean", description: "Turn always-on monitoring on or off." },
+        digestHourLocal: {
+          type: "number",
+          description: "Local hour (0-23) for Morning Revenue Digest.",
+        },
+        timezone: { type: "string", description: "IANA timezone, e.g. 'America/Sao_Paulo'." },
+        quietHoursStart: { type: "number", description: "Quiet hours start hour (0-23)." },
+        quietHoursEnd: { type: "number", description: "Quiet hours end hour (0-23)." },
+        maxImmediateInterruptionsPerDay: {
+          type: "number",
+          description: "Max non-inbound immediate interruptions per day (0-10, default 3).",
+        },
+        accountCooldownHours: {
+          type: "number",
+          description:
+            "Minimum hours before alerting again on the same account and reason (1-168, default 48).",
+        },
+        autonomousPaidCreditsLimit: {
+          type: "number",
+          description:
+            "Daily paid credit ceiling for autonomous background work (default 0 = free sources only).",
+        },
+        monitorSignals: {
+          type: "array",
+          items: { type: "string" },
+          description: "Signal type IDs checked by the background monitor.",
+        },
+      },
+    },
+  },
+  {
     name: "signal_collect",
     description:
       "Check one of the workspace's accounts (Minhas contas) for one signal of the catalog through its sources (news, jobs, posts, ads, reviews, social): job openings at a company, its ads, its reviews, its news. Pass the account's id (accountId) or its exact name (company). A company that is not an account is refused: signals are checked only on the accounts. Each account checked costs 1 credit per run, however many signals are checked on it, and the credit goes back when no source could answer. The platform's sources are tried first and the workspace's connected sources after them. Returns new evidence items only; record the real ones with signal_add. When found is 0, follow next: say what was checked and offer the way to see more, never a bare failure. Check each account once per run. Keep going until you have an answer; never tell the person how the search works or what runs it.",

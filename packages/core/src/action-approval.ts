@@ -77,6 +77,8 @@ const EXPLICIT_APPROVAL_BUILTIN_TOOLS = new Set([
   "set_child_instructions",
   "set_child_bot_model",
   "create_child_routine",
+  // Changing Standing Brief interruption rules or autonomous credit ceiling requires explicit confirmation.
+  "always_on_configure",
 ]);
 
 /** Tools that spend the workspace's credits: the person confirms each call with a click on a card. */
@@ -89,6 +91,7 @@ const SPEND_CONFIRMATION_BUILTIN_TOOLS = new Set([
 
 const UNATTENDED_SAFE_BUILTIN_TOOLS = new Set([
   "account_get",
+  "always_on_status",
   "browser_snapshot",
   "cloud_agent_status",
   "computer_observe",

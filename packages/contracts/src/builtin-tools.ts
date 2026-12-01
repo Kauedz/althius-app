@@ -115,6 +115,8 @@ export const BUILTIN_TOOL_NAMES = [
   "signal_add",
   "signal_collect",
   "signal_run_batch",
+  "always_on_status",
+  "always_on_configure",
   "probe_candidates",
   "probe_propose",
   "probe_pending",

@@ -3455,6 +3455,10 @@ msgid "Check again"
 msgstr "再次檢查"
 
 #: src/lib/builtin-tool-text.ts
+msgid "Check Always-On radar"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
 msgid "Check buying signals"
 msgstr ""
 
@@ -4247,6 +4251,10 @@ msgstr ""
 #: src/pages/PluginsOverlay.tsx
 msgid "Configure a plugin catalog on the server to connect apps."
 msgstr "請在伺服器上設定外掛程式目錄，以連接應用程式。"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Configure Always-On brief"
+msgstr ""
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Configured servers"
@@ -15242,6 +15250,10 @@ msgstr ""
 msgid "Shows the names of the saved credentials, never the values."
 msgstr ""
 
+#: src/lib/builtin-tool-text.ts
+msgid "Shows the Standing Brief interruption rules, autonomous credit limit, and active pipeline exceptions at zero cost."
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Sidebar density"
 msgstr "側邊欄密度"
@@ -17271,6 +17283,10 @@ msgstr "更新於 {updated}"
 #: src/pages/settings-nav.ts
 msgid "Updates"
 msgstr "更新"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Updates the Standing Brief quiet hours, daily interruption budget, monitored free signals, and autonomous credit ceiling after your approval."
+msgstr ""
 
 #: src/pages/MetaAdLibraryIndexPanel.tsx
 msgid "Updating"

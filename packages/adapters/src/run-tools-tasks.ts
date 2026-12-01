@@ -73,11 +73,17 @@ async function showStepImage(
   }
 }
 
+import { scanWorkspacePipelineHealth } from "./always-on-detectors.js";
 import {
   desktopProtectionGuardMessage,
   protectedComputerLifecycleRefusal,
 } from "./desktop-command-guard.js";
 import { platformCreditsOf } from "./enrichment-credits.js";
+import {
+  buildMorningRevenueDigest,
+  loadStandingBriefConfig,
+  saveStandingBriefConfig,
+} from "./interruption-policy.js";
 import {
   adsOverviewTool,
   adsSyncNowTool,
@@ -949,6 +955,64 @@ export const taskTools: ToolHandlers = {
       });
     }
     return call.finish(res);
+  },
+  async always_on_status(ctx, call) {
+    const config = await loadStandingBriefConfig(ctx.deps.prisma, ctx.run.spaceId);
+    const health = await scanWorkspacePipelineHealth({
+      prisma: ctx.deps.prisma,
+      spaceId: ctx.run.spaceId,
+      config,
+    });
+    const includeDigest = call.args.includeDigestPreview !== false;
+    const digestPreview = includeDigest
+      ? buildMorningRevenueDigest(
+          health.exceptions
+            .filter((e) => e.decision.tier !== "silent")
+            .map((e) => ({
+              kind: e.kind,
+              accountName: e.accountName,
+              title: e.title,
+              summary: e.summary,
+            })),
+        )
+      : undefined;
+    return call.finish({
+      standingBrief: config,
+      pipelineHealth: health,
+      ...(includeDigest ? { digestPreview } : {}),
+    });
+  },
+  async always_on_configure(ctx, call) {
+    const { args } = call;
+    const saved = await saveStandingBriefConfig(ctx.deps.prisma, {
+      spaceId: ctx.run.spaceId,
+      botId: ctx.bot.id,
+      userId: ctx.run.userId,
+      patch: {
+        ...(typeof args.enabled === "boolean" ? { enabled: args.enabled } : {}),
+        ...(typeof args.digestHourLocal === "number"
+          ? { digestHourLocal: args.digestHourLocal }
+          : {}),
+        ...(typeof args.timezone === "string" ? { timezone: args.timezone } : {}),
+        ...(typeof args.quietHoursStart === "number"
+          ? { quietHoursStart: args.quietHoursStart }
+          : {}),
+        ...(typeof args.quietHoursEnd === "number" ? { quietHoursEnd: args.quietHoursEnd } : {}),
+        ...(typeof args.maxImmediateInterruptionsPerDay === "number"
+          ? { maxImmediateInterruptionsPerDay: args.maxImmediateInterruptionsPerDay }
+          : {}),
+        ...(typeof args.accountCooldownHours === "number"
+          ? { accountCooldownHours: args.accountCooldownHours }
+          : {}),
+        ...(typeof args.autonomousPaidCreditsLimit === "number"
+          ? { autonomousPaidCreditsLimit: args.autonomousPaidCreditsLimit }
+          : {}),
+        ...(Array.isArray(args.monitorSignals)
+          ? { monitorSignals: args.monitorSignals.map((s) => String(s)) }
+          : {}),
+      },
+    });
+    return call.finish({ standingBrief: saved });
   },
   async search_log_read(ctx, call) {
     const { args } = call;
