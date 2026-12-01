@@ -314,6 +314,12 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
   save_memory: () => ({ name: t`Save to smart memory` }),
   recall_memory: () => ({ name: t`Recall from smart memory` }),
   forget_memory: () => ({ name: t`Forget from memory` }),
+  memory_fact_save: () => ({ name: t`Save structured memory fact` }),
+  memory_fact_search: () => ({ name: t`Search structured memory facts` }),
+  search_log_read: () => ({
+    name: t`Inspect past searches`,
+    about: t`Reads the audit log of web searches, pages opened, and signal checks already performed in this workspace.`,
+  }),
   company_profile_set: () => ({ name: t`Save the company profile` }),
   onboarding_step: () => ({ name: t`Record an onboarding step` }),
   plan_set: () => ({ name: t`Show the plan` }),

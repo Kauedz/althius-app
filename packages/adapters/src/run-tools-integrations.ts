@@ -4,6 +4,7 @@ import { ATTACHMENT_MAX_BYTES } from "@althius/contracts";
 import { attachmentExtensionForMimeType, inferAttachmentMimeType } from "@althius/core";
 import { normalizedHttpUrl } from "@althius/core/egress";
 import { parseArtifactRef } from "@althius/core/node/artifact-url";
+import { recordAgentSearchLog } from "@althius/db";
 import { executeCloudAgentTool } from "./cloud-agent-service.js";
 import { COMPOSIO_MULTI_EXECUTE_TOOL } from "./composio-batch.js";
 import { collectLogIds } from "./composio-connector.js";
@@ -360,9 +361,38 @@ export const integrationTools: ToolHandlers = {
     if (overWebBudget(ctx.state, "search")) return call.finish({ ...WEB_BUDGET_SPENT });
     const found = await webSearchFromTool(ctx.providers.web, context, args);
     // A result's exact URL was chosen by the search index, not by text in this run.
-    for (const hit of ("results" in found && found.results) || []) {
-      const url = normalizedHttpUrl(hit.url);
+    const hits = (
+      "results" in found && Array.isArray(found.results) ? found.results : []
+    ) as Array<{
+      url?: string;
+      title?: string;
+      snippet?: string;
+    }>;
+    for (const hit of hits) {
+      const url = normalizedHttpUrl(hit.url ?? "");
       if (url) ctx.trust.searchResultUrls.add(url);
+    }
+    if (typeof ctx.deps.prisma.agentSearchLog?.create === "function") {
+      const query = String(args.query ?? "").trim();
+      const hasError = "error" in found && Boolean(found.error);
+      await recordAgentSearchLog(ctx.deps.prisma, {
+        spaceId: ctx.run.spaceId,
+        botId: ctx.bot.id,
+        threadId: ctx.run.threadId,
+        runId: ctx.runId,
+        toolName: "web_search",
+        query: query || "(web_search)",
+        source: "web_search",
+        resultCount: hits.length,
+        urlsVisited: hits.map((h) => h.url ?? "").filter(Boolean),
+        snippets: hits.map((h) => ({
+          ...(h.url ? { url: h.url } : {}),
+          ...(h.title ? { title: h.title } : {}),
+          snippet: h.snippet ?? "",
+        })),
+        outcome: hasError ? "error" : hits.length > 0 ? "found" : "empty",
+        discardReason: hasError ? String(found.error) : null,
+      }).catch(() => undefined);
     }
     return call.finish(found);
   },
@@ -384,7 +414,32 @@ export const integrationTools: ToolHandlers = {
     const { context } = ctx;
     const { args } = call;
     if (overWebBudget(ctx.state, "fetch")) return call.finish({ ...WEB_BUDGET_SPENT });
-    return call.finish(await webFetchFromTool(ctx.providers.web, context, args));
+    const fetched = await webFetchFromTool(ctx.providers.web, context, args);
+    if (typeof ctx.deps.prisma.agentSearchLog?.create === "function") {
+      const url = String(args.url ?? "").trim();
+      const hasError = "error" in fetched && Boolean(fetched.error);
+      const textBody =
+        "text" in fetched && typeof fetched.text === "string"
+          ? fetched.text.slice(0, 360)
+          : "content" in fetched && typeof fetched.content === "string"
+            ? fetched.content.slice(0, 360)
+            : "";
+      await recordAgentSearchLog(ctx.deps.prisma, {
+        spaceId: ctx.run.spaceId,
+        botId: ctx.bot.id,
+        threadId: ctx.run.threadId,
+        runId: ctx.runId,
+        toolName: "web_fetch",
+        query: url || "(web_fetch)",
+        source: "web_fetch",
+        resultCount: hasError ? 0 : 1,
+        urlsVisited: url ? [url] : [],
+        snippets: textBody ? [{ ...(url ? { url } : {}), snippet: textBody }] : [],
+        outcome: hasError ? "error" : textBody ? "found" : "empty",
+        discardReason: hasError ? String(fetched.error) : null,
+      }).catch(() => undefined);
+    }
+    return call.finish(fetched);
   },
   async add_mcp_server(ctx, call) {
     const { deps, run, bot } = ctx;

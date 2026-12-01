@@ -1271,6 +1271,10 @@ msgstr "Account default"
 msgid "Account details"
 msgstr "Account details"
 
+#: src/pages/signals/signal-collector.tsx
+msgid "Account history"
+msgstr "Account history"
+
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 msgid "Account ID"
@@ -2708,6 +2712,7 @@ msgid "Blocked"
 msgstr "Blocked"
 
 #: src/lib/signals/signal-source.ts
+#: src/pages/signals/signal-collector.tsx
 msgid "BNDES financing"
 msgstr "BNDES financing"
 
@@ -8646,6 +8651,10 @@ msgid "Inspect an account"
 msgstr "Inspect an account"
 
 #: src/lib/builtin-tool-text.ts
+msgid "Inspect past searches"
+msgstr "Inspect past searches"
+
+#: src/lib/builtin-tool-text.ts
 msgid "Inspect table columns"
 msgstr "Inspect table columns"
 
@@ -12465,6 +12474,10 @@ msgstr "Plugin submissions"
 msgid "Plugins"
 msgstr "Plugins"
 
+#: src/pages/signals/signal-collector.tsx
+msgid "PNCP tenders"
+msgstr "PNCP tenders"
+
 #: src/features/descoberta/mapa/components/RadarPanel.tsx
 msgid "Point on the map"
 msgstr "Point on the map"
@@ -13013,6 +13026,10 @@ msgid "Reads synced Meta, Google, and LinkedIn Ads campaign metrics separated by
 msgstr "Reads synced Meta, Google, and LinkedIn Ads campaign metrics separated by currency (read-only)."
 
 #: src/lib/builtin-tool-text.ts
+msgid "Reads the audit log of web searches, pages opened, and signal checks already performed in this workspace."
+msgstr "Reads the audit log of web searches, pages opened, and signal checks already performed in this workspace."
+
+#: src/lib/builtin-tool-text.ts
 msgid "Reads the elements of the page open in the bot's browser."
 msgstr "Reads the elements of the page open in the bot's browser."
 
@@ -13065,6 +13082,10 @@ msgstr "Recalling the conversation…"
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Receita e-mail preview. Add the company to My Accounts to see it."
 msgstr "Receita e-mail preview. Add the company to My Accounts to see it."
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Receita Federal registry"
+msgstr "Receita Federal registry"
 
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Receita phone preview. Add the company to My Accounts to see the full number."
@@ -14174,6 +14195,10 @@ msgid "Save site"
 msgstr "Save site"
 
 #: src/lib/builtin-tool-text.ts
+msgid "Save structured memory fact"
+msgstr "Save structured memory fact"
+
+#: src/lib/builtin-tool-text.ts
 msgid "Save the company profile"
 msgstr "Save the company profile"
 
@@ -14525,6 +14550,10 @@ msgstr "Search signals"
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Search started — companies will appear on the map as they are confirmed."
 msgstr "Search started — companies will appear on the map as they are confirmed."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Search structured memory facts"
+msgstr "Search structured memory facts"
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "Search the base and add the companies that fit to your accounts. Credits are only spent when you approve in the chat."

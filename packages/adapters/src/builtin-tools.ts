@@ -760,6 +760,115 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "search_log_read",
+    description:
+      "Read the workspace's persisted audit log of past web searches, opened URLs, signal checks, snippets, and discard reasons. Call this whenever the user asks what you searched, which results or links you saw, or why something was discarded.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        accountId: { type: "string", description: "Optional account id to filter logs." },
+        threadId: {
+          type: "string",
+          description: "Optional thread id (defaults to current workspace logs).",
+        },
+        signalTypeId: {
+          type: "string",
+          description: "Optional signal type id (e.g. vagas, licitacoes, noticias).",
+        },
+        query: { type: "string", description: "Optional substring to filter past search queries." },
+        limit: { type: "number", description: "Max entries to return (1-50, default 20)." },
+      },
+    },
+  },
+  {
+    name: "memory_fact_save",
+    description:
+      "Save or update a durable structured memory fact strictly isolated to this workspace (Hermes-style multi-tenant memory). Use for user preferences, workspace rules, account facts (tech stack, objections, decision makers), or strategic decisions. Upserts by (scope, scopeId, key).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        scope: {
+          type: "string",
+          enum: ["workspace", "account", "user", "bot"],
+          description: "Scope of the fact: workspace (default), account, user, or bot.",
+        },
+        scopeId: {
+          type: "string",
+          description:
+            "Target accountId when scope='account'. Optional for workspace/user/bot (filled automatically).",
+        },
+        category: {
+          type: "string",
+          enum: [
+            "preference",
+            "fact",
+            "decision",
+            "objection",
+            "tech_stack",
+            "contact_note",
+            "rule",
+          ],
+          description: "Category of the memory fact.",
+        },
+        key: {
+          type: "string",
+          description:
+            "Short stable snake_case key for deduplication, e.g. 'erp_principal' or 'icp_sp_ti'.",
+        },
+        content: {
+          type: "string",
+          description: "Concise factual statement to remember (max 1200 chars).",
+        },
+        source: {
+          type: "string",
+          description:
+            "Where this fact came from (e.g. 'chat', 'receita', 'web_search', 'signal_collect').",
+        },
+      },
+      required: ["category", "key", "content"],
+    },
+  },
+  {
+    name: "memory_fact_search",
+    description:
+      "Search durable structured memory facts saved in this workspace (workspace rules, user preferences, account tech stack, objections, decisions). Always isolated to the current workspace.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        scope: {
+          type: "string",
+          enum: ["workspace", "account", "user", "bot"],
+          description: "Optional scope filter.",
+        },
+        scopeId: {
+          type: "string",
+          description: "Optional scopeId (e.g. an accountId).",
+        },
+        category: {
+          type: "string",
+          enum: [
+            "preference",
+            "fact",
+            "decision",
+            "objection",
+            "tech_stack",
+            "contact_note",
+            "rule",
+          ],
+          description: "Optional category filter.",
+        },
+        query: {
+          type: "string",
+          description: "Optional keywords to search across keys and content.",
+        },
+        limit: {
+          type: "number",
+          description: "Max facts to return (1-50, default 20).",
+        },
+      },
+    },
+  },
+  {
     name: "save_shared_memory",
     description:
       "Save a Space shared memory document every bot reads. Replaces the full content, so include everything it should keep. Documents in vault/ are managed by the user; bots must not overwrite vault/* directly, propose updates to the user instead.",

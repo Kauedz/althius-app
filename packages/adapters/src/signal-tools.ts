@@ -18,11 +18,20 @@ import {
   probePhone,
   probesToScore,
   proposeProbe,
+  recordAgentSearchLog,
   scoreProbe,
   spaceHasProbeAccount,
 } from "@althius/db";
+import type { DiscardedSignalItem } from "./company-search-variants.js";
+import { classifySignalItem } from "./company-search-variants.js";
 import { APIFY_ACTOR_UNSET, APIFY_NOT_CONNECTED } from "./composio-apify-collector.js";
 import type { EnrichmentCredits } from "./enrichment-credits.js";
+import {
+  collectBndesByCnpj,
+  collectLicitacoesByCnpj,
+  collectReengajamentoFromCrm,
+  collectRegistroFromReceita,
+} from "./native-signal-collectors.js";
 import { holdFor } from "./provider-hold.js";
 import type {
   SignalCollectorProvider,
@@ -46,6 +55,10 @@ function plainName(value: string): string {
 type SourceCheck = {
   sourceId: SignalSourceId;
   items: SignalEvidence[];
+  discarded?: DiscardedSignalItem[];
+  queriesAttempted?: string[];
+  strategiesTried?: string[];
+  usefulFacts?: string[];
   skipped?: string;
   error?: string;
 };
@@ -75,19 +88,39 @@ export const SIGNALS_ONLY_ACCOUNTS =
 
 export async function collectSignal(input: {
   prisma: Pick<PrismaClient, "targetAccount" | "targetAccountSignal"> &
-    Partial<Pick<PrismaClient, "discoveryCandidate" | "externalEffect" | "signalCheck">>;
+    Partial<
+      Pick<
+        PrismaClient,
+        | "$queryRaw"
+        | "agentSearchLog"
+        | "discoveryCandidate"
+        | "externalEffect"
+        | "signalCheck"
+        | "targetInteraction"
+        | "targetSequence"
+      >
+    >;
   collector: SignalCollectorProvider;
   credits: EnrichmentCredits;
   context: { spaceId: string; userId: string };
   botId: string;
   runId: string;
+  threadId?: string;
   effectKey: string;
   args: Record<string, unknown>;
+  fetcher?: typeof fetch;
+  now?: Date;
 }) {
   const typeId = optionalText(input.args.typeId, 80) ?? "";
   const catalog = signalCollector(typeId);
   if (!catalog) return { error: "typeId is not a signal of the catalog." };
-  if ((catalog.kind !== "treg" && catalog.kind !== "connector") || catalog.sources.length === 0) {
+  if (
+    (catalog.kind !== "treg" &&
+      catalog.kind !== "connector" &&
+      catalog.kind !== "public-free" &&
+      catalog.kind !== "internal") ||
+    catalog.sources.length === 0
+  ) {
     return {
       error:
         catalog.kind === "active-probe"
@@ -128,8 +161,18 @@ export async function collectSignal(input: {
     /\D/g,
     "",
   );
+  const now = input.now ?? new Date();
+  const windowDays =
+    typeof input.args.windowDays === "number" &&
+    Number.isFinite(input.args.windowDays) &&
+    input.args.windowDays > 0
+      ? Math.min(365, Math.floor(input.args.windowDays))
+      : 90;
   const target: SignalTarget = {
     name,
+    ...(optionalText(input.args.tradeName, 120)
+      ? { tradeName: optionalText(input.args.tradeName, 120) }
+      : {}),
     ...(cnpj.length === 14 ? { cnpj } : {}),
     ...(domain ? { domain } : {}),
     ...(optionalText(input.args.linkedin) ? { linkedin: optionalText(input.args.linkedin) } : {}),
@@ -144,13 +187,86 @@ export async function collectSignal(input: {
   };
   const organizationId = await input.credits.organizationOf(input.context.spaceId);
   const tag = { organizationId, spaceId: input.context.spaceId };
-  const fresh = async (items: SignalEvidence[]) => {
+  const filterAndClassify = async (items: SignalEvidence[]) => {
     const known = await knownSignalKeys(
       input.prisma,
       owned.id,
       items.map((item) => item.dedupeKey),
     );
-    return items.filter((item) => !known.has(item.dedupeKey));
+    const kept: SignalEvidence[] = [];
+    const discarded: DiscardedSignalItem[] = [];
+    for (const item of items) {
+      const verdict = classifySignalItem(item, {
+        now,
+        windowDays,
+        knownDedupeKeys: known,
+      });
+      if (verdict.keep) kept.push(item);
+      else discarded.push(verdict.discarded);
+    }
+    return { kept, discarded };
+  };
+  const logSourceAudit = async (entry: {
+    sourceId: SignalSourceId;
+    queriesAttempted?: string[];
+    strategiesTried?: string[];
+    kept: SignalEvidence[];
+    discarded: DiscardedSignalItem[];
+    usefulFacts?: string[];
+    error?: string;
+  }) => {
+    if (typeof input.prisma.agentSearchLog?.create !== "function") return;
+    const outcome = entry.error
+      ? "error"
+      : entry.kept.length > 0
+        ? "found"
+        : entry.discarded.length > 0
+          ? "discarded"
+          : "empty";
+    const urlsVisited = [
+      ...entry.kept.map((item) => item.url),
+      ...entry.discarded.map((item) => item.url),
+    ].filter((u): u is string => Boolean(u));
+    const snippets = [
+      ...entry.kept.map((item) => ({
+        ...(item.url ? { url: item.url } : {}),
+        title: item.title,
+        snippet: item.snippet,
+        publishedAt: item.publishedAt,
+      })),
+      ...entry.discarded.map((item) => ({
+        ...(item.url ? { url: item.url } : {}),
+        title: item.title,
+        snippet: item.snippet,
+        publishedAt: item.publishedAt,
+        discardReason: `${item.reason}: ${item.detail}`,
+      })),
+    ];
+    await recordAgentSearchLog(input.prisma as Pick<PrismaClient, "agentSearchLog">, {
+      spaceId: input.context.spaceId,
+      botId: input.botId,
+      threadId: input.threadId ?? null,
+      runId: input.runId,
+      accountId: owned.id,
+      signalTypeId: typeId,
+      toolName: "signal_collect",
+      query:
+        entry.queriesAttempted && entry.queriesAttempted.length > 0
+          ? entry.queriesAttempted.join(" | ")
+          : `${name} (${typeId}:${entry.sourceId})`,
+      strategy: entry.strategiesTried?.join(",") ?? entry.sourceId,
+      source: entry.sourceId,
+      resultCount: entry.kept.length + entry.discarded.length,
+      urlsVisited,
+      snippets,
+      outcome,
+      discardReason:
+        entry.error ??
+        (entry.discarded.length > 0
+          ? [...new Set(entry.discarded.map((d) => d.reason))].join(", ")
+          : null),
+      usefulFacts: entry.usefulFacts?.length ? entry.usefulFacts : null,
+    }).catch(() => undefined);
   };
   const sources: SourceCheck[] = [];
   let connectApp = false;
@@ -178,7 +294,62 @@ export async function collectSignal(input: {
   };
   /** Checks one source and says whether the next one may still be tried. */
   const check = async (sourceId: SignalSourceId): Promise<boolean> => {
-    if (SIGNAL_SOURCES[sourceId].via === "apify") {
+    const via = SIGNAL_SOURCES[sourceId].via;
+    // Native zero-credit public & internal collectors: never charge platform credits.
+    if (via === "public-free" || via === "internal") {
+      const nativeResult =
+        sourceId === "pncp-tenders"
+          ? await collectLicitacoesByCnpj({
+              cnpj,
+              companyName: name,
+              windowDays,
+              fetcher: input.fetcher,
+              now,
+            })
+          : sourceId === "bndes-operations"
+            ? await collectBndesByCnpj({
+                cnpj,
+                companyName: name,
+                windowDays,
+                fetcher: input.fetcher,
+                now,
+              })
+            : sourceId === "receita-registry"
+              ? await collectRegistroFromReceita({
+                  prisma: input.prisma,
+                  cnpj,
+                  companyName: name,
+                  now,
+                })
+              : await collectReengajamentoFromCrm({
+                  prisma: input.prisma,
+                  spaceId: input.context.spaceId,
+                  accountId: owned.id,
+                  now,
+                });
+      const { kept, discarded } = await filterAndClassify(nativeResult.items);
+      sources.push({
+        sourceId,
+        items: kept,
+        ...(discarded.length > 0 ? { discarded } : {}),
+        ...(nativeResult.queriesAttempted.length > 0
+          ? { queriesAttempted: nativeResult.queriesAttempted }
+          : {}),
+        ...(nativeResult.usefulFacts.length > 0 ? { usefulFacts: nativeResult.usefulFacts } : {}),
+        ...(nativeResult.error ? { error: nativeResult.error } : {}),
+      });
+      await logSourceAudit({
+        sourceId,
+        queriesAttempted: nativeResult.queriesAttempted,
+        strategiesTried: [sourceId],
+        kept,
+        discarded,
+        usefulFacts: nativeResult.usefulFacts,
+        error: nativeResult.error,
+      });
+      return true;
+    }
+    if (via === "apify") {
       // The workspace's own Apify, through Composio: Apify bills it; the run's credit for the company is below.
       if (!(await charged())) {
         sources.push({ sourceId, items: [], skipped: "no credits left" });
@@ -197,12 +368,27 @@ export async function collectSignal(input: {
                 ? "no source is set up for this signal yet"
                 : "the data source did not answer",
         });
+        await logSourceAudit({ sourceId, kept: [], discarded: [], error: result.error });
         return true;
       }
-      sources.push({ sourceId, items: await fresh(result.items) });
+      const { kept, discarded } = await filterAndClassify(result.items);
+      sources.push({
+        sourceId,
+        items: kept,
+        ...(discarded.length > 0 ? { discarded } : {}),
+        ...(result.queriesAttempted?.length ? { queriesAttempted: result.queriesAttempted } : {}),
+        ...(result.strategiesTried?.length ? { strategiesTried: result.strategiesTried } : {}),
+      });
+      await logSourceAudit({
+        sourceId,
+        queriesAttempted: result.queriesAttempted,
+        strategiesTried: result.strategiesTried,
+        kept,
+        discarded,
+      });
       return true;
     }
-    if (SIGNAL_SOURCES[sourceId].via !== "treg") {
+    if (via !== "treg") {
       sources.push({ sourceId, items: [], skipped: "needs a connector" });
       return true;
     }
@@ -261,10 +447,24 @@ export async function collectSignal(input: {
         })
         .catch(() => undefined);
     }
+    const { kept, discarded } = await filterAndClassify(result.items);
     sources.push({
       sourceId,
-      items: await fresh(result.items),
+      items: kept,
+      ...(discarded.length > 0 ? { discarded } : {}),
+      ...(result.queriesAttempted?.length ? { queriesAttempted: result.queriesAttempted } : {}),
+      ...(result.strategiesTried?.length ? { strategiesTried: result.strategiesTried } : {}),
+      ...(result.usefulFacts?.length ? { usefulFacts: result.usefulFacts } : {}),
       ...(result.error ? { error: "The source did not answer." } : {}),
+    });
+    await logSourceAudit({
+      sourceId,
+      queriesAttempted: result.queriesAttempted,
+      strategiesTried: result.strategiesTried,
+      kept,
+      discarded,
+      usefulFacts: result.usefulFacts,
+      error: result.error,
     });
     return true;
   };
@@ -292,6 +492,9 @@ export async function collectSignal(input: {
     return { error: NO_CREDITS };
   }
   const failed = sources.some((source) => source.error || source.skipped);
+  const discardedItems = sources.flatMap((source) => source.discarded ?? []);
+  const usefulFacts = [...new Set(sources.flatMap((source) => source.usefulFacts ?? []))];
+  const queriesAttempted = sources.flatMap((source) => source.queriesAttempted ?? []);
   return {
     typeId,
     account: { id: owned.id, name: owned.name, domain: owned.domain },
@@ -299,6 +502,9 @@ export async function collectSignal(input: {
     found: found(),
     creditsSpent,
     sources,
+    ...(discardedItems.length > 0 ? { discardedItems } : {}),
+    ...(usefulFacts.length > 0 ? { usefulFacts } : {}),
+    ...(queriesAttempted.length > 0 ? { queriesAttempted } : {}),
     ...(connectApp && found() === 0 ? { connect: "apify" } : {}),
     next:
       found() > 0

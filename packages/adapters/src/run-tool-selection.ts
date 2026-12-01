@@ -26,6 +26,8 @@ export const READ_ONLY_AGENT_TOOLS = new Set([
   "task_catalog",
   "recall_memory",
   "search_memory",
+  "memory_fact_search",
+  "search_log_read",
   "schedule_list",
   "scratchpad_list",
   "board_tickets",

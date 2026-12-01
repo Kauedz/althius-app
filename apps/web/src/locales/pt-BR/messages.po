@@ -1271,6 +1271,10 @@ msgstr "Padrão da conta"
 msgid "Account details"
 msgstr "Detalhes da conta"
 
+#: src/pages/signals/signal-collector.tsx
+msgid "Account history"
+msgstr "Histórico da conta"
+
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 msgid "Account ID"
@@ -2708,6 +2712,7 @@ msgid "Blocked"
 msgstr "Bloqueado"
 
 #: src/lib/signals/signal-source.ts
+#: src/pages/signals/signal-collector.tsx
 msgid "BNDES financing"
 msgstr "Financiamentos do BNDES"
 
@@ -8646,6 +8651,10 @@ msgid "Inspect an account"
 msgstr "Inspecionar uma conta"
 
 #: src/lib/builtin-tool-text.ts
+msgid "Inspect past searches"
+msgstr "Inspecionar buscas anteriores"
+
+#: src/lib/builtin-tool-text.ts
 msgid "Inspect table columns"
 msgstr "Inspecionar colunas da tabela"
 
@@ -12465,6 +12474,10 @@ msgstr "Envios de plugins"
 msgid "Plugins"
 msgstr "Plugins"
 
+#: src/pages/signals/signal-collector.tsx
+msgid "PNCP tenders"
+msgstr "Licitações PNCP"
+
 #: src/features/descoberta/mapa/components/RadarPanel.tsx
 msgid "Point on the map"
 msgstr "Ponto no mapa"
@@ -13013,6 +13026,10 @@ msgid "Reads synced Meta, Google, and LinkedIn Ads campaign metrics separated by
 msgstr "Lê métricas sincronizadas de Meta, Google e LinkedIn Ads separadas por moeda (somente leitura)."
 
 #: src/lib/builtin-tool-text.ts
+msgid "Reads the audit log of web searches, pages opened, and signal checks already performed in this workspace."
+msgstr "Lê o registro de auditoria das buscas na web, páginas abertas e checagens de sinais já realizadas neste workspace."
+
+#: src/lib/builtin-tool-text.ts
 msgid "Reads the elements of the page open in the bot's browser."
 msgstr "Lê os elementos da página aberta no navegador do bot."
 
@@ -13065,6 +13082,10 @@ msgstr "Relembrando a conversa…"
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Receita e-mail preview. Add the company to My Accounts to see it."
 msgstr "Prévia do e-mail da Receita. Adicione a empresa às Minhas Contas para ver."
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Receita Federal registry"
+msgstr "Cadastro Receita Federal"
 
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Receita phone preview. Add the company to My Accounts to see the full number."
@@ -14174,6 +14195,10 @@ msgid "Save site"
 msgstr "Salvar site"
 
 #: src/lib/builtin-tool-text.ts
+msgid "Save structured memory fact"
+msgstr "Salvar fato na memória estruturada"
+
+#: src/lib/builtin-tool-text.ts
 msgid "Save the company profile"
 msgstr "Salvar perfil da empresa"
 
@@ -14525,6 +14550,10 @@ msgstr "Buscar sinais"
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Search started — companies will appear on the map as they are confirmed."
 msgstr "Busca iniciada — as empresas aparecerão no mapa conforme forem confirmadas."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Search structured memory facts"
+msgstr "Buscar fatos na memória estruturada"
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "Search the base and add the companies that fit to your accounts. Credits are only spent when you approve in the chat."

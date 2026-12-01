@@ -49,6 +49,7 @@ import {
   groupAccessWhere,
   IsolationError,
   issueSpendConfirmation,
+  loadMemoryContextSnapshot,
   lockGroupForPerson,
   primaryActiveRun,
   retireWaitingQuestionInTransaction,
@@ -788,6 +789,12 @@ export async function agentContextWithConfirmation(
   const parts = [input.agentContext];
   const uiBlock = await formatUiContextBlock(prisma, actor, input.uiContext);
   if (uiBlock) parts.push(uiBlock);
+  const memoryBlock = await loadMemoryContextSnapshot(prisma, {
+    spaceId: actor.spaceId,
+    userId: actor.userId,
+    selectedAccountId: input.uiContext?.selectedAccountId,
+  }).catch(() => undefined);
+  if (memoryBlock) parts.push(memoryBlock);
   if (input.enrichmentRequest) parts.push(committeeEnrichmentAgentContext(input.enrichmentRequest));
   if (input.spendConfirmation) {
     const token = await issueSpendConfirmation(prisma, {

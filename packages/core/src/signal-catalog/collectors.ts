@@ -57,6 +57,11 @@ export const SIGNAL_SOURCES = {
   // Through Apify: actor-billed, zero platform credits.
   "reclame-aqui": { via: "apify", endpoints: [], credits: 0 },
   "gupy-jobs": { via: "apify", endpoints: [], credits: 0 },
+  // Native zero-credit public and internal sources (no Treg or external vendor needed).
+  "pncp-tenders": { via: "public-free", endpoints: [], credits: 0 },
+  "bndes-operations": { via: "public-free", endpoints: [], credits: 0 },
+  "receita-registry": { via: "internal", endpoints: [], credits: 0 },
+  "crm-history": { via: "internal", endpoints: [], credits: 0 },
   lawsuits: { via: "treg", endpoints: [], credits: 0 },
   debts: { via: "treg", endpoints: [], credits: 0 },
   perdcomp: { via: "treg", endpoints: [], credits: 0 },
@@ -64,7 +69,11 @@ export const SIGNAL_SOURCES = {
   fleet: { via: "treg", endpoints: [], credits: 0 },
 } as const satisfies Record<
   string,
-  { via: "treg" | "apify"; endpoints: readonly string[]; credits: number }
+  {
+    via: "treg" | "apify" | "public-free" | "internal";
+    endpoints: readonly string[];
+    credits: number;
+  }
 >;
 export type SignalSourceId = keyof typeof SIGNAL_SOURCES;
 
@@ -159,10 +168,10 @@ export const SIGNAL_COLLECTORS: Record<string, SignalCollector> = {
   reputacao: collector("treg", ["maps-reviews", "reclame-aqui"], { optional: ["apify"] }),
   mencoes: collector("treg", ["serp", "web"], beta),
   tecnologia: collector("treg", ["web", "news", "linkedin-jobs"], beta),
-  registro: collector("public-free", [], beta),
-  licitacoes: collector("public-free", [], beta),
-  "financiamento-bndes-finep": collector("public-free", [], beta),
-  reengajamento: collector("internal", [], beta),
+  registro: collector("public-free", ["receita-registry"]),
+  licitacoes: collector("public-free", ["pncp-tenders"]),
+  "financiamento-bndes-finep": collector("public-free", ["bndes-operations"]),
+  reengajamento: collector("internal", ["crm-history"]),
   "lead-oculto": collector("active-probe", [], {
     required: ["whatsapp-probe"],
     credits: PROBE_TEST_CREDITS,

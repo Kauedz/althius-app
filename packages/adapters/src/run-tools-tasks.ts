@@ -5,6 +5,14 @@ import {
   ONBOARDING_GUIDE_IMAGE_STEPS,
   POSTED_WITHIN_VALUES,
 } from "@althius/contracts";
+import type { AgentMemoryCategory, AgentMemoryScope } from "@althius/db";
+import {
+  AGENT_MEMORY_CATEGORIES,
+  AGENT_MEMORY_SCOPES,
+  queryAgentSearchLogs,
+  saveAgentMemoryFact,
+  searchAgentMemoryFacts,
+} from "@althius/db";
 import type { RoundFilters } from "./account-tools.js";
 import {
   accountCreate,
@@ -896,10 +904,87 @@ export const taskTools: ToolHandlers = {
         context: ctx.context,
         botId: ctx.bot.id,
         runId: ctx.runId,
+        threadId: ctx.run.threadId,
         effectKey: call.effectKey,
         args: call.args,
       }),
     );
+  },
+  async search_log_read(ctx, call) {
+    const { args } = call;
+    const logs = await queryAgentSearchLogs(ctx.deps.prisma, {
+      spaceId: ctx.run.spaceId,
+      accountId: typeof args.accountId === "string" ? args.accountId : undefined,
+      threadId: typeof args.threadId === "string" ? args.threadId : undefined,
+      signalTypeId: typeof args.signalTypeId === "string" ? args.signalTypeId : undefined,
+      queryContains: typeof args.query === "string" ? args.query : undefined,
+      limit: typeof args.limit === "number" ? args.limit : undefined,
+    });
+    return call.finish({ count: logs.length, logs });
+  },
+  async memory_fact_save(ctx, call) {
+    const { args } = call;
+    const rawScope = typeof args.scope === "string" ? args.scope.trim() : "workspace";
+    const scope = (AGENT_MEMORY_SCOPES as readonly string[]).includes(rawScope)
+      ? (rawScope as AgentMemoryScope)
+      : "workspace";
+    const rawCategory = typeof args.category === "string" ? args.category.trim() : "fact";
+    const category = (AGENT_MEMORY_CATEGORIES as readonly string[]).includes(rawCategory)
+      ? (rawCategory as AgentMemoryCategory)
+      : "fact";
+    const scopeId =
+      typeof args.scopeId === "string" && args.scopeId.trim()
+        ? args.scopeId.trim()
+        : scope === "user"
+          ? ctx.run.userId
+          : scope === "bot"
+            ? ctx.bot.id
+            : ctx.run.spaceId;
+    const key = typeof args.key === "string" ? args.key.trim() : "";
+    const content = typeof args.content === "string" ? args.content.trim() : "";
+    if (!key || !content) {
+      return call.finish({ error: "Both key and content are required." });
+    }
+    try {
+      const saved = await saveAgentMemoryFact(ctx.deps.prisma, {
+        spaceId: ctx.run.spaceId,
+        scope,
+        scopeId,
+        category,
+        key,
+        content,
+        source: typeof args.source === "string" ? args.source : "chat",
+        createdByBotId: ctx.bot.id,
+        createdByUserId: ctx.run.userId,
+      });
+      return call.finish({ saved });
+    } catch (error) {
+      return call.finish({
+        error: error instanceof Error ? error.message : "Could not save memory fact.",
+      });
+    }
+  },
+  async memory_fact_search(ctx, call) {
+    const { args } = call;
+    const rawScope = typeof args.scope === "string" ? args.scope.trim() : undefined;
+    const scope =
+      rawScope && (AGENT_MEMORY_SCOPES as readonly string[]).includes(rawScope)
+        ? (rawScope as AgentMemoryScope)
+        : undefined;
+    const rawCategory = typeof args.category === "string" ? args.category.trim() : undefined;
+    const category =
+      rawCategory && (AGENT_MEMORY_CATEGORIES as readonly string[]).includes(rawCategory)
+        ? (rawCategory as AgentMemoryCategory)
+        : undefined;
+    const facts = await searchAgentMemoryFacts(ctx.deps.prisma, {
+      spaceId: ctx.run.spaceId,
+      scope,
+      scopeId: typeof args.scopeId === "string" ? args.scopeId : undefined,
+      category,
+      query: typeof args.query === "string" ? args.query : undefined,
+      limit: typeof args.limit === "number" ? args.limit : undefined,
+    });
+    return call.finish({ count: facts.length, facts });
   },
   async probe_candidates(ctx, call) {
     return call.finish(

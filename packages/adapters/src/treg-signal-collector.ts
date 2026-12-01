@@ -6,6 +6,8 @@ import type { CostReport } from "./enrichment.js";
 /** The company a signal is looked for: what the account knows, plus handles the bot may add. */
 export type SignalTarget = {
   name: string;
+  /** Short trade/brand name when available (avoids quoting verbose legal names). */
+  tradeName?: string;
   domain?: string;
   /** The company's LinkedIn page, as a URL or its universal name. */
   linkedin?: string;
@@ -37,6 +39,12 @@ export type SourceResult = {
   items: SignalEvidence[];
   costMicros: number;
   error?: string;
+  /** Queries executed by this collector (persisted to agent_search_logs). */
+  queriesAttempted?: string[];
+  /** Search strategies tried (e.g. trade_name, domain, cnpj). */
+  strategiesTried?: string[];
+  /** Contextual company facts observed even when 0 fresh signals fired. */
+  usefulFacts?: string[];
 };
 
 /** Who is billed for a call, sent to the service so its own ledger can be reconciled with ours. */

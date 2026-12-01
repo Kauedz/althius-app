@@ -1271,6 +1271,10 @@ msgstr "Hesap varsayılanı"
 msgid "Account details"
 msgstr ""
 
+#: src/pages/signals/signal-collector.tsx
+msgid "Account history"
+msgstr ""
+
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 msgid "Account ID"
@@ -2708,6 +2712,7 @@ msgid "Blocked"
 msgstr ""
 
 #: src/lib/signals/signal-source.ts
+#: src/pages/signals/signal-collector.tsx
 msgid "BNDES financing"
 msgstr ""
 
@@ -8646,6 +8651,10 @@ msgid "Inspect an account"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
+msgid "Inspect past searches"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
 msgid "Inspect table columns"
 msgstr ""
 
@@ -12465,6 +12474,10 @@ msgstr ""
 msgid "Plugins"
 msgstr ""
 
+#: src/pages/signals/signal-collector.tsx
+msgid "PNCP tenders"
+msgstr ""
+
 #: src/features/descoberta/mapa/components/RadarPanel.tsx
 msgid "Point on the map"
 msgstr ""
@@ -13013,6 +13026,10 @@ msgid "Reads synced Meta, Google, and LinkedIn Ads campaign metrics separated by
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
+msgid "Reads the audit log of web searches, pages opened, and signal checks already performed in this workspace."
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
 msgid "Reads the elements of the page open in the bot's browser."
 msgstr ""
 
@@ -13064,6 +13081,10 @@ msgstr ""
 
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Receita e-mail preview. Add the company to My Accounts to see it."
+msgstr ""
+
+#: src/pages/signals/signal-collector.tsx
+msgid "Receita Federal registry"
 msgstr ""
 
 #: src/features/descoberta/descoberta-table.tsx
@@ -14174,6 +14195,10 @@ msgid "Save site"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
+msgid "Save structured memory fact"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
 msgid "Save the company profile"
 msgstr ""
 
@@ -14524,6 +14549,10 @@ msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Search started — companies will appear on the map as they are confirmed."
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Search structured memory facts"
 msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
