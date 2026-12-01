@@ -22,7 +22,7 @@ function mount(reducedMotion: boolean) {
   document.body.append(viewport);
   const camera = createGraphCamera(onZoom);
   camera.setWorld({ width: 1000, height: 400 });
-  detach = camera.attach({ viewport, plane, label, pattern: null });
+  detach = camera.attach({ viewport, plane, label });
   return camera;
 }
 

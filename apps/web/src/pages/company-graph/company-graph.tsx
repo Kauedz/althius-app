@@ -9,12 +9,21 @@ import {
   writeCompanyProfile,
 } from "@althius/contracts";
 import { fetchFresh, writeSaved } from "@althius/core/query";
-import { Badge, cn, Skeleton, Tooltip, TooltipContent, TooltipTrigger } from "@althius/ui-web";
+import {
+  Badge,
+  cn,
+  DotGrid,
+  Skeleton,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+  useTokenColor,
+} from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CSSProperties } from "react";
-import { Fragment, useEffect, useId, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSpaceQueries } from "../../lib/query";
 import { useSpaceRpc } from "../../lib/space-rpc";
@@ -112,7 +121,8 @@ export function CompanyGraph({
 }) {
   const { t } = useLingui();
   const { labels } = useCategoryLabels();
-  const patternId = useId();
+  const dotColor = useTokenColor("border", "#353535");
+  const dotActive = useTokenColor("foreground", "#f4f4f4");
 
   const companyName = profile.name?.trim() || workspaceName?.trim() || t`Company`;
   const effectiveProfile = useMemo(
@@ -123,8 +133,7 @@ export function CompanyGraph({
   const layout = useMemo(() => computeCompanyGraphLayout(effectiveProfile), [effectiveProfile]);
 
   const [selectedCategory, setSelectedCategory] = useState<GraphNodeCategory | null>(null);
-  const { camera, viewportRef, planeRef, zoomLabelRef, patternRef, atMin, atMax } =
-    useGraphCamera(layout);
+  const { camera, viewportRef, planeRef, zoomLabelRef, atMin, atMax } = useGraphCamera(layout);
 
   // The entrance is staggered only once; what is added later just appears.
   const [intro, setIntro] = useState(true);
@@ -160,21 +169,19 @@ export function CompanyGraph({
           data-testid="company-graph-viewport"
           className="relative h-[440px] flex-none cursor-grab touch-pan-y overflow-hidden bg-background/40 select-none data-[dragging=true]:cursor-grabbing @5xl:h-[500px] @5xl:flex-1"
         >
-          {/* Grade discreta de pontos no fundo */}
-          <svg className="pointer-events-none absolute inset-0 size-full" aria-hidden="true">
-            <defs>
-              <pattern
-                ref={patternRef}
-                id={patternId}
-                width="22"
-                height="22"
-                patternUnits="userSpaceOnUse"
-              >
-                <circle cx="2" cy="2" r="0.75" className="fill-muted-foreground/20" />
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill={`url(#${patternId})`} />
-          </svg>
+          {/* Fundo de pontos que reage ao ponteiro e ondula onde se clica (DotGrid, React Bits) */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+            <DotGrid
+              baseColor={dotColor}
+              activeColor={dotActive}
+              dotSize={3}
+              gap={20}
+              proximity={120}
+              shockRadius={260}
+              shockStrength={4}
+              glow={0.4}
+            />
+          </div>
 
           {/* Plano transformável (pan + zoom) */}
           <div

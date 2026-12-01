@@ -33,7 +33,6 @@ interface Elements {
   viewport: HTMLElement;
   plane: HTMLElement;
   label: HTMLElement | null;
-  pattern: SVGPatternElement | null;
 }
 
 function prefersReducedMotion(): boolean {
@@ -61,7 +60,6 @@ export function createGraphCamera(onZoom: (percent: number) => void) {
     els.plane.style.transform = `translate3d(${cur.x}px, ${cur.y}px, 0) scale(${cur.k})`;
     els.plane.style.setProperty("--cg-gx", `${parallax.x.toFixed(2)}px`);
     els.plane.style.setProperty("--cg-gy", `${parallax.y.toFixed(2)}px`);
-    els.pattern?.setAttribute("patternTransform", `translate(${cur.x} ${cur.y})`);
   }
 
   function showZoom() {
@@ -337,7 +335,6 @@ export function useGraphCamera(world: GraphSize) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const planeRef = useRef<HTMLDivElement>(null);
   const zoomLabelRef = useRef<HTMLSpanElement>(null);
-  const patternRef = useRef<SVGPatternElement>(null);
 
   useLayoutEffect(() => {
     camera.setWorld({ width: world.width, height: world.height });
@@ -349,9 +346,8 @@ export function useGraphCamera(world: GraphSize) {
       viewport: viewportRef.current,
       plane: planeRef.current,
       label: zoomLabelRef.current,
-      pattern: patternRef.current,
     });
   }, [camera]);
 
-  return { camera, viewportRef, planeRef, zoomLabelRef, patternRef, atMin, atMax };
+  return { camera, viewportRef, planeRef, zoomLabelRef, atMin, atMax };
 }

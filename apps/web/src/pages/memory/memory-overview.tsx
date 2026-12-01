@@ -1,4 +1,4 @@
-import { Button, cn, Input } from "@althius/ui-web";
+import { Button, cn, Input, RevealGroup, RevealItem, SpotlightCard } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import {
   Building2,
@@ -23,7 +23,7 @@ function Chip({ progress }: { progress: MemoryProgress }) {
   return (
     <span
       className={cn(
-        "inline-flex h-6 items-center self-start rounded-full bg-muted px-2.5 text-[12px] tabular-nums",
+        "inline-flex h-6 items-center self-start rounded-full bg-muted/60 px-2.5 text-[12px] tabular-nums ring-1 ring-border/60",
         progress.filled === 0 ? "text-muted-foreground" : "text-foreground",
       )}
     >
@@ -34,7 +34,7 @@ function Chip({ progress }: { progress: MemoryProgress }) {
 
 function IconTile({ children }: { children: ReactNode }) {
   return (
-    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-muted text-foreground">
+    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted/60 text-foreground ring-1 ring-border/60">
       {children}
     </span>
   );
@@ -56,25 +56,29 @@ function SectionCard({
   onOpen: (section: MemorySection) => void;
 }) {
   return (
-    <button
-      type="button"
-      data-testid={`memory-card-${section}`}
-      onClick={() => onOpen(section)}
-      className="ui-card group/card flex flex-col gap-3 rounded-2xl bg-card p-4 text-start transition-colors hover:bg-muted/40 focus-brand"
-    >
-      <span className="flex items-center gap-3">
-        <IconTile>{icon}</IconTile>
-        <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-foreground">
-          {title}
-        </span>
-        <ChevronRight
-          aria-hidden="true"
-          className="size-4 text-muted-foreground transition-transform group-hover/card:translate-x-0.5 motion-reduce:transition-none"
-        />
-      </span>
-      <span className="text-[13px] text-muted-foreground">{description}</span>
-      <Chip progress={progress} />
-    </button>
+    <RevealItem as="div" className="min-w-0">
+      <SpotlightCard spotlightSize={220} intensity={0.1} className="h-full rounded-2xl">
+        <button
+          type="button"
+          data-testid={`memory-card-${section}`}
+          onClick={() => onOpen(section)}
+          className="group/card flex size-full flex-col gap-3 rounded-2xl p-4 text-start focus-brand"
+        >
+          <span className="flex items-center gap-3">
+            <IconTile>{icon}</IconTile>
+            <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-foreground">
+              {title}
+            </span>
+            <ChevronRight
+              aria-hidden="true"
+              className="size-4 text-muted-foreground transition-transform group-hover/card:translate-x-0.5 motion-reduce:transition-none"
+            />
+          </span>
+          <span className="text-[13px] text-muted-foreground">{description}</span>
+          <Chip progress={progress} />
+        </button>
+      </SpotlightCard>
+    </RevealItem>
   );
 }
 
@@ -107,82 +111,88 @@ export function MemoryOverview({
 }) {
   const { t } = useLingui();
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="memory-overview">
-      <SectionCard
-        section="icp"
-        title={t`ICP`}
-        description={t`Who the ideal customer is: the target company and the buyer.`}
-        icon={<Target aria-hidden="true" className="size-4" />}
-        progress={icp}
-        onOpen={onOpen}
-      />
-      <SectionCard
-        section="personas"
-        title={t`Personas`}
-        description={t`Champion, decision maker and influencer of each purchase.`}
-        icon={<UsersRound aria-hidden="true" className="size-4" />}
-        progress={personas}
-        onOpen={onOpen}
-      />
-      <SectionCard
-        section="cadence"
-        title={t`Cadence rules`}
-        description={t`How messages are written and how the cadence runs.`}
-        icon={<ListChecks aria-hidden="true" className="size-4" />}
-        progress={cadence}
-        onOpen={onOpen}
-      />
-      <SectionCard
-        section="notes"
-        title={t`Shared notes`}
-        description={t`What the agents learned and saved for everyone.`}
-        icon={<NotebookText aria-hidden="true" className="size-4" />}
-        progress={notes}
-        onOpen={onOpen}
-      />
-      <SectionCard
-        section="files"
-        title={t`Arquivos`}
-        description={t`Documents the agents always take into account.`}
-        icon={<FileText aria-hidden="true" className="size-4" />}
-        progress={files}
-        onOpen={onOpen}
-      />
-      <form
-        onSubmit={onDesign}
-        data-testid="memory-grill-me-card"
-        className="ui-card flex flex-col gap-3 rounded-2xl p-4 sm:col-span-2 xl:col-span-1"
-      >
-        <span className="flex items-center gap-3">
-          <IconTile>
-            <Building2 aria-hidden="true" className="size-4" />
-          </IconTile>
-          <span className="text-[15px] font-medium text-foreground">
-            <Trans>Empresa</Trans>
-          </span>
-        </span>
-        <span className="text-[13px] text-muted-foreground">
-          <Trans>Orbe reads the site and builds the graph with you.</Trans>
-        </span>
-        <span className="flex flex-wrap items-center gap-2">
-          <Input
-            value={website}
-            onChange={(event) => onWebsiteChange(event.target.value)}
-            placeholder={t`https://yourcompany.com.br`}
-            aria-label={t`Company website`}
-            className="h-9 w-full rounded-full text-[13px] sm:w-72"
-          />
-          <Button
-            type="submit"
-            disabled={designing}
-            data-testid="memory-grill-me-button"
-            className="h-9 rounded-full"
-          >
-            <Sparkles aria-hidden="true" className="size-4" />
-            {designing ? <Trans>Opening Orbe…</Trans> : <Trans>Design with Orbe</Trans>}
-          </Button>
-        </span>
-      </form>
+    <div data-testid="memory-overview">
+      <RevealGroup as="div" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <SectionCard
+          section="icp"
+          title={t`ICP`}
+          description={t`Who the ideal customer is: the target company and the buyer.`}
+          icon={<Target aria-hidden="true" className="size-4" />}
+          progress={icp}
+          onOpen={onOpen}
+        />
+        <SectionCard
+          section="personas"
+          title={t`Personas`}
+          description={t`Champion, decision maker and influencer of each purchase.`}
+          icon={<UsersRound aria-hidden="true" className="size-4" />}
+          progress={personas}
+          onOpen={onOpen}
+        />
+        <SectionCard
+          section="cadence"
+          title={t`Cadence rules`}
+          description={t`How messages are written and how the cadence runs.`}
+          icon={<ListChecks aria-hidden="true" className="size-4" />}
+          progress={cadence}
+          onOpen={onOpen}
+        />
+        <SectionCard
+          section="notes"
+          title={t`Shared notes`}
+          description={t`What the agents learned and saved for everyone.`}
+          icon={<NotebookText aria-hidden="true" className="size-4" />}
+          progress={notes}
+          onOpen={onOpen}
+        />
+        <SectionCard
+          section="files"
+          title={t`Arquivos`}
+          description={t`Documents the agents always take into account.`}
+          icon={<FileText aria-hidden="true" className="size-4" />}
+          progress={files}
+          onOpen={onOpen}
+        />
+        <RevealItem as="div" className="min-w-0 sm:col-span-2 xl:col-span-1">
+          <SpotlightCard spotlightSize={220} intensity={0.1} className="h-full rounded-2xl">
+            <form
+              onSubmit={onDesign}
+              data-testid="memory-grill-me-card"
+              className="flex size-full flex-col gap-3 p-4"
+            >
+              <span className="flex items-center gap-3">
+                <IconTile>
+                  <Building2 aria-hidden="true" className="size-4" />
+                </IconTile>
+                <span className="text-[15px] font-medium text-foreground">
+                  <Trans>Empresa</Trans>
+                </span>
+              </span>
+              <span className="text-[13px] text-muted-foreground">
+                <Trans>Orbe reads the site and builds the graph with you.</Trans>
+              </span>
+              <span className="flex flex-wrap items-center gap-2">
+                <Input
+                  value={website}
+                  onChange={(event) => onWebsiteChange(event.target.value)}
+                  placeholder={t`https://yourcompany.com.br`}
+                  aria-label={t`Company website`}
+                  className="h-9 w-full rounded-full text-[13px] sm:w-72"
+                />
+                <Button
+                  type="submit"
+                  disabled={designing}
+                  data-testid="memory-grill-me-button"
+                  className="h-9 rounded-full"
+                >
+                  <Sparkles aria-hidden="true" className="size-4" />
+                  {designing ? <Trans>Opening Orbe…</Trans> : <Trans>Design with Orbe</Trans>}
+                </Button>
+              </span>
+            </form>
+          </SpotlightCard>
+        </RevealItem>
+      </RevealGroup>
     </div>
   );
 }
