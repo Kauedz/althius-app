@@ -6,8 +6,8 @@ import type {
 } from "@althius/contracts";
 import { signalScore } from "@althius/contracts";
 import { DEFAULT_BOT_AVATAR_COLOR } from "@althius/core";
-import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@althius/ui-web";
-import { Trans } from "@lingui/react/macro";
+import { Button, Tabs, TabsContent, TabsList, TabsTrigger, toast } from "@althius/ui-web";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowUpRight, ChevronLeft, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
@@ -111,6 +111,7 @@ function Header({
 
 /** One account of the workspace: tabbed main workspace alongside a sticky details/location/registry sidebar. */
 export function AccountPage({ accountId }: { accountId: string }) {
+  const { t } = useLingui();
   const { me, members } = useWorkspaceOwnership();
   const {
     account,
@@ -128,7 +129,7 @@ export function AccountPage({ accountId }: { accountId: string }) {
     setNextStep,
   } = useAccount(accountId);
   const data = useAccounts();
-  const { signals } = useAccountSignals(accountId);
+  const { signals, removeSignal } = useAccountSignals(accountId);
   const {
     interactions,
     createInteraction,
@@ -360,7 +361,20 @@ export function AccountPage({ accountId }: { accountId: string }) {
 
               <TabsContent value="signals" className="flex flex-col">
                 <AccountSection id="signals" className="border-b-0 pt-1">
-                  <AccountSignals signals={signals} />
+                  <AccountSignals
+                    signals={signals}
+                    onRemove={
+                      archived
+                        ? undefined
+                        : async (id) => {
+                            try {
+                              await removeSignal(id);
+                            } catch {
+                              toast.error(t`Could not remove signal`);
+                            }
+                          }
+                    }
+                  />
                 </AccountSection>
               </TabsContent>
 

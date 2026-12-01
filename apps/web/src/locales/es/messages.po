@@ -5276,6 +5276,10 @@ msgstr "No se pudo quitar el plugin"
 msgid "Could not remove rule"
 msgstr "No se pudo quitar la regla"
 
+#: src/pages/accounts/account-page.tsx
+msgid "Could not remove signal"
+msgstr ""
+
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Could not remove skills"
 msgstr "No se pudieron quitar las habilidades"
@@ -13542,6 +13546,10 @@ msgstr ""
 #: src/pages/RoutineEditor.tsx
 msgid "Remove schedule"
 msgstr "Quitar horario"
+
+#: src/pages/accounts/account-signals.tsx
+msgid "Remove signal"
+msgstr ""
 
 #: src/pages/accounts/account-site.tsx
 msgid "Remove site"

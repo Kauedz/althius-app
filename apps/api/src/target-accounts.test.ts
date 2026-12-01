@@ -1250,3 +1250,38 @@ describe("call analysis privacy", () => {
     );
   });
 });
+
+describe("signals.remove", () => {
+  it("removes a false-positive signal inside the actor's space and notifies followers", async () => {
+    const findFirst = vi.fn(async () => ({ id: "sig-1", accountId: "acc-1" }));
+    const deleteMany = vi.fn(async () => ({ count: 1 }));
+    const { client, notify } = setup({
+      targetAccountSignal: { findFirst, deleteMany },
+    });
+
+    const result = await client.signals.remove({ id: "sig-1" });
+    expect(result).toEqual({ ok: true });
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { id: "sig-1", spaceId: "space-1" },
+      select: { id: true, accountId: true },
+    });
+    expect(deleteMany).toHaveBeenCalledWith({
+      where: { id: "sig-1", spaceId: "space-1" },
+    });
+    expect(notify).toHaveBeenCalledWith("space-1");
+  });
+
+  it("refuses to remove a signal outside the actor's space", async () => {
+    const findFirst = vi.fn(async () => null);
+    const deleteMany = vi.fn();
+    const { client, notify } = setup({
+      targetAccountSignal: { findFirst, deleteMany },
+    });
+
+    await expect(client.signals.remove({ id: "sig-other-space" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    expect(deleteMany).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
+  });
+});

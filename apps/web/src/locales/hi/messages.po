@@ -5276,6 +5276,10 @@ msgstr ""
 msgid "Could not remove rule"
 msgstr "नियम हटाया नहीं जा सका"
 
+#: src/pages/accounts/account-page.tsx
+msgid "Could not remove signal"
+msgstr ""
+
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Could not remove skills"
 msgstr ""
@@ -13541,6 +13545,10 @@ msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 msgid "Remove schedule"
+msgstr ""
+
+#: src/pages/accounts/account-signals.tsx
+msgid "Remove signal"
 msgstr ""
 
 #: src/pages/accounts/account-site.tsx

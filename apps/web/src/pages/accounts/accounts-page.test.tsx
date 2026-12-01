@@ -21,7 +21,7 @@ const api = vi.hoisted(() => ({
     subscribe: vi.fn(),
   },
   contacts: { list: vi.fn(), create: vi.fn(), delete: vi.fn() },
-  signals: { list: vi.fn() },
+  signals: { list: vi.fn(), remove: vi.fn() },
   interactions: { list: vi.fn(), create: vi.fn() },
   descoberta: {
     catalog: vi.fn(),

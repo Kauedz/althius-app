@@ -408,14 +408,28 @@ export function routeSignalCollectors(collectors: {
   return {
     async collect(target, source, tag, onCost) {
       if (SIGNAL_SOURCES[source].via === "apify") {
-        return collectors.apify
-          ? collectors.apify.collect(target, source, tag, onCost)
-          : {
-              sourceId: source,
-              items: [],
-              costMicros: 0,
-              error: APIFY_NOT_CONNECTED,
-            };
+        if (collectors.apify) {
+          const apifyResult = await collectors.apify.collect(target, source, tag, onCost);
+          if (!apifyResult.error && apifyResult.items.length > 0) {
+            return apifyResult;
+          }
+          // When Apify is not connected or returned empty, run the open-web Dual-Engine search
+          // automatically instead of blocking the user with "connect Gupy/Apify".
+          if (collectors.searxngFirecrawl && SEARXNG_FIRECRAWL_SIGNAL_SOURCES.has(source)) {
+            const openWeb = await collectors.searxngFirecrawl.collect(target, source, tag, onCost);
+            if (!openWeb.error) return openWeb;
+          }
+          return apifyResult;
+        }
+        if (collectors.searxngFirecrawl && SEARXNG_FIRECRAWL_SIGNAL_SOURCES.has(source)) {
+          return collectors.searxngFirecrawl.collect(target, source, tag, onCost);
+        }
+        return {
+          sourceId: source,
+          items: [],
+          costMicros: 0,
+          error: APIFY_NOT_CONNECTED,
+        };
       }
       if (collectors.searxngFirecrawl && SEARXNG_FIRECRAWL_SIGNAL_SOURCES.has(source)) {
         const selfHosted = await collectors.searxngFirecrawl.collect(target, source, tag, onCost);

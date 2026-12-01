@@ -24,11 +24,26 @@ describe("signalScore", () => {
     expect(signalScore([], NOW)).toEqual({ score: 0, fresh: 0, older: 0 });
   });
 
-  it("grows with each fresh signal, each adding less than the last", () => {
-    const one = signalScore([{ firedAt: daysAgo(2) }], NOW).score;
-    const two = signalScore([{ firedAt: daysAgo(2) }, { firedAt: daysAgo(3) }], NOW).score;
+  it("grows with distinct fresh strong signals, each adding less than the last", () => {
+    const one = signalScore(
+      [{ firedAt: daysAgo(2), typeId: "licitacoes", confidence: 1 }],
+      NOW,
+    ).score;
+    const two = signalScore(
+      [
+        { firedAt: daysAgo(2), typeId: "licitacoes", confidence: 1 },
+        { firedAt: daysAgo(3), typeId: "vagas", confidence: 1 },
+      ],
+      NOW,
+    ).score;
     const five = signalScore(
-      Array.from({ length: 5 }, (_, index) => ({ firedAt: daysAgo(index) })),
+      [
+        { firedAt: daysAgo(1), typeId: "licitacoes", confidence: 1 },
+        { firedAt: daysAgo(2), typeId: "vagas", confidence: 1 },
+        { firedAt: daysAgo(3), typeId: "financiamento-bndes-finep", confidence: 1 },
+        { firedAt: daysAgo(4), typeId: "reengajamento", confidence: 1 },
+        { firedAt: daysAgo(5), typeId: "expansao", confidence: 1 },
+      ],
       NOW,
     ).score;
     expect(one).toBe(30);
@@ -46,6 +61,45 @@ describe("signalScore", () => {
     expect(old.score).toBeLessThan(fresh.score);
     expect(old.score).toBeGreaterThan(0);
     expect(gone.score).toBe(0);
+  });
+
+  it("uses publishedAt instead of firedAt so old articles collected today score 0", () => {
+    const oldArticlesCollectedToday = Array.from({ length: 8 }, (_, index) => ({
+      firedAt: daysAgo(0),
+      publishedAt: "2024-09-27T00:00:00.000Z",
+      typeId: "noticias",
+      source: "news",
+      confidence: 0.6,
+      evidenceUrl: `https://theserverside.com/article-${index}`,
+    }));
+    expect(signalScore(oldArticlesCollectedToday, NOW)).toEqual({
+      score: 0,
+      fresh: 0,
+      older: 0,
+    });
+  });
+
+  it("prevents score inflation from low-confidence repeated news from the same domain", () => {
+    const burst = Array.from({ length: 8 }, (_, index) => ({
+      firedAt: daysAgo(0),
+      publishedAt: daysAgo(1),
+      typeId: "noticias",
+      source: "news",
+      confidence: 0.6,
+      evidenceUrl: `https://theserverside.com/post-${index}`,
+    }));
+    const result = signalScore(burst, NOW);
+    expect(result.score).toBeLessThan(20);
+    expect(result.fresh).toBe(2);
+  });
+
+  it("ignores very low confidence (< 0.5) signals completely", () => {
+    expect(
+      signalScore(
+        [{ firedAt: daysAgo(1), typeId: "noticias", confidence: 0.4, source: "news" }],
+        NOW,
+      ).score,
+    ).toBe(0);
   });
 
   it("does not count a cadastral lookup as a signal", () => {

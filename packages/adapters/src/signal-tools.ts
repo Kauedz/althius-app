@@ -351,7 +351,8 @@ export async function collectSignal(input: {
       return true;
     }
     if (via === "apify") {
-      // The workspace's own Apify, through Composio: Apify bills it; the run's credit for the company is below.
+      // Routed collector uses workspace Apify when connected or falls back to open-web Dual-Engine;
+      // the run's single company credit covers all checked sources for this account.
       if (!(await charged())) {
         sources.push({ sourceId, items: [], skipped: "no credits left" });
         return false;
@@ -379,6 +380,7 @@ export async function collectSignal(input: {
         ...(discarded.length > 0 ? { discarded } : {}),
         ...(result.queriesAttempted?.length ? { queriesAttempted: result.queriesAttempted } : {}),
         ...(result.strategiesTried?.length ? { strategiesTried: result.strategiesTried } : {}),
+        ...(result.usefulFacts?.length ? { usefulFacts: result.usefulFacts } : {}),
       });
       await logSourceAudit({
         sourceId,
@@ -386,6 +388,7 @@ export async function collectSignal(input: {
         strategiesTried: result.strategiesTried,
         kept,
         discarded,
+        usefulFacts: result.usefulFacts,
       });
       return true;
     }

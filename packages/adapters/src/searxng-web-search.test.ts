@@ -21,7 +21,9 @@ describe("normalizeSearxngResultUrl", () => {
     expect(normalizeSearxngResultUrl("http:///go/v1/abcDEF")).toBe(
       "https://search.brave.com/go/v1/abcDEF",
     );
-    expect(normalizeSearxngResultUrl("/go/v1/abcDEF")).toBe("https://search.brave.com/go/v1/abcDEF");
+    expect(normalizeSearxngResultUrl("/go/v1/abcDEF")).toBe(
+      "https://search.brave.com/go/v1/abcDEF",
+    );
     expect(normalizeSearxngResultUrl("https://www.vagas.com.br/vagas/123")).toBe(
       "https://www.vagas.com.br/vagas/123",
     );
@@ -92,7 +94,7 @@ describe("SearXNG web search adapter", () => {
     expect(calledUrl.pathname).toBe("/search");
     expect(calledUrl.searchParams.get("q")).toBe("empresas de software em são paulo");
     expect(calledUrl.searchParams.get("format")).toBe("json");
-    expect(calledUrl.searchParams.get("language")).toBe("all");
+    expect(calledUrl.searchParams.get("language")).toBe("pt-BR");
     expect(fetcher.mock.calls[0]?.[1]?.method).toBe("GET");
   });
 

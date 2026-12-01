@@ -34,7 +34,7 @@ const prisma = (known: string[] = []) =>
 const item = (key: string) => ({
   sourceId: "news" as const,
   url: `https://n.example/${key}`,
-  title: key,
+  title: `Acme ${key}`,
   snippet: "",
   publishedAt: null,
   dedupeKey: key,

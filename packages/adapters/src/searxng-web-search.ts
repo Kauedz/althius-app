@@ -1,10 +1,10 @@
-import { MAX_INVESTIGATION_PAGES_PER_SEARCH } from "@althius/contracts";
 import type {
   AdapterContext,
   WebSearchHit,
   WebSearchProvider,
   WebSearchRequest,
 } from "@althius/adapter-kit";
+import { MAX_INVESTIGATION_PAGES_PER_SEARCH } from "@althius/contracts";
 import { z } from "zod";
 import { combineSignals } from "./connector-safety.js";
 import { publicUrl, WebSearchError } from "./tavily-web-search.js";
@@ -61,7 +61,9 @@ export function parseSearxngUrl(raw: string): string {
 export function normalizeSearxngResultUrl(raw: string): string | undefined {
   const trimmed = raw.trim();
   if (!trimmed) return undefined;
-  const brave = trimmed.match(/^(?:https?:\/\/\/|https?:\/\/search\.brave\.com\/|\/)?(go\/v1\/.+)$/i);
+  const brave = trimmed.match(
+    /^(?:https?:\/\/\/|https?:\/\/search\.brave\.com\/|\/)?(go\/v1\/.+)$/i,
+  );
   if (brave) return publicUrl(`https://search.brave.com/${brave[1]}`);
   return publicUrl(trimmed);
 }
@@ -105,7 +107,7 @@ export class SearxngWebSearchProvider implements WebSearchProvider {
     const endpoint = new URL(`${this.baseUrl}/search`);
     endpoint.searchParams.set("q", query);
     endpoint.searchParams.set("format", "json");
-    endpoint.searchParams.set("language", "all");
+    endpoint.searchParams.set("language", this.language);
     if (request.timeRange) endpoint.searchParams.set("time_range", request.timeRange);
 
     const response = await this.fetcher(endpoint.href, {
