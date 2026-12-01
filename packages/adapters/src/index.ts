@@ -81,6 +81,7 @@ export * from "./composio-schema-guard.js";
 export * from "./computer-bench.js";
 export * from "./computer-browser.js";
 export * from "./computer-control.js";
+export * from "./computer-dev-tools.js";
 export * from "./computer-idle.js";
 export * from "./computer-lifecycle.js";
 export * from "./computer-metering.js";

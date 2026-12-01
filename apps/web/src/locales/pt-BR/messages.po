@@ -3495,6 +3495,10 @@ msgstr "Acompanhamento"
 msgid "Check Instagram engagement"
 msgstr "Verificar engajamento no Instagram"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Check installed dev CLIs"
+msgstr "Verificar CLIs de desenvolvimento instaladas"
+
 #: src/lib/model-connection-preflight.ts
 msgid "Check the API key or sign-in, then test again."
 msgstr "Verifique a chave de API ou o login e teste novamente."
@@ -3554,6 +3558,10 @@ msgstr "Calcula quantos créditos custa importar empresas da base pública e com
 #: src/lib/builtin-tool-text.ts
 msgid "Checks multiple buying signals in parallel for one account for a single credit and returns a per-signal audit report."
 msgstr "Verifica vários sinais de compra em paralelo para uma conta por um único crédito e retorna um relatório auditável por sinal."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Checks which approved coding and deployment CLIs (Claude Code, Codex, Gemini CLI, Vercel, GitHub, Supabase) are installed on the bot's computer."
+msgstr "Verifica quais CLIs aprovadas de programação e deploy (Claude Code, Codex, Gemini CLI, Vercel, GitHub, Supabase) estão instaladas no computador do bot."
 
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Chief"
@@ -8681,6 +8689,10 @@ msgstr "Inspecionar colunas da tabela"
 msgid "Instagram and Facebook"
 msgstr "Instagram e Facebook"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Install approved dev CLI"
+msgstr "Instalar CLI de desenvolvimento aprovada"
+
 #: src/components/SidebarFooter.tsx
 msgid "Install update"
 msgstr "Instalar atualização"
@@ -8688,6 +8700,10 @@ msgstr "Instalar atualização"
 #: src/components/McpServerHealthLine.tsx
 msgid "Installing…"
 msgstr "Instalando…"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Installs an approved coding or deployment CLI into the bot's isolated computer, always after your approval."
+msgstr "Instala uma CLI aprovada de programação ou deploy no computador isolado do bot, sempre após sua aprovação."
 
 #: src/pages/memory-providers/SupermemorySettingsForm.tsx
 msgid "Instance API key"

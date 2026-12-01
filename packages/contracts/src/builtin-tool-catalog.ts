@@ -132,6 +132,8 @@ export const BUILTIN_TOOL_CATALOG = {
   browser_act: { category: "computer", placement: "on" },
   computer_observe: { category: "computer", placement: "on" },
   computer_act: { category: "computer", placement: "on" },
+  computer_tool_status: { category: "computer", placement: "on" },
+  computer_install_tool: { category: "computer", placement: "on" },
   shell: { category: "computer", placement: "removed" },
   user_computer_shell: { category: "computer", placement: "removed" },
   open_path: { category: "computer", placement: "removed" },

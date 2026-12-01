@@ -79,6 +79,8 @@ const EXPLICIT_APPROVAL_BUILTIN_TOOLS = new Set([
   "create_child_routine",
   // Changing Standing Brief interruption rules or autonomous credit ceiling requires explicit confirmation.
   "always_on_configure",
+  // Installing allowlisted coding CLIs into a bot computer always requires explicit user approval.
+  "computer_install_tool",
 ]);
 
 /** Tools that spend the workspace's credits: the person confirms each call with a click on a card. */
@@ -95,6 +97,7 @@ const UNATTENDED_SAFE_BUILTIN_TOOLS = new Set([
   "browser_snapshot",
   "cloud_agent_status",
   "computer_observe",
+  "computer_tool_status",
   "credits_balance",
   "descoberta_estimate",
   "descoberta_search",

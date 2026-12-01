@@ -527,6 +527,59 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "computer_tool_status",
+    description:
+      "Check which dev runtimes (node, npm, pnpm, git, gh, python3, uv, tmux) and approved coding/deployment CLIs (claude-code, codex, gemini-cli, vercel, supabase, wrangler, gh, hermes) are installed on this bot's computer. Read-only.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        toolIds: {
+          type: "array",
+          items: {
+            type: "string",
+            enum: [
+              "claude-code",
+              "codex",
+              "gemini-cli",
+              "vercel",
+              "supabase",
+              "wrangler",
+              "gh",
+              "hermes",
+            ],
+          },
+          description:
+            "Optional subset of approved CLI IDs to inspect (defaults to all approved CLIs).",
+        },
+      },
+    },
+  },
+  {
+    name: "computer_install_tool",
+    description:
+      "Install one vetted coding or deployment CLI from the closed allowlist into this bot's isolated non-root home (/home/althius/.local/bin). Always requires explicit user approval before running. After installing, sign in via request_takeover (for browser OAuth) or request_secret (for API keys) — never ask the user to paste keys in chat.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        toolId: {
+          type: "string",
+          enum: [
+            "claude-code",
+            "codex",
+            "gemini-cli",
+            "vercel",
+            "supabase",
+            "wrangler",
+            "gh",
+            "hermes",
+          ],
+          description: "Exact allowlisted CLI identifier to install.",
+        },
+      },
+      required: ["toolId"],
+    },
+  },
+  {
     name: "request_takeover",
     description:
       "Ask the user to take over the computer screen for passwords, 2FA, CAPTCHA, payment, passkeys, or other protected input. Never ask the user to paste protected values in chat.",

@@ -302,6 +302,14 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
     name: t`Use the screen`,
     about: t`Clicks, types and scrolls on the bot's computer screen.`,
   }),
+  computer_tool_status: () => ({
+    name: t`Check installed dev CLIs`,
+    about: t`Checks which approved coding and deployment CLIs (Claude Code, Codex, Gemini CLI, Vercel, GitHub, Supabase) are installed on the bot's computer.`,
+  }),
+  computer_install_tool: () => ({
+    name: t`Install approved dev CLI`,
+    about: t`Installs an approved coding or deployment CLI into the bot's isolated computer, always after your approval.`,
+  }),
   shell: () => ({ name: t`Bot terminal` }),
   user_computer_shell: () => ({ name: t`Your computer's terminal` }),
   open_path: () => ({ name: t`Open a file or address on screen` }),

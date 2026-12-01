@@ -30,6 +30,8 @@ export const BUILTIN_TOOL_NAMES = [
   "user_computer_shell",
   "open_path",
   "launch_app",
+  "computer_tool_status",
+  "computer_install_tool",
   "request_takeover",
   "ask_user",
   "connect_app",

@@ -18,6 +18,7 @@ import {
   toolRequiresExplicitApproval,
 } from "@althius/core";
 import { urlSite } from "@althius/core/egress";
+import { lookupApprovedComputerCli } from "./computer-dev-tools.js";
 import { criteriaFromSearchInput, type DiscoverySearchInput } from "./discovery-search-tool.js";
 
 export const MAX_APPROVAL_SUMMARY_LENGTH = 500;
@@ -317,6 +318,13 @@ function describeApprovalAction(
     const name = args.name ? String(args.name) : "Untitled";
     return `Create space “${name}”`;
   }
+  if (toolName === "computer_install_tool") {
+    const toolId = String(args.toolId ?? "").trim();
+    const spec = lookupApprovedComputerCli(toolId);
+    return spec
+      ? `installing ${spec.displayName} (${spec.vendor}) on this bot's computer`
+      : `installing CLI “${toolId}” on this bot's computer`;
+  }
   const target = webFetchSite(toolName, args) ?? pickScopeLabel(args);
   return target ? `${toolName} → ${target}` : toolName;
 }
@@ -358,6 +366,15 @@ function formatApprovalDetail(
   batch: ToolBatch | undefined,
 ): string | undefined {
   const lines: string[] = [];
+  if (toolName === "computer_install_tool") {
+    const spec = lookupApprovedComputerCli(String(args.toolId ?? ""));
+    if (spec) {
+      return [
+        `Approved package: ${spec.packageName ?? spec.binary} (${spec.vendor}).`,
+        "Installs non-root into /home/althius/.local/bin inside this bot's isolated computer.",
+      ].join("\n");
+    }
+  }
   if (toolName === "descoberta_add_to_accounts") {
     const qty = Number(
       args.quantity ??

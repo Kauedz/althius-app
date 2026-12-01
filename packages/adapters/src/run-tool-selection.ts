@@ -16,6 +16,7 @@ import { filterBuiltinToolsForRun, filterBuiltinToolsForThread } from "./schedul
 
 export const READ_ONLY_AGENT_TOOLS = new Set([
   "computer_observe",
+  "computer_tool_status",
   "list_files",
   "list_fleet",
   "read_file",

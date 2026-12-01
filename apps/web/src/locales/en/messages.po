@@ -3495,6 +3495,10 @@ msgstr "Check in."
 msgid "Check Instagram engagement"
 msgstr "Check Instagram engagement"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Check installed dev CLIs"
+msgstr "Check installed dev CLIs"
+
 #: src/lib/model-connection-preflight.ts
 msgid "Check the API key or sign-in, then test again."
 msgstr "Check the API key or sign-in, then test again."
@@ -3554,6 +3558,10 @@ msgstr "Checks how many credits importing companies from the public base will co
 #: src/lib/builtin-tool-text.ts
 msgid "Checks multiple buying signals in parallel for one account for a single credit and returns a per-signal audit report."
 msgstr "Checks multiple buying signals in parallel for one account for a single credit and returns a per-signal audit report."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Checks which approved coding and deployment CLIs (Claude Code, Codex, Gemini CLI, Vercel, GitHub, Supabase) are installed on the bot's computer."
+msgstr "Checks which approved coding and deployment CLIs (Claude Code, Codex, Gemini CLI, Vercel, GitHub, Supabase) are installed on the bot's computer."
 
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Chief"
@@ -8681,6 +8689,10 @@ msgstr "Inspect table columns"
 msgid "Instagram and Facebook"
 msgstr "Instagram and Facebook"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Install approved dev CLI"
+msgstr "Install approved dev CLI"
+
 #: src/components/SidebarFooter.tsx
 msgid "Install update"
 msgstr "Install update"
@@ -8688,6 +8700,10 @@ msgstr "Install update"
 #: src/components/McpServerHealthLine.tsx
 msgid "Installing…"
 msgstr "Installing…"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Installs an approved coding or deployment CLI into the bot's isolated computer, always after your approval."
+msgstr "Installs an approved coding or deployment CLI into the bot's isolated computer, always after your approval."
 
 #: src/pages/memory-providers/SupermemorySettingsForm.tsx
 msgid "Instance API key"

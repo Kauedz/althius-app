@@ -67,6 +67,8 @@ export const BUILTIN_TOOL_WORK_STATUS: Record<BuiltinToolName, WorkStatus> = {
   user_computer_shell: "files",
   open_path: "files",
   launch_app: "working",
+  computer_tool_status: "working",
+  computer_install_tool: "working",
   request_takeover: "working",
   ask_user: "working",
   connect_app: "working",
