@@ -31,15 +31,19 @@ it("rests as dots while it hears nothing and grows a bar with the voice, newest 
   const bars = () => [
     ...host.querySelectorAll<HTMLElement>('[data-testid="dictation-waveform"] span'),
   ];
-  expect(bars().every((bar) => bar.style.height === "3px")).toBe(true);
+  const scaleOf = (bar: HTMLElement) => {
+    const match = /scaleY\(([^)]+)\)/.exec(bar.style.transform);
+    return match ? Number(match[1]) : Number.NaN;
+  };
+  expect(bars().every((bar) => scaleOf(bar) === 0.125)).toBe(true);
 
   await act(async () => {
     for (const watcher of fake.watchers) watcher(0.9);
     vi.advanceTimersByTime(80);
   });
-  const heights = bars().map((bar) => Number.parseInt(bar.style.height, 10));
-  expect(heights.at(-1)).toBeGreaterThan(10);
-  expect(heights.slice(0, -1).every((height) => height === 3)).toBe(true);
+  const scales = bars().map(scaleOf);
+  expect(scales.at(-1)).toBeGreaterThan(0.5);
+  expect(scales.slice(0, -1).every((scale) => scale === 0.125)).toBe(true);
 
   await act(async () => root.unmount());
   expect(fake.watchers.size).toBe(0);

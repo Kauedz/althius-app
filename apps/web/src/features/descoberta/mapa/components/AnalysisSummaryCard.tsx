@@ -96,7 +96,7 @@ export function AnalysisSummaryCard({
       aria-label={t`Analysis summaries`}
       data-testid="map-analysis-summary"
       className={cn(
-        "menu-surface t-panel-reveal pointer-events-auto flex flex-col rounded-2xl border border-border/70 text-popover-foreground transition-all",
+        "menu-surface t-panel-reveal pointer-events-auto flex max-h-full flex-col overflow-y-auto rounded-2xl border border-border/70 text-popover-foreground",
         expanded ? "w-72 sm:w-80" : "w-auto",
       )}
     >
@@ -204,7 +204,7 @@ export function AnalysisSummaryCard({
                         </div>
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                           <div
-                            className="h-full rounded-full bg-primary transition-all duration-200 group-hover:opacity-90"
+                            className="h-full rounded-full bg-primary transition-opacity duration-200 group-hover:opacity-90"
                             style={{ width: `${pct}%` }}
                           />
                         </div>

@@ -3847,6 +3847,7 @@ msgstr "CNPJs"
 
 #: src/components/AskCard.tsx
 #: src/components/ConfirmIdentityDialog.tsx
+#: src/pages/sequences/bridge-connect-dialog.tsx
 msgid "Code"
 msgstr "Código"
 
@@ -6707,6 +6708,7 @@ msgstr "Edita ICP, memória e contas e faz buscas dentro do limite de créditos.
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Auth.tsx
+#: src/pages/sequences/bridge-connect-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/SpaceMembersSection.tsx
 msgid "Email"
@@ -6731,6 +6733,10 @@ msgstr "Enviar um código por e-mail"
 #: src/pages/AdminAccess.tsx
 msgid "Email or @domain"
 msgstr "E-mail ou @domínio"
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "Email or phone number"
+msgstr "E-mail ou número de telefone"
 
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Email received"
@@ -12131,6 +12137,7 @@ msgstr "Chaves de acesso"
 #: src/components/VaultSettings.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Auth.tsx
+#: src/pages/sequences/bridge-connect-dialog.tsx
 msgid "Password"
 msgstr "Senha"
 
@@ -12351,6 +12358,10 @@ msgstr "Ligação telefônica"
 #: src/pages/accounts/committee-search.tsx
 msgid "Phone finder"
 msgstr "Localizador de telefone"
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "Phone number"
+msgstr "Número de telefone"
 
 #: src/pages/ProfilePhotoRow.tsx
 #: src/pages/shell/chat-context.tsx
@@ -17415,6 +17426,10 @@ msgstr "Veículos registrados no CNPJ da empresa: quantos e de que tipo."
 #: src/lib/signals/localized-signals.ts
 msgid "Vendor replacement"
 msgstr "Troca de fornecedor"
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "Verification code"
+msgstr "Código de verificação"
 
 #: src/lib/accounts/contact-origin.ts
 msgid "verified"

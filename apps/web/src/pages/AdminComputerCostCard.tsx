@@ -84,7 +84,7 @@ export function AdminComputerCostCard() {
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
             <div
-              className={`h-full transition-all ${data.creditBudget.lowCredit ? "bg-destructive" : "bg-primary"}`}
+              className={`h-full transition-colors ${data.creditBudget.lowCredit ? "bg-destructive" : "bg-primary"}`}
               style={{ width: `${spentPct}%` }}
             />
           </div>

@@ -15,10 +15,10 @@ import {
   Input,
   Textarea,
 } from "@althius/ui-web";
-import { t } from "@lingui/core/macro";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { QRCodeSVG } from "qrcode.react";
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { errorCode } from "../../lib/user-error";
 import { useChannelLabels } from "./sequence-labels";
 
@@ -47,21 +47,60 @@ type InputStep = Extract<MatrixLoginState, { status: "input" }>;
  * server once and is not kept on this screen.
  */
 /** What the person is told when the server refused for a reason they can fix. */
-function refusalText(error: unknown): string | null {
-  const code = errorCode(error);
-  if (code === WHATSAPP_LINE_IS_PERSONAL) {
-    return t`This number is already someone's own WhatsApp here. Scan with another number, one set aside for the bots.`;
-  }
-  if (code === LINKEDIN_COOKIES_INVALID) {
-    return t`Missing li_at or JSESSIONID cookies. Copy them from browser DevTools or paste Copy as cURL.`;
-  }
-  if (code === LINKEDIN_COOKIES_REJECTED) {
-    return t`LinkedIn rejected those cookies or they expired. Sign in cleanly and copy fresh cookies.`;
-  }
-  if (code === LINKEDIN_LOGIN_BLOCKED) {
-    return t`LinkedIn blocked the sign-in attempt. Open LinkedIn in an incognito tab, complete any check, close the tab, and paste fresh cookies.`;
-  }
-  return null;
+function useRefusalText() {
+  const { t } = useLingui();
+  return (error: unknown): string | null => {
+    const code = errorCode(error);
+    if (code === WHATSAPP_LINE_IS_PERSONAL) {
+      return t`This number is already someone's own WhatsApp here. Scan with another number, one set aside for the bots.`;
+    }
+    if (code === LINKEDIN_COOKIES_INVALID) {
+      return t`Missing li_at or JSESSIONID cookies. Copy them from browser DevTools or paste Copy as cURL.`;
+    }
+    if (code === LINKEDIN_COOKIES_REJECTED) {
+      return t`LinkedIn rejected those cookies or they expired. Sign in cleanly and copy fresh cookies.`;
+    }
+    if (code === LINKEDIN_LOGIN_BLOCKED) {
+      return t`LinkedIn blocked the sign-in attempt. Open LinkedIn in an incognito tab, complete any check, close the tab, and paste fresh cookies.`;
+    }
+    return null;
+  };
+}
+
+/** Bridges send field prompts in English; translate known ones into the active UI locale. */
+function useFieldLabel() {
+  const { t } = useLingui();
+  return (field: { id: string; label: string }): string => {
+    const id = field.id.toLowerCase();
+    const label = field.label.trim().toLowerCase();
+    if (label === "email or phone number" || id === "identifier") {
+      return t`Email or phone number`;
+    }
+    if (label === "email" || id === "email") {
+      return t`Email`;
+    }
+    if (label === "phone number" || id === "phone" || id === "phone_number") {
+      return t`Phone number`;
+    }
+    if (label === "password" || id === "password") {
+      return t`Password`;
+    }
+    if (label === "code" || id === "code") {
+      return t`Code`;
+    }
+    if (
+      label === "verification code" ||
+      label === "email verification code" ||
+      label === "pin" ||
+      label === "2fa code" ||
+      id === "pin" ||
+      id === "verification_code" ||
+      id === "2fa_code"
+    ) {
+      return t`Verification code`;
+    }
+    return field.label;
+  };
 }
 
 const COOKIE_STEP_ID = "fi.mau.linkedin.login.enter_cookies";
@@ -85,6 +124,9 @@ export function BridgeConnectDialog({
   /** Replaces the warning shown before the connection starts. */
   notice?: ReactNode;
 }) {
+  const { t } = useLingui();
+  const refusalText = useRefusalText();
+  const fieldLabel = useFieldLabel();
   const labels = useChannelLabels();
   const [step, setStep] = useState<Qr | InputStep | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
@@ -98,9 +140,9 @@ export function BridgeConnectDialog({
   // The login to give up when the dialog closes before it finished.
   const unfinished = useRef<string | null>(null);
   // What the wait loop calls, read when it is needed, so a new function from the parent never restarts the loop.
-  const latest = useRef({ api, onConnected, onOpenChange });
+  const latest = useRef({ api, onConnected, onOpenChange, refusalText });
   useEffect(() => {
-    latest.current = { api, onConnected, onOpenChange };
+    latest.current = { api, onConnected, onOpenChange, refusalText };
   });
 
   /** Moves to what the server says comes next. */
@@ -143,7 +185,7 @@ export function BridgeConnectDialog({
       }
     })().catch((error: unknown) => {
       if (!live) return;
-      setRefusal(refusalText(error));
+      setRefusal(latest.current.refusalText(error));
       setFailed(true);
     });
     return () => {
@@ -278,17 +320,20 @@ export function BridgeConnectDialog({
             </form>
           ) : (
             <form id="bridge-login" onSubmit={submit} className="flex flex-col gap-3">
-              {step.fields.map((field) => (
-                <Input
-                  key={field.id}
-                  aria-label={field.label}
-                  placeholder={field.label}
-                  type={field.secret ? "password" : "text"}
-                  autoComplete="off"
-                  value={values[field.id] ?? ""}
-                  onChange={(event) => setValues({ ...values, [field.id]: event.target.value })}
-                />
-              ))}
+              {step.fields.map((field) => {
+                const label = fieldLabel(field);
+                return (
+                  <Input
+                    key={field.id}
+                    aria-label={label}
+                    placeholder={label}
+                    type={field.secret ? "password" : "text"}
+                    autoComplete="off"
+                    value={values[field.id] ?? ""}
+                    onChange={(event) => setValues({ ...values, [field.id]: event.target.value })}
+                  />
+                );
+              })}
             </form>
           )
         ) : null}

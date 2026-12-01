@@ -33,14 +33,17 @@ export function DictationWaveform() {
       aria-hidden="true"
       className="flex h-8 items-center gap-[3px] px-1"
     >
-      {levels.map((level, index) => (
-        <span
-          // The position is the identity: bars only ever shift left.
-          key={index}
-          className="w-[3px] rounded-full bg-foreground/55 transition-[height] duration-75"
-          style={{ height: level > QUIET ? `${4 + Math.round(level * 20)}px` : "3px" }}
-        />
-      ))}
+      {levels.map((level, index) => {
+        const scale = level > QUIET ? Math.min(1, (4 + Math.round(level * 20)) / 24) : 3 / 24;
+        return (
+          <span
+            // The position is the identity: bars only ever shift left.
+            key={index}
+            className="h-6 w-[3px] origin-center rounded-full bg-foreground/55 transition-transform duration-75"
+            style={{ transform: `scaleY(${scale})` }}
+          />
+        );
+      })}
     </div>
   );
 }

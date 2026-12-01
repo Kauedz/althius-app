@@ -129,15 +129,31 @@ export type ChoroplethBand = {
   label: string;
 };
 
-/** Rounds a raw threshold down to a clean human-friendly boundary (1, 2, 5 × 10^n). */
+const NICE_STEPS = [1, 1.5, 2, 3, 4, 5, 7.5] as const;
+
+/** Rounds a raw threshold down to a clean human-friendly boundary. */
 function niceFloor(value: number): number {
   if (value <= 1) return 1;
   const exp = Math.floor(Math.log10(value));
   const base = 10 ** exp;
   const frac = value / base;
-  if (frac >= 5) return 5 * base;
-  if (frac >= 2) return 2 * base;
-  return base;
+  for (let i = NICE_STEPS.length - 1; i >= 0; i -= 1) {
+    const step = NICE_STEPS[i]!;
+    if (frac >= step) return Math.floor(step * base);
+  }
+  return Math.floor(base);
+}
+
+/** Returns the next clean boundary strictly above `value`. */
+function nextNiceStep(value: number): number {
+  if (value < 1) return 1;
+  const exp = Math.floor(Math.log10(value));
+  const base = 10 ** exp;
+  for (const step of NICE_STEPS) {
+    const candidate = Math.floor(step * base);
+    if (candidate > value) return candidate;
+  }
+  return Math.floor(10 * base);
 }
 
 /**
@@ -172,11 +188,21 @@ export function computeChoroplethBands(maxCount: number, locale = "pt-BR"): Chor
     Math.max(15, niceFloor(ceiling * 0.35)),
     Math.max(35, niceFloor(ceiling * 0.65)),
   ];
-  // Guarantee strictly increasing cutoffs that stay below ceiling so the top state reaches band 5.
+  // Guarantee strictly increasing cutoffs with distinct compact labels so no band reads "2 mi – 2 mi".
   const cuts: number[] = [];
   for (const step of rawSteps) {
     const prev = cuts[cuts.length - 1] ?? 0;
-    cuts.push(Math.max(prev + 1, Math.min(ceiling - 1, step)));
+    const prevStartLabel = prev > 0 ? formatCompactCount(prev + 1, locale) : null;
+    let next = Math.max(prev + 1, Math.min(ceiling - 1, step));
+    while (
+      prevStartLabel !== null &&
+      formatCompactCount(next, locale) === prevStartLabel &&
+      next < ceiling - 1
+    ) {
+      const bumped = nextNiceStep(next);
+      next = Math.min(ceiling - 1, bumped > next ? bumped : next + 1);
+    }
+    cuts.push(next);
   }
   const [c1, c2, c3, c4] = cuts as [number, number, number, number];
   return [

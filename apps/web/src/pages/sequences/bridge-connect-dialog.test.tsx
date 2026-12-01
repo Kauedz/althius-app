@@ -254,4 +254,25 @@ describe("a login that asks for fields", () => {
     );
     expect(options.onConnected).toHaveBeenCalled();
   });
+
+  it("maps known bridge prompts to localized labels and keeps unknown labels as sent", async () => {
+    const options = setup(() => new Promise(() => {}));
+    options.api.start = vi.fn().mockResolvedValueOnce({
+      status: "input",
+      loginId: "L1",
+      stepId: "fi.mau.linkedin.login.pin",
+      fields: [
+        { id: "pin", label: "PIN", secret: true },
+        { id: "custom_prompt", label: "Security question", secret: false },
+      ],
+    });
+    await show(options);
+    await act(async () => button("I understand, connect")?.click());
+    expect(
+      document.body.querySelector<HTMLInputElement>('[aria-label="Verification code"]'),
+    ).not.toBeNull();
+    expect(
+      document.body.querySelector<HTMLInputElement>('[aria-label="Security question"]'),
+    ).not.toBeNull();
+  });
 });

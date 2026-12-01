@@ -41,7 +41,7 @@ const MAX_BADGE = 99;
 
 /**
  * The work modules as 40px icons at the top of the 64px rail (Grok Bot style), used while the nav
- * panel is closed. Each icon names its module in a tooltip; the active one gets the pink edge mark.
+ * panel is closed. Each icon names its module in a tooltip; the active one sits on a raised monochrome tile.
  */
 export function RailModuleMenu({ active, onSelect, waiting = {} }: ModuleMenuProps) {
   const { t } = useLingui();
@@ -67,16 +67,11 @@ export function RailModuleMenu({ active, onSelect, waiting = {} }: ModuleMenuPro
               onClick={() => onSelect(id)}
               className={cn(
                 "t-rail-lift app-no-drag focus-brand relative grid size-10 place-items-center rounded-xl text-muted-foreground transition-colors duration-150 ease-out hover:bg-foreground/[0.06] hover:text-foreground active:bg-foreground/[0.08] motion-reduce:transition-none",
-                selected && "bg-foreground/[0.07] text-foreground",
+                selected &&
+                  "bg-foreground/[0.11] text-foreground ring-1 ring-foreground/[0.12] hover:bg-foreground/[0.13]",
               )}
             >
-              {selected ? (
-                <span
-                  aria-hidden="true"
-                  className="absolute -start-1.5 top-2.5 bottom-2.5 w-[3px] rounded-e-full bg-primary"
-                />
-              ) : null}
-              <Icon size={20} weight="regular" aria-hidden="true" />
+              <Icon size={20} weight={selected ? "bold" : "regular"} aria-hidden="true" />
               {count > 0 ? (
                 <span
                   aria-hidden="true"
@@ -122,17 +117,11 @@ export function ModuleMenu({
               // OpenMausBot SidebarFooterNav NavRow: rounded-xl, 14px medium label, raised when current.
               "focus-brand relative flex min-h-9 items-center gap-3 rounded-xl px-3 py-1.5 text-[14px] leading-5 font-medium text-foreground/80 transition-colors duration-[120ms] hover:bg-foreground/[0.05] hover:text-foreground motion-reduce:transition-none",
               mini && "justify-center px-0",
-              selected && "bg-foreground/[0.07] text-foreground",
+              selected && "bg-foreground/[0.1] text-foreground ring-1 ring-foreground/[0.1]",
             )}
           >
-            {selected && !mini ? (
-              <span
-                aria-hidden="true"
-                className="absolute start-0 top-2 bottom-2 w-[3px] rounded-e-full bg-primary"
-              />
-            ) : null}
             <span className="relative shrink-0">
-              <Icon size={18} weight="regular" aria-hidden="true" />
+              <Icon size={18} weight={selected ? "bold" : "regular"} aria-hidden="true" />
               {mini && count > 0 ? (
                 <span
                   aria-hidden="true"

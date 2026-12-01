@@ -130,7 +130,7 @@ function TagsMenu({
               type="button"
               variant="outline"
               disabled={busy}
-              className="h-9 gap-1.5 rounded-full"
+              className="h-9 gap-2 rounded-full px-4"
             />
           )
         }
@@ -347,7 +347,7 @@ export function DescobertaCompaniesTable({
           onClick={() => onAddCompaniesToAccounts(selectedRows)}
           title={t`Adds the companies to My Accounts. Each one costs 1 credit.`}
           data-testid="descoberta-add-accounts"
-          className="h-9 gap-1.5 rounded-full"
+          className="h-9 gap-2 rounded-full px-4"
         >
           <Plus aria-hidden="true" className="size-4" />
           {selectedRows.length > 0
@@ -370,7 +370,7 @@ export function DescobertaCompaniesTable({
           variant="outline"
           disabled={selectedRows.length === 0 || busy}
           onClick={() => onExcludeCompanies(selectedRows)}
-          className="h-9 gap-1.5 rounded-full"
+          className="h-9 gap-2 rounded-full px-4"
         >
           <Ban aria-hidden="true" className="size-4" />
           <Trans>Exclusion list</Trans>

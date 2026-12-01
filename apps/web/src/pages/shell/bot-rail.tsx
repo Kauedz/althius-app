@@ -99,6 +99,8 @@ export type BotRailProps = {
   modules?: ReactNode;
   /** Bell/notices launcher shown in the rail footer while the nav panel is closed. */
   notices?: ReactNode;
+  /** True while a workspace module section (Memory, Accounts, Sequences, Signals, Approvals) is open. */
+  inModule?: boolean;
 };
 
 type RailItemCardProps = {
@@ -234,16 +236,12 @@ function RailItem({
       }}
       onDragEnd={() => onDragEnd?.()}
       className={`focus-brand relative mx-auto flex size-12 shrink-0 items-center justify-center rounded-xl transition-colors duration-150 ${
-        selected || isDropTarget ? "bg-foreground/[0.08]" : "hover:bg-foreground/[0.05]"
+        selected || isDropTarget
+          ? "bg-foreground/[0.11] ring-1 ring-foreground/[0.12]"
+          : "hover:bg-foreground/[0.05]"
       } ${kind === "bot" ? "cursor-grab active:cursor-grabbing" : ""}`}
       style={{ opacity: isDragged ? 0.55 : 1 }}
     >
-      {selected ? (
-        <span
-          aria-hidden="true"
-          className="absolute start-0 top-2.5 bottom-2.5 w-[3px] rounded-e-full bg-primary"
-        />
-      ) : null}
       <span className="relative shrink-0">
         {avatar}
         {rowError ? (
@@ -372,18 +370,21 @@ export function BotRail({
   accountMenu,
   modules,
   notices,
+  inModule = false,
 }: BotRailProps) {
   const { t } = useLingui();
   const hasWindowChrome = Boolean(desktopBridge());
   const railRef = useRef<HTMLDivElement>(null);
 
-  const activeItemKey = inGroup
-    ? activeGroup
-      ? `group:${activeGroup.id}`
-      : null
-    : active
-      ? `bot:${active.id}`
-      : null;
+  const activeItemKey = inModule
+    ? null
+    : inGroup
+      ? activeGroup
+        ? `group:${activeGroup.id}`
+        : null
+      : active
+        ? `bot:${active.id}`
+        : null;
 
   const flatItemKeys = sidebarGroups.flatMap((group) => {
     const isCollapsed = Boolean(group.title) && collapsedSidebarSections.has(group.key);
@@ -455,8 +456,9 @@ export function BotRail({
               <CollapsibleContent className="flex w-full flex-col items-center gap-2">
                 {group.bots.map((item) => {
                   const selected =
-                    (item.kind === "bot" && !inGroup && active?.id === item.chat.id) ||
-                    (item.kind === "group" && inGroup && activeGroup?.id === item.chat.id);
+                    !inModule &&
+                    ((item.kind === "bot" && !inGroup && active?.id === item.chat.id) ||
+                      (item.kind === "group" && inGroup && activeGroup?.id === item.chat.id));
                   const rowError =
                     item.kind === "bot" &&
                     (rosterHasUndismissedRunError(item.chat.runErrorId, dismissedRunErrorIds) ||

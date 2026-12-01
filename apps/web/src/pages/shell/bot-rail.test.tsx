@@ -72,7 +72,7 @@ const BOTS = [
   },
 ];
 
-async function mount(mini = false) {
+async function mount(mini = false, inModule = false) {
   const onIntegrations = vi.fn();
   const onSearch = vi.fn();
   const openSpaceChat = vi.fn();
@@ -80,6 +80,7 @@ async function mount(mini = false) {
     root.render(
       <BotRail
         mini={mini}
+        inModule={inModule}
         sidebarGroups={[
           {
             key: "pinned",
@@ -161,6 +162,13 @@ describe("BotRail", () => {
     });
     expect(document.activeElement).toBe(items[1]);
     expect(items[1]?.tabIndex).toBe(0);
+  });
+
+  it("clears bot selection when a workspace module section is open", async () => {
+    await mount(false, true);
+    const items = [...host.querySelectorAll<HTMLButtonElement>('[data-rail-item="true"]')];
+    expect(items).toHaveLength(2);
+    expect(items.every((item) => item.getAttribute("aria-current") === null)).toBe(true);
   });
 
   it("has no panel restore trigger; search opens from the rail; roster ids only in mini mode", async () => {

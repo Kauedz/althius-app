@@ -156,7 +156,7 @@ export function DescobertaDashboard({
                       <span className="w-7 shrink-0 font-medium text-foreground">{uf}</span>
                       <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                         <span
-                          className="block h-full rounded-full bg-primary/80 transition-all duration-200 group-hover:bg-primary"
+                          className="block h-full rounded-full bg-primary/80 transition-colors duration-200 group-hover:bg-primary"
                           style={{ width: `${pct}%` }}
                         />
                       </span>

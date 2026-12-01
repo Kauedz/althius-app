@@ -1,12 +1,12 @@
 import { Button, cn, Input, RevealGroup, RevealItem, SpotlightCard } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import {
+  ArrowRight,
   Building2,
   ChevronRight,
   FileText,
   ListChecks,
   NotebookText,
-  Sparkles,
   Target,
   UsersRound,
 } from "lucide-react";
@@ -185,8 +185,8 @@ export function MemoryOverview({
                   data-testid="memory-grill-me-button"
                   className="h-9 rounded-full"
                 >
-                  <Sparkles aria-hidden="true" className="size-4" />
                   {designing ? <Trans>Opening Orbe…</Trans> : <Trans>Design with Orbe</Trans>}
+                  <ArrowRight aria-hidden="true" className="size-4" />
                 </Button>
               </span>
             </form>

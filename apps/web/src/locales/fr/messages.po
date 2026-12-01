@@ -3847,6 +3847,7 @@ msgstr ""
 
 #: src/components/AskCard.tsx
 #: src/components/ConfirmIdentityDialog.tsx
+#: src/pages/sequences/bridge-connect-dialog.tsx
 msgid "Code"
 msgstr "Code"
 
@@ -6707,6 +6708,7 @@ msgstr ""
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/Auth.tsx
+#: src/pages/sequences/bridge-connect-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/SpaceMembersSection.tsx
 msgid "Email"
@@ -6730,6 +6732,10 @@ msgstr ""
 
 #: src/pages/AdminAccess.tsx
 msgid "Email or @domain"
+msgstr ""
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "Email or phone number"
 msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
@@ -12131,6 +12137,7 @@ msgstr "Clés d’accès"
 #: src/components/VaultSettings.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Auth.tsx
+#: src/pages/sequences/bridge-connect-dialog.tsx
 msgid "Password"
 msgstr "Mot de passe"
 
@@ -12350,6 +12357,10 @@ msgstr "Appel téléphonique"
 
 #: src/pages/accounts/committee-search.tsx
 msgid "Phone finder"
+msgstr ""
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "Phone number"
 msgstr ""
 
 #: src/pages/ProfilePhotoRow.tsx
@@ -17414,6 +17425,10 @@ msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Vendor replacement"
+msgstr ""
+
+#: src/pages/sequences/bridge-connect-dialog.tsx
+msgid "Verification code"
 msgstr ""
 
 #: src/lib/accounts/contact-origin.ts

@@ -871,6 +871,7 @@ function SpaceShell() {
         navigate={navigate}
       />
     ) : null;
+  const activeModule = activeShellModule(pathname, overlay, marketingEnabled);
   const shell = (
     <BotsSidebarLayout
       userId={userId}
@@ -923,6 +924,7 @@ function SpaceShell() {
             setDeleteSectionTarget={dialogs.setDeleteSectionTarget}
             toggleSidebarSection={toggleSidebarSection}
             inGroup={inGroup}
+            inModule={activeModule !== null}
             active={active}
             activeGroup={activeGroup}
             dismissedRunErrorIds={composer.dismissedRunErrorIds}
@@ -967,8 +969,8 @@ function SpaceShell() {
             setDeleteSectionTarget={dialogs.setDeleteSectionTarget}
             toggleSidebarSection={toggleSidebarSection}
             inGroup={inGroup}
-            active={active}
-            activeGroup={activeGroup}
+            active={activeModule ? undefined : active}
+            activeGroup={activeModule ? undefined : activeGroup}
             botsSidebarDensity={botsSidebarDensity}
             dismissedRunErrorIds={composer.dismissedRunErrorIds}
             displayedRunError={composer.displayedRunError}
@@ -1002,7 +1004,7 @@ function SpaceShell() {
         openSettings={openSettings}
         openIntegrations={() => setOverlay({ kind: "integrations" })}
         openSkills={() => setOverlay({ kind: "skills" })}
-        activeModule={activeShellModule(pathname, overlay, marketingEnabled)}
+        activeModule={activeModule}
         onSelectModule={selectModule}
       />
 

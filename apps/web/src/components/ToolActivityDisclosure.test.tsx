@@ -100,7 +100,7 @@ describe("the working line names the work, never the tool", () => {
     const html = renderToStaticMarkup(<ToolActivityDisclosure live />);
     expect(html).toContain('role="status"');
     expect(html).toContain('aria-live="polite"');
-    expect(html).toContain("animate-bounce");
+    expect(html).toContain("motion-safe:animate-pulse");
   });
 });
 

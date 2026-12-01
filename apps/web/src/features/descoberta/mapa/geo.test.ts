@@ -84,6 +84,17 @@ describe("descoberta/mapa geo utilities", () => {
     expect(choroplethBandFor(100_000, bands)).toBe(5);
   });
 
+  it("never produces duplicate start/end labels on million-scale UF counts", () => {
+    for (const maxCount of [50, 88_840, 1_500_000, 7_600_000, 26_500_000]) {
+      const bands = computeChoroplethBands(maxCount);
+      for (const band of bands.slice(0, 4)) {
+        const [start, end] = band.label.split(" – ");
+        expect(start).not.toBe(end);
+      }
+      expect(new Set(bands.map((b) => b.label)).size).toBe(5);
+    }
+  });
+
   it("selects zoom tiers and degrades to clusters when points are truncated", () => {
     expect(zoomTierFor(4.2)).toBe("uf");
     expect(zoomTierFor(8.0)).toBe("clusters");

@@ -125,7 +125,7 @@ const SpotlightCard = ({
     const light = lightRef.current;
     const noise = grainRef.current;
     const edge = edgeRef.current;
-    if (!root || !light || !noise || !edge) return undefined;
+    if (!root || !light || !edge) return undefined;
 
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     const state = {
@@ -167,14 +167,16 @@ const SpotlightCard = ({
       }
       light.style.opacity = String(Math.min(1, state.presence * s.intensity * boost));
       edge.style.opacity = String(Math.min(1, state.presence * s.borderGlow * boost));
-      const grainy =
-        s.grain > 0 ? gradient(s, size, state.x, state.y, "#000 0%, transparent 100%") : "none";
-      if (grainy !== drawn.noise) {
-        drawn.noise = grainy;
-        noise.style.webkitMaskImage = grainy;
-        noise.style.maskImage = grainy;
+      if (noise) {
+        const grainy =
+          s.grain > 0 ? gradient(s, size, state.x, state.y, "#000 0%, transparent 100%") : "none";
+        if (grainy !== drawn.noise) {
+          drawn.noise = grainy;
+          noise.style.webkitMaskImage = grainy;
+          noise.style.maskImage = grainy;
+        }
+        noise.style.opacity = String(state.presence * s.grain);
       }
-      noise.style.opacity = String(state.presence * s.grain);
     };
 
     const tick = (now: number) => {
@@ -333,12 +335,14 @@ const SpotlightCard = ({
         className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] opacity-0"
         aria-hidden="true"
       />
-      <span
-        ref={grainRef}
-        className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] bg-[length:160px_160px] opacity-0 mix-blend-overlay"
-        style={{ backgroundImage: NOISE }}
-        aria-hidden="true"
-      />
+      {settings.grain > 0 ? (
+        <span
+          ref={grainRef}
+          className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] bg-[length:160px_160px] opacity-0 mix-blend-overlay"
+          style={{ backgroundImage: NOISE }}
+          aria-hidden="true"
+        />
+      ) : null}
       {children}
       <span
         className="pointer-events-none absolute inset-0 z-[1] rounded-[inherit] p-px [background:var(--spotlight-card-border)] [-webkit-mask:linear-gradient(#000_0_0)_content-box,linear-gradient(#000_0_0)] [-webkit-mask-composite:xor] [mask:linear-gradient(#000_0_0)_content-box_exclude,linear-gradient(#000_0_0)]"

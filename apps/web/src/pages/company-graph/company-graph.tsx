@@ -162,12 +162,12 @@ export function CompanyGraph({
 
   return (
     <section data-testid="company-graph-section" className="@container">
-      <div className="ui-card flex flex-col overflow-hidden rounded-[14px] @5xl:flex-row">
+      <div className="ui-card flex flex-col overflow-clip rounded-[14px] @5xl:flex-row">
         {/* Área do Grafo */}
         <div
           ref={viewportRef}
           data-testid="company-graph-viewport"
-          className="relative h-[440px] flex-none cursor-grab touch-pan-y overflow-hidden bg-background/40 select-none data-[dragging=true]:cursor-grabbing @5xl:h-[500px] @5xl:flex-1"
+          className="relative h-[440px] flex-none cursor-grab touch-pan-y overflow-clip bg-background/40 select-none data-[dragging=true]:cursor-grabbing @5xl:h-[500px] @5xl:flex-1"
         >
           {/* Fundo de pontos que reage ao ponteiro e ondula onde se clica (DotGrid, React Bits) */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">

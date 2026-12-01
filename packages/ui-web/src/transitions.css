@@ -67,13 +67,6 @@
   }
 }
 
-/* 01 Card resize */
-.t-resize {
-  transition:
-    width var(--resize-dur) var(--resize-ease),
-    height var(--resize-dur) var(--resize-ease);
-}
-
 /* 05 Menu dropdown */
 .t-dropdown {
   transform-origin: top left;
@@ -300,7 +293,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .t-resize,
   .t-dropdown,
   .t-modal,
   .t-panel-slide,
@@ -370,16 +362,16 @@
   animation-delay: 224ms;
 }
 
-/* Notification badge pop (transitions.dev cli/free/notification-badge.md): springs in from 0.5 with a 2px blur. */
+/* Notification badge pop: settles smoothly into place without bounce overshoot. */
 @keyframes t-badge-pop {
   from {
     opacity: 0;
-    scale: 0.5;
+    scale: 0.82;
     filter: blur(2px);
   }
 }
 .t-badge-pop {
-  animation: t-badge-pop 500ms cubic-bezier(0.34, 1.36, 0.64, 1) both;
+  animation: t-badge-pop 220ms var(--ease-smooth-out) both;
 }
 
 /* Rail hover (react-bits Dock magnification, toned down): the icon lifts a hair under the pointer. */

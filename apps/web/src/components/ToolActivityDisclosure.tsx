@@ -24,7 +24,7 @@ function WorkingDots() {
       {[0, 150, 300].map((delay) => (
         <span
           key={delay}
-          className="size-1.5 bg-current opacity-60 motion-safe:animate-bounce motion-reduce:opacity-40"
+          className="size-1.5 bg-current opacity-60 motion-safe:animate-pulse motion-reduce:opacity-40"
           style={{ borderRadius: 9999, animationDelay: `${delay}ms`, animationDuration: "1s" }}
         />
       ))}

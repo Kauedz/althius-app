@@ -257,7 +257,7 @@ export function HoldToTalkControls({
           style={{ transform: `translate(-50%, ${-talk.lift}px)` }}
         >
           <Lock size={14} strokeWidth={1.8} />
-          <ChevronUp size={14} strokeWidth={1.8} className="animate-bounce" />
+          <ChevronUp size={14} strokeWidth={1.8} className="motion-safe:animate-pulse" />
         </span>
       ) : null}
       {talk.notice && !recording ? (

@@ -705,7 +705,7 @@ export function DescobertaMapaTab({
       />
 
       {/* Top-left: "Resumos das Análises" */}
-      <div className="pointer-events-none absolute top-3 left-3 z-20 flex flex-col gap-2">
+      <div className="pointer-events-none absolute top-3 bottom-3 left-3 z-20 flex flex-col items-start gap-2">
         <AnalysisSummaryCard
           ufBuckets={ufBuckets}
           filters={stableFilters}
@@ -772,9 +772,14 @@ export function DescobertaMapaTab({
         ) : null}
       </div>
 
-      {/* Bottom-left: UF Choropleth legend (only at UF zoom level) */}
+      {/* Bottom-right (or bottom-center when a right drawer is open): UF Choropleth legend */}
       {zoomTier === "uf" && layers.choropleth ? (
-        <div className="pointer-events-none absolute bottom-3 left-3 z-20">
+        <div
+          className={cn(
+            "pointer-events-none absolute bottom-3 z-20",
+            radarOpen || routeOpen ? "left-1/2 -translate-x-1/2" : "right-16",
+          )}
+        >
           <ChoroplethLegend bands={choroplethBands} palette={palette} />
         </div>
       ) : null}

@@ -161,22 +161,16 @@
   }
 }
 
-/* Native <details> fold-outs slide open and closed instead of snapping. */
+/* Native <details> fold-outs fade open without animating layout height. */
 @media (prefers-reduced-motion: no-preference) {
-  :root {
-    interpolate-size: allow-keywords;
-  }
   details::details-content {
-    block-size: 0;
-    overflow: clip;
-    /* Keep focus rings of full-width controls visible. */
-    overflow-clip-margin: 4px;
+    opacity: 0;
     transition:
-      block-size 150ms ease-out,
+      opacity 150ms ease-out,
       content-visibility 150ms allow-discrete;
   }
   details[open]::details-content {
-    block-size: auto;
+    opacity: 1;
   }
 }
 
