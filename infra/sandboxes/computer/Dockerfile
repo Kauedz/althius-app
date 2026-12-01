@@ -138,11 +138,12 @@ RUN set -eux; \
   echo "$node_sha256  $archive" | sha256sum -c -; \
   tar -xJf "$archive" -C /usr/local --strip-components=1; \
   rm -f "$archive"; \
-  corepack enable; \
-  corepack prepare pnpm@10.6.5 --activate; \
+  npm install -g pnpm@10.6.5; \
+  npm cache clean --force; \
   node --version; \
   npm --version; \
-  pnpm --version
+  pnpm --version; \
+  su - althius -c 'node --version && npm --version && pnpm --version'
 ENV DISPLAY=:1
 ENV HOME=/home/althius
 # Keep UTF-8 explicit (an empty LANG broke non-ASCII file handling in the

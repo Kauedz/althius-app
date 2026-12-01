@@ -313,4 +313,97 @@ describe("4 native zero-credit signal collectors", () => {
       }),
     );
   });
+
+  it("discards unrelated brand, fish, and foreign acronym results as outra_empresa while keeping real Brazilian company news", async () => {
+    const { classifySignalItem } = await import("./company-search-variants.js");
+    const althius = { name: "Althius", domain: "althius.com.br" };
+    const asusHit = classifySignalItem(
+      {
+        sourceId: "news",
+        url: "https://rog.asus.com/in/laptops/rog-zephyrus-series/",
+        title: "ROG Zephyrus Series | Gaming Laptops",
+        snippet: "ASUS ROG Zephyrus laptops with OLED display.",
+        publishedAt: "2026-11-20",
+        dedupeKey: "news:asus",
+      },
+      { now: NOW, target: althius },
+    );
+    expect(asusHit.keep).toBe(false);
+    if (!asusHit.keep) expect(asusHit.discarded.reason).toBe("outra_empresa");
+
+    const opah = {
+      name: "Opah It Consulting Desenvolvimento De Sistemas Ltda",
+      domain: "opah.com.br",
+    };
+    const fishHit = classifySignalItem(
+      {
+        sourceId: "news",
+        url: "https://en.wikipedia.org/wiki/Opah",
+        title: "Opah - Wikipedia",
+        snippet: "Opah are large, colorful, deep-bodied pelagic lampriform fish.",
+        publishedAt: null,
+        dedupeKey: "news:fish",
+      },
+      { now: NOW, target: opah },
+    );
+    expect(fishHit.keep).toBe(false);
+    if (!fishHit.keep) expect(fishHit.discarded.reason).toBe("outra_empresa");
+
+    const frenchHit = classifySignalItem(
+      {
+        sourceId: "news",
+        url: "https://www.anah.gouv.fr/collectivites/support/dispositifs-programmes",
+        title: "OPAH - Opération programmée d'amélioration de l'habitat",
+        snippet: "Dispositifs d'habitat Anah pour les collectivités.",
+        publishedAt: null,
+        dedupeKey: "news:anah",
+      },
+      { now: NOW, target: opah },
+    );
+    expect(frenchHit.keep).toBe(false);
+    if (!frenchHit.keep) expect(frenchHit.discarded.reason).toBe("outra_empresa");
+
+    const realOpahHit = classifySignalItem(
+      {
+        sourceId: "news",
+        url: "https://baguete.com.br/noticias/opah-it-expande-operacao-em-sao-paulo",
+        title: "Opah IT expande operação de desenvolvimento de software em São Paulo",
+        snippet: "A consultoria brasileira Opah IT Consulting anunciou novos contratos B2B.",
+        publishedAt: "2026-11-25",
+        dedupeKey: "news:opah-real",
+      },
+      { now: NOW, target: opah },
+    );
+    expect(realOpahHit.keep).toBe(true);
+  });
+
+  it("falls back to PNCP /api/search when /api/consulta/v1/contratos times out", async () => {
+    const fetcher = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("The operation was aborted due to timeout"))
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          items: [
+            {
+              title: "Contrato 42/2026 - Ministério da Fazenda",
+              description: "Serviços de desenvolvimento de sistemas",
+              data_assinatura: "2026-11-12",
+              item_url: "/contratos/00394460005887/2026/42",
+            },
+          ],
+        }),
+      });
+    const res = await collectLicitacoesByCnpj({
+      cnpj: "06.073.657/0004-08",
+      companyName: "Metal Suca Ltda",
+      fetcher: fetcher as never,
+      now: NOW,
+    });
+    expect(res.error).toBeUndefined();
+    expect(res.items).toHaveLength(1);
+    expect(res.items[0]?.url).toBe("https://pncp.gov.br/app/contratos/00394460005887/2026/42");
+    expect(res.queriesAttempted).toHaveLength(2);
+  });
 });

@@ -504,7 +504,7 @@ export async function gateToolCall(
           )
         : false));
   const confirmsSpend = toolConfirmsSpend(name, confirmationArgs);
-  const plan =
+  const rawPlan =
     name === USER_COMPUTER_SHELL_TOOL
       ? await userComputerGate(ctx, approvalResolved.decision === "deny")
       : planActionGate({
@@ -523,6 +523,22 @@ export async function gateToolCall(
           newDestination: siteGate === "new",
           cleanOwnerRun: ctx.source.ownerStartedRun && !tainted,
         });
+  // In an interactive human chat, Never ask must not deadlock spend confirmations or CLI installs
+  // behind a hard "deny" just because a search result entered the thread; show the approval card so
+  // the human can confirm or reject directly. Raising autonomous paid credits above 0 also asks.
+  const raisesAutonomousPaidCredits =
+    name === "always_on_configure" &&
+    typeof args.autonomousPaidCreditsLimit === "number" &&
+    args.autonomousPaidCreditsLimit > 0;
+  const interactiveConfirmTool =
+    confirmsSpend || name === "computer_install_tool" || name === "always_on_configure";
+  const plan =
+    approvalResolved.decision !== "deny" &&
+    ctx.source.ownerStartedRun &&
+    ((rawPlan === "deny" && interactiveConfirmTool) ||
+      (rawPlan === "allow" && raisesAutonomousPaidCredits))
+      ? "ask"
+      : rawPlan;
   if (plan === "deny") {
     return {
       result: {

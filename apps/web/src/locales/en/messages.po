@@ -1254,6 +1254,7 @@ msgstr "Access token (optional)"
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/marketing/campaigns-tab.tsx
+#: src/pages/memory/memory-facts-list.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Account"
@@ -1800,6 +1801,10 @@ msgstr "Agenda · {0} sends"
 #: src/pages/hub/agenda-tab.tsx
 msgid "Agenda or talking points"
 msgstr "Agenda or talking points"
+
+#: src/pages/memory/memory-facts-list.tsx
+msgid "Agent"
+msgstr "Agent"
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Agents:"
@@ -4558,6 +4563,7 @@ msgstr "Connector"
 
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/memory/memory-facts-list.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 #: src/pages/sequences/step-preview.tsx
@@ -4937,6 +4943,10 @@ msgstr "Could not delete bot"
 #: src/pages/hub/agenda-tab.tsx
 msgid "Could not delete calendar"
 msgstr "Could not delete calendar"
+
+#: src/pages/memory/memory-facts-list.tsx
+msgid "Could not delete fact"
+msgstr "Could not delete fact"
 
 #: src/pages/shell/dialogs.tsx
 msgid "Could not delete group"
@@ -6055,6 +6065,10 @@ msgstr "Days without reply"
 #: src/lib/signals/localized-signals.ts
 msgid "Debts registered against the company and what they add up to, in the official registry."
 msgstr "Debts registered against the company and what they add up to, in the official registry."
+
+#: src/pages/memory/memory-facts-list.tsx
+msgid "Decision"
+msgstr "Decision"
 
 #: src/pages/accounts/account-committee.tsx
 #: src/pages/memory/memory-icp-tabs.tsx
@@ -7324,6 +7338,10 @@ msgstr "Extra high"
 #: src/lib/signals/localized-signals.ts
 msgid "Facilities and new site"
 msgstr "Facilities and new site"
+
+#: src/pages/memory/memory-facts-list.tsx
+msgid "Fact"
+msgstr "Fact"
 
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Factors that make it easier or harder to close the deal."
@@ -9108,6 +9126,10 @@ msgstr "Leads"
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Leads & CPL"
 msgstr "Leads & CPL"
+
+#: src/pages/memory/memory-facts-list.tsx
+msgid "Learned facts"
+msgstr "Learned facts"
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Least rating"
@@ -11609,6 +11631,10 @@ msgstr "OAuth connection failed"
 msgid "OAuth expired"
 msgstr "OAuth expired"
 
+#: src/pages/memory/memory-facts-list.tsx
+msgid "Objection"
+msgstr "Objection"
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Objection handling"
 msgstr "Objection handling"
@@ -12575,6 +12601,10 @@ msgstr "Posts with images need the app's public address configured on the server
 msgid "Preencher o ICP"
 msgstr "Preencher o ICP"
 
+#: src/pages/memory/memory-facts-list.tsx
+msgid "Preference"
+msgstr "Preference"
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Preferences"
 msgstr "Preferences"
@@ -13474,6 +13504,10 @@ msgstr "Remove a to-do"
 msgid "Remove change trigger"
 msgstr "Remove change trigger"
 
+#: src/pages/memory/memory-facts-list.tsx
+msgid "Remove fact"
+msgstr "Remove fact"
+
 #: src/pages/accounts/filters-menu.tsx
 msgid "Remove filter {label}"
 msgstr "Remove filter {label}"
@@ -14023,6 +14057,10 @@ msgstr "Row"
 #: src/pages/accounts/import-dialog.tsx
 msgid "Row {row}: {0}"
 msgstr "Row {row}: {0}"
+
+#: src/pages/memory/memory-facts-list.tsx
+msgid "Rule"
+msgstr "Rule"
 
 #. placeholder {0}: round.name
 #: src/pages/accounts/saved-searches.tsx
@@ -16139,6 +16177,10 @@ msgstr "Teams message"
 msgid "Teams not enabled"
 msgstr "Teams not enabled"
 
+#: src/pages/memory/memory-facts-list.tsx
+msgid "Tech stack"
+msgstr "Tech stack"
+
 #: src/lib/signals/localized-signals.ts
 msgid "Technology"
 msgstr "Technology"
@@ -17484,6 +17526,10 @@ msgstr "used in this conversation"
 msgid "Used this month by {0}"
 msgstr "Used this month by {0}"
 
+#: src/pages/memory/memory-facts-list.tsx
+msgid "User"
+msgstr "User"
+
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "User peer"
 msgstr "User peer"
@@ -18107,6 +18153,7 @@ msgid "Works with your ChatGPT or Claude plan."
 msgstr "Works with your ChatGPT or Claude plan."
 
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
+#: src/pages/memory/memory-facts-list.tsx
 msgid "Workspace"
 msgstr "Workspace"
 

@@ -129,9 +129,127 @@ export function companySearchVariants(
   return variants;
 }
 
+const WEB_SOURCES_NEEDING_ENTITY_MATCH = new Set(["news", "web", "serp", "maps-reviews"]);
+
+const BUSINESS_BR_CONTEXT_RE =
+  /\b(brasil|brazil|ltda|s\.?a\.?|cnpj|empresa|startup|tecnologia|software|sistemas|consultoria|industria|comercio|logistica|servicos|sao paulo|rio de janeiro|belo horizonte|curitiba|porto alegre|campinas|sumare|mercado|faturamento|investimento|aquisicao|expansao|contrato|clientes|b2b|filial|unidade|fabrica|sede|escritorio|inaugura|anuncia|lanca|abre|contrata|parceria|aporte|rodada|fusao|sul|sudeste|nordeste|centro-oeste)\b/i;
+
+const FOREIGN_UNRELATED_HOST_RE = /\.(gouv\.fr|gov\.uk|gov\.au|ac\.uk|edu)$/i;
+const GENERIC_ENCYCLOPEDIA_PATH_RE = /wikipedia\.org\/wiki\//i;
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function hasWholeWord(haystack: string, needle: string): boolean {
+  if (!needle) return false;
+  const pattern = new RegExp(`(^|[^a-z0-9])${escapeRegex(needle)}([^a-z0-9]|$)`, "i");
+  return pattern.test(haystack);
+}
+
 /**
- * Classifies whether a collected evidence item should be discarded (e.g. outside the recency window
- * or already recorded on the account) while preserving a clear human-readable reason for the audit log.
+ * Verifies that a web/news signal item actually refers to the target company rather than an
+ * unrelated brand, homonym, or foreign acronym (e.g. "ASUS"/"Apple" for "Althius", or the
+ * "opah" fish / French housing acronym "OPAH" for "Opah IT Consulting").
+ */
+export function evaluateEntityRelevance(
+  item: Pick<SignalEvidence, "sourceId" | "url" | "title" | "snippet">,
+  target: Pick<SignalTarget, "name" | "tradeName" | "domain" | "cnpj">,
+): { relevant: true } | { relevant: false; detail: string } {
+  if (!WEB_SOURCES_NEEDING_ENTITY_MATCH.has(item.sourceId)) {
+    return { relevant: true };
+  }
+  const haystack = stripAccents(`${item.title} ${item.snippet} ${item.url ?? ""}`).toLowerCase();
+  const urlLower = (item.url ?? "").toLowerCase();
+
+  // Direct domain or CNPJ match is authoritative.
+  const domain = target.domain
+    ?.trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/^www\./, "")
+    .replace(/\/.*$/, "");
+  if (domain?.includes(".") && haystack.includes(domain)) {
+    return { relevant: true };
+  }
+  const cnpjDigits = target.cnpj?.replace(/\D/g, "") ?? "";
+  if (
+    cnpjDigits.length === 14 &&
+    (haystack.includes(cnpjDigits) || haystack.includes(formatCnpj(cnpjDigits)))
+  ) {
+    return { relevant: true };
+  }
+
+  const shortLegal = stripLegalSuffixes(target.name);
+  const trade = target.tradeName?.trim();
+  const brandCandidates = [trade, shortLegal]
+    .filter((v): v is string => Boolean(v && v.trim().length >= 2))
+    .map((v) => stripAccents(v).toLowerCase().trim());
+
+  const primaryWords = (brandCandidates[0] ?? "")
+    .split(/\s+/)
+    .filter((w) => w.length >= 2 && !STOPWORDS.has(w));
+  const twoWordBrand = primaryWords.length >= 2 ? primaryWords.slice(0, 2).join(" ") : null;
+  const firstWord = primaryWords[0] ?? "";
+
+  // Check multi-word brand phrase match first (e.g. "opah it", "metal suca", "opah it consulting").
+  const matchedFullBrand = brandCandidates.some((phrase) => hasWholeWord(haystack, phrase));
+  const matchedTwoWords = Boolean(twoWordBrand && hasWholeWord(haystack, twoWordBrand));
+  if (matchedFullBrand || matchedTwoWords) {
+    // Reject obvious foreign government portals or encyclopedia disambiguations unless Brazilian context exists.
+    const brHost = /\.br(\/|$)/.test(urlLower);
+    if (
+      !brHost &&
+      (FOREIGN_UNRELATED_HOST_RE.test(urlLower) || GENERIC_ENCYCLOPEDIA_PATH_RE.test(urlLower)) &&
+      !BUSINESS_BR_CONTEXT_RE.test(haystack)
+    ) {
+      return {
+        relevant: false,
+        detail: `Página de referência estrangeira/genérica sem contexto empresarial brasileiro para ${shortLegal || target.name}.`,
+      };
+    }
+    return { relevant: true };
+  }
+
+  // Fallback for single-word brand names (e.g. "Althius", "Totvs", "Opah"):
+  if (firstWord && firstWord.length >= 3 && hasWholeWord(haystack, firstWord)) {
+    const isShortOrAmbiguous = firstWord.length <= 5 || primaryWords.length >= 2;
+    const brHost = /\.br(\/|$)/.test(urlLower);
+    const hasSecondaryWord = primaryWords
+      .slice(1)
+      .some((w) => w.length >= 2 && hasWholeWord(haystack, w));
+    if (
+      !isShortOrAmbiguous &&
+      !FOREIGN_UNRELATED_HOST_RE.test(urlLower) &&
+      !GENERIC_ENCYCLOPEDIA_PATH_RE.test(urlLower)
+    ) {
+      return { relevant: true };
+    }
+    if (
+      hasSecondaryWord ||
+      brHost ||
+      (BUSINESS_BR_CONTEXT_RE.test(haystack) &&
+        !FOREIGN_UNRELATED_HOST_RE.test(urlLower) &&
+        !GENERIC_ENCYCLOPEDIA_PATH_RE.test(urlLower))
+    ) {
+      return { relevant: true };
+    }
+    return {
+      relevant: false,
+      detail: `Menção ambígua a "${firstWord}" sem relação comprovada com ${shortLegal || target.name} (possível homônimo ou sigla estrangeira).`,
+    };
+  }
+
+  return {
+    relevant: false,
+    detail: `Resultado não menciona "${shortLegal || target.name}" nem domínio/CNPJ da conta.`,
+  };
+}
+
+/**
+ * Classifies whether a collected evidence item should be discarded (e.g. unrelated entity,
+ * outside the recency window, or already recorded on the account) while preserving a clear
+ * human-readable reason for the audit log.
  */
 export function classifySignalItem(
   item: SignalEvidence,
@@ -139,8 +257,26 @@ export function classifySignalItem(
     now?: Date;
     windowDays?: number;
     knownDedupeKeys?: ReadonlySet<string>;
+    target?: Pick<SignalTarget, "name" | "tradeName" | "domain" | "cnpj">;
   } = {},
 ): { keep: true } | { keep: false; discarded: DiscardedSignalItem } {
+  if (options.target) {
+    const relevance = evaluateEntityRelevance(item, options.target);
+    if (!relevance.relevant) {
+      return {
+        keep: false,
+        discarded: {
+          url: item.url,
+          title: item.title,
+          snippet: item.snippet.slice(0, 240),
+          publishedAt: item.publishedAt,
+          reason: "outra_empresa",
+          detail: relevance.detail,
+        },
+      };
+    }
+  }
+
   if (options.knownDedupeKeys?.has(item.dedupeKey)) {
     return {
       keep: false,

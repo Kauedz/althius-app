@@ -4,6 +4,7 @@ import { formatCnpj } from "./company-search-variants.js";
 import type { SignalEvidence, SourceResult } from "./treg-signal-collector.js";
 
 const PNCP_CONTRACTS_API = "https://pncp.gov.br/api/consulta/v1/contratos";
+const PNCP_SEARCH_API = "https://pncp.gov.br/api/search/";
 const BNDES_DATASTORE_API = "https://dadosabertos.bndes.gov.br/api/3/action/datastore_search";
 const BNDES_RESOURCES = [
   {
@@ -21,7 +22,8 @@ const BNDES_RESOURCES = [
 ] as const;
 
 const DAY_MS = 86_400_000;
-const FETCH_TIMEOUT_MS = 8_000;
+const FETCH_TIMEOUT_MS = 12_000;
+const PNCP_TIMEOUT_MS = 15_000;
 
 function dedupeKey(sourceId: string, basis: string): string {
   return `${sourceId}:${createHash("sha256").update(basis.toLowerCase()).digest("hex").slice(0, 16)}`;
@@ -50,7 +52,8 @@ export interface NativeSignalCollectorResult extends SourceResult {
 
 /**
  * Dedicated zero-credit PNCP collector for `licitacoes` by exact company CNPJ.
- * Queries the official PNCP contracts API for the target CNPJ within the requested window.
+ * Queries the official PNCP contracts API (capping the date span at 90d so the government API
+ * responds reliably) and falls back to the fast PNCP search index when the consulta endpoint times out.
  */
 export async function collectLicitacoesByCnpj(input: {
   cnpj: string | null | undefined;
@@ -71,7 +74,7 @@ export async function collectLicitacoesByCnpj(input: {
     };
   }
   const now = input.now ?? new Date();
-  const days = Math.max(7, Math.min(365, input.windowDays ?? 180));
+  const days = Math.max(7, Math.min(90, input.windowDays ?? 90));
   const from = new Date(now.getTime() - days * DAY_MS);
   const ymd = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, "");
   const query = new URLSearchParams({
@@ -79,16 +82,84 @@ export async function collectLicitacoesByCnpj(input: {
     dataFinal: ymd(now),
     niFornecedor: digits,
     pagina: "1",
-    tamanhoPagina: "20",
+    tamanhoPagina: "10",
   });
   const url = `${PNCP_CONTRACTS_API}?${query.toString()}`;
   const fetcher = input.fetcher ?? fetch;
   const queriesAttempted = [`PNCP niFornecedor=${formatCnpj(digits)} (${ymd(from)}..${ymd(now)})`];
 
+  const tryFastSearch = async (): Promise<NativeSignalCollectorResult | null> => {
+    const searchQuery = new URLSearchParams({
+      q: digits,
+      tipos_documento: "contrato",
+      pagina: "1",
+      tam_pagina: "10",
+    });
+    const searchUrl = `${PNCP_SEARCH_API}?${searchQuery.toString()}`;
+    queriesAttempted.push(`PNCP search q=${formatCnpj(digits)} (contratos)`);
+    try {
+      const res = await fetcher(searchUrl, {
+        headers: {
+          accept: "application/json",
+          "user-agent": "Althius-RevenueOS/1.0",
+        },
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      });
+      if (!res.ok) return null;
+      const payload = (await res.json()) as { items?: Array<Record<string, unknown>> };
+      const rows = Array.isArray(payload.items) ? payload.items : [];
+      const items: SignalEvidence[] = [];
+      for (const row of rows.slice(0, 10)) {
+        const titleText =
+          typeof row.title === "string" && row.title.trim()
+            ? row.title.trim()
+            : typeof row.orgao_nome === "string" && row.orgao_nome.trim()
+              ? `Contrato PNCP: ${row.orgao_nome.trim()}`
+              : "Contrato público no PNCP";
+        const desc = typeof row.description === "string" ? row.description.trim() : titleText;
+        const publishedAt = isoDate(
+          row.data_assinatura ?? row.data_publicacao_pncp ?? row.createdAt,
+        );
+        const rawPath = typeof row.item_url === "string" ? row.item_url.trim() : "";
+        const itemUrl = rawPath
+          ? rawPath.startsWith("http")
+            ? rawPath
+            : `https://pncp.gov.br/app${rawPath.startsWith("/") ? rawPath : `/${rawPath}`}`
+          : null;
+        items.push({
+          sourceId: "pncp-tenders",
+          url: itemUrl,
+          title: titleText.slice(0, 220),
+          snippet: desc.slice(0, 480),
+          publishedAt,
+          dedupeKey: dedupeKey("pncp-tenders", itemUrl ?? `${digits}:${publishedAt ?? ""}:${desc}`),
+          confidence: 0.9,
+        });
+      }
+      return {
+        sourceId: "pncp-tenders",
+        items,
+        costMicros: 0,
+        queriesAttempted,
+        usefulFacts:
+          items.length > 0
+            ? [
+                `${items.length} contrato(s) público(s) encontrados na busca PNCP para ${formatCnpj(digits)}.`,
+              ]
+            : [`Nenhum contrato público encontrado no PNCP para ${formatCnpj(digits)}.`],
+      };
+    } catch {
+      return null;
+    }
+  };
+
   try {
     const res = await fetcher(url, {
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      headers: {
+        accept: "application/json",
+        "user-agent": "Althius-RevenueOS/1.0",
+      },
+      signal: AbortSignal.timeout(PNCP_TIMEOUT_MS),
     });
     if (res.status === 204) {
       return {
@@ -102,6 +173,8 @@ export async function collectLicitacoesByCnpj(input: {
       };
     }
     if (!res.ok) {
+      const fallback = await tryFastSearch();
+      if (fallback) return fallback;
       return {
         sourceId: "pncp-tenders",
         items: [],
@@ -154,6 +227,8 @@ export async function collectLicitacoesByCnpj(input: {
             ],
     };
   } catch (error) {
+    const fallback = await tryFastSearch();
+    if (fallback) return fallback;
     return {
       sourceId: "pncp-tenders",
       items: [],
