@@ -200,6 +200,7 @@ export async function collectSignal(input: {
         now,
         windowDays,
         knownDedupeKeys: known,
+        target,
       });
       if (verdict.keep) kept.push(item);
       else discarded.push(verdict.discarded);

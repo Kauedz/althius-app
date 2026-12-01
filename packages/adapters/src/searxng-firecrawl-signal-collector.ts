@@ -47,15 +47,17 @@ function formatVariantQuery(
 ): string {
   const company = variant.quoted ? `"${variant.term}"` : variant.term;
   const topic = target.topic?.trim() ? ` ${target.topic.trim()}` : "";
+  const needsBrAnchor = variant.strategy !== "domain" && variant.strategy !== "cnpj";
+  const brAnchor = needsBrAnchor ? " Brasil" : "";
   switch (source) {
     case "news":
-      return `${company}${topic || " notícia expansão investimento lançamento"}`.trim();
+      return `${company}${topic || " notícias"}${brAnchor}`.trim();
     case "maps-reviews":
       return `${company} avaliações google maps`.trim();
     case "serp":
-      return `${company}${topic}`.trim();
+      return `${company}${topic}${brAnchor}`.trim();
     default:
-      return `${company}${topic}`.trim();
+      return `${company}${topic}${brAnchor}`.trim();
   }
 }
 

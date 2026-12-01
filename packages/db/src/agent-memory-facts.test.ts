@@ -194,4 +194,54 @@ describe("agent-memory-facts & agent-search-logs", () => {
     expect(logs).toHaveLength(1);
     expect(logs[0]?.discardReason).toBe("fora_da_janela");
   });
+
+  it("matches multi-word accent-insensitive memory queries and deletes strictly within spaceId", async () => {
+    const now = new Date("2026-12-01T12:00:00.000Z");
+    const rows = [
+      {
+        id: "f-icp",
+        spaceId: "space-a",
+        scope: "workspace",
+        scopeId: "space-a",
+        category: "rule",
+        key: "icp_regiao",
+        content: "Indústrias B2B acima de R$ 50M somente em São Paulo e Paraná.",
+        source: "chat",
+        confidence: 1,
+        updatedAt: now,
+      },
+      {
+        id: "f-other",
+        spaceId: "space-a",
+        scope: "workspace",
+        scopeId: "space-a",
+        category: "preference",
+        key: "tom_de_voz",
+        content: "Direto, executivo e sem emojis.",
+        source: "chat",
+        confidence: 1,
+        updatedAt: new Date("2026-12-01T11:00:00.000Z"),
+      },
+    ];
+    const deleteMany = vi.fn(async () => ({ count: 1 }));
+    const prisma = {
+      agentMemoryFact: {
+        findMany: vi.fn(async () => rows),
+        updateMany: vi.fn(async () => ({ count: 1 })),
+        deleteMany,
+      },
+    } as never;
+
+    const hits = await searchAgentMemoryFacts(prisma, {
+      spaceId: "space-a",
+      query: "ICP regiao Sao Paulo Parana",
+    });
+    expect(hits).toHaveLength(1);
+    expect(hits[0]?.id).toBe("f-icp");
+
+    const { deleteAgentMemoryFact } = await import("./agent-memory-facts.js");
+    const removed = await deleteAgentMemoryFact(prisma, { spaceId: "space-a", id: "f-icp" });
+    expect(removed).toBe(true);
+    expect(deleteMany).toHaveBeenCalledWith({ where: { spaceId: "space-a", id: "f-icp" } });
+  });
 });

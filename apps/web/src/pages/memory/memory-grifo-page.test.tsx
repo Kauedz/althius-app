@@ -60,6 +60,12 @@ vi.mock("../../lib/query", () => ({
           queryFn: async () => memoryDocs,
         }),
       },
+      listFacts: {
+        queryOptions: () => ({
+          queryKey: ["memory", "listFacts"],
+          queryFn: async () => [],
+        }),
+      },
     },
     bots: {
       list: {

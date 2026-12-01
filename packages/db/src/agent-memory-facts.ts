@@ -142,8 +142,53 @@ export async function saveAgentMemoryFact(
   };
 }
 
+const SEARCH_STOPWORDS = new Set([
+  "a",
+  "o",
+  "as",
+  "os",
+  "e",
+  "de",
+  "da",
+  "do",
+  "das",
+  "dos",
+  "em",
+  "no",
+  "na",
+  "nos",
+  "nas",
+  "para",
+  "por",
+  "com",
+  "sem",
+  "um",
+  "uma",
+  "que",
+  "the",
+  "and",
+  "for",
+  "of",
+  "to",
+  "in",
+]);
+
+function normalizeSearchText(raw: string): string {
+  return raw.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+function tokenizeQuery(raw: string): string[] {
+  const tokens = normalizeSearchText(raw)
+    .split(/[^a-z0-9._-]+/)
+    .map((token) => token.trim())
+    .filter((token) => token.length >= 2 && !SEARCH_STOPWORDS.has(token));
+  return [...new Set(tokens)];
+}
+
 /**
  * Searches structured long-term memory facts strictly inside `spaceId`.
+ * Supports multi-word, accent-insensitive queries (e.g. "ICP regiao Sao Paulo Parana")
+ * ranked by token overlap so natural follow-up lookups never miss updated facts.
  */
 export async function searchAgentMemoryFacts(
   prisma: Pick<PrismaClient, "agentMemoryFact">,
@@ -154,25 +199,45 @@ export async function searchAgentMemoryFacts(
       ? Math.max(1, Math.min(50, Math.floor(input.limit)))
       : 20;
   const q = input.query?.trim();
-  const rows = await prisma.agentMemoryFact.findMany({
-    where: {
-      spaceId: input.spaceId,
-      ...(input.scope ? { scope: input.scope } : {}),
-      ...(input.scopeId?.trim() ? { scopeId: input.scopeId.trim() } : {}),
-      ...(input.category ? { category: input.category } : {}),
-      ...(q
-        ? {
-            OR: [
-              { key: { contains: q, mode: "insensitive" } },
-              { content: { contains: q, mode: "insensitive" } },
-              { source: { contains: q, mode: "insensitive" } },
-            ],
-          }
-        : {}),
-    },
+  const tokens = q ? tokenizeQuery(q) : [];
+
+  const baseWhere = {
+    spaceId: input.spaceId,
+    ...(input.scope ? { scope: input.scope } : {}),
+    ...(input.scopeId?.trim() ? { scopeId: input.scopeId.trim() } : {}),
+    ...(input.category ? { category: input.category } : {}),
+  };
+
+  // Pull a bounded pool of recent facts for this workspace/scope when querying so accent differences
+  // (e.g. "regiao" vs "região") and multi-word queries rank accurately without missing rows.
+  const poolTake = q ? Math.max(take * 5, 100) : take;
+  const candidates = await prisma.agentMemoryFact.findMany({
+    where: baseWhere,
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-    take,
+    take: poolTake,
   });
+
+  const rows =
+    q && tokens.length > 0
+      ? candidates
+          .map((row) => {
+            const haystack = normalizeSearchText(
+              `${row.key} ${row.content} ${row.source ?? ""} ${row.category}`,
+            );
+            const fullPhrase = normalizeSearchText(q);
+            let score = haystack.includes(fullPhrase) ? tokens.length + 2 : 0;
+            for (const token of tokens) {
+              if (haystack.includes(token)) score += 1;
+            }
+            return { row, score };
+          })
+          .filter((entry) => entry.score > 0)
+          .sort(
+            (a, b) => b.score - a.score || b.row.updatedAt.getTime() - a.row.updatedAt.getTime(),
+          )
+          .slice(0, take)
+          .map((entry) => entry.row)
+      : candidates.slice(0, take);
 
   if (rows.length > 0 && typeof prisma.agentMemoryFact.updateMany === "function") {
     void prisma.agentMemoryFact
@@ -194,6 +259,19 @@ export async function searchAgentMemoryFacts(
     confidence: row.confidence,
     updatedAt: row.updatedAt.toISOString(),
   }));
+}
+
+/**
+ * Deletes a single structured long-term memory fact strictly inside `spaceId`.
+ */
+export async function deleteAgentMemoryFact(
+  prisma: Pick<PrismaClient, "agentMemoryFact">,
+  input: { spaceId: string; id: string },
+): Promise<boolean> {
+  const result = await prisma.agentMemoryFact.deleteMany({
+    where: { spaceId: input.spaceId, id: input.id },
+  });
+  return result.count > 0;
 }
 
 /**

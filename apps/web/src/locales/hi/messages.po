@@ -1254,6 +1254,7 @@ msgstr "एक्सेस टोकन (वैकल्पिक)"
 #: src/pages/accounts/new-contact-dialog.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/marketing/campaigns-tab.tsx
+#: src/pages/memory/memory-facts-list.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Account"
@@ -1799,6 +1800,10 @@ msgstr ""
 
 #: src/pages/hub/agenda-tab.tsx
 msgid "Agenda or talking points"
+msgstr ""
+
+#: src/pages/memory/memory-facts-list.tsx
+msgid "Agent"
 msgstr ""
 
 #: src/pages/McpServersOverlay.tsx
@@ -4558,6 +4563,7 @@ msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/discovery-filters.tsx
+#: src/pages/memory/memory-facts-list.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 #: src/pages/sequences/step-preview.tsx
@@ -4937,6 +4943,10 @@ msgstr "बॉट डिलीट नहीं किया जा सका"
 #: src/pages/hub/agenda-tab.tsx
 msgid "Could not delete calendar"
 msgstr "कैलेंडर हटाया नहीं जा सका"
+
+#: src/pages/memory/memory-facts-list.tsx
+msgid "Could not delete fact"
+msgstr ""
 
 #: src/pages/shell/dialogs.tsx
 msgid "Could not delete group"
@@ -6054,6 +6064,10 @@ msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Debts registered against the company and what they add up to, in the official registry."
+msgstr ""
+
+#: src/pages/memory/memory-facts-list.tsx
+msgid "Decision"
 msgstr ""
 
 #: src/pages/accounts/account-committee.tsx
@@ -7323,6 +7337,10 @@ msgstr "अतिरिक्त उच्च"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Facilities and new site"
+msgstr ""
+
+#: src/pages/memory/memory-facts-list.tsx
+msgid "Fact"
 msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
@@ -9107,6 +9125,10 @@ msgstr ""
 
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Leads & CPL"
+msgstr ""
+
+#: src/pages/memory/memory-facts-list.tsx
+msgid "Learned facts"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -11609,6 +11631,10 @@ msgstr "OAuth कनेक्शन विफल"
 msgid "OAuth expired"
 msgstr "OAuth की समय-सीमा समाप्त हो गई"
 
+#: src/pages/memory/memory-facts-list.tsx
+msgid "Objection"
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Objection handling"
 msgstr ""
@@ -12575,6 +12601,10 @@ msgstr ""
 msgid "Preencher o ICP"
 msgstr ""
 
+#: src/pages/memory/memory-facts-list.tsx
+msgid "Preference"
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Preferences"
 msgstr "प्राथमिकताएँ"
@@ -13474,6 +13504,10 @@ msgstr ""
 msgid "Remove change trigger"
 msgstr "बदलाव ट्रिगर हटाएँ"
 
+#: src/pages/memory/memory-facts-list.tsx
+msgid "Remove fact"
+msgstr ""
+
 #: src/pages/accounts/filters-menu.tsx
 msgid "Remove filter {label}"
 msgstr ""
@@ -14022,6 +14056,10 @@ msgstr "पंक्ति"
 #. placeholder {0}: reasons[reason] ?? reason
 #: src/pages/accounts/import-dialog.tsx
 msgid "Row {row}: {0}"
+msgstr ""
+
+#: src/pages/memory/memory-facts-list.tsx
+msgid "Rule"
 msgstr ""
 
 #. placeholder {0}: round.name
@@ -16139,6 +16177,10 @@ msgstr ""
 msgid "Teams not enabled"
 msgstr ""
 
+#: src/pages/memory/memory-facts-list.tsx
+msgid "Tech stack"
+msgstr ""
+
 #: src/lib/signals/localized-signals.ts
 msgid "Technology"
 msgstr ""
@@ -17484,6 +17526,10 @@ msgstr ""
 msgid "Used this month by {0}"
 msgstr ""
 
+#: src/pages/memory/memory-facts-list.tsx
+msgid "User"
+msgstr ""
+
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
 msgid "User peer"
 msgstr ""
@@ -18107,6 +18153,7 @@ msgid "Works with your ChatGPT or Claude plan."
 msgstr "आपके ChatGPT या Claude प्लान के साथ काम करता है।"
 
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
+#: src/pages/memory/memory-facts-list.tsx
 msgid "Workspace"
 msgstr ""
 

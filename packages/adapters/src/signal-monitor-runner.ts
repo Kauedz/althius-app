@@ -10,6 +10,8 @@ import {
   runAsSystem,
   runAsTenant,
 } from "@althius/db";
+import type { DiscardedSignalItem } from "./company-search-variants.js";
+import { classifySignalItem } from "./company-search-variants.js";
 import { loadStandingBriefConfig } from "./interruption-policy.js";
 import {
   collectBndesByCnpj,
@@ -197,7 +199,27 @@ export async function runSpaceSignalMonitor(
           continue;
         }
 
-        const freshItems = await filterFreshEvidence(input.prisma, account.id, collected.items);
+        const known = await knownSignalKeys(
+          input.prisma,
+          account.id,
+          collected.items.map((item) => item.dedupeKey),
+        );
+        const freshItems: SignalEvidence[] = [];
+        const discardedItems: DiscardedSignalItem[] = [];
+        for (const item of collected.items) {
+          const verdict = classifySignalItem(item, {
+            now,
+            windowDays: 90,
+            knownDedupeKeys: known,
+            target: {
+              name: account.name,
+              ...(account.domain ? { domain: account.domain } : {}),
+              ...(cnpj14 ? { cnpj: cnpj14 } : {}),
+            },
+          });
+          if (verdict.keep) freshItems.push(item);
+          else discardedItems.push(verdict.discarded);
+        }
         await recordSignalCheck(input.prisma, {
           spaceId: input.spaceId,
           cnpj: cnpjKey,
@@ -212,6 +234,7 @@ export async function runSpaceSignalMonitor(
           sourceId,
           query: collected.queriesAttempted?.join(" | ") ?? `${account.name} (${sourceId})`,
           items: freshItems,
+          discarded: discardedItems,
           usefulFacts: collected.usefulFacts,
         });
 
@@ -342,11 +365,31 @@ async function logMonitorAudit(
     sourceId: SignalSourceId;
     query: string;
     items: SignalEvidence[];
+    discarded?: DiscardedSignalItem[];
     usefulFacts?: string[];
     error?: string;
   },
 ) {
   if (typeof prisma.agentSearchLog?.create !== "function") return;
+  const discarded = entry.discarded ?? [];
+  const urlsVisited = [...entry.items.map((i) => i.url), ...discarded.map((i) => i.url)].filter(
+    (u): u is string => Boolean(u),
+  );
+  const snippets = [
+    ...entry.items.map((i) => ({
+      ...(i.url ? { url: i.url } : {}),
+      title: i.title,
+      snippet: i.snippet,
+      publishedAt: i.publishedAt,
+    })),
+    ...discarded.map((i) => ({
+      ...(i.url ? { url: i.url } : {}),
+      title: i.title,
+      snippet: i.snippet,
+      publishedAt: i.publishedAt,
+      discardReason: `${i.reason}: ${i.detail}`,
+    })),
+  ];
   await recordAgentSearchLog(prisma as Pick<PrismaClient, "agentSearchLog">, {
     spaceId: entry.spaceId,
     accountId: entry.accountId,
@@ -355,30 +398,21 @@ async function logMonitorAudit(
     query: entry.query,
     strategy: entry.sourceId,
     source: entry.sourceId,
-    resultCount: entry.items.length,
-    urlsVisited: entry.items.map((i) => i.url).filter((u): u is string => Boolean(u)),
-    snippets: entry.items.map((i) => ({
-      ...(i.url ? { url: i.url } : {}),
-      title: i.title,
-      snippet: i.snippet,
-      publishedAt: i.publishedAt,
-    })),
-    outcome: entry.error ? "error" : entry.items.length > 0 ? "found" : "empty",
-    discardReason: entry.error ?? null,
+    resultCount: entry.items.length + discarded.length,
+    urlsVisited,
+    snippets,
+    outcome: entry.error
+      ? "error"
+      : entry.items.length > 0
+        ? "found"
+        : discarded.length > 0
+          ? "discarded"
+          : "empty",
+    discardReason:
+      entry.error ??
+      (entry.items.length === 0 && discarded.length > 0
+        ? [...new Set(discarded.map((d) => d.reason))].join(", ")
+        : null),
     usefulFacts: entry.usefulFacts?.length ? entry.usefulFacts : null,
   }).catch(() => undefined);
-}
-
-async function filterFreshEvidence(
-  prisma: Pick<PrismaClient, "targetAccountSignal">,
-  accountId: string,
-  items: SignalEvidence[],
-): Promise<SignalEvidence[]> {
-  if (items.length === 0) return [];
-  const known = await knownSignalKeys(
-    prisma,
-    accountId,
-    items.map((item) => item.dedupeKey),
-  );
-  return items.filter((item) => !known.has(item.dedupeKey));
 }

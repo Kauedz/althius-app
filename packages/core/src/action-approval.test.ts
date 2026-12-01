@@ -1027,7 +1027,7 @@ describe("descoberta and account read tools", () => {
     expect(toolRequiresApproval("descoberta_add_to_accounts", false)).toBe(true);
   });
 
-  it("treats Bloco A read/navigation tools as safe without approval", () => {
+  it("treats Bloco A read/navigation tools as safe without approval and non-tainting", () => {
     for (const tool of [
       "descoberta_search",
       "descoberta_estimate",
@@ -1035,10 +1035,13 @@ describe("descoberta and account read tools", () => {
       "account_get",
       "signal_list",
       "open_app_view",
+      "always_on_status",
+      "computer_tool_status",
     ]) {
       expect(toolRequiresApproval(tool, false)).toBe(false);
       expect(toolRequiresExplicitApproval(tool)).toBe(false);
       expect(unattendedTriggerToolRequiresApproval("cron", tool, false)).toBe(false);
+      expect(toolResultTaintsRun(tool)).toBe(false);
     }
   });
 });

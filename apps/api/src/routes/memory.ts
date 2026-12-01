@@ -14,7 +14,13 @@ import {
   SPACE_KNOWLEDGE_UNVAULT_PATHS,
   withVaultPath,
 } from "@althius/contracts";
-import { findSpaceMemoryConfig, IsolationError, isSpaceOwner } from "@althius/db";
+import {
+  deleteAgentMemoryFact,
+  findSpaceMemoryConfig,
+  IsolationError,
+  isSpaceOwner,
+  searchAgentMemoryFacts,
+} from "@althius/db";
 import { ORPCError } from "@orpc/server";
 import {
   disconnectMemoryProvider,
@@ -329,6 +335,28 @@ export function memoryRoutes(ctx: RouterContext) {
           });
         }
         return disconnectMemoryProvider(deps, context.actor);
+      }),
+      listFacts: authed.memory.listFacts.handler(async ({ context, input }) => {
+        if (typeof deps.prisma.agentMemoryFact?.findMany !== "function") return [];
+        const rows = await searchAgentMemoryFacts(deps.prisma, {
+          spaceId: context.actor.spaceId,
+          scope: input?.scope,
+          query: input?.query,
+          limit: input?.limit ?? 50,
+        });
+        return rows.filter((row) => row.key !== "standing_brief_config");
+      }),
+      deleteFact: authed.memory.deleteFact.handler(async ({ context, input }) => {
+        await assertMemoryEditPermission(deps.prisma, context.actor, "user", "vault/facts.md");
+        if (typeof deps.prisma.agentMemoryFact?.deleteMany !== "function") {
+          return { ok: true as const };
+        }
+        const deleted = await deleteAgentMemoryFact(deps.prisma, {
+          spaceId: context.actor.spaceId,
+          id: input.id,
+        });
+        if (!deleted) throw new IsolationError();
+        return { ok: true as const };
       }),
     },
     scratchpad: {

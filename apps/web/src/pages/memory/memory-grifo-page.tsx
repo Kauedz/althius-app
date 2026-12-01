@@ -21,6 +21,7 @@ import { useSpaceRpc } from "../../lib/space-rpc";
 import { CompanyGraphSection, findPrimaryBotId } from "../company-graph";
 import { SpaceKnowledgeSection, SpaceMemorySection } from "../KnowledgeSection";
 import { CadenceRulesEditor } from "./memory-cadence-rules";
+import { MemoryFactsList } from "./memory-facts-list";
 import { IcpTab, icpProgress, PersonasTab } from "./memory-icp-tabs";
 import type { MemorySection } from "./memory-overview";
 import { MemoryOverview } from "./memory-overview";
@@ -68,6 +69,10 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
   const listQuery = useQuery({ ...listOptions, refetchOnMount: "always" });
   const docs = (listQuery.data ?? NO_DOCS) as typeof NO_DOCS;
 
+  const factsOptions = queries.memory.listFacts.queryOptions({ input: { limit: 100 } });
+  const factsQuery = useQuery({ ...factsOptions, refetchOnMount: "always" });
+  const factsCount = factsQuery.data?.length ?? 0;
+
   const botsQuery = useQuery(queries.bots.list.queryOptions());
   const bots = botsQuery.data ?? [];
 
@@ -80,9 +85,9 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
     (doc) => doc.path === CADENCE_RULES_PATH || doc.path === "cadence-rules.md",
   );
   const cadenceCount = cadenceDoc ? countCadenceRules(parseCadenceRules(cadenceDoc.content)) : 0;
-  const notes = docs.filter(
-    (doc) => !isSpaceKnowledgePath(doc.path) && !isKnowledgeProposalPath(doc.path),
-  ).length;
+  const notes =
+    docs.filter((doc) => !isSpaceKnowledgePath(doc.path) && !isKnowledgeProposalPath(doc.path))
+      .length + factsCount;
   // The cadence rules have their own card, so they are not counted among the files.
   const fileDefs = SPACE_KNOWLEDGE_DOCUMENTS.filter((def) => def.id !== "cadence");
   const files = fileDefs.filter((def) =>
@@ -127,7 +132,12 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
     notes: {
       title: t`Shared notes`,
       width: "data-[side=right]:sm:max-w-2xl",
-      body: <SpaceMemorySection plain />,
+      body: (
+        <>
+          <MemoryFactsList />
+          <SpaceMemorySection plain />
+        </>
+      ),
     },
     files: {
       title: t`Arquivos`,

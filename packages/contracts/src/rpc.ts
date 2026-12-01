@@ -1037,6 +1037,42 @@ export const appContract = {
       .input(z.object({ defaultMemoryScope: MemoryScopeSchema }))
       .output(SpaceMemoryConfigSchema),
     disconnectProvider: oc.output(z.object({ ok: z.literal(true) })),
+    /** Lists structured workspace-isolated Hermes memory facts saved by agents. */
+    listFacts: oc
+      .input(
+        z
+          .object({
+            scope: z.enum(["workspace", "account", "user", "bot"]).optional(),
+            query: z.string().max(200).optional(),
+            limit: z.number().int().min(1).max(100).optional(),
+          })
+          .optional(),
+      )
+      .output(
+        z.array(
+          z.object({
+            id: Id,
+            scope: z.enum(["workspace", "account", "user", "bot"]),
+            scopeId: z.string(),
+            category: z.enum([
+              "preference",
+              "fact",
+              "decision",
+              "objection",
+              "tech_stack",
+              "contact_note",
+              "rule",
+            ]),
+            key: z.string(),
+            content: z.string(),
+            source: z.string().nullable(),
+            confidence: z.number(),
+            updatedAt: z.string(),
+          }),
+        ),
+      ),
+    /** Deletes one structured memory fact in the current workspace. */
+    deleteFact: oc.input(z.object({ id: Id })).output(z.object({ ok: z.literal(true) })),
   },
   routines: {
     listForMentions: oc
