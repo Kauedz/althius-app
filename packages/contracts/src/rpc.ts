@@ -1213,6 +1213,8 @@ export const appContract = {
   },
   signals: {
     list: oc.input(ListSignalsInput).output(z.array(SignalSchema)),
+    /** Removes a signal from an account in the current workspace (e.g. false-positive cleanup). */
+    remove: oc.input(z.object({ id: Id })).output(z.object({ ok: z.literal(true) })),
   },
   senderAccounts: {
     list: oc.output(z.array(SenderAccountSchema)),

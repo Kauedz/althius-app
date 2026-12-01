@@ -276,6 +276,7 @@ export * from "./sequence-dispatcher.js";
 export * from "./sequence-limit-notice.js";
 export { SerenityMemoryProvider } from "./serenity-memory-provider.js";
 export * from "./signal-batch-runner.js";
+export * from "./signal-fact-verifier.js";
 export * from "./signal-monitor-runner.js";
 export * from "./signal-response-guard.js";
 export * from "./signal-tools.js";

@@ -1,8 +1,9 @@
 import type { Signal } from "@althius/contracts";
-import { signalWeight } from "@althius/contracts";
+import { effectiveSignalDate, signalWeight } from "@althius/contracts";
+import { Button } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ExternalLink } from "lucide-react";
-import { Fragment } from "react";
+import { ExternalLink, Trash2 } from "lucide-react";
+import { Fragment, useState } from "react";
 import { SectionEmpty } from "./account-section";
 
 /**
@@ -91,17 +92,25 @@ function sourceHostname(url: string): string {
   }
 }
 
-/** How a signal counts today: in full for 15 days, less after, and not at all from 60. */
+/** How a signal counts today: in full for 15 days from real publication date, less after, and not at all from 60. */
 function useFreshness(signal: Signal) {
   const { t } = useLingui();
-  const weight = signalWeight(signal.firedAt, new Date());
+  const weight = signalWeight(effectiveSignalDate(signal), new Date());
   if (weight >= 1) return { label: t`Recent`, tone: "text-success" };
   if (weight > 0) return { label: t`Older, counts less`, tone: "text-warning" };
   return { label: t`No longer counts`, tone: "text-muted-foreground" };
 }
 
 /** The proof of a signal: when it counts, where it came from, how sure it is, and the way to read it at the source. */
-function Details({ signal }: { signal: Signal }) {
+function Details({
+  signal,
+  onRemove,
+  removing,
+}: {
+  signal: Signal;
+  onRemove?: (id: string) => void;
+  removing?: boolean;
+}) {
   const { t, i18n } = useLingui();
   const freshness = useFreshness(signal);
   const evidenceHref = safeExternalUrl(signal.evidenceUrl);
@@ -136,12 +145,32 @@ function Details({ signal }: { signal: Signal }) {
           <ExternalLink size={12} strokeWidth={1.8} aria-hidden="true" />
         </a>
       ) : null}
+      {onRemove ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t`Remove signal`}
+          disabled={removing}
+          onClick={() => onRemove(signal.id)}
+          className="ml-auto h-6 w-6 text-muted-foreground hover:text-destructive"
+        >
+          <Trash2 size={13} aria-hidden="true" />
+        </Button>
+      ) : null}
     </div>
   );
 }
 
 /** The newest signal in the foreground and, below it, the older ones. */
-export function AccountSignals({ signals }: { signals: Signal[] }) {
+export function AccountSignals({
+  signals,
+  onRemove,
+}: {
+  signals: Signal[];
+  onRemove?: (id: string) => Promise<void> | void;
+}) {
+  const [removingId, setRemovingId] = useState<string | null>(null);
   const [latest, ...history] = signals;
   if (!latest) {
     return (
@@ -150,6 +179,14 @@ export function AccountSignals({ signals }: { signals: Signal[] }) {
       </SectionEmpty>
     );
   }
+  const handleRemove = onRemove
+    ? (id: string) => {
+        setRemovingId(id);
+        void Promise.resolve(onRemove(id)).finally(() =>
+          setRemovingId((current) => (current === id ? null : current)),
+        );
+      }
+    : undefined;
   return (
     <>
       <article className="flex flex-col gap-2 rounded-xl border border-border bg-card px-4 py-3.5">
@@ -161,7 +198,7 @@ export function AccountSignals({ signals }: { signals: Signal[] }) {
             <LinkifiedText text={latest.snippet} />
           </blockquote>
         ) : null}
-        <Details signal={latest} />
+        <Details signal={latest} onRemove={handleRemove} removing={removingId === latest.id} />
       </article>
       {history.length > 0 ? (
         <ol className="flex flex-col gap-3 border-l border-border pl-4">
@@ -175,7 +212,11 @@ export function AccountSignals({ signals }: { signals: Signal[] }) {
                   <LinkifiedText text={signal.snippet} />
                 </blockquote>
               ) : null}
-              <Details signal={signal} />
+              <Details
+                signal={signal}
+                onRemove={handleRemove}
+                removing={removingId === signal.id}
+              />
             </li>
           ))}
         </ol>

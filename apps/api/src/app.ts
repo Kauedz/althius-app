@@ -776,6 +776,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     env.apiUrl !== "http://127.0.0.1:3100" && env.apiUrl.startsWith("https://")
       ? env.apiUrl
       : env.authUrl;
+  const webProvider = createWebProvider();
   const executor = createRunExecutor({
     discovery,
     billingEnabled: modelCreditsEnabled,
@@ -833,7 +834,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     phoneCallRingSeconds: env.phoneCallRingSeconds,
     phoneCallCooldownMinutes: env.phoneCallCooldownMinutes,
     messaging: messaging ? createMessagingContextLoader(prisma) : undefined,
-    web: createWebProvider(),
+    web: webProvider,
     enrichment: new ChainedEnrichment({
       primary: new RoutedEnrichment({ credentials: () => enrichment.resolve() }),
       apify: new ApifyPeopleSource({
@@ -850,7 +851,9 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     }),
     signals: routeSignalCollectors({
       treg: new TregSignalCollector({ credentials: () => enrichment.resolve() }),
-      searxngFirecrawl: createSearxngFirecrawlSignalCollector(process.env),
+      searxngFirecrawl: createSearxngFirecrawlSignalCollector(process.env, {
+        fallbackWeb: webProvider,
+      }),
     }),
     cloudAgent,
     userDevices: userDevicesOverride ?? userDevices,

@@ -127,6 +127,36 @@ describe("AccountSignals", () => {
     expect(formatSignalDate("2026-11-10", "pt-BR")).toBe("10/11/2026");
   });
 
+  it("marks old publishedAt articles collected today as 'No longer counts' and invokes onRemove when clicked", async () => {
+    const onRemove = vi.fn();
+    act(() =>
+      root.render(
+        <AccountSignals
+          signals={[
+            signal({
+              id: "s-old-news",
+              phrase: "11 real benefits of microservices",
+              firedAt: daysAgo(0),
+              publishedAt: "2024-09-27T00:00:00.000Z",
+              confidence: 0.6,
+              source: "news",
+            }),
+          ]}
+          onRemove={onRemove}
+        />,
+      ),
+    );
+    const article = container.querySelector("article");
+    expect(article?.textContent).toContain("No longer counts");
+    expect(article?.textContent).not.toContain("Recent");
+    const btn = container.querySelector<HTMLButtonElement>('button[aria-label="Remove signal"]');
+    expect(btn).not.toBeNull();
+    await act(async () => {
+      btn?.click();
+    });
+    expect(onRemove).toHaveBeenCalledWith("s-old-news");
+  });
+
   it("formats ISO timestamps in local timezone so late evening UTC-3 remains on the same day", () => {
     // 2026-11-11T00:24:00Z corresponds to 2026-11-10 21:24 in America/Sao_Paulo (UTC-3)
     const formatted = new Intl.DateTimeFormat("pt-BR", {

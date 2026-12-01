@@ -269,15 +269,29 @@ export function useAccountActions(accountId: string): {
   };
 }
 
-/** The signals of one account, newest first. */
+/** The signals of one account, newest first, with false-positive removal. */
 export function useAccountSignals(accountId: string): {
   signals: Signal[];
   loading: boolean;
   error: boolean;
+  removeSignal(id: string): Promise<void>;
 } {
   const queries = useSpaceQueries();
+  const queryClient = useQueryClient();
   const query = useQuery(queries.signals.list.queryOptions({ input: { accountId } }));
-  return { signals: query.data ?? [], loading: query.isPending, error: query.isError };
+  return {
+    signals: query.data ?? [],
+    loading: query.isPending,
+    error: query.isError,
+    async removeSignal(id: string) {
+      await rpc.signals.remove({ id });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queries.signals.list.key() }),
+        queryClient.invalidateQueries({ queryKey: queries.accounts.get.key() }),
+        queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() }),
+      ]);
+    },
+  };
 }
 
 /** The interactions of one account (or the workspace when omitted), newest first, with inbox thread state and reply actions. */

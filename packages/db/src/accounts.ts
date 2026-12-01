@@ -29,6 +29,7 @@ import {
   CompanyRegistrySchema,
   ContactProvenanceSchema,
   CRM_STAGE,
+  effectiveSignalDate,
   isReachableContact,
   isRegistrySignal,
   isSignalValid,
@@ -60,7 +61,8 @@ export type AccountRowWithRelations = AccountRow & {
     Partial<Pick<ContactRow, "email" | "phone" | "whatsappStatus">> & {
       handles?: { kind: string; value: string }[];
     })[];
-  signals: Pick<SignalRow, "phrase" | "source" | "firedAt" | "typeId">[];
+  signals: (Pick<SignalRow, "phrase" | "source" | "firedAt" | "typeId"> &
+    Partial<Pick<SignalRow, "publishedAt" | "confidence" | "evidenceUrl">>)[];
   interactions: Pick<InteractionRow, "occurredAt">[];
   assignedUser?: { name: string } | null;
 };
@@ -87,7 +89,15 @@ const accountInclude = {
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   },
   signals: {
-    select: { phrase: true, source: true, firedAt: true, typeId: true },
+    select: {
+      phrase: true,
+      source: true,
+      firedAt: true,
+      publishedAt: true,
+      confidence: true,
+      evidenceUrl: true,
+      typeId: true,
+    },
     orderBy: [{ firedAt: "desc" }, { id: "desc" }],
   },
   interactions: { select: { occurredAt: true }, orderBy: { occurredAt: "desc" }, take: 1 },
@@ -129,6 +139,11 @@ const inCommittee = (contact: Pick<ContactRow, "committeeStatus">) =>
 export function toAccountDto(row: AccountRowWithRelations, now: Date): Account {
   const last = row.signals.find((signal) => !isRegistrySignal(signal)) ?? null;
   const members = row.contacts.filter(inCommittee);
+  const scorableSignals = row.signals.map((signal) => ({
+    ...signal,
+    firedAt: signal.firedAt.toISOString(),
+    publishedAt: signal.publishedAt ? signal.publishedAt.toISOString() : null,
+  }));
   return {
     id: row.id,
     spaceId: row.spaceId,
@@ -138,13 +153,10 @@ export function toAccountDto(row: AccountRowWithRelations, now: Date): Account {
     fit: coerceFit(row.fit),
     stage: coerceStage(row.stage),
     wonAt: row.wonAt ? row.wonAt.toISOString() : null,
-    hotSignals: row.signals.filter(
-      (signal) => isSignalValid(signal.firedAt.toISOString(), now) && !isRegistrySignal(signal),
+    hotSignals: scorableSignals.filter(
+      (signal) => isSignalValid(effectiveSignalDate(signal), now) && !isRegistrySignal(signal),
     ).length,
-    signalScore: signalScore(
-      row.signals.map((signal) => ({ ...signal, firedAt: signal.firedAt.toISOString() })),
-      now,
-    ).score,
+    signalScore: signalScore(scorableSignals, now).score,
     lastSignal: last
       ? { phrase: last.phrase, firedAt: last.firedAt.toISOString(), source: last.source }
       : null,
@@ -1591,6 +1603,26 @@ export async function knownSignalKeys(
     select: { dedupeKey: true },
   });
   return new Set(rows.flatMap((row) => (row.dedupeKey ? [row.dedupeKey] : [])));
+}
+
+/**
+ * Deletes a single signal strictly inside `spaceId`, returning its `accountId` so the caller can
+ * notify listeners to recompute the account's signal score immediately.
+ */
+export async function deleteSignal(
+  prisma: Pick<PrismaClient, "targetAccountSignal">,
+  spaceId: string,
+  signalId: string,
+): Promise<AccountOpResult<{ id: string; accountId: string }>> {
+  const existing = await prisma.targetAccountSignal.findFirst({
+    where: { id: signalId, spaceId },
+    select: { id: true, accountId: true },
+  });
+  if (!existing) return { ok: false, error: NOT_FOUND };
+  await prisma.targetAccountSignal.deleteMany({
+    where: { id: signalId, spaceId },
+  });
+  return { ok: true, value: existing };
 }
 
 const PHOTO_RETRY_MS = 24 * 60 * 60 * 1000;

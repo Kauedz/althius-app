@@ -20,7 +20,10 @@ import {
   collectRegistroFromReceita,
 } from "./native-signal-collectors.js";
 import { createSearxngFirecrawlSignalCollector } from "./searxng-firecrawl-signal-collector.js";
+import type { SignalFactJudge } from "./signal-fact-verifier.js";
+import { requiresFactualProseVerification, verifyProseSignalFact } from "./signal-fact-verifier.js";
 import type { SignalCollectorProvider, SignalEvidence } from "./treg-signal-collector.js";
+import { createWebProvider } from "./web-provider-factory.js";
 
 /** Default cooldown between recurring self-hosted signal checks for the same account + source. */
 export const SIGNAL_MONITOR_COOLDOWN_DAYS = 1;
@@ -63,6 +66,8 @@ export type SignalMonitorInput = {
   cooldownDays?: number;
   /** Cap on accounts checked in one pass. Default: 10. */
   maxAccounts?: number;
+  /** Optional provider-neutral LLM judge for free-form prose (`news`/`web`/`serp`). Fails closed when absent. */
+  proseFactJudge?: SignalFactJudge | undefined;
   fetcher?: typeof fetch;
   now?: Date;
 };
@@ -85,8 +90,9 @@ export type SignalMonitorSummary = {
 /**
  * Always-on recurring signal monitor: scans active target accounts of a single workspace (`spaceId`),
  * collects fresh evidence via zero-credit sources (PNCP, BNDES, local Receita, local CRM, and
- * self-hosted SearXNG + Firecrawl), enforces per-account cooldown, deduplicates against recorded
- * signals, persists via `createSignal` so `signal_added` funnel events fire, and writes audit logs.
+ * self-hosted SearXNG + Firecrawl), enforces per-account cooldown, entity-relevance and fail-closed
+ * factual prose verification, deduplicates against recorded signals, persists via `createSignal` so
+ * `signal_added` funnel events fire, and writes audit logs.
  */
 export async function runSpaceSignalMonitor(
   input: SignalMonitorInput,
@@ -206,19 +212,65 @@ export async function runSpaceSignalMonitor(
         );
         const freshItems: SignalEvidence[] = [];
         const discardedItems: DiscardedSignalItem[] = [];
+        const target = {
+          name: account.name,
+          ...(account.domain ? { domain: account.domain } : {}),
+          ...(cnpj14 ? { cnpj: cnpj14 } : {}),
+        };
+        const needsProseCheck = requiresFactualProseVerification(sourceId);
+
         for (const item of collected.items) {
           const verdict = classifySignalItem(item, {
             now,
-            windowDays: 90,
+            windowDays: needsProseCheck ? 60 : 90,
             knownDedupeKeys: known,
-            target: {
-              name: account.name,
-              ...(account.domain ? { domain: account.domain } : {}),
-              ...(cnpj14 ? { cnpj: cnpj14 } : {}),
-            },
+            target,
           });
-          if (verdict.keep) freshItems.push(item);
-          else discardedItems.push(verdict.discarded);
+          if (!verdict.keep) {
+            discardedItems.push(verdict.discarded);
+            continue;
+          }
+          if (needsProseCheck) {
+            // Barrier 2 (fail-closed): unstructured web/news items are NEVER auto-saved into
+            // target_account_signals without explicit factual confirmation from the rubric judge.
+            const verified = await verifyProseSignalFact({
+              target,
+              item,
+              signalTypeId: typeId,
+              judge: input.proseFactJudge,
+            });
+            if (!verified.accepted) {
+              discardedItems.push({
+                url: item.url,
+                title: item.title,
+                snippet: item.snippet.slice(0, 240),
+                publishedAt: item.publishedAt,
+                reason: verified.reason === "outra_empresa" ? "outra_empresa" : "sem_relacao",
+                detail: verified.detail,
+              });
+              continue;
+            }
+            const verifiedItem: SignalEvidence = {
+              ...item,
+              title: verified.verdict.summary || item.title,
+              publishedAt: verified.verdict.eventDate ?? item.publishedAt,
+              confidence: verified.verdict.confidence,
+            };
+            if (verified.verdict.eventDate) {
+              const dateVerdict = classifySignalItem(verifiedItem, {
+                now,
+                windowDays: 60,
+                knownDedupeKeys: known,
+              });
+              if (!dateVerdict.keep) {
+                discardedItems.push(dateVerdict.discarded);
+                continue;
+              }
+            }
+            freshItems.push(verifiedItem);
+            continue;
+          }
+          freshItems.push(item);
         }
         await recordSignalCheck(input.prisma, {
           spaceId: input.spaceId,
@@ -310,11 +362,14 @@ export async function reconcileAlwaysOnSignals(input: {
   prisma: PrismaClient;
   maxSpaces?: number;
   maxAccountsPerSpace?: number;
+  proseFactJudge?: SignalFactJudge | undefined;
   now?: Date;
 }): Promise<{ spacesScanned: number; accountsChecked: number; signalsRecorded: number }> {
   const maxSpaces = Math.max(1, Math.min(20, input.maxSpaces ?? 5));
   const maxAccountsPerSpace = Math.max(1, Math.min(10, input.maxAccountsPerSpace ?? 5));
-  const collector = createSearxngFirecrawlSignalCollector();
+  const collector = createSearxngFirecrawlSignalCollector(process.env, {
+    fallbackWeb: createWebProvider(),
+  });
 
   const spaces = await runAsSystem("always-on signal monitor spaces", () =>
     input.prisma.space.findMany({
@@ -342,6 +397,7 @@ export async function reconcileAlwaysOnSignals(input: {
         organizationId: space.organizationId,
         signalTypeIds: config.monitorSignals,
         maxAccounts: maxAccountsPerSpace,
+        proseFactJudge: input.proseFactJudge,
         now: input.now,
       });
     }).catch(() => null);

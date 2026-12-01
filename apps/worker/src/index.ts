@@ -401,6 +401,7 @@ async function main() {
   let lastIgEngagementAt = 0;
   const workerEncryptionKey = resolveEncryptionKey(process.env);
   const workerMediaBaseUrl = (process.env.API_URL ?? "").trim();
+  const webProvider = createWebProvider();
   const executor = createRunExecutor({
     discovery,
     maxUploadSizeBytes: uploadSizeFromEnv(process.env),
@@ -454,7 +455,7 @@ async function main() {
     instagramEngagementLikesEnabled: process.env.INSTAGRAM_ENGAGEMENT_LIKES_ENABLED === "true",
     ...phoneCallSettings(process.env),
     messaging: messaging ? createMessagingContextLoader(prisma) : undefined,
-    web: createWebProvider(),
+    web: webProvider,
     enrichment: new ChainedEnrichment({
       primary: new RoutedEnrichment({
         credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
@@ -471,9 +472,11 @@ async function main() {
       budget: platformProviderBudget(prisma),
       emailCheck: dnsEmailCheck(),
     }),
-    // Signals are collected through SearXNG + Firecrawl self-hosted (G31) -> Treg fallback + Apify.
+    // Signals are collected through Dual-Engine SearXNG + Firecrawl + WebProvider fallback -> Treg + Apify.
     signals: routeSignalCollectors({
-      searxngFirecrawl: createSearxngFirecrawlSignalCollector(process.env),
+      searxngFirecrawl: createSearxngFirecrawlSignalCollector(process.env, {
+        fallbackWeb: webProvider,
+      }),
       treg: new TregSignalCollector({
         credentials: () => new EnrichmentSettings(prisma, secrets).resolve(),
       }),

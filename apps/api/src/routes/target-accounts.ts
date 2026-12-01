@@ -29,6 +29,7 @@ import {
   createInteraction,
   decideContact,
   deleteContacts,
+  deleteSignal,
   discardCallAnalysisNote,
   enqueueCallAnalysis,
   ensureNoShowFollowUpSequence,
@@ -343,6 +344,12 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         const rows = await listSignalRows(deps.prisma, context.actor.spaceId, input.accountId);
         const now = new Date();
         return rows.map((row) => toSignalDto(row, now));
+      }),
+      remove: authed.signals.remove.handler(async ({ context, input }) => {
+        const result = await deleteSignal(deps.prisma, context.actor.spaceId, input.id);
+        if (!result.ok) throw refuse(result.error);
+        await deps.accountEvents.notify(context.actor.spaceId);
+        return { ok: true as const };
       }),
     },
     interactions: {
