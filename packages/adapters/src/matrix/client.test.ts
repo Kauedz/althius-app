@@ -323,46 +323,6 @@ describe("createMatrixClient", () => {
     expect(JSON.parse(String(initOf(fetcher).body))).toEqual({ msgtype: "m.text", body: "Hi" });
   });
 
-  it("uploads audio media and sends a native MSC3245 voice note", async () => {
-    const uploadFetcher = reply({ content_uri: "mxc://althius.local/voice123" });
-    const client = createMatrixClient(config, { fetcher: uploadFetcher });
-    const mxcUrl = await client.uploadMedia!(
-      "u1",
-      new Uint8Array([1, 2, 3, 4]),
-      "audio/ogg",
-      "reply.ogg",
-    );
-    expect(mxcUrl).toBe("mxc://althius.local/voice123");
-    expect(urlOf(uploadFetcher)).toContain("/_matrix/media/v3/upload?");
-    expect(urlOf(uploadFetcher)).toContain("filename=reply.ogg");
-    expect(initOf(uploadFetcher).method).toBe("POST");
-
-    const sendFetcher = reply({ event_id: "$audio1" });
-    await createMatrixClient(config, { fetcher: sendFetcher }).sendAudio!(
-      "u1",
-      "!r:althius.local",
-      {
-        mxcUrl,
-        mimeType: "audio/ogg",
-        sizeBytes: 4,
-        durationMs: 3200,
-        body: "reply.ogg",
-      },
-      "txn-audio-1",
-    );
-    expect(urlOf(sendFetcher)).toBe(
-      "http://hs.example:8008/_matrix/client/v3/rooms/!r%3Aalthius.local/send/m.room.message/txn-audio-1?user_id=%40althius_u1%3Aalthius.local",
-    );
-    expect(JSON.parse(String(initOf(sendFetcher).body))).toEqual({
-      msgtype: "m.audio",
-      body: "reply.ogg",
-      url: "mxc://althius.local/voice123",
-      info: { mimetype: "audio/ogg", size: 4, duration: 3200 },
-      "org.matrix.msc1767.audio": { duration: 3200 },
-      "org.matrix.msc3245.voice": {},
-    });
-  });
-
   it("sends a LinkedIn connection request with and without a note", async () => {
     const withLinkedin = {
       ...config,

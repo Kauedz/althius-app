@@ -19,9 +19,6 @@ import { MemoryGrifoPage } from "../memory/memory-grifo-page";
 import { SequencePage } from "../sequences/sequence-page";
 import { SequencesPage } from "../sequences/sequences-page";
 import { SignalsPage } from "../signals/signals-page";
-import { WorkflowsPage } from "../workflows/workflows-page";
-import { ActivationChecklist } from "./activation-checklist";
-import { CopilotDrawer } from "./copilot-drawer";
 import { MODULE_ICONS } from "./module-icons";
 
 /** Only posts still waiting for a decision belong on Approvals; approved or rejected ones leave the list. */
@@ -67,7 +64,6 @@ export function ModulePage({
     hub: t`Hub`,
     sequences: t`Sequences`,
     signals: t`Signals`,
-    automations: t`Automations`,
     marketing: t`Marketing`,
     approvals: t`Approvals`,
     help: t`Help center`,
@@ -105,7 +101,6 @@ export function ModulePage({
           className="font-light tracking-wide text-foreground uppercase"
         />
       </h1>
-      <ActivationChecklist module={module} itemId={itemId} />
       {tip && !itemId ? <FirstVisitTip id={module}>{tip}</FirstVisitTip> : null}
       <div key={`${module}:${itemId ?? ""}`} className="t-page-enter flex min-h-0 flex-1 flex-col">
         {module === "accounts" ? (
@@ -132,11 +127,9 @@ export function ModulePage({
           )
         ) : null}
         {module === "signals" ? <SignalsPage /> : null}
-        {module === "automations" ? <WorkflowsPage /> : null}
         {module === "marketing" ? <MarketingPage /> : null}
         {module === "help" ? <HelpCenter basePath={HELP_PAGE_PATH} /> : null}
       </div>
-      <CopilotDrawer module={module} itemId={itemId} />
     </div>
   );
 }

@@ -5,7 +5,6 @@ import type {
   SendToCrmResult,
 } from "@althius/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { clearActivationChecklistCache } from "../../pages/shell/activation-checklist";
 import { useSpaceQueries } from "../query";
 import { rpc } from "../rpc";
 
@@ -67,7 +66,6 @@ export function useCrm(): CrmData {
         ...(includeUnmatched !== undefined ? { includeUnmatched } : {}),
       });
       if (!dryRun) {
-        clearActivationChecklistCache();
         await queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() });
       }
       return result;

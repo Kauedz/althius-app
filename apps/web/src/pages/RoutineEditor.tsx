@@ -87,6 +87,13 @@ const SCHEDULE_PRESETS: CronFreq[] = [
   "Advanced",
 ];
 
+const COMING_SOON = [
+  { id: "teams", label: () => t`Teams message` },
+  { id: "linear", label: () => t`Linear issue` },
+  { id: "sentry", label: () => t`Sentry alert` },
+  { id: "pagerduty", label: () => t`PagerDuty incident` },
+] as const;
+
 export type RoutineDraftState = {
   name: string;
   prompt: string;
@@ -443,6 +450,7 @@ export function RoutineEditor({
   ).filter((level) => level !== "off");
   const defaultThinkingLevel = selectedCredential?.thinkingLevel ?? "medium";
   const slackAvailable = messageProviders.includes("slack");
+  const slackDisabledReasonId = `${fieldId}-slack-disabled-reason`;
   const hasTriggers =
     draft.schedules.length > 0 ||
     draft.webhookEnabled ||
@@ -462,6 +470,13 @@ export function RoutineEditor({
 
   async function addWebhook() {
     onChange({ ...draft, webhookEnabled: true });
+    if (!webhook.configured) {
+      await onEnsureWebhook().catch(() => undefined);
+    }
+  }
+
+  async function addGithub() {
+    onChange({ ...draft, githubEnabled: true });
     if (!webhook.configured) {
       await onEnsureWebhook().catch(() => undefined);
     }
@@ -725,15 +740,38 @@ export function RoutineEditor({
               </DropdownMenuSubContent>
             </DropdownMenuSub>
 
-            {slackAvailable ? (
+            <span className="block" title={slackAvailable ? undefined : t`Slack not enabled`}>
               <DropdownMenuItem
-                disabled={draft.messageProvider === "slack"}
+                disabled={draft.messageProvider === "slack" || !slackAvailable}
+                aria-describedby={slackAvailable ? undefined : slackDisabledReasonId}
                 onClick={() => addMessageProvider("slack")}
               >
                 <MessageSquare />
                 <Trans>Slack message</Trans>
               </DropdownMenuItem>
-            ) : null}
+              {!slackAvailable ? (
+                <span id={slackDisabledReasonId} className="sr-only">
+                  <Trans>Slack not enabled</Trans>
+                </span>
+              ) : null}
+            </span>
+
+            {COMING_SOON.map((item) => (
+              <span
+                key={item.id}
+                className="block"
+                title={item.id === "teams" ? t`Teams not enabled` : t`Coming soon`}
+              >
+                <DropdownMenuItem disabled>
+                  <span
+                    aria-hidden
+                    className="inline-block size-3.5 rounded-[4px]"
+                    style={{ background: comingSoonColor(item.id), opacity: 0.55 }}
+                  />
+                  {item.label()}
+                </DropdownMenuItem>
+              </span>
+            ))}
 
             <DropdownMenuItem
               disabled={Boolean(draft.watch) || draft.schedules.length > 0}
@@ -741,6 +779,11 @@ export function RoutineEditor({
             >
               <Eye />
               <Trans>When something changes</Trans>
+            </DropdownMenuItem>
+
+            <DropdownMenuItem disabled={draft.githubEnabled} onClick={() => void addGithub()}>
+              <GitBranch />
+              <Trans>Git event</Trans>
             </DropdownMenuItem>
 
             <DropdownMenuItem disabled={draft.webhookEnabled} onClick={() => void addWebhook()}>
@@ -1060,5 +1103,18 @@ function schedulePresetLabel(freq: CronFreq): string {
       return t`Advanced...`;
     default:
       return freq;
+  }
+}
+
+function comingSoonColor(id: string): string {
+  switch (id) {
+    case "teams":
+      return "#6264A7";
+    case "linear":
+      return "#5E6AD2";
+    case "sentry":
+      return "#A467FD";
+    default:
+      return "#06AC38";
   }
 }

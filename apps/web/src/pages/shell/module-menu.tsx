@@ -23,7 +23,6 @@ export function useModuleLabels(): Record<ShellModuleId, string> {
     hub: t`Hub`,
     sequences: t`Sequences`,
     signals: t`Signals`,
-    automations: t`Automations`,
     marketing: t`Marketing`,
     approvals: t`Approvals`,
   };

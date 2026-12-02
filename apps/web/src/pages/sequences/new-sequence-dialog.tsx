@@ -20,11 +20,9 @@ import {
   Textarea,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { CheckCircle2, Loader2, Plus, ShieldAlert, Sparkles, Trash2 } from "lucide-react";
+import { CheckCircle2, Loader2, Plus, ShieldAlert, Trash2 } from "lucide-react";
 import type { FormEvent } from "react";
 import { useMemo, useState } from "react";
-import { openModuleCopilot } from "../../lib/copilot-context";
-import { clearActivationChecklistCache } from "../shell/activation-checklist";
 import { useChannelLabels, useLinkedinKindLabels } from "./sequence-labels";
 import type { SequenceTemplate, SequenceTemplateStep } from "./sequence-templates";
 import { sequenceTemplates } from "./sequence-templates";
@@ -188,7 +186,6 @@ export function NewSequenceDialog({
           }),
         });
       }
-      clearActivationChecklistCache();
       setName("");
       setContactId("");
       setExtraAccountIds([]);
@@ -204,8 +201,6 @@ export function NewSequenceDialog({
     }
   }
 
-  const chosenAccountName = accounts.find((a) => a.id === chosen)?.name ?? "";
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
@@ -215,7 +210,7 @@ export function NewSequenceDialog({
           </DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="flex flex-col gap-3">
-          {/* Quick templates + Copilot writer */}
+          {/* Quick templates */}
           <div
             data-testid="sequence-template-picker"
             className="flex flex-wrap items-center gap-1.5"
@@ -231,23 +226,6 @@ export function NewSequenceDialog({
                 {template.label}
               </button>
             ))}
-            <button
-              type="button"
-              data-testid="sequence-draft-copilot"
-              onClick={() => {
-                onOpenChange(false);
-                openModuleCopilot({
-                  prompt: chosenAccountName
-                    ? t`Write a 3-step B2B outreach sequence for ${chosenAccountName} aligned with my ICP (subject, message, and wait days for each step).`
-                    : t`Write a 3-step B2B outreach sequence aligned with my ICP (subject, message, and wait days for each step).`,
-                  autoSend: true,
-                });
-              }}
-              className="ml-auto inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <Sparkles className="size-3" aria-hidden="true" />
-              <Trans>Draft with Copilot</Trans>
-            </button>
           </div>
 
           <div className="flex flex-col gap-2">

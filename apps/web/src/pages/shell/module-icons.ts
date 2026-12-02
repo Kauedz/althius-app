@@ -2,7 +2,6 @@ import type { Icon } from "@phosphor-icons/react";
 import {
   Brain,
   Buildings,
-  FlowArrow,
   Lightning,
   Megaphone,
   PaperPlaneTilt,
@@ -19,7 +18,6 @@ export const MODULE_ICONS: Record<ShellPageModuleId, Icon> = {
   hub: SquaresFour,
   sequences: PaperPlaneTilt,
   signals: Lightning,
-  automations: FlowArrow,
   marketing: Megaphone,
   approvals: SealCheck,
   help: Question,

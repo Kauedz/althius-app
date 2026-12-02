@@ -960,8 +960,6 @@ export interface FunnelTriggerRunnerDeps {
     | undefined;
   autoReview?: AutoReviewProvider | undefined;
   onAccountChange?: ((spaceId: string) => Promise<void>) | undefined;
-  /** Invoked for every claimed funnel event (e.g. `signal_added`, `account_stage_changed`) to trigger visual automations. */
-  onEvent?: ((event: StoredFunnelEvent) => Promise<void>) | undefined;
 }
 
 type RoutineWithBot = {
@@ -1919,28 +1917,6 @@ export async function processPendingFunnelEvents(
     if (claimed.count !== 1) return;
     totals.processed += 1;
 
-    const storedEvent: StoredFunnelEvent = {
-      id: row.id,
-      spaceId: row.spaceId,
-      accountId: row.accountId,
-      eventType: row.eventType as FunnelEventType,
-      idempotencyKey: row.idempotencyKey,
-      payload:
-        row.payload && typeof row.payload === "object" && !Array.isArray(row.payload)
-          ? (row.payload as Record<string, unknown>)
-          : {},
-      occurredAt: row.occurredAt,
-    };
-
-    if (deps.onEvent) {
-      await deps.onEvent(storedEvent).catch((error) => {
-        getLogger().error("funnel event automation hook failed", error, {
-          "space.id": row.spaceId,
-          eventType: row.eventType,
-        });
-      });
-    }
-
     const spaceConfig = await getFunnelSpaceConfig(deps.prisma, row.spaceId);
     if (!spaceConfig.enabled) return;
 
@@ -1970,6 +1946,19 @@ export async function processPendingFunnelEvents(
 
     const context = await loadFunnelAccountContext(deps.prisma, row.spaceId, row.accountId, now);
     if (!context) return;
+
+    const storedEvent: StoredFunnelEvent = {
+      id: row.id,
+      spaceId: row.spaceId,
+      accountId: row.accountId,
+      eventType: row.eventType as FunnelEventType,
+      idempotencyKey: row.idempotencyKey,
+      payload:
+        row.payload && typeof row.payload === "object" && !Array.isArray(row.payload)
+          ? (row.payload as Record<string, unknown>)
+          : {},
+      occurredAt: row.occurredAt,
+    };
 
     for (const routine of routines) {
       const config = parseFunnelTriggerConfig(routine.funnelTrigger);

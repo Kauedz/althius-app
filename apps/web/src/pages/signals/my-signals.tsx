@@ -1,9 +1,8 @@
-import type { CustomSignalDefinition } from "@althius/contracts";
 import { formatCron } from "@althius/core";
-import { Badge, Button, buttonVariants, CountUp } from "@althius/ui-web";
+import { Button, buttonVariants, CountUp } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Lightning, Pause, Play } from "@phosphor-icons/react";
-import { Network, Plus, Trash2, Zap } from "lucide-react";
+import { Zap } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { EmptyState } from "../../components/list-toolbar";
@@ -27,32 +26,22 @@ function Stat({ label, value }: { label: string; value: number }) {
 }
 
 /**
- * Active signal monitors and user-defined custom signals: each can run now, pause/resume,
- * or open directly as a visual automation in `/app/automacoes`.
+ * The runs the workspace has going, one row each: what it checks, which bot runs it, when it repeats and when it runs
+ * next. Each one can run now, pause or resume; they all live in the bots' automations, which the button opens.
  */
 export function MySignals({
   monitors,
-  customSignals = [],
   hotAccounts,
   activeSequences,
   onToggle,
   onRunNow,
-  onCreateCustomSignal,
-  onToggleCustomSignal,
-  onDeleteCustomSignal,
-  onOpenCustomSignalAutomation,
   automationsHref,
 }: {
   monitors: SignalMonitor[];
-  customSignals?: CustomSignalDefinition[];
   hotAccounts: number;
   activeSequences: number;
   onToggle: (routineId: string, active: boolean) => Promise<void>;
   onRunNow?: ((routineId: string) => Promise<void>) | undefined;
-  onCreateCustomSignal?: (() => void) | undefined;
-  onToggleCustomSignal?: ((id: string, active: boolean) => Promise<void>) | undefined;
-  onDeleteCustomSignal?: ((id: string) => Promise<void>) | undefined;
-  onOpenCustomSignalAutomation?: ((signal: CustomSignalDefinition) => Promise<void>) | undefined;
   /** Where the automations screen is, when this workspace has one. */
   automationsHref?: string | undefined;
 }) {
@@ -60,25 +49,21 @@ export function MySignals({
   const locale = i18n?.locale || "pt-BR";
   const [expanded, setExpanded] = useState(false);
   const [started, setStarted] = useState<ReadonlySet<string>>(new Set());
-  const activeCustomCount = customSignals.filter((signal) => signal.active).length;
   // A count of zero tells nothing, so only the counts that are something are shown.
   const stats = [
-    {
-      label: t`Active signals`,
-      value: monitors.filter((monitor) => monitor.active).length + activeCustomCount,
-    },
+    { label: t`Active signals`, value: monitors.filter((monitor) => monitor.active).length },
     { label: t`Hot accounts`, value: hotAccounts },
     { label: t`Sequences`, value: activeSequences },
   ].filter((stat) => stat.value > 0);
   const sorted = [...monitors].sort((a, b) => Number(b.active) - Number(a.active));
   const visible = expanded ? sorted : sorted.slice(0, COLLAPSED);
-
   async function runNow(routineId: string) {
     if (!onRunNow || started.has(routineId)) return;
     setStarted((current) => new Set(current).add(routineId));
     try {
       await onRunNow(routineId);
     } finally {
+      // A run takes a while: the button comes back after a few seconds, not at once.
       window.setTimeout(
         () =>
           setStarted((current) => {
@@ -90,28 +75,13 @@ export function MySignals({
       );
     }
   }
-
-  const totalCount = monitors.length + customSignals.length;
-
   return (
     <section id="my-signals" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-light ">
           <Trans>My signals</Trans>
         </h2>
-        <div className="flex flex-wrap items-center gap-2.5">
-          {onCreateCustomSignal ? (
-            <Button
-              type="button"
-              size="sm"
-              data-testid="signals-create-custom"
-              onClick={onCreateCustomSignal}
-              className="gap-1.5 rounded-full"
-            >
-              <Plus className="size-3.5" aria-hidden="true" />
-              <Trans>Create custom signal</Trans>
-            </Button>
-          ) : null}
+        <div className="flex flex-wrap items-center gap-3">
           {automationsHref ? (
             <Link
               to={automationsHref}
@@ -132,8 +102,7 @@ export function MySignals({
           ) : null}
         </div>
       </div>
-
-      {totalCount === 0 ? (
+      {monitors.length === 0 ? (
         <EmptyState
           hand
           align="start"
@@ -144,84 +113,6 @@ export function MySignals({
       ) : (
         <>
           <ul data-testid="active-signals" className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-            {customSignals.map((signal) => (
-              <li
-                key={`custom-${signal.id}`}
-                data-testid={`custom-signal-${signal.id}`}
-                className={`flex min-w-0 items-center gap-3 rounded-xl border border-border/70 bg-card py-2.5 ps-3.5 pe-2 ${
-                  signal.active ? "" : "opacity-60"
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`size-1.5 shrink-0 rounded-full ${signal.active ? "bg-success" : "bg-muted-foreground/50"}`}
-                />
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="flex items-center gap-1.5">
-                    <span className="truncate text-[13px] font-medium">{signal.name}</span>
-                    <Badge
-                      variant="secondary"
-                      className="h-4 shrink-0 px-1.5 text-[10px] font-normal"
-                    >
-                      <Trans>Custom</Trans>
-                    </Badge>
-                  </span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {[
-                      signal.sources.join(", "),
-                      signal.scheduleCron
-                        ? formatCron(signal.scheduleCron, cronLabels(locale))
-                        : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                </span>
-                {onOpenCustomSignalAutomation ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className="shrink-0 rounded-lg"
-                    aria-label={t`Open ${signal.name} as automation`}
-                    title={t`Open as Automation`}
-                    onClick={() => void onOpenCustomSignalAutomation(signal)}
-                  >
-                    <Network className="size-3.5" aria-hidden="true" />
-                  </Button>
-                ) : null}
-                {onToggleCustomSignal ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className="shrink-0 rounded-lg"
-                    aria-label={signal.active ? t`Pause ${signal.name}` : t`Resume ${signal.name}`}
-                    title={signal.active ? t`Pause` : t`Resume`}
-                    onClick={() => void onToggleCustomSignal(signal.id, !signal.active)}
-                  >
-                    {signal.active ? (
-                      <Pause aria-hidden="true" weight="light" />
-                    ) : (
-                      <Play aria-hidden="true" weight="light" />
-                    )}
-                  </Button>
-                ) : null}
-                {onDeleteCustomSignal ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className="shrink-0 rounded-lg text-muted-foreground hover:text-destructive"
-                    aria-label={t`Delete ${signal.name}`}
-                    title={t`Delete`}
-                    onClick={() => void onDeleteCustomSignal(signal.id)}
-                  >
-                    <Trash2 className="size-3.5" aria-hidden="true" />
-                  </Button>
-                ) : null}
-              </li>
-            ))}
             {visible.map((monitor) => (
               <li
                 key={monitor.routineId}

@@ -1172,16 +1172,8 @@ msgstr ""
 msgid "1 step"
 msgstr ""
 
-#: src/pages/shell/activation-checklist.tsx
-msgid "1. Define ICP"
-msgstr ""
-
 #: src/features/descoberta/filter-primitives.tsx
 msgid "1. Sections"
-msgstr ""
-
-#: src/pages/shell/activation-checklist.tsx
-msgid "2. Add accounts"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -1196,16 +1188,8 @@ msgstr ""
 msgid "3-step prospecting"
 msgstr ""
 
-#: src/pages/shell/activation-checklist.tsx
-msgid "3. Signals or sequence"
-msgstr ""
-
 #: src/pages/accounts/discovery-filters.tsx
 msgid "30 days"
-msgstr ""
-
-#: src/pages/shell/activation-checklist.tsx
-msgid "4. Channel & approvals"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -1328,18 +1312,6 @@ msgstr "Hesap"
 msgid "Account (optional)"
 msgstr ""
 
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Account / CRM action"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Account / funnel event"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Account action"
-msgstr ""
-
 #: src/pages/shell/bot-panel.tsx
 msgid "Account default"
 msgstr "Hesap varsayılanı"
@@ -1377,10 +1349,6 @@ msgstr ""
 msgid "Account scope"
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Account stage changed"
-msgstr ""
-
 #: src/pages/marketing/engagement-tab.tsx
 msgid "Account type"
 msgstr ""
@@ -1391,7 +1359,6 @@ msgstr ""
 
 #: src/pages/accounts/account-page.tsx
 #: src/pages/shell/command-palette.tsx
-#: src/pages/shell/copilot-drawer.tsx
 msgid "Accounts"
 msgstr ""
 
@@ -1462,8 +1429,6 @@ msgstr ""
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
-#: src/pages/workflows/workflow-canvas.tsx
-#: src/pages/workflows/workflows-page.tsx
 msgid "Active"
 msgstr ""
 
@@ -1473,10 +1438,6 @@ msgstr ""
 
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "Active (02)"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Active ads"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -1696,14 +1657,6 @@ msgstr "MCP sunucusu ekle"
 msgid "Add media"
 msgstr ""
 
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Add node"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Add note to account"
-msgstr ""
-
 #: src/pages/ScratchpadSection.tsx
 msgid "Add open work"
 msgstr "Açık iş ekle"
@@ -1729,10 +1682,6 @@ msgstr "Sunucu ekle"
 msgid "Add server URL"
 msgstr ""
 
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Add shape"
-msgstr ""
-
 #: src/pages/accounts/account-site.tsx
 msgid "Add site"
 msgstr ""
@@ -1746,16 +1695,8 @@ msgstr ""
 msgid "Add step"
 msgstr ""
 
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Add sticky note"
-msgstr ""
-
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Add tag"
-msgstr ""
-
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Add text"
 msgstr ""
 
 #: src/pages/accounts/account-registry.tsx
@@ -1911,12 +1852,7 @@ msgid "Agenda or talking points"
 msgstr ""
 
 #: src/pages/memory/memory-facts-list.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Agent"
-msgstr ""
-
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Agent (Bot)"
 msgstr ""
 
 #: src/pages/McpServersOverlay.tsx
@@ -1925,10 +1861,6 @@ msgstr "Agent'lar:"
 
 #: src/pages/accounts/lgpd-dialog.tsx
 msgid "Agree"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "AI rule (natural language)"
 msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
@@ -1957,7 +1889,6 @@ msgstr ""
 
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/agent-import.tsx
-#: src/pages/workflows/workflows-page.tsx
 msgid "All bots"
 msgstr ""
 
@@ -1994,16 +1925,11 @@ msgstr ""
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/hub/agenda-tab.tsx
-#: src/pages/workflows/workflows-page.tsx
 msgid "All statuses"
 msgstr ""
 
 #: src/pages/Artifacts.tsx
 msgid "All time"
-msgstr ""
-
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "All workflows"
 msgstr ""
 
 #: src/components/ApprovalRulePreview.tsx
@@ -2367,16 +2293,11 @@ msgstr "Uygula"
 msgid "Apply filters"
 msgstr ""
 
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Apply my ICP"
-msgstr ""
-
 #: src/pages/accounts/saved-searches.tsx
 msgid "Applying filters…"
 msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Approval"
 msgstr ""
 
@@ -2399,7 +2320,6 @@ msgstr ""
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/settings-nav.ts
-#: src/pages/shell/copilot-drawer.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 #: src/pages/SpaceSettingOverrides.tsx
@@ -2419,7 +2339,6 @@ msgstr ""
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/message-cards.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
-#: src/pages/workflows/workflows-page.tsx
 msgid "Approve"
 msgstr "Onayla"
 
@@ -2438,7 +2357,6 @@ msgid "Approve this server to let your agent use its tools."
 msgstr "Agent'ının bu sunucunun araçlarını kullanabilmesi için sunucuyu onayla."
 
 #: src/pages/PluginSubmissionsPanel.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Approved"
 msgstr ""
 
@@ -2522,21 +2440,12 @@ msgstr ""
 msgid "Ask"
 msgstr "Sor"
 
-#. placeholder {0}: activeBot.name
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Ask {0} about this screen…"
-msgstr ""
-
 #: src/pages/signals/signal-collector.tsx
 msgid "Ask a workspace owner or admin to connect the data source."
 msgstr ""
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "Ask an owner or admin if you need to invite someone."
-msgstr ""
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Ask anything about this screen or pick a quick action below."
 msgstr ""
 
 #: src/pages/marketing/calendar-tab.tsx
@@ -2582,10 +2491,6 @@ msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Assign conversation owner"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Assigned bot"
 msgstr ""
 
 #. placeholder {0}: account.assignedUserName || "another user"
@@ -2677,16 +2582,8 @@ msgstr "Agent'ların araçlarını kullanabilmesi için bu sunucuyu yetkilendir.
 msgid "Auto"
 msgstr "Otomatik"
 
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Auto-arrange"
-msgstr ""
-
 #: src/pages/marketing/channels-strip.tsx
 msgid "Auto-publishing disabled"
-msgstr ""
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Automate from a buying signal"
 msgstr ""
 
 #: src/pages/ExternalConversationSettings.tsx
@@ -2701,25 +2598,9 @@ msgstr ""
 msgid "Automated service"
 msgstr ""
 
-#: src/pages/approvals/approvals-page.tsx
-#: src/pages/workflows/workflows-page.tsx
-msgid "Automation rejected"
-msgstr ""
-
-#: src/pages/approvals/approvals-page.tsx
-#: src/pages/workflows/workflows-page.tsx
-msgid "Automation resumed"
-msgstr ""
-
 #: src/components/SidebarFooter.tsx
-#: src/pages/shell/copilot-drawer.tsx
-#: src/pages/shell/module-menu.tsx
-#: src/pages/shell/module-page.tsx
+#: src/pages/automations/AutomationsPage.tsx
 msgid "Automations"
-msgstr ""
-
-#: src/pages/approvals/approvals-page.tsx
-msgid "Automations waiting for approval"
 msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -2816,14 +2697,6 @@ msgstr ""
 msgid "Base URL"
 msgstr "Temel URL"
 
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Based on my ICP, recommend the 3 highest-intent buying signals I should monitor right now and how to act on each."
-msgstr ""
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Based on this account's profile and recent signals, draft a short, personalized outreach message for the main decision-maker."
-msgstr ""
-
 #: src/pages/sequences/step-preview.tsx
 msgid "Based on your profile and connections"
 msgstr ""
@@ -2892,13 +2765,8 @@ msgstr "Engelleme kuralı"
 msgid "Blocked"
 msgstr ""
 
-#: src/pages/signals/custom-signal-dialog.tsx
-msgid "BNDES (Financing)"
-msgstr ""
-
 #: src/lib/signals/signal-source.ts
 #: src/pages/signals/signal-collector.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "BNDES financing"
 msgstr ""
 
@@ -2975,10 +2843,6 @@ msgstr "Bot"
 msgid "Bot"
 msgstr "Bot"
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Bot chat"
-msgstr ""
-
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Bot in prospect conversations"
 msgstr ""
@@ -3002,10 +2866,6 @@ msgstr ""
 #. placeholder {0}: wait(score.firstAutoReplySeconds)
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Bot replied in {0}"
-msgstr ""
-
-#: src/pages/workflows/workflows-page.tsx
-msgid "Bot routines"
 msgstr ""
 
 #: src/pages/shell/computer-overlay.tsx
@@ -3105,10 +2965,6 @@ msgstr ""
 #: src/pages/hub/agenda-tab.tsx
 msgid "Buffer between meetings"
 msgstr "Toplantılar arası boşluk"
-
-#: src/pages/workflows/workflows-page.tsx
-msgid "Build your first automation"
-msgstr ""
 
 #: src/lib/work-status-label.ts
 msgid "Building the buying committee…"
@@ -3227,7 +3083,6 @@ msgstr ""
 #: src/pages/automations/AutomationsPage.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/marketing-page.tsx
-#: src/pages/workflows/workflows-page.tsx
 msgid "Calendar"
 msgstr ""
 
@@ -3389,13 +3244,11 @@ msgstr "Görselleri okuyamaz"
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
-#: src/pages/signals/custom-signal-dialog.tsx
 #: src/pages/signals/signal-dialog.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 #: src/pages/SpaceMembersSection.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 #: src/pages/team-map/TeamMapPage.tsx
-#: src/pages/workflows/workflow-canvas.tsx
 msgid "Cancel"
 msgstr "İptal"
 
@@ -3464,10 +3317,6 @@ msgstr ""
 #: src/components/ApprovalRulePreview.tsx
 msgid "Candidate rule"
 msgstr "Önerilen kural"
-
-#: src/pages/workflows/workflows-page.tsx
-msgid "Canvas"
-msgstr ""
 
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Canvas zoom"
@@ -3866,7 +3715,6 @@ msgid "Claude subscription"
 msgstr ""
 
 #: src/components/AskCard.tsx
-#: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/filter-primitives.tsx
 #: src/features/descoberta/mapa/components/AnalysisSummaryCard.tsx
 #: src/features/descoberta/mapa/components/RoutePanel.tsx
@@ -3943,10 +3791,6 @@ msgstr ""
 msgid "Click companies on the map or use Shift+click to build a route with up to 20 stops."
 msgstr ""
 
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Click the left port of another node to connect."
-msgstr ""
-
 #: src/features/descoberta/mapa/components/RadarPanel.tsx
 msgid "Click the map to set the center"
 msgstr ""
@@ -4000,10 +3844,6 @@ msgstr "Grafiği kapat"
 msgid "Close computer"
 msgstr "Bilgisayarı kapat"
 
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Close history"
-msgstr ""
-
 #: src/pages/shell/message-cards.tsx
 msgid "Close image preview"
 msgstr "Görsel önizlemesini kapat"
@@ -4053,10 +3893,6 @@ msgstr ""
 
 #: src/components/integrations/skills-dialog.tsx
 msgid "Close skills"
-msgstr ""
-
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Close tab"
 msgstr ""
 
 #: src/components/markdown-copy.tsx
@@ -4191,6 +4027,10 @@ msgstr ""
 msgid "coming soon"
 msgstr ""
 
+#: src/pages/RoutineEditor.tsx
+msgid "Coming soon"
+msgstr ""
+
 #: src/pages/signals/signal-dialog.tsx
 msgid "Coming soon: this signal has no source to read from yet."
 msgstr ""
@@ -4223,10 +4063,6 @@ msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Commercial proposal"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Commercial signal"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -4354,10 +4190,6 @@ msgstr ""
 msgid "Company name"
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Company news"
-msgstr ""
-
 #: src/features/descoberta/mapa/components/MapRightControls.tsx
 msgid "Company points"
 msgstr ""
@@ -4475,16 +4307,7 @@ msgid "Concentration by state"
 msgstr ""
 
 #: src/pages/sequences/step-editor.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Condition"
-msgstr ""
-
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Condition (Yes / No)"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Condition mode"
 msgstr ""
 
 #: src/pages/sequences/sequences-table.tsx
@@ -4621,10 +4444,6 @@ msgstr ""
 msgid "Connect API key"
 msgstr "API anahtarıyla bağlan"
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Connect approval branch"
-msgstr ""
-
 #: src/components/SidebarFooter.tsx
 #: src/pages/Shell.tsx
 #: src/pages/shell/bot-rail.tsx
@@ -4647,10 +4466,6 @@ msgstr ""
 msgid "Connect Google Calendar or Outlook to view your events here and generate meeting links automatically."
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Connect input"
-msgstr ""
-
 #: src/pages/shell/message-cards.tsx
 msgid "Connect MCP server “{name}”"
 msgstr "“{name}” MCP sunucusunu bağla"
@@ -4667,17 +4482,9 @@ msgstr ""
 msgid "Connect my own"
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Connect No branch"
-msgstr ""
-
 #: src/pages/McpServersOverlay.tsx
 msgid "Connect OAuth"
 msgstr "OAuth ile bağlan"
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Connect output"
-msgstr ""
 
 #: src/pages/approvals/approvals-page.tsx
 msgid "Connect sender"
@@ -4707,10 +4514,6 @@ msgstr ""
 msgid "Connect to a third-party agent"
 msgstr ""
 
-#: src/pages/workflows/workflows-page.tsx
-msgid "Connect triggers, bots, signals, conditions, WhatsApp and voice in one visual flow."
-msgstr ""
-
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Connect WhatsApp"
 msgstr ""
@@ -4726,10 +4529,6 @@ msgstr ""
 
 #: src/pages/accounts/committee-search.tsx
 msgid "Connect with credentials"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Connect Yes branch"
 msgstr ""
 
 #: src/pages/marketing/campaigns-tab.tsx
@@ -4860,10 +4659,6 @@ msgstr ""
 msgid "Contacts:"
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Contains"
-msgstr ""
-
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/import-status.ts
 msgid "Contains code to run"
@@ -4955,10 +4750,6 @@ msgstr "Kopyalandı"
 
 #: src/pages/shell/agent-import-sources.tsx
 msgid "Copied Grok prompt"
-msgstr ""
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Copilot"
 msgstr ""
 
 #: src/components/InviteDialog.tsx
@@ -5185,10 +4976,6 @@ msgstr "Bot oluşturulamadı"
 msgid "Could not create company"
 msgstr ""
 
-#: src/pages/signals/custom-signal-dialog.tsx
-msgid "Could not create custom signal. Try again."
-msgstr ""
-
 #: src/pages/GroupPanel.tsx
 msgid "Could not create group"
 msgstr "Grup oluşturulamadı"
@@ -5199,10 +4986,6 @@ msgstr "Bölüm oluşturulamadı"
 
 #: src/pages/shell/dialogs.tsx
 msgid "Could not create space"
-msgstr ""
-
-#: src/pages/workflows/workflows-page.tsx
-msgid "Could not create workflow"
 msgstr ""
 
 #: src/pages/Onboarding.tsx
@@ -5497,6 +5280,10 @@ msgstr ""
 msgid "Could not query the radar right now. Try again."
 msgstr ""
 
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "Could not reach Orbe"
+msgstr ""
+
 #: src/lib/model-connection-preflight.ts
 msgid "Could not reach the model server."
 msgstr "Model sunucusuna ulaşılamadı."
@@ -5611,10 +5398,6 @@ msgstr ""
 msgid "Could not run routine"
 msgstr ""
 
-#: src/pages/workflows/workflows-page.tsx
-msgid "Could not run workflow"
-msgstr ""
-
 #: src/pages/AdminAccess.tsx
 #: src/pages/AdminCompanies.tsx
 #: src/pages/AdminCostSettings.tsx
@@ -5642,10 +5425,6 @@ msgstr ""
 #: src/pages/hub/agenda-tab.tsx
 msgid "Could not save calendar"
 msgstr "Takvim kaydedilemedi"
-
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Could not save filters to your ICP"
-msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Could not save funnel trigger"
@@ -5717,10 +5496,6 @@ msgstr ""
 msgid "Could not save this choice"
 msgstr "Bu seçim kaydedilemedi"
 
-#: src/pages/workflows/workflows-page.tsx
-msgid "Could not save workflow"
-msgstr ""
-
 #: src/pages/hub/agenda-tab.tsx
 msgid "Could not schedule meeting"
 msgstr ""
@@ -5736,10 +5511,6 @@ msgstr ""
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Could not send message"
-msgstr ""
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Could not send message to copilot"
 msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
@@ -5769,6 +5540,10 @@ msgstr "Kimlik bilgisi gösterilemedi"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Could not sign in"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "Could not start conversation with Orbe"
 msgstr ""
 
 #: src/pages/McpServersOverlay.tsx
@@ -5830,11 +5605,6 @@ msgstr "Güncellenemedi"
 #: src/pages/McpServersOverlay.tsx
 msgid "Could not update agent access"
 msgstr "Agent erişimi güncellenemedi"
-
-#: src/pages/approvals/approvals-page.tsx
-#: src/pages/workflows/workflows-page.tsx
-msgid "Could not update approval"
-msgstr ""
 
 #: src/pages/automations/AutomationsPage.tsx
 msgid "Could not update automation"
@@ -6012,10 +5782,6 @@ msgstr ""
 msgid "Create"
 msgstr "Oluştur"
 
-#: src/pages/signals/custom-signal-dialog.tsx
-msgid "Create & open as Automation"
-msgstr ""
-
 #: src/lib/builtin-tool-text.ts
 msgid "Create a booking calendar"
 msgstr "Randevu takvimi oluştur"
@@ -6070,11 +5836,6 @@ msgstr "Hesap oluştur"
 msgid "Create company"
 msgstr ""
 
-#: src/pages/signals/custom-signal-dialog.tsx
-#: src/pages/signals/my-signals.tsx
-msgid "Create custom signal"
-msgstr ""
-
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Create document"
 msgstr ""
@@ -6085,10 +5846,6 @@ msgstr "Grup oluştur"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Create Routine"
-msgstr ""
-
-#: src/pages/signals/custom-signal-dialog.tsx
-msgid "Create signal"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -6247,10 +6004,6 @@ msgstr "Mevcut"
 msgid "Current password"
 msgstr "Mevcut parola"
 
-#: src/pages/signals/my-signals.tsx
-msgid "Custom"
-msgstr ""
-
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Custom funnel trigger"
 msgstr ""
@@ -6261,18 +6014,6 @@ msgstr ""
 
 #: src/pages/accounts/discovery-profile.tsx
 msgid "Custom profile"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Custom signal"
-msgstr ""
-
-#: src/pages/signals/signals-page.tsx
-msgid "Custom signal created"
-msgstr ""
-
-#: src/pages/signals/signals-page.tsx
-msgid "Custom signal removed"
 msgstr ""
 
 #: src/pages/shell/dialogs.tsx
@@ -6300,16 +6041,8 @@ msgstr ""
 msgid "D+{days}"
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Daily"
-msgstr ""
-
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Daily {metric} chart"
-msgstr ""
-
-#: src/pages/signals/custom-signal-dialog.tsx
-msgid "Daily at 9:00"
 msgstr ""
 
 #: src/pages/sequences/sequence-schedule-card.tsx
@@ -6462,7 +6195,6 @@ msgstr "Varsayılan kapsam"
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/archived-chats.tsx
 #: src/pages/shell/dialogs.tsx
-#: src/pages/signals/my-signals.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Delete"
@@ -6484,7 +6216,6 @@ msgstr "\"{0}\" silinsin mi?"
 #: src/pages/Artifacts.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/shell/archived-chats.tsx
-#: src/pages/signals/my-signals.tsx
 msgid "Delete {0}"
 msgstr "{0} sil"
 
@@ -6530,10 +6261,6 @@ msgstr "Grubu sil"
 msgid "Delete memories too"
 msgstr "Hafızayı da sil"
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Delete node"
-msgstr ""
-
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/marketing/delete-post-dialog.tsx
 #: src/pages/marketing/post-composer-sheet.tsx
@@ -6560,10 +6287,6 @@ msgstr ""
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Delete this Space's credentials?"
 msgstr "Bu alanın kimlik bilgileri silinsin mi?"
-
-#: src/pages/workflows/workflows-page.tsx
-msgid "Delete workflow"
-msgstr ""
 
 #: src/pages/shell/message-view.tsx
 msgid "deleted"
@@ -6619,16 +6342,11 @@ msgstr ""
 
 #: src/pages/Board.tsx
 #: src/pages/shell/agent-import.tsx
-#: src/pages/signals/custom-signal-dialog.tsx
 msgid "Description"
 msgstr "Açıklama"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Design"
-msgstr ""
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Design WhatsApp voice flow"
 msgstr ""
 
 #: src/pages/memory/memory-overview.tsx
@@ -6780,10 +6498,6 @@ msgstr ""
 msgid "Dismiss error"
 msgstr ""
 
-#: src/pages/shell/activation-checklist.tsx
-msgid "Dismiss setup checklist"
-msgstr ""
-
 #: src/components/AskCard.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Dismissed"
@@ -6886,10 +6600,6 @@ msgstr ""
 msgid "Draft"
 msgstr ""
 
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Draft a 3-step B2B outreach sequence (first touch, value follow-up, breakup) tailored to my ICP and ready to paste into Sequences."
-msgstr ""
-
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Draft an editorial {platform} {format} post for our brand voice."
 msgstr ""
@@ -6915,10 +6625,6 @@ msgstr ""
 msgid "Draft message for approval"
 msgstr ""
 
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Draft next outreach"
-msgstr ""
-
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Draft response on inbound reply"
 msgstr ""
@@ -6926,10 +6632,6 @@ msgstr ""
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Draft skill"
 msgstr "Taslak beceri"
-
-#: src/pages/sequences/new-sequence-dialog.tsx
-msgid "Draft with Copilot"
-msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Drafting off"
@@ -6980,14 +6682,6 @@ msgstr ""
 msgid "Duplicate"
 msgstr "Çoğalt"
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Duplicate node"
-msgstr ""
-
-#: src/pages/workflows/workflows-page.tsx
-msgid "Duplicate workflow"
-msgstr ""
-
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Duration"
@@ -7013,10 +6707,6 @@ msgstr ""
 msgid "E.g. Mid-size industries in the South"
 msgstr ""
 
-#: src/pages/signals/custom-signal-dialog.tsx
-msgid "e.g. New distribution center or ERP migration"
-msgstr ""
-
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "Each account's committee is built from these personas. Anyone who doesn't fit joins as Others."
 msgstr ""
@@ -7038,7 +6728,6 @@ msgid "Each run costs 1 credit, however many signals it checks."
 msgstr ""
 
 #: src/components/AskCard.tsx
-#: src/features/descoberta/descoberta-page.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/call-intelligence.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -7157,7 +6846,6 @@ msgstr ""
 #: src/pages/sequences/bridge-connect-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/SpaceMembersSection.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Email"
 msgstr "E-posta"
 
@@ -7186,7 +6874,6 @@ msgid "Email or phone number"
 msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Email received"
 msgstr ""
 
@@ -7221,10 +6908,6 @@ msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Empty message"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Empty: forwards upstream output"
 msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -7366,10 +7049,6 @@ msgstr "Ortam değişkenleri: {names}"
 
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "EPP (360K–4.8M)"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Equals"
 msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
@@ -7568,14 +7247,6 @@ msgstr ""
 
 #: src/pages/accounts/search-launcher.tsx
 msgid "Exact company count"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Exact rule (zero cost)"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Example: Price is below 100 or customer asked for a quote."
 msgstr ""
 
 #: src/pages/accounts/company-panel.tsx
@@ -7858,16 +7529,8 @@ msgstr "Bilgisayardaki dosya veya klasörler"
 msgid "Files or folders, one per line"
 msgstr "Dosya veya klasörler, her satıra bir tane"
 
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Fill ICP from my website"
-msgstr ""
-
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Fill in the missing variables first"
-msgstr ""
-
-#: src/pages/memory/memory-icp-tabs.tsx
-msgid "Fill with Copilot"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -7898,10 +7561,6 @@ msgstr ""
 msgid "Filter by assistant"
 msgstr ""
 
-#: src/pages/workflows/workflows-page.tsx
-msgid "Filter by bot"
-msgstr ""
-
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Filter by calendar"
@@ -7930,7 +7589,6 @@ msgstr ""
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/campaigns-tab.tsx
-#: src/pages/workflows/workflows-page.tsx
 msgid "Filter by status"
 msgstr ""
 
@@ -7974,10 +7632,6 @@ msgstr ""
 msgid "Filters found in your text. Remove what doesn't fit, then apply."
 msgstr ""
 
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Filters saved to your ICP"
-msgstr ""
-
 #: src/pages/sequences/sequence-templates.ts
 msgid "Final check-in"
 msgstr ""
@@ -7996,10 +7650,6 @@ msgstr ""
 
 #: src/pages/accounts/committee-search.tsx
 msgid "Find about {people} people in the buying committee of {label}."
-msgstr ""
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Find accounts matching my ICP"
 msgstr ""
 
 #: src/pages/accounts/cnpj-lookup.tsx
@@ -8031,10 +7681,6 @@ msgstr ""
 #: src/pages/Onboarding.tsx
 msgid "Find models"
 msgstr "Model bul"
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Find new companies matching my saved ICP and list the strongest candidates with why they fit."
-msgstr ""
 
 #. placeholder {0}: block.searchRun.name
 #: src/components/AskCard.tsx
@@ -8133,10 +7779,6 @@ msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
 msgid "Fit not evaluated"
-msgstr ""
-
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Fit view"
 msgstr ""
 
 #: src/pages/memory/memory-cadence-rules.tsx
@@ -8258,9 +7900,7 @@ msgstr "Ücretsiz plan {day} tarihinde bitiyor"
 msgid "French"
 msgstr ""
 
-#: src/pages/signals/custom-signal-dialog.tsx
 #: src/pages/signals/signal-schedule-field.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Frequency"
 msgstr ""
 
@@ -8292,10 +7932,6 @@ msgstr ""
 msgid "From a note"
 msgstr ""
 
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Full chat"
-msgstr ""
-
 #: src/pages/hub/agenda-tab.tsx
 msgid "Full name"
 msgstr ""
@@ -8311,10 +7947,6 @@ msgstr "Tam ekran"
 
 #: src/pages/automations/AutomationsPage.tsx
 msgid "Funnel"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Funnel event"
 msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -8391,10 +8023,6 @@ msgstr ""
 
 #: src/pages/accounts/call-intelligence.tsx
 msgid "Generate summary"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Generate voice audio → WhatsApp (TTS)"
 msgstr ""
 
 #: src/pages/accounts/agenda-tab.tsx
@@ -8506,10 +8134,6 @@ msgstr ""
 msgid "Grades the company's service: whether it was a bot, the quality and whether the reply led to a sale."
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Greater than"
-msgstr ""
-
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Grid"
 msgstr ""
@@ -8602,10 +8226,6 @@ msgstr ""
 msgid "Has tax debt"
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Has voice audio"
-msgstr ""
-
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Hashtags"
 msgstr ""
@@ -8665,7 +8285,6 @@ msgid "Heat map"
 msgstr ""
 
 #: src/components/SidebarFooter.tsx
-#: src/pages/shell/copilot-drawer.tsx
 #: src/pages/Welcome.tsx
 msgid "Help"
 msgstr ""
@@ -8673,14 +8292,6 @@ msgstr ""
 #: src/docs/DocsPortal.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Help center"
-msgstr ""
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Help me define and update my company's ICP and target personas directly in workspace memory. Ask for my website if it isn't saved yet, then guide me step by step."
-msgstr ""
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Help me design a WhatsApp Voice AI automation flow: inbound audio trigger, transcription, bot response, voice synthesis, and reply."
 msgstr ""
 
 #: src/pages/sequences/sequence-templates.ts
@@ -8807,10 +8418,6 @@ msgstr ""
 msgid "Hiring in volume (3+ open roles)"
 msgstr ""
 
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "History"
-msgstr ""
-
 #: src/pages/sequences/step-preview.tsx
 msgid "Hoje"
 msgstr ""
@@ -8904,30 +8511,17 @@ msgstr "Nasıl kontrol edilir"
 msgid "How will you use Althius?"
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "HTTP Webhook"
-msgstr ""
-
 #: src/pages/AdminAnnouncements.tsx
 msgid "HTTPS link"
-msgstr ""
-
-#: src/pages/signals/custom-signal-dialog.tsx
-msgid "https://example.com/news"
 msgstr ""
 
 #: src/pages/memory/memory-overview.tsx
 msgid "https://yourcompany.com.br"
 msgstr ""
 
-#: src/pages/shell/copilot-drawer.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Hub"
-msgstr ""
-
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Human approval"
 msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
@@ -8967,6 +8561,7 @@ msgid "Icon set"
 msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
+#: src/pages/memory/memory-grifo-page.tsx
 #: src/pages/memory/memory-overview.tsx
 msgid "ICP"
 msgstr ""
@@ -9021,13 +8616,7 @@ msgid "Ignore"
 msgstr ""
 
 #: src/pages/marketing/post-media-field.tsx
-#: src/pages/workflows/workflow-canvas.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Image"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Image caption or prompt"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -9234,10 +8823,6 @@ msgstr "Girdi"
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Inputs"
 msgstr "Girdiler"
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Insert variable"
-msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Inspect ad campaigns"
@@ -9470,7 +9055,6 @@ msgid "Japanese"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Job openings"
 msgstr ""
 
@@ -9550,14 +9134,6 @@ msgstr ""
 
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Key for {name}"
-msgstr ""
-
-#: src/pages/signals/custom-signal-dialog.tsx
-msgid "Keywords"
-msgstr ""
-
-#: src/pages/signals/custom-signal-dialog.tsx
-msgid "Keywords separated by commas (e.g. warehouse, expansion, hiring)"
 msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -9726,10 +9302,6 @@ msgstr ""
 msgid "Legend of companies by state"
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Less than"
-msgstr ""
-
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Let bots use this computer"
 msgstr ""
@@ -9753,6 +9325,10 @@ msgstr "Açık"
 
 #: src/features/descoberta/mapa/DescobertaMapaTab.tsx
 msgid "Limit of {MAX_ROUTE_STOPS} stops reached on the route."
+msgstr ""
+
+#: src/pages/RoutineEditor.tsx
+msgid "Linear issue"
 msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
@@ -9842,7 +9418,6 @@ msgid "Links"
 msgstr ""
 
 #: src/pages/automations/AutomationsPage.tsx
-#: src/pages/workflows/workflows-page.tsx
 msgid "List"
 msgstr ""
 
@@ -9967,10 +9542,6 @@ msgstr ""
 msgid "Loading computer usage…"
 msgstr ""
 
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Loading conversation"
-msgstr ""
-
 #: src/components/CreditLedgerCard.tsx
 msgid "Loading credit history"
 msgstr ""
@@ -10047,19 +9618,11 @@ msgstr ""
 msgid "Location"
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Lock node"
-msgstr ""
-
 #: src/components/ModelCredits.tsx
 #: src/components/SidebarFooter.tsx
 #: src/pages/Paywall.tsx
 msgid "Log out"
 msgstr "Çıkış yap"
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Look at my current accounts and signals and rank the top 5 companies I should act on today."
-msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Look for new buying signals about {label} with the signal monitors you have, and record each new one. Skip the ones already recorded."
@@ -10192,12 +9755,7 @@ msgid "Mandarin Chinese"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Manual"
-msgstr ""
-
-#: src/pages/signals/custom-signal-dialog.tsx
-msgid "Manual / webhook only"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -10268,7 +9826,6 @@ msgid "Marked as no-show — reschedule draft placed in Approvals"
 msgstr "Katılmadı olarak işaretlendi — yeniden planlama taslağı Onaylar'a eklendi"
 
 #: src/pages/PluginsOverlay.tsx
-#: src/pages/shell/copilot-drawer.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Marketing"
@@ -10405,7 +9962,6 @@ msgstr ""
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/sequences/sequence-labels.ts
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Meeting booked"
 msgstr ""
 
@@ -10453,7 +10009,6 @@ msgstr ""
 
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Meeting no-show"
 msgstr ""
 
@@ -10509,7 +10064,6 @@ msgstr ""
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/settings-nav.ts
 #: src/pages/shell/agent-import.tsx
-#: src/pages/shell/copilot-drawer.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Memory"
@@ -10604,10 +10158,6 @@ msgstr ""
 
 #: src/pages/shell/composer.tsx
 msgid "Message composer"
-msgstr ""
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Message copilot"
 msgstr ""
 
 #: src/pages/RoutineEditor.tsx
@@ -10906,12 +10456,12 @@ msgstr ""
 msgid "Monitor this buying signal for the selected accounts ({accountNames}): {0}. {1}"
 msgstr ""
 
-#: src/pages/signals/custom-signal-dialog.tsx
-msgid "Monitor URL"
-msgstr ""
-
 #: src/pages/signals/signal-dialog.tsx
 msgid "Monitoring"
+msgstr ""
+
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "Montar com o Orbe"
 msgstr ""
 
 #: src/lib/billing.ts
@@ -10993,10 +10543,6 @@ msgstr ""
 msgid "More pages"
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Move account stage"
-msgstr ""
-
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Move down"
@@ -11072,10 +10618,6 @@ msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "My accounts"
-msgstr ""
-
-#: src/features/descoberta/descoberta-page.tsx
-msgid "My ICP applied"
 msgstr ""
 
 #: src/features/descoberta/mapa/components/MapRightControls.tsx
@@ -11372,10 +10914,6 @@ msgstr "Yeni bölüm"
 msgid "New sequence"
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "New signal recorded"
-msgstr ""
-
 #: src/pages/KnowledgeSection.tsx
 msgid "New skill"
 msgstr "Yeni beceri"
@@ -11402,11 +10940,6 @@ msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "New trigger"
-msgstr ""
-
-#: src/pages/workflows/workflow-canvas.tsx
-#: src/pages/workflows/workflows-page.tsx
-msgid "New workflow"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -11452,7 +10985,6 @@ msgid "Next page"
 msgstr "Sonraki sayfa"
 
 #: src/pages/automations/automation-row.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Next run"
 msgstr ""
 
@@ -11513,8 +11045,6 @@ msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/sequences/sequence-labels.ts
-#: src/pages/workflows/workflow-canvas.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "No"
 msgstr ""
 
@@ -11574,10 +11104,6 @@ msgstr "Kimlik doğrulamasız"
 msgid "No authentication"
 msgstr "Kimlik doğrulaması yok"
 
-#: src/pages/workflows/workflows-page.tsx
-msgid "No automations found."
-msgstr ""
-
 #: src/pages/automations/AutomationsPage.tsx
 msgid "No automations match the current filters."
 msgstr ""
@@ -11586,6 +11112,14 @@ msgstr ""
 #: src/pages/hub/agenda-tab.tsx
 msgid "No booking calendar yet"
 msgstr "Henüz randevu takvimi yok"
+
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "No bot available to chat with"
+msgstr ""
+
+#: src/pages/memory/memory-grifo-page.tsx
+msgid "No bot available to start the interview"
+msgstr ""
 
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/bot-picker.tsx
@@ -11870,10 +11404,6 @@ msgstr ""
 msgid "No runs yet"
 msgstr ""
 
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "No runs yet."
-msgstr ""
-
 #: src/pages/accounts/saved-searches.tsx
 msgid "No saved searches"
 msgstr ""
@@ -12031,10 +11561,6 @@ msgstr ""
 msgid "Not connected"
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Not empty"
-msgstr ""
-
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Not enough credits."
 msgstr ""
@@ -12109,7 +11635,6 @@ msgid "Not working"
 msgstr "Çalışmıyor"
 
 #: src/pages/accounts/account-notes.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Note"
 msgstr ""
 
@@ -12178,10 +11703,6 @@ msgstr ""
 
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Notices"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Notification"
 msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
@@ -12406,7 +11927,6 @@ msgstr ""
 #: src/pages/shell/message-view.tsx
 #: src/pages/shell/use-group-notices.ts
 #: src/pages/shell/use-roster-notices.ts
-#: src/pages/workflows/workflows-page.tsx
 msgid "Open"
 msgstr "Aç"
 
@@ -12417,11 +11937,6 @@ msgstr "Aç"
 #: src/pages/accounts/bot-dock.tsx
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Open {0}"
-msgstr ""
-
-#. placeholder {0}: signal.name
-#: src/pages/signals/my-signals.tsx
-msgid "Open {0} as automation"
 msgstr ""
 
 #. placeholder {0}: node.codeDisplay
@@ -12460,11 +11975,6 @@ msgid "Open app screen"
 msgstr ""
 
 #: src/pages/signals/my-signals.tsx
-#: src/pages/signals/signal-dialog.tsx
-msgid "Open as Automation"
-msgstr ""
-
-#: src/pages/signals/my-signals.tsx
 msgid "Open automations"
 msgstr ""
 
@@ -12483,10 +11993,6 @@ msgstr ""
 
 #: src/components/ComputersUnavailableHint.tsx
 msgid "Open computer settings"
-msgstr ""
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Open copilot"
 msgstr ""
 
 #: src/components/markdown-link-prompt.tsx
@@ -12552,10 +12058,6 @@ msgstr ""
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Open the page where {0} adds connectors."
 msgstr "{0} uygulamasının bağlayıcı eklediği sayfayı açın."
-
-#: src/pages/signals/custom-signal-dialog.tsx
-msgid "Open web (Dual-Engine)"
-msgstr ""
 
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Open WhatsApp"
@@ -12631,7 +12133,6 @@ msgstr ""
 
 #: src/components/SidebarFooter.tsx
 #: src/pages/AdminIntelligencePage.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Operator"
 msgstr ""
 
@@ -12766,17 +12267,8 @@ msgid "Out of target"
 msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Output"
 msgstr "Çıktı"
-
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Output (WhatsApp / Email / Notify)"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Output target"
-msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Outside the dates"
@@ -12821,6 +12313,10 @@ msgstr "Sayfa {page} / {count}"
 msgid "Page not found"
 msgstr "Sayfa bulunamadı"
 
+#: src/pages/RoutineEditor.tsx
+msgid "PagerDuty incident"
+msgstr ""
+
 #: src/pages/MetaAdLibraryIndexPanel.tsx
 msgid "Pages"
 msgstr ""
@@ -12839,10 +12335,6 @@ msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Pains and projects described in postings"
-msgstr ""
-
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Pan tool"
 msgstr ""
 
 #: src/pages/SpaceMembersSection.tsx
@@ -12974,7 +12466,6 @@ msgid "Pause"
 msgstr ""
 
 #. placeholder {0}: monitor.name
-#. placeholder {0}: signal.name
 #: src/pages/signals/my-signals.tsx
 msgid "Pause {0}"
 msgstr ""
@@ -12986,8 +12477,6 @@ msgstr ""
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/shell/import-status.ts
-#: src/pages/workflows/workflow-canvas.tsx
-#: src/pages/workflows/workflows-page.tsx
 msgid "Paused"
 msgstr ""
 
@@ -13187,10 +12676,6 @@ msgstr ""
 msgid "Plugins"
 msgstr ""
 
-#: src/pages/signals/custom-signal-dialog.tsx
-msgid "PNCP (Public contracts)"
-msgstr ""
-
 #: src/pages/signals/signal-collector.tsx
 msgid "PNCP tenders"
 msgstr ""
@@ -13351,10 +12836,6 @@ msgstr ""
 msgid "Primary CNAE"
 msgstr ""
 
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Prioritize today's accounts"
-msgstr ""
-
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/Board.tsx
 msgid "Priority"
@@ -13421,10 +12902,6 @@ msgstr "Program: {name}"
 msgid "Promotion or departure"
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Prompt to summarize, classify, or extract JSON..."
-msgstr ""
-
 #: src/lib/builtin-tool-text.ts
 msgid "Propose a marketing post"
 msgstr ""
@@ -13463,10 +12940,6 @@ msgstr ""
 
 #: src/pages/approvals/approvals-page.tsx
 msgid "Prospect drafts"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Prospect replied"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -13538,10 +13011,6 @@ msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Public tenders"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Public tenders (PNCP)"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -13622,20 +13091,11 @@ msgstr ""
 msgid "Query table with SQL"
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Question shown in Approvals before continuing..."
-msgstr ""
-
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/MetaAdLibraryIndexPanel.tsx
 msgid "Queued"
 msgstr "Kuyrukta"
-
-#: src/pages/workflows/workflow-canvas.tsx
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Quick AI"
-msgstr ""
 
 #: src/pages/sequences/sequence-templates.ts
 msgid "Quick check-in — {{company}}"
@@ -13821,10 +13281,6 @@ msgstr "Hesaplarınızı, notlarınızı, aramalarınızı ve kredilerinizi okur
 msgid "Ready"
 msgstr "Hazır"
 
-#: src/pages/signals/signals-page.tsx
-msgid "Ready signal catalog"
-msgstr ""
-
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Ready-to-use templates"
 msgstr ""
@@ -13943,10 +13399,6 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Record an onboarding step"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Record signal on account"
 msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
@@ -14105,7 +13557,6 @@ msgstr ""
 #: src/pages/marketing/post-composer-sheet.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-actions.tsx
-#: src/pages/workflows/workflows-page.tsx
 msgid "Reject"
 msgstr ""
 
@@ -14116,7 +13567,6 @@ msgstr ""
 
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-labels.ts
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Rejected"
 msgstr ""
 
@@ -14223,10 +13673,6 @@ msgstr ""
 #: src/pages/RoutineEditor.tsx
 msgid "Remove change trigger"
 msgstr "Değişiklik tetikleyicisini kaldır"
-
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Remove connection"
-msgstr ""
 
 #: src/pages/memory/memory-facts-list.tsx
 msgid "Remove fact"
@@ -14467,10 +13913,6 @@ msgstr ""
 msgid "Reputation"
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Reputation / Reclame Aqui"
-msgstr ""
-
 #: src/lib/signals/localized-signals.ts
 msgid "Reputation and market"
 msgstr ""
@@ -14489,14 +13931,6 @@ msgstr ""
 
 #: src/pages/shell/message-cards.tsx
 msgid "Research & writing"
-msgstr ""
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Research decision-makers"
-msgstr ""
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Research the buying committee and key decision-makers for the open account and suggest the best contact to approach first."
 msgstr ""
 
 #: src/lib/work-status-label.ts
@@ -14631,10 +14065,6 @@ msgstr ""
 msgid "Restructuring"
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Result"
-msgstr ""
-
 #: src/pages/screens/ScreensPage.tsx
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/signals/my-signals.tsx
@@ -14642,7 +14072,6 @@ msgid "Resume"
 msgstr ""
 
 #. placeholder {0}: monitor.name
-#. placeholder {0}: signal.name
 #: src/pages/signals/my-signals.tsx
 msgid "Resume {0}"
 msgstr ""
@@ -14712,21 +14141,9 @@ msgstr "{target} kişisine LinkedIn bağlantı isteği göndermeden önce gözde
 msgid "Review in Approvals"
 msgstr ""
 
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Review my active sequences and suggest shorter, more natural phrasing that gets higher reply rates."
-msgstr ""
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Review my current ICP, segments, and exclusions in workspace memory and suggest concrete improvements to sharpen prospecting."
-msgstr ""
-
 #: src/lib/model-connection-preflight.ts
 msgid "Review provider settings and test again."
 msgstr "Sağlayıcı ayarlarını gözden geçir ve yeniden test et."
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Review target criteria"
-msgstr ""
 
 #. placeholder {0}: doc!.revision
 #: src/pages/SpaceKnowledgeSection.tsx
@@ -14800,7 +14217,6 @@ msgid "Routine"
 msgstr "Rutin"
 
 #: src/lib/builtin-tool-text.ts
-#: src/pages/automations/AutomationsPage.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/bot-panel.tsx
@@ -14830,10 +14246,6 @@ msgstr ""
 msgid "Rule"
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Run"
-msgstr ""
-
 #. placeholder {0}: round.name
 #: src/pages/accounts/saved-searches.tsx
 msgid "Run {0}"
@@ -14857,12 +14269,10 @@ msgid "Run collection"
 msgstr ""
 
 #: src/pages/RoutineRunHistory.tsx
-#: src/pages/workflows/workflow-canvas.tsx
 msgid "Run history"
 msgstr ""
 
 #: src/pages/signals/my-signals.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Run now"
 msgstr ""
 
@@ -14872,10 +14282,6 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Run signal batch"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Run step"
 msgstr ""
 
 #. placeholder {0}: block.searchRun.name
@@ -14899,10 +14305,6 @@ msgstr ""
 msgid "Run with…"
 msgstr ""
 
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Run workflow"
-msgstr ""
-
 #: src/pages/Auth.tsx
 msgid "Run your company’s go-to-market with specialist agents."
 msgstr ""
@@ -14916,18 +14318,8 @@ msgstr "çalışıyor"
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/RoutineEditor.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Running"
 msgstr "Çalışıyor"
-
-#. placeholder {0}: currentRunningNode.label || currentRunningNode.kind
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Running {0}"
-msgstr ""
-
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Running workflow"
-msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 msgid "Running…"
@@ -15031,10 +14423,6 @@ msgstr ""
 
 #: src/components/VaultSettings.tsx
 msgid "Save credential"
-msgstr ""
-
-#: src/features/descoberta/descoberta-page.tsx
-msgid "Save filters to my ICP"
 msgstr ""
 
 #: src/pages/accounts/committee-search.tsx
@@ -15143,7 +14531,6 @@ msgid "Saving your workspace"
 msgstr ""
 
 #: src/pages/ExternalConversationSettings.tsx
-#: src/pages/workflows/workflow-canvas.tsx
 msgid "Saving..."
 msgstr ""
 
@@ -15180,7 +14567,6 @@ msgstr ""
 
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Schedule"
 msgstr ""
 
@@ -15311,10 +14697,6 @@ msgstr "Uygulama ara"
 msgid "Search artifacts…"
 msgstr ""
 
-#: src/pages/workflows/workflows-page.tsx
-msgid "Search automations..."
-msgstr ""
-
 #: src/pages/PluginsOverlay.tsx
 msgid "Search by domain"
 msgstr ""
@@ -15379,14 +14761,6 @@ msgstr ""
 
 #: src/pages/accounts/discovery-query-chips.tsx
 msgid "Search niche or activity"
-msgstr ""
-
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Search node by name or prompt..."
-msgstr ""
-
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Search nodes"
 msgstr ""
 
 #: src/pages/accounts/account-signals-dialog.tsx
@@ -15514,10 +14888,6 @@ msgstr ""
 
 #: src/features/descoberta/filter-primitives.tsx
 msgid "Section"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Section label"
 msgstr ""
 
 #: src/docs/DocsPortal.tsx
@@ -15648,7 +15018,6 @@ msgid "Select {primaryName}"
 msgstr ""
 
 #: src/pages/shell/chat-header.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Select a bot"
 msgstr "Bir bot seç"
 
@@ -15677,14 +15046,6 @@ msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Select an assistant for this trigger."
-msgstr ""
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Select copilot bot"
-msgstr ""
-
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Select tool"
 msgstr ""
 
 #: src/pages/accounts/selection-bar.tsx
@@ -15754,10 +15115,6 @@ msgstr ""
 #: src/components/AskCard.tsx
 msgid "Send it"
 msgstr "Gönder"
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Send message"
-msgstr ""
 
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Send on holidays"
@@ -15890,14 +15247,14 @@ msgstr ""
 msgid "Sent, waiting for a reply"
 msgstr ""
 
+#: src/pages/RoutineEditor.tsx
+msgid "Sentry alert"
+msgstr ""
+
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/sequences/sequences-table.tsx
 msgid "Sequence"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Sequence no reply"
 msgstr ""
 
 #: src/pages/sequences/sequence-page.tsx
@@ -15912,7 +15269,6 @@ msgstr ""
 #: src/pages/accounts/account-page.tsx
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/sequences/sequence-page.tsx
-#: src/pages/shell/copilot-drawer.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 #: src/pages/signals/my-signals.tsx
@@ -15992,10 +15348,6 @@ msgstr "Kurulum tamamlandı"
 msgid "Setup help"
 msgstr "Kurulum yardımı"
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Shape"
-msgstr ""
-
 #: src/features/descoberta/descoberta-page.tsx
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Share capital"
@@ -16034,7 +15386,6 @@ msgstr ""
 
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
-#: src/pages/signals/custom-signal-dialog.tsx
 msgid "Short description (optional)"
 msgstr "Kısa açıklama (isteğe bağlı)"
 
@@ -16227,10 +15578,6 @@ msgstr ""
 msgid "Signal check"
 msgstr ""
 
-#: src/pages/signals/custom-signal-dialog.tsx
-msgid "Signal name"
-msgstr ""
-
 #: src/pages/sequences/sequence-templates.ts
 msgid "Signal opener"
 msgstr ""
@@ -16247,10 +15594,6 @@ msgstr ""
 msgid "Signal score {score} of 100"
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Signal type"
-msgstr ""
-
 #: src/pages/marketing/engagement-tab.tsx
 msgid "signals"
 msgstr ""
@@ -16258,7 +15601,6 @@ msgstr ""
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/account-signals-dialog.tsx
 #: src/pages/accounts/filters-menu.tsx
-#: src/pages/shell/copilot-drawer.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Signals"
@@ -16401,6 +15743,10 @@ msgstr "{0} atlandı"
 msgid "Slack message"
 msgstr ""
 
+#: src/pages/RoutineEditor.tsx
+msgid "Slack not enabled"
+msgstr ""
+
 #: src/components/ComputerModeCard.tsx
 msgid "Sleeps after {idleMinutes} minutes without activity and wakes up when a bot needs it. Your files stay where they are."
 msgstr ""
@@ -16501,7 +15847,6 @@ msgid "Source: Federal Revenue (sócios). People have no phone or e-mail."
 msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
-#: src/pages/signals/custom-signal-dialog.tsx
 msgid "Sources"
 msgstr ""
 
@@ -16621,10 +15966,6 @@ msgstr "Kaydı başlat"
 msgid "Start search"
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Start sequence"
-msgstr ""
-
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Start time"
@@ -16706,9 +16047,7 @@ msgstr ""
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/composer.tsx
 #: src/pages/shell/computer-overlay.tsx
-#: src/pages/shell/copilot-drawer.tsx
 #: src/pages/shell/message-view.tsx
-#: src/pages/workflows/workflow-canvas.tsx
 msgid "Stop"
 msgstr "Durdur"
 
@@ -16845,14 +16184,6 @@ msgstr ""
 msgid "Suggest a sequence"
 msgstr ""
 
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Suggest a step-by-step visual automation starting from a buying signal, qualifying the account, requesting my approval, and sending outreach."
-msgstr ""
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Suggest signals for my ICP"
-msgstr ""
-
 #: src/pages/accounts/contacts-table.tsx
 msgid "Suggested"
 msgstr ""
@@ -16893,32 +16224,8 @@ msgstr ""
 msgid "Suggests moving to Replied and prepares a reply draft for review."
 msgstr ""
 
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Summarize hottest signals"
-msgstr ""
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Summarize my top commercial priorities right now across accounts, signals, and pending approvals."
-msgstr ""
-
 #: src/pages/KnowledgeSection.tsx
 msgid "Summarize older notes and review the company profile; never edits the vault."
-msgstr ""
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Summarize pending approvals"
-msgstr ""
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Summarize the strongest recent buying signals across my accounts and tell me which company deserves immediate outreach."
-msgstr ""
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Summarize today's priorities"
-msgstr ""
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Summarize what is currently waiting for my approval and highlight anything urgent or risky to double-check."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -17067,6 +16374,10 @@ msgstr ""
 msgid "Teams message"
 msgstr ""
 
+#: src/pages/RoutineEditor.tsx
+msgid "Teams not enabled"
+msgstr ""
+
 #: src/pages/memory/memory-facts-list.tsx
 msgid "Tech stack"
 msgstr ""
@@ -17085,10 +16396,6 @@ msgstr ""
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Telegram didn't accept this token"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Tell the bot what to do in this step..."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -17137,10 +16444,6 @@ msgstr ""
 #: src/pages/McpServersOverlay.tsx
 msgid "Testing…"
 msgstr "Test ediliyor…"
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Text"
-msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "That does not look like an e-mail address."
@@ -17727,13 +17030,8 @@ msgstr "Per"
 msgid "Thursday"
 msgstr "Perşembe"
 
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Tighten copy and tone"
-msgstr ""
-
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/hub/agenda-tab.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Time"
 msgstr ""
 
@@ -17762,7 +17060,6 @@ msgstr "Zamanlama farklı olabilir"
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Title"
 msgstr "Başlık"
 
@@ -17831,15 +17128,6 @@ msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Toggle filters"
-msgstr ""
-
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Toggle minimap"
-msgstr ""
-
-#. placeholder {0}: wf.name
-#: src/pages/workflows/workflows-page.tsx
-msgid "Toggle workflow {0}"
 msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
@@ -17929,10 +17217,6 @@ msgstr ""
 msgid "Trade name, legal name or CNPJ"
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Transcribe audio → text (STT)"
-msgstr ""
-
 #: src/pages/accounts/account-interactions.tsx
 msgid "Transcribed locally with Whisper and summarized using your connected model."
 msgstr ""
@@ -17981,20 +17265,6 @@ msgstr ""
 
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Trial ends {day}"
-msgstr ""
-
-#: src/pages/workflows/workflow-canvas.tsx
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Trigger"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Trigger type"
-msgstr ""
-
-#. placeholder {0}: options.signalName
-#: src/pages/signals/signals-page.tsx
-msgid "Triggered by signal: {0}"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -18130,10 +17400,6 @@ msgstr ""
 msgid "Unknown: {0}"
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Unlock node"
-msgstr ""
-
 #: src/pages/marketing/engagement-tab.tsx
 msgid "unmatched"
 msgstr ""
@@ -18192,10 +17458,6 @@ msgstr ""
 #: src/components/approval-ask-text.ts
 msgid "Untitled"
 msgstr "Başlıksız"
-
-#: src/pages/workflows/workflows-page.tsx
-msgid "Untitled workflow"
-msgstr ""
 
 #. placeholder {0}: money(high)
 #: src/pages/accounts/discovery-filters.tsx
@@ -18336,10 +17598,6 @@ msgstr ""
 msgid "Urgent"
 msgstr ""
 
-#: src/pages/signals/custom-signal-dialog.tsx
-msgid "URL to monitor"
-msgstr ""
-
 #: src/pages/AdminCostSettings.tsx
 msgid "US$ 1 in reais"
 msgstr ""
@@ -18437,7 +17695,6 @@ msgid "Use space default"
 msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
-#: src/pages/workflows/workflows-page.tsx
 msgid "Use template"
 msgstr ""
 
@@ -18520,7 +17777,6 @@ msgstr ""
 #: src/components/LoginFields.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/McpServersOverlay.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Value"
 msgstr "Değer"
 
@@ -18552,10 +17808,6 @@ msgstr ""
 
 #: src/pages/sequences/bridge-connect-dialog.tsx
 msgid "Verification code"
-msgstr ""
-
-#: src/pages/signals/custom-signal-dialog.tsx
-msgid "Verification criteria"
 msgstr ""
 
 #: src/lib/accounts/contact-origin.ts
@@ -18644,21 +17896,12 @@ msgstr ""
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Voice"
 msgstr "Ses"
-
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Voice (STT / TTS)"
-msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/shell/reply-notices.tsx
 msgid "Voice message"
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Voice operation"
 msgstr ""
 
 #: src/lib/tts.ts
@@ -18752,8 +17995,6 @@ msgid "Web, desktop and mobile apps"
 msgstr ""
 
 #: src/pages/RoutineEditor.tsx
-#: src/pages/signals/custom-signal-dialog.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Webhook"
 msgstr ""
 
@@ -18807,28 +18048,15 @@ msgstr "Haftalık program"
 #: src/lib/cron.ts
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Weekdays"
 msgstr "Hafta içi"
-
-#: src/pages/signals/custom-signal-dialog.tsx
-msgid "Weekdays at 9:00"
-msgstr ""
 
 #: src/lib/cron.ts
 msgid "Weekends"
 msgstr "Hafta sonları"
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "Weekly"
-msgstr ""
-
 #: src/pages/accounts/agenda-tab.tsx
 msgid "Weekly agenda"
-msgstr ""
-
-#: src/pages/signals/custom-signal-dialog.tsx
-msgid "Weekly on Monday at 9:00"
 msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
@@ -18853,10 +18081,6 @@ msgstr ""
 
 #: src/pages/shell/dialogs.tsx
 msgid "What can this space use?"
-msgstr ""
-
-#: src/pages/signals/custom-signal-dialog.tsx
-msgid "What counts as a real signal vs. noise? (optional)"
 msgstr ""
 
 #: src/lib/signals/localized-signals.ts
@@ -18907,10 +18131,6 @@ msgstr ""
 msgid "What this bot is for"
 msgstr "Bu botun amacı"
 
-#: src/pages/memory/memory-icp-tabs.tsx
-msgid "What to avoid / out of target"
-msgstr ""
-
 #: src/components/teach/SkillDraftCard.tsx
 msgid "What to return"
 msgstr "Ne döndürülecek"
@@ -18938,20 +18158,12 @@ msgstr ""
 msgid "WhatsApp"
 msgstr ""
 
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "WhatsApp (text or voice)"
-msgstr ""
-
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "WhatsApp for talking to bots"
 msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "WhatsApp is not available on this server."
-msgstr ""
-
-#: src/pages/workflows/workflow-node-card.tsx
-msgid "WhatsApp message (text or voice)"
 msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -19129,16 +18341,7 @@ msgstr ""
 msgid "Work"
 msgstr ""
 
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Workflow active"
-msgstr ""
-
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Workflow name"
-msgstr ""
-
 #: src/pages/screens/ScreensPage.tsx
-#: src/pages/shell/copilot-drawer.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Working"
 msgstr ""
@@ -19163,24 +18366,8 @@ msgstr "ChatGPT veya Claude aboneliğinle çalışır."
 msgid "Workspace"
 msgstr ""
 
-#: src/pages/shell/activation-checklist.tsx
-msgid "Workspace setup"
-msgstr ""
-
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Workspace Telegram"
-msgstr ""
-
-#: src/pages/shell/copilot-drawer.tsx
-msgid "Write 3 outreach steps"
-msgstr ""
-
-#: src/pages/sequences/new-sequence-dialog.tsx
-msgid "Write a 3-step B2B outreach sequence aligned with my ICP (subject, message, and wait days for each step)."
-msgstr ""
-
-#: src/pages/sequences/new-sequence-dialog.tsx
-msgid "Write a 3-step B2B outreach sequence for {chosenAccountName} aligned with my ICP (subject, message, and wait days for each step)."
 msgstr ""
 
 #: src/pages/sequences/step-preview.tsx
@@ -19188,7 +18375,6 @@ msgid "Write a message..."
 msgstr ""
 
 #: src/pages/accounts/account-notes.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Write a note"
 msgstr ""
 
@@ -19247,8 +18433,6 @@ msgstr ""
 #: src/pages/accounts/account-crm.tsx
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/sequences/sequence-labels.ts
-#: src/pages/workflows/workflow-canvas.tsx
-#: src/pages/workflows/workflow-node-card.tsx
 msgid "Yes"
 msgstr ""
 
@@ -19407,7 +18591,6 @@ msgstr "Ses sağlayıcınız anahtarı reddetti."
 
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/team-map/TeamMapPage.tsx
-#: src/pages/workflows/workflow-canvas.tsx
 msgid "Zoom in"
 msgstr ""
 
@@ -19421,7 +18604,6 @@ msgstr ""
 
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/team-map/TeamMapPage.tsx
-#: src/pages/workflows/workflow-canvas.tsx
 msgid "Zoom out"
 msgstr ""
 

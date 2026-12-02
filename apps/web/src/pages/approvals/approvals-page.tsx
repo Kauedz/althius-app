@@ -1,7 +1,6 @@
 import type {
   ApprovalQueueItem,
   ApproveProspectDraftInput,
-  AutomationPendingApproval,
   ContentPost,
   FunnelEventType,
   PendingApproval,
@@ -26,14 +25,13 @@ import {
   ListOrdered,
   Megaphone,
   MessageSquare,
-  Network,
   PenLine,
   Send,
   ShieldAlert,
   Trash2,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AskCard } from "../../components/AskCard";
 import { EmptyState, type FilterChipOption, FilterChips } from "../../components/list-toolbar";
@@ -43,7 +41,6 @@ import {
   usePendingApprovals,
   usePendingProspectDrafts,
 } from "../../lib/approvals/use-pending-approvals";
-import { rpc } from "../../lib/rpc";
 import { useSequences } from "../../lib/sequences/use-sequences";
 import { errorText } from "../../lib/user-error";
 import { CompanyMark } from "../accounts/account-parts";
@@ -460,49 +457,15 @@ export function ApprovalsPage({
   const { sequences, loading, error, act } = useSequences({ status: "proposed" });
   const pending = usePendingApprovals();
   const prospectDrafts = usePendingProspectDrafts();
-  const [automationApprovals, setAutomationApprovals] = useState<AutomationPendingApproval[]>([]);
-  const [busyAutomationId, setBusyAutomationId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (typeof rpc.automations?.listPendingApprovals !== "function") return;
-    let alive = true;
-    void rpc.automations
-      .listPendingApprovals()
-      .then((rows) => {
-        if (alive) setAutomationApprovals(rows);
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, []);
-
   const queue = buildApprovalQueue({
     approvals: pending.approvals,
     prospectDrafts: prospectDrafts.drafts,
     sequences,
     posts,
   });
-  const waiting = queue.length + automationApprovals.length;
+  const waiting = queue.length;
   const { t } = useLingui();
   const navigate = useNavigate();
-
-  const resolveAutomation = useCallback(
-    async (runId: string, decision: "approved" | "rejected") => {
-      if (typeof rpc.automations?.resolveApproval !== "function" || busyAutomationId) return;
-      setBusyAutomationId(runId);
-      try {
-        await rpc.automations.resolveApproval({ runId, decision });
-        setAutomationApprovals((prev) => prev.filter((item) => item.runId !== runId));
-        toast.success(decision === "approved" ? t`Automation resumed` : t`Automation rejected`);
-      } catch (cause) {
-        toast.error(errorText(cause, t`Could not update approval`));
-      } finally {
-        setBusyAutomationId(null);
-      }
-    },
-    [busyAutomationId, t],
-  );
   const channelLabels = useChannelLabels();
   const eventLabel = useDraftEventLabel();
   const [filter, setFilter] = useState<ApprovalFilter>("all");
@@ -658,58 +621,7 @@ export function ApprovalsPage({
         />
       ) : (
         <>
-          {automationApprovals.length > 0 ? (
-            <div
-              className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3.5"
-              data-testid="automation-approvals-section"
-            >
-              <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                <Network className="size-3.5" aria-hidden="true" />
-                <Trans>Automations waiting for approval</Trans>
-              </div>
-              <div className="divide-y divide-border">
-                {automationApprovals.map((item) => (
-                  <div
-                    key={item.runId}
-                    className="flex flex-wrap items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-0"
-                    data-testid={`automation-approval-${item.runId}`}
-                  >
-                    <div className="min-w-0 flex-1 space-y-0.5">
-                      <Link
-                        to={`/app/automacoes?workflow=${item.workflowId}`}
-                        className="text-sm font-medium text-foreground hover:underline"
-                      >
-                        {item.workflowName}
-                      </Link>
-                      <p className="line-clamp-2 text-xs text-muted-foreground">{item.question}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={busyAutomationId === item.runId}
-                        data-testid={`automation-approval-reject-${item.runId}`}
-                        onClick={() => void resolveAutomation(item.runId, "rejected")}
-                      >
-                        <Trans>Reject</Trans>
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        disabled={busyAutomationId === item.runId}
-                        data-testid={`automation-approval-approve-${item.runId}`}
-                        onClick={() => void resolveAutomation(item.runId, "approved")}
-                      >
-                        <Trans>Approve</Trans>
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : null}
-          {queue.length > 0 ? (
+          {waiting > 0 ? (
             <FilterChips
               label={t`Approval type`}
               value={filter}
