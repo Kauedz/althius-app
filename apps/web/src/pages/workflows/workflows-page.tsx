@@ -14,6 +14,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Calendar, Copy, List, Network, Play, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useRegisterCopilotContext } from "../../lib/copilot-context";
 import { rpc } from "../../lib/rpc";
 import { errorText } from "../../lib/user-error";
 import { useWorkflowExecution, useWorkflows } from "../../lib/workflows/use-workflows";
@@ -105,6 +106,16 @@ export function WorkflowsPage() {
   const activeWorkflow = useMemo(
     () => workflows.find((w) => w.id === activeId) ?? workflows[0] ?? null,
     [activeId, workflows],
+  );
+
+  useRegisterCopilotContext(
+    activeWorkflow
+      ? {
+          entityId: activeWorkflow.id,
+          entityName: activeWorkflow.name,
+          summary: `Active automation workflow: "${activeWorkflow.name}" (${activeWorkflow.active ? "active" : "paused"}, ${activeWorkflow.graph.nodes.length} nodes: ${activeWorkflow.graph.nodes.map((n) => `${n.kind}:${n.label || n.id}`).join(", ")}).`,
+        }
+      : null,
   );
 
   const execution = useWorkflowExecution(activeWorkflow?.id ?? null);

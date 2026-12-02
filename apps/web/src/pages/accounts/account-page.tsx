@@ -24,6 +24,7 @@ import { useCommitteeSources } from "../../lib/accounts/use-committee-sources";
 import { useWorkspaceOwnership } from "../../lib/accounts/use-ownership";
 import { useContactWatching } from "../../lib/accounts/use-reply-notices";
 import { authClient } from "../../lib/auth";
+import { useRegisterCopilotContext } from "../../lib/copilot-context";
 import { useCrm } from "../../lib/crm/use-crm";
 import type { RunnerBot } from "../../lib/discovery/use-discovery";
 import { rpc } from "../../lib/rpc";
@@ -208,6 +209,16 @@ export function AccountPage({ accountId }: { accountId: string }) {
       delete row.dataset.found;
     };
   }, [focusContact, activeTab, loading, account, activeContacts.length]);
+
+  useRegisterCopilotContext(
+    account
+      ? {
+          entityId: account.id,
+          entityName: account.name,
+          summary: `Open account: ${account.name}${account.domain ? ` (${account.domain})` : ""}, stage: ${account.stage}, ${activeContacts.length} contacts, ${signals.length} signals.`,
+        }
+      : null,
+  );
 
   const isOwnerOrAdmin = account ? canTransferAccount(account, me) : false;
   const canCreateSequence = Boolean(

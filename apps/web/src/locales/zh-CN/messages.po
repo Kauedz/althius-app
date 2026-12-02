@@ -1128,8 +1128,16 @@ msgstr "1 个工作区"
 msgid "1 step"
 msgstr ""
 
+#: src/pages/shell/activation-checklist.tsx
+msgid "1. Define ICP"
+msgstr ""
+
 #: src/features/descoberta/filter-primitives.tsx
 msgid "1. Sections"
+msgstr ""
+
+#: src/pages/shell/activation-checklist.tsx
+msgid "2. Add accounts"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -1140,8 +1148,16 @@ msgstr ""
 msgid "3 days"
 msgstr ""
 
+#: src/pages/shell/activation-checklist.tsx
+msgid "3. Signals or sequence"
+msgstr ""
+
 #: src/pages/accounts/discovery-filters.tsx
 msgid "30 days"
+msgstr ""
+
+#: src/pages/shell/activation-checklist.tsx
+msgid "4. Channel & approvals"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -1327,6 +1343,7 @@ msgstr ""
 
 #: src/pages/accounts/account-page.tsx
 #: src/pages/shell/command-palette.tsx
+#: src/pages/shell/copilot-drawer.tsx
 msgid "Accounts"
 msgstr ""
 
@@ -2329,6 +2346,7 @@ msgstr ""
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/settings-nav.ts
+#: src/pages/shell/copilot-drawer.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 #: src/pages/SpaceSettingOverrides.tsx
@@ -2450,12 +2468,21 @@ msgstr "产物"
 msgid "Ask"
 msgstr "询问"
 
+#. placeholder {0}: activeBot.name
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Ask {0} about this screen…"
+msgstr ""
+
 #: src/pages/signals/signal-collector.tsx
 msgid "Ask a workspace owner or admin to connect the data source."
 msgstr ""
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "Ask an owner or admin if you need to invite someone."
+msgstr ""
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Ask anything about this screen or pick a quick action below."
 msgstr ""
 
 #: src/pages/marketing/calendar-tab.tsx
@@ -2604,6 +2631,10 @@ msgstr ""
 msgid "Auto-publishing disabled"
 msgstr ""
 
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Automate from a buying signal"
+msgstr ""
+
 #: src/pages/ExternalConversationSettings.tsx
 msgid "Automated senders"
 msgstr "自动发送者"
@@ -2617,6 +2648,7 @@ msgid "Automated service"
 msgstr ""
 
 #: src/components/SidebarFooter.tsx
+#: src/pages/shell/copilot-drawer.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Automations"
@@ -2715,6 +2747,14 @@ msgstr ""
 #: src/pages/memory-providers/ConnectionModeFields.tsx
 msgid "Base URL"
 msgstr "Base URL"
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Based on my ICP, recommend the 3 highest-intent buying signals I should monitor right now and how to act on each."
+msgstr ""
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Based on this account's profile and recent signals, draft a short, personalized outreach message for the main decision-maker."
+msgstr ""
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Based on your profile and connections"
@@ -4831,6 +4871,10 @@ msgstr "已复制"
 msgid "Copied Grok prompt"
 msgstr ""
 
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Copilot"
+msgstr ""
+
 #: src/components/InviteDialog.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/AdminCompanies.tsx
@@ -5598,6 +5642,10 @@ msgstr ""
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Could not send message"
+msgstr ""
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Could not send message to copilot"
 msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
@@ -6452,6 +6500,10 @@ msgstr "描述"
 msgid "Design"
 msgstr "设计"
 
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Design WhatsApp voice flow"
+msgstr ""
+
 #: src/pages/memory/memory-overview.tsx
 msgid "Design with Orbe"
 msgstr ""
@@ -6601,6 +6653,10 @@ msgstr ""
 msgid "Dismiss error"
 msgstr "关闭错误"
 
+#: src/pages/shell/activation-checklist.tsx
+msgid "Dismiss setup checklist"
+msgstr ""
+
 #: src/components/AskCard.tsx
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Dismissed"
@@ -6699,6 +6755,10 @@ msgstr "正在下载…"
 msgid "Draft"
 msgstr ""
 
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Draft a 3-step B2B outreach sequence (first touch, value follow-up, breakup) tailored to my ICP and ready to paste into Sequences."
+msgstr ""
+
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Draft an editorial {platform} {format} post for our brand voice."
 msgstr ""
@@ -6722,6 +6782,10 @@ msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Draft message for approval"
+msgstr ""
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Draft next outreach"
 msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -7654,6 +7718,10 @@ msgstr "计算机上的文件或文件夹"
 msgid "Files or folders, one per line"
 msgstr "文件或文件夹，每行一个"
 
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Fill ICP from my website"
+msgstr ""
+
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Fill in the missing variables first"
 msgstr ""
@@ -7778,6 +7846,10 @@ msgstr ""
 msgid "Find about {people} people in the buying committee of {label}."
 msgstr ""
 
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Find accounts matching my ICP"
+msgstr ""
+
 #: src/pages/accounts/cnpj-lookup.tsx
 msgid "Find by CNPJ"
 msgstr ""
@@ -7807,6 +7879,10 @@ msgstr ""
 #: src/pages/Onboarding.tsx
 msgid "Find models"
 msgstr "查找模型"
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Find new companies matching my saved ICP and list the strongest candidates with why they fit."
+msgstr ""
 
 #. placeholder {0}: block.searchRun.name
 #: src/components/AskCard.tsx
@@ -8056,6 +8132,10 @@ msgstr "从 {0}"
 
 #: src/lib/accounts/contact-origin.ts
 msgid "From a note"
+msgstr ""
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Full chat"
 msgstr ""
 
 #: src/pages/hub/agenda-tab.tsx
@@ -8427,6 +8507,7 @@ msgid "Heat map"
 msgstr ""
 
 #: src/components/SidebarFooter.tsx
+#: src/pages/shell/copilot-drawer.tsx
 #: src/pages/Welcome.tsx
 msgid "Help"
 msgstr ""
@@ -8434,6 +8515,14 @@ msgstr ""
 #: src/docs/DocsPortal.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Help center"
+msgstr ""
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Help me define and update my company's ICP and target personas directly in workspace memory. Ask for my website if it isn't saved yet, then guide me step by step."
+msgstr ""
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Help me design a WhatsApp Voice AI automation flow: inbound audio trigger, transcription, bot response, voice synthesis, and reply."
 msgstr ""
 
 #: src/pages/VoiceSettingsOverlay.tsx
@@ -8619,6 +8708,7 @@ msgstr ""
 msgid "https://yourcompany.com.br"
 msgstr ""
 
+#: src/pages/shell/copilot-drawer.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Hub"
@@ -9649,6 +9739,10 @@ msgstr ""
 msgid "Loading computer usage…"
 msgstr ""
 
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Loading conversation"
+msgstr ""
+
 #: src/components/CreditLedgerCard.tsx
 msgid "Loading credit history"
 msgstr ""
@@ -9734,6 +9828,10 @@ msgstr ""
 #: src/pages/Paywall.tsx
 msgid "Log out"
 msgstr "退出登录"
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Look at my current accounts and signals and rank the top 5 companies I should act on today."
+msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Look for new buying signals about {label} with the signal monitors you have, and record each new one. Skip the ones already recorded."
@@ -9938,6 +10036,7 @@ msgid "Marked as no-show — reschedule draft placed in Approvals"
 msgstr "已标记为爽约 — 重新预约草稿已放入审批队列"
 
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/shell/copilot-drawer.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Marketing"
@@ -10178,6 +10277,7 @@ msgstr ""
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/settings-nav.ts
 #: src/pages/shell/agent-import.tsx
+#: src/pages/shell/copilot-drawer.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Memory"
@@ -10273,6 +10373,10 @@ msgstr ""
 #: src/pages/shell/composer.tsx
 msgid "Message composer"
 msgstr "消息输入框"
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Message copilot"
+msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 msgid "Message event"
@@ -12143,6 +12247,10 @@ msgstr "打开与 {0} 的对话"
 msgid "Open computer settings"
 msgstr "打开电脑设置"
 
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Open copilot"
+msgstr ""
+
 #: src/components/markdown-link-prompt.tsx
 msgid "Open external link?"
 msgstr "打开外部链接？"
@@ -12990,6 +13098,10 @@ msgstr ""
 
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "Primary CNAE"
+msgstr ""
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Prioritize today's accounts"
 msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
@@ -14094,6 +14206,14 @@ msgstr ""
 msgid "Research & writing"
 msgstr "调研和写作"
 
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Research decision-makers"
+msgstr ""
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Research the buying committee and key decision-makers for the open account and suggest the best contact to approach first."
+msgstr ""
+
 #: src/lib/work-status-label.ts
 msgid "Researched online"
 msgstr ""
@@ -14306,9 +14426,21 @@ msgstr "在向 {target} 发送 LinkedIn 连接请求之前审核"
 msgid "Review in Approvals"
 msgstr ""
 
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Review my active sequences and suggest shorter, more natural phrasing that gets higher reply rates."
+msgstr ""
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Review my current ICP, segments, and exclusions in workspace memory and suggest concrete improvements to sharpen prospecting."
+msgstr ""
+
 #: src/lib/model-connection-preflight.ts
 msgid "Review provider settings and test again."
 msgstr "请检查提供方设置并重新测试。"
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Review target criteria"
+msgstr ""
 
 #. placeholder {0}: doc!.revision
 #: src/pages/SpaceKnowledgeSection.tsx
@@ -15247,6 +15379,10 @@ msgstr ""
 msgid "Select an assistant for this trigger."
 msgstr ""
 
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Select copilot bot"
+msgstr ""
+
 #: src/pages/workflows/workflow-canvas.tsx
 msgid "Select tool"
 msgstr ""
@@ -15318,6 +15454,10 @@ msgstr ""
 #: src/components/AskCard.tsx
 msgid "Send it"
 msgstr "发送"
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Send message"
+msgstr ""
 
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Send on holidays"
@@ -15472,6 +15612,7 @@ msgstr ""
 #: src/pages/accounts/account-page.tsx
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/sequences/sequence-page.tsx
+#: src/pages/shell/copilot-drawer.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 #: src/pages/signals/my-signals.tsx
@@ -15804,6 +15945,7 @@ msgstr ""
 #: src/pages/accounts/account-page.tsx
 #: src/pages/accounts/account-signals-dialog.tsx
 #: src/pages/accounts/filters-menu.tsx
+#: src/pages/shell/copilot-drawer.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Signals"
@@ -16245,6 +16387,7 @@ msgstr ""
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/composer.tsx
 #: src/pages/shell/computer-overlay.tsx
+#: src/pages/shell/copilot-drawer.tsx
 #: src/pages/shell/message-view.tsx
 #: src/pages/workflows/workflow-canvas.tsx
 msgid "Stop"
@@ -16383,6 +16526,14 @@ msgstr ""
 msgid "Suggest a sequence"
 msgstr ""
 
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Suggest a step-by-step visual automation starting from a buying signal, qualifying the account, requesting my approval, and sending outreach."
+msgstr ""
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Suggest signals for my ICP"
+msgstr ""
+
 #: src/pages/accounts/contacts-table.tsx
 msgid "Suggested"
 msgstr ""
@@ -16423,8 +16574,32 @@ msgstr ""
 msgid "Suggests moving to Replied and prepares a reply draft for review."
 msgstr ""
 
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Summarize hottest signals"
+msgstr ""
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Summarize my top commercial priorities right now across accounts, signals, and pending approvals."
+msgstr ""
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Summarize older notes and review the company profile; never edits the vault."
+msgstr ""
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Summarize pending approvals"
+msgstr ""
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Summarize the strongest recent buying signals across my accounts and tell me which company deserves immediate outreach."
+msgstr ""
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Summarize today's priorities"
+msgstr ""
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Summarize what is currently waiting for my approval and highlight anything urgent or risky to double-check."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -17232,6 +17407,10 @@ msgstr "周四"
 #: src/lib/cron.ts
 msgid "Thursday"
 msgstr "周四"
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Tighten copy and tone"
+msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -18602,6 +18781,7 @@ msgid "Workflow name"
 msgstr ""
 
 #: src/pages/screens/ScreensPage.tsx
+#: src/pages/shell/copilot-drawer.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Working"
 msgstr ""
@@ -18626,8 +18806,16 @@ msgstr "可使用你的 ChatGPT 或 Claude 套餐。"
 msgid "Workspace"
 msgstr "工作区"
 
+#: src/pages/shell/activation-checklist.tsx
+msgid "Workspace setup"
+msgstr ""
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Workspace Telegram"
+msgstr ""
+
+#: src/pages/shell/copilot-drawer.tsx
+msgid "Write 3 outreach steps"
 msgstr ""
 
 #: src/pages/sequences/step-preview.tsx
