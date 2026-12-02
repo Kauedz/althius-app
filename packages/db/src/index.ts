@@ -9,6 +9,7 @@ export * from "./agent-memory-facts.js";
 export * from "./agent-search-logs.js";
 export * from "./approval-settings.js";
 export * from "./artifact-versions.js";
+export * from "./automations.js";
 export * from "./availability.js";
 export * from "./billing.js";
 export * from "./board.js";
