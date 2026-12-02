@@ -2318,6 +2318,10 @@ msgstr "Anwenden"
 msgid "Apply filters"
 msgstr ""
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Apply my ICP"
+msgstr ""
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "Applying filters…"
 msgstr ""
@@ -3785,6 +3789,7 @@ msgid "Claude subscription"
 msgstr ""
 
 #: src/components/AskCard.tsx
+#: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/filter-primitives.tsx
 #: src/features/descoberta/mapa/components/AnalysisSummaryCard.tsx
 #: src/features/descoberta/mapa/components/RoutePanel.tsx
@@ -5403,10 +5408,6 @@ msgstr ""
 msgid "Could not query the radar right now. Try again."
 msgstr ""
 
-#: src/pages/memory/memory-icp-tabs.tsx
-msgid "Could not reach Orbe"
-msgstr ""
-
 #: src/lib/model-connection-preflight.ts
 msgid "Could not reach the model server."
 msgstr "Der Modellserver war nicht erreichbar."
@@ -5553,6 +5554,10 @@ msgstr ""
 msgid "Could not save calendar"
 msgstr "Kalender konnte nicht gespeichert werden"
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Could not save filters to your ICP"
+msgstr ""
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Could not save funnel trigger"
 msgstr ""
@@ -5675,10 +5680,6 @@ msgstr "Zugangsdaten konnten nicht angezeigt werden"
 
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Could not sign in"
-msgstr ""
-
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Could not start conversation with Orbe"
 msgstr ""
 
 #: src/pages/McpServersOverlay.tsx
@@ -6899,6 +6900,7 @@ msgid "Each run costs 1 credit, however many signals it checks."
 msgstr ""
 
 #: src/components/AskCard.tsx
+#: src/features/descoberta/descoberta-page.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/call-intelligence.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -7726,6 +7728,10 @@ msgstr ""
 msgid "Fill in the missing variables first"
 msgstr ""
 
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "Fill with Copilot"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Fills in the ICP and Personas in Memory while you answer Orbe's questions."
 msgstr ""
@@ -7828,6 +7834,10 @@ msgstr ""
 
 #: src/pages/accounts/discovery-profile.tsx
 msgid "Filters found in your text. Remove what doesn't fit, then apply."
+msgstr ""
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Filters saved to your ICP"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -8755,7 +8765,6 @@ msgid "Icon set"
 msgstr ""
 
 #: src/pages/company-graph/company-graph-panel.tsx
-#: src/pages/memory/memory-grifo-page.tsx
 #: src/pages/memory/memory-overview.tsx
 msgid "ICP"
 msgstr ""
@@ -10678,10 +10687,6 @@ msgstr ""
 msgid "Monitoring"
 msgstr ""
 
-#: src/pages/memory/memory-icp-tabs.tsx
-msgid "Montar com o Orbe"
-msgstr ""
-
 #: src/lib/billing.ts
 msgid "month"
 msgstr ""
@@ -10840,6 +10845,10 @@ msgstr "Stummgeschaltet"
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "My accounts"
+msgstr ""
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "My ICP applied"
 msgstr ""
 
 #: src/features/descoberta/mapa/components/MapRightControls.tsx
@@ -11350,14 +11359,6 @@ msgstr ""
 #: src/pages/hub/agenda-tab.tsx
 msgid "No booking calendar yet"
 msgstr "Noch kein Buchungskalender"
-
-#: src/pages/memory/memory-icp-tabs.tsx
-msgid "No bot available to chat with"
-msgstr ""
-
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "No bot available to start the interview"
-msgstr ""
 
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/bot-picker.tsx
@@ -14739,6 +14740,10 @@ msgstr ""
 
 #: src/components/VaultSettings.tsx
 msgid "Save credential"
+msgstr ""
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Save filters to my ICP"
 msgstr ""
 
 #: src/pages/accounts/committee-search.tsx
@@ -18553,6 +18558,10 @@ msgstr ""
 #: src/pages/shell/bot-panel.tsx
 msgid "What this bot is for"
 msgstr "Wofür dieser Bot gedacht ist"
+
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "What to avoid / out of target"
+msgstr ""
 
 #: src/components/teach/SkillDraftCard.tsx
 msgid "What to return"
