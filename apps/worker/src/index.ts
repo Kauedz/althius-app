@@ -23,6 +23,7 @@ import {
   createOutboundSender,
   createSearxngFirecrawlSignalCollector,
   createSequenceDispatcher,
+  dispatchTriggerWorkflows,
   dnsEmailCheck,
   EnrichmentSettings,
   IntegrationProviderSettings,
@@ -43,6 +44,7 @@ import {
   reconcileFunnelTriggers,
   reconcileMeetingBookings,
   reconcilePendingCallAnalyses,
+  reconcileScheduledAutomationWorkflows,
   routeSignalCollectors,
   type SenderRoutes,
   senderAvailability,
@@ -577,6 +579,20 @@ async function main() {
     mapsRating: discovery.mapsRating,
     onChange: (spaceId) => accountEvents.notify(spaceId),
   });
+  const automationWorkerId = `${hostname()}:${process.pid}`;
+  const automationRuntimeDeps = {
+    prisma,
+    runtime,
+    secretStore: secrets,
+    artifacts,
+    matrix: senderRoutes.matrix?.client,
+    outboundSender: createOutboundSender(senderRoutes),
+    notifications,
+    voiceServerUrl: process.env.VOICE_SERVER_URL?.trim() || undefined,
+    mcpAllowPrivateEndpoint: allowPrivateEndpoint,
+    onAccountChange: (spaceId: string) => accountEvents.notify(spaceId),
+    workerId: automationWorkerId,
+  };
   let funnelPassInFlight: Promise<void> | null = null;
   let funnelPassQueued = false;
   const runFunnelTriggersSafely = async (): Promise<void> => {
@@ -607,6 +623,35 @@ async function main() {
                 accountEvents.notify(spaceId);
               },
               onAccountChange: (spaceId) => accountEvents.notify(spaceId),
+              onEvent: async (storedEvent) => {
+                const basePayload: Record<string, unknown> = {
+                  ...storedEvent.payload,
+                  eventId: storedEvent.id,
+                  eventType: storedEvent.eventType,
+                  accountId: storedEvent.accountId,
+                  occurredAt: storedEvent.occurredAt.toISOString(),
+                  text:
+                    typeof storedEvent.payload.phrase === "string"
+                      ? storedEvent.payload.phrase
+                      : typeof storedEvent.payload.text === "string"
+                        ? storedEvent.payload.text
+                        : storedEvent.eventType,
+                };
+                if (storedEvent.eventType === "signal_added") {
+                  await dispatchTriggerWorkflows(automationRuntimeDeps, {
+                    spaceId: storedEvent.spaceId,
+                    triggerKind: "signal",
+                    payload: basePayload,
+                    signal: shutdown.signal,
+                  });
+                }
+                await dispatchTriggerWorkflows(automationRuntimeDeps, {
+                  spaceId: storedEvent.spaceId,
+                  triggerKind: "funnel_event",
+                  payload: basePayload,
+                  signal: shutdown.signal,
+                });
+              },
             }),
           );
           if (
@@ -667,6 +712,21 @@ async function main() {
     },
     reconcileFunnelTriggers: async () => {
       await runFunnelTriggersSafely();
+    },
+    reconcileAutomations: async () => {
+      try {
+        const result = await runAsSystem("scheduled automations", () =>
+          reconcileScheduledAutomationWorkflows(automationRuntimeDeps, {
+            workerId: automationWorkerId,
+            signal: shutdown.signal,
+          }),
+        );
+        if (result.claimed > 0) {
+          logger.info("scheduled automations reconciled", result);
+        }
+      } catch (error) {
+        logger.error("scheduled automations reconciliation failed", error);
+      }
     },
     reconcileSignalMonitor: async () => {
       if (Date.now() - lastSignalMonitorPassAt < SIGNAL_MONITOR_INTERVAL_MS) return;

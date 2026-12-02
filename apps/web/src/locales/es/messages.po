@@ -2419,6 +2419,7 @@ msgstr ""
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/message-cards.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "Approve"
 msgstr "Aprobar"
 
@@ -2700,11 +2701,25 @@ msgstr "Los remitentes automáticos aparecerán cuando publiquen aquí."
 msgid "Automated service"
 msgstr ""
 
+#: src/pages/approvals/approvals-page.tsx
+#: src/pages/workflows/workflows-page.tsx
+msgid "Automation rejected"
+msgstr ""
+
+#: src/pages/approvals/approvals-page.tsx
+#: src/pages/workflows/workflows-page.tsx
+msgid "Automation resumed"
+msgstr ""
+
 #: src/components/SidebarFooter.tsx
 #: src/pages/shell/copilot-drawer.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Automations"
+msgstr ""
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Automations waiting for approval"
 msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -5815,6 +5830,11 @@ msgstr "No se pudo actualizar"
 #: src/pages/McpServersOverlay.tsx
 msgid "Could not update agent access"
 msgstr "No se pudo actualizar el acceso del agente"
+
+#: src/pages/approvals/approvals-page.tsx
+#: src/pages/workflows/workflows-page.tsx
+msgid "Could not update approval"
+msgstr ""
 
 #: src/pages/automations/AutomationsPage.tsx
 msgid "Could not update automation"
@@ -14085,6 +14105,7 @@ msgstr ""
 #: src/pages/marketing/post-composer-sheet.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-actions.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "Reject"
 msgstr "Rechazar"
 

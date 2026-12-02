@@ -1,7 +1,12 @@
 import type { WorkflowRunHandlers } from "@althius/adapters";
 import { executeWorkflowRun } from "@althius/adapters";
-import type { AutomationRunEvent, WorkflowTriggerKind } from "@althius/contracts";
+import type {
+  AutomationRunEvent,
+  WorkflowEdgeBranch,
+  WorkflowTriggerKind,
+} from "@althius/contracts";
 import {
+  claimAutomationRunForResume,
   createAutomationRun,
   createAutomationWorkflow,
   createCustomSignal,
@@ -13,6 +18,7 @@ import {
   listAutomationRuns,
   listAutomationWorkflows,
   listCustomSignals,
+  listWaitingApprovalAutomationRuns,
   rotateAutomationWebhookSecret,
   updateAutomationRunStatus,
   updateAutomationWorkflow,
@@ -305,6 +311,93 @@ export function automationsRoutes(ctx: RouterContext) {
           channel.listeners.delete(onEvent);
           context.signal?.removeEventListener("abort", onAbort);
         }
+      }),
+      listPendingApprovals: authed.automations.listPendingApprovals.handler(({ context }) =>
+        listWaitingApprovalAutomationRuns(deps.prisma, context.actor.spaceId),
+      ),
+      resolveApproval: authed.automations.resolveApproval.handler(async ({ context, input }) => {
+        const spaceId = context.actor.spaceId;
+        const existing = await getAutomationRun(deps.prisma, spaceId, input.runId);
+        if (!existing) throw new ORPCError("NOT_FOUND", { message: "Automation run not found." });
+        if (existing.status !== "waiting_approval") {
+          throw new ORPCError("BAD_REQUEST", {
+            message: "Esta execução não está aguardando aprovação.",
+          });
+        }
+        const workflow = await getAutomationWorkflow(deps.prisma, spaceId, existing.workflowId);
+        if (!workflow) throw new ORPCError("NOT_FOUND", { message: "Automation not found." });
+
+        const waitingStep = existing.steps?.find((step) => step.status === "waiting_approval");
+        const approvalNodeId =
+          waitingStep?.nodeId ?? workflow.graph.nodes.find((n) => n.kind === "approval")?.id;
+        if (!approvalNodeId) {
+          throw new ORPCError("BAD_REQUEST", {
+            message: "Nó de aprovação não encontrado nesta automação.",
+          });
+        }
+
+        const claimed = await claimAutomationRunForResume(deps.prisma, spaceId, existing.id, {
+          leaseOwner: `api:${context.actor.userId}`,
+        });
+        if (!claimed) {
+          throw new ORPCError("BAD_REQUEST", {
+            message: "Esta aprovação já está sendo processada ou foi decidida.",
+          });
+        }
+
+        const seedOutputs = new Map<string, unknown>();
+        const seedBranches = new Map<string, WorkflowEdgeBranch | null>();
+        for (const step of existing.steps ?? []) {
+          if (step.status === "completed") {
+            seedOutputs.set(step.nodeId, step.output ?? null);
+            if (step.branchTaken) seedBranches.set(step.nodeId, step.branchTaken);
+          }
+        }
+
+        const controller = new AbortController();
+        activeRuns.set(existing.id, { spaceId, controller });
+        const channel = getOrCreateChannel(existing.id, spaceId);
+        channel.terminal = false;
+
+        void executeWorkflowRun({
+          prisma: deps.prisma,
+          spaceId,
+          workflowId: workflow.id,
+          runId: existing.id,
+          graph: workflow.graph,
+          defaultBotId: workflow.defaultBotId,
+          triggerNodeId: existing.triggerNodeId,
+          triggerType: existing.triggerType,
+          fromNodeId: approvalNodeId,
+          seedOutputs,
+          seedBranches,
+          approvalResolution: { nodeId: approvalNodeId, decision: input.decision },
+          handlers: defaultHandlers,
+          signal: controller.signal,
+          onEvent: (event) => publishEvent(spaceId, event),
+        })
+          .catch(async (cause) => {
+            const message = cause instanceof Error ? cause.message : String(cause);
+            await updateAutomationRunStatus(deps.prisma, spaceId, existing.id, {
+              status: "failed",
+              error: message,
+              finishedAt: new Date(),
+              clearLease: true,
+            }).catch(() => undefined);
+            publishEvent(spaceId, {
+              type: "run_completed",
+              runId: existing.id,
+              status: "failed",
+              totalCostMicros: existing.totalCostMicros,
+              error: message,
+              at: new Date().toISOString(),
+            });
+          })
+          .finally(() => {
+            activeRuns.delete(existing.id);
+          });
+
+        return { ...existing, status: "running" as const };
       }),
     },
     customSignals: {

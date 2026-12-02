@@ -1,4 +1,9 @@
-import type { AutomationWorkflow, SpaceRoutineSummary, WorkflowGraph } from "@althius/contracts";
+import type {
+  AutomationPendingApproval,
+  AutomationWorkflow,
+  SpaceRoutineSummary,
+  WorkflowGraph,
+} from "@althius/contracts";
 import { expandSpaceRoutineCalendar, MAX_CALENDAR_OCCURRENCES } from "@althius/core";
 import {
   Badge,
@@ -129,6 +134,47 @@ export function WorkflowsPage() {
   );
 
   const execution = useWorkflowExecution(activeWorkflow?.id ?? null);
+  const [pendingApprovals, setPendingApprovals] = useState<AutomationPendingApproval[]>([]);
+  const [resolvingApproval, setResolvingApproval] = useState(false);
+
+  const loadPendingApprovals = useCallback(async () => {
+    if (typeof rpc.automations?.listPendingApprovals !== "function") return;
+    try {
+      const rows = await rpc.automations.listPendingApprovals();
+      setPendingApprovals(rows);
+    } catch {
+      // Ignore transient approval polling errors.
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadPendingApprovals();
+  }, [loadPendingApprovals, execution.liveRun?.status]);
+
+  const activeApproval = useMemo(
+    () =>
+      activeWorkflow
+        ? (pendingApprovals.find((item) => item.workflowId === activeWorkflow.id) ?? null)
+        : null,
+    [activeWorkflow, pendingApprovals],
+  );
+
+  const handleResolveActiveApproval = useCallback(
+    async (decision: "approved" | "rejected") => {
+      if (!activeApproval || typeof rpc.automations?.resolveApproval !== "function") return;
+      setResolvingApproval(true);
+      try {
+        await rpc.automations.resolveApproval({ runId: activeApproval.runId, decision });
+        setPendingApprovals((prev) => prev.filter((item) => item.runId !== activeApproval.runId));
+        toast.success(decision === "approved" ? t`Automation resumed` : t`Automation rejected`);
+      } catch (cause) {
+        toast.error(errorText(cause, t`Could not update approval`));
+      } finally {
+        setResolvingApproval(false);
+      }
+    },
+    [activeApproval, t],
+  );
 
   const botById = useMemo(() => new Map(bots.map((b) => [b.id, b])), [bots]);
   const templates = useMemo(() => starterWorkflowTemplates(bots[0]?.id ?? null), [bots]);
@@ -295,6 +341,38 @@ export function WorkflowsPage() {
           </Button>
         </div>
       </div>
+
+      {activeApproval ? (
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/40 px-6 py-2.5"
+          data-testid="workflow-inline-approval-bar"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-medium text-foreground">
+              {activeApproval.question}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={resolvingApproval}
+              onClick={() => void handleResolveActiveApproval("rejected")}
+            >
+              <Trans>Reject</Trans>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={resolvingApproval}
+              onClick={() => void handleResolveActiveApproval("approved")}
+            >
+              <Trans>Approve</Trans>
+            </Button>
+          </div>
+        </div>
+      ) : null}
 
       {error ? (
         <div className="px-6 py-4 text-sm text-destructive">{error}</div>
