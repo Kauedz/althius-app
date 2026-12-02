@@ -1120,12 +1120,21 @@ msgstr "@{0}"
 msgid "@BotFather token"
 msgstr "Token do @BotFather"
 
+#: src/pages/sequences/new-sequence-dialog.tsx
+msgid "+ Apply to more accounts"
+msgstr "+ Aplicar em mais contas"
+
 #. placeholder {0}: dayEvents.length - MAX_CHIPS_PER_DAY
 #. placeholder {0}: unmatchedItems.length - 8
 #: src/pages/accounts/import-dialog.tsx
 #: src/pages/automations/automations-calendar.tsx
 msgid "+{0} more"
 msgstr "+{0} mais"
+
+#. placeholder {0}: extraAccountIds.length
+#: src/pages/sequences/new-sequence-dialog.tsx
+msgid "+{0} more accounts selected"
+msgstr "+{0} contas adicionais selecionadas"
 
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "> 4.8M"
@@ -1182,6 +1191,10 @@ msgstr "24h"
 #: src/pages/accounts/discovery-filters.tsx
 msgid "3 days"
 msgstr "3 dias"
+
+#: src/pages/sequences/sequence-templates.ts
+msgid "3-step prospecting"
+msgstr "Prospecção em 3 passos"
 
 #: src/pages/shell/activation-checklist.tsx
 msgid "3. Signals or sequence"
@@ -1728,6 +1741,7 @@ msgstr "Adicionar site"
 msgid "Add skills"
 msgstr "Adicionar habilidades"
 
+#: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-list.tsx
 msgid "Add step"
 msgstr "Adicionar passo"
@@ -2863,6 +2877,10 @@ msgstr "Regra de bloqueio"
 msgid "Blocked"
 msgstr "Bloqueado"
 
+#: src/pages/signals/custom-signal-dialog.tsx
+msgid "BNDES (Financing)"
+msgstr "BNDES (Financiamentos)"
+
 #: src/lib/signals/signal-source.ts
 #: src/pages/signals/signal-collector.tsx
 #: src/pages/workflows/workflow-node-card.tsx
@@ -3126,6 +3144,10 @@ msgstr "Conta comercial"
 msgid "Business days"
 msgstr "Dias úteis"
 
+#: src/pages/sequences/new-sequence-dialog.tsx
+msgid "Business days after previous step"
+msgstr "Dias úteis após o passo anterior"
+
 #: src/pages/AdminAnnouncements.tsx
 msgid "Button label"
 msgstr "Rótulo do botão"
@@ -3352,6 +3374,7 @@ msgstr "Não pode ler imagens"
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
+#: src/pages/signals/custom-signal-dialog.tsx
 #: src/pages/signals/signal-dialog.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 #: src/pages/SpaceMembersSection.tsx
@@ -3686,6 +3709,10 @@ msgstr "Confira você mesmo"
 #: src/pages/Auth.tsx
 msgid "Check your email"
 msgstr "Confira seu e-mail"
+
+#: src/pages/sequences/sequence-templates.ts
+msgid "Check-in"
+msgstr "Retomada"
 
 #. placeholder {0}: filterResult.fields.map(filterFieldLabel).join(", ")
 #: src/features/descoberta/descoberta-page.tsx
@@ -4033,6 +4060,10 @@ msgstr "Fechar configurações de voz"
 #: src/pages/accounts/discovery-tab.tsx
 msgid "closed companies"
 msgstr "empresas baixadas"
+
+#: src/pages/sequences/sequence-templates.ts
+msgid "Closing note"
+msgstr "Fechamento"
 
 #: src/pages/memory-providers/ConnectionModeFields.tsx
 msgid "Cloud"
@@ -5139,6 +5170,10 @@ msgstr "Não foi possível criar o bot"
 msgid "Could not create company"
 msgstr "Não foi possível criar a empresa"
 
+#: src/pages/signals/custom-signal-dialog.tsx
+msgid "Could not create custom signal. Try again."
+msgstr "Não foi possível criar o sinal personalizado. Tente novamente."
+
 #: src/pages/GroupPanel.tsx
 msgid "Could not create group"
 msgstr "Não foi possível criar o grupo"
@@ -5957,6 +5992,10 @@ msgstr "CPL"
 msgid "Create"
 msgstr "Criar"
 
+#: src/pages/signals/custom-signal-dialog.tsx
+msgid "Create & open as Automation"
+msgstr "Criar e abrir como Automação"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Create a booking calendar"
 msgstr "Criar calendário de agendamento"
@@ -6011,6 +6050,11 @@ msgstr "Criar Conta"
 msgid "Create company"
 msgstr "Criar empresa"
 
+#: src/pages/signals/custom-signal-dialog.tsx
+#: src/pages/signals/my-signals.tsx
+msgid "Create custom signal"
+msgstr "Criar sinal personalizado"
+
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Create document"
 msgstr "Criar documento"
@@ -6022,6 +6066,10 @@ msgstr "Criar grupo"
 #: src/pages/RoutineEditor.tsx
 msgid "Create Routine"
 msgstr "Criar rotina"
+
+#: src/pages/signals/custom-signal-dialog.tsx
+msgid "Create signal"
+msgstr "Criar sinal"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Create slide deck"
@@ -6179,6 +6227,10 @@ msgstr "Atual"
 msgid "Current password"
 msgstr "Senha atual"
 
+#: src/pages/signals/my-signals.tsx
+msgid "Custom"
+msgstr "Personalizado"
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Custom funnel trigger"
 msgstr "Gatilho de funil personalizado"
@@ -6194,6 +6246,14 @@ msgstr "Perfil personalizado"
 #: src/pages/workflows/workflow-node-card.tsx
 msgid "Custom signal"
 msgstr "Sinal personalizado"
+
+#: src/pages/signals/signals-page.tsx
+msgid "Custom signal created"
+msgstr "Sinal personalizado criado"
+
+#: src/pages/signals/signals-page.tsx
+msgid "Custom signal removed"
+msgstr "Sinal personalizado removido"
 
 #: src/pages/shell/dialogs.tsx
 msgid "Customer support"
@@ -6227,6 +6287,10 @@ msgstr "Diariamente"
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Daily {metric} chart"
 msgstr "Gráfico diário de {metric}"
+
+#: src/pages/signals/custom-signal-dialog.tsx
+msgid "Daily at 9:00"
+msgstr "Diariamente às 9h"
 
 #: src/pages/sequences/sequence-schedule-card.tsx
 msgid "Daily limit"
@@ -6378,6 +6442,7 @@ msgstr "Escopo padrão"
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/archived-chats.tsx
 #: src/pages/shell/dialogs.tsx
+#: src/pages/signals/my-signals.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Delete"
@@ -6399,6 +6464,7 @@ msgstr "Excluir \"{0}\"?"
 #: src/pages/Artifacts.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/shell/archived-chats.tsx
+#: src/pages/signals/my-signals.tsx
 msgid "Delete {0}"
 msgstr "Excluir {0}"
 
@@ -6533,6 +6599,7 @@ msgstr "Descreva o perfil de empresa que você procura"
 
 #: src/pages/Board.tsx
 #: src/pages/shell/agent-import.tsx
+#: src/pages/signals/custom-signal-dialog.tsx
 msgid "Description"
 msgstr "Descrição"
 
@@ -6840,6 +6907,10 @@ msgstr "Rascunho de resposta ao receber retorno"
 msgid "Draft skill"
 msgstr "Habilidade de rascunho"
 
+#: src/pages/sequences/new-sequence-dialog.tsx
+msgid "Draft with Copilot"
+msgstr "Gerar com o Copiloto"
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Drafting off"
 msgstr "Redação desligada"
@@ -6921,6 +6992,10 @@ msgstr "Ex.: distribuidoras de alimentos em São Paulo, porte pequeno, matriz, c
 #: src/features/descoberta/descoberta-filters-panel.tsx
 msgid "E.g. Mid-size industries in the South"
 msgstr "Ex: Indústrias médias no Sul"
+
+#: src/pages/signals/custom-signal-dialog.tsx
+msgid "e.g. New distribution center or ERP migration"
+msgstr "ex.: Novo centro de distribuição ou migração de ERP"
 
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "Each account's committee is built from these personas. Anyone who doesn't fit joins as Others."
@@ -7883,6 +7958,10 @@ msgstr "Filtros encontrados no seu texto. Remova o que não se encaixa e aplique
 msgid "Filters saved to your ICP"
 msgstr "Filtros salvos no seu ICP"
 
+#: src/pages/sequences/sequence-templates.ts
+msgid "Final check-in"
+msgstr "Última mensagem"
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Finance"
 msgstr "Finanças"
@@ -8014,6 +8093,11 @@ msgstr "Primeira vaga da função"
 #: src/pages/Auth.tsx
 msgid "First time here?"
 msgstr "Primeira vez aqui?"
+
+#: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/sequences/sequence-templates.ts
+msgid "First touch"
+msgstr "Primeiro contato"
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "First touch on form submission"
@@ -8154,6 +8238,7 @@ msgstr "O plano gratuito termina em {day}"
 msgid "French"
 msgstr "Francês"
 
+#: src/pages/signals/custom-signal-dialog.tsx
 #: src/pages/signals/signal-schedule-field.tsx
 #: src/pages/workflows/workflow-node-card.tsx
 msgid "Frequency"
@@ -8578,6 +8663,78 @@ msgstr "Me ajude a definir e atualizar o ICP da minha empresa e as personas alvo
 msgid "Help me design a WhatsApp Voice AI automation flow: inbound audio trigger, transcription, bot response, voice synthesis, and reply."
 msgstr "Me ajude a desenhar uma automação de IA de voz no WhatsApp: gatilho de áudio recebido, transcrição, resposta do bot, síntese de voz e envio."
 
+#: src/pages/sequences/sequence-templates.ts
+msgid "Hi {{first_name}},\n"
+"\n"
+"Following up briefly — happy to share a 2-minute example of how peers in your segment structured this.\n"
+"\n"
+"Should I send it over?"
+msgstr "Olá {{first_name}},\n"
+"\n"
+"Retomando rapidamente — posso enviar um exemplo de 2 minutos de como empresas do seu segmento estruturaram isso.\n"
+"\n"
+"Posso compartilhar por aqui?"
+
+#: src/pages/sequences/sequence-templates.ts
+msgid "Hi {{first_name}},\n"
+"\n"
+"I was looking at {{company}} and noticed an opportunity where we usually help similar teams gain speed without adding overhead.\n"
+"\n"
+"Worth a 10-minute chat this week?"
+msgstr "Olá {{first_name}},\n"
+"\n"
+"Estava analisando a {{company}} e vi uma oportunidade em que costumamos ajudar times parecidos a ganhar velocidade sem aumentar estrutura.\n"
+"\n"
+"Faz sentido uma conversa rápida de 10 minutos esta semana?"
+
+#: src/pages/sequences/sequence-templates.ts
+msgid "Hi {{first_name}},\n"
+"\n"
+"I won't keep nudging if timing isn't right at {{company}}. Let me know if it makes more sense to revisit next quarter."
+msgstr "Olá {{first_name}},\n"
+"\n"
+"Não vou insistir se agora não for prioridade na {{company}}. Se fizer mais sentido retomarmos no próximo trimestre, é só me avisar."
+
+#: src/pages/sequences/sequence-templates.ts
+msgid "Hi {{first_name}},\n"
+"\n"
+"Just bumping this to the top of your inbox in case it got buried. Happy to share a concrete recommendation tailored to {{company}}."
+msgstr "Olá {{first_name}},\n"
+"\n"
+"Trazendo esta mensagem de volta caso tenha passado despercebida. Posso enviar uma recomendação prática pensada para a {{company}}."
+
+#: src/pages/sequences/sequence-templates.ts
+msgid "Hi {{first_name}},\n"
+"\n"
+"Leaving the door open whenever timing fits {{company}} — feel free to reply here anytime."
+msgstr "Olá {{first_name}},\n"
+"\n"
+"Deixo o canal aberto para quando fizer sentido na {{company}} — fique à vontade para responder por aqui quando quiser."
+
+#: src/pages/sequences/sequence-templates.ts
+msgid "Hi {{first_name}},\n"
+"\n"
+"Saw the recent movement at {{company}} and thought it was worth reaching out now while priorities are fresh.\n"
+"\n"
+"Can we connect briefly this week?"
+msgstr "Olá {{first_name}},\n"
+"\n"
+"Vi a movimentação recente na {{company}} e achei que valia falar agora enquanto o tema está quente.\n"
+"\n"
+"Conseguimos uma conversa breve esta semana?"
+
+#: src/pages/sequences/sequence-templates.ts
+msgid "Hi {{first_name}},\n"
+"\n"
+"We spoke a while back and I wanted to check if this priority is back on the radar at {{company}}.\n"
+"\n"
+"If it helps, I can share what changed on our side in 5 minutes."
+msgstr "Olá {{first_name}},\n"
+"\n"
+"Conversamos há um tempo e queria saber se este tema voltou para o radar da {{company}}.\n"
+"\n"
+"Se ajudar, consigo mostrar em 5 minutos o que evoluímos por aqui."
+
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Hi, this is how I'll sound when I read replies out loud."
 msgstr "Olá, é assim que vou soar quando ler as respostas em voz alta."
@@ -8756,6 +8913,10 @@ msgstr "Webhook HTTP"
 #: src/pages/AdminAnnouncements.tsx
 msgid "HTTPS link"
 msgstr "Link HTTPS"
+
+#: src/pages/signals/custom-signal-dialog.tsx
+msgid "https://example.com/news"
+msgstr "https://exemplo.com.br/noticias"
 
 #: src/pages/memory/memory-overview.tsx
 msgid "https://yourcompany.com.br"
@@ -9393,6 +9554,14 @@ msgstr "Chave"
 msgid "Key for {name}"
 msgstr "Chave de {name}"
 
+#: src/pages/signals/custom-signal-dialog.tsx
+msgid "Keywords"
+msgstr "Palavras-chave"
+
+#: src/pages/signals/custom-signal-dialog.tsx
+msgid "Keywords separated by commas (e.g. warehouse, expansion, hiring)"
+msgstr "Palavras-chave separadas por vírgula (ex.: galpão, expansão, contratação)"
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Kill switch active — automatic sends are paused and new messages go to Approvals."
 msgstr "Kill switch ativo — envios automáticos interrompidos e novas mensagens vão para Aprovações."
@@ -10028,6 +10197,10 @@ msgstr "Chinês mandarim"
 #: src/pages/workflows/workflow-node-card.tsx
 msgid "Manual"
 msgstr "Manual"
+
+#: src/pages/signals/custom-signal-dialog.tsx
+msgid "Manual / webhook only"
+msgstr "Somente manual / webhook"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Manual setup required"
@@ -10734,6 +10907,10 @@ msgstr "Monitore este sinal de compra para as contas da minha lista: {0}. {1}"
 #: src/lib/signals/use-monitor-prompt.ts
 msgid "Monitor this buying signal for the selected accounts ({accountNames}): {0}. {1}"
 msgstr "Monitore este sinal de compra nas contas selecionadas ({accountNames}): {0}. {1}"
+
+#: src/pages/signals/custom-signal-dialog.tsx
+msgid "Monitor URL"
+msgstr "Monitorar URL"
 
 #: src/pages/signals/signal-dialog.tsx
 msgid "Monitoring"
@@ -12244,6 +12421,11 @@ msgstr "Abrir"
 msgid "Open {0}"
 msgstr "Abrir {0}"
 
+#. placeholder {0}: signal.name
+#: src/pages/signals/my-signals.tsx
+msgid "Open {0} as automation"
+msgstr "Abrir {0} como automação"
+
 #. placeholder {0}: node.codeDisplay
 #: src/features/descoberta/filter-primitives.tsx
 msgid "Open {0} level"
@@ -12278,6 +12460,11 @@ msgstr "Abrir ticket"
 #: src/lib/builtin-tool-text.ts
 msgid "Open app screen"
 msgstr "Abrir tela do aplicativo"
+
+#: src/pages/signals/my-signals.tsx
+#: src/pages/signals/signal-dialog.tsx
+msgid "Open as Automation"
+msgstr "Abrir como Automação"
 
 #: src/pages/signals/my-signals.tsx
 msgid "Open automations"
@@ -12367,6 +12554,10 @@ msgstr "Abrir o menu"
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Open the page where {0} adds connectors."
 msgstr "Abra a página onde {0} adiciona conectores."
+
+#: src/pages/signals/custom-signal-dialog.tsx
+msgid "Open web (Dual-Engine)"
+msgstr "Busca aberta (Dual-Engine)"
 
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Open WhatsApp"
@@ -12785,6 +12976,7 @@ msgid "Pause"
 msgstr "Pausar"
 
 #. placeholder {0}: monitor.name
+#. placeholder {0}: signal.name
 #: src/pages/signals/my-signals.tsx
 msgid "Pause {0}"
 msgstr "Pausar {0}"
@@ -12997,6 +13189,10 @@ msgstr "Envios de plugins"
 msgid "Plugins"
 msgstr "Plugins"
 
+#: src/pages/signals/custom-signal-dialog.tsx
+msgid "PNCP (Public contracts)"
+msgstr "PNCP (Contratos públicos)"
+
 #: src/pages/signals/signal-collector.tsx
 msgid "PNCP tenders"
 msgstr "Licitações PNCP"
@@ -13038,6 +13234,10 @@ msgstr "Post rejeitado"
 #: src/pages/RoutineEditor.tsx
 msgid "POST to"
 msgstr "POST para"
+
+#: src/pages/sequences/sequence-templates.ts
+msgid "Post-signal outreach"
+msgstr "Pós-sinal quente"
 
 #: src/pages/signals/signal-search-options.tsx
 msgid "Posted"
@@ -13439,10 +13639,22 @@ msgstr "Na fila"
 msgid "Quick AI"
 msgstr "IA Rápida"
 
+#: src/pages/sequences/sequence-templates.ts
+msgid "Quick check-in — {{company}}"
+msgstr "Retomando contato — {{company}}"
+
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Quick conversation to align next steps"
 msgstr "Conversa rápida para alinhar os próximos passos"
+
+#: src/pages/sequences/sequence-templates.ts
+msgid "Quick follow-up"
+msgstr "Follow-up rápido"
+
+#: src/pages/sequences/sequence-templates.ts
+msgid "Quick question about {{company}}"
+msgstr "Pergunta rápida sobre a {{company}}"
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "R$ 360 thousand to R$ 4.8 million a year"
@@ -13500,8 +13712,21 @@ msgid "Re-engage quiet prospects with something new, not a check-in."
 msgstr "Reengajar um prospect quieto com algo novo, não com uma cobrança."
 
 #: src/lib/signals/localized-signals.ts
+#: src/pages/sequences/sequence-templates.ts
 msgid "Re-engagement"
 msgstr "Reengajamento"
+
+#: src/pages/sequences/sequence-templates.ts
+msgid "Re: Quick check-in — {{company}}"
+msgstr "Re: Retomando contato — {{company}}"
+
+#: src/pages/sequences/sequence-templates.ts
+msgid "Re: Quick question about {{company}}"
+msgstr "Re: Pergunta rápida sobre a {{company}}"
+
+#: src/pages/sequences/sequence-templates.ts
+msgid "Re: Saw the recent update at {{company}}"
+msgstr "Re: Vi a movimentação recente na {{company}}"
 
 #: src/pages/accounts/account-parts.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -13597,6 +13822,10 @@ msgstr "Lê suas contas, anotações, buscas e créditos. Não altera nada."
 #: src/pages/shell/import-status.ts
 msgid "Ready"
 msgstr "Pronto"
+
+#: src/pages/signals/signals-page.tsx
+msgid "Ready signal catalog"
+msgstr "Catálogo de sinais prontos"
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Ready-to-use templates"
@@ -14056,6 +14285,10 @@ msgstr "Remover habilidade {0}"
 msgid "Remove skills"
 msgstr "Remover habilidades"
 
+#: src/pages/sequences/new-sequence-dialog.tsx
+msgid "Remove step"
+msgstr "Remover passo"
+
 #. placeholder {0}: stop.name
 #: src/features/descoberta/mapa/components/RoutePanel.tsx
 msgid "Remove stop {0}"
@@ -14410,6 +14643,7 @@ msgid "Resume"
 msgstr "Retomar"
 
 #. placeholder {0}: monitor.name
+#. placeholder {0}: signal.name
 #: src/pages/signals/my-signals.tsx
 msgid "Resume {0}"
 msgstr "Retomar {0}"
@@ -14928,6 +15162,10 @@ msgstr "Salvando..."
 #: src/pages/shell/dialogs.tsx
 msgid "Saving…"
 msgstr "Salvando..."
+
+#: src/pages/sequences/sequence-templates.ts
+msgid "Saw the recent update at {{company}}"
+msgstr "Vi a movimentação recente na {{company}}"
 
 #: src/lib/call-session.ts
 msgid "Say yes or no, or answer in a sentence."
@@ -15797,6 +16035,7 @@ msgstr "Abas"
 
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
+#: src/pages/signals/custom-signal-dialog.tsx
 msgid "Short description (optional)"
 msgstr "Descrição curta (opcional)"
 
@@ -15807,6 +16046,10 @@ msgstr "Perguntas curtas e conversa são respondidas por este modelo; o resto co
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Short reference for the calendar"
 msgstr "Referência curta para o calendário"
+
+#: src/pages/sequences/sequence-templates.ts
+msgid "Should I close the loop?"
+msgstr "Posso encerrar por aqui?"
 
 #: src/components/VaultSettings.tsx
 msgid "Show"
@@ -15984,6 +16227,14 @@ msgstr "Sinal adicionado"
 #: src/components/CreditLedgerCard.tsx
 msgid "Signal check"
 msgstr "Verificação de sinal"
+
+#: src/pages/signals/custom-signal-dialog.tsx
+msgid "Signal name"
+msgstr "Nome do sinal"
+
+#: src/pages/sequences/sequence-templates.ts
+msgid "Signal opener"
+msgstr "Abertura pelo sinal"
 
 #: src/components/CreditLedgerCard.tsx
 msgid "Signal probe"
@@ -16251,6 +16502,7 @@ msgid "Source: Federal Revenue (sócios). People have no phone or e-mail."
 msgstr "Fonte: Receita Federal (sócios). Pessoas não têm telefone nem e-mail."
 
 #: src/pages/accounts/discovery-tab.tsx
+#: src/pages/signals/custom-signal-dialog.tsx
 msgid "Sources"
 msgstr "Fontes"
 
@@ -16431,6 +16683,11 @@ msgstr "Status"
 #: src/components/ComputerModeCard.tsx
 msgid "Stays on while bots work. Your files persist between sessions."
 msgstr "Fica ligado enquanto os bots trabalham. Seus arquivos continuam salvos entre as sessões."
+
+#. placeholder {0}: index + 1
+#: src/pages/sequences/new-sequence-dialog.tsx
+msgid "Step {0}"
+msgstr "Passo {0}"
 
 #. placeholder {0}: index + 1
 #: src/pages/sequences/step-editor.tsx
@@ -17736,6 +17993,11 @@ msgstr "Gatilho"
 msgid "Trigger type"
 msgstr "Tipo de gatilho"
 
+#. placeholder {0}: options.signalName
+#: src/pages/signals/signals-page.tsx
+msgid "Triggered by signal: {0}"
+msgstr "Disparado pelo sinal: {0}"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Triggers a manual ad metrics refresh for connected ad accounts (limited to once per hour)."
 msgstr "Dispara atualização manual de métricas de anúncios (máximo de uma vez por hora)."
@@ -18075,6 +18337,10 @@ msgstr "Enviando {label}"
 msgid "Urgent"
 msgstr "Urgente"
 
+#: src/pages/signals/custom-signal-dialog.tsx
+msgid "URL to monitor"
+msgstr "URL para monitorar"
+
 #: src/pages/AdminCostSettings.tsx
 msgid "US$ 1 in reais"
 msgstr "US$ 1 em reais"
@@ -18259,6 +18525,10 @@ msgstr "Validar WhatsApp"
 msgid "Value"
 msgstr "Valor"
 
+#: src/pages/sequences/sequence-templates.ts
+msgid "Value follow-up"
+msgstr "Follow-up de valor"
+
 #: src/pages/sequences/step-editor.tsx
 msgid "Variables"
 msgstr "Variáveis"
@@ -18284,6 +18554,10 @@ msgstr "Troca de fornecedor"
 #: src/pages/sequences/bridge-connect-dialog.tsx
 msgid "Verification code"
 msgstr "Código de verificação"
+
+#: src/pages/signals/custom-signal-dialog.tsx
+msgid "Verification criteria"
+msgstr "Critérios de verificação factual"
 
 #: src/lib/accounts/contact-origin.ts
 msgid "verified"
@@ -18410,6 +18684,10 @@ msgstr "Aguardar {0} dias úteis"
 msgid "Wait a moment and test again."
 msgstr "Aguarde um momento e teste novamente."
 
+#: src/pages/sequences/new-sequence-dialog.tsx
+msgid "Wait days"
+msgstr "Dias de espera"
+
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Wait for the uploads to finish."
 msgstr "Aguarde os envios terminarem."
@@ -18475,6 +18753,7 @@ msgid "Web, desktop and mobile apps"
 msgstr "Apps web, desktop e para celular"
 
 #: src/pages/RoutineEditor.tsx
+#: src/pages/signals/custom-signal-dialog.tsx
 #: src/pages/workflows/workflow-node-card.tsx
 msgid "Webhook"
 msgstr "Webhook"
@@ -18533,6 +18812,10 @@ msgstr "Agenda da semana"
 msgid "Weekdays"
 msgstr "Dias da semana"
 
+#: src/pages/signals/custom-signal-dialog.tsx
+msgid "Weekdays at 9:00"
+msgstr "Seg–Sex às 9h"
+
 #: src/lib/cron.ts
 msgid "Weekends"
 msgstr "Fins de semana"
@@ -18544,6 +18827,10 @@ msgstr "Semanalmente"
 #: src/pages/accounts/agenda-tab.tsx
 msgid "Weekly agenda"
 msgstr "Agenda semanal"
+
+#: src/pages/signals/custom-signal-dialog.tsx
+msgid "Weekly on Monday at 9:00"
+msgstr "Semanal (segunda às 9h)"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Weekly report: funnel, stalled accounts, risk, and next steps."
@@ -18568,6 +18855,10 @@ msgstr "O que saiu na imprensa sobre a empresa, do tipo que você escolher."
 #: src/pages/shell/dialogs.tsx
 msgid "What can this space use?"
 msgstr "O que este espaço pode usar?"
+
+#: src/pages/signals/custom-signal-dialog.tsx
+msgid "What counts as a real signal vs. noise? (optional)"
+msgstr "O que conta como sinal real vs. ruído? (opcional)"
 
 #: src/lib/signals/localized-signals.ts
 msgid "What customers say about the company: reviews and reported issues."
@@ -18884,6 +19175,14 @@ msgstr "Telegram do espaço"
 #: src/pages/shell/copilot-drawer.tsx
 msgid "Write 3 outreach steps"
 msgstr "Escrever 3 passos de abordagem"
+
+#: src/pages/sequences/new-sequence-dialog.tsx
+msgid "Write a 3-step B2B outreach sequence aligned with my ICP (subject, message, and wait days for each step)."
+msgstr "Escreva uma sequência B2B de 3 passos alinhada ao meu ICP (assunto, mensagem e dias de espera para cada passo)."
+
+#: src/pages/sequences/new-sequence-dialog.tsx
+msgid "Write a 3-step B2B outreach sequence for {chosenAccountName} aligned with my ICP (subject, message, and wait days for each step)."
+msgstr "Escreva uma sequência B2B de 3 passos para {chosenAccountName} alinhada ao meu ICP (assunto, mensagem e dias de espera para cada passo)."
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Write a message..."
