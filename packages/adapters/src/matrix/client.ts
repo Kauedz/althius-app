@@ -117,26 +117,6 @@ export interface MatrixClient {
     identifier: string,
   ): Promise<{ mxid: string | null; phones: string[] } | null>;
   sendText(userId: string, roomId: string, text: string, txnId: string): Promise<void>;
-  /** Uploads raw media bytes as the appservice user and returns the homeserver `mxc://` URI. */
-  uploadMedia?(
-    userId: string,
-    bytes: Uint8Array,
-    contentType: string,
-    filename?: string,
-  ): Promise<string>;
-  /** Sends a native voice note (`m.audio` + MSC3245 voice marker) into a Matrix room. */
-  sendAudio?(
-    userId: string,
-    roomId: string,
-    audio: {
-      mxcUrl: string;
-      mimeType: string;
-      sizeBytes: number;
-      durationMs?: number | null;
-      body?: string;
-    },
-    txnId: string,
-  ): Promise<void>;
   /** The bytes of a file the homeserver keeps (an mxc:// address), read as the appservice; refused past `maxBytes`. */
   downloadMedia(
     mxcUrl: string,
@@ -700,58 +680,6 @@ export function createMatrixClient(
       await call(
         `${home}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.room.message/${encodeURIComponent(txnId)}?${asUser(userId)}`,
         { method: "PUT", token: config.asToken, body: { msgtype: "m.text", body: text } },
-      );
-    },
-
-    async uploadMedia(userId, bytes, contentType, filename = "voice.ogg") {
-      const qs = new URLSearchParams({ user_id: userMxid(userId), filename });
-      const payload = new Uint8Array(bytes.byteLength);
-      payload.set(bytes);
-      const response = await fetcher(`${home}/_matrix/media/v3/upload?${qs}`, {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${config.asToken}`,
-          "content-type": contentType || "audio/ogg",
-        },
-        body: payload,
-        signal: AbortSignal.timeout(MEDIA_TIMEOUT_MS),
-      });
-      if (!response.ok) {
-        throw new MatrixRequestError(response.status, undefined, "Media upload failed.");
-      }
-      const parsed = (await response.json().catch(() => null)) as { content_uri?: unknown } | null;
-      if (typeof parsed?.content_uri !== "string" || !parsed.content_uri.startsWith("mxc://")) {
-        throw new MatrixRequestError(502, "M_UNKNOWN", "Homeserver did not return an mxc URI.");
-      }
-      return parsed.content_uri;
-    },
-
-    async sendAudio(userId, roomId, audio, txnId) {
-      const info: Record<string, unknown> = {
-        mimetype: audio.mimeType || "audio/ogg",
-        size: audio.sizeBytes,
-      };
-      if (typeof audio.durationMs === "number" && audio.durationMs > 0) {
-        info.duration = Math.round(audio.durationMs);
-      }
-      await call(
-        `${home}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.room.message/${encodeURIComponent(txnId)}?${asUser(userId)}`,
-        {
-          method: "PUT",
-          token: config.asToken,
-          body: {
-            msgtype: "m.audio",
-            body: audio.body || "voice.ogg",
-            url: audio.mxcUrl,
-            info,
-            "org.matrix.msc1767.audio": {
-              ...(typeof audio.durationMs === "number" && audio.durationMs > 0
-                ? { duration: Math.round(audio.durationMs) }
-                : {}),
-            },
-            "org.matrix.msc3245.voice": {},
-          },
-        },
       );
     },
 

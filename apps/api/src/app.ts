@@ -40,7 +40,6 @@ import {
   contentKeyProviderFromEnv,
   createAgentHomeStore,
   createArtifactStore,
-  createAutomationHandlers,
   createBackgroundJobHandlers,
   createCloudAgentConnection,
   createConnectorStack,
@@ -66,13 +65,11 @@ import {
   createWebProvider,
   deploymentMessaging,
   deploymentModelUsageLookup,
-  dispatchTriggerWorkflows,
   dnsEmailCheck,
   EmailEmulator,
   EnrichmentProfilePhoto,
   EnrichmentSettings,
   ExpoPushProvider,
-  executeWorkflowRun,
   GraphileJobPublisher,
   InMemoryJobQueue,
   InMemoryRealtimeFanout,
@@ -153,7 +150,6 @@ import { signArtifactDownloadUrl } from "@althius/core/node/artifact-url";
 import type { Pool, PrismaClient } from "@althius/db";
 import {
   createAccountEvents,
-  createAutomationRun,
   createBoardEvents,
   createDb,
   createPool,
@@ -161,7 +157,6 @@ import {
   createThreadEvents,
   describeRowSecurity,
   enqueueCallAnalysis,
-  getAutomationWorkflowForWebhook,
   IsolationError,
   installSecurityEventStore,
   markMatrixAccountAttention,
@@ -178,7 +173,6 @@ import {
   rowSecurityWarning,
   runAsSystem,
   securityEventRetentionDays,
-  verifyAutomationWebhookSecret,
   verifyContentKeys,
 } from "@althius/db";
 import type { Logger } from "@althius/logging";
@@ -220,7 +214,6 @@ import { configuredEmailProvider } from "./email.js";
 import type { AppEnv } from "./env.js";
 import { loadEnv } from "./env.js";
 import { healthRoutes } from "./health.js";
-import { readBoundedBody } from "./http-body.js";
 import { mountLocalComputerHost } from "./local-settings.js";
 import { marketingEmailRoutes, sendWelcomeEmail } from "./marketing-email.js";
 import { mountMarketingMediaRoute } from "./marketing-media.js";
@@ -935,22 +928,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
 
   const backupKeys = new AccountBackupKeyStore();
   const outboundSender = createOutboundSender(senderRoutes);
-  const automationRuntimeDeps = {
-    prisma,
-    runtime,
-    secretStore: secrets,
-    artifacts,
-    matrix: matrixClient,
-    outboundSender,
-    notifications,
-    voiceServerUrl: env.voiceServerUrl,
-    mcpAllowPrivateEndpoint: env.mcpAllowPrivateEndpoint,
-    onAccountChange: (spaceId: string) => accountEvents.notify(spaceId),
-    workerId: `api:${hostname()}:${process.pid}`,
-  };
-  const automationHandlers = createAutomationHandlers(automationRuntimeDeps);
   const router = createRouter({
-    automationHandlers,
     speechSummary:
       env.voiceSummaryMinChars === undefined
         ? undefined
@@ -1347,68 +1325,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     sessionActor,
   );
   mountWebhookHttpRoutes(app, { prisma, secrets, events, jobs });
-  app.post("/api/automations/:id/webhook", async (c) => {
-    const workflowId = c.req.param("id");
-    const authHeader = c.req.header("authorization") ?? "";
-    const bearer = /^Bearer\s+(.+)$/i.exec(authHeader)?.[1]?.trim() ?? null;
-    const candidate = bearer || c.req.header("x-althius-webhook-secret")?.trim() || null;
-    const found = await runAsSystem("automation webhook lookup", () =>
-      getAutomationWorkflowForWebhook(prisma, workflowId),
-    );
-    if (!found || !verifyAutomationWebhookSecret(candidate, found.webhookSecretHash)) {
-      return c.json({ error: "Unauthorized" }, 401);
-    }
-    const rawBody = await readBoundedBody(c.req.raw, 256 * 1024);
-    if (rawBody === null) return c.json({ error: "Payload too large" }, 413);
-    let payload: Record<string, unknown> = {};
-    if (rawBody.trim()) {
-      try {
-        const parsed = JSON.parse(rawBody);
-        payload =
-          parsed && typeof parsed === "object" && !Array.isArray(parsed)
-            ? (parsed as Record<string, unknown>)
-            : { value: parsed };
-      } catch {
-        payload = { text: rawBody };
-      }
-    }
-    const { workflow } = found;
-    const webhookNode = workflow.graph.nodes.find(
-      (n) => n.kind === "trigger" && n.config.triggerKind === "webhook",
-    );
-    const run = await runAsSystem("automation webhook run", () =>
-      createAutomationRun(prisma, {
-        spaceId: workflow.spaceId,
-        workflowId: workflow.id,
-        triggerNodeId: webhookNode?.id ?? null,
-        triggerType: "webhook",
-        triggerPayload: payload,
-        leaseOwner: automationRuntimeDeps.workerId,
-        leaseDurationMs: 5 * 60 * 1000,
-      }),
-    );
-    void runAsSystem("automation webhook execute", () =>
-      executeWorkflowRun({
-        prisma,
-        spaceId: workflow.spaceId,
-        workflowId: workflow.id,
-        runId: run.id,
-        graph: workflow.graph,
-        defaultBotId: workflow.defaultBotId,
-        triggerNodeId: run.triggerNodeId,
-        triggerType: "webhook",
-        triggerPayload: payload,
-        handlers: automationHandlers,
-      }),
-    ).catch((error) => {
-      getLogger().error("automation webhook execution failed", error, {
-        "space.id": workflow.spaceId,
-        workflowId: workflow.id,
-        runId: run.id,
-      });
-    });
-    return c.json({ accepted: true, runId: run.id }, 202);
-  });
   if (matrixConfig?.hsToken) {
     mountMatrixAppservice(app, {
       hsToken: matrixConfig.hsToken,
@@ -1435,33 +1351,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
                 await accountEvents.notify(audio.spaceId);
               }).catch((error) => {
                 getLogger().error("bridged audio call intelligence enqueue", error);
-              });
-            },
-            onInboundMessage: (inbound) => {
-              if (inbound.channel !== "whatsapp") return;
-              void runAsSystem("whatsapp automation trigger", () =>
-                dispatchTriggerWorkflows(automationRuntimeDeps, {
-                  spaceId: inbound.spaceId,
-                  triggerKind: "whatsapp",
-                  payload: {
-                    interactionId: inbound.interactionId,
-                    accountId: inbound.accountId,
-                    contactId: inbound.contactId,
-                    userId: inbound.userId,
-                    roomId: inbound.roomId,
-                    sender: inbound.sender,
-                    phone: inbound.address,
-                    address: inbound.address,
-                    text: inbound.text,
-                    ...(inbound.audio ? { audio: inbound.audio } : {}),
-                  },
-                  handlers: automationHandlers,
-                }),
-              ).catch((error) => {
-                getLogger().error("whatsapp automation trigger failed", error, {
-                  "space.id": inbound.spaceId,
-                  roomId: inbound.roomId,
-                });
               });
             },
           });

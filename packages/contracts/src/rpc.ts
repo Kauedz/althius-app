@@ -82,7 +82,6 @@ import {
   ATTACHMENT_COUNT_CEILING,
 } from "./attachments.js";
 import {
-  AutomationPendingApprovalSchema,
   AutomationRunEventSchema,
   AutomationRunSchema,
   AutomationWorkflowSchema,
@@ -90,7 +89,6 @@ import {
   CreateCustomSignalInput,
   CustomSignalDefinitionSchema,
   ListAutomationRunsInput,
-  ResolveAutomationApprovalInput,
   TriggerAutomationRunInput,
   UpdateAutomationWorkflowInput,
   UpdateCustomSignalInput,
@@ -2451,8 +2449,6 @@ export const appContract = {
     listRuns: oc.input(ListAutomationRunsInput.optional()).output(z.array(AutomationRunSchema)),
     getRun: oc.input(z.object({ runId: Id })).output(AutomationRunSchema),
     subscribeRun: oc.input(z.object({ runId: Id })).output(eventIterator(AutomationRunEventSchema)),
-    listPendingApprovals: oc.output(z.array(AutomationPendingApprovalSchema)),
-    resolveApproval: oc.input(ResolveAutomationApprovalInput).output(AutomationRunSchema),
   },
   customSignals: {
     list: oc.output(z.array(CustomSignalDefinitionSchema)),

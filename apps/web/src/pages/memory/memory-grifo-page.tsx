@@ -9,15 +9,16 @@ import {
   parseIcpGrifo,
   SPACE_KNOWLEDGE_DOCUMENTS,
 } from "@althius/contracts";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@althius/ui-web";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, toast } from "@althius/ui-web";
 import { t as translate } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import type { FormEvent, ReactNode } from "react";
-import { useMemo, useRef, useState } from "react";
-import { openModuleCopilot } from "../../lib/copilot-context";
+import type { ReactNode } from "react";
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useSpaceQueries } from "../../lib/query";
-import { CompanyGraphSection } from "../company-graph";
+import { useSpaceRpc } from "../../lib/space-rpc";
+import { CompanyGraphSection, findPrimaryBotId } from "../company-graph";
 import { SpaceKnowledgeSection, SpaceMemorySection } from "../KnowledgeSection";
 import { CadenceRulesEditor } from "./memory-cadence-rules";
 import { MemoryFactsList } from "./memory-facts-list";
@@ -48,17 +49,21 @@ export function buildGrillMePrompt(website: string): string {
 
 /**
  * Aba Memória (/app/memoria):
- * - Formulário direto de ICP editável inline (`IcpTab`) sem sair da tela, com opção de preencher
- *   ao vivo pelo Copiloto lateral (`openModuleCopilot`).
- * - Cards rápidos de visão geral (`Personas`, `Regras de cadência`, `Notas compartilhadas`, `Arquivos`,
- *   `Empresa`) + Grafo da empresa (`CompanyGraphSection`).
+ * - Sub-aba "Grafo da empresa": exibe o grafo real do workspace (`CompanyGraphSection`, lido de
+ *   `vault/company.md`) com assistente guiado "Desenhar com o Orbe" (estilo Grill me),
+ *   para o usuário construir ICP, Organização Alvo e Perfil do Consumidor conversando com o bot
+ *   a partir do site da empresa — sem preencher formulários manuais extensos.
+ * - Sub-aba "Memória do workspace": exibe e edita a memória real do workspace (`SpaceMemorySection`,
+ *   mesma base de Configurações -> Memória).
  */
 export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = {}) {
   const { t } = useLingui();
+  const navigate = useNavigate();
   const queries = useSpaceQueries();
+  const rpc = useSpaceRpc();
   const [openSection, setOpenSection] = useState<MemorySection | null>(null);
   const [websiteDraft, setWebsiteDraft] = useState("");
-  const icpSectionRef = useRef<HTMLElement | null>(null);
+  const [startingInterview, setStartingInterview] = useState(false);
 
   const listOptions = queries.memory.list.queryOptions({ input: { scope: "user" } });
   const listQuery = useQuery({ ...listOptions, refetchOnMount: "always" });
@@ -67,6 +72,9 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
   const factsOptions = queries.memory.listFacts.queryOptions({ input: { limit: 100 } });
   const factsQuery = useQuery({ ...factsOptions, refetchOnMount: "always" });
   const factsCount = factsQuery.data?.length ?? 0;
+
+  const botsQuery = useQuery(queries.bots.list.queryOptions());
+  const bots = botsQuery.data ?? [];
 
   const grifoDoc = useMemo(() => docs.find((d) => d.path === ICP_GRIFO_PATH), [docs]);
   const progress = useMemo(
@@ -86,26 +94,31 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
     docs.some((doc) => doc.path === def.vaultPath || doc.path === def.unvaultPath),
   ).length;
 
-  function handleStartGrillMe(e?: FormEvent) {
+  async function handleStartGrillMe(e?: React.FormEvent) {
     e?.preventDefault();
-    openModuleCopilot({
-      prompt: buildGrillMePrompt(websiteDraft),
-      autoSend: true,
-    });
-  }
-
-  function handleOpenSection(section: MemorySection) {
-    if (section === "icp") {
-      icpSectionRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    if (startingInterview) return;
+    const botId = findPrimaryBotId(bots);
+    if (!botId) {
+      toast.error(t`No bot available to start the interview`);
       return;
     }
-    setOpenSection(section);
+    setStartingInterview(true);
+    try {
+      await rpc.threads.send({
+        botId,
+        text: buildGrillMePrompt(websiteDraft),
+        clientNonce: crypto.randomUUID(),
+      });
+      navigate(`/app/${botId}`);
+    } catch {
+      toast.error(t`Could not start conversation with Orbe`);
+    } finally {
+      setStartingInterview(false);
+    }
   }
 
-  const sections: Record<
-    Exclude<MemorySection, "icp">,
-    { title: string; width: string; body: ReactNode }
-  > = {
+  const sections: Record<MemorySection, { title: string; width: string; body: ReactNode }> = {
+    icp: { title: t`ICP`, width: "data-[side=right]:sm:max-w-3xl", body: <IcpTab /> },
     personas: {
       title: t`Personas`,
       width: "data-[side=right]:sm:max-w-5xl",
@@ -132,30 +145,26 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
       body: <SpaceKnowledgeSection />,
     },
   };
-  const current = openSection && openSection !== "icp" ? sections[openSection] : null;
+  const current = openSection ? sections[openSection] : null;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-10">
-      <section ref={icpSectionRef} className="@container">
-        <IcpTab />
-      </section>
-
+    <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pb-10">
       <MemoryOverview
         icp={progress.icp}
         personas={progress.personas}
         cadence={{ filled: cadenceCount }}
         notes={{ filled: notes }}
         files={{ filled: files, total: fileDefs.length }}
-        onOpen={handleOpenSection}
+        onOpen={setOpenSection}
         website={websiteDraft}
         onWebsiteChange={setWebsiteDraft}
-        onDesign={handleStartGrillMe}
-        designing={false}
+        onDesign={(event) => void handleStartGrillMe(event)}
+        designing={startingInterview}
       />
 
       <CompanyGraphSection workspaceName={workspaceName} />
 
-      <Sheet open={current !== null} onOpenChange={(open) => !open && setOpenSection(null)}>
+      <Sheet open={openSection !== null} onOpenChange={(open) => !open && setOpenSection(null)}>
         <SheetContent
           side="right"
           initialFocus={false}

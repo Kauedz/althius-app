@@ -234,7 +234,7 @@ export function AutomationsPage() {
             aria-hidden="true"
           />
           <h1 className="text-heading2 font-light tracking-wide text-foreground uppercase">
-            <Trans>Routines</Trans>
+            <Trans>Automations</Trans>
           </h1>
           <Badge variant="secondary" className="rounded-full tabular-nums">
             {filteredRoutines.length}

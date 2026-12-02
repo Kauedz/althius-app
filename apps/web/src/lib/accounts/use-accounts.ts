@@ -33,7 +33,6 @@ import { fetchFresh } from "@althius/core/query";
 import type { QueryClient } from "@tanstack/react-query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { clearActivationChecklistCache } from "../../pages/shell/activation-checklist";
 import type { RunnerBot } from "../discovery/use-discovery";
 import { INBOX_ENABLED } from "../features";
 import { useSpaceQueries } from "../query";
@@ -613,7 +612,6 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}): 
     },
     async importAccounts(rows) {
       const result = await rpc.accounts.import({ rows });
-      clearActivationChecklistCache();
       await reload();
       return result;
     },

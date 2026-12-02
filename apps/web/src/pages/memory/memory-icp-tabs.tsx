@@ -1,8 +1,10 @@
-import type { GrifoPersonaKey, GrifoPersonaProfile, IcpGrifo } from "@althius/contracts";
 import {
   emptyIcpGrifo,
   GRIFO_PERSONA_KEYS,
+  type GrifoPersonaKey,
+  type GrifoPersonaProfile,
   ICP_GRIFO_PATH,
+  type IcpGrifo,
   parseIcpGrifo,
   writeIcpGrifo,
 } from "@althius/contracts";
@@ -10,13 +12,12 @@ import { Button, Input, Textarea, toast } from "@althius/ui-web";
 import { t as translate } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, Sparkles } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { MessageCircle, Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { openModuleCopilot } from "../../lib/copilot-context";
 import { useSpaceQueries } from "../../lib/query";
 import { useSpaceRpc } from "../../lib/space-rpc";
-import { clearActivationChecklistCache } from "../shell/activation-checklist";
+import { findPrimaryBotId } from "../company-graph";
 
 type MemoryDoc = { id: string; path: string; content: string; revision: number };
 
@@ -69,7 +70,7 @@ export function stateFromRegion(region: string): string | undefined {
   return named.length >= 1 ? named[0]?.[1] : undefined;
 }
 
-/** The discovery URL "Buscar pelo ICP" opens: opens Discovery where the saved ICP auto-applies. */
+/** The discovery URL "Buscar pelo ICP" opens: free text from the segment, the UF from the region. */
 export function discoveryUrlFromIcp(grifo: IcpGrifo): string {
   const params = new URLSearchParams({ tab: "discovery" });
   const segment = grifo.organizacaoAlvo.segmentoIndustria.trim();
@@ -98,10 +99,37 @@ function useIcpDocument() {
     const content = writeIcpGrifo(next);
     if (doc) await rpc.memory.update({ documentId: doc.id, content });
     else await rpc.memory.save({ scope: "user", path: ICP_GRIFO_PATH, content });
-    clearActivationChecklistCache();
     await queryClient.invalidateQueries({ queryKey: list.queryKey });
   }
   return { grifo, revision: doc?.revision ?? 0, save, loading: listQuery.isPending };
+}
+
+function useStartBotConversation() {
+  const queries = useSpaceQueries();
+  const rpc = useSpaceRpc();
+  const navigate = useNavigate();
+  const { t } = useLingui();
+  const bots = useQuery(queries.bots.list.queryOptions()).data ?? [];
+  const [busy, setBusy] = useState(false);
+  async function start(text: string, stay = false) {
+    const botId = findPrimaryBotId(bots);
+    if (!botId) {
+      toast.error(t`No bot available to chat with`);
+      return null;
+    }
+    setBusy(true);
+    try {
+      await rpc.threads.send({ botId, text, clientNonce: crypto.randomUUID() });
+      if (!stay) navigate(`/app/${botId}`);
+      return botId;
+    } catch {
+      toast.error(t`Could not reach Orbe`);
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { start, busy };
 }
 
 type OrgField = keyof IcpGrifo["organizacaoAlvo"];
@@ -115,7 +143,6 @@ const orgForm = (): ReadonlyArray<readonly [OrgField, string, boolean]> => [
   ["tipoEmpresa", translate`Company type`, false],
   ["doresEmpresa", translate`Target company pains`, true],
   ["caracteristicasSucesso", translate`What the best customers have in common`, true],
-  ["observacoes", translate`What to avoid / out of target`, true],
 ];
 const buyerForm = (): ReadonlyArray<readonly [BuyerField, string, boolean]> => [
   ["cargoFuncao", translate`Buyer job title`, false],
@@ -138,11 +165,12 @@ export function icpProgress(grifo: IcpGrifo) {
   };
 }
 
-/** Direct editable ICP form: edit inline in 30s or fill live alongside the Copilot drawer without leaving Memory. */
+/** Aba ICP: a form the bot fills live in the conversation, and the person can edit directly. */
 export function IcpTab() {
   const { t } = useLingui();
   const navigate = useNavigate();
   const { grifo, revision, save, loading } = useIcpDocument();
+  const bot = useStartBotConversation();
   const [draft, setDraft] = useState<IcpGrifo>(grifo);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -192,20 +220,18 @@ export function IcpTab() {
         </h2>
         <div className="flex flex-wrap gap-2">
           <Button
-            type="button"
             variant="outline"
             className="h-9 rounded-full"
-            data-testid="memory-icp-copilot"
-            onClick={() => openModuleCopilot({ prompt: buildIcpInterviewPrompt(), autoSend: true })}
+            disabled={bot.busy}
+            onClick={() => void bot.start(buildIcpInterviewPrompt())}
           >
-            <Sparkles aria-hidden="true" className="size-4" />
-            <Trans>Fill with Copilot</Trans>
+            <MessageCircle aria-hidden="true" className="size-4" />
+            <Trans>Montar com o Orbe</Trans>
           </Button>
           <Button
-            type="button"
             className="h-9 rounded-full"
             data-testid="memory-icp-search"
-            onClick={() => navigate("/app/contas?tab=discovery")}
+            onClick={() => navigate(discoveryUrlFromIcp(draft))}
           >
             <Search aria-hidden="true" className="size-4" />
             <Trans>Buscar pelo ICP</Trans>
@@ -247,7 +273,6 @@ export function IcpTab() {
       {dirty ? (
         <div className="flex justify-end gap-2">
           <Button
-            type="button"
             variant="ghost"
             size="sm"
             onClick={() => {
@@ -257,7 +282,7 @@ export function IcpTab() {
           >
             <Trans>Descartar</Trans>
           </Button>
-          <Button type="button" size="sm" disabled={saving} onClick={() => void onSave()}>
+          <Button size="sm" disabled={saving} onClick={() => void onSave()}>
             <Trans>Salvar ICP</Trans>
           </Button>
         </div>
@@ -277,21 +302,15 @@ function IcpField({
   long: boolean;
   onChange: (value: string) => void;
 }) {
-  const id = useId();
   return (
-    <div className="flex flex-col gap-1.5 text-[13px] text-muted-foreground">
-      <label htmlFor={id}>{label}</label>
+    <label className="flex flex-col gap-1.5 text-[13px] text-muted-foreground">
+      <span>{label}</span>
       {long ? (
-        <Textarea
-          id={id}
-          rows={3}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-        />
+        <Textarea rows={3} value={value} onChange={(event) => onChange(event.target.value)} />
       ) : (
-        <Input id={id} value={value} onChange={(event) => onChange(event.target.value)} />
+        <Input value={value} onChange={(event) => onChange(event.target.value)} />
       )}
-    </div>
+    </label>
   );
 }
 

@@ -14,7 +14,6 @@ import {
   NativeSelectOption,
 } from "@althius/ui-web";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { Network } from "lucide-react";
 import { useState } from "react";
 import { useLocalizedSignals } from "../../lib/signals/localized-signals";
 import type { SignalSchedule } from "../../lib/signals/signal-schedule";
@@ -301,7 +300,6 @@ export function SignalDialog({
   onAdd,
   onConnectApify,
   onDraftNow,
-  onOpenAsAutomation,
   onClose,
 }: {
   type: SignalType | null;
@@ -325,12 +323,9 @@ export function SignalDialog({
   onConnectApify: (signal: AbortSignal) => Promise<"connected" | "pending" | "aborted">;
   /** Runs the signal's monitor now; absent when it has none. */
   onDraftNow?: (() => Promise<void>) | undefined;
-  /** Creates a visual automation flow triggered by this signal and opens it in the Canvas. */
-  onOpenAsAutomation?: ((type: SignalType) => Promise<void>) | undefined;
   onClose: () => void;
 }) {
   const { localizeType } = useLocalizedSignals();
-  const [openingAutomation, setOpeningAutomation] = useState(false);
   const localized = type ? localizeType(type) : null;
   const collector = type ? signalCollector(type.id) : null;
   const block = type ? signalActivationBlock(type.id, connected) : null;
@@ -341,18 +336,6 @@ export function SignalDialog({
       collector?.requiredConnectors.includes("apify") ||
         collector?.optionalConnectors.includes("apify"),
     );
-
-  async function openAsAutomation() {
-    if (!type || !onOpenAsAutomation || openingAutomation) return;
-    setOpeningAutomation(true);
-    try {
-      await onOpenAsAutomation(type);
-      onClose();
-    } finally {
-      setOpeningAutomation(false);
-    }
-  }
-
   return (
     <Dialog
       open={type !== null}
@@ -380,56 +363,22 @@ export function SignalDialog({
           </div>
           {probe ? <HiddenCustomerPanel onDraftNow={onDraftNow} /> : null}
           {monitored ? (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-muted-foreground">
-                <Trans>Monitoring</Trans>
-              </p>
-              {onOpenAsAutomation ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={openingAutomation}
-                  data-testid="signal-open-as-automation"
-                  onClick={() => void openAsAutomation()}
-                  className="gap-1.5 rounded-full"
-                >
-                  <Network className="size-3.5" aria-hidden="true" />
-                  <Trans>Open as Automation</Trans>
-                </Button>
-              ) : null}
-            </div>
+            <p className="text-sm text-muted-foreground">
+              <Trans>Monitoring</Trans>
+            </p>
           ) : block ? (
             <ActivationBlock block={block} canManage={canManage} onClose={onClose} />
           ) : (
-            <>
-              <MonitorForm
-                key={type.id}
-                type={type}
-                bots={bots}
-                accounts={accounts}
-                allowAccountScope={collector.kind !== "active-probe"}
-                allowAllAccounts={!hasSpecificMonitors}
-                onAdd={onAdd}
-                onClose={onClose}
-              />
-              {onOpenAsAutomation ? (
-                <div className="flex justify-start border-t border-border/60 pt-3">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={openingAutomation}
-                    data-testid="signal-open-as-automation"
-                    onClick={() => void openAsAutomation()}
-                    className="gap-1.5 rounded-full text-xs text-muted-foreground hover:text-foreground"
-                  >
-                    <Network className="size-3.5" aria-hidden="true" />
-                    <Trans>Open as Automation</Trans>
-                  </Button>
-                </div>
-              ) : null}
-            </>
+            <MonitorForm
+              key={type.id}
+              type={type}
+              bots={bots}
+              accounts={accounts}
+              allowAccountScope={collector.kind !== "active-probe"}
+              allowAllAccounts={!hasSpecificMonitors}
+              onAdd={onAdd}
+              onClose={onClose}
+            />
           )}
         </DialogContent>
       ) : null}

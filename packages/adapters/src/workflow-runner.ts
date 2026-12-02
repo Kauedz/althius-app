@@ -116,8 +116,6 @@ export type ExecuteWorkflowRunInput = {
   fromNodeId?: string | null;
   /** Optional pre-seeded upstream outputs (used when resuming after approval or in tests). */
   seedOutputs?: Map<string, unknown>;
-  /** Optional pre-seeded upstream branches taken (used when resuming after approval). */
-  seedBranches?: Map<string, WorkflowEdgeBranch | null>;
   /** Optional approval decision when resuming a run that paused on an approval node. */
   approvalResolution?: { nodeId: string; decision: "approved" | "rejected" };
   handlers?: WorkflowRunHandlers;
@@ -208,7 +206,7 @@ export async function executeWorkflowRun(
     completedOutputs: new Set(outputs.keys()),
   });
 
-  const branchTakenByNode = new Map<string, WorkflowEdgeBranch | null>(input.seedBranches ?? []);
+  const branchTakenByNode = new Map<string, WorkflowEdgeBranch | null>();
   const completedNodeIds = new Set<string>(plan.reusedNodeIds);
   const skippedNodeIds: string[] = [];
   const triggerPayload = input.triggerPayload ?? {};
@@ -270,7 +268,7 @@ export async function executeWorkflowRun(
     }
 
     const incoming = plan.incomingByNode.get(nodeId) ?? [];
-    if (incoming.length > 0 && nodeId !== input.fromNodeId) {
+    if (incoming.length > 0) {
       const hasActiveIncoming = incoming.some(
         (edge) =>
           completedNodeIds.has(edge.from) && edgeMatchesParentBranch(edge, branchTakenByNode),

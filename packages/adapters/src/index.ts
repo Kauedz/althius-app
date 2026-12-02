@@ -15,7 +15,6 @@ export * from "./artifacts.js";
 export * from "./assistant-server.js";
 export * from "./auto-review.js";
 export * from "./auto-review-factory.js";
-export * from "./automation-runtime.js";
 export * from "./aws-kms-key-provider.js";
 export * from "./background-job-handlers.js";
 export * from "./billing-emulator.js";

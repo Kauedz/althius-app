@@ -160,7 +160,6 @@ export function createJobReconciler(
     reconcileCrm?: () => Promise<void>;
     reconcileMarketing?: () => Promise<void>;
     reconcileFunnelTriggers?: () => Promise<void>;
-    reconcileAutomations?: () => Promise<void>;
     reconcileSignalMonitor?: () => Promise<void>;
     reconcileBookings?: () => Promise<void>;
     reconcileCallAnalyses?: () => Promise<void>;
@@ -225,7 +224,6 @@ export function createJobReconciler(
           deps.reconcileCrm,
           deps.reconcileMarketing,
           deps.reconcileFunnelTriggers,
-          deps.reconcileAutomations,
           deps.reconcileSignalMonitor,
           deps.reconcileBookings,
           deps.reconcileCallAnalyses,

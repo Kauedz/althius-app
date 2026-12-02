@@ -5,7 +5,6 @@ import { ArrowLeft, Clock, Pause } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { authClient } from "../../lib/auth";
-import { useRegisterCopilotContext } from "../../lib/copilot-context";
 import { rpc } from "../../lib/rpc";
 import { useSequenceContext, useSequences } from "../../lib/sequences/use-sequences";
 import { CompanyMark } from "../accounts/account-parts";
@@ -67,16 +66,6 @@ export function SequencePage({ sequenceId }: { sequenceId: string }) {
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const [activeEditing, setActiveEditing] = useState(false);
-
-  useRegisterCopilotContext(
-    sequence
-      ? {
-          entityId: sequence.id,
-          entityName: sequence.name,
-          summary: `Open sequence: "${sequence.name}" (status: ${sequence.status}, ${sequence.steps.length} steps${account ? `, account: ${account.name}` : ""}).`,
-        }
-      : null,
-  );
 
   if (!sequence) {
     return loading ? null : (
