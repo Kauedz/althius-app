@@ -5,6 +5,7 @@ export type ShellModuleId =
   | "memory"
   | "sequences"
   | "signals"
+  | "automations"
   | "approvals"
   | "hub"
   | "marketing";
@@ -31,7 +32,7 @@ export const MARKETING_SHELL_MODULE = {
 
 /**
  * The primary work modules pinned under the bot roster, in order (G25: Hub and Marketing removed,
- * Memory + ICP Grifo added).
+ * Memory + ICP Grifo added; visual Automations separated cleanly from Bot Routines).
  */
 export const SHELL_MODULES = [
   // Memória comes first: the ICP is built there with the bot (spec 25/11).
@@ -39,6 +40,7 @@ export const SHELL_MODULES = [
   { id: "accounts", kind: "page", path: "/app/contas" },
   { id: "sequences", kind: "page", path: "/app/sequencias" },
   { id: "signals", kind: "page", path: "/app/sinais" },
+  { id: "automations", kind: "page", path: "/app/automacoes" },
   { id: "approvals", kind: "page", path: "/app/aprovacoes" },
 ] as const satisfies readonly ShellModule[];
 

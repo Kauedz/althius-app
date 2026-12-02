@@ -9,12 +9,13 @@ import {
 } from "./shell-modules";
 
 describe("shell modules", () => {
-  it("lists the five work modules in menu order (memory, accounts, sequences, signals, approvals)", () => {
+  it("lists the six work modules in menu order (memory, accounts, sequences, signals, automations, approvals)", () => {
     expect(SHELL_MODULES.map((module) => module.id)).toEqual([
       "memory",
       "accounts",
       "sequences",
       "signals",
+      "automations",
       "approvals",
     ]);
     expect(visibleShellModules(false).map((module) => module.id)).toEqual([
@@ -22,6 +23,7 @@ describe("shell modules", () => {
       "accounts",
       "sequences",
       "signals",
+      "automations",
       "approvals",
     ]);
   });
@@ -32,6 +34,7 @@ describe("shell modules", () => {
       "accounts",
       "sequences",
       "signals",
+      "automations",
       "approvals",
     ]);
     expect(activeShellModule("/app/marketing", null, false)).toBeNull();
@@ -56,6 +59,7 @@ describe("shell modules", () => {
     ["/app/memoria", "memory"],
     ["/app/memoria/topicos", "memory"],
     ["/app/sinais", "signals"],
+    ["/app/automacoes", "automations"],
     ["/app/sequencias", "sequences"],
     ["/app/aprovacoes", "approvals"],
   ])("maps the page route %s to %s", (path, module) => {
