@@ -1,20 +1,28 @@
-import type { CompanyBaseFilter, DescobertaCompany } from "@althius/contracts";
+import type { CompanyBaseFilter, DescobertaCompany, IcpGrifo } from "@althius/contracts";
 import {
   cnpjRootOf,
   DESCOBERTA_ADD_BATCH_MAX,
   DESCOBERTA_TAG_BATCH_MAX,
   DESCOBERTA_TAG_MAX_LENGTH,
+  emptyIcpGrifo,
+  ICP_GRIFO_PATH,
+  parseIcpGrifo,
+  writeIcpGrifo,
 } from "@althius/contracts";
 import { Button, Spinner, ToggleGroup, ToggleGroupItem, toast } from "@althius/ui-web";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
-import { PanelLeftOpen } from "lucide-react";
+import { BookmarkPlus, PanelLeftOpen, Target } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAccounts } from "../../lib/accounts/use-accounts";
+import { useRegisterCopilotContext } from "../../lib/copilot-context";
 import { useDiscovery, useLgpd } from "../../lib/discovery/use-discovery";
 import { rpc, selectedSpaceId } from "../../lib/rpc";
+import { useSpaceRpc } from "../../lib/space-rpc";
 import { LgpdDialog } from "../../pages/accounts/lgpd-dialog";
+import { clearActivationChecklistCache } from "../../pages/shell/activation-checklist";
 import {
   descobertaApi,
   useDescobertaCatalog,
@@ -43,6 +51,7 @@ import {
   uiFiltersFromCompanyBaseFilter,
 } from "./filters-model";
 import { formatCompactCount } from "./format";
+import { applyDescobertaFiltersToIcp, icpToDescobertaFilters } from "./icp-filters";
 import type { DescobertaAddToListInput, DescobertaAddToListOutput } from "./mapa/types";
 import { FilterScribbleIcon } from "./scribbles";
 
@@ -295,16 +304,66 @@ export function DescobertaPage({
         : undefined;
 
   // Debounced recent search recording when user narrows beyond default
+  const spaceRpc = useSpaceRpc();
+  const hasExplicitInitialFilters = Boolean(
+    initialFilters || (initialCnaes && initialCnaes.length > 0) || initialState || initialQuery,
+  );
+  const [icpDocId, setIcpDocId] = useState<string | null>(null);
+  const [savedIcp, setSavedIcp] = useState<IcpGrifo | null>(null);
+  const [icpApplied, setIcpApplied] = useState(false);
+  const [savingIcp, setSavingIcp] = useState(false);
+  const userTouchedFiltersRef = useRef(false);
+
+  const icpPreset = useMemo(() => (savedIcp ? icpToDescobertaFilters(savedIcp) : null), [savedIcp]);
+
+  // Load saved ICP once per space and pre-apply it when Discovery opens without explicit URL filters.
+  useEffect(() => {
+    let cancelled = false;
+    const listMemory = spaceRpc.memory?.list;
+    if (typeof listMemory !== "function") return;
+    listMemory({ scope: "user" })
+      .then((docs) => {
+        if (cancelled) return;
+        const doc = docs.find((entry) => entry.path === ICP_GRIFO_PATH);
+        if (!doc) {
+          setIcpDocId(null);
+          setSavedIcp(null);
+          return;
+        }
+        const parsed = parseIcpGrifo(doc.content);
+        setIcpDocId(doc.id);
+        setSavedIcp(parsed);
+        if (!hasExplicitInitialFilters && !userTouchedFiltersRef.current) {
+          const preset = icpToDescobertaFilters(parsed);
+          if (preset.hasCriteria) {
+            setFilters(preset.filters);
+            setIcpApplied(true);
+            resetPagination();
+          }
+        }
+      })
+      .catch(() => {
+        // Ignore when memory RPC is unavailable in isolated test harnesses.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [spaceRpc, hasExplicitInitialFilters]);
+
+  const activeFiltersSummary = useMemo(() => summarizeFilters(filters), [filters]);
+  useRegisterCopilotContext(
+    activeFiltersSummary ? { descobertaFiltersSummary: activeFiltersSummary } : null,
+  );
+
   const recentTimerRef = useRef<number | undefined>(undefined);
   useEffect(() => {
-    const summary = summarizeFilters(filters);
-    if (!summary) return;
+    if (!activeFiltersSummary) return;
     window.clearTimeout(recentTimerRef.current);
     recentTimerRef.current = window.setTimeout(() => {
-      setRecentSearches(pushRecentSearch(spaceKey, summary, filters));
+      setRecentSearches(pushRecentSearch(spaceKey, activeFiltersSummary, filters));
     }, 1200);
     return () => window.clearTimeout(recentTimerRef.current);
-  }, [filters, spaceKey]);
+  }, [filters, spaceKey, activeFiltersSummary]);
 
   function resetPagination() {
     setCursors([undefined]);
@@ -313,13 +372,73 @@ export function DescobertaPage({
   }
 
   function updateFilters(patch: Partial<DescobertaUiFilters>) {
+    userTouchedFiltersRef.current = true;
+    setIcpApplied(false);
     setFilters((prev) => ({ ...prev, ...patch }));
     resetPagination();
   }
 
   function replaceFilters(next: DescobertaUiFilters) {
+    userTouchedFiltersRef.current = true;
+    setIcpApplied(false);
     setFilters(next);
     resetPagination();
+  }
+
+  function applyMyIcp() {
+    if (!icpPreset?.hasCriteria) return;
+    userTouchedFiltersRef.current = true;
+    setFilters(icpPreset.filters);
+    setIcpApplied(true);
+    resetPagination();
+  }
+
+  function clearMyIcp() {
+    userTouchedFiltersRef.current = true;
+    setFilters(DEFAULT_DESCOBERTA_FILTERS);
+    setIcpApplied(false);
+    resetPagination();
+  }
+
+  const hasSavableIcpFilters = Boolean(
+    filters.segments.length > 0 ||
+      filters.primaryCnaes.length > 0 ||
+      filters.states.length > 0 ||
+      filters.regions.length > 0 ||
+      filters.cities.length > 0 ||
+      filters.sizes.length > 0 ||
+      filters.employeesMinInput.trim() ||
+      filters.employeesMaxInput.trim() ||
+      filters.revenueMinInput.trim() ||
+      filters.revenueMaxInput.trim() ||
+      filters.nameInput.trim(),
+  );
+
+  async function saveFiltersToMyIcp() {
+    if (savingIcp || !hasSavableIcpFilters) return;
+    setSavingIcp(true);
+    try {
+      const nextIcp = applyDescobertaFiltersToIcp(savedIcp ?? emptyIcpGrifo(), filters);
+      const content = writeIcpGrifo(nextIcp);
+      if (icpDocId && typeof spaceRpc.memory?.update === "function") {
+        await spaceRpc.memory.update({ documentId: icpDocId, content });
+      } else if (typeof spaceRpc.memory?.save === "function") {
+        const saved = await spaceRpc.memory.save({
+          scope: "user",
+          path: ICP_GRIFO_PATH,
+          content,
+        });
+        setIcpDocId(saved.id);
+      }
+      setSavedIcp(nextIcp);
+      setIcpApplied(true);
+      clearActivationChecklistCache();
+      toast.success(t`Filters saved to your ICP`);
+    } catch {
+      toast.error(t`Could not save filters to your ICP`);
+    } finally {
+      setSavingIcp(false);
+    }
   }
 
   function addTagToCompanies(cnpjs: readonly string[], tag: string) {
@@ -537,6 +656,70 @@ export function DescobertaPage({
               <Trans>People list</Trans>
             </ToggleGroupItem>
           </ToggleGroup>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {icpApplied ? (
+            <div
+              data-testid="descoberta-icp-chip"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs text-foreground"
+            >
+              <Target aria-hidden="true" className="size-3.5 text-muted-foreground" />
+              <span className="font-medium">
+                <Trans>My ICP applied</Trans>
+              </span>
+              <span aria-hidden="true" className="text-muted-foreground">
+                ·
+              </span>
+              <Link
+                to="/app/memoria"
+                className="text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <Trans>Edit</Trans>
+              </Link>
+              <span aria-hidden="true" className="text-muted-foreground">
+                /
+              </span>
+              <button
+                type="button"
+                data-testid="descoberta-icp-clear"
+                onClick={clearMyIcp}
+                className="text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <Trans>Clear</Trans>
+              </button>
+            </div>
+          ) : (
+            <>
+              {icpPreset?.hasCriteria ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  data-testid="descoberta-apply-icp"
+                  onClick={applyMyIcp}
+                  className="h-8 gap-1.5 rounded-full px-3 text-xs"
+                >
+                  <Target aria-hidden="true" className="size-3.5" />
+                  <Trans>Apply my ICP</Trans>
+                </Button>
+              ) : null}
+              {hasSavableIcpFilters ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={savingIcp}
+                  data-testid="descoberta-save-icp"
+                  onClick={() => void saveFiltersToMyIcp()}
+                  className="h-8 gap-1.5 rounded-full px-3 text-xs text-muted-foreground hover:text-foreground"
+                >
+                  <BookmarkPlus aria-hidden="true" className="size-3.5" />
+                  <Trans>Save filters to my ICP</Trans>
+                </Button>
+              ) : null}
+            </>
+          )}
         </div>
       </div>
 

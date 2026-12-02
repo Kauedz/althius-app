@@ -86,6 +86,7 @@ vi.mock("../../lib/space-rpc", () => ({
   }),
 }));
 
+import { subscribeCopilotOpen } from "../../lib/copilot-context";
 import { buildGrillMePrompt, MemoryGrifoPage } from "./memory-grifo-page";
 
 let container: HTMLDivElement;
@@ -94,7 +95,7 @@ let root: Root;
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
-  document.body.appendChild(container);
+  document.body.append(container);
   root = createRoot(container);
   sendSpy.mockClear();
   navigateSpy.mockClear();
@@ -111,7 +112,10 @@ describe("MemoryGrifoPage", () => {
     expect(buildGrillMePrompt("")).toContain("Complexity Matrix");
   });
 
-  it("renders real CompanyGraphSection, starts Grill me interview with Orbe, and switches to real workspace memory", async () => {
+  it("renders inline ICP form, opens Copilot inline without navigating away, and opens section sheets", async () => {
+    const copilotSpy = vi.fn();
+    const unsubscribe = subscribeCopilotOpen(copilotSpy);
+
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     await act(async () => {
       root.render(
@@ -124,21 +128,22 @@ describe("MemoryGrifoPage", () => {
     });
 
     await vi.waitFor(() => {
+      expect(container.querySelector('[data-testid="memory-icp-tab"]')).not.toBeNull();
       expect(container.querySelector('[data-testid="mock-company-graph"]')).not.toBeNull();
-      // One card per section, each with how much of it is filled.
+      // One card per section, each with how much of it is filled (11 fields total including exclusions).
       expect(container.querySelector('[data-testid="memory-card-icp"]')?.textContent).toContain(
-        "1/10",
+        "1/11",
       );
     });
 
-    // Fill company website and start Grill me interview with Orbe
+    // Fill company website and start Grill me interview inline via Copilot drawer
     const siteInput = container.querySelector<HTMLInputElement>(
       'input[aria-label="Company website"]',
     );
     expect(siteInput).not.toBeNull();
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-      setter?.call(siteInput, "https://evoluttrading.com.br");
+      setter?.call(siteInput, "https://exemplo.com.br");
       siteInput?.dispatchEvent(new Event("input", { bubbles: true }));
     });
 
@@ -150,15 +155,17 @@ describe("MemoryGrifoPage", () => {
       grillBtn?.click();
     });
 
-    expect(sendSpy).toHaveBeenCalledWith(
+    expect(copilotSpy).toHaveBeenCalledWith(
       expect.objectContaining({
-        botId: "orbe",
-        text: expect.stringContaining("https://evoluttrading.com.br"),
+        prompt: expect.stringContaining("https://exemplo.com.br"),
+        autoSend: true,
       }),
     );
-    expect(navigateSpy).toHaveBeenCalledWith("/app/orbe");
+    // Never ejects the user out of /app/memoria to /app/orbe.
+    expect(navigateSpy).not.toHaveBeenCalled();
+    unsubscribe();
 
-    // The five section cards open their editors in a side sheet; the notes card shows the real notes list.
+    // The five section cards remain visible; clicking notes opens the real notes sheet.
     expect(
       [...container.querySelectorAll('[data-testid^="memory-card-"]')]
         .map((card) => card.getAttribute("data-testid"))

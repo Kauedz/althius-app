@@ -2318,6 +2318,10 @@ msgstr "Aplicar"
 msgid "Apply filters"
 msgstr "Aplicar filtros"
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Apply my ICP"
+msgstr "Aplicar meu ICP"
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "Applying filters…"
 msgstr "Aplicando filtros…"
@@ -3785,6 +3789,7 @@ msgid "Claude subscription"
 msgstr "Assinatura do Claude"
 
 #: src/components/AskCard.tsx
+#: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/filter-primitives.tsx
 #: src/features/descoberta/mapa/components/AnalysisSummaryCard.tsx
 #: src/features/descoberta/mapa/components/RoutePanel.tsx
@@ -5403,10 +5408,6 @@ msgstr "Não foi possível pré-visualizar esta planilha."
 msgid "Could not query the radar right now. Try again."
 msgstr "Não foi possível consultar o radar agora. Tente novamente."
 
-#: src/pages/memory/memory-icp-tabs.tsx
-msgid "Could not reach Orbe"
-msgstr "Não foi possível falar com o Orbe"
-
 #: src/lib/model-connection-preflight.ts
 msgid "Could not reach the model server."
 msgstr "Não foi possível acessar o servidor do modelo."
@@ -5553,6 +5554,10 @@ msgstr "Não foi possível salvar a Revisão automática"
 msgid "Could not save calendar"
 msgstr "Não foi possível salvar o calendário"
 
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Could not save filters to your ICP"
+msgstr "Não foi possível salvar os filtros no seu ICP"
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Could not save funnel trigger"
 msgstr "Não foi possível salvar o gatilho de funil"
@@ -5676,10 +5681,6 @@ msgstr "Não foi possível mostrar a credencial"
 #: src/components/integrations/plugin-marketplace.tsx
 msgid "Could not sign in"
 msgstr "Não foi possível entrar"
-
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "Could not start conversation with Orbe"
-msgstr "Não foi possível iniciar conversa com o Orbe"
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Could not start OAuth"
@@ -6899,6 +6900,7 @@ msgid "Each run costs 1 credit, however many signals it checks."
 msgstr "Cada execução custa 1 crédito, não importa quantos sinais ela verifica."
 
 #: src/components/AskCard.tsx
+#: src/features/descoberta/descoberta-page.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/call-intelligence.tsx
 #: src/pages/AccountSettingsOverlay.tsx
@@ -7726,6 +7728,10 @@ msgstr "Preencher ICP pelo meu site"
 msgid "Fill in the missing variables first"
 msgstr "Preencha antes as variáveis que faltam"
 
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "Fill with Copilot"
+msgstr "Preencher com o Copiloto"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Fills in the ICP and Personas in Memory while you answer Orbe's questions."
 msgstr "Preenche o ICP e as Personas da Memória enquanto você responde às perguntas do Orbe."
@@ -7829,6 +7835,10 @@ msgstr "Filtros ({activeFilterCount})"
 #: src/pages/accounts/discovery-profile.tsx
 msgid "Filters found in your text. Remove what doesn't fit, then apply."
 msgstr "Filtros encontrados no seu texto. Remova o que não se encaixa e aplique."
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Filters saved to your ICP"
+msgstr "Filtros salvos no seu ICP"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Finance"
@@ -8755,7 +8765,6 @@ msgid "Icon set"
 msgstr "Conjunto de ícones"
 
 #: src/pages/company-graph/company-graph-panel.tsx
-#: src/pages/memory/memory-grifo-page.tsx
 #: src/pages/memory/memory-overview.tsx
 msgid "ICP"
 msgstr "ICP"
@@ -10678,10 +10687,6 @@ msgstr "Monitore este sinal de compra nas contas selecionadas ({accountNames}): 
 msgid "Monitoring"
 msgstr "Monitorando"
 
-#: src/pages/memory/memory-icp-tabs.tsx
-msgid "Montar com o Orbe"
-msgstr "Montar com o Orbe"
-
 #: src/lib/billing.ts
 msgid "month"
 msgstr "mês"
@@ -10841,6 +10846,10 @@ msgstr "Silenciado"
 #: src/pages/accounts/accounts-page.tsx
 msgid "My accounts"
 msgstr "Minhas contas"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "My ICP applied"
+msgstr "Meu ICP aplicado"
 
 #: src/features/descoberta/mapa/components/MapRightControls.tsx
 #: src/features/descoberta/mapa/DescobertaMapaTab.tsx
@@ -11350,14 +11359,6 @@ msgstr "Nenhuma automação corresponde aos filtros atuais."
 #: src/pages/hub/agenda-tab.tsx
 msgid "No booking calendar yet"
 msgstr "Nenhum calendário de agendamento ainda"
-
-#: src/pages/memory/memory-icp-tabs.tsx
-msgid "No bot available to chat with"
-msgstr "Nenhum bot disponível para conversar"
-
-#: src/pages/memory/memory-grifo-page.tsx
-msgid "No bot available to start the interview"
-msgstr "Nenhum bot disponível para iniciar a entrevista"
 
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/bot-picker.tsx
@@ -14740,6 +14741,10 @@ msgstr "Criar busca salva"
 #: src/components/VaultSettings.tsx
 msgid "Save credential"
 msgstr "Salvar credencial"
+
+#: src/features/descoberta/descoberta-page.tsx
+msgid "Save filters to my ICP"
+msgstr "Salvar filtros no meu ICP"
 
 #: src/pages/accounts/committee-search.tsx
 msgid "Save key"
@@ -18553,6 +18558,10 @@ msgstr "O que a empresa vende."
 #: src/pages/shell/bot-panel.tsx
 msgid "What this bot is for"
 msgstr "Para que serve este bot"
+
+#: src/pages/memory/memory-icp-tabs.tsx
+msgid "What to avoid / out of target"
+msgstr "O que evitar / fora do perfil"
 
 #: src/components/teach/SkillDraftCard.tsx
 msgid "What to return"
