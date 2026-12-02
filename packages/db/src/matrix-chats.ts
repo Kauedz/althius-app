@@ -168,6 +168,20 @@ export async function recordMatrixReply(
       url: string;
       mimeType: string;
     }) => void;
+    /** A person's inbound message (text or voice note) was recorded: triggers matching automations. */
+    onInboundMessage?: (inbound: {
+      interactionId: string;
+      spaceId: string;
+      userId: string;
+      accountId: string;
+      contactId: string | null;
+      roomId: string;
+      channel: string | null;
+      address: string | null;
+      sender: string;
+      text: string;
+      audio?: { url: string; mimeType: string; durationMs: number | null };
+    }) => void;
   } = {},
 ): Promise<"recorded" | "probe" | "unknown_room" | "duplicate" | "ignored"> {
   const chat = await prisma.matrixChat.findUnique({ where: { roomId: reply.roomId } });
@@ -227,6 +241,21 @@ export async function recordMatrixReply(
       userId: chat.userId,
       url: reply.audio.url,
       mimeType: reply.audio.mimeType,
+    });
+  }
+  if (who === "person" && !reply.call) {
+    hooks.onInboundMessage?.({
+      interactionId: result.value.id,
+      spaceId: chat.spaceId,
+      userId: chat.userId,
+      accountId: chat.accountId,
+      contactId: chat.contactId,
+      roomId: reply.roomId,
+      channel: chat.channel,
+      address: chat.address,
+      sender: reply.sender ?? "",
+      text: reply.audio ? "" : reply.text,
+      ...(reply.audio ? { audio: reply.audio } : {}),
     });
   }
   // The people who follow this contact hear of what the person sent; what the owner wrote is no news to them.

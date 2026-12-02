@@ -248,6 +248,23 @@ export const ListAutomationRunsInput = z.object({
 });
 export type ListAutomationRunsInput = z.infer<typeof ListAutomationRunsInput>;
 
+export const AutomationPendingApprovalSchema = z.object({
+  runId: Id,
+  workflowId: Id,
+  workflowName: z.string(),
+  nodeId: z.string(),
+  approvalId: Id.nullable(),
+  question: z.string(),
+  createdAt: IsoDate,
+});
+export type AutomationPendingApproval = z.infer<typeof AutomationPendingApprovalSchema>;
+
+export const ResolveAutomationApprovalInput = z.object({
+  runId: Id,
+  decision: z.enum(["approved", "rejected"]),
+});
+export type ResolveAutomationApprovalInput = z.infer<typeof ResolveAutomationApprovalInput>;
+
 export const AutomationRunEventSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("run_started"),

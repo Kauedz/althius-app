@@ -2419,6 +2419,7 @@ msgstr "Approvals: {modeLabel}"
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/message-cards.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "Approve"
 msgstr "Approve"
 
@@ -2700,12 +2701,26 @@ msgstr "Automated senders will appear after they post here."
 msgid "Automated service"
 msgstr "Automated service"
 
+#: src/pages/approvals/approvals-page.tsx
+#: src/pages/workflows/workflows-page.tsx
+msgid "Automation rejected"
+msgstr "Automation rejected"
+
+#: src/pages/approvals/approvals-page.tsx
+#: src/pages/workflows/workflows-page.tsx
+msgid "Automation resumed"
+msgstr "Automation resumed"
+
 #: src/components/SidebarFooter.tsx
 #: src/pages/shell/copilot-drawer.tsx
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Automations"
 msgstr "Automations"
+
+#: src/pages/approvals/approvals-page.tsx
+msgid "Automations waiting for approval"
+msgstr "Automations waiting for approval"
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Autopilot"
@@ -5815,6 +5830,11 @@ msgstr "Could not update"
 #: src/pages/McpServersOverlay.tsx
 msgid "Could not update agent access"
 msgstr "Could not update agent access"
+
+#: src/pages/approvals/approvals-page.tsx
+#: src/pages/workflows/workflows-page.tsx
+msgid "Could not update approval"
+msgstr "Could not update approval"
 
 #: src/pages/automations/AutomationsPage.tsx
 msgid "Could not update automation"
@@ -14107,6 +14127,7 @@ msgstr "Regras salvas"
 #: src/pages/marketing/post-composer-sheet.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-actions.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "Reject"
 msgstr "Reject"
 
