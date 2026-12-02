@@ -1264,6 +1264,18 @@ msgstr "Account"
 msgid "Account (optional)"
 msgstr "Account (optional)"
 
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Account / CRM action"
+msgstr "Account / CRM action"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Account / funnel event"
+msgstr "Account / funnel event"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Account action"
+msgstr "Account action"
+
 #: src/pages/shell/bot-panel.tsx
 msgid "Account default"
 msgstr "Account default"
@@ -1300,6 +1312,10 @@ msgstr "Account research"
 #: src/pages/accounts/accounts-page.tsx
 msgid "Account scope"
 msgstr "Account scope"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Account stage changed"
+msgstr "Account stage changed"
 
 #: src/pages/marketing/engagement-tab.tsx
 msgid "Account type"
@@ -1381,6 +1397,8 @@ msgstr "Actions for space"
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
+#: src/pages/workflows/workflow-canvas.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "Active"
 msgstr "Active"
 
@@ -1391,6 +1409,10 @@ msgstr "Active · Private · Head office"
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "Active (02)"
 msgstr "Active (02)"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Active ads"
+msgstr "Active ads"
 
 #: src/lib/signals/localized-signals.ts
 #: src/pages/accounts/discovery-filters.tsx
@@ -1609,6 +1631,14 @@ msgstr "Add MCP server"
 msgid "Add media"
 msgstr "Add media"
 
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Add node"
+msgstr "Add node"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Add note to account"
+msgstr "Add note to account"
+
 #: src/pages/ScratchpadSection.tsx
 msgid "Add open work"
 msgstr "Add open work"
@@ -1634,6 +1664,10 @@ msgstr "Add server"
 msgid "Add server URL"
 msgstr "Add server URL"
 
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Add shape"
+msgstr "Add shape"
+
 #: src/pages/accounts/account-site.tsx
 msgid "Add site"
 msgstr "Add site"
@@ -1646,9 +1680,17 @@ msgstr "Add skills"
 msgid "Add step"
 msgstr "Add step"
 
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Add sticky note"
+msgstr "Add sticky note"
+
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Add tag"
 msgstr "Add tag"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Add text"
+msgstr "Add text"
 
 #: src/pages/accounts/account-registry.tsx
 msgid "Add the company's CNPJ to look it up."
@@ -1803,8 +1845,13 @@ msgid "Agenda or talking points"
 msgstr "Agenda or talking points"
 
 #: src/pages/memory/memory-facts-list.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Agent"
 msgstr "Agent"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Agent (Bot)"
+msgstr "Agent (Bot)"
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Agents:"
@@ -1813,6 +1860,10 @@ msgstr "Agents:"
 #: src/pages/accounts/lgpd-dialog.tsx
 msgid "Agree"
 msgstr "Agree"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "AI rule (natural language)"
+msgstr "AI rule (natural language)"
 
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/committee-search.tsx
@@ -1840,6 +1891,7 @@ msgstr "All assistants"
 
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/agent-import.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "All bots"
 msgstr "All bots"
 
@@ -1876,12 +1928,17 @@ msgstr "All states"
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/hub/agenda-tab.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "All statuses"
 msgstr "All statuses"
 
 #: src/pages/Artifacts.tsx
 msgid "All time"
 msgstr "All time"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "All workflows"
+msgstr "All workflows"
 
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
@@ -2249,6 +2306,7 @@ msgid "Applying filters…"
 msgstr "Applying filters…"
 
 #: src/pages/signals/signal-collector.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Approval"
 msgstr "Approval"
 
@@ -2308,6 +2366,7 @@ msgid "Approve this server to let your agent use its tools."
 msgstr "Approve this server to let your agent use its tools."
 
 #: src/pages/PluginSubmissionsPanel.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Approved"
 msgstr "Approved"
 
@@ -2444,6 +2503,10 @@ msgstr "Assemble a proposal from the account, committee, and conversation."
 msgid "Assign conversation owner"
 msgstr "Assign conversation owner"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Assigned bot"
+msgstr "Assigned bot"
+
 #. placeholder {0}: account.assignedUserName || "another user"
 #: src/pages/accounts/account-actions.tsx
 msgid "Assigned to {0}. Only the assigned owner can start sequences."
@@ -2533,6 +2596,10 @@ msgstr "Authorize this server so agents can use its tools. A popup opens."
 msgid "Auto"
 msgstr "Auto"
 
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Auto-arrange"
+msgstr "Auto-arrange"
+
 #: src/pages/marketing/channels-strip.tsx
 msgid "Auto-publishing disabled"
 msgstr "Auto-publishing disabled"
@@ -2550,7 +2617,8 @@ msgid "Automated service"
 msgstr "Automated service"
 
 #: src/components/SidebarFooter.tsx
-#: src/pages/automations/AutomationsPage.tsx
+#: src/pages/shell/module-menu.tsx
+#: src/pages/shell/module-page.tsx
 msgid "Automations"
 msgstr "Automations"
 
@@ -2718,6 +2786,7 @@ msgstr "Blocked"
 
 #: src/lib/signals/signal-source.ts
 #: src/pages/signals/signal-collector.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "BNDES financing"
 msgstr "BNDES financing"
 
@@ -2794,6 +2863,10 @@ msgstr "Bot"
 msgid "Bot"
 msgstr "Bot"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Bot chat"
+msgstr "Bot chat"
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Bot in prospect conversations"
 msgstr "Bot in prospect conversations"
@@ -2818,6 +2891,10 @@ msgstr "Bot replied"
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Bot replied in {0}"
 msgstr "Bot replied in {0}"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Bot routines"
+msgstr "Bot routines"
 
 #: src/pages/shell/computer-overlay.tsx
 msgid "Bot screen"
@@ -2916,6 +2993,10 @@ msgstr "Browser and screen"
 #: src/pages/hub/agenda-tab.tsx
 msgid "Buffer between meetings"
 msgstr "Buffer between meetings"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Build your first automation"
+msgstr "Build your first automation"
 
 #: src/lib/work-status-label.ts
 msgid "Building the buying committee…"
@@ -3030,6 +3111,7 @@ msgstr "Calculating…"
 #: src/pages/automations/AutomationsPage.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/marketing-page.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "Calendar"
 msgstr "Calendar"
 
@@ -3196,6 +3278,7 @@ msgstr "Can't read images"
 #: src/pages/SpaceMembersSection.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 #: src/pages/team-map/TeamMapPage.tsx
+#: src/pages/workflows/workflow-canvas.tsx
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -3264,6 +3347,10 @@ msgstr "Candidatas analisadas"
 #: src/components/ApprovalRulePreview.tsx
 msgid "Candidate rule"
 msgstr "Candidate rule"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Canvas"
+msgstr "Canvas"
 
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Canvas zoom"
@@ -3734,6 +3821,10 @@ msgstr "Click and fill in the page"
 msgid "Click companies on the map or use Shift+click to build a route with up to 20 stops."
 msgstr "Click companies on the map or use Shift+click to build a route with up to 20 stops."
 
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Click the left port of another node to connect."
+msgstr "Click the left port of another node to connect."
+
 #: src/features/descoberta/mapa/components/RadarPanel.tsx
 msgid "Click the map to set the center"
 msgstr "Click the map to set the center"
@@ -3787,6 +3878,10 @@ msgstr "Close chart"
 msgid "Close computer"
 msgstr "Close computer"
 
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Close history"
+msgstr "Close history"
+
 #: src/pages/shell/message-cards.tsx
 msgid "Close image preview"
 msgstr "Close image preview"
@@ -3837,6 +3932,10 @@ msgstr "Close search"
 #: src/components/integrations/skills-dialog.tsx
 msgid "Close skills"
 msgstr "Close skills"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Close tab"
+msgstr "Close tab"
 
 #: src/components/markdown-copy.tsx
 msgid "Close table"
@@ -3966,10 +4065,6 @@ msgstr "Comfortable"
 msgid "coming soon"
 msgstr "coming soon"
 
-#: src/pages/RoutineEditor.tsx
-msgid "Coming soon"
-msgstr "Coming soon"
-
 #: src/pages/signals/signal-dialog.tsx
 msgid "Coming soon: this signal has no source to read from yet."
 msgstr "Coming soon: this signal has no source to read from yet."
@@ -4003,6 +4098,10 @@ msgstr "Comment on a ticket"
 #: src/pages/KnowledgeSection.tsx
 msgid "Commercial proposal"
 msgstr "Commercial proposal"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Commercial signal"
+msgstr "Commercial signal"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Communication"
@@ -4129,6 +4228,10 @@ msgstr "company match"
 msgid "Company name"
 msgstr "Company name"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Company news"
+msgstr "Company news"
+
 #: src/features/descoberta/mapa/components/MapRightControls.tsx
 msgid "Company points"
 msgstr "Company points"
@@ -4246,8 +4349,17 @@ msgid "Concentration by state"
 msgstr "Concentration by state"
 
 #: src/pages/sequences/step-editor.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Condition"
 msgstr "Condition"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Condition (Yes / No)"
+msgstr "Condition (Yes / No)"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Condition mode"
+msgstr "Condition mode"
 
 #: src/pages/sequences/sequences-table.tsx
 msgid "Conditional branches"
@@ -4383,6 +4495,10 @@ msgstr "Connect an app"
 msgid "Connect API key"
 msgstr "Connect API key"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Connect approval branch"
+msgstr "Connect approval branch"
+
 #: src/components/SidebarFooter.tsx
 #: src/pages/Shell.tsx
 #: src/pages/shell/bot-rail.tsx
@@ -4405,6 +4521,10 @@ msgstr "Connect Google Calendar or Outlook to generate links automatically."
 msgid "Connect Google Calendar or Outlook to view your events here and generate meeting links automatically."
 msgstr "Connect Google Calendar or Outlook to view your events here and generate meeting links automatically."
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Connect input"
+msgstr "Connect input"
+
 #: src/pages/shell/message-cards.tsx
 msgid "Connect MCP server “{name}”"
 msgstr "Connect MCP server “{name}”"
@@ -4421,9 +4541,17 @@ msgstr "Connect Meta Ads, Google Ads, or LinkedIn Ads to inspect metrics."
 msgid "Connect my own"
 msgstr "Connect my own"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Connect No branch"
+msgstr "Connect No branch"
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Connect OAuth"
 msgstr "Connect OAuth"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Connect output"
+msgstr "Connect output"
 
 #: src/pages/approvals/approvals-page.tsx
 msgid "Connect sender"
@@ -4453,6 +4581,10 @@ msgstr "Connect this post's channel in Marketing before approving it."
 msgid "Connect to a third-party agent"
 msgstr "Connect to a third-party agent"
 
+#: src/pages/workflows/workflows-page.tsx
+msgid "Connect triggers, bots, signals, conditions, WhatsApp and voice in one visual flow."
+msgstr "Connect triggers, bots, signals, conditions, WhatsApp and voice in one visual flow."
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Connect WhatsApp"
 msgstr "Connect WhatsApp"
@@ -4469,6 +4601,10 @@ msgstr "Connect with API key"
 #: src/pages/accounts/committee-search.tsx
 msgid "Connect with credentials"
 msgstr "Connect with credentials"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Connect Yes branch"
+msgstr "Connect Yes branch"
 
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Connect your ads provider to see campaigns."
@@ -4597,6 +4733,10 @@ msgstr "Contacts and Social Media"
 #: src/pages/accounts/account-actions.tsx
 msgid "Contacts:"
 msgstr "Contacts:"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Contains"
+msgstr "Contains"
 
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/import-status.ts
@@ -4922,6 +5062,10 @@ msgstr "Could not create section"
 #: src/pages/shell/dialogs.tsx
 msgid "Could not create space"
 msgstr "Could not create space"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Could not create workflow"
+msgstr "Could not create workflow"
 
 #: src/pages/Onboarding.tsx
 msgid "Could not create your bot"
@@ -5333,6 +5477,10 @@ msgstr "Could not rewrite instruction"
 msgid "Could not run routine"
 msgstr "Could not run routine"
 
+#: src/pages/workflows/workflows-page.tsx
+msgid "Could not run workflow"
+msgstr "Could not run workflow"
+
 #: src/pages/AdminAccess.tsx
 #: src/pages/AdminCompanies.tsx
 #: src/pages/AdminCostSettings.tsx
@@ -5430,6 +5578,10 @@ msgstr "Could not save the tag."
 #: src/pages/shell/message-cards.tsx
 msgid "Could not save this choice"
 msgstr "Could not save this choice"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Could not save workflow"
+msgstr "Could not save workflow"
 
 #: src/pages/hub/agenda-tab.tsx
 msgid "Could not schedule meeting"
@@ -5951,6 +6103,10 @@ msgstr "Custom header"
 msgid "Custom profile"
 msgstr "Custom profile"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Custom signal"
+msgstr "Custom signal"
+
 #: src/pages/shell/dialogs.tsx
 msgid "Customer support"
 msgstr "Customer support"
@@ -5975,6 +6131,10 @@ msgstr "D+{0}"
 #: src/pages/sequences/sequence-card.tsx
 msgid "D+{days}"
 msgstr "D+{days}"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Daily"
+msgstr "Daily"
 
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "Daily {metric} chart"
@@ -6196,6 +6356,10 @@ msgstr "Delete group"
 msgid "Delete memories too"
 msgstr "Delete memories too"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Delete node"
+msgstr "Delete node"
+
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/marketing/delete-post-dialog.tsx
 #: src/pages/marketing/post-composer-sheet.tsx
@@ -6222,6 +6386,10 @@ msgstr "Delete this post?"
 #: src/pages/SpaceSettingOverrides.tsx
 msgid "Delete this Space's credentials?"
 msgstr "Delete this Space's credentials?"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Delete workflow"
+msgstr "Delete workflow"
 
 #: src/pages/shell/message-view.tsx
 msgid "deleted"
@@ -6613,6 +6781,14 @@ msgstr "Due date"
 msgid "Duplicate"
 msgstr "Duplicate"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Duplicate node"
+msgstr "Duplicate node"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Duplicate workflow"
+msgstr "Duplicate workflow"
+
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Duration"
@@ -6777,6 +6953,7 @@ msgstr "Edits ICP, memory and accounts, and runs searches within their credit li
 #: src/pages/sequences/bridge-connect-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/SpaceMembersSection.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Email"
 msgstr "Email"
 
@@ -6805,6 +6982,7 @@ msgid "Email or phone number"
 msgstr "Email or phone number"
 
 #: src/pages/accounts/interaction-timeline.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Email received"
 msgstr "Email received"
 
@@ -6840,6 +7018,10 @@ msgstr "empty"
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Empty message"
 msgstr "Empty message"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Empty: forwards upstream output"
+msgstr "Empty: forwards upstream output"
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Enable Autopilot"
@@ -6981,6 +7163,10 @@ msgstr "Environment variables: {names}"
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "EPP (360K–4.8M)"
 msgstr "EPP (360K–4.8M)"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Equals"
+msgstr "Equals"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "error"
@@ -7179,6 +7365,14 @@ msgstr "Everything your bots ran, recent and old. Click a run to open it."
 #: src/pages/accounts/search-launcher.tsx
 msgid "Exact company count"
 msgstr "Exact company count"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Exact rule (zero cost)"
+msgstr "Exact rule (zero cost)"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Example: Price is below 100 or customer asked for a quote."
+msgstr "Example: Price is below 100 or customer asked for a quote."
 
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/shell/discovery-results-card.tsx
@@ -7492,6 +7686,10 @@ msgstr "Filter by ad network"
 msgid "Filter by assistant"
 msgstr "Filter by assistant"
 
+#: src/pages/workflows/workflows-page.tsx
+msgid "Filter by bot"
+msgstr "Filter by bot"
+
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Filter by calendar"
@@ -7520,6 +7718,7 @@ msgstr "Filter by state"
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/campaigns-tab.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "Filter by status"
 msgstr "Filter by status"
 
@@ -7703,6 +7902,10 @@ msgstr "Fit"
 msgid "Fit not evaluated"
 msgstr "Fit not evaluated"
 
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Fit view"
+msgstr "Fit view"
+
 #: src/pages/memory/memory-cadence-rules.tsx
 msgid "Fluxo"
 msgstr "Fluxo"
@@ -7823,6 +8026,7 @@ msgid "French"
 msgstr "French"
 
 #: src/pages/signals/signal-schedule-field.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Frequency"
 msgstr "Frequency"
 
@@ -7870,6 +8074,10 @@ msgstr "Fullscreen"
 #: src/pages/automations/AutomationsPage.tsx
 msgid "Funnel"
 msgstr "Funnel"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Funnel event"
+msgstr "Funnel event"
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Funnel triggers"
@@ -7946,6 +8154,10 @@ msgstr "Generate link"
 #: src/pages/accounts/call-intelligence.tsx
 msgid "Generate summary"
 msgstr "Generate summary"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Generate voice audio → WhatsApp (TTS)"
+msgstr "Generate voice audio → WhatsApp (TTS)"
 
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -8056,6 +8268,10 @@ msgstr "Got it"
 msgid "Grades the company's service: whether it was a bot, the quality and whether the reply led to a sale."
 msgstr "Grades the company's service: whether it was a bot, the quality and whether the reply led to a sale."
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Greater than"
+msgstr "Greater than"
+
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Grid"
 msgstr "Grid"
@@ -8147,6 +8363,10 @@ msgstr ""
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Has tax debt"
 msgstr "Has tax debt"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Has voice audio"
+msgstr "Has voice audio"
 
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Hashtags"
@@ -8290,6 +8510,10 @@ msgstr "Hindi"
 msgid "Hiring in volume (3+ open roles)"
 msgstr "Hiring in volume (3+ open roles)"
 
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "History"
+msgstr "History"
+
 #: src/pages/sequences/step-preview.tsx
 msgid "Hoje"
 msgstr "Hoje"
@@ -8383,6 +8607,10 @@ msgstr "How to check"
 msgid "How will you use Althius?"
 msgstr "How will you use Althius?"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "HTTP Webhook"
+msgstr "HTTP Webhook"
+
 #: src/pages/AdminAnnouncements.tsx
 msgid "HTTPS link"
 msgstr "HTTPS link"
@@ -8395,6 +8623,10 @@ msgstr "https://yourcompany.com.br"
 #: src/pages/shell/module-page.tsx
 msgid "Hub"
 msgstr "Hub"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Human approval"
+msgstr "Human approval"
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "human in {human}"
@@ -8488,8 +8720,14 @@ msgid "Ignore"
 msgstr "Ignore"
 
 #: src/pages/marketing/post-media-field.tsx
+#: src/pages/workflows/workflow-canvas.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Image"
 msgstr "Image"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Image caption or prompt"
+msgstr "Image caption or prompt"
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts
@@ -8690,6 +8928,10 @@ msgstr "Input"
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Inputs"
 msgstr "Inputs"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Insert variable"
+msgstr "Insert variable"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Inspect ad campaigns"
@@ -8918,6 +9160,7 @@ msgid "Japanese"
 msgstr "Japanese"
 
 #: src/lib/signals/localized-signals.ts
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Job openings"
 msgstr "Job openings"
 
@@ -9165,6 +9408,10 @@ msgstr ""
 msgid "Legend of companies by state"
 msgstr "Legend of companies by state"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Less than"
+msgstr "Less than"
+
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Let bots use this computer"
 msgstr "Let bots use this computer"
@@ -9189,10 +9436,6 @@ msgstr "Light"
 #: src/features/descoberta/mapa/DescobertaMapaTab.tsx
 msgid "Limit of {MAX_ROUTE_STOPS} stops reached on the route."
 msgstr "Limit of {MAX_ROUTE_STOPS} stops reached on the route."
-
-#: src/pages/RoutineEditor.tsx
-msgid "Linear issue"
-msgstr "Linear issue"
 
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/SpaceSearch.tsx
@@ -9281,6 +9524,7 @@ msgid "Links"
 msgstr "Links"
 
 #: src/pages/automations/AutomationsPage.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "List"
 msgstr "List"
 
@@ -9481,6 +9725,10 @@ msgstr "Local Whisper transcription + summary with your connected model"
 msgid "Location"
 msgstr "Location"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Lock node"
+msgstr "Lock node"
+
 #: src/components/ModelCredits.tsx
 #: src/components/SidebarFooter.tsx
 #: src/pages/Paywall.tsx
@@ -9618,6 +9866,7 @@ msgid "Mandarin Chinese"
 msgstr "Mandarin Chinese"
 
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Manual"
 msgstr "Manual"
 
@@ -9825,6 +10074,7 @@ msgstr "Meeting agreed — consider updating stage"
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/sequences/sequence-labels.ts
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Meeting booked"
 msgstr "Meeting booked"
 
@@ -9872,6 +10122,7 @@ msgstr "Meeting minutes"
 
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Meeting no-show"
 msgstr "Meeting no-show"
 
@@ -10406,6 +10657,10 @@ msgstr "More filters"
 msgid "More pages"
 msgstr "More pages"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Move account stage"
+msgstr "Move account stage"
+
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Move down"
@@ -10777,6 +11032,10 @@ msgstr "New section"
 msgid "New sequence"
 msgstr "New sequence"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "New signal recorded"
+msgstr "New signal recorded"
+
 #: src/pages/KnowledgeSection.tsx
 msgid "New skill"
 msgstr "New skill"
@@ -10804,6 +11063,11 @@ msgstr "New ticket"
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "New trigger"
 msgstr "New trigger"
+
+#: src/pages/workflows/workflow-canvas.tsx
+#: src/pages/workflows/workflows-page.tsx
+msgid "New workflow"
+msgstr "New workflow"
 
 #: src/lib/signals/localized-signals.ts
 #: src/pages/signals/signal-collector.tsx
@@ -10848,6 +11112,7 @@ msgid "Next page"
 msgstr "Next page"
 
 #: src/pages/automations/automation-row.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Next run"
 msgstr "Next run"
 
@@ -10908,6 +11173,8 @@ msgstr "Nightly pull of active ads in Brazil, used by Discovery to match adverti
 
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/sequences/sequence-labels.ts
+#: src/pages/workflows/workflow-canvas.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "No"
 msgstr "No"
 
@@ -10966,6 +11233,10 @@ msgstr "No auth"
 #: src/pages/PluginsOverlay.tsx
 msgid "No authentication"
 msgstr "No authentication"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "No automations found."
+msgstr "No automations found."
 
 #: src/pages/automations/AutomationsPage.tsx
 msgid "No automations match the current filters."
@@ -11267,6 +11538,10 @@ msgstr "No runs match these filters."
 msgid "No runs yet"
 msgstr "No runs yet"
 
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "No runs yet."
+msgstr "No runs yet."
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "No saved searches"
 msgstr "No saved searches"
@@ -11424,6 +11699,10 @@ msgstr "Not configured"
 msgid "Not connected"
 msgstr "Not connected"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Not empty"
+msgstr "Not empty"
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Not enough credits."
 msgstr "Not enough credits."
@@ -11498,6 +11777,7 @@ msgid "Not working"
 msgstr "Not working"
 
 #: src/pages/accounts/account-notes.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Note"
 msgstr "Note"
 
@@ -11567,6 +11847,10 @@ msgstr "Nothing waiting for you"
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Notices"
 msgstr "Notices"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Notification"
+msgstr "Notification"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Notification sound"
@@ -11790,6 +12074,7 @@ msgstr "open"
 #: src/pages/shell/message-view.tsx
 #: src/pages/shell/use-group-notices.ts
 #: src/pages/shell/use-roster-notices.ts
+#: src/pages/workflows/workflows-page.tsx
 msgid "Open"
 msgstr "Open"
 
@@ -11996,6 +12281,7 @@ msgstr "Operation: any"
 
 #: src/components/SidebarFooter.tsx
 #: src/pages/AdminIntelligencePage.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Operator"
 msgstr "Operator"
 
@@ -12130,8 +12416,17 @@ msgid "Out of target"
 msgstr "Out of target"
 
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Output"
 msgstr "Output"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Output (WhatsApp / Email / Notify)"
+msgstr "Output (WhatsApp / Email / Notify)"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Output target"
+msgstr "Output target"
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Outside the dates"
@@ -12176,10 +12471,6 @@ msgstr "Page {page} of {count}"
 msgid "Page not found"
 msgstr "Page not found"
 
-#: src/pages/RoutineEditor.tsx
-msgid "PagerDuty incident"
-msgstr "PagerDuty incident"
-
 #: src/pages/MetaAdLibraryIndexPanel.tsx
 msgid "Pages"
 msgstr "Pages"
@@ -12199,6 +12490,10 @@ msgstr "Pains"
 #: src/lib/signals/localized-signals.ts
 msgid "Pains and projects described in postings"
 msgstr "Pains and projects described in postings"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Pan tool"
+msgstr "Pan tool"
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "Papel"
@@ -12340,6 +12635,8 @@ msgstr "Pause {0}"
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/shell/import-status.ts
+#: src/pages/workflows/workflow-canvas.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "Paused"
 msgstr "Paused"
 
@@ -12761,6 +13058,10 @@ msgstr "Program: {name}"
 msgid "Promotion or departure"
 msgstr "Promotion or departure"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Prompt to summarize, classify, or extract JSON..."
+msgstr "Prompt to summarize, classify, or extract JSON..."
+
 #: src/lib/builtin-tool-text.ts
 msgid "Propose a marketing post"
 msgstr "Propose a marketing post"
@@ -12800,6 +13101,10 @@ msgstr "Prospect bot mode"
 #: src/pages/approvals/approvals-page.tsx
 msgid "Prospect drafts"
 msgstr "Prospect drafts"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Prospect replied"
+msgstr "Prospect replied"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Prospecting"
@@ -12871,6 +13176,10 @@ msgstr "Public records"
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Public tenders"
 msgstr "Public tenders"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Public tenders (PNCP)"
+msgstr "Public tenders (PNCP)"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Publications and content"
@@ -12950,11 +13259,20 @@ msgstr "quality {0}/5"
 msgid "Query table with SQL"
 msgstr "Query table with SQL"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Question shown in Approvals before continuing..."
+msgstr "Question shown in Approvals before continuing..."
+
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/MetaAdLibraryIndexPanel.tsx
 msgid "Queued"
 msgstr "Queued"
+
+#: src/pages/workflows/workflow-canvas.tsx
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Quick AI"
+msgstr "Quick AI"
 
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -13235,6 +13553,10 @@ msgstr "Record an interaction"
 msgid "Record an onboarding step"
 msgstr "Record an onboarding step"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Record signal on account"
+msgstr "Record signal on account"
+
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Recorded by hand"
@@ -13401,6 +13723,7 @@ msgstr "Reject {0}"
 
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-labels.ts
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Rejected"
 msgstr "Rejected"
 
@@ -13507,6 +13830,10 @@ msgstr "Remove a to-do"
 #: src/pages/RoutineEditor.tsx
 msgid "Remove change trigger"
 msgstr "Remove change trigger"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Remove connection"
+msgstr "Remove connection"
 
 #: src/pages/memory/memory-facts-list.tsx
 msgid "Remove fact"
@@ -13743,6 +14070,10 @@ msgstr "Reprovadas"
 msgid "Reputation"
 msgstr "Reputation"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Reputation / Reclame Aqui"
+msgstr "Reputation / Reclame Aqui"
+
 #: src/lib/signals/localized-signals.ts
 msgid "Reputation and market"
 msgstr "Reputation and market"
@@ -13894,6 +14225,10 @@ msgstr "Restoring your workspace"
 #: src/lib/signals/localized-signals.ts
 msgid "Restructuring"
 msgstr "Restructuring"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Result"
+msgstr "Result"
 
 #: src/pages/screens/ScreensPage.tsx
 #: src/pages/sequences/sequence-actions.tsx
@@ -14047,6 +14382,7 @@ msgid "Routine"
 msgstr "Routine"
 
 #: src/lib/builtin-tool-text.ts
+#: src/pages/automations/AutomationsPage.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/bot-panel.tsx
@@ -14069,6 +14405,10 @@ msgstr "Row {row}: {0}"
 #: src/pages/memory/memory-facts-list.tsx
 msgid "Rule"
 msgstr "Rule"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Run"
+msgstr "Run"
 
 #. placeholder {0}: round.name
 #: src/pages/accounts/saved-searches.tsx
@@ -14093,10 +14433,12 @@ msgid "Run collection"
 msgstr "Run collection"
 
 #: src/pages/RoutineRunHistory.tsx
+#: src/pages/workflows/workflow-canvas.tsx
 msgid "Run history"
 msgstr "Run history"
 
 #: src/pages/signals/my-signals.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Run now"
 msgstr "Run now"
 
@@ -14107,6 +14449,10 @@ msgstr "Run search"
 #: src/lib/builtin-tool-text.ts
 msgid "Run signal batch"
 msgstr "Run signal batch"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Run step"
+msgstr "Run step"
 
 #. placeholder {0}: block.searchRun.name
 #: src/components/AskCard.tsx
@@ -14129,6 +14475,10 @@ msgstr "Run with bot"
 msgid "Run with…"
 msgstr "Run with…"
 
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Run workflow"
+msgstr "Run workflow"
+
 #: src/pages/Auth.tsx
 msgid "Run your company’s go-to-market with specialist agents."
 msgstr "Run your company’s go-to-market with specialist agents."
@@ -14142,8 +14492,18 @@ msgstr "running"
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/RoutineEditor.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Running"
 msgstr "Running"
+
+#. placeholder {0}: currentRunningNode.label || currentRunningNode.kind
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Running {0}"
+msgstr "Running {0}"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Running workflow"
+msgstr "Running workflow"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Running…"
@@ -14355,6 +14715,7 @@ msgid "Saving your workspace"
 msgstr "Saving your workspace"
 
 #: src/pages/ExternalConversationSettings.tsx
+#: src/pages/workflows/workflow-canvas.tsx
 msgid "Saving..."
 msgstr "Saving..."
 
@@ -14387,6 +14748,7 @@ msgstr "Scan with your phone"
 
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Schedule"
 msgstr "Schedule"
 
@@ -14517,6 +14879,10 @@ msgstr "Search apps"
 msgid "Search artifacts…"
 msgstr "Search artifacts…"
 
+#: src/pages/workflows/workflows-page.tsx
+msgid "Search automations..."
+msgstr "Search automations..."
+
 #: src/pages/PluginsOverlay.tsx
 msgid "Search by domain"
 msgstr "Search by domain"
@@ -14582,6 +14948,14 @@ msgstr "Search name"
 #: src/pages/accounts/discovery-query-chips.tsx
 msgid "Search niche or activity"
 msgstr "Search niche or activity"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Search node by name or prompt..."
+msgstr "Search node by name or prompt..."
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Search nodes"
+msgstr "Search nodes"
 
 #: src/pages/accounts/account-signals-dialog.tsx
 msgid "Search now"
@@ -14709,6 +15083,10 @@ msgstr "Secondary CNAEs"
 #: src/features/descoberta/filter-primitives.tsx
 msgid "Section"
 msgstr "Section"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Section label"
+msgstr "Section label"
 
 #: src/docs/DocsPortal.tsx
 msgid "Sections"
@@ -14838,6 +15216,7 @@ msgid "Select {primaryName}"
 msgstr "Select {primaryName}"
 
 #: src/pages/shell/chat-header.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Select a bot"
 msgstr "Select a bot"
 
@@ -14867,6 +15246,10 @@ msgstr "Select an account"
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Select an assistant for this trigger."
 msgstr "Select an assistant for this trigger."
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Select tool"
+msgstr "Select tool"
 
 #: src/pages/accounts/selection-bar.tsx
 msgid "Selection"
@@ -15067,15 +15450,15 @@ msgstr "Sent to: {listLabel}"
 msgid "Sent, waiting for a reply"
 msgstr "Sent, waiting for a reply"
 
-#: src/pages/RoutineEditor.tsx
-msgid "Sentry alert"
-msgstr "Sentry alert"
-
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/sequences/sequences-table.tsx
 msgid "Sequence"
 msgstr "Sequence"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Sequence no reply"
+msgstr "Sequence no reply"
 
 #: src/pages/sequences/sequence-page.tsx
 msgid "Sequence not found"
@@ -15167,6 +15550,10 @@ msgstr "Setup complete"
 #: src/pages/model-settings/compatible-model-fields.tsx
 msgid "Setup help"
 msgstr "Setup help"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Shape"
+msgstr "Shape"
 
 #: src/features/descoberta/descoberta-page.tsx
 #: src/pages/accounts/candidate-facts.tsx
@@ -15406,6 +15793,10 @@ msgstr "Signal score"
 msgid "Signal score {score} of 100"
 msgstr "Signal score {score} of 100"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Signal type"
+msgstr "Signal type"
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "signals"
 msgstr "signals"
@@ -15554,10 +15945,6 @@ msgstr "Skipped {0}"
 #: src/pages/RoutineEditor.tsx
 msgid "Slack message"
 msgstr "Slack message"
-
-#: src/pages/RoutineEditor.tsx
-msgid "Slack not enabled"
-msgstr "Slack not enabled"
 
 #: src/components/ComputerModeCard.tsx
 msgid "Sleeps after {idleMinutes} minutes without activity and wakes up when a bot needs it. Your files stay where they are."
@@ -15778,6 +16165,10 @@ msgstr "Start recording"
 msgid "Start search"
 msgstr "Start search"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Start sequence"
+msgstr "Start sequence"
+
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Start time"
@@ -15855,6 +16246,7 @@ msgstr "stop"
 #: src/pages/shell/composer.tsx
 #: src/pages/shell/computer-overlay.tsx
 #: src/pages/shell/message-view.tsx
+#: src/pages/workflows/workflow-canvas.tsx
 msgid "Stop"
 msgstr "Stop"
 
@@ -16181,10 +16573,6 @@ msgstr "Team map"
 msgid "Teams message"
 msgstr "Teams message"
 
-#: src/pages/RoutineEditor.tsx
-msgid "Teams not enabled"
-msgstr "Teams not enabled"
-
 #: src/pages/memory/memory-facts-list.tsx
 msgid "Tech stack"
 msgstr "Tech stack"
@@ -16204,6 +16592,10 @@ msgstr "Telegram did not accept this token"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Telegram didn't accept this token"
 msgstr "Telegram didn't accept this token"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Tell the bot what to do in this step..."
+msgstr "Tell the bot what to do in this step..."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Temporary helper"
@@ -16251,6 +16643,10 @@ msgstr "Testing"
 #: src/pages/McpServersOverlay.tsx
 msgid "Testing…"
 msgstr "Testing…"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Text"
+msgstr "Text"
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "That does not look like an e-mail address."
@@ -16839,6 +17235,7 @@ msgstr "Thursday"
 
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/hub/agenda-tab.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Time"
 msgstr "Time"
 
@@ -16867,6 +17264,7 @@ msgstr "Timing may differ"
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Title"
 msgstr "Title"
 
@@ -16936,6 +17334,15 @@ msgstr "Toggle {0}"
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Toggle filters"
 msgstr "Toggle filters"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Toggle minimap"
+msgstr "Toggle minimap"
+
+#. placeholder {0}: wf.name
+#: src/pages/workflows/workflows-page.tsx
+msgid "Toggle workflow {0}"
+msgstr "Toggle workflow {0}"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Tokens"
@@ -17024,6 +17431,10 @@ msgstr "Trade name"
 msgid "Trade name, legal name or CNPJ"
 msgstr "Trade name, legal name or CNPJ"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Transcribe audio → text (STT)"
+msgstr "Transcribe audio → text (STT)"
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "Transcribed locally with Whisper and summarized using your connected model."
 msgstr "Transcribed locally with Whisper and summarized using your connected model."
@@ -17073,6 +17484,15 @@ msgstr "Trial"
 #: src/pages/BillingSettingsPanel.tsx
 msgid "Trial ends {day}"
 msgstr "Trial ends {day}"
+
+#: src/pages/workflows/workflow-canvas.tsx
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Trigger"
+msgstr "Trigger"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Trigger type"
+msgstr "Trigger type"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Triggers a manual ad metrics refresh for connected ad accounts (limited to once per hour)."
@@ -17207,6 +17627,10 @@ msgstr "Unknown contact"
 msgid "Unknown: {0}"
 msgstr "Unknown: {0}"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Unlock node"
+msgstr "Unlock node"
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "unmatched"
 msgstr "unmatched"
@@ -17265,6 +17689,10 @@ msgstr "Until {0}"
 #: src/components/approval-ask-text.ts
 msgid "Untitled"
 msgstr "Untitled"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Untitled workflow"
+msgstr "Untitled workflow"
 
 #. placeholder {0}: money(high)
 #: src/pages/accounts/discovery-filters.tsx
@@ -17502,6 +17930,7 @@ msgid "Use space default"
 msgstr "Use space default"
 
 #: src/pages/automations/funnel-triggers-panel.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "Use template"
 msgstr "Use template"
 
@@ -17584,6 +18013,7 @@ msgstr "Validate WhatsApp"
 #: src/components/LoginFields.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/McpServersOverlay.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Value"
 msgstr "Value"
 
@@ -17699,13 +18129,22 @@ msgstr "Visit route"
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Voice"
 msgstr "Voice"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Voice (STT / TTS)"
+msgstr "Voice (STT / TTS)"
 
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/shell/reply-notices.tsx
 msgid "Voice message"
 msgstr "Voice message"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Voice operation"
+msgstr "Voice operation"
 
 #: src/lib/tts.ts
 msgid "Voice request timed out."
@@ -17794,6 +18233,7 @@ msgid "Web, desktop and mobile apps"
 msgstr "Web, desktop and mobile apps"
 
 #: src/pages/RoutineEditor.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Webhook"
 msgstr "Webhook"
 
@@ -17847,12 +18287,17 @@ msgstr "Week schedule"
 #: src/lib/cron.ts
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Weekdays"
 msgstr "Weekdays"
 
 #: src/lib/cron.ts
 msgid "Weekends"
 msgstr "Weekends"
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "Weekly"
+msgstr "Weekly"
 
 #: src/pages/accounts/agenda-tab.tsx
 msgid "Weekly agenda"
@@ -17957,6 +18402,10 @@ msgstr "What was written"
 msgid "WhatsApp"
 msgstr "WhatsApp"
 
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "WhatsApp (text or voice)"
+msgstr "WhatsApp (text or voice)"
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "WhatsApp for talking to bots"
 msgstr "WhatsApp for talking to bots"
@@ -17964,6 +18413,10 @@ msgstr "WhatsApp for talking to bots"
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "WhatsApp is not available on this server."
 msgstr "WhatsApp is not available on this server."
+
+#: src/pages/workflows/workflow-node-card.tsx
+msgid "WhatsApp message (text or voice)"
+msgstr "WhatsApp message (text or voice)"
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "When a form submission is recorded for an account, prepare a first-touch draft for human approval and suggest moving the account to Hot or Reaching out."
@@ -18140,6 +18593,14 @@ msgstr "Won't do"
 msgid "Work"
 msgstr "Work"
 
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Workflow active"
+msgstr "Workflow active"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Workflow name"
+msgstr "Workflow name"
+
 #: src/pages/screens/ScreensPage.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Working"
@@ -18174,6 +18635,7 @@ msgid "Write a message..."
 msgstr "Write a message..."
 
 #: src/pages/accounts/account-notes.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Write a note"
 msgstr "Write a note"
 
@@ -18232,6 +18694,8 @@ msgstr "Year (e.g. 2023)"
 #: src/pages/accounts/account-crm.tsx
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/sequences/sequence-labels.ts
+#: src/pages/workflows/workflow-canvas.tsx
+#: src/pages/workflows/workflow-node-card.tsx
 msgid "Yes"
 msgstr "Yes"
 
@@ -18390,6 +18854,7 @@ msgstr "Your voice provider key was rejected."
 
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/team-map/TeamMapPage.tsx
+#: src/pages/workflows/workflow-canvas.tsx
 msgid "Zoom in"
 msgstr "Zoom in"
 
@@ -18403,6 +18868,7 @@ msgstr "Zoom in map"
 
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/team-map/TeamMapPage.tsx
+#: src/pages/workflows/workflow-canvas.tsx
 msgid "Zoom out"
 msgstr "Zoom out"
 

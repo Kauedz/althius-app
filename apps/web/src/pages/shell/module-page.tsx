@@ -19,6 +19,7 @@ import { MemoryGrifoPage } from "../memory/memory-grifo-page";
 import { SequencePage } from "../sequences/sequence-page";
 import { SequencesPage } from "../sequences/sequences-page";
 import { SignalsPage } from "../signals/signals-page";
+import { WorkflowsPage } from "../workflows/workflows-page";
 import { MODULE_ICONS } from "./module-icons";
 
 /** Only posts still waiting for a decision belong on Approvals; approved or rejected ones leave the list. */
@@ -64,6 +65,7 @@ export function ModulePage({
     hub: t`Hub`,
     sequences: t`Sequences`,
     signals: t`Signals`,
+    automations: t`Automations`,
     marketing: t`Marketing`,
     approvals: t`Approvals`,
     help: t`Help center`,
@@ -127,6 +129,7 @@ export function ModulePage({
           )
         ) : null}
         {module === "signals" ? <SignalsPage /> : null}
+        {module === "automations" ? <WorkflowsPage /> : null}
         {module === "marketing" ? <MarketingPage /> : null}
         {module === "help" ? <HelpCenter basePath={HELP_PAGE_PATH} /> : null}
       </div>

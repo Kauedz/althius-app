@@ -455,6 +455,7 @@ function SessionApp() {
                 ) : null}
                 {ticketBoardEnabled ? <Route path="/app/board" element={<BoardPage />} /> : null}
                 {teamMapEnabled ? <Route path="/app/equipe" element={<TeamMapPage />} /> : null}
+                <Route path="/app/rotinas" element={<AutomationsPage />} />
                 {automationsPageEnabled ? (
                   <Route path="/app/automations" element={<AutomationsPage />} />
                 ) : null}
