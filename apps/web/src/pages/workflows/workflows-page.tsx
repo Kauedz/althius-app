@@ -13,7 +13,7 @@ import {
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Calendar, Copy, List, Network, Play, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useRegisterCopilotContext } from "../../lib/copilot-context";
 import { rpc } from "../../lib/rpc";
 import { errorText } from "../../lib/user-error";
@@ -62,6 +62,8 @@ function workflowAsCalendarRoutine(
 /** Visual Automations workspace (`/app/automacoes`): Canvas editor, List, and Schedule Calendar — cleanly separated from Routines. */
 export function WorkflowsPage() {
   const { t } = useLingui();
+  const [searchParams] = useSearchParams();
+  const requestedWorkflowId = searchParams.get("workflow");
   const { workflows, loading, error, create, update, remove, duplicate } = useWorkflows();
 
   const [viewMode, setViewMode] = useState<WorkflowsViewMode>("canvas");
@@ -96,12 +98,20 @@ export function WorkflowsPage() {
 
   useEffect(() => {
     if (workflows.length === 0) return;
+    if (requestedWorkflowId && workflows.some((w) => w.id === requestedWorkflowId)) {
+      setActiveId(requestedWorkflowId);
+      setOpenTabIds((prev) =>
+        prev.includes(requestedWorkflowId) ? prev : [requestedWorkflowId, ...prev],
+      );
+      setViewMode("canvas");
+      return;
+    }
     if (!activeId || !workflows.some((w) => w.id === activeId)) {
       const first = workflows[0]!;
       setActiveId(first.id);
       setOpenTabIds((prev) => (prev.includes(first.id) ? prev : [first.id, ...prev]));
     }
-  }, [activeId, workflows]);
+  }, [activeId, workflows, requestedWorkflowId]);
 
   const activeWorkflow = useMemo(
     () => workflows.find((w) => w.id === activeId) ?? workflows[0] ?? null,

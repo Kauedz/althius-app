@@ -8,6 +8,7 @@ import type {
 import { LINKEDIN_KINDS, SEQUENCE_CHANNELS, SEQUENCE_NAME_MAX_LENGTH } from "@althius/contracts";
 import {
   Button,
+  cn,
   Dialog,
   DialogContent,
   DialogFooter,
@@ -19,11 +20,32 @@ import {
   Textarea,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { CheckCircle2, Loader2, ShieldAlert } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { CheckCircle2, Loader2, Plus, ShieldAlert, Sparkles, Trash2 } from "lucide-react";
+import type { FormEvent } from "react";
+import { useMemo, useState } from "react";
+import { openModuleCopilot } from "../../lib/copilot-context";
+import { clearActivationChecklistCache } from "../shell/activation-checklist";
 import { useChannelLabels, useLinkedinKindLabels } from "./sequence-labels";
+import type { SequenceTemplate, SequenceTemplateStep } from "./sequence-templates";
+import { sequenceTemplates } from "./sequence-templates";
 
-/** Starts a sequence by hand: for which account, optional contact, what to call it and its first step. */
+function emptyStep(): SequenceTemplateStep {
+  return {
+    channel: "email",
+    linkedinKind: "message",
+    title: "",
+    subject: "",
+    body: "",
+    delayDays: 0,
+  };
+}
+
+/**
+ * Self-service sequence creator:
+ * - Pick 1 (or multiple) reachable accounts and optional contact
+ * - Load a ready multi-step template or ask Copilot inline without leaving Sequences
+ * - Edit steps, channels, and wait intervals before creating
+ */
 export function NewSequenceDialog({
   open,
   onOpenChange,
@@ -47,33 +69,80 @@ export function NewSequenceDialog({
   const { t } = useLingui();
   const channels = useChannelLabels();
   const kinds = useLinkedinKindLabels();
+  const templates = useMemo(() => sequenceTemplates(), []);
+
   const [accountId, setAccountId] = useState("");
+  const [extraAccountIds, setExtraAccountIds] = useState<string[]>([]);
+  const [showMultiAccount, setShowMultiAccount] = useState(false);
   const [contactId, setContactId] = useState("");
   const [name, setName] = useState("");
-  const [channel, setChannel] = useState<SequenceChannel>("email");
-  const [linkedinKind, setLinkedinKind] = useState<LinkedinKind>("message");
-  const [title, setTitle] = useState("");
-  const [subject, setSubject] = useState("");
-  const [body, setBody] = useState("");
+  const [steps, setSteps] = useState<SequenceTemplateStep[]>([emptyStep()]);
+  const [activeStepIndex, setActiveStepIndex] = useState(0);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const [checkingWhatsapp, setCheckingWhatsapp] = useState(false);
   const [whatsappResult, setWhatsappResult] = useState<ValidateWhatsappResult | null>(null);
 
-  const chosen = accountId || (accounts.find((a) => a.reachable !== false) ?? accounts[0])?.id || "";
+  const chosen =
+    accountId || (accounts.find((a) => a.reachable !== false) ?? accounts[0])?.id || "";
   const selectedContact = contacts.find((c) => c.id === contactId);
-  const needsBody = channel !== "linkedin" || linkedinKind !== "connection";
-  const ready =
-    chosen &&
-    name.trim() &&
-    title.trim() &&
-    (!needsBody || body.trim()) &&
-    (channel !== "email" || subject.trim()) &&
-    // A WhatsApp step goes to a number known to be on WhatsApp.
-    (channel !== "whatsapp" ||
+  const safeStepIndex = Math.min(activeStepIndex, Math.max(0, steps.length - 1));
+  const currentStep = steps[safeStepIndex] ?? emptyStep();
+
+  const reachableOthers = useMemo(
+    () => accounts.filter((acc) => acc.id !== chosen && acc.reachable !== false),
+    [accounts, chosen],
+  );
+
+  function updateStep(index: number, patch: Partial<SequenceTemplateStep>) {
+    setSteps((prev) => prev.map((step, i) => (i === index ? { ...step, ...patch } : step)));
+  }
+
+  function applyTemplate(template: SequenceTemplate) {
+    if (!name.trim()) setName(template.defaultName);
+    setSteps(template.steps.map((step) => ({ ...step })));
+    setActiveStepIndex(0);
+    setWhatsappResult(null);
+  }
+
+  function addStep() {
+    setSteps((prev) => [
+      ...prev,
+      {
+        channel: currentStep.channel,
+        linkedinKind: "message",
+        title: "",
+        subject: "",
+        body: "",
+        delayDays: 2,
+      },
+    ]);
+    setActiveStepIndex(steps.length);
+  }
+
+  function removeStep(index: number) {
+    if (steps.length <= 1) return;
+    setSteps((prev) => prev.filter((_, i) => i !== index));
+    setActiveStepIndex((prev) => Math.max(0, Math.min(prev, steps.length - 2)));
+  }
+
+  const allStepsValid = steps.every((step) => {
+    const needsBody = step.channel !== "linkedin" || step.linkedinKind !== "connection";
+    const whatsappOk =
+      step.channel !== "whatsapp" ||
       !selectedContact ||
       selectedContact.whatsappStatus === "valid" ||
-      whatsappResult?.status === "valid");
+      whatsappResult?.status === "valid";
+    return (
+      step.title.trim().length > 0 &&
+      (!needsBody || step.body.trim().length > 0) &&
+      (step.channel !== "email" || step.subject.trim().length > 0) &&
+      whatsappOk
+    );
+  });
+
+  const ready = Boolean(chosen && name.trim() && steps.length > 0 && allStepsValid);
+  const needsBody = currentStep.channel !== "linkedin" || currentStep.linkedinKind !== "connection";
 
   async function validateWhatsappPhone() {
     if (!onValidateWhatsapp || !selectedContact?.phone || checkingWhatsapp) return;
@@ -93,26 +162,39 @@ export function NewSequenceDialog({
     if (!ready || saving) return;
     setSaving(true);
     setFailed(false);
+    const targetAccounts = [
+      chosen,
+      ...extraAccountIds.filter((id) => id !== chosen && accounts.some((a) => a.id === id)),
+    ];
     try {
-      await onCreate({
-        accountId: chosen,
-        name: name.trim(),
-        steps: [
-          {
-            channel,
-            ...(channel === "linkedin" && linkedinKind !== "message" ? { linkedinKind } : {}),
-            ...(contactId ? { contactId } : {}),
-            title: title.trim(),
-            ...(channel === "email" ? { subject: subject.trim() } : {}),
-            body: needsBody ? body.trim() : "",
-          },
-        ],
-      });
+      for (const targetId of targetAccounts) {
+        const useContact = targetId === chosen && contactId ? contactId : undefined;
+        await onCreate({
+          accountId: targetId,
+          name: name.trim(),
+          steps: steps.map((step, index) => {
+            const stepNeedsBody = step.channel !== "linkedin" || step.linkedinKind !== "connection";
+            return {
+              channel: step.channel,
+              ...(step.channel === "linkedin" && step.linkedinKind !== "message"
+                ? { linkedinKind: step.linkedinKind }
+                : {}),
+              ...(useContact ? { contactId: useContact } : {}),
+              ...(index > 0 && step.delayDays > 0 ? { delayDays: step.delayDays } : {}),
+              title: step.title.trim(),
+              ...(step.channel === "email" ? { subject: step.subject.trim() } : {}),
+              body: stepNeedsBody ? step.body.trim() : "",
+            };
+          }),
+        });
+      }
+      clearActivationChecklistCache();
       setName("");
       setContactId("");
-      setTitle("");
-      setSubject("");
-      setBody("");
+      setExtraAccountIds([]);
+      setShowMultiAccount(false);
+      setSteps([emptyStep()]);
+      setActiveStepIndex(0);
       setWhatsappResult(null);
       onOpenChange(false);
     } catch {
@@ -122,38 +204,120 @@ export function NewSequenceDialog({
     }
   }
 
+  const chosenAccountName = accounts.find((a) => a.id === chosen)?.name ?? "";
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>
             <Trans>New sequence</Trans>
           </DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="flex flex-col gap-3">
-          <NativeSelect
-            aria-label={t`Account`}
-            value={chosen}
-            onChange={(event) => {
-              const nextId = event.target.value;
-              setAccountId(nextId);
-              setContactId("");
-              setWhatsappResult(null);
-              onAccountChange?.(nextId);
-            }}
+          {/* Quick templates + Copilot writer */}
+          <div
+            data-testid="sequence-template-picker"
+            className="flex flex-wrap items-center gap-1.5"
           >
-            {accounts.map((account) => (
-              <NativeSelectOption
-                key={account.id}
-                value={account.id}
-                disabled={account.reachable === false}
+            {templates.map((template) => (
+              <button
+                key={template.id}
+                type="button"
+                data-testid={`sequence-template-${template.id}`}
+                onClick={() => applyTemplate(template)}
+                className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-xs text-foreground transition-colors hover:bg-muted"
               >
-                {account.reachable === false
-                  ? t`${account.name} · no contact to reach`
-                  : account.name}
-              </NativeSelectOption>
+                {template.label}
+              </button>
             ))}
-          </NativeSelect>
+            <button
+              type="button"
+              data-testid="sequence-draft-copilot"
+              onClick={() => {
+                onOpenChange(false);
+                openModuleCopilot({
+                  prompt: chosenAccountName
+                    ? t`Write a 3-step B2B outreach sequence for ${chosenAccountName} aligned with my ICP (subject, message, and wait days for each step).`
+                    : t`Write a 3-step B2B outreach sequence aligned with my ICP (subject, message, and wait days for each step).`,
+                  autoSend: true,
+                });
+              }}
+              className="ml-auto inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <Sparkles className="size-3" aria-hidden="true" />
+              <Trans>Draft with Copilot</Trans>
+            </button>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <NativeSelect
+              aria-label={t`Account`}
+              value={chosen}
+              onChange={(event) => {
+                const nextId = event.target.value;
+                setAccountId(nextId);
+                setContactId("");
+                setExtraAccountIds((prev) => prev.filter((id) => id !== nextId));
+                setWhatsappResult(null);
+                onAccountChange?.(nextId);
+              }}
+            >
+              {accounts.map((account) => (
+                <NativeSelectOption
+                  key={account.id}
+                  value={account.id}
+                  disabled={account.reachable === false}
+                >
+                  {account.reachable === false
+                    ? t`${account.name} · no contact to reach`
+                    : account.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+
+            {reachableOthers.length > 0 ? (
+              <div className="flex flex-col gap-1.5">
+                <button
+                  type="button"
+                  data-testid="sequence-multi-account-toggle"
+                  onClick={() => setShowMultiAccount((prev) => !prev)}
+                  className="self-start text-xs text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {extraAccountIds.length > 0
+                    ? t`+${extraAccountIds.length} more accounts selected`
+                    : t`+ Apply to more accounts`}
+                </button>
+                {showMultiAccount ? (
+                  <div className="flex max-h-28 flex-wrap gap-1.5 overflow-auto rounded-lg border border-border bg-muted/20 p-2">
+                    {reachableOthers.map((acc) => {
+                      const picked = extraAccountIds.includes(acc.id);
+                      return (
+                        <button
+                          key={acc.id}
+                          type="button"
+                          onClick={() =>
+                            setExtraAccountIds((prev) =>
+                              picked ? prev.filter((id) => id !== acc.id) : [...prev, acc.id],
+                            )
+                          }
+                          className={cn(
+                            "rounded-full border px-2.5 py-0.5 text-xs transition-colors",
+                            picked
+                              ? "border-foreground bg-foreground text-background"
+                              : "border-border bg-card text-foreground hover:bg-muted",
+                          )}
+                        >
+                          {acc.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+
           {contacts.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
               <NativeSelect
@@ -172,7 +336,9 @@ export function NewSequenceDialog({
                   </NativeSelectOption>
                 ))}
               </NativeSelect>
-              {channel === "whatsapp" && selectedContact?.phone && onValidateWhatsapp ? (
+              {currentStep.channel === "whatsapp" &&
+              selectedContact?.phone &&
+              onValidateWhatsapp ? (
                 <Button
                   type="button"
                   size="sm"
@@ -188,6 +354,7 @@ export function NewSequenceDialog({
               ) : null}
             </div>
           ) : null}
+
           {whatsappResult ? (
             <p className="flex items-center gap-1.5 text-xs">
               {whatsappResult.status === "valid" ? (
@@ -214,6 +381,7 @@ export function NewSequenceDialog({
               )}
             </p>
           ) : null}
+
           <Input
             aria-label={t`Name`}
             placeholder={t`Name`}
@@ -221,12 +389,53 @@ export function NewSequenceDialog({
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
+
+          {/* Step selector bar */}
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2">
+            {steps.map((step, index) => (
+              <button
+                key={`step-tab-${index}`}
+                type="button"
+                onClick={() => setActiveStepIndex(index)}
+                className={cn(
+                  "rounded-full border px-2.5 py-0.5 text-xs transition-colors",
+                  safeStepIndex === index
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-border bg-card text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {step.title.trim() ? `${index + 1}. ${step.title.trim()}` : t`Step ${index + 1}`}
+              </button>
+            ))}
+            <button
+              type="button"
+              data-testid="sequence-add-step"
+              onClick={addStep}
+              className="inline-flex items-center gap-1 rounded-full border border-dashed border-border px-2.5 py-0.5 text-xs text-muted-foreground transition-colors hover:border-foreground/50 hover:text-foreground"
+            >
+              <Plus className="size-3" aria-hidden="true" />
+              <Trans>Add step</Trans>
+            </button>
+            {steps.length > 1 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label={t`Remove step`}
+                onClick={() => removeStep(safeStepIndex)}
+                className="ml-auto text-muted-foreground hover:text-destructive"
+              >
+                <Trash2 className="size-3.5" aria-hidden="true" />
+              </Button>
+            ) : null}
+          </div>
+
           <div className="flex flex-wrap gap-2">
             <NativeSelect
               aria-label={t`Channel`}
-              value={channel}
+              value={currentStep.channel}
               onChange={(event) => {
-                setChannel(event.target.value as SequenceChannel);
+                updateStep(safeStepIndex, { channel: event.target.value as SequenceChannel });
                 setWhatsappResult(null);
               }}
               className="min-w-0 flex-1"
@@ -237,11 +446,13 @@ export function NewSequenceDialog({
                 </NativeSelectOption>
               ))}
             </NativeSelect>
-            {channel === "linkedin" ? (
+            {currentStep.channel === "linkedin" ? (
               <NativeSelect
                 aria-label={t`LinkedIn type`}
-                value={linkedinKind}
-                onChange={(event) => setLinkedinKind(event.target.value as LinkedinKind)}
+                value={currentStep.linkedinKind}
+                onChange={(event) =>
+                  updateStep(safeStepIndex, { linkedinKind: event.target.value as LinkedinKind })
+                }
                 className="min-w-0 flex-1"
               >
                 {LINKEDIN_KINDS.map((kind) => (
@@ -251,28 +462,50 @@ export function NewSequenceDialog({
                 ))}
               </NativeSelect>
             ) : null}
+            {safeStepIndex > 0 ? (
+              <Input
+                type="number"
+                min={0}
+                max={30}
+                aria-label={t`Wait days`}
+                value={String(currentStep.delayDays)}
+                onChange={(event) =>
+                  updateStep(safeStepIndex, {
+                    delayDays: Math.max(
+                      0,
+                      Math.min(30, Number.parseInt(event.target.value, 10) || 0),
+                    ),
+                  })
+                }
+                className="w-24"
+                title={t`Business days after previous step`}
+              />
+            ) : null}
           </div>
+
           <Input
             aria-label={t`Title`}
-            placeholder={t`Title`}
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
+            placeholder={t`First touch`}
+            maxLength={120}
+            value={currentStep.title}
+            onChange={(event) => updateStep(safeStepIndex, { title: event.target.value })}
           />
-          {channel === "email" ? (
+          {currentStep.channel === "email" ? (
             <Input
               aria-label={t`Subject`}
               placeholder={t`Subject`}
-              value={subject}
-              onChange={(event) => setSubject(event.target.value)}
+              maxLength={200}
+              value={currentStep.subject}
+              onChange={(event) => updateStep(safeStepIndex, { subject: event.target.value })}
             />
           ) : null}
           {needsBody ? (
             <Textarea
               aria-label={t`Message`}
               placeholder={t`Message`}
-              value={body}
-              onChange={(event) => setBody(event.target.value)}
-              className="min-h-28"
+              rows={4}
+              value={currentStep.body}
+              onChange={(event) => updateStep(safeStepIndex, { body: event.target.value })}
             />
           ) : null}
           {failed ? (

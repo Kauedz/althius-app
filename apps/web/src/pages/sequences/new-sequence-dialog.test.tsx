@@ -164,4 +164,37 @@ describe("NewSequenceDialog", () => {
     );
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });
+
+  it("loads a 3-step ready template and creates all steps across multiple selected accounts", async () => {
+    const { onCreate } = show();
+    const templateBtn = document.body.querySelector<HTMLButtonElement>(
+      '[data-testid="sequence-template-prospecting-3-steps"]',
+    );
+    expect(templateBtn).not.toBeNull();
+    await act(async () => templateBtn?.click());
+
+    const multiToggle = document.body.querySelector<HTMLButtonElement>(
+      '[data-testid="sequence-multi-account-toggle"]',
+    );
+    await act(async () => multiToggle?.click());
+    const betaChip = [...document.body.querySelectorAll("button")].find(
+      (b) => b.textContent === "Beta Logística",
+    );
+    await act(async () => betaChip?.click());
+
+    await act(async () => button("Create")?.click());
+    expect(onCreate).toHaveBeenCalledTimes(2);
+    expect(onCreate).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        accountId: "acc-1",
+        steps: expect.arrayContaining([
+          expect.objectContaining({ channel: "email", title: "First touch" }),
+          expect.objectContaining({ channel: "email", delayDays: 2 }),
+          expect.objectContaining({ channel: "email", delayDays: 4 }),
+        ]),
+      }),
+    );
+    expect(onCreate).toHaveBeenNthCalledWith(2, expect.objectContaining({ accountId: "acc-2" }));
+  });
 });
