@@ -2553,6 +2553,10 @@ msgstr "Аутентификация не удалась."
 msgid "Authorization code"
 msgstr "Код авторизации"
 
+#: src/pages/RoutineEditor.tsx
+msgid "Authorization header"
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Authorization parameters (optional)"
 msgstr "Параметры авторизации (необязательно)"
@@ -2618,10 +2622,6 @@ msgstr ""
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Autopilot send log"
 msgstr ""
-
-#: src/pages/RoutineEditor.tsx
-msgid "Available after the routine is saved"
-msgstr "Доступно после сохранения задачи"
 
 #: src/components/ModelCredits.tsx
 msgid "Available credits"
@@ -4027,10 +4027,6 @@ msgstr ""
 msgid "coming soon"
 msgstr ""
 
-#: src/pages/RoutineEditor.tsx
-msgid "Coming soon"
-msgstr "Скоро"
-
 #: src/pages/signals/signal-dialog.tsx
 msgid "Coming soon: this signal has no source to read from yet."
 msgstr ""
@@ -4743,6 +4739,7 @@ msgstr ""
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 #: src/pages/PublishedApps.tsx
+#: src/pages/RoutineEditor.tsx
 #: src/pages/shell/agent-import.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Copied"
@@ -4758,6 +4755,7 @@ msgstr ""
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
+#: src/pages/RoutineEditor.tsx
 #: src/pages/shell/message-hover-actions.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Copy"
@@ -8017,8 +8015,16 @@ msgstr ""
 msgid "Generate an image"
 msgstr ""
 
+#: src/pages/RoutineEditor.tsx
+msgid "Generate key"
+msgstr ""
+
 #: src/pages/hub/agenda-tab.tsx
 msgid "Generate link"
+msgstr ""
+
+#: src/pages/RoutineEditor.tsx
+msgid "Generate new key"
 msgstr ""
 
 #: src/pages/accounts/call-intelligence.tsx
@@ -8059,8 +8065,8 @@ msgid "Getting ready"
 msgstr "Подготовка"
 
 #: src/pages/RoutineEditor.tsx
-msgid "Git event"
-msgstr "Git-событие"
+msgid "GitHub event"
+msgstr ""
 
 #: src/pages/NotFound.tsx
 msgid "Go home"
@@ -8246,10 +8252,6 @@ msgstr ""
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Head offices only"
 msgstr ""
-
-#: src/pages/RoutineEditor.tsx
-msgid "header"
-msgstr "заголовок"
 
 #: src/components/VaultSettings.tsx
 msgid "Header \"{header}\""
@@ -8727,6 +8729,10 @@ msgstr ""
 msgid "In CRM"
 msgstr ""
 
+#: src/pages/RoutineEditor.tsx
+msgid "In GitHub, open Settings → Webhooks → Add webhook, paste the URL and secret below (type application/json)."
+msgstr ""
+
 #: src/components/PlanCard.tsx
 #: src/lib/ticket-status.ts
 msgid "In progress"
@@ -9124,10 +9130,6 @@ msgstr ""
 msgid "Keep memories"
 msgstr "Сохранить память"
 
-#: src/pages/RoutineEditor.tsx
-msgid "key"
-msgstr "ключ"
-
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Key"
 msgstr ""
@@ -9326,10 +9328,6 @@ msgstr "Светлая"
 #: src/features/descoberta/mapa/DescobertaMapaTab.tsx
 msgid "Limit of {MAX_ROUTE_STOPS} stops reached on the route."
 msgstr ""
-
-#: src/pages/RoutineEditor.tsx
-msgid "Linear issue"
-msgstr "Задача Linear"
 
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/SpaceSearch.tsx
@@ -11416,6 +11414,10 @@ msgstr ""
 msgid "No seat limit"
 msgstr ""
 
+#: src/pages/RoutineEditor.tsx
+msgid "No secret key generated yet."
+msgstr ""
+
 #: src/pages/approvals/approvals-page.tsx
 msgid "No sender channel"
 msgstr ""
@@ -12313,10 +12315,6 @@ msgstr "Страница {page} из {count}"
 msgid "Page not found"
 msgstr "Страница не найдена"
 
-#: src/pages/RoutineEditor.tsx
-msgid "PagerDuty incident"
-msgstr "Инцидент PagerDuty"
-
 #: src/pages/MetaAdLibraryIndexPanel.tsx
 msgid "Pages"
 msgstr ""
@@ -12451,6 +12449,10 @@ msgstr "Вставьте OpenAI-совместимый адрес со свое�
 msgid "Paste the reply"
 msgstr "Вставьте ответ"
 
+#: src/pages/RoutineEditor.tsx
+msgid "Paste this URL and header into n8n, Make, Zapier, or your CRM using POST (JSON)."
+msgstr ""
+
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Paste your API key"
 msgstr "Вставьте свой ключ API"
@@ -12479,6 +12481,10 @@ msgstr ""
 #: src/pages/shell/import-status.ts
 msgid "Paused"
 msgstr "Приостановлено"
+
+#: src/pages/RoutineEditor.tsx
+msgid "Payload URL (POST)"
+msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Payments"
@@ -12713,10 +12719,6 @@ msgstr ""
 #: src/pages/shell/module-page.tsx
 msgid "Post rejected"
 msgstr ""
-
-#: src/pages/RoutineEditor.tsx
-msgid "POST to"
-msgstr "ОТПРАВИТЬ в"
 
 #: src/pages/sequences/sequence-templates.ts
 msgid "Post-signal outreach"
@@ -13694,8 +13696,8 @@ msgid "Remove from vault"
 msgstr ""
 
 #: src/pages/RoutineEditor.tsx
-msgid "Remove Git event"
-msgstr "Удалить событие Git"
+msgid "Remove GitHub event"
+msgstr ""
 
 #: src/components/ModelHeadersEditor.tsx
 msgid "Remove header"
@@ -14187,10 +14189,6 @@ msgstr ""
 msgid "Room guidance"
 msgstr "Инструкции для комнаты"
 
-#: src/pages/RoutineEditor.tsx
-msgid "Rotate key"
-msgstr "Сменить ключ"
-
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Round-robin"
@@ -14338,8 +14336,24 @@ msgstr ""
 msgid "Runs a saved search now, by name. The companies show up in Discovery and in the chat."
 msgstr ""
 
+#: src/pages/RoutineEditor.tsx
+msgid "Runs daily, weekly, or on a fixed interval"
+msgstr ""
+
 #: src/components/ComputerModeCard.tsx
 msgid "Runs directly on this computer instead of a private cloud computer."
+msgstr ""
+
+#: src/pages/RoutineEditor.tsx
+msgid "Runs on push, pull request, or issue in a repository"
+msgstr ""
+
+#: src/pages/RoutineEditor.tsx
+msgid "Runs when a file, command, or tool changes"
+msgstr ""
+
+#: src/pages/RoutineEditor.tsx
+msgid "Runs when another app (n8n, Make, Zapier, CRM) sends a POST"
 msgstr ""
 
 #: src/pages/RoutineEditor.tsx
@@ -14467,6 +14481,14 @@ msgstr ""
 msgid "Save the workspace and install current software."
 msgstr "Сохранить рабочее пространство и установить актуальное ПО."
 
+#: src/pages/RoutineEditor.tsx
+msgid "Save this routine to generate the GitHub secret key."
+msgstr ""
+
+#: src/pages/RoutineEditor.tsx
+msgid "Save this routine to generate the webhook URL and secret key."
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Save to smart memory"
 msgstr ""
@@ -14505,10 +14527,6 @@ msgstr "Сохранено, но обновить список не удалос
 #: src/pages/model-settings/use-model-settings.ts
 msgid "Saved."
 msgstr "Сохранено."
-
-#: src/pages/RoutineEditor.tsx
-msgid "Saved. Rotate to reveal."
-msgstr "Сохранено. Поверните, чтобы раскрыть."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Saves a company search to review and run later. Nothing is charged until it runs."
@@ -14886,6 +14904,14 @@ msgstr ""
 msgid "Secondary CNAEs"
 msgstr ""
 
+#: src/pages/RoutineEditor.tsx
+msgid "Secret key"
+msgstr ""
+
+#: src/pages/RoutineEditor.tsx
+msgid "Secret key saved and hidden."
+msgstr ""
+
 #: src/features/descoberta/filter-primitives.tsx
 msgid "Section"
 msgstr ""
@@ -15246,10 +15272,6 @@ msgstr ""
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Sent, waiting for a reply"
 msgstr ""
-
-#: src/pages/RoutineEditor.tsx
-msgid "Sentry alert"
-msgstr "Оповещение Sentry"
 
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/approvals/approvals-page.tsx
@@ -15742,10 +15764,6 @@ msgstr "Пропущен {0}"
 #: src/pages/RoutineEditor.tsx
 msgid "Slack message"
 msgstr "Сообщение Slack"
-
-#: src/pages/RoutineEditor.tsx
-msgid "Slack not enabled"
-msgstr "Slack не включен"
 
 #: src/components/ComputerModeCard.tsx
 msgid "Sleeps after {idleMinutes} minutes without activity and wakes up when a bot needs it. Your files stay where they are."
@@ -16373,10 +16391,6 @@ msgstr ""
 #: src/pages/RoutineEditor.tsx
 msgid "Teams message"
 msgstr "Сообщение Teams"
-
-#: src/pages/RoutineEditor.tsx
-msgid "Teams not enabled"
-msgstr "Teams не настроен"
 
 #: src/pages/memory/memory-facts-list.tsx
 msgid "Tech stack"
@@ -17998,6 +18012,10 @@ msgstr ""
 msgid "Webhook"
 msgstr "Вебхук"
 
+#: src/pages/RoutineEditor.tsx
+msgid "Webhook URL (POST)"
+msgstr ""
+
 #: src/features/descoberta/descoberta-table.tsx
 #: src/features/descoberta/filter-groups-advanced.tsx
 #: src/pages/accounts/account-sidebar.tsx
@@ -18181,10 +18199,6 @@ msgstr ""
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "When a sent sequence step goes unanswered for the configured days with no inbound reply, draft a short follow-up nudge for human approval or suggest pausing."
 msgstr ""
-
-#: src/pages/RoutineEditor.tsx
-msgid "When a webhook fires"
-msgstr "Когда срабатывает вебхук"
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "When an account enters Reaching out without an active sequence, propose a short personalized cadence using its contacts and signals. Always submit for human approval before sending."

@@ -2565,6 +2565,10 @@ msgstr "A autenticação falhou."
 msgid "Authorization code"
 msgstr "Código de autorização"
 
+#: src/pages/RoutineEditor.tsx
+msgid "Authorization header"
+msgstr "Cabeçalho de autenticação"
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Authorization parameters (optional)"
 msgstr "Parâmetros de autorização (opcional)"
@@ -2630,10 +2634,6 @@ msgstr "Autopilot ativo"
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Autopilot send log"
 msgstr "Registro de envios no autopilot"
-
-#: src/pages/RoutineEditor.tsx
-msgid "Available after the routine is saved"
-msgstr "Disponível depois que a rotina for salva"
 
 #: src/components/ModelCredits.tsx
 msgid "Available credits"
@@ -4039,10 +4039,6 @@ msgstr "Confortável"
 msgid "coming soon"
 msgstr "em breve"
 
-#: src/pages/RoutineEditor.tsx
-msgid "Coming soon"
-msgstr "Em breve"
-
 #: src/pages/signals/signal-dialog.tsx
 msgid "Coming soon: this signal has no source to read from yet."
 msgstr "Em breve: este sinal ainda não tem uma fonte para ler."
@@ -4755,6 +4751,7 @@ msgstr "Copiar link"
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
 #: src/pages/PublishedApps.tsx
+#: src/pages/RoutineEditor.tsx
 #: src/pages/shell/agent-import.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Copied"
@@ -4770,6 +4767,7 @@ msgstr "Prompt do Grok copiado"
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
+#: src/pages/RoutineEditor.tsx
 #: src/pages/shell/message-hover-actions.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Copy"
@@ -8029,9 +8027,17 @@ msgstr "Gerar vídeo"
 msgid "Generate an image"
 msgstr "Gerar imagem"
 
+#: src/pages/RoutineEditor.tsx
+msgid "Generate key"
+msgstr "Gerar chave"
+
 #: src/pages/hub/agenda-tab.tsx
 msgid "Generate link"
 msgstr "Gerar link"
+
+#: src/pages/RoutineEditor.tsx
+msgid "Generate new key"
+msgstr "Gerar nova chave"
 
 #: src/pages/accounts/call-intelligence.tsx
 msgid "Generate summary"
@@ -8071,8 +8077,8 @@ msgid "Getting ready"
 msgstr "Preparando"
 
 #: src/pages/RoutineEditor.tsx
-msgid "Git event"
-msgstr "Evento do Git"
+msgid "GitHub event"
+msgstr "Evento do GitHub"
 
 #: src/pages/NotFound.tsx
 msgid "Go home"
@@ -8258,10 +8264,6 @@ msgstr "Matriz ou filial"
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Head offices only"
 msgstr "Só matrizes"
-
-#: src/pages/RoutineEditor.tsx
-msgid "header"
-msgstr "cabeçalho"
 
 #: src/components/VaultSettings.tsx
 msgid "Header \"{header}\""
@@ -8761,6 +8763,10 @@ msgstr "Em controle"
 msgid "In CRM"
 msgstr "No CRM"
 
+#: src/pages/RoutineEditor.tsx
+msgid "In GitHub, open Settings → Webhooks → Add webhook, paste the URL and secret below (type application/json)."
+msgstr "No GitHub, abra Settings → Webhooks → Add webhook, cole a URL e a chave secreta abaixo (tipo application/json)."
+
 #: src/components/PlanCard.tsx
 #: src/lib/ticket-status.ts
 msgid "In progress"
@@ -9158,10 +9164,6 @@ msgstr "Mantém lembretes internos e propostas de sequência, sem redigir mensag
 msgid "Keep memories"
 msgstr "Manter memórias"
 
-#: src/pages/RoutineEditor.tsx
-msgid "key"
-msgstr "chave"
-
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Key"
 msgstr "Chave"
@@ -9360,10 +9362,6 @@ msgstr "Claro"
 #: src/features/descoberta/mapa/DescobertaMapaTab.tsx
 msgid "Limit of {MAX_ROUTE_STOPS} stops reached on the route."
 msgstr "Limite de {MAX_ROUTE_STOPS} paradas atingido na rota."
-
-#: src/pages/RoutineEditor.tsx
-msgid "Linear issue"
-msgstr "Issue do Linear"
 
 #: src/pages/accounts/account-actions.tsx
 #: src/pages/SpaceSearch.tsx
@@ -11450,6 +11448,10 @@ msgstr "Nenhuma ocorrência agendada neste período."
 msgid "No seat limit"
 msgstr "Sem limite de assentos"
 
+#: src/pages/RoutineEditor.tsx
+msgid "No secret key generated yet."
+msgstr "Nenhuma chave secreta gerada ainda."
+
 #: src/pages/approvals/approvals-page.tsx
 msgid "No sender channel"
 msgstr "Sem canal remetente"
@@ -12347,10 +12349,6 @@ msgstr "Página {page} de {count}"
 msgid "Page not found"
 msgstr "Página não encontrada"
 
-#: src/pages/RoutineEditor.tsx
-msgid "PagerDuty incident"
-msgstr "Incidente do PagerDuty"
-
 #: src/pages/MetaAdLibraryIndexPanel.tsx
 msgid "Pages"
 msgstr "Páginas"
@@ -12485,6 +12483,10 @@ msgstr "Cole o endereço compatível com OpenAI do seu servidor. Althius adicion
 msgid "Paste the reply"
 msgstr "Cole a resposta"
 
+#: src/pages/RoutineEditor.tsx
+msgid "Paste this URL and header into n8n, Make, Zapier, or your CRM using POST (JSON)."
+msgstr "Cole esta URL e o cabeçalho no n8n, Make, Zapier ou no seu CRM usando POST (JSON)."
+
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Paste your API key"
 msgstr "Cole sua chave API"
@@ -12513,6 +12515,10 @@ msgstr "Pausar {0}"
 #: src/pages/shell/import-status.ts
 msgid "Paused"
 msgstr "Pausado"
+
+#: src/pages/RoutineEditor.tsx
+msgid "Payload URL (POST)"
+msgstr "URL de destino (POST)"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Payments"
@@ -12747,10 +12753,6 @@ msgstr "Detalhes do post"
 #: src/pages/shell/module-page.tsx
 msgid "Post rejected"
 msgstr "Post rejeitado"
-
-#: src/pages/RoutineEditor.tsx
-msgid "POST to"
-msgstr "POST para"
 
 #: src/pages/sequences/sequence-templates.ts
 msgid "Post-signal outreach"
@@ -13728,8 +13730,8 @@ msgid "Remove from vault"
 msgstr "Remover do cofre"
 
 #: src/pages/RoutineEditor.tsx
-msgid "Remove Git event"
-msgstr "Remover evento do Git"
+msgid "Remove GitHub event"
+msgstr "Remover evento do GitHub"
 
 #: src/components/ModelHeadersEditor.tsx
 msgid "Remove header"
@@ -14221,10 +14223,6 @@ msgstr "Cargos a procurar"
 msgid "Room guidance"
 msgstr "Orientação da sala"
 
-#: src/pages/RoutineEditor.tsx
-msgid "Rotate key"
-msgstr "Rotacionar chave"
-
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Round-robin"
@@ -14372,9 +14370,25 @@ msgstr "Executa uma consulta SQL somente leitura e limita as linhas retornadas."
 msgid "Runs a saved search now, by name. The companies show up in Discovery and in the chat."
 msgstr "Executa agora uma busca salva, pelo nome. As empresas aparecem na Descoberta e no chat."
 
+#: src/pages/RoutineEditor.tsx
+msgid "Runs daily, weekly, or on a fixed interval"
+msgstr "Roda todo dia, toda semana ou em intervalo fixo"
+
 #: src/components/ComputerModeCard.tsx
 msgid "Runs directly on this computer instead of a private cloud computer."
 msgstr "Executa diretamente neste computador em vez de um computador em nuvem."
+
+#: src/pages/RoutineEditor.tsx
+msgid "Runs on push, pull request, or issue in a repository"
+msgstr "Roda quando houver push, pull request ou issue no repositório"
+
+#: src/pages/RoutineEditor.tsx
+msgid "Runs when a file, command, or tool changes"
+msgstr "Roda quando um arquivo, comando ou ferramenta mudar"
+
+#: src/pages/RoutineEditor.tsx
+msgid "Runs when another app (n8n, Make, Zapier, CRM) sends a POST"
+msgstr "Roda quando outro app (n8n, Make, Zapier, CRM) enviar um POST"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Runs when this bot receives a verified message from this provider."
@@ -14501,6 +14515,14 @@ msgstr "Salvar perfil da empresa"
 msgid "Save the workspace and install current software."
 msgstr "Salvar o espaço de trabalho e instalar o software atual."
 
+#: src/pages/RoutineEditor.tsx
+msgid "Save this routine to generate the GitHub secret key."
+msgstr "Salve esta rotina para gerar a chave secreta do GitHub."
+
+#: src/pages/RoutineEditor.tsx
+msgid "Save this routine to generate the webhook URL and secret key."
+msgstr "Salve esta rotina para gerar a URL e a chave secreta do webhook."
+
 #: src/lib/builtin-tool-text.ts
 msgid "Save to smart memory"
 msgstr "Guardar na memória inteligente"
@@ -14539,10 +14561,6 @@ msgstr "Salvo, mas a atualização da lista falhou"
 #: src/pages/model-settings/use-model-settings.ts
 msgid "Saved."
 msgstr "Salvo."
-
-#: src/pages/RoutineEditor.tsx
-msgid "Saved. Rotate to reveal."
-msgstr "Salvo. Rotacione para revelar."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Saves a company search to review and run later. Nothing is charged until it runs."
@@ -14920,6 +14938,14 @@ msgstr "CNAE Secundário"
 msgid "Secondary CNAEs"
 msgstr "CNAEs secundários"
 
+#: src/pages/RoutineEditor.tsx
+msgid "Secret key"
+msgstr "Chave secreta"
+
+#: src/pages/RoutineEditor.tsx
+msgid "Secret key saved and hidden."
+msgstr "Chave secreta salva e oculta."
+
 #: src/features/descoberta/filter-primitives.tsx
 msgid "Section"
 msgstr "Seção"
@@ -15280,10 +15306,6 @@ msgstr "Enviado para: {listLabel}"
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Sent, waiting for a reply"
 msgstr "Enviado, aguardando resposta"
-
-#: src/pages/RoutineEditor.tsx
-msgid "Sentry alert"
-msgstr "Alerta do Sentry"
 
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/approvals/approvals-page.tsx
@@ -15776,10 +15798,6 @@ msgstr "{0} ignorado"
 #: src/pages/RoutineEditor.tsx
 msgid "Slack message"
 msgstr "Mensagem do Slack"
-
-#: src/pages/RoutineEditor.tsx
-msgid "Slack not enabled"
-msgstr "Slack não ativado"
 
 #: src/components/ComputerModeCard.tsx
 msgid "Sleeps after {idleMinutes} minutes without activity and wakes up when a bot needs it. Your files stay where they are."
@@ -16407,10 +16425,6 @@ msgstr "Mapa da equipe"
 #: src/pages/RoutineEditor.tsx
 msgid "Teams message"
 msgstr "Mensagem do Teams"
-
-#: src/pages/RoutineEditor.tsx
-msgid "Teams not enabled"
-msgstr "Teams não ativado"
 
 #: src/pages/memory/memory-facts-list.tsx
 msgid "Tech stack"
@@ -18032,6 +18046,10 @@ msgstr "Apps web, desktop e para celular"
 msgid "Webhook"
 msgstr "Webhook"
 
+#: src/pages/RoutineEditor.tsx
+msgid "Webhook URL (POST)"
+msgstr "URL do webhook (POST)"
+
 #: src/features/descoberta/descoberta-table.tsx
 #: src/features/descoberta/filter-groups-advanced.tsx
 #: src/pages/accounts/account-sidebar.tsx
@@ -18215,10 +18233,6 @@ msgstr "Quando um novo sinal entrar em uma conta Fit, Quente ou Abordagem, redij
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "When a sent sequence step goes unanswered for the configured days with no inbound reply, draft a short follow-up nudge for human approval or suggest pausing."
 msgstr "Quando um passo enviado da sequência ficar sem retorno inbound pelo número de dias configurado, redija um nudge curto para aprovação humana ou sugira pausar."
-
-#: src/pages/RoutineEditor.tsx
-msgid "When a webhook fires"
-msgstr "Quando um webhook disparar"
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "When an account enters Reaching out without an active sequence, propose a short personalized cadence using its contacts and signals. Always submit for human approval before sending."

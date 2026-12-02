@@ -37,9 +37,11 @@ import {
 import { t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import {
+  Check,
   ChevronLeft,
   ChevronRight,
   Clock,
+  Copy,
   Eye,
   GitBranch,
   Globe,
@@ -86,13 +88,6 @@ const SCHEDULE_PRESETS: CronFreq[] = [
   "Interval",
   "Advanced",
 ];
-
-const COMING_SOON = [
-  { id: "teams", label: () => t`Teams message` },
-  { id: "linear", label: () => t`Linear issue` },
-  { id: "sentry", label: () => t`Sentry alert` },
-  { id: "pagerduty", label: () => t`PagerDuty incident` },
-] as const;
 
 export type RoutineDraftState = {
   name: string;
@@ -230,8 +225,8 @@ export function routineTriggerSummary(
 ): string {
   if (!routine.active) return t`Paused`;
   const parts: string[] = [];
-  if (routine.webhookEnabled) parts.push(t`When a webhook fires`);
-  if (routine.githubEnabled) parts.push(t`Git event`);
+  if (routine.webhookEnabled) parts.push(t`Webhook`);
+  if (routine.githubEnabled) parts.push(t`GitHub event`);
   if (routine.messageProvider === "slack") parts.push(t`Slack message`);
   else if (routine.messageProvider === "teams") parts.push(t`Teams message`);
   else if (routine.messageProvider) parts.push(t`Message event`);
@@ -391,7 +386,7 @@ export function RoutineEditor({
   timezone,
   webhook,
   githubPath,
-  messageProviders,
+  messageProviders: _messageProviders,
   saving,
   running,
   error,
@@ -449,8 +444,6 @@ export function RoutineEditor({
     []
   ).filter((level) => level !== "off");
   const defaultThinkingLevel = selectedCredential?.thinkingLevel ?? "medium";
-  const slackAvailable = messageProviders.includes("slack");
-  const slackDisabledReasonId = `${fieldId}-slack-disabled-reason`;
   const hasTriggers =
     draft.schedules.length > 0 ||
     draft.webhookEnabled ||
@@ -480,10 +473,6 @@ export function RoutineEditor({
     if (!webhook.configured) {
       await onEnsureWebhook().catch(() => undefined);
     }
-  }
-
-  function addMessageProvider(provider: string) {
-    onChange({ ...draft, messageProvider: provider });
   }
 
   return (
@@ -725,11 +714,18 @@ export function RoutineEditor({
             <Plus />
             <Trans>Add trigger</Trans>
           </DropdownMenuTrigger>
-          <DropdownMenuContent side="top">
+          <DropdownMenuContent side="top" className="w-80">
             <DropdownMenuSub>
-              <DropdownMenuSubTrigger disabled={Boolean(draft.watch)}>
-                <Clock />
-                <Trans>On a schedule</Trans>
+              <DropdownMenuSubTrigger disabled={Boolean(draft.watch)} className="items-start py-2">
+                <Clock className="mt-0.5 shrink-0" />
+                <span className="flex min-w-0 flex-col">
+                  <span>
+                    <Trans>On a schedule</Trans>
+                  </span>
+                  <span className="text-xs font-normal text-muted-foreground">
+                    <Trans>Runs daily, weekly, or on a fixed interval</Trans>
+                  </span>
+                </span>
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent className="min-w-[170px]">
                 {SCHEDULE_PRESETS.map((freq) => (
@@ -740,55 +736,52 @@ export function RoutineEditor({
               </DropdownMenuSubContent>
             </DropdownMenuSub>
 
-            <span className="block" title={slackAvailable ? undefined : t`Slack not enabled`}>
-              <DropdownMenuItem
-                disabled={draft.messageProvider === "slack" || !slackAvailable}
-                aria-describedby={slackAvailable ? undefined : slackDisabledReasonId}
-                onClick={() => addMessageProvider("slack")}
-              >
-                <MessageSquare />
-                <Trans>Slack message</Trans>
-              </DropdownMenuItem>
-              {!slackAvailable ? (
-                <span id={slackDisabledReasonId} className="sr-only">
-                  <Trans>Slack not enabled</Trans>
-                </span>
-              ) : null}
-            </span>
-
-            {COMING_SOON.map((item) => (
-              <span
-                key={item.id}
-                className="block"
-                title={item.id === "teams" ? t`Teams not enabled` : t`Coming soon`}
-              >
-                <DropdownMenuItem disabled>
-                  <span
-                    aria-hidden
-                    className="inline-block size-3.5 rounded-[4px]"
-                    style={{ background: comingSoonColor(item.id), opacity: 0.55 }}
-                  />
-                  {item.label()}
-                </DropdownMenuItem>
-              </span>
-            ))}
-
             <DropdownMenuItem
               disabled={Boolean(draft.watch) || draft.schedules.length > 0}
               onClick={() => onChange({ ...draft, watch: emptyWatchDraft() })}
+              className="items-start py-2"
             >
-              <Eye />
-              <Trans>When something changes</Trans>
+              <Eye className="mt-0.5 shrink-0" />
+              <span className="flex min-w-0 flex-col">
+                <span>
+                  <Trans>When something changes</Trans>
+                </span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  <Trans>Runs when a file, command, or tool changes</Trans>
+                </span>
+              </span>
             </DropdownMenuItem>
 
-            <DropdownMenuItem disabled={draft.githubEnabled} onClick={() => void addGithub()}>
-              <GitBranch />
-              <Trans>Git event</Trans>
+            <DropdownMenuItem
+              disabled={draft.webhookEnabled}
+              onClick={() => void addWebhook()}
+              className="items-start py-2"
+            >
+              <Globe className="mt-0.5 shrink-0" />
+              <span className="flex min-w-0 flex-col">
+                <span>
+                  <Trans>Webhook</Trans>
+                </span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  <Trans>Runs when another app (n8n, Make, Zapier, CRM) sends a POST</Trans>
+                </span>
+              </span>
             </DropdownMenuItem>
 
-            <DropdownMenuItem disabled={draft.webhookEnabled} onClick={() => void addWebhook()}>
-              <Globe />
-              <Trans>Webhook</Trans>
+            <DropdownMenuItem
+              disabled={draft.githubEnabled}
+              onClick={() => void addGithub()}
+              className="items-start py-2"
+            >
+              <GitBranch className="mt-0.5 shrink-0" />
+              <span className="flex min-w-0 flex-col">
+                <span>
+                  <Trans>GitHub event</Trans>
+                </span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  <Trans>Runs on push, pull request, or issue in a repository</Trans>
+                </span>
+              </span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -995,6 +988,77 @@ function MessageTriggerCard({ provider, onRemove }: { provider: string; onRemove
   );
 }
 
+function resolveFullTriggerUrl(path: string): string {
+  if (!path) return "";
+  if (/^https?:\/\//i.test(path)) return path;
+  if (typeof window !== "undefined" && window.location?.origin) {
+    return `${window.location.origin}${path.startsWith("/") ? path : `/${path}`}`;
+  }
+  return path;
+}
+
+function CopyableField({
+  label,
+  value,
+  copyValue,
+  testId,
+}: {
+  label: string;
+  value: string;
+  copyValue?: string | null;
+  testId?: string;
+}) {
+  const { t } = useLingui();
+  const [copied, setCopied] = useState(false);
+
+  async function handleCopy() {
+    if (!copyValue || typeof navigator === "undefined" || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(copyValue);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard may be unavailable in restricted contexts.
+    }
+  }
+
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>{label}</span>
+        {copyValue ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            data-testid={testId ? `${testId}-copy` : undefined}
+            onClick={() => void handleCopy()}
+            className="h-6 gap-1 px-1.5 text-xs text-muted-foreground hover:text-foreground"
+          >
+            {copied ? (
+              <>
+                <Check className="size-3" aria-hidden="true" />
+                {t`Copied`}
+              </>
+            ) : (
+              <>
+                <Copy className="size-3" aria-hidden="true" />
+                {t`Copy`}
+              </>
+            )}
+          </Button>
+        ) : null}
+      </div>
+      <div
+        data-testid={testId}
+        className="break-all rounded-lg bg-muted px-2.5 py-1.5 font-mono text-xs text-foreground/85"
+      >
+        {value}
+      </div>
+    </div>
+  );
+}
+
 function InboundTriggerCard({
   kind,
   saved,
@@ -1014,72 +1078,120 @@ function InboundTriggerCard({
 }) {
   const { t } = useLingui();
   const pending = !saved;
-  const placeholder = t`Available after the routine is saved`;
-  // GitHub delivery URL and signature header are fixed by bot id / protocol, so show
-  // them before save. The shared secret still needs a saved routine to mint.
-  const postValue = kind === "github" || !pending ? path : placeholder;
-  const keyValue = pending
-    ? placeholder
-    : (secret ?? (configured ? t`Saved. Rotate to reveal.` : placeholder));
-  const headerValue =
+  const fullUrl = resolveFullTriggerUrl(path);
+  const authHeader =
     kind === "github"
       ? "X-Hub-Signature-256: sha256=…"
-      : pending
-        ? placeholder
-        : secret
-          ? `Authorization: Bearer ${secret}`
-          : configured
-            ? "Authorization: Bearer …"
-            : placeholder;
-  const cellClass =
-    "break-all rounded-lg bg-muted px-2.5 py-1.5 font-mono text-xs text-foreground/75";
+      : secret
+        ? `Authorization: Bearer ${secret}`
+        : configured
+          ? "Authorization: Bearer …"
+          : null;
 
   return (
-    <div className="rounded-xl border border-border p-3">
+    <div className="rounded-xl border border-border p-3" data-testid={`routine-${kind}-card`}>
       <div className="flex items-center gap-2.5 px-0.5">
         {kind === "github" ? (
           <GitBranch size={16} strokeWidth={1.6} className="text-muted-foreground" aria-hidden />
         ) : (
           <Globe size={16} strokeWidth={1.6} className="text-muted-foreground" aria-hidden />
         )}
-        <span className="flex-1 text-[14.5px] text-foreground">
-          {kind === "github" ? <Trans>Git event</Trans> : <Trans>When a webhook fires</Trans>}
+        <span className="flex-1 text-[14.5px] font-medium text-foreground">
+          {kind === "github" ? <Trans>GitHub event</Trans> : <Trans>Webhook</Trans>}
         </span>
         <Button
           variant="ghost"
           size="icon-xs"
-          aria-label={kind === "github" ? t`Remove Git event` : t`Remove webhook`}
+          aria-label={kind === "github" ? t`Remove GitHub event` : t`Remove webhook`}
           onClick={onRemove}
           className="text-muted-foreground"
         >
           <X />
         </Button>
       </div>
-      <div className="mt-2.5 space-y-2.5 text-[13.5px]">
-        <div className="block text-muted-foreground/70">
-          <Trans>POST to</Trans>
-          <div className={`mt-1 ${cellClass}`}>{postValue}</div>
-        </div>
-        <div className="flex items-center gap-2 text-muted-foreground/70">
-          <span className="shrink-0">
-            <Trans>key</Trans>
-          </span>
-          <div className={`min-w-0 flex-1 ${cellClass}`}>{keyValue}</div>
-        </div>
-        <div className="block text-muted-foreground/70">
-          <Trans>header</Trans>
-          <div className={`mt-1 ${cellClass}`}>{headerValue}</div>
-        </div>
-        {saved && configured && !secret ? (
-          <Button
-            variant="link"
-            size="xs"
-            onClick={onRotate}
-            className="px-0 text-muted-foreground"
-          >
-            <Trans>Rotate key</Trans>
-          </Button>
-        ) : null}
+
+      <p className="mt-1.5 text-xs text-muted-foreground">
+        {kind === "github" ? (
+          <Trans>
+            In GitHub, open Settings → Webhooks → Add webhook, paste the URL and secret below (type
+            application/json).
+          </Trans>
+        ) : (
+          <Trans>
+            Paste this URL and header into n8n, Make, Zapier, or your CRM using POST (JSON).
+          </Trans>
+        )}
+      </p>
+
+      <div className="mt-3 space-y-2.5">
+        {pending ? (
+          <>
+            {kind === "github" && fullUrl ? (
+              <CopyableField
+                label={t`Payload URL (POST)`}
+                value={fullUrl}
+                copyValue={fullUrl}
+                testId="routine-github-url"
+              />
+            ) : null}
+            <p
+              className="rounded-lg border border-dashed border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground"
+              data-testid={`routine-${kind}-pending-note`}
+            >
+              {kind === "github" ? (
+                <Trans>Save this routine to generate the GitHub secret key.</Trans>
+              ) : (
+                <Trans>Save this routine to generate the webhook URL and secret key.</Trans>
+              )}
+            </p>
+          </>
+        ) : (
+          <>
+            <CopyableField
+              label={kind === "github" ? t`Payload URL (POST)` : t`Webhook URL (POST)`}
+              value={fullUrl}
+              copyValue={fullUrl}
+              testId={`routine-${kind}-url`}
+            />
+
+            {secret ? (
+              <CopyableField
+                label={t`Secret key`}
+                value={secret}
+                copyValue={secret}
+                testId={`routine-${kind}-secret`}
+              />
+            ) : (
+              <div className="flex items-center justify-between gap-2 rounded-lg bg-muted/60 px-2.5 py-2 text-xs text-muted-foreground">
+                <span>
+                  {configured ? (
+                    <Trans>Secret key saved and hidden.</Trans>
+                  ) : (
+                    <Trans>No secret key generated yet.</Trans>
+                  )}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  data-testid={`routine-${kind}-rotate`}
+                  onClick={onRotate}
+                >
+                  {configured ? <Trans>Generate new key</Trans> : <Trans>Generate key</Trans>}
+                </Button>
+              </div>
+            )}
+
+            {kind === "webhook" && authHeader ? (
+              <CopyableField
+                label={t`Authorization header`}
+                value={authHeader}
+                copyValue={secret ? authHeader : null}
+                testId="routine-webhook-header"
+              />
+            ) : null}
+          </>
+        )}
       </div>
     </div>
   );
@@ -1103,18 +1215,5 @@ function schedulePresetLabel(freq: CronFreq): string {
       return t`Advanced...`;
     default:
       return freq;
-  }
-}
-
-function comingSoonColor(id: string): string {
-  switch (id) {
-    case "teams":
-      return "#6264A7";
-    case "linear":
-      return "#5E6AD2";
-    case "sentry":
-      return "#A467FD";
-    default:
-      return "#06AC38";
   }
 }
