@@ -128,6 +128,11 @@ msgstr ""
 msgid "{0} already here"
 msgstr ""
 
+#. placeholder {0}: preview.summary.existingAccounts
+#: src/pages/accounts/import-dialog.tsx
+msgid "{0} already in My accounts"
+msgstr ""
+
 #. placeholder {0}: filteredCampaigns.length
 #: src/pages/marketing/campaigns-tab.tsx
 msgid "{0} campaign"
@@ -179,6 +184,11 @@ msgstr ""
 msgid "{0} computer session(s) open over 6 hours."
 msgstr ""
 
+#. placeholder {0}: preview.summary.receitaActive
+#: src/pages/accounts/import-dialog.tsx
+msgid "{0} confirmed in Receita"
+msgstr ""
+
 #. placeholder {0}: block.name
 #: src/pages/shell/message-cards.tsx
 msgid "{0} connection"
@@ -206,6 +216,11 @@ msgstr ""
 #. placeholder {0}: result.contactsCreated
 #: src/pages/accounts/import-dialog.tsx
 msgid "{0} contacts created"
+msgstr ""
+
+#. placeholder {0}: preview.summary.contactsTotal
+#: src/pages/accounts/import-dialog.tsx
+msgid "{0} contacts linked"
 msgstr ""
 
 #. placeholder {0}: result.created
@@ -252,6 +267,11 @@ msgstr ""
 #. placeholder {0}: day.count
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "{0} interactions"
+msgstr ""
+
+#. placeholder {0}: invalidPreviewItems.length
+#: src/pages/accounts/import-dialog.tsx
+msgid "{0} invalid rows skipped"
 msgstr ""
 
 #. placeholder {0}: company.pendingInvitations
@@ -319,6 +339,11 @@ msgstr ""
 #. placeholder {0}: result.created
 #: src/pages/accounts/crm-import-dialog.tsx
 msgid "{0} new companies"
+msgstr ""
+
+#. placeholder {0}: unmatchedItems.length
+#: src/pages/accounts/import-dialog.tsx
+msgid "{0} not found or inactive in Receita"
 msgstr ""
 
 #. placeholder {0}: entry.label
@@ -774,6 +799,10 @@ msgstr "{label}, 비어 있음"
 msgid "{m} min"
 msgstr "{m}분"
 
+#: src/pages/accounts/crm-import-dialog.tsx
+msgid "{matchedCount} confirmed in Receita"
+msgstr ""
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "{minutes} min"
 msgstr ""
@@ -1073,6 +1102,10 @@ msgstr ""
 msgid "{total} accounts"
 msgstr ""
 
+#: src/pages/accounts/crm-import-dialog.tsx
+msgid "{unmatchedCount} not found or inactive in Receita"
+msgstr ""
+
 #. placeholder {0}: row.monthlyAllowance
 #: src/pages/AdminCredits.tsx
 msgid "{used} of {0} used this month"
@@ -1088,6 +1121,8 @@ msgid "@BotFather token"
 msgstr ""
 
 #. placeholder {0}: dayEvents.length - MAX_CHIPS_PER_DAY
+#. placeholder {0}: unmatchedItems.length - 8
+#: src/pages/accounts/import-dialog.tsx
 #: src/pages/automations/automations-calendar.tsx
 msgid "+{0} more"
 msgstr ""
@@ -4960,6 +4995,10 @@ msgstr "주소를 복사하세요."
 msgid "Corporate domain (@{0}) · {receitaTooltip}"
 msgstr ""
 
+#: src/pages/accounts/import-dialog.tsx
+msgid "Correlating with Receita & Discovery…"
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Cost"
 msgstr "비용"
@@ -6746,6 +6785,10 @@ msgstr "{name} 다운로드"
 #: src/components/markdown-copy.tsx
 msgid "Download CSV"
 msgstr "CSV 다운로드"
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "Download template (.csv)"
+msgstr ""
 
 #: src/components/DesktopUpdates.tsx
 msgid "Downloading…"
@@ -8860,6 +8903,11 @@ msgstr ""
 msgid "Import an agent"
 msgstr "에이전트 가져오기"
 
+#: src/pages/accounts/crm-import-dialog.tsx
+#: src/pages/accounts/import-dialog.tsx
+msgid "Import anyway (B2C / no active Receita record)"
+msgstr ""
+
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/import-dialog.tsx
 msgid "Import CSV"
@@ -9142,6 +9190,10 @@ msgstr "간격 숫자"
 #: src/pages/RoutineSchedule.tsx
 msgid "Interval unit"
 msgstr "간격 단위"
+
+#: src/pages/accounts/import-dialog.tsx
+msgid "Invalid CNPJ"
+msgstr ""
 
 #: src/lib/user-error.ts
 msgid "Invalid code"
@@ -14529,6 +14581,12 @@ msgstr ""
 #: src/components/markdown-copy.tsx
 msgid "Row"
 msgstr "행"
+
+#. placeholder {0}: item.row
+#. placeholder {1}: item.reason ? (reasons[item.reason] ?? item.reason) : ""
+#: src/pages/accounts/import-dialog.tsx
+msgid "Row {0}: {1}"
+msgstr ""
 
 #. placeholder {0}: reasons[reason] ?? reason
 #: src/pages/accounts/import-dialog.tsx

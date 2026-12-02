@@ -918,6 +918,65 @@ export const ImportAccountsOutput = z.object({
 });
 export type ImportAccountsOutput = z.infer<typeof ImportAccountsOutput>;
 
+export const IMPORT_CORRELATION_STATUSES = [
+  "receita_active",
+  "receita_inactive",
+  "existing_account",
+  "not_found_receita",
+  "invalid",
+] as const;
+export const ImportCorrelationStatusSchema = z.enum(IMPORT_CORRELATION_STATUSES);
+export type ImportCorrelationStatus = z.infer<typeof ImportCorrelationStatusSchema>;
+
+export const ImportReceitaMatchSchema = z.object({
+  cnpj: z.string(),
+  legalName: z.string().nullable(),
+  tradeName: z.string().nullable(),
+  situation: z.string().nullable(),
+  active: z.boolean(),
+  cnae: z.string().nullable(),
+  cnaeText: z.string().nullable(),
+  size: z.string().nullable(),
+  city: z.string().nullable(),
+  state: z.string().nullable(),
+  website: z.string().nullable(),
+});
+export type ImportReceitaMatch = z.infer<typeof ImportReceitaMatchSchema>;
+
+export const ImportPreviewRowSchema = z.object({
+  row: z.number().int().positive(),
+  inputName: z.string(),
+  inputCnpj: z.string().nullable().optional(),
+  inputDomain: z.string().nullable().optional(),
+  inputState: z.string().nullable().optional(),
+  contactName: z.string().nullable().optional(),
+  status: ImportCorrelationStatusSchema,
+  reason: z.string().nullable().optional(),
+  matchedBy: z.enum(["cnpj", "domain", "name", "existing"]).nullable().optional(),
+  existingAccountId: Id.nullable().optional(),
+  existingAccountName: z.string().nullable().optional(),
+  receita: ImportReceitaMatchSchema.nullable().optional(),
+  enrichedRow: ImportRowSchema,
+});
+export type ImportPreviewRow = z.infer<typeof ImportPreviewRowSchema>;
+
+export const PreviewImportAccountsInput = ImportAccountsInput;
+export type PreviewImportAccountsInput = z.infer<typeof PreviewImportAccountsInput>;
+
+export const PreviewImportAccountsOutput = z.object({
+  summary: z.object({
+    total: z.number().int().nonnegative(),
+    receitaActive: z.number().int().nonnegative(),
+    receitaInactive: z.number().int().nonnegative(),
+    existingAccounts: z.number().int().nonnegative(),
+    notFoundReceita: z.number().int().nonnegative(),
+    invalid: z.number().int().nonnegative(),
+    contactsTotal: z.number().int().nonnegative(),
+  }),
+  items: z.array(ImportPreviewRowSchema),
+});
+export type PreviewImportAccountsOutput = z.infer<typeof PreviewImportAccountsOutput>;
+
 export const AccountEventSchema = z.object({
   spaceId: Id,
   createdAt: z.string(),

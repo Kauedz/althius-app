@@ -19,6 +19,7 @@ import {
   accountsToCheckInCrm,
   activeCrmLink,
   linkAccountToCrm,
+  lookupReceitaBatch,
   markCrmChecked,
   matchCrmCompany,
   noteCrmLinkMissing,
@@ -32,7 +33,8 @@ import {
   READABLE_CRMS,
 } from "./composio-crm-provider.js";
 
-type Db = Pick<PrismaClient, "targetAccount" | "accountCrmLink" | "accountNote" | "connection">;
+type Db = Pick<PrismaClient, "targetAccount" | "accountCrmLink" | "accountNote" | "connection"> &
+  Partial<Pick<PrismaClient, "$queryRaw">>;
 
 export interface CrmSyncDeps {
   prisma: Db;
@@ -279,36 +281,74 @@ export async function importFromCrm(
     crm: CrmProvider;
     cursor?: string | undefined;
     dryRun: boolean;
+    includeUnmatched?: boolean;
   },
 ): Promise<ImportFromCrmResult> {
-  const { spaceId, userId, crm, dryRun } = input;
+  const { spaceId, userId, crm, dryRun, includeUnmatched = true } = input;
+  const receitaAvailable = typeof deps.prisma.$queryRaw === "function";
   const result = {
     scanned: 0,
     created: 0,
     existing: 0,
     possible: 0,
     failed: 0,
+    receitaMatched: 0,
+    receitaUnmatched: 0,
+    unmatchedNames: [] as string[],
     next: null as string | null,
   };
   let cursor: string | null = input.cursor ?? null;
   for (let page = 0; page < CRM_IMPORT_MAX_PAGES; page += 1) {
     const read = await crm.list({ cursor, limit: CRM_IMPORT_PAGE_SIZE });
     result.scanned += read.items.length;
-    await importPage(deps, { spaceId, userId, crm, dryRun }, read.items, result);
+    await importPage(
+      deps,
+      { spaceId, userId, crm, dryRun, includeUnmatched, receitaAvailable },
+      read.items,
+      result,
+    );
     cursor = read.next;
     if (!cursor) break;
   }
-  result.next = cursor;
-  return result;
+  return {
+    scanned: result.scanned,
+    created: result.created,
+    existing: result.existing,
+    possible: result.possible,
+    failed: result.failed,
+    ...(receitaAvailable
+      ? {
+          receitaMatched: result.receitaMatched,
+          receitaUnmatched: result.receitaUnmatched,
+          unmatchedNames: result.unmatchedNames,
+        }
+      : {}),
+    next: cursor,
+  };
 }
 
 async function importPage(
   deps: CrmSyncDeps,
-  scope: { spaceId: string; userId: string; crm: CrmProvider; dryRun: boolean },
+  scope: {
+    spaceId: string;
+    userId: string;
+    crm: CrmProvider;
+    dryRun: boolean;
+    includeUnmatched: boolean;
+    receitaAvailable: boolean;
+  },
   companies: readonly CrmCompany[],
-  result: { created: number; existing: number; possible: number; failed: number },
+  result: {
+    created: number;
+    existing: number;
+    possible: number;
+    failed: number;
+    receitaMatched: number;
+    receitaUnmatched: number;
+    unmatchedNames: string[];
+  },
 ) {
-  const { spaceId, userId, crm, dryRun } = scope;
+  const { spaceId, userId, crm, dryRun, includeUnmatched, receitaAvailable } = scope;
   const tied = await deps.prisma.accountCrmLink.findMany({
     where: {
       spaceId,
@@ -334,6 +374,19 @@ async function importPage(
     },
     select: { id: true, name: true, domain: true, legalIdentifier: true },
   });
+
+  const receitaHits = receitaAvailable
+    ? await lookupReceitaBatch(
+        deps.prisma as Pick<PrismaClient, "$queryRaw">,
+        fresh.map((company) => ({
+          key: company.externalId,
+          cnpj: company.cnpj,
+          domain: company.website,
+          name: company.name,
+        })),
+      )
+    : new Map();
+
   for (const company of fresh) {
     try {
       const own = known.find((account) => {
@@ -373,17 +426,60 @@ async function importPage(
         result.possible += 1;
         continue;
       }
+
+      const receitaHit = receitaHits.get(company.externalId);
+      const isReceitaActive = Boolean(receitaHit?.match.active);
+      if (receitaAvailable) {
+        if (isReceitaActive) {
+          result.receitaMatched += 1;
+        } else {
+          result.receitaUnmatched += 1;
+          if (result.unmatchedNames.length < 20) {
+            result.unmatchedNames.push(company.name.slice(0, 120));
+          }
+          if (!includeUnmatched) continue;
+        }
+      }
+
       if (dryRun) {
         result.created += 1;
         continue;
       }
+
+      const matched = isReceitaActive ? receitaHit?.match : null;
+      const domain =
+        (company.website ? normalizeDomain(company.website) : null) ?? matched?.website ?? null;
+      const legalIdentifier =
+        (company.cnpj ? normalizeCnpj(company.cnpj) : null) ?? matched?.cnpj ?? null;
+      const segment =
+        (company.sector ? company.sector.slice(0, 80) : null) ??
+        (matched?.cnaeText ? matched.cnaeText.slice(0, 80) : null);
+      const location =
+        matched && (matched.city || matched.state)
+          ? {
+              country: "BR",
+              source: "receita",
+              ...(matched.city ? { city: matched.city } : {}),
+              ...(matched.state ? { state: matched.state } : {}),
+            }
+          : undefined;
+      const registryData = matched
+        ? {
+            legalName: matched.legalName ?? company.name.slice(0, 200),
+            status: "ATIVA",
+            ...(matched.size ? { size: matched.size } : {}),
+          }
+        : undefined;
+
       const row = await deps.prisma.targetAccount.create({
         data: {
           spaceId,
           name: company.name.slice(0, 200),
-          domain: company.website ? normalizeDomain(company.website) : null,
-          legalIdentifier: company.cnpj ? normalizeCnpj(company.cnpj) : null,
-          segment: company.sector ? company.sector.slice(0, 80) : null,
+          domain,
+          legalIdentifier,
+          segment,
+          ...(location ? { location } : {}),
+          ...(registryData ? { registryData } : {}),
           createdByUserId: userId,
           assignedUserId: userId,
         },

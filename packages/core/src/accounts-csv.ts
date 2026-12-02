@@ -50,17 +50,85 @@ export const ACCOUNTS_CSV_HEADER = [
 
 export const FORMULA_START = /^[=+\-@\t\r]/;
 
+export const ACCOUNTS_IMPORT_TEMPLATE_COLUMNS = [
+  "empresa",
+  "cnpj",
+  "site",
+  "segmento",
+  "uf",
+  "cidade",
+  "contato_nome",
+  "contato_cargo",
+  "contato_email",
+  "contato_whatsapp",
+  "contato_linkedin",
+] as const;
+
+/** Ready-to-fill CSV template with account + nested contact columns (supports B2B with CNPJ and B2C without CNPJ). */
+export function buildAccountsImportTemplateCsv(): string {
+  const sampleRows: string[][] = [
+    [
+      "Exemplo Logistica LTDA",
+      "00.000.000/0001-91",
+      "exemplologistica.com.br",
+      "Logistica e transporte",
+      "SP",
+      "Sao Paulo",
+      "Ana Silva",
+      "Diretora Comercial",
+      "ana@exemplologistica.com.br",
+      "+55 11 99999-0001",
+      "https://linkedin.com/in/exemplo-ana-silva",
+    ],
+    [
+      "Clinica Exemplo (B2C)",
+      "",
+      "clinicaexemplo.com.br",
+      "Saude",
+      "RJ",
+      "Rio de Janeiro",
+      "Carlos Souza",
+      "Socio",
+      "carlos@clinicaexemplo.com.br",
+      "+55 21 98888-0002",
+      "",
+    ],
+  ];
+  return [
+    ACCOUNTS_IMPORT_TEMPLATE_COLUMNS.join(","),
+    ...sampleRows.map((row) => row.map(csvEscapeCell).join(",")),
+  ].join("\r\n");
+}
+
 const IMPORT_HEADERS = {
   name: ["empresa", "nome", "company", "name", "razao social", "nome fantasia"],
   cnpj: ["cnpj", "legal identifier", "legal_identifier", "documento", "cpf cnpj"],
   domain: ["site", "dominio", "domain", "website"],
   segment: ["segmento", "segment"],
+  state: ["uf", "estado", "state"],
+  city: ["cidade", "municipio", "city"],
   fit: ["fit", "aderencia"],
-  contactName: ["contato", "contact", "nome do contato", "contact name"],
-  contactRole: ["cargo", "role", "contact role"],
-  contactEmail: ["email", "e-mail", "contact email"],
-  contactPhone: ["telefone", "phone", "celular", "contact phone"],
-  contactLinkedin: ["linkedin", "contact linkedin"],
+  contactName: [
+    "contato",
+    "contact",
+    "nome do contato",
+    "contact name",
+    "contato_nome",
+    "nome_contato",
+  ],
+  contactRole: ["cargo", "role", "contact role", "contato_cargo", "cargo_contato"],
+  contactEmail: ["email", "e-mail", "contact email", "contato_email", "email_contato"],
+  contactPhone: [
+    "telefone",
+    "phone",
+    "celular",
+    "whatsapp",
+    "contact phone",
+    "contato_whatsapp",
+    "contato_telefone",
+    "fone",
+  ],
+  contactLinkedin: ["linkedin", "contact linkedin", "contato_linkedin", "linkedin_contato"],
 } as const;
 
 export function neutralizeFormulaCell(value: string): string {
@@ -196,6 +264,8 @@ export function parseAccountTableRows(tableRows: readonly (readonly string[])[])
   const cnpjAt = at(IMPORT_HEADERS.cnpj);
   const domainAt = at(IMPORT_HEADERS.domain);
   const segmentAt = at(IMPORT_HEADERS.segment);
+  const stateAt = at(IMPORT_HEADERS.state);
+  const cityAt = at(IMPORT_HEADERS.city);
   const fitAt = at(IMPORT_HEADERS.fit);
   const contactAt = {
     contactName: at(IMPORT_HEADERS.contactName),
@@ -210,6 +280,9 @@ export function parseAccountTableRows(tableRows: readonly (readonly string[])[])
     const fit = fitOf(get(fitAt));
     const rawCnpj = get(cnpjAt);
     const normalizedCnpj = rawCnpj ? (normalizeCnpj(rawCnpj) ?? rawCnpj) : "";
+    const rawState = get(stateAt).toUpperCase();
+    const state = /^[A-Z]{2}$/.test(rawState) ? rawState : "";
+    const city = get(cityAt);
     const people = (Object.keys(contactAt) as (keyof typeof contactAt)[]).flatMap((key) => {
       const value = get(contactAt[key]);
       return value ? [[key, value] as const] : [];
@@ -219,6 +292,8 @@ export function parseAccountTableRows(tableRows: readonly (readonly string[])[])
       ...(normalizedCnpj ? { cnpj: normalizedCnpj } : {}),
       ...(get(domainAt) ? { domain: get(domainAt) } : {}),
       ...(get(segmentAt) ? { segment: get(segmentAt) } : {}),
+      ...(state ? { state } : {}),
+      ...(city ? { city } : {}),
       ...(fit ? { fit } : {}),
       ...Object.fromEntries(people),
     };

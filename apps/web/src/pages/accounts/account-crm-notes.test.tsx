@@ -313,4 +313,40 @@ describe("CrmImportDialog", () => {
     );
     expect(dialog()?.querySelector('[role="alert"]')).not.toBeNull();
   });
+
+  it("shows Receita correlation counts and requires explicit opt-in to import unmatched/B2C companies", async () => {
+    const onImport = vi.fn(
+      async (
+        _id: string,
+        _options: { cursor?: string; dryRun: boolean; includeUnmatched?: boolean },
+      ) =>
+        counted({
+          created: 3,
+          existing: 0,
+          possible: 0,
+          receitaMatched: 2,
+          receitaUnmatched: 1,
+          unmatchedNames: ["Clinica B2C"],
+        }),
+    );
+    await show(
+      <CrmImportDialog
+        open
+        onOpenChange={vi.fn()}
+        destinations={destinations}
+        onImport={onImport}
+      />,
+    );
+    expect(dialog()?.textContent).toContain("2 confirmed in Receita");
+    expect(dialog()?.textContent).toContain("1 not found or inactive in Receita");
+    expect(dialog()?.textContent).toContain("Clinica B2C");
+
+    // Importing without checking the box passes includeUnmatched: false
+    await click(button("Import", dialog()));
+    expect(onImport).toHaveBeenLastCalledWith("conn-1", {
+      cursor: undefined,
+      dryRun: false,
+      includeUnmatched: false,
+    });
+  });
 });
