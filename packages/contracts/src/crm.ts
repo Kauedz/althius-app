@@ -81,6 +81,8 @@ export const ImportFromCrmInput = z.object({
   connectionId: Id,
   cursor: z.string().max(300).optional(),
   dryRun: z.boolean().default(false),
+  /** When false, skips companies not confirmed active in Receita (e.g. B2C or inactive records). */
+  includeUnmatched: z.boolean().default(true),
 });
 export type ImportFromCrmInput = z.infer<typeof ImportFromCrmInput>;
 
@@ -94,6 +96,12 @@ export const ImportFromCrmResultSchema = z.object({
   /** Companies only the name says may be here: left alone. */
   possible: z.number().int().nonnegative(),
   failed: z.number().int().nonnegative(),
+  /** New companies correlated with an active Receita / Discovery record. */
+  receitaMatched: z.number().int().nonnegative().optional(),
+  /** New companies not found or inactive in Receita (e.g. B2C or unverified). */
+  receitaUnmatched: z.number().int().nonnegative().optional(),
+  /** Sample names of companies not found active in Receita so the user can review before importing. */
+  unmatchedNames: z.array(z.string()).max(20).optional(),
   /** Where the next run goes on from; null when the whole CRM was read. */
   next: z.string().nullable(),
 });

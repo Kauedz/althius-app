@@ -5,6 +5,7 @@ import type {
   SendToCrmResult,
 } from "@althius/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { clearActivationChecklistCache } from "../../pages/shell/activation-checklist";
 import { useSpaceQueries } from "../query";
 import { rpc } from "../rpc";
 
@@ -20,7 +21,7 @@ export interface CrmData {
   /** Reads a batch of the CRM's companies: with `dryRun` only to count them. */
   importFrom(
     connectionId: string,
-    options: { cursor?: string | undefined; dryRun: boolean },
+    options: { cursor?: string | undefined; dryRun: boolean; includeUnmatched?: boolean },
   ): Promise<ImportFromCrmResult>;
 }
 
@@ -58,13 +59,17 @@ export function useCrm(): CrmData {
       await refreshAccount(queryClient, queries);
       return result;
     },
-    async importFrom(connectionId, { cursor, dryRun }) {
+    async importFrom(connectionId, { cursor, dryRun, includeUnmatched }) {
       const result = await rpc.crm.import({
         connectionId,
         dryRun,
         ...(cursor ? { cursor } : {}),
+        ...(includeUnmatched !== undefined ? { includeUnmatched } : {}),
       });
-      if (!dryRun) await queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() });
+      if (!dryRun) {
+        clearActivationChecklistCache();
+        await queryClient.invalidateQueries({ queryKey: queries.accounts.list.key() });
+      }
       return result;
     },
   };

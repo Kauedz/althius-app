@@ -21,6 +21,7 @@ import type {
   Interaction,
   MarkInboxThreadReadInput,
   MarkInCrmInput,
+  PreviewImportAccountsOutput,
   QueueCallFollowUpInput,
   SendInboxReplyInput,
   SetLocationInput,
@@ -32,6 +33,7 @@ import { fetchFresh } from "@althius/core/query";
 import type { QueryClient } from "@tanstack/react-query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
+import { clearActivationChecklistCache } from "../../pages/shell/activation-checklist";
 import type { RunnerBot } from "../discovery/use-discovery";
 import { INBOX_ENABLED } from "../features";
 import { useSpaceQueries } from "../query";
@@ -122,6 +124,7 @@ export interface AccountsData {
   /** One more phone, e-mail or LinkedIn for a contact, besides the primary ones. */
   addContactHandle(input: AddContactHandleInput): Promise<void>;
   removeContactHandle(id: string): Promise<void>;
+  previewImportAccounts(rows: ImportRow[]): Promise<PreviewImportAccountsOutput>;
   importAccounts(rows: ImportRow[]): Promise<ImportAccountsOutput>;
   archiveAccount(id: string): Promise<void>;
   restoreAccount(id: string): Promise<void>;
@@ -605,8 +608,12 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}): 
       await rpc.accounts.restore({ id });
       await reload();
     },
+    async previewImportAccounts(rows) {
+      return rpc.accounts.previewImport({ rows });
+    },
     async importAccounts(rows) {
       const result = await rpc.accounts.import({ rows });
+      clearActivationChecklistCache();
       await reload();
       return result;
     },

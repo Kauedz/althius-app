@@ -699,10 +699,10 @@ describe("AccountsPage", () => {
       expect(content).toContain("Paulo");
     });
 
-    it("imports from the Contacts tab too", async () => {
+    it("keeps CSV import unified under My accounts rather than standalone on the Contacts tab", async () => {
       await open([person("c1", "Rita", "a1", "Acme")]);
-      await click(buttonByText("Import CSV"));
-      expect(document.body.querySelector('[aria-label="CSV file"]')).not.toBeNull();
+      expect(buttonByText("Import CSV")).toBeUndefined();
+      expect(buttonByText("New contact")).toBeDefined();
     });
   });
 

@@ -111,4 +111,85 @@ describe("ImportDialog", () => {
       "Couldn't import. Try again.",
     );
   });
+
+  it("shows template download button and gates B2C/unmatched rows behind explicit opt-in during preview", async () => {
+    const onImport = vi.fn(async () => ({
+      created: 2,
+      existing: 0,
+      contactsCreated: 1,
+      contactsExisting: 0,
+      rejected: [],
+    }));
+    const onPreview = vi.fn(async () => ({
+      summary: {
+        total: 2,
+        receitaActive: 1,
+        receitaInactive: 0,
+        existingAccounts: 0,
+        notFoundReceita: 1,
+        invalid: 0,
+        contactsTotal: 1,
+      },
+      items: [
+        {
+          row: 1,
+          inputName: "Alpha Logistica",
+          status: "receita_active" as const,
+          matchedBy: "cnpj" as const,
+          enrichedRow: {
+            name: "Alpha Logistica",
+            cnpj: "11222333000181",
+            domain: "alphalog.com.br",
+            state: "SP",
+            contactName: "Ana",
+          },
+        },
+        {
+          row: 2,
+          inputName: "Clinica B2C",
+          status: "not_found_receita" as const,
+          matchedBy: null,
+          enrichedRow: { name: "Clinica B2C" },
+        },
+      ],
+    }));
+
+    await act(async () =>
+      root.render(
+        <ImportDialog open onOpenChange={vi.fn()} onImport={onImport} onPreview={onPreview} />,
+      ),
+    );
+    expect(document.body.querySelector('[data-testid="import-download-template"]')).not.toBeNull();
+
+    await choose(
+      "empresa,cnpj,contato_nome\nAlpha Logistica,11.222.333/0001-81,Ana\nClinica B2C,,\n",
+    );
+    expect(onPreview).toHaveBeenCalledTimes(1);
+    const summary = document.body.querySelector('[data-testid="import-preview-summary"]');
+    expect(summary?.textContent).toContain("1 confirmed in Receita");
+    expect(summary?.textContent).toContain("1 not found or inactive in Receita");
+
+    // Opt in to include B2C/unmatched company
+    const checkbox = document.body.querySelector<HTMLInputElement>(
+      '[data-testid="import-include-unmatched"]',
+    );
+    expect(checkbox?.checked).toBe(false);
+    await act(async () => {
+      checkbox?.click();
+    });
+    expect(checkbox?.checked).toBe(true);
+
+    await act(async () => button("Import")?.click());
+    await settle();
+    expect(onImport).toHaveBeenCalledWith([
+      {
+        name: "Alpha Logistica",
+        cnpj: "11222333000181",
+        domain: "alphalog.com.br",
+        state: "SP",
+        contactName: "Ana",
+      },
+      { name: "Clinica B2C" },
+    ]);
+  });
 });

@@ -47,6 +47,7 @@ import {
   markAccountInCrm,
   markInboxThreadRead,
   markMatrixAccountAttention,
+  previewImportAccounts,
   readReplyNotices,
   removeContactHandle,
   resolveAccountLinks,
@@ -293,6 +294,9 @@ export function targetAccountsRoutes(ctx: RouterContext) {
         if (result.value.wonAt) await syncIdealCompanies(deps, context.actor);
         await deps.accountEvents.notify(context.actor.spaceId);
         return accountDto(result.value);
+      }),
+      previewImport: authed.accounts.previewImport.handler(async ({ context, input }) => {
+        return previewImportAccounts(deps.prisma, context.actor.spaceId, input.rows);
       }),
       import: authed.accounts.import.handler(async ({ context, input }) => {
         const result = await importAccounts(deps.prisma, context.actor.spaceId, input.rows, {

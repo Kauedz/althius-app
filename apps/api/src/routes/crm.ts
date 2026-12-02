@@ -181,6 +181,7 @@ export function crmRoutes(ctx: RouterContext) {
             crm,
             cursor: input.cursor,
             dryRun: input.dryRun,
+            includeUnmatched: input.includeUnmatched,
           });
           if (!input.dryRun && result.created + result.existing > 0) {
             await deps.accountEvents.notify(spaceId);

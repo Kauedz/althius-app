@@ -367,10 +367,6 @@ function AccountsPageContent() {
               <Trans>Clear filters</Trans>
             </Button>
           ) : null}
-          <Button variant="outline" className="h-9 rounded-full" onClick={() => setImporting(true)}>
-            <Upload size={16} strokeWidth={1.8} aria-hidden="true" />
-            <Trans>Import CSV</Trans>
-          </Button>
           {shownContacts.length > 0 ? (
             <Button
               variant="outline"
@@ -615,7 +611,12 @@ function AccountsPageContent() {
         onOpenChange={(open) => setCreating(open ? "accounts" : null)}
         onCreate={data.createAccount}
       />
-      <ImportDialog open={importing} onOpenChange={setImporting} onImport={data.importAccounts} />
+      <ImportDialog
+        open={importing}
+        onOpenChange={setImporting}
+        onPreview={data.previewImportAccounts}
+        onImport={data.importAccounts}
+      />
       <CrmImportDialog
         open={importingFromCrm}
         onOpenChange={setImportingFromCrm}
