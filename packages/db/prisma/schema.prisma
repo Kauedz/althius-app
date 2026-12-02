@@ -627,6 +627,10 @@ model Space {
   onboardingProgress          OnboardingProgress[]
   agentSearchLogs             AgentSearchLog[]
   agentMemoryFacts            AgentMemoryFact[]
+  automationWorkflows         AutomationWorkflow[]
+  automationRuns              AutomationRun[]
+  automationStepRuns          AutomationStepRun[]
+  customSignalDefinitions     CustomSignalDefinition[]
   agentSkillSpaces            AgentSkillSpace[]
   mcpServerSpaces             McpServerSpace[]
   capabilityInstallSpaces     CapabilityInstallSpace[]
@@ -4464,4 +4468,120 @@ model AgentMemoryFact {
   @@index([spaceId, scope, scopeId])
   @@index([spaceId, updatedAt])
   @@map("agent_memory_facts")
+}
+
+/// Visual multi-step automation workflow (DAG canvas) strictly isolated per workspace (`spaceId`),
+/// distinct from single-prompt bot routines.
+model AutomationWorkflow {
+  id                String                 @id @default(cuid())
+  spaceId           String
+  space             Space                  @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  name              String
+  description       String?
+  folder            String?
+  defaultBotId      String?
+  active            Boolean                @default(false)
+  /// Validated WorkflowGraph JSON (nodes, edges, viewport).
+  graph             Json                   @default("{\"version\":1,\"nodes\":[],\"edges\":[]}")
+  version           Int                    @default(1)
+  crons             String[]               @default([])
+  timezone          String                 @default("America/Sao_Paulo")
+  nextRunAt         DateTime?
+  triggerKinds      String[]               @default([])
+  webhookSecretHash String?
+  createdByUserId   String?
+  lastRunAt         DateTime?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  runs              AutomationRun[]
+  customSignals     CustomSignalDefinition[]
+
+  @@index([spaceId, updatedAt])
+  @@index([active, nextRunAt])
+  @@index([spaceId, active])
+  @@map("automation_workflows")
+}
+
+/// Single execution of an AutomationWorkflow with Postgres lease fields for multi-instance coordination.
+model AutomationRun {
+  id                String              @id @default(cuid())
+  spaceId           String
+  space             Space               @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  workflowId        String
+  workflow          AutomationWorkflow  @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  triggerNodeId     String?
+  triggerType       String              @default("manual")
+  triggerPayload    Json?
+  startedFromNodeId String?
+  /// queued | running | waiting_approval | completed | failed | cancelled
+  status            String              @default("queued")
+  approvalId        String?
+  leaseOwner        String?
+  leaseUntil        DateTime?
+  totalCostMicros   Int                 @default(0)
+  error             String?
+  startedAt         DateTime?
+  finishedAt        DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  steps             AutomationStepRun[]
+
+  @@index([spaceId, workflowId, createdAt])
+  @@index([spaceId, status, createdAt])
+  @@index([status, leaseUntil])
+  @@map("automation_runs")
+}
+
+/// Per-node execution trace inside an AutomationRun, storing output snapshots for single-step replay.
+model AutomationStepRun {
+  id          String        @id @default(cuid())
+  spaceId     String
+  space       Space         @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  runId       String
+  run         AutomationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  nodeId      String
+  nodeKind    String
+  /// pending | running | waiting_approval | completed | failed | skipped
+  status      String        @default("pending")
+  input       Json?
+  output      Json?
+  artifacts   Json          @default("[]")
+  branchTaken String?
+  durationMs  Int?
+  costMicros  Int           @default(0)
+  error       String?
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@unique([runId, nodeId])
+  @@index([spaceId, runId])
+  @@index([spaceId, nodeId, finishedAt])
+  @@map("automation_step_runs")
+}
+
+/// User-defined commercial signal definition that can run on schedule and trigger visual automations.
+model CustomSignalDefinition {
+  id              String              @id @default(cuid())
+  spaceId         String
+  space           Space               @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  name            String
+  description     String?
+  sources         String[]            @default(["open_web"])
+  keywords        String[]            @default([])
+  rubricPrompt    String              @default("")
+  watchUrl        String?
+  scheduleCron    String?
+  timezone        String              @default("America/Sao_Paulo")
+  active          Boolean             @default(true)
+  workflowId      String?
+  workflow        AutomationWorkflow? @relation(fields: [workflowId], references: [id], onDelete: SetNull)
+  createdByUserId String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@index([spaceId, active])
+  @@index([spaceId, updatedAt])
+  @@map("custom_signal_definitions")
 }

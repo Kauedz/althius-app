@@ -80,6 +80,18 @@ import {
   ATTACHMENT_COUNT_CEILING,
 } from "./attachments.js";
 import {
+  AutomationRunEventSchema,
+  AutomationRunSchema,
+  AutomationWorkflowSchema,
+  CreateAutomationWorkflowInput,
+  CreateCustomSignalInput,
+  CustomSignalDefinitionSchema,
+  ListAutomationRunsInput,
+  TriggerAutomationRunInput,
+  UpdateAutomationWorkflowInput,
+  UpdateCustomSignalInput,
+} from "./automations.js";
+import {
   BoardEventSchema,
   BoardSchema,
   CommentTicketInput,
@@ -2416,6 +2428,30 @@ export const appContract = {
     calendarEvents: oc
       .input(ListExternalCalendarEventsInput)
       .output(ListExternalCalendarEventsOutput),
+  },
+  automations: {
+    list: oc.output(z.array(AutomationWorkflowSchema)),
+    get: oc.input(z.object({ id: Id })).output(AutomationWorkflowSchema),
+    create: oc.input(CreateAutomationWorkflowInput).output(AutomationWorkflowSchema),
+    update: oc.input(UpdateAutomationWorkflowInput).output(AutomationWorkflowSchema),
+    delete: oc.input(z.object({ id: Id })).output(z.object({ deleted: z.boolean() })),
+    duplicate: oc
+      .input(z.object({ id: Id, name: z.string().trim().min(1).max(120).optional() }))
+      .output(AutomationWorkflowSchema),
+    rotateWebhookSecret: oc
+      .input(z.object({ id: Id }))
+      .output(z.object({ id: Id, webhookSecret: z.string() })),
+    run: oc.input(TriggerAutomationRunInput).output(AutomationRunSchema),
+    cancelRun: oc.input(z.object({ runId: Id })).output(z.object({ cancelled: z.boolean() })),
+    listRuns: oc.input(ListAutomationRunsInput.optional()).output(z.array(AutomationRunSchema)),
+    getRun: oc.input(z.object({ runId: Id })).output(AutomationRunSchema),
+    subscribeRun: oc.input(z.object({ runId: Id })).output(eventIterator(AutomationRunEventSchema)),
+  },
+  customSignals: {
+    list: oc.output(z.array(CustomSignalDefinitionSchema)),
+    create: oc.input(CreateCustomSignalInput).output(CustomSignalDefinitionSchema),
+    update: oc.input(UpdateCustomSignalInput).output(CustomSignalDefinitionSchema),
+    delete: oc.input(z.object({ id: Id })).output(z.object({ deleted: z.boolean() })),
   },
 };
 

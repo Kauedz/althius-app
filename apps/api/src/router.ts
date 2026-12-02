@@ -37,10 +37,11 @@ import type {
   SequenceSender,
   TicketChangeNotifier,
   verifyModelServesAgents,
+  WorkflowRunHandlers,
+  WorkspaceDirectKeys,
   WorkspaceDrivaSettings,
   WorkspaceKipflowSettings,
   WorkspaceSpeedioSettings,
-  WorkspaceDirectKeys,
   WorkspaceTelegramSettings,
   WorkspaceTregSettings,
 } from "@althius/adapters";
@@ -54,6 +55,7 @@ import { accountNoteRoutes } from "./routes/account-notes.js";
 import { announcementsRoutes } from "./routes/announcements.js";
 import { approvalsRoutes } from "./routes/approvals.js";
 import { assistantsRoutes } from "./routes/assistants.js";
+import { automationsRoutes } from "./routes/automations.js";
 import { availabilityRoutes } from "./routes/availability.js";
 import { boardsRoutes } from "./routes/boards.js";
 import { bookingsRoutes } from "./routes/bookings.js";
@@ -63,8 +65,8 @@ import { connectionsRoutes } from "./routes/connections.js";
 import { contentRoutes } from "./routes/content.js";
 import { createRouterContext } from "./routes/context.js";
 import { crmRoutes } from "./routes/crm.js";
-import { discoveryRoutes } from "./routes/discovery.js";
 import { descobertaRoutes } from "./routes/descoberta.js";
+import { discoveryRoutes } from "./routes/discovery.js";
 import { funnelTriggersRoutes } from "./routes/funnel-triggers.js";
 import { marketingRoutes } from "./routes/marketing.js";
 import { mcpRoutes } from "./routes/mcp.js";
@@ -194,6 +196,8 @@ export interface RouterDeps {
   speechSummary?: VoiceDeps["speechSummary"];
   /** Optional runtime override for natural-language funnel trigger prompt rewrites (tests). */
   funnelPromptRuntime?: AgentRuntime;
+  /** Optional step execution handlers for visual automation workflows. */
+  automationHandlers?: WorkflowRunHandlers;
   env: {
     /** The address other assistants connect to; absent when the deployment keeps that off. */
     assistantServerUrl?: string;
@@ -264,6 +268,7 @@ export function createRouter(deps: RouterDeps) {
     ...computerRoutes(ctx),
     ...memoryRoutes(ctx),
     ...routinesRoutes(ctx),
+    ...automationsRoutes(ctx),
     ...funnelTriggersRoutes(ctx),
     ...bookingsRoutes(ctx),
     ...boardsRoutes(ctx),
