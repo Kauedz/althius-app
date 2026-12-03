@@ -665,6 +665,14 @@ msgstr ""
 msgid "{count} months"
 msgstr "{count} 个月"
 
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "{count} new replies"
+msgstr ""
+
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "{count} new reply"
+msgstr ""
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "{count} opened outside the dates asked"
 msgstr ""
@@ -2391,6 +2399,8 @@ msgstr ""
 msgid "Aprovadas"
 msgstr ""
 
+#: src/components/threads/SidebarAgentThreads.tsx
+#: src/components/threads/ThreadTabs.tsx
 #: src/pages/BotContextMenu.tsx
 msgid "Archive"
 msgstr "归档"
@@ -2930,6 +2940,10 @@ msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Branch count"
+msgstr ""
+
+#: src/pages/shell/message-hover-actions.tsx
+msgid "Branch from here"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -3870,6 +3884,10 @@ msgstr "关闭模型设置"
 msgid "Close navigation"
 msgstr "关闭导航"
 
+#: src/components/threads/ThreadTabs.tsx
+msgid "Close other tabs"
+msgstr ""
+
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/side-panel.tsx
 msgid "Close panel"
@@ -3895,9 +3913,17 @@ msgstr ""
 msgid "Close skills"
 msgstr "关闭技能"
 
+#: src/components/threads/ThreadTabs.tsx
+msgid "Close tab"
+msgstr ""
+
 #: src/components/markdown-copy.tsx
 msgid "Close table"
 msgstr "关闭表格"
+
+#: src/components/threads/ThreadTabs.tsx
+msgid "Close tabs to the right"
+msgstr ""
 
 #: src/pages/SettingsOverlay.tsx
 msgid "Close user settings"
@@ -4870,9 +4896,17 @@ msgstr "无法批准插件"
 msgid "Could not approve this server"
 msgstr "无法批准此服务器"
 
+#: src/pages/shell/use-agent-threads.ts
+msgid "Could not archive the topic."
+msgstr ""
+
 #: src/pages/shell/message-cards.tsx
 msgid "Could not authorize this app"
 msgstr "无法授权此应用"
+
+#: src/pages/shell/use-agent-threads.ts
+msgid "Could not branch the chat."
+msgstr ""
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "Could not cancel invitation"
@@ -5371,6 +5405,10 @@ msgstr "无法重命名分组"
 #: src/pages/SpaceSettingsPanel.tsx
 msgid "Could not rename space"
 msgstr "无法重命名工作区"
+
+#: src/pages/shell/use-agent-threads.ts
+msgid "Could not rename the topic."
+msgstr ""
 
 #: src/pages/shell/message-cards.tsx
 msgid "Could not render chart"
@@ -7423,6 +7461,7 @@ msgid "failed"
 msgstr "失败"
 
 #: src/components/SubagentCard.tsx
+#: src/components/threads/ThreadStatusMark.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -8391,6 +8430,10 @@ msgstr ""
 #: src/components/I18nBootstrap.tsx
 msgid "Hide password"
 msgstr "隐藏密码"
+
+#: src/components/threads/SidebarAgentThreads.tsx
+msgid "Hide topics"
+msgstr ""
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Hide transcript"
@@ -9703,6 +9746,10 @@ msgstr ""
 msgid "Main activity"
 msgstr ""
 
+#: src/pages/shell/use-agent-threads.ts
+msgid "Main chat"
+msgstr ""
+
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Main CNAE"
 msgstr ""
@@ -10936,6 +10983,15 @@ msgstr ""
 msgid "New ticket"
 msgstr "新建工单"
 
+#: src/components/threads/ThreadTabs.tsx
+#: src/pages/shell/use-agent-threads.ts
+msgid "New topic"
+msgstr ""
+
+#: src/pages/shell/topic-draft-empty.tsx
+msgid "New topic with {name}"
+msgstr ""
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "New trigger"
 msgstr ""
@@ -12061,6 +12117,10 @@ msgstr ""
 msgid "Open the page where {0} adds connectors."
 msgstr "打开 {0} 添加连接器的页面。"
 
+#: src/components/threads/ThreadTabs.tsx
+msgid "Open topics"
+msgstr ""
+
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Open WhatsApp"
 msgstr ""
@@ -13093,6 +13153,7 @@ msgstr ""
 msgid "Query table with SQL"
 msgstr ""
 
+#: src/components/threads/ThreadStatusMark.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/MetaAdLibraryIndexPanel.tsx
@@ -13787,6 +13848,7 @@ msgid "Removing…"
 msgstr "正在移除…"
 
 #: src/components/PasskeySettings.tsx
+#: src/components/threads/ThreadTabs.tsx
 msgid "Rename"
 msgstr "重命名"
 
@@ -15427,6 +15489,10 @@ msgstr ""
 msgid "Show"
 msgstr "显示"
 
+#: src/components/threads/SidebarAgentThreads.tsx
+msgid "Show {more} more"
+msgstr ""
+
 #: src/pages/AnnouncementsPage.tsx
 msgid "Show again"
 msgstr ""
@@ -15447,6 +15513,7 @@ msgstr ""
 msgid "Show interactions with"
 msgstr ""
 
+#: src/components/threads/SidebarAgentThreads.tsx
 #: src/pages/signals/my-signals.tsx
 msgid "Show less"
 msgstr ""
@@ -15483,6 +15550,10 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Show the plan"
+msgstr ""
+
+#: src/components/threads/SidebarAgentThreads.tsx
+msgid "Show topics"
 msgstr ""
 
 #: src/components/call/VoiceChatCard.tsx
@@ -16740,6 +16811,7 @@ msgid "These saved settings can't be read. Remove it and add it again."
 msgstr "这些已保存的设置读不出来。请移除后再添加一次。"
 
 #: src/components/call/CallCard.tsx
+#: src/components/threads/ThreadStatusMark.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/bot-panel.tsx
@@ -17204,6 +17276,19 @@ msgstr ""
 
 #: src/pages/AdminCredits.tsx
 msgid "Top-up"
+msgstr ""
+
+#: src/components/threads/SidebarAgentThreads.tsx
+#: src/components/threads/ThreadTabs.tsx
+msgid "Topic actions"
+msgstr ""
+
+#: src/components/threads/ThreadTabs.tsx
+msgid "Topic name"
+msgstr ""
+
+#: src/components/threads/SidebarAgentThreads.tsx
+msgid "Topics of {agentName}"
 msgstr ""
 
 #: src/pages/AdminCredits.tsx
@@ -17948,8 +18033,13 @@ msgstr ""
 msgid "Wait for the uploads to finish."
 msgstr ""
 
+#: src/components/threads/ThreadStatusMark.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Waiting for approval"
+msgstr ""
+
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "Waiting for replies"
 msgstr ""
 
 #: src/pages/sequences/sequence-times.ts
@@ -17967,6 +18057,14 @@ msgstr "正在等待你完成连接…"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Waiting for you to send the code…"
 msgstr "正在等待你发送代码…"
+
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "Waiting for you to take over"
+msgstr ""
+
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "Waiting for your answer"
+msgstr ""
 
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
@@ -18394,6 +18492,10 @@ msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Write an e-mail"
+msgstr ""
+
+#: src/pages/shell/topic-draft-empty.tsx
+msgid "Write below to start a separate conversation. The main chat stays as it is, and you can come back to it in the tabs above."
 msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
