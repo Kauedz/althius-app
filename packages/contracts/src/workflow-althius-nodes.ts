@@ -202,7 +202,7 @@ export function sequenceToCadenceGraph(
     if (isNoBranch) stepNode.x = mainColumn * COLUMN;
     nodes.push(stepNode);
 
-    if (isNoBranch) {
+    if (step.condition && step.branch === "no") {
       const check = checks.get(step.condition)!;
       edges.push(
         check.noTail ? edge(check.noTail, stepNode.id) : edge(check.checkId, stepNode.id, "no"),
