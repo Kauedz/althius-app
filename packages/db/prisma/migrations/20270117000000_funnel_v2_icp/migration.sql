@@ -21,6 +21,17 @@ CREATE TABLE IF NOT EXISTS "icp_profiles" (
 CREATE INDEX IF NOT EXISTS "icp_profiles_spaceId_idx"
     ON "icp_profiles"("spaceId");
 
+DO $$ BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'icp_profiles_spaceId_fkey'
+    ) THEN
+        ALTER TABLE "icp_profiles"
+            ADD CONSTRAINT "icp_profiles_spaceId_fkey"
+            FOREIGN KEY ("spaceId") REFERENCES "spaces"("id")
+            ON DELETE CASCADE ON UPDATE CASCADE;
+    END IF;
+END $$;
+
 ALTER TABLE "icp_profiles" ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "icp_profiles_tenant" ON "icp_profiles";
@@ -99,6 +110,28 @@ CREATE TABLE IF NOT EXISTS "signal_definitions" (
 
 CREATE INDEX IF NOT EXISTS "signal_definitions_spaceId_icpId_idx"
     ON "signal_definitions"("spaceId", "icpId");
+
+DO $$ BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'signal_definitions_spaceId_fkey'
+    ) THEN
+        ALTER TABLE "signal_definitions"
+            ADD CONSTRAINT "signal_definitions_spaceId_fkey"
+            FOREIGN KEY ("spaceId") REFERENCES "spaces"("id")
+            ON DELETE CASCADE ON UPDATE CASCADE;
+    END IF;
+END $$;
+
+DO $$ BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'signal_definitions_icpId_fkey'
+    ) THEN
+        ALTER TABLE "signal_definitions"
+            ADD CONSTRAINT "signal_definitions_icpId_fkey"
+            FOREIGN KEY ("icpId") REFERENCES "icp_profiles"("id")
+            ON DELETE SET NULL ON UPDATE CASCADE;
+    END IF;
+END $$;
 
 ALTER TABLE "signal_definitions" ENABLE ROW LEVEL SECURITY;
 

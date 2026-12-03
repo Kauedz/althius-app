@@ -631,6 +631,8 @@ model Space {
   automationRuns              AutomationRun[]
   automationStepRuns          AutomationStepRun[]
   customSignalDefinitions     CustomSignalDefinition[]
+  icpProfiles                 IcpProfile[]
+  signalDefinitions           SignalDefinition[]
   agentSkillSpaces            AgentSkillSpace[]
   mcpServerSpaces             McpServerSpace[]
   capabilityInstallSpaces     CapabilityInstallSpace[]
@@ -4589,17 +4591,19 @@ model CustomSignalDefinition {
 
 /// Ideal Customer Profile configuration scoped to a workspace.
 model IcpProfile {
-  id            String         @id @default(cuid())
-  spaceId       String
-  name          String
-  status        String         @default("draft")
-  isPrimary     Boolean        @default(false)
-  version       Int            @default(1)
-  firmographics Json
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  personas      IcpPersona[]
-  cadencePolicy CadencePolicy?
+  id                String             @id @default(cuid())
+  spaceId           String
+  space             Space              @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  name              String
+  status            String             @default("draft")
+  isPrimary         Boolean            @default(false)
+  version           Int                @default(1)
+  firmographics     Json
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  personas          IcpPersona[]
+  cadencePolicy     CadencePolicy?
+  signalDefinitions SignalDefinition[]
 
   @@index([spaceId])
   @@map("icp_profiles")
@@ -4625,17 +4629,19 @@ model IcpPersona {
 
 /// Weighted commercial signal definition scoped to a workspace and optional ICP profile.
 model SignalDefinition {
-  id         String   @id @default(cuid())
+  id         String      @id @default(cuid())
   spaceId    String
   icpId      String?
+  space      Space       @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  icp        IcpProfile? @relation(fields: [icpId], references: [id], onDelete: SetNull)
   kind       String
-  params     Json     @default("{}")
-  weight     Int      @default(50)
-  windowDays Int      @default(30)
-  topN       Int      @default(200)
-  enabled    Boolean  @default(true)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  params     Json        @default("{}")
+  weight     Int         @default(50)
+  windowDays Int         @default(30)
+  topN       Int         @default(200)
+  enabled    Boolean     @default(true)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
 
   @@index([spaceId, icpId])
   @@map("signal_definitions")
