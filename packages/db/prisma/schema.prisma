@@ -633,6 +633,7 @@ model Space {
   customSignalDefinitions     CustomSignalDefinition[]
   icpProfiles                 IcpProfile[]
   signalDefinitions           SignalDefinition[]
+  icpCountCaches              IcpCountCache[]
   agentSkillSpaces            AgentSkillSpace[]
   mcpServerSpaces             McpServerSpace[]
   capabilityInstallSpaces     CapabilityInstallSpace[]
@@ -4664,4 +4665,25 @@ model CadencePolicy {
   customRules         Json       @default("{}")
 
   @@map("cadence_policies")
+}
+
+/// Short-lived cache of compiled TAM/ICP counts and sample companies per workspace and criteria hash.
+model IcpCountCache {
+  id           String   @id @default(cuid())
+  spaceId      String
+  space        Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  criteriaHash String
+  icpId        String?
+  icpVersion   Int?
+  tam          Int
+  icp          Int
+  excluded     Int
+  exact        Boolean  @default(false)
+  sample       Json     @default("[]")
+  computedAt   DateTime @default(now())
+  expiresAt    DateTime
+
+  @@unique([spaceId, criteriaHash])
+  @@index([spaceId, expiresAt])
+  @@map("icp_count_cache")
 }

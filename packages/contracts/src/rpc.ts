@@ -324,6 +324,8 @@ import {
   IcpProfileSchema,
   ListIcpsInputSchema,
   ListSignalDefinitionsInputSchema,
+  PreviewIcpInputSchema,
+  PreviewIcpOutputSchema,
   SignalDefinitionSchema,
   UpsertIcpInputSchema,
   UpsertSignalDefinitionInputSchema,
@@ -1020,6 +1022,7 @@ export const appContract = {
     list: oc.input(ListIcpsInputSchema.optional()).output(z.array(IcpProfileSchema)),
     upsert: oc.input(UpsertIcpInputSchema).output(IcpProfileSchema),
     activate: oc.input(ActivateIcpInputSchema).output(IcpProfileSchema),
+    preview: oc.input(PreviewIcpInputSchema.optional()).output(PreviewIcpOutputSchema),
   },
   memory: {
     list: oc
