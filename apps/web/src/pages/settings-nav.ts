@@ -8,6 +8,7 @@ import {
   CreditCard,
   Gauge,
   Gear,
+  UserCircle,
   Key,
   Monitor,
   ShieldCheck,
@@ -31,6 +32,7 @@ export function useSettingsNavItems(available: {
 }): SettingsNavItem[] {
   const { t } = useLingui();
   return [
+    { id: "profile", label: t`Profile`, icon: UserCircle },
     { id: "general", label: t`General`, icon: Gear },
     { id: "models", label: t`Models`, icon: Cpu },
     { id: "voice", label: t`Voice`, icon: SpeakerHigh },

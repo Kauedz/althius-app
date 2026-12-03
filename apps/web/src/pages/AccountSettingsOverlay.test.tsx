@@ -131,7 +131,11 @@ import {
 } from "../lib/composer-enter-to-send-pref";
 import { getRemoteImagesEnabled } from "../lib/remote-images-preference";
 import { TOOL_ACTIVITY_STORAGE_KEY } from "../lib/tool-activity-preference";
-import { GeneralSettingsPanels, UsageSettingsPanel } from "./AccountSettingsOverlay";
+import {
+  GeneralSettingsPanels,
+  ProfileSettingsPanel,
+  UsageSettingsPanel,
+} from "./AccountSettingsOverlay";
 
 afterEach(() => {
   localStorage.clear();
@@ -425,7 +429,7 @@ async function renderNameEditor(name = "Alex Rivera") {
   const onNameSaved = vi.fn<() => Promise<void>>(async () => undefined);
   await act(async () =>
     root.render(
-      <GeneralSettingsPanels name={name} email="demo@example.com" onNameSaved={onNameSaved} />,
+      <ProfileSettingsPanel name={name} email="demo@example.com" onNameSaved={onNameSaved} />,
     ),
   );
   const card = container.querySelector<HTMLElement>('[data-testid="account-card"]')!;
@@ -814,6 +818,30 @@ it("does not render Tokens or Cost when the totals are unknown", async () => {
     ]);
   } finally {
     await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
+
+it("shows the person on top, with name, photo and language in Profile (OpenBot profile tab)", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(<ProfileSettingsPanel name="Alex Rivera" email="demo@example.com" />),
+    );
+    const hero = container.querySelector('[aria-label="Your profile"]')!;
+    expect(hero.textContent).toContain("Alex Rivera");
+    expect(hero.textContent).toContain("demo@example.com");
+    expect(container.querySelector('[data-testid="account-card"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="ui-locale-select"]')).not.toBeNull();
+    await act(async () => root.render(<GeneralSettingsPanels name="Alex Rivera" email="demo@example.com" />));
+    expect(container.querySelector('[data-testid="account-card"]')).toBeNull();
+    expect(container.querySelector('[data-testid="ui-locale-select"]')).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
     vi.unstubAllGlobals();
   }
 });
