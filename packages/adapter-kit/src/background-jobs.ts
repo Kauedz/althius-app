@@ -24,6 +24,7 @@ const payloadSchemas = {
   "call.expire": z.object({ threadId: z.string().min(1), callId: z.string().min(1) }),
   "call.analyze": z.object({ interactionId: z.string().min(1) }),
   "history.compact": z.object({ threadId: z.string().min(1) }),
+  "memory.review": z.object({ threadId: z.string().min(1) }),
   "discovery.search": z.object({
     runId: z.string().min(1),
     callId: z.string().min(1),
@@ -197,6 +198,17 @@ export function messagingDeliverJob(runId?: string, availableAt?: Date): Backgro
     name: "messaging.deliver",
     payload: runId ? { runId } : {},
     replaceKey: `messaging.deliver:${runId ?? "drain"}`,
+    ...(availableAt ? { availableAt } : {}),
+  };
+}
+
+/** Keyed to the thread: a later turn moves a waiting review later, so it runs once the chat is quiet. */
+export function memoryReviewJob(threadId: string, availableAt?: Date): BackgroundJob {
+  return {
+    name: "memory.review",
+    payload: { threadId },
+    replaceKey: `memory.review:${threadId}`,
+    maxAttempts: 3,
     ...(availableAt ? { availableAt } : {}),
   };
 }
