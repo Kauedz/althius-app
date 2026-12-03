@@ -1923,6 +1923,10 @@ msgstr "All bots"
 msgid "All calendars"
 msgstr "All calendars"
 
+#: src/pages/workflows/workflows-page.tsx
+msgid "All changes saved"
+msgstr "All changes saved"
+
 #: src/pages/hub/agenda-tab.tsx
 msgid "All day"
 msgstr "All day"
@@ -14662,7 +14666,6 @@ msgstr "Save trigger"
 #: src/components/AskCard.tsx
 #: src/components/teach/SkillDraftCard.tsx
 #: src/pages/ExternalConversationSettings.tsx
-#: src/pages/workflows/workflows-page.tsx
 msgid "Saved"
 msgstr "Saved"
 
@@ -18566,7 +18569,6 @@ msgstr "Workflow started."
 
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
-#: src/pages/workflows/workflows-page.tsx
 msgid "Workflows"
 msgstr "Workflows"
 

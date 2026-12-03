@@ -1923,6 +1923,10 @@ msgstr "Tous les bots"
 msgid "All calendars"
 msgstr "Tous les calendriers"
 
+#: src/pages/workflows/workflows-page.tsx
+msgid "All changes saved"
+msgstr ""
+
 #: src/pages/hub/agenda-tab.tsx
 msgid "All day"
 msgstr ""
@@ -14640,7 +14644,6 @@ msgstr ""
 #: src/components/AskCard.tsx
 #: src/components/teach/SkillDraftCard.tsx
 #: src/pages/ExternalConversationSettings.tsx
-#: src/pages/workflows/workflows-page.tsx
 msgid "Saved"
 msgstr "Enregistré"
 
@@ -18544,7 +18547,6 @@ msgstr ""
 
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
-#: src/pages/workflows/workflows-page.tsx
 msgid "Workflows"
 msgstr ""
 

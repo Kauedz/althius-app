@@ -27,7 +27,7 @@ import {
   touches,
   WORKFLOW_NODE_KINDS,
 } from "@althius/contracts";
-import { Button, Popover, PopoverContent } from "@althius/ui-web";
+import { Button, Popover, PopoverContent, PopoverTrigger } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { Eraser, Hand, Maximize, Minus, MousePointer2, Pen, Plus, StickyNote } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -128,8 +128,10 @@ export function WorkflowCanvas({
   }));
   const cameraRef = useRef(camera);
   cameraRef.current = camera;
+  // The canvas owns the graph between props: a parent that echoes onChange late must not roll back edits.
   const graphRef = useRef(graph);
-  graphRef.current = graph;
+  const emitted = useRef(graph);
+  if (graph !== emitted.current && graph !== graphRef.current) graphRef.current = graph;
   const [tool, setTool] = useState<Tool>("select");
   const [drawMode, setDrawMode] = useState<DrawMode>("pen");
   const [selection, setSelection] = useState<string[]>([]);
@@ -150,6 +152,7 @@ export function WorkflowCanvas({
     (next: Partial<WorkflowGraph>) => {
       const merged = { ...graphRef.current, ...next };
       graphRef.current = merged;
+      emitted.current = merged;
       onChange(merged);
     },
     [onChange],
@@ -259,11 +262,23 @@ export function WorkflowCanvas({
     const center =
       at ?? toWorld({ x: (area?.clientWidth ?? 800) / 2, y: (area?.clientHeight ?? 600) / 2 });
     const size = nodeSize({ kind });
+    let x = Math.round((center.x - (connect ? 0 : size.width / 2)) / WORKFLOW_SNAP) * WORKFLOW_SNAP;
+    let y = Math.round((center.y - size.height / 2) / WORKFLOW_SNAP) * WORKFLOW_SNAP;
+    // Added from the menu (no drop point): step to the right of the rightmost node instead of stacking on it.
+    const existing = graphRef.current.nodes;
+    if (!at && !connect && existing.length > 0) {
+      const rightOf = (other: WorkflowNode) => other.x + nodeSize(other).width;
+      const anchor = existing.reduce((best, other) =>
+        rightOf(other) >= rightOf(best) ? other : best,
+      );
+      x = Math.round((rightOf(anchor) + 80) / WORKFLOW_SNAP) * WORKFLOW_SNAP;
+      y = anchor.y;
+    }
     const node: WorkflowNode = {
       id: newId(kind),
       kind,
-      x: Math.round((center.x - (connect ? 0 : size.width / 2)) / WORKFLOW_SNAP) * WORKFLOW_SNAP,
-      y: Math.round((center.y - size.height / 2) / WORKFLOW_SNAP) * WORKFLOW_SNAP,
+      x,
+      y,
       config: kind === "trigger" ? { triggerKind: "manual" } : {},
     };
     if (connect && connect.side === "in")
@@ -802,31 +817,32 @@ export function WorkflowCanvas({
         </Button>
         <span className="wfc-hud-separator" aria-hidden="true" />
         <Popover open={addOpen} onOpenChange={setAddOpen}>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={readOnly}
-            data-testid="workflow-add-node"
-            onClick={() => setAddOpen((open) => !open)}
+          <PopoverTrigger
+            render={
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={readOnly}
+                data-testid="workflow-add-node"
+              />
+            }
           >
             <Plus aria-hidden="true" />
             {t`Add node`}
-          </Button>
-          {addOpen ? (
-            <PopoverContent
-              side="top"
-              align="center"
-              sideOffset={8}
-              className="w-56 p-1"
-              data-wfc-portal
-            >
-              {addMenuList(null, (kind) => {
-                addNode(kind);
-                setAddOpen(false);
-              })}
-            </PopoverContent>
-          ) : null}
+          </PopoverTrigger>
+          <PopoverContent
+            side="top"
+            align="center"
+            sideOffset={8}
+            className="w-56 p-1"
+            data-wfc-portal
+          >
+            {addMenuList(null, (kind) => {
+              addNode(kind);
+              setAddOpen(false);
+            })}
+          </PopoverContent>
         </Popover>
       </div>
 

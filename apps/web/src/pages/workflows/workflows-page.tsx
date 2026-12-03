@@ -242,7 +242,7 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
             ? t`Saving…`
             : saveState === "error"
               ? t`Could not save`
-              : t`Saved`}
+              : t`All changes saved`}
         </span>
         <div className="ms-auto flex items-center gap-2">
           {runMessage ? (
