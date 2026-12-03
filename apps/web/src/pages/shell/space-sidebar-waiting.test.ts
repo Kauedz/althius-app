@@ -6,7 +6,7 @@ const group = (key: string, bots: ReturnType<typeof bot>[]) => ({
   key,
   title: key,
   subtitle: undefined as string | undefined,
-  sectionId: null as string | null,
+  sectionId: key.startsWith("section:") ? key.slice("section:".length) : null,
   canRenameSpace: true,
   canDeleteSpace: true,
   canOpenSpaceSettings: true,
@@ -16,7 +16,10 @@ const group = (key: string, bots: ReturnType<typeof bot>[]) => ({
 describe("waiting group (OpenBot SidebarWaitingGroup)", () => {
   it("moves chats that wait for the person into a group on top", () => {
     const result = withWaitingGroup(
-      [group("pinned", [bot("a", "waiting_input"), bot("b")]), group("section:s", [bot("c", "waiting_input")])],
+      [
+        group("pinned", [bot("a", "waiting_input"), bot("b")]),
+        group("section:s", [bot("c", "waiting_input")]),
+      ],
       "Precisa de você",
     );
     expect(result.map((g) => g.key)).toEqual([WAITING_GROUP_KEY, "pinned", "section:s"]);
@@ -26,7 +29,7 @@ describe("waiting group (OpenBot SidebarWaitingGroup)", () => {
     expect(result[1]?.bots.map((item) => item.chat.id)).toEqual(["b"]);
   });
 
-  it("drops a group the move emptied but keeps sections that were already empty", () => {
+  it("drops a pinned list the move emptied but keeps sections", () => {
     const result = withWaitingGroup(
       [group("pinned", [bot("a", "waiting_input")]), group("section:s", [])],
       "Precisa de você",

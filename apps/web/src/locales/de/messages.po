@@ -802,6 +802,10 @@ msgstr ""
 msgid "{label}, empty"
 msgstr "{label}, leer"
 
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "{left} credits left. They renew on {date}."
+msgstr ""
+
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "{m} min"
@@ -2917,6 +2921,10 @@ msgstr ""
 
 #: src/components/ComputerModeCard.tsx
 msgid "Bots can still chat, research and use your connected apps, but they cannot open a browser or work with files."
+msgstr ""
+
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "Bots may stop until your credits renew on {date}."
 msgstr ""
 
 #: src/components/ComputerModeCard.tsx
@@ -5990,12 +5998,20 @@ msgstr ""
 msgid "Credits"
 msgstr ""
 
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "Credits almost used up"
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Credits belong to the workspace. Private spaces spend from the same allowance."
 msgstr ""
 
 #: src/pages/accounts/discovery-progress.tsx
 msgid "Credits ran out mid-search. We delivered {delivered} qualified companies of {requested} requested. Add credits to continue."
+msgstr ""
+
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "Credits used up"
 msgstr ""
 
 #: src/pages/published-forms-section.tsx
@@ -8439,6 +8455,10 @@ msgstr ""
 msgid "Hide transcript"
 msgstr "Transkript ausblenden"
 
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "Hide until credits run out"
+msgstr ""
+
 #: src/lib/ticket-priority.ts
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -10806,9 +10826,15 @@ msgid "Needs update"
 msgstr ""
 
 #: src/lib/roster-status.ts
+#: src/pages/Shell.tsx
 #: src/pages/shell/computer-overlay.tsx
 #: src/pages/shell/message-view.tsx
 msgid "Needs you"
+msgstr ""
+
+#. placeholder {0}: group.bots.length
+#: src/pages/shell/bot-rail.tsx
+msgid "Needs you: {0}"
 msgstr ""
 
 #: src/pages/shell/import-status.ts
@@ -10983,6 +11009,7 @@ msgstr ""
 msgid "New ticket"
 msgstr ""
 
+#: src/components/threads/SidebarAgentThreads.tsx
 #: src/components/threads/ThreadTabs.tsx
 #: src/pages/shell/use-agent-threads.ts
 msgid "New topic"
@@ -15066,6 +15093,10 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "See to-dos"
+msgstr ""
+
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "See usage"
 msgstr ""
 
 #: src/pages/SpaceKnowledgeSection.tsx

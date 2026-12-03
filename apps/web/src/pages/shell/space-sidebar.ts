@@ -162,8 +162,8 @@ function isWaitingItem(item: { kind: string; chat: object }): boolean {
 export function withWaitingGroup<
   G extends {
     key: string;
-    title?: string;
-    subtitle?: string;
+    title?: string | null;
+    subtitle?: string | null;
     sectionId: string | null;
     canRenameSpace: boolean;
     canDeleteSpace: boolean;
@@ -176,8 +176,10 @@ export function withWaitingGroup<
   if (waiting.length === 0 || !first) return groups;
   const rest = groups
     .map((group) => ({ group, bots: group.bots.filter((item) => !isWaitingItem(item)) }))
-    // A group the move emptied goes away; a section that was already empty stays as a drop target.
-    .filter(({ group, bots }) => bots.length > 0 || group.bots.length === 0)
+    // Pinned or unassigned lists the move emptied go away; sections always stay as drop targets.
+    .filter(
+      ({ group, bots }) => bots.length > 0 || group.bots.length === 0 || group.sectionId !== null,
+    )
     .map(({ group, bots }) => ({ ...group, bots }));
   return [
     {

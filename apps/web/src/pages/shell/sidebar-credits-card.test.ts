@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { creditsAlertDismissed, creditsAlertLevel } from "./sidebar-credits-card";
+import { creditsAlertDismissed, creditsAlertLevel } from "./sidebar-credits";
 
 const credits = (total: number, monthlyAllowance = 100) => ({
   monthlyAllowance,
@@ -30,6 +30,8 @@ describe("credits alert card (OpenBot storage card levels)", () => {
     expect(creditsAlertDismissed(credits(5), storage)).toBe(false);
     store.set("althius.sidebar.creditsAlertDismissed", "2027-01-01T03:00:00.000Z");
     expect(creditsAlertDismissed(credits(5), storage)).toBe(true);
-    expect(creditsAlertDismissed({ ...credits(5), resetsAt: "2027-02-01T03:00:00.000Z" }, storage)).toBe(false);
+    expect(
+      creditsAlertDismissed({ ...credits(5), resetsAt: "2027-02-01T03:00:00.000Z" }, storage),
+    ).toBe(false);
   });
 });

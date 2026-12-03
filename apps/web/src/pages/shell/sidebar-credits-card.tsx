@@ -8,49 +8,34 @@ import { useLingui } from "@lingui/react/macro";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
-
-export type SidebarCreditsLevel = "low" | "full";
-
-/** Low once a tenth or less of the month's credits is left; full when none are left (OpenBot storage levels). */
-export function creditsAlertLevel(
-  credits: PlatformCreditsSummary | null | undefined,
-): SidebarCreditsLevel | null {
-  if (!credits || credits.monthlyAllowance <= 0) return null;
-  if (credits.total <= 0) return "full";
-  return credits.total <= credits.monthlyAllowance * 0.1 ? "low" : null;
-}
-
-const DISMISS_KEY = "althius.sidebar.creditsAlertDismissed";
-
-/** A dismissed low alert stays hidden until the credits renew; an empty balance always shows. */
-export function creditsAlertDismissed(credits: PlatformCreditsSummary, storage?: Storage): boolean {
-  try {
-    return (storage ?? window.localStorage).getItem(DISMISS_KEY) === credits.resetsAt;
-  } catch {
-    return false;
-  }
-}
-
-function dismissCreditsAlert(credits: PlatformCreditsSummary): void {
-  try {
-    window.localStorage.setItem(DISMISS_KEY, credits.resetsAt);
-  } catch {
-    // Private mode: the alert just comes back next time.
-  }
-}
-
-function usedRatio(credits: PlatformCreditsSummary): number {
-  const total = credits.monthlyAllowance + credits.topup;
-  return total > 0 ? Math.min(1, Math.max(0, (total - credits.total) / total)) : 1;
-}
+import {
+  creditsAlertDismissed,
+  creditsAlertLevel,
+  dismissCreditsAlert,
+  type SidebarCreditsLevel,
+  usedRatio,
+} from "./sidebar-credits";
 
 function Ring({ ratio, level, size }: { ratio: number; level: SidebarCreditsLevel; size: number }) {
   const stroke = 3;
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" className="-rotate-90">
-      <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className="stroke-foreground/10" />
+    <svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      aria-hidden="true"
+      className="-rotate-90"
+    >
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={radius}
+        fill="none"
+        strokeWidth={stroke}
+        className="stroke-foreground/10"
+      />
       <circle
         cx={size / 2}
         cy={size / 2}
@@ -80,7 +65,9 @@ export function SidebarCreditsCard({
   const { t, i18n } = useLingui();
   const full = level === "full";
   const ratio = usedRatio(credits);
-  const percent = new Intl.NumberFormat(i18n.locale, { style: "percent" }).format(Math.floor(ratio * 100) / 100);
+  const percent = new Intl.NumberFormat(i18n.locale, { style: "percent" }).format(
+    Math.floor(ratio * 100) / 100,
+  );
   const left = new Intl.NumberFormat(i18n.locale).format(Math.max(0, credits.total));
   const date = new Intl.DateTimeFormat(i18n.locale, { day: "numeric", month: "short" }).format(
     new Date(credits.resetsAt),
@@ -98,7 +85,10 @@ export function SidebarCreditsCard({
           <span className="absolute text-[10px] font-semibold text-foreground">{percent}</span>
         </span>
         <div className="min-w-0 flex-1">
-          <strong id="sidebar-credits-title" className="block text-[14px] leading-5 text-foreground">
+          <strong
+            id="sidebar-credits-title"
+            className="block text-[14px] leading-5 text-foreground"
+          >
             {full ? t`Credits used up` : t`Credits almost used up`}
           </strong>
           <p className="mt-0.5 text-[13px] leading-[18px] text-muted-foreground">

@@ -484,7 +484,7 @@ export function BotRail({
               {group.key === WAITING_GROUP_KEY ? (
                 <h2
                   aria-label={t`Needs you: ${group.bots.length}`}
-                  title={group.title}
+                  title={group.title ?? undefined}
                   data-testid="rail-waiting-header"
                   className="flex h-4 min-w-4 items-center justify-center rounded-full bg-unread/15 px-1.5 text-[10px] font-semibold leading-none text-unread"
                 >
