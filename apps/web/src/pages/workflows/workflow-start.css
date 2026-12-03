@@ -89,10 +89,40 @@
   height: 100%;
 }
 
+/* Copiado do OpenBot: packages/ui/src/features/workflows/workflows.css (.wfn-start-node) and
+   workflow-nodes.css (kind colors on .wfn-minimap-node[data-kind]). OpenBot kind tokens -> Althius palette:
+   trigger (yellow/orange) -> --stage-hot, agent (green) -> --stage-won, output (blue) -> --stage-replied,
+   condition (purple) -> --stage-meeting, approval (red/orange) -> --stage-discarded. */
 .wfc-start-node {
-  fill: color-mix(in srgb, var(--foreground) 10%, var(--background));
-  stroke: color-mix(in srgb, var(--foreground) 40%, transparent);
+  fill: color-mix(in srgb, var(--wfc-kind, var(--foreground)) 28%, var(--background));
+  stroke: color-mix(in srgb, var(--wfc-kind, var(--foreground)) 70%, transparent);
   stroke-width: 1;
+}
+
+.wfc-start-node[data-kind="trigger"] {
+  --wfc-kind: var(--stage-hot);
+}
+
+.wfc-start-node[data-kind="agent"],
+.wfc-start-node[data-kind="llm"] {
+  --wfc-kind: var(--stage-won);
+}
+
+.wfc-start-node[data-kind="output"] {
+  --wfc-kind: var(--stage-replied);
+}
+
+.wfc-start-node[data-kind="condition"] {
+  --wfc-kind: var(--stage-meeting);
+}
+
+.wfc-start-node[data-kind="approval"] {
+  --wfc-kind: var(--stage-discarded);
+}
+
+/* Althius nodes (signal, account, cadence step) are stored as account_action. */
+.wfc-start-node[data-kind="account_action"] {
+  --wfc-kind: var(--stage-fit);
 }
 
 .wfc-start-link {
