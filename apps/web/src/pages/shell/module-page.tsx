@@ -19,6 +19,7 @@ import { MemoryGrifoPage } from "../memory/memory-grifo-page";
 import { SequencePage } from "../sequences/sequence-page";
 import { SequencesPage } from "../sequences/sequences-page";
 import { SignalsPage } from "../signals/signals-page";
+import { WorkflowsPage } from "../workflows/workflows-page";
 import { MODULE_ICONS } from "./module-icons";
 
 /** Only posts still waiting for a decision belong on Approvals; approved or rejected ones leave the list. */
@@ -67,6 +68,7 @@ export function ModulePage({
     marketing: t`Marketing`,
     approvals: t`Approvals`,
     help: t`Help center`,
+    workflows: t`Workflows`,
   };
   const Icon = MODULE_ICONS[module];
   // What each area is for, said once per session the first time it opens.
@@ -94,13 +96,19 @@ export function ModulePage({
           <Menu strokeWidth={1.7} className="size-[19px]" />
         </Button>
       </div>
-      <h1 className="flex items-center gap-3 px-6 pt-6 pb-4 text-heading2 md:pt-10">
-        <Icon aria-hidden="true" weight="light" className="size-6 shrink-0 text-muted-foreground" />
-        <BlurTitle
-          text={titles[module]}
-          className="font-light tracking-wide text-foreground uppercase"
-        />
-      </h1>
+      {module === "workflows" && itemId ? null : (
+        <h1 className="flex items-center gap-3 px-6 pt-6 pb-4 text-heading2 md:pt-10">
+          <Icon
+            aria-hidden="true"
+            weight="light"
+            className="size-6 shrink-0 text-muted-foreground"
+          />
+          <BlurTitle
+            text={titles[module]}
+            className="font-light tracking-wide text-foreground uppercase"
+          />
+        </h1>
+      )}
       {tip && !itemId ? <FirstVisitTip id={module}>{tip}</FirstVisitTip> : null}
       <div key={`${module}:${itemId ?? ""}`} className="t-page-enter flex min-h-0 flex-1 flex-col">
         {module === "accounts" ? (
@@ -129,6 +137,7 @@ export function ModulePage({
         {module === "signals" ? <SignalsPage /> : null}
         {module === "marketing" ? <MarketingPage /> : null}
         {module === "help" ? <HelpCenter basePath={HELP_PAGE_PATH} /> : null}
+        {module === "workflows" ? <WorkflowsPage /> : null}
       </div>
     </div>
   );

@@ -25,6 +25,7 @@ export function useModuleLabels(): Record<ShellModuleId, string> {
     signals: t`Signals`,
     marketing: t`Marketing`,
     approvals: t`Approvals`,
+    workflows: t`Workflows`,
   };
 }
 
