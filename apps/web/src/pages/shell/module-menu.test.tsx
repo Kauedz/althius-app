@@ -15,7 +15,7 @@ vi.mock("@lingui/react/macro", () => {
 
 import { ModuleMenu } from "./module-menu";
 
-const NAMES = ["Memory", "Accounts and Contacts", "Sequences", "Signals", "Approvals"];
+const NAMES = ["Memory", "Accounts and Contacts", "Sequences", "Signals", "Approvals", "Workflows"];
 
 let container: HTMLDivElement;
 let root: Root;

@@ -9,13 +9,14 @@ import {
 } from "./shell-modules";
 
 describe("shell modules", () => {
-  it("lists the five work modules in menu order (memory, accounts, sequences, signals, approvals)", () => {
+  it("lists the work modules in menu order (memory, accounts, sequences, signals, approvals, workflows)", () => {
     expect(SHELL_MODULES.map((module) => module.id)).toEqual([
       "memory",
       "accounts",
       "sequences",
       "signals",
       "approvals",
+      "workflows",
     ]);
     expect(visibleShellModules(false).map((module) => module.id)).toEqual([
       "memory",
@@ -23,6 +24,7 @@ describe("shell modules", () => {
       "sequences",
       "signals",
       "approvals",
+      "workflows",
     ]);
   });
 
@@ -33,6 +35,7 @@ describe("shell modules", () => {
       "sequences",
       "signals",
       "approvals",
+      "workflows",
     ]);
     expect(activeShellModule("/app/marketing", null, false)).toBeNull();
     expect(activeShellModule("/app/marketing", null, true)).toBeNull();
