@@ -18582,7 +18582,7 @@ msgstr "Workflow iniciado."
 #: src/pages/shell/module-menu.tsx
 #: src/pages/shell/module-page.tsx
 msgid "Workflows"
-msgstr "Workflows"
+msgstr "Fluxos de trabalho"
 
 #: src/pages/screens/ScreensPage.tsx
 #: src/pages/team-map/TeamMapPage.tsx

@@ -43,6 +43,11 @@
   position: absolute;
   top: 0;
   left: 0;
+  /* Copiado do OpenBot: packages/ui/src/features/workflows/workflow-nodes.css (.wfn-edges width/height 1px).
+     A 1px box keeps the CSS transform origin (50% 50%) on (0, 0), so lines stay on the node ports at any zoom. */
+  width: 1px;
+  height: 1px;
+  transform-origin: 0 0;
   overflow: visible;
   pointer-events: none;
 }
@@ -74,6 +79,11 @@
   position: absolute;
   top: 0;
   left: 0;
+  /* Copiado do OpenBot: packages/ui/src/features/workflows/workflow-nodes.css (.wfn-edges width/height 1px).
+     Without it the default 300x150 SVG box scaled around its center and pushed the wires below the nodes at 50%. */
+  width: 1px;
+  height: 1px;
+  transform-origin: 0 0;
   overflow: visible;
   pointer-events: none;
 }
