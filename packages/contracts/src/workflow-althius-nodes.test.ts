@@ -81,6 +81,10 @@ describe("Althius workflow nodes", () => {
     expect(from("step-s2")).toEqual([["check-replied", null]]);
     expect(from("check-replied")).toEqual([["step-s4", "yes"]]);
     expect(graph.nodes.find((node) => node.id === "step-s3")?.y).toBeGreaterThan(0);
+    // The "no" step sits below the "yes" step of the same question, not in a column of its own.
+    const x = (id: string) => graph.nodes.find((node) => node.id === id)?.x;
+    expect(x("step-s3")).toBe(x("step-s2"));
+    expect(x("check-replied")).toBe((x("step-s2") ?? 0) + 440);
   });
 
   it("writes back only the steps whose channel or delay changed on the canvas", () => {

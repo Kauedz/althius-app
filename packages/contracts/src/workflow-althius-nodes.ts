@@ -154,6 +154,8 @@ export function sequenceToCadenceGraph(
 
   const steps = [...sequence.steps].sort((a, b) => a.order - b.order);
   let column = 1;
+  /** The column of the last node on the main line, so a "no" step can sit right below it instead of opening a column. */
+  let mainColumn = 0;
   /** The last node of the main line, and whether the next edge leaving it is the "yes" of a question. */
   let mainTail = account.id;
   let mainBranch: WorkflowEdge["branch"] | undefined;
@@ -196,9 +198,11 @@ export function sequenceToCadenceGraph(
       column += 1;
       stepNode.x = column * COLUMN;
     }
+    const isNoBranch = Boolean(step.condition && step.branch === "no");
+    if (isNoBranch) stepNode.x = mainColumn * COLUMN;
     nodes.push(stepNode);
 
-    if (step.condition && step.branch === "no") {
+    if (isNoBranch) {
       const check = checks.get(step.condition)!;
       edges.push(
         check.noTail ? edge(check.noTail, stepNode.id) : edge(check.checkId, stepNode.id, "no"),
@@ -209,7 +213,12 @@ export function sequenceToCadenceGraph(
       mainTail = stepNode.id;
       mainBranch = undefined;
     }
-    column += 1;
+    // A "no" step goes below the main line in the column of the step it branches from: the drawing stays shorter,
+    // so "fit to screen" keeps a readable zoom.
+    if (!isNoBranch) {
+      mainColumn = column;
+      column += 1;
+    }
   }
   return { version: 1, nodes, edges };
 }
