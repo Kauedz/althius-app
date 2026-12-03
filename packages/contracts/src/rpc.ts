@@ -418,6 +418,15 @@ import {
   TeamMapBroadcastOutputSchema,
   TeamMapListOutputSchema,
 } from "./team-map.js";
+import {
+  BranchTopicInput,
+  RenameTopicInput,
+  StartTopicInput,
+  TopicInput,
+  TopicListInput,
+  TopicListSchema,
+  TopicSchema,
+} from "./thread-topics.js";
 
 const botId = z.object({ botId: Id });
 const groupId = z.object({ groupId: Id });
@@ -426,6 +435,8 @@ const threadTarget = z
   .object({
     botId: Id.optional(),
     groupId: Id.optional(),
+    /** One of the bot's topics instead of its main chat. */
+    topicId: Id.optional(),
   })
   .superRefine((input, ctx) => {
     const hasBot = Boolean(input.botId);
@@ -435,6 +446,13 @@ const threadTarget = z
         code: "custom",
         message: "Provide exactly one of botId or groupId",
         path: ["botId"],
+      });
+    }
+    if (input.topicId && !hasBot) {
+      ctx.addIssue({
+        code: "custom",
+        message: "topicId requires botId",
+        path: ["topicId"],
       });
     }
   });
@@ -807,6 +825,17 @@ export const appContract = {
         releasedGroups: z.number().int().nonnegative(),
       }),
     ),
+  },
+  /** More conversations with one bot beside its main chat (OpenBot agent threads). */
+  topics: {
+    list: oc.input(TopicListInput).output(TopicListSchema),
+    /** A new topic whose first message is `text`; also "run in a new topic". */
+    start: oc.input(StartTopicInput).output(TopicSchema),
+    rename: oc.input(RenameTopicInput).output(TopicSchema),
+    archive: oc.input(TopicInput).output(TopicSchema),
+    reopen: oc.input(TopicInput).output(TopicSchema),
+    /** "Branch from here": a topic holding the chat up to a finished answer. */
+    branch: oc.input(BranchTopicInput).output(TopicSchema),
   },
   threads: {
     head: oc.input(threadTarget).output(
