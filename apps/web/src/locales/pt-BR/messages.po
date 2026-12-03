@@ -3718,6 +3718,10 @@ msgstr "Cidade"
 msgid "Class"
 msgstr "Classe"
 
+#: src/pages/shell/bot-panel.tsx
+msgid "Classic"
+msgstr "Clássico"
+
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Claude Code"
 msgstr "Claude Code"
@@ -10747,6 +10751,14 @@ msgstr "Empresas ou CNPJs informados"
 msgid "Names"
 msgstr "Nomes"
 
+#: src/pages/shell/bot-panel.tsx
+msgid "Natural"
+msgstr "Natural"
+
+#: src/pages/shell/bot-panel.tsx
+msgid "Natural: the bot sends short updates while it works, and the chat shows them. Classic: the bot answers once, when it finishes."
+msgstr "Natural: o bot envia atualizações curtas enquanto trabalha, e o chat as mostra. Clássico: o bot responde uma vez, ao terminar."
+
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Nature of the public debt"
 msgstr "Natureza da dívida pública"
@@ -12602,6 +12614,10 @@ msgstr "Pessoal"
 msgid "Personal account"
 msgstr "Conta pessoal"
 
+#: src/pages/shell/bot-panel.tsx
+msgid "Personality"
+msgstr "Personalidade"
+
 #: src/pages/memory/memory-grifo-page.tsx
 #: src/pages/memory/memory-overview.tsx
 msgid "Personas"
@@ -14068,6 +14084,10 @@ msgstr "Redimensionar painel"
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Resize post drawer"
 msgstr "Redimensionar painel do post"
+
+#: src/pages/shell/bot-panel.tsx
+msgid "Response style"
+msgstr "Estilo de resposta"
 
 #: src/components/DesktopUpdates.tsx
 msgid "Restart to update"

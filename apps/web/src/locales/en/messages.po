@@ -3706,6 +3706,10 @@ msgstr "City"
 msgid "Class"
 msgstr "Class"
 
+#: src/pages/shell/bot-panel.tsx
+msgid "Classic"
+msgstr "Classic"
+
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Claude Code"
 msgstr "Claude Code"
@@ -10735,6 +10739,14 @@ msgstr ""
 msgid "Names"
 msgstr "Names"
 
+#: src/pages/shell/bot-panel.tsx
+msgid "Natural"
+msgstr "Natural"
+
+#: src/pages/shell/bot-panel.tsx
+msgid "Natural: the bot sends short updates while it works, and the chat shows them. Classic: the bot answers once, when it finishes."
+msgstr "Natural: the bot sends short updates while it works, and the chat shows them. Classic: the bot answers once, when it finishes."
+
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Nature of the public debt"
 msgstr "Nature of the public debt"
@@ -12590,6 +12602,10 @@ msgstr "Personal"
 msgid "Personal account"
 msgstr "Personal account"
 
+#: src/pages/shell/bot-panel.tsx
+msgid "Personality"
+msgstr "Personality"
+
 #: src/pages/memory/memory-grifo-page.tsx
 #: src/pages/memory/memory-overview.tsx
 msgid "Personas"
@@ -13928,6 +13944,10 @@ msgstr "Reply to the coding agent"
 msgid "Replying to {0}"
 msgstr "Replying to {0}"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Report that the routine failed"
+msgstr "Report that the routine failed"
+
 #: src/pages/accounts/discovery-progress.tsx
 msgid "Reprovadas"
 msgstr "Reprovadas"
@@ -14052,6 +14072,10 @@ msgstr "Resize panel"
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Resize post drawer"
 msgstr "Resize post drawer"
+
+#: src/pages/shell/bot-panel.tsx
+msgid "Response style"
+msgstr "Response style"
 
 #: src/components/DesktopUpdates.tsx
 msgid "Restart to update"
