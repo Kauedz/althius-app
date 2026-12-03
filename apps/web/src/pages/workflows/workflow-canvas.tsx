@@ -121,12 +121,15 @@ export function WorkflowCanvas({
   onChange,
   readOnly = false,
   onTemplate,
+  fitKey = 0,
 }: {
   graph: WorkflowGraph;
   onChange: (graph: WorkflowGraph) => void;
   readOnly?: boolean;
   /** A template was picked on the empty canvas (the editor names an untitled workflow after it). */
   onTemplate?: (template: WorkflowTemplate) => void;
+  /** Changes when the parent replaced the whole graph (e.g. a company cadence): the view is fitted again. */
+  fitKey?: number;
 }) {
   const { t } = useLingui();
   const templateTexts = useTemplateTexts();
@@ -312,6 +315,15 @@ export function WorkflowCanvas({
     }
     update(next);
     setSelection([node.id]);
+    if (!at && !connect) {
+      const area = viewportRef.current;
+      const cam = cameraRef.current;
+      const screenRight = (node.x + size.width) * cam.scale + cam.x;
+      const screenLeft = node.x * cam.scale + cam.x;
+      if (area && (screenRight > area.clientWidth - 24 || screenLeft < 24)) {
+        window.requestAnimationFrame(() => fitViewRef.current?.());
+      }
+    }
     return node;
   };
 
@@ -560,6 +572,15 @@ export function WorkflowCanvas({
     fittedOnOpen.current = true;
     if (!graphRef.current.viewport && graphRef.current.nodes.length > 0) fitView();
   }, [fitView]);
+
+  const fitViewRef = useRef<(() => void) | null>(null);
+  fitViewRef.current = fitView;
+  const lastFitKey = useRef(fitKey);
+  useEffect(() => {
+    if (fitKey === lastFitKey.current) return;
+    lastFitKey.current = fitKey;
+    window.requestAnimationFrame(() => fitView());
+  }, [fitKey, fitView]);
 
   // OpenBot shortcuts: V select, H pan, P draw, N note; Delete removes; Escape cancels a wire.
   useEffect(() => {

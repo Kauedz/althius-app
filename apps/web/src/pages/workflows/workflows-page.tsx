@@ -162,6 +162,7 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
   // W2c: the company cadence drawn on this canvas (read from the existing sequences data).
   const [cadencePickerOpen, setCadencePickerOpen] = useState(false);
   const [cadenceSequenceId, setCadenceSequenceId] = useState<string | null>(null);
+  const [fitKey, setFitKey] = useState(0);
   const cadenceFromUrl = useRef(new URLSearchParams(window.location.search).get("sequence"));
   const pending = useRef<{ graph?: WorkflowGraph; name?: string }>({});
   const timer = useRef<number | undefined>(undefined);
@@ -213,6 +214,15 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
 
   const sequencesForCadence = useSequencesList();
 
+  // W2c: the company chip comes back after a reload from the company node stored in the graph.
+  const cadenceRestored = useRef(false);
+  useEffect(() => {
+    if (cadenceRestored.current || !graph) return;
+    cadenceRestored.current = true;
+    const linked = cadenceSequenceIdOfGraph(graph);
+    if (linked && !cadenceFromUrl.current) setCadenceSequenceId(linked);
+  }, [graph]);
+
   // W2c: deep link /app/workflows/<id>?sequence=<id> (from the company's Sequences tab) draws that cadence once,
   // on an empty canvas only, so an existing drawing is never replaced.
   useEffect(() => {
@@ -229,6 +239,7 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
     cadenceFromUrl.current = null;
     if (!sequence) return;
     onGraph(sequenceToCadenceGraph(sequence));
+    setFitKey((key) => key + 1);
     setCadenceSequenceId(sequence.id);
   }, [graph, sequencesForCadence.data, onGraph]);
 
@@ -315,6 +326,7 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
             onClose={() => setCadencePickerOpen(false)}
             onPick={(sequence) => {
               onGraph(sequenceToCadenceGraph(sequence));
+              setFitKey((key) => key + 1);
               setCadenceSequenceId(sequence.id);
               setCadencePickerOpen(false);
             }}
@@ -331,6 +343,7 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
           <WorkflowCanvas
             graph={graph}
             onChange={onGraph}
+            fitKey={fitKey}
             onTemplate={(template) => {
               const untitled = t`Untitled workflow`;
               if (name === untitled) {
