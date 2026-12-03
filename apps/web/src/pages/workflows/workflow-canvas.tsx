@@ -14,7 +14,10 @@ import type {
 } from "@althius/contracts";
 import {
   ADD_GROUPS,
+  type AlthiusWorkflowNode,
+  althiusNodeKind,
   canLink,
+  defaultAlthiusNodeConfig,
   dropKinds,
   ERASER_RADIUS,
   edgePath,
@@ -31,6 +34,7 @@ import { Button, Popover, PopoverContent, PopoverTrigger } from "@althius/ui-web
 import { useLingui } from "@lingui/react/macro";
 import { Eraser, Hand, Maximize, Minus, MousePointer2, Pen, Plus, StickyNote } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { ALTHIUS_ADD_ITEMS, AlthiusNodeIcon, useAlthiusNodeLabels } from "./workflow-althius-node";
 import {
   type Camera,
   clampWorkflowScale,
@@ -127,6 +131,7 @@ export function WorkflowCanvas({
   const { t } = useLingui();
   const templateTexts = useTemplateTexts();
   const kindLabels = useKindLabels();
+  const althiusLabels = useAlthiusNodeLabels();
   const dotsId = useId();
   const viewportRef = useRef<HTMLDivElement>(null);
   const [camera, setCamera] = useState<Camera>(() => ({
@@ -265,7 +270,12 @@ export function WorkflowCanvas({
     return () => window.clearTimeout(timer);
   }, [camera, update]);
 
-  const addNode = (kind: WorkflowNodeKind, at?: Point, connect?: PortRef): WorkflowNode => {
+  const addNode = (
+    kind: WorkflowNodeKind,
+    at?: Point,
+    connect?: PortRef,
+    config?: Record<string, unknown>,
+  ): WorkflowNode => {
     const area = viewportRef.current;
     const center =
       at ?? toWorld({ x: (area?.clientWidth ?? 800) / 2, y: (area?.clientHeight ?? 600) / 2 });
@@ -287,7 +297,7 @@ export function WorkflowCanvas({
       kind,
       x,
       y,
-      config: kind === "trigger" ? { triggerKind: "manual" } : {},
+      config: config ?? (kind === "trigger" ? { triggerKind: "manual" } : {}),
     };
     if (connect && connect.side === "in")
       node.x = Math.round((center.x - size.width) / WORKFLOW_SNAP) * WORKFLOW_SNAP;
@@ -304,6 +314,9 @@ export function WorkflowCanvas({
     setSelection([node.id]);
     return node;
   };
+
+  const addAlthiusNode = (althius: AlthiusWorkflowNode) =>
+    addNode(althiusNodeKind(althius), undefined, undefined, defaultAlthiusNodeConfig(althius));
 
   const eraseAlong = (from: Point, to: Point) => {
     const list = graphRef.current.strokes ?? [];
@@ -584,7 +597,7 @@ export function WorkflowCanvas({
     const size = nodeSize(node);
     // The card grows with its content, so the wire meets the middle of the rendered card, not of a guessed height.
     const card = viewportRef.current?.querySelector<HTMLElement>(
-      '[data-node-id="' + CSS.escape(nodeId) + '"] .wfc-card',
+      `[data-node-id="${CSS.escape(nodeId)}"] .wfc-card`,
     );
     const height = card ? card.offsetHeight : size.height;
     const width = card ? card.offsetWidth : size.width;
@@ -636,6 +649,20 @@ export function WorkflowCanvas({
                 <span>{kindLabels[kind]}</span>
               </button>
             ))}
+            {group.group === "althius" && kinds === null
+              ? ALTHIUS_ADD_ITEMS.map((althius) => (
+                  <button
+                    key={`althius-${althius}`}
+                    type="button"
+                    className="flex items-center gap-2 rounded-md px-2 py-1.5 text-start text-[13px] hover:bg-accent"
+                    data-testid={`workflow-add-${althius}`}
+                    onClick={() => addAlthiusNode(althius)}
+                  >
+                    <AlthiusNodeIcon kind={althius} className="size-4 text-muted-foreground" />
+                    <span>{althiusLabels[althius]}</span>
+                  </button>
+                ))
+              : null}
           </fieldset>
         );
       })}
