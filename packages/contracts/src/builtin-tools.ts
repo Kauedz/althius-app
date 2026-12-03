@@ -113,6 +113,7 @@ export const BUILTIN_TOOL_NAMES = [
   "company_profile_set",
   "onboarding_step",
   "plan_set",
+  "routine_no_update",
   "signal_list",
   "signal_add",
   "signal_collect",

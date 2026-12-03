@@ -39,6 +39,7 @@ import {
   clearRoutineBackoff,
   modelAccountRefusal,
 } from "./routine-backoff.js";
+import { settleQuietRoutineReply } from "./routine-quiet-runs.js";
 import type { ReplyState, RunContext, RunLatencyMetrics } from "./run-context.js";
 import { persistTurnCheckpoint } from "./run-context.js";
 import { renewRunLease, requeueComputerRun } from "./run-lifecycle.js";
@@ -871,8 +872,15 @@ export async function completeRun(ctx: RunContext) {
   flushPendingTools(reply);
   // Silent-allowed runs can choose an explicit NO_RESPONSE or finish empty.
   // Other runs still drop a stray sentinel at the edges of a real reply.
-  const silentReply = ctx.allowSilentEmptyRun
-    ? stripNoResponseReply(reply.assembled, reply.messageSegments)
+  const quietReply = ctx.allowSilentEmptyRun
+    ? settleQuietRoutineReply(
+        reply.assembled,
+        reply.messageSegments,
+        Boolean(ctx.state.noUpdateCalled),
+      )
+    : undefined;
+  const silentReply = quietReply
+    ? stripNoResponseReply(quietReply.assembled, quietReply.blocks)
     : (ctx.source.peerMessage?.intent === "request" ||
           ctx.source.peerMessage?.intent === "question") &&
         !reply.publishedMidTurnUserMessage

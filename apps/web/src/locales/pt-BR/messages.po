@@ -11725,6 +11725,10 @@ msgstr "Nada encontrado: das {returned} listadas, {cutText}"
 msgid "Nothing new right now."
 msgstr "Nada novo por aqui."
 
+#: src/lib/builtin-tool-text.ts
+msgid "Nothing new to report"
+msgstr "Nada novo para relatar"
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "Nothing new: all {known} found were already known"
 msgstr "Nada novo: as {known} encontradas já eram conhecidas"
