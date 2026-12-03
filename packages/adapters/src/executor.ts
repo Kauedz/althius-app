@@ -1,4 +1,5 @@
 import type { AgentRunRequest, ComputerRef, SemanticMemoryProvider } from "@althius/adapter-kit";
+import { parseResponseStyle } from "./agent-conduct.js";
 import {
   DEFAULT_CONTEXT_STRATEGY,
   isModelCredentialRejected,
@@ -1843,6 +1844,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
                   dataToolsEnabled: deps.dataToolsEnabled,
                   publishedAppsEnabled: deps.publishedAppsEnabled,
                   userComputer,
+                  responseStyle: parseResponseStyle(bot.responseStyle),
                 })
           )
             .filter((instruction): instruction is string => Boolean(instruction))

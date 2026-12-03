@@ -91,6 +91,14 @@ export const InstructionVersionSchema = z.object({
   createdAt: z.string(),
 });
 
+/**
+ * Copiado do OpenBot: packages/contracts/src/ipc (RESPONSE_STYLES / ResponseStyle). OpenBot calls the
+ * one-answer style "classic"; Althius keeps the runtime name "concise" (see agent-conduct.ts).
+ */
+export const BOT_RESPONSE_STYLES = ["natural", "concise"] as const;
+export const BotResponseStyleSchema = z.enum(BOT_RESPONSE_STYLES);
+export type BotResponseStyle = z.infer<typeof BotResponseStyleSchema>;
+
 export const BotSchema = z.object({
   id: Id,
   spaceId: Id,
@@ -118,6 +126,8 @@ export const BotSchema = z.object({
   createdAt: z.string(),
   voiceId: z.string().nullable(),
   autoSpeak: z.boolean(),
+  /** How the bot talks while it works (OpenBot personality). Natural unless the bot chose concise. */
+  responseStyle: BotResponseStyleSchema.optional(),
   modelProvider: z.string().nullable(),
   modelId: z.string().nullable(),
   thinkingLevel: ThinkingLevelSchema.nullable(),
@@ -455,6 +465,7 @@ export const UpdateBotInput = z
     sectionId: Id.nullable().optional(),
     voiceId: z.string().max(120).nullable().optional(),
     autoSpeak: z.boolean().optional(),
+    responseStyle: BotResponseStyleSchema.optional(),
     modelProvider: z.string().trim().min(1).max(80).nullable().optional(),
     modelId: z.string().trim().min(1).max(200).nullable().optional(),
     thinkingLevel: ThinkingLevelSchema.nullable().optional(),

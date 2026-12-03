@@ -1,4 +1,5 @@
 import type {
+  BotResponseStyle,
   AgentSkillCatalogEntry,
   Bot,
   BotAvatarSet,
@@ -139,6 +140,7 @@ export function BotSettings({
     computerMode?: ComputerMode;
     memoryScope?: "isolated" | "shared" | null;
     autoSpeak?: boolean;
+    responseStyle?: BotResponseStyle;
     fleetManagement?: boolean;
     crossSpaceCommunication?: boolean;
     voiceId?: string | null;
@@ -179,6 +181,11 @@ export function BotSettings({
   const [computerMode, setComputerMode] = useState(bot.computerMode);
   const [memoryScope, setMemoryScope] = useState(bot.memoryScope);
   const [autoSpeak, setAutoSpeak] = useState(bot.autoSpeak);
+  // OpenBot ServerPersonalitySetting: the reply style takes effect as soon as it is chosen.
+  const [responseStyle, setResponseStyle] = useState<BotResponseStyle>(
+    bot.responseStyle ?? "natural",
+  );
+  useEffect(() => setResponseStyle(bot.responseStyle ?? "natural"), [bot.responseStyle]);
   const [crossSpaceCommunication, setCrossSpaceCommunication] = useState(
     bot.crossSpaceCommunication ?? false,
   );
@@ -250,6 +257,7 @@ export function BotSettings({
         fleetManagement?: boolean;
         crossSpaceCommunication?: boolean;
         autoSpeak?: boolean;
+        responseStyle?: BotResponseStyle;
         voiceId?: string | null;
         disabledBuiltinTools?: string[];
         baseDisabledBuiltinTools?: string[];
@@ -329,6 +337,7 @@ export function BotSettings({
       fleetManagement?: boolean;
       crossSpaceCommunication?: boolean;
       autoSpeak?: boolean;
+      responseStyle?: BotResponseStyle;
       voiceId?: string | null;
       disabledBuiltinTools?: string[];
       baseDisabledBuiltinTools?: string[];
@@ -344,6 +353,10 @@ export function BotSettings({
       }
       if (patchOverrides?.fleetManagement !== undefined) {
         await onSave({ fleetManagement: patchOverrides.fleetManagement });
+        return;
+      }
+      if (patchOverrides?.responseStyle !== undefined) {
+        await onSave({ responseStyle: patchOverrides.responseStyle });
         return;
       }
       if (patchOverrides?.autoSpeak !== undefined || patchOverrides?.voiceId !== undefined) {
@@ -467,6 +480,8 @@ export function BotSettings({
         setCrossSpaceCommunication(!patchOverrides.crossSpaceCommunication);
       if (patchOverrides?.fleetManagement !== undefined)
         setFleetManagement(!patchOverrides.fleetManagement);
+      if (patchOverrides?.responseStyle !== undefined)
+        setResponseStyle(bot.responseStyle ?? "natural");
       if (patchOverrides?.autoSpeak !== undefined) setAutoSpeak(!patchOverrides.autoSpeak);
       if (patchOverrides?.voiceId !== undefined) {
         setVoiceId((JSON.parse(savedAdvanced) as string[])[5] ?? "");
@@ -491,6 +506,7 @@ export function BotSettings({
     fleetManagement?: boolean;
     crossSpaceCommunication?: boolean;
     autoSpeak?: boolean;
+    responseStyle?: BotResponseStyle;
     voiceId?: string | null;
     disabledBuiltinTools?: string[];
   }) {
@@ -735,6 +751,37 @@ export function BotSettings({
                   </div>
                 </div>
               ) : null}
+            </SettingsGroup>
+            <SettingsGroup label={t`Personality`}>
+              <label
+                htmlFor={`${ids}-response-style`}
+                className="flex min-h-11 items-center justify-between gap-3 text-sm text-foreground"
+              >
+                <span className={rowLabelClass}>
+                  <Trans>Response style</Trans>
+                </span>
+                <NativeSelect
+                  id={`${ids}-response-style`}
+                  data-testid="bot-response-style"
+                  className="max-w-2/3"
+                  value={responseStyle}
+                  disabled={saving}
+                  onChange={(event) => {
+                    const next = event.target.value === "concise" ? "concise" : "natural";
+                    setResponseStyle(next);
+                    void enqueueSave({ responseStyle: next });
+                  }}
+                >
+                  <NativeSelectOption value="natural">{t`Natural`}</NativeSelectOption>
+                  <NativeSelectOption value="concise">{t`Classic`}</NativeSelectOption>
+                </NativeSelect>
+              </label>
+              <p className="pb-3 text-xs text-muted-foreground">
+                <Trans>
+                  Natural: the bot sends short updates while it works, and the chat shows them.
+                  Classic: the bot answers once, when it finishes.
+                </Trans>
+              </p>
             </SettingsGroup>
             <SettingsGroup label={t`Voice`}>
               <label
