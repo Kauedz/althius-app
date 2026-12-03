@@ -103,7 +103,7 @@ msgstr "{0, plural, one {Aguardando o login — o link expira em cerca de # minu
 msgid "{0} · {1} accounts"
 msgstr "{0} · {1} contas"
 
-#. placeholder {0}: roleLabel(invitation.role, t)
+#. placeholder {0}: roleLabel(invitation.role)
 #. placeholder {1}: invitation.inviterName
 #: src/pages/SpaceMembersSection.tsx
 msgid "{0} · invited by {1}"
@@ -1796,6 +1796,10 @@ msgstr "Ajuste os filtros para visualizar a distribuição por estado."
 msgid "Admin email"
 msgstr "E-mail do administrador"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Administrador"
+msgstr "Administrador"
+
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Ads"
 msgstr "Anúncios"
@@ -2456,6 +2460,7 @@ msgstr "Perguntar"
 msgid "Ask a workspace owner or admin to connect the data source."
 msgstr "Peça a um dono ou admin do workspace para conectar a fonte de dados."
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Ask an owner or admin if you need to invite someone."
 msgstr "Peça a um owner ou admin se precisar convidar alguém."
@@ -4739,6 +4744,7 @@ msgstr "Copiar link"
 #: src/components/ComputersUnavailableHint.tsx
 #: src/components/integrations/AssistantAccessPanel.tsx
 #: src/components/InviteDialog.tsx
+#: src/components/InviteTeamDialog.tsx
 #: src/components/markdown-copy.tsx
 #: src/components/PublishedPageCard.tsx
 #: src/components/VaultSettings.tsx
@@ -4813,6 +4819,7 @@ msgstr "Copiar e-mail"
 msgid "Copy Grok Bot prompt"
 msgstr "Copiar prompt do Grok Bot"
 
+#: src/components/InviteTeamDialog.tsx
 #: src/components/PublishedPageCard.tsx
 #: src/features/descoberta/mapa/components/RoutePanel.tsx
 #: src/pages/accounts/agenda-tab.tsx
@@ -5514,6 +5521,7 @@ msgstr "Não foi possível agendar a reunião"
 msgid "Could not search catalog"
 msgstr "Não foi possível pesquisar no catálogo"
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Could not send invitation"
 msgstr "Não foi possível enviar o convite"
@@ -6575,6 +6583,10 @@ msgstr "Não mostrar de novo"
 msgid "Done"
 msgstr "Concluído"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Dono"
+msgstr "Dono"
+
 #: src/components/ModelCredits.tsx
 msgid "Downgrade at renewal"
 msgstr "Reduzir o plano na renovação"
@@ -6832,6 +6844,10 @@ msgstr "Editar nota sugerida para a conta"
 msgid "Editar"
 msgstr "Editar"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Editor"
+msgstr "Editor"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Edits a post in the Marketing calendar. Editing an approved post resets it to pending approval."
 msgstr "Edita um post no calendário de Marketing. Editar um post aprovado volta o status para pendente de aprovação."
@@ -6840,6 +6856,7 @@ msgstr "Edita um post no calendário de Marketing. Editar um post aprovado volta
 msgid "Edits a recipe made by the user."
 msgstr "Edita uma receita criada pelo usuário."
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Edits ICP, memory and accounts, and runs searches within their credit limit."
 msgstr "Edita ICP, memória e contas e faz buscas dentro do limite de créditos."
@@ -6858,6 +6875,10 @@ msgstr "Edita ICP, memória e contas e faz buscas dentro do limite de créditos.
 #: src/pages/SpaceMembersSection.tsx
 msgid "Email"
 msgstr "E-mail"
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Email address"
+msgstr "Endereço de e-mail"
 
 #: src/components/CreditLedgerCard.tsx
 msgid "Email enrichment"
@@ -7013,6 +7034,10 @@ msgstr "Digite uma senha"
 #: src/lib/user-error.ts
 msgid "Enter a valid email"
 msgstr "Digite um e-mail válido"
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Enter a valid email address."
+msgstr "Digite um endereço de e-mail válido."
 
 #: src/pages/hub/agenda-tab.tsx
 msgid "Enter a valid https:// meeting link."
@@ -9012,6 +9037,18 @@ msgstr "Captação de investimento"
 msgid "Invitation accepted. Opening your space…"
 msgstr "Convite aceito. Abrindo seu space…"
 
+#: src/components/InviteTeamDialog.tsx
+msgid "Invitation link ready"
+msgstr "Link de convite pronto"
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Invitation role"
+msgstr "Função do convite"
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Invitation sent"
+msgstr "Convite enviado"
+
 #: src/pages/AdminCompanies.tsx
 msgid "Invitation sent to {invitedEmail}"
 msgstr "Convite enviado para {invitedEmail}"
@@ -9038,6 +9075,11 @@ msgstr "Convidar amigos"
 #: src/pages/SpaceMembersSection.tsx
 msgid "Invite link"
 msgstr "Link de convite"
+
+#: src/components/InviteTeamDialog.tsx
+#: src/pages/shell/bot-rail.tsx
+msgid "Invite people"
+msgstr "Convidar pessoas"
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "Invite someone"
@@ -9337,6 +9379,10 @@ msgstr "Natureza jurídica"
 #: src/features/descoberta/mapa/components/ChoroplethLegend.tsx
 msgid "Legend of companies by state"
 msgstr "Legenda de empresas por UF"
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "Leitor"
+msgstr "Leitor"
 
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Let bots use this computer"
@@ -15168,6 +15214,7 @@ msgstr "Enviar rascunho para Aprovações"
 msgid "Send e-mail confirmation and reminders (24h and 1h)"
 msgstr "Enviar confirmação e lembretes por e-mail (24h e 1h)"
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Send invite"
 msgstr "Enviar convite"
@@ -16581,6 +16628,11 @@ msgstr "Não foi possível enviar o e-mail. Copie o link do convite abaixo."
 msgid "The e-mail could not be sent. Share this link instead."
 msgstr "Não foi possível enviar o e-mail. Compartilhe este link."
 
+#. placeholder {0}: result.email
+#: src/components/InviteTeamDialog.tsx
+msgid "The e-mail did not go out. Send {0} this link."
+msgstr "O e-mail não saiu. Envie este link para {0}."
+
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "The Federal Revenue data is not imported for this state yet."
 msgstr "A base da Receita Federal ainda não foi importada para este estado."
@@ -16772,6 +16824,10 @@ msgstr "Estes arquivos ou escolhas não correspondem mais. Escolha os arquivos d
 #: src/components/VaultSettings.tsx
 msgid "These saved settings can't be read. Remove it and add it again."
 msgstr "Estas configurações salvas não podem ser lidas. Remova e adicione de novo."
+
+#: src/components/InviteTeamDialog.tsx
+msgid "They join this workspace and work with the same bots, accounts and memory."
+msgstr "Elas entram neste espaço de trabalho e usam os mesmos bots, contas e memória."
 
 #: src/components/call/CallCard.tsx
 #: src/pages/ModelRoleSettings.tsx
@@ -17931,6 +17987,7 @@ msgstr "Ver post publicado"
 msgid "View source"
 msgstr "Ver origem"
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Views and chats with the bots, without editing."
 msgstr "Vê e conversa com os bots, sem editar."
