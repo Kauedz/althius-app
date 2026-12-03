@@ -37,6 +37,7 @@ import { ComputerUpdateProgress } from "../components/ComputerUpdateProgress";
 import { CallCard, CallReturnBar } from "../components/call/CallCard";
 import { IncomingCall } from "../components/call/IncomingCall";
 import { PageLoading } from "../components/PageLoading";
+import { NewThreadButton, ThreadTabs } from "../components/threads/ThreadTabs";
 import type { ArtifactTarget } from "../lib/artifact-open";
 import { authClient } from "../lib/auth";
 import {
@@ -98,9 +99,11 @@ import { ShellSidebar } from "./shell/shell-sidebar";
 import { ShellSidePanel } from "./shell/side-panel";
 import { useCreateMenu } from "./shell/sidebar-header";
 import { BotsSidebarLayout } from "./shell/sidebar-layout";
-import { SidebarRoster } from "./shell/sidebar-roster";
+import { formatRosterTime, SidebarRoster } from "./shell/sidebar-roster";
 import { commitSpaceRename, countUnreadChats, sidebarGroupsForSpaces } from "./shell/space-sidebar";
+import { TopicDraftEmpty } from "./shell/topic-draft-empty";
 import { Transcript } from "./shell/transcript";
+import { useAgentThreads } from "./shell/use-agent-threads";
 import { useBrowserNotifications } from "./shell/use-browser-notifications";
 import { useChatRead } from "./shell/use-chat-read";
 import { useComposerActions } from "./shell/use-composer-actions";
@@ -354,6 +357,14 @@ function SpaceShell() {
     activeBotId,
   });
   const read = useChatRead({ rpc, active, groupId, activeGroup, setBots, setGroups });
+  const openTopicBot = useCallback((id: string) => navigate(`/app/${id}`), [navigate]);
+  const agentThreads = useAgentThreads({
+    rpc,
+    active,
+    inGroup,
+    openBotChat: openTopicBot,
+    formatTime: formatRosterTime,
+  });
   const {
     refreshThread,
     refreshGroupThread,
@@ -365,6 +376,7 @@ function SpaceShell() {
     terminalRunReceipts,
   } = useThreadSync({
     rpc,
+    topicId: agentThreads.topicId,
     queries,
     thread,
     computerState,
@@ -595,6 +607,7 @@ function SpaceShell() {
   const composer = useComposerActions({
     rpc,
     activeId: active?.id,
+    topicId: agentThreads.topicId,
     inGroup,
     groupId,
     activeBotId,
@@ -981,6 +994,7 @@ function SpaceShell() {
             reorderRosterBot={roster.reorderRosterBot}
             activeSnapshot={activeSnapshot}
             botMenuContent={botMenuContent}
+            agentThreads={agentThreads.sidebar}
           />
         }
         archived={
@@ -1039,6 +1053,19 @@ function SpaceShell() {
               active={active}
               activeGroup={activeGroup}
               activeSnapshot={activeSnapshot}
+              topicTabs={
+                agentThreads.header && agentThreads.header.tabs.length > 0 ? (
+                  <ThreadTabs {...agentThreads.header} />
+                ) : null
+              }
+              newTopic={
+                agentThreads.header ? (
+                  <NewThreadButton
+                    disabled={!agentThreads.header.canStartNew}
+                    onNew={agentThreads.header.onNew}
+                  />
+                ) : null
+              }
               phoneCallsEnabled={Boolean(bootstrapMe?.phoneCallsEnabled)}
               inCall={Boolean(active) && call?.botId === active?.id}
               panelOpen={chatPanelOpen}
@@ -1067,6 +1094,8 @@ function SpaceShell() {
                   <Trans>New bot</Trans>
                 </Button>
               </div>
+            ) : agentThreads.draft && active ? (
+              <TopicDraftEmpty name={active.name} />
             ) : (
               <Transcript
                 key={activeSnapshot?.threadId}
@@ -1108,6 +1137,7 @@ function SpaceShell() {
                   composer.setReplyQuote(quote);
                 }}
                 onReact={composer.reactToMessage}
+                onBranch={!inGroup && active ? agentThreads.branch : undefined}
                 onJumpToMessage={jumpToReplyMessage}
                 onOpenPeerMessages={(peer) => {
                   setPeerConversation(peer);
