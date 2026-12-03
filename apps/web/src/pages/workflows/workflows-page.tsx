@@ -2,19 +2,32 @@
 // No Althius os workflows são os AutomationWorkflow já existentes (mesma tabela, RLS por spaceId), acessados pelo
 // oRPC automations.list/get/create/update/run.
 import type { WorkflowGraph } from "@althius/contracts";
+import { althiusNodeOf, sequenceToCadenceGraph } from "@althius/contracts";
 import { Badge, Button, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Play, Plus, Workflow } from "lucide-react";
+import { ArrowLeft, Building2, Play, Plus, Workflow } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { rpc } from "../../lib/rpc";
 import { errorText } from "../../lib/user-error";
+import { CadencePicker, CadenceStatus, useSequencesList } from "./workflow-cadence-panel";
 import { WorkflowCanvas } from "./workflow-canvas";
 import { WorkflowStart } from "./workflow-start";
 import { useTemplateTexts } from "./workflow-template-texts";
 import { templateGraph, type WorkflowTemplate } from "./workflow-templates";
+
 import "./workflow-start.css";
+
+/** The sequence drawn on the canvas, if the graph has the company node of a cadence. */
+function cadenceSequenceIdOfGraph(graph: WorkflowGraph): string | null {
+  for (const node of graph.nodes) {
+    if (althiusNodeOf(node) !== "account") continue;
+    const id = (node.config as Record<string, unknown> | undefined)?.sequenceId;
+    if (typeof id === "string" && id) return id;
+  }
+  return null;
+}
 
 const EMPTY_GRAPH: WorkflowGraph = { version: 1, nodes: [], edges: [] };
 
@@ -146,6 +159,10 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [running, setRunning] = useState(false);
   const [runMessage, setRunMessage] = useState<string | null>(null);
+  // W2c: the company cadence drawn on this canvas (read from the existing sequences data).
+  const [cadencePickerOpen, setCadencePickerOpen] = useState(false);
+  const [cadenceSequenceId, setCadenceSequenceId] = useState<string | null>(null);
+  const cadenceFromUrl = useRef(new URLSearchParams(window.location.search).get("sequence"));
   const pending = useRef<{ graph?: WorkflowGraph; name?: string }>({});
   const timer = useRef<number | undefined>(undefined);
 
@@ -193,6 +210,27 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
     },
     [schedule],
   );
+
+  const sequencesForCadence = useSequencesList();
+
+  // W2c: deep link /app/workflows/<id>?sequence=<id> (from the company's Sequences tab) draws that cadence once,
+  // on an empty canvas only, so an existing drawing is never replaced.
+  useEffect(() => {
+    const wanted = cadenceFromUrl.current;
+    if (!wanted || !graph) return;
+    const linked = cadenceSequenceIdOfGraph(graph);
+    if (linked) {
+      cadenceFromUrl.current = null;
+      setCadenceSequenceId(linked);
+      return;
+    }
+    if (graph.nodes.length > 0 || !sequencesForCadence.data) return;
+    const sequence = sequencesForCadence.data.find((candidate) => candidate.id === wanted);
+    cadenceFromUrl.current = null;
+    if (!sequence) return;
+    onGraph(sequenceToCadenceGraph(sequence));
+    setCadenceSequenceId(sequence.id);
+  }, [graph, sequencesForCadence.data, onGraph]);
 
   async function run() {
     if (running) return;
@@ -252,6 +290,16 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
           <Button
             type="button"
             size="sm"
+            variant="ghost"
+            data-testid="workflow-open-cadence"
+            onClick={() => setCadencePickerOpen((open) => !open)}
+          >
+            <Building2 aria-hidden="true" />
+            <Trans>Company cadence</Trans>
+          </Button>
+          <Button
+            type="button"
+            size="sm"
             variant="outline"
             disabled={running || !graph}
             onClick={() => void run()}
@@ -262,6 +310,23 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
         </div>
       </header>
       <div className="relative min-h-0 flex-1">
+        {cadencePickerOpen && graph ? (
+          <CadencePicker
+            onClose={() => setCadencePickerOpen(false)}
+            onPick={(sequence) => {
+              onGraph(sequenceToCadenceGraph(sequence));
+              setCadenceSequenceId(sequence.id);
+              setCadencePickerOpen(false);
+            }}
+          />
+        ) : null}
+        {!cadencePickerOpen && cadenceSequenceId && graph ? (
+          <CadenceStatus
+            sequenceId={cadenceSequenceId}
+            graph={graph}
+            onClose={() => setCadenceSequenceId(null)}
+          />
+        ) : null}
         {graph ? (
           <WorkflowCanvas
             graph={graph}
