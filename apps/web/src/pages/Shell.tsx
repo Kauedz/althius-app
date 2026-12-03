@@ -961,6 +961,7 @@ function SpaceShell() {
             accountMenu={accountMenu}
             modules={modules}
             notices={notices}
+            agentThreads={agentThreads.sidebar}
           />
         )}
         roster={

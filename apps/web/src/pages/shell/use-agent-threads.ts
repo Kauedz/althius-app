@@ -106,6 +106,10 @@ export function useAgentThreads({
         openBotChat(agentId);
         agentThreadTabs.open(agentId, threadId);
       },
+      onNew: (agentId) => {
+        openBotChat(agentId);
+        agentThreadTabs.startNew(agentId);
+      },
       onArchive: (agentId, threadId) => void archive(agentId, threadId),
       formatTime,
     }),

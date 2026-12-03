@@ -1,8 +1,9 @@
 // Copiado do OpenBot: packages/ui/src/features/sidebar/SidebarAgentThreads.tsx (Solid -> React)
 // Mantidos: botão de mostrar/ocultar tópicos sob o bot, a lista inline (tópicos que pedem atenção
 // primeiro, depois os 3 mais recentes, "Mostrar mais/menos"), o menu de contexto com Arquivar e o
-// carregamento ao passar o mouse ou focar a linha. Não portados: o cartão flutuante (ThreadCard)
-// e Excluir (o Althius só arquiva tópicos).
+// carregamento ao passar o mouse ou focar a linha, e o cartão flutuante (ThreadCard: "Novo tópico" +
+// lista), que no Althius aparece no cartão de hover do bot na barra de ícones (a barra fica
+// recolhida). Não portado: Excluir (o Althius só arquiva tópicos).
 import type { Topic } from "@althius/contracts";
 import {
   Button,
@@ -12,7 +13,7 @@ import {
   ContextMenuTrigger,
 } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { Archive, ChevronDown } from "lucide-react";
+import { Archive, ChevronDown, MessageCirclePlus } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { ThreadStatusText, ThreadTabIcon } from "./ThreadStatusMark";
 import { ThreadTitle } from "./ThreadTitle";
@@ -28,6 +29,8 @@ export interface SidebarAgentThreadsModel {
   expanded: (agentId: string) => boolean;
   toggle: (agentId: string) => void;
   onOpen: (agentId: string, threadId: string) => void;
+  /** Starts a new topic with the bot (OpenBot sidebar.agentMenu.newThread). */
+  onNew?: ((agentId: string) => void) | undefined;
   onArchive?: ((agentId: string, threadId: string) => void) | undefined;
   formatTime: (iso: string) => string;
 }
@@ -166,6 +169,90 @@ function InlineThreads({
         </li>
       ) : null}
     </ul>
+  );
+}
+
+/**
+ * OpenBot ThreadCard (SidebarAgentThreads.tsx): "Novo tópico" on top, then every open topic. Rendered
+ * inside the rail bot's hover card, which already keeps itself open while the pointer is on it.
+ */
+export function SidebarThreadCard({
+  model,
+  agentId,
+  agentName,
+  open,
+  onPick,
+}: {
+  model: SidebarAgentThreadsModel;
+  agentId: string;
+  agentName: string;
+  open: boolean;
+  onPick: () => void;
+}) {
+  const { t } = useLingui();
+  const topics = model.useTopics(agentId, open);
+  const threads = useMemo(() => openTopicItems(topics ?? []), [topics]);
+  const openId = model.openId(agentId);
+  const pick = (action: () => void) => {
+    onPick();
+    action();
+  };
+  const onNew = model.onNew;
+  const rowClass =
+    "h-[30px] w-full justify-start gap-2 rounded-[8px] px-2 text-start text-[13px] font-normal text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground aria-[current=page]:bg-foreground/[0.07] aria-[current=page]:text-foreground";
+  return (
+    <div
+      data-testid="sidebar-threads-card"
+      className="mt-2.5 flex flex-col gap-px border-t border-edge pt-2"
+    >
+      {onNew ? (
+        <Button
+          variant="ghost"
+          data-testid="sidebar-threads-card-new"
+          onClick={() => pick(() => onNew(agentId))}
+          className={rowClass}
+        >
+          <span
+            aria-hidden="true"
+            className="inline-flex w-4 shrink-0 justify-center text-faint-foreground [&_svg]:size-3.5"
+          >
+            <MessageCirclePlus />
+          </span>
+          <span className="min-w-0 flex-1 truncate">{t`New topic`}</span>
+        </Button>
+      ) : null}
+      {threads.length > 0 ? (
+        <ul
+          aria-label={t`Topics of ${agentName}`}
+          data-testid="sidebar-topics"
+          className="m-0 flex max-h-[240px] list-none flex-col gap-px overflow-y-auto p-0"
+        >
+          {threads.map((thread) => (
+            <ThreadRowItem key={thread.id} model={model} agentId={agentId} thread={thread}>
+              <Button
+                variant="ghost"
+                data-sidebar-topic={thread.id}
+                aria-current={openId === thread.id ? "page" : undefined}
+                onClick={() => pick(() => model.onOpen(agentId, thread.id))}
+                className={rowClass}
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-flex w-4 shrink-0 justify-center text-faint-foreground [&_svg]:size-3.5"
+                >
+                  <ThreadTabIcon status={thread.status} unread={thread.unread} />
+                </span>
+                <ThreadTitle className="min-w-0 flex-1 truncate" title={thread.title} />
+                <ThreadStatusText status={thread.status} unread={thread.unread} />
+                <span className="shrink-0 text-[12px] text-faint-foreground tabular-nums">
+                  {model.formatTime(thread.updatedAt)}
+                </span>
+              </Button>
+            </ThreadRowItem>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }
 
