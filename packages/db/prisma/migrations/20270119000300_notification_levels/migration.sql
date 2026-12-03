@@ -1,7 +1,8 @@
 -- W1a-2: notification levels (OpenBot NotificationMatrix), additive.
 -- Space level + mute per person live on the existing per-(space, user) row; a bot can override the level.
 -- Existing rows keep today's behavior: level 'all', not muted, no bot override.
--- RLS is unchanged: both tables keep their tenant policies, which filter rows by "spaceId".
+-- RLS is unchanged: "bots" keeps its tenant policy; "notification_preferences" has no RLS today and this
+-- migration does not change that. The API reads and writes it only with explicit "spaceId" and "userId" filters.
 ALTER TABLE "notification_preferences" ADD COLUMN IF NOT EXISTS "level" TEXT NOT NULL DEFAULT 'all';
 ALTER TABLE "notification_preferences" ADD COLUMN IF NOT EXISTS "muted" BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE "notification_preferences" ADD COLUMN IF NOT EXISTS "mutedUntil" TIMESTAMP(3);
