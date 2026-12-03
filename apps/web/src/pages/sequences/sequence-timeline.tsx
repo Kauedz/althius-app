@@ -5,6 +5,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import type { SequenceAction } from "../../lib/sequences/use-sequences";
+import { AccountCadenceWorkflowLink } from "../accounts/account-cadence-workflow-link";
 import { ChannelMark } from "./channel-mark";
 import { SequenceActions } from "./sequence-actions";
 import { draftsOf } from "./sequence-draft";
@@ -174,6 +175,9 @@ export function SequenceTimeline({
             {statuses[sequence.status]}
           </span>
           {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
+          <span className="ms-auto">
+            <AccountCadenceWorkflowLink sequence={sequence} />
+          </span>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span>{t`${sent} of ${steps.length} sent`}</span>

@@ -1455,7 +1455,6 @@ msgstr "Ações do espaço"
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
-#: src/pages/workflows/workflow-cadence-panel.tsx
 msgid "Active"
 msgstr "Ativo"
 
@@ -3138,6 +3137,14 @@ msgstr "Cadastrais"
 msgid "Cadence"
 msgstr "Cadência"
 
+#: src/pages/workflows/workflow-cadence-panel.tsx
+msgid "Cadence active"
+msgstr "Ativa"
+
+#: src/pages/workflows/workflow-cadence-panel.tsx
+msgid "Cadence paused"
+msgstr "Pausada"
+
 #: src/pages/workflows/workflow-althius-node.tsx
 msgid "Cadence question"
 msgstr "Pergunta da cadência"
@@ -3154,6 +3161,11 @@ msgstr "Cadência salva para esta empresa."
 #: src/pages/workflows/workflow-althius-node.tsx
 msgid "Cadence step"
 msgstr "Passo da cadência"
+
+#. placeholder {0}: sequence.accountName
+#: src/pages/accounts/account-cadence-workflow-link.tsx
+msgid "Cadence: {0}"
+msgstr "Cadência: {0}"
 
 #: src/features/descoberta/descoberta-dashboard.tsx
 msgid "Calculating geographic distribution…"
@@ -5374,6 +5386,10 @@ msgstr "Não foi possível abrir a cobrança"
 #: src/features/descoberta/mapa/DescobertaMapaTab.tsx
 msgid "Could not open the plan right now."
 msgstr "Não foi possível abrir o plano agora."
+
+#: src/pages/accounts/account-cadence-workflow-link.tsx
+msgid "Could not open the workflow."
+msgstr "Não foi possível abrir o workflow."
 
 #: src/pages/workflows/workflows-page.tsx
 msgid "Could not open this workflow."
@@ -12278,6 +12294,10 @@ msgstr "Abrir no Google Maps"
 msgid "Open in Telegram"
 msgstr "Abrir no Telegram"
 
+#: src/pages/accounts/account-cadence-workflow-link.tsx
+msgid "Open in the workflow canvas"
+msgstr "Abrir no quadro de workflows"
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Open in WhatsApp"
 msgstr "Abrir no WhatsApp"
@@ -12755,7 +12775,6 @@ msgstr "Pausar {0}"
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/shell/import-status.ts
-#: src/pages/workflows/workflow-cadence-panel.tsx
 msgid "Paused"
 msgstr "Pausado"
 
