@@ -160,6 +160,7 @@ export const BUILTIN_TOOL_CATALOG = {
   schedule_list: { category: "routines", placement: "on" },
   schedule_update: { category: "routines", placement: "on" },
   schedule_cancel: { category: "routines", placement: "on" },
+  routine_report_failure: { category: "routines", placement: "hidden" },
   task_catalog: { category: "routines", placement: "hidden" },
   scratchpad_list: { category: "routines", placement: "hidden" },
   scratchpad_add: { category: "routines", placement: "hidden" },

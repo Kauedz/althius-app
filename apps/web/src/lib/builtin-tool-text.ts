@@ -355,6 +355,7 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
     about: t`Changes the time or frequency of a routine, or pauses it.`,
   }),
   schedule_cancel: () => ({ name: t`Cancel a routine`, about: t`Cancels a routine.` }),
+  routine_report_failure: () => ({ name: t`Report that the routine failed` }),
   task_catalog: () => ({ name: t`Bot inventory` }),
   scratchpad_list: () => ({ name: t`See to-dos` }),
   scratchpad_add: () => ({ name: t`Add a to-do` }),

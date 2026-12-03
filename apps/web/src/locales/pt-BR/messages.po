@@ -13940,6 +13940,10 @@ msgstr "Responder agente de código"
 msgid "Replying to {0}"
 msgstr "Respondendo a {0}"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Report that the routine failed"
+msgstr "Informar que a rotina falhou"
+
 #: src/pages/accounts/discovery-progress.tsx
 msgid "Reprovadas"
 msgstr "Reprovadas"
