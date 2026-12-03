@@ -52,6 +52,7 @@ export * from "./external-conversations.js";
 export * from "./funnel-events.js";
 export * from "./groups.js";
 export * from "./history-retrieval.js";
+export * from "./icp.js";
 export * from "./instagram-engagement.js";
 export * from "./marketing.js";
 export * from "./matrix-chats.js";

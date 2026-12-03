@@ -68,6 +68,7 @@ import { crmRoutes } from "./routes/crm.js";
 import { descobertaRoutes } from "./routes/descoberta.js";
 import { discoveryRoutes } from "./routes/discovery.js";
 import { funnelTriggersRoutes } from "./routes/funnel-triggers.js";
+import { icpRoutes, signalDefinitionHandlers } from "./routes/icp.js";
 import { marketingRoutes } from "./routes/marketing.js";
 import { mcpRoutes } from "./routes/mcp.js";
 import { memoryRoutes } from "./routes/memory.js";
@@ -258,6 +259,7 @@ export interface RouterDeps {
 export function createRouter(deps: RouterDeps) {
   const ctx = createRouterContext(deps);
   const { os } = ctx;
+  const targetAccounts = targetAccountsRoutes(ctx);
 
   return os.router({
     ...accountRoutes(ctx),
@@ -266,13 +268,18 @@ export function createRouter(deps: RouterDeps) {
     ...botsRoutes(ctx),
     ...threadsRoutes(ctx),
     ...computerRoutes(ctx),
+    ...icpRoutes(ctx),
     ...memoryRoutes(ctx),
     ...routinesRoutes(ctx),
     ...automationsRoutes(ctx),
     ...funnelTriggersRoutes(ctx),
     ...bookingsRoutes(ctx),
     ...boardsRoutes(ctx),
-    ...targetAccountsRoutes(ctx),
+    ...targetAccounts,
+    signals: {
+      ...targetAccounts.signals,
+      definitions: signalDefinitionHandlers(ctx),
+    },
     ...discoveryRoutes(ctx),
     ...descobertaRoutes(ctx),
     ...crmRoutes(ctx),
