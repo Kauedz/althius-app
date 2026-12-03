@@ -8,11 +8,11 @@ import {
   CreditCard,
   Gauge,
   Gear,
-  UserCircle,
   Key,
   Monitor,
   ShieldCheck,
   SpeakerHigh,
+  UserCircle,
   Wallet,
 } from "@phosphor-icons/react";
 import type { SettingsSection } from "./shell-overlay";

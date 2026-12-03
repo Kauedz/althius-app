@@ -836,7 +836,9 @@ it("shows the person on top, with name, photo and language in Profile (OpenBot p
     expect(hero.textContent).toContain("demo@example.com");
     expect(container.querySelector('[data-testid="account-card"]')).not.toBeNull();
     expect(container.querySelector('[data-testid="ui-locale-select"]')).not.toBeNull();
-    await act(async () => root.render(<GeneralSettingsPanels name="Alex Rivera" email="demo@example.com" />));
+    await act(async () =>
+      root.render(<GeneralSettingsPanels name="Alex Rivera" email="demo@example.com" />),
+    );
     expect(container.querySelector('[data-testid="account-card"]')).toBeNull();
     expect(container.querySelector('[data-testid="ui-locale-select"]')).toBeNull();
   } finally {

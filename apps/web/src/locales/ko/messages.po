@@ -12888,6 +12888,10 @@ msgstr ""
 msgid "Professional profiles"
 msgstr ""
 
+#: src/pages/settings-nav.ts
+msgid "Profile"
+msgstr ""
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "profile lookups"
 msgstr ""
@@ -18582,6 +18586,10 @@ msgstr "사용 중인 OpenAI"
 #: src/lib/run-error.ts
 msgid "Your OpenRouter"
 msgstr "사용 중인 OpenRouter"
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Your profile"
+msgstr ""
 
 #: src/components/integrations/skills-dialog.tsx
 msgid "Your skills"

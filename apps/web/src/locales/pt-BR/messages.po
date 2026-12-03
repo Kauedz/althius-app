@@ -12922,6 +12922,10 @@ msgstr "Produtividade"
 msgid "Professional profiles"
 msgstr "Perfis profissionais"
 
+#: src/pages/settings-nav.ts
+msgid "Profile"
+msgstr "Perfil"
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "profile lookups"
 msgstr "consultas de perfil"
@@ -18616,6 +18620,10 @@ msgstr "Seu OpenAI"
 #: src/lib/run-error.ts
 msgid "Your OpenRouter"
 msgstr "Seu OpenRouter"
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Your profile"
+msgstr "Seu perfil"
 
 #: src/components/integrations/skills-dialog.tsx
 msgid "Your skills"
