@@ -57,6 +57,7 @@ import {
 } from "../lib/composer-enter-to-send-pref";
 import { computersAreUnavailable } from "../lib/computer-sandbox";
 import { desktopBridge } from "../lib/desktop";
+import { setNotificationLevels } from "../lib/notification-levels-store";
 import { PENDING_MESSAGE_PREFIX, withPendingSends } from "../lib/pending-sends";
 import { markAfterPaint, markOnce } from "../lib/performance";
 import { lazyComponent, usePreloadRecoveryState } from "../lib/preload-recovery";
@@ -236,6 +237,8 @@ function SpaceShell() {
     peerBotName: string;
   } | null>("peerConversation", null);
   const agentSkillsQuery = useQuery(queries.agentSkills.list.queryOptions());
+  const notificationSettings = useQuery(queries.notifications.settings.queryOptions()).data;
+  useEffect(() => setNotificationLevels(notificationSettings), [notificationSettings]);
   const agentSkills = agentSkillsQuery.data ?? NO_AGENT_SKILLS;
   const setAgentSkills = useCallback(
     (skills: AgentSkillCatalogEntry[]) =>

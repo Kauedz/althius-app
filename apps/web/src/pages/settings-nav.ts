@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { Icon } from "@phosphor-icons/react";
 import {
+  Bell,
   Brain,
   ChatCircle,
   CloudArrowDown,
@@ -32,6 +33,7 @@ export function useSettingsNavItems(available: {
   const { t } = useLingui();
   return [
     { id: "general", label: t`General`, icon: Gear },
+    { id: "notifications", label: t`Notifications`, icon: Bell },
     { id: "models", label: t`Models`, icon: Cpu },
     { id: "voice", label: t`Voice`, icon: SpeakerHigh },
     { id: "confirmations", label: t`Approvals`, icon: ShieldCheck },

@@ -874,6 +874,8 @@ model Bot {
   color                     String
   avatarSet                 String                @default("organic")
   notifyOnFinish            Boolean               @default(true)
+  /// This bot's own notification level (all, needs-me, nothing); null follows the space's level.
+  notificationLevel         String?
   pinned                    Boolean               @default(false)
   position                  Int                   @default(0)
   sectionId                 String?
@@ -1777,13 +1779,18 @@ model UsageRecord {
 }
 
 model NotificationPreference {
-  id       String  @id @default(cuid())
-  spaceId  String
-  space    Space   @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  userId   String
-  finish   Boolean @default(true)
-  help     Boolean @default(true)
-  takeover Boolean @default(true)
+  id         String    @id @default(cuid())
+  spaceId    String
+  space      Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId     String
+  finish     Boolean   @default(true)
+  help       Boolean   @default(true)
+  takeover   Boolean   @default(true)
+  /// OpenBot NotificationMatrix level for this space: all, needs-me or nothing.
+  level      String    @default("all")
+  muted      Boolean   @default(false)
+  /// When a timed mute ends; null while muted means until turned back on.
+  mutedUntil DateTime?
 
   @@unique([spaceId, userId])
   @@map("notification_preferences")
