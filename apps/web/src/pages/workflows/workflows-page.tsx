@@ -89,7 +89,7 @@ function WorkflowsList() {
           <Trans>Loading…</Trans>
         </p>
       ) : workflows.length === 0 ? (
-        <div className="wfc-empty wfc-empty-page" data-testid="workflows-empty-templates">
+        <div className="wfc-empty-page" data-testid="workflows-empty-templates">
           <WorkflowStart
             onTemplate={(template) => void create(template)}
             onBlank={() => void create()}
@@ -134,6 +134,7 @@ type SaveState = "saved" | "saving" | "error";
 
 function WorkflowEditor({ workflowId }: { workflowId: string }) {
   const { t } = useLingui();
+  const templateTexts = useTemplateTexts();
   const navigate = useNavigate();
   const query = useQuery({
     queryKey: ["workflows", "get", workflowId],
@@ -262,7 +263,18 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
       </header>
       <div className="relative min-h-0 flex-1">
         {graph ? (
-          <WorkflowCanvas graph={graph} onChange={onGraph} />
+          <WorkflowCanvas
+            graph={graph}
+            onChange={onGraph}
+            onTemplate={(template) => {
+              const untitled = t`Untitled workflow`;
+              if (name === untitled) {
+                const next = templateTexts(template.title);
+                setName(next);
+                schedule({ name: next });
+              }
+            }}
+          />
         ) : query.isError ? (
           <p className="p-6 text-[14px] text-destructive">
             <Trans>Could not open this workflow.</Trans>

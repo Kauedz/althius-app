@@ -129,7 +129,8 @@
 }
 
 /* Althius list page: the same start screen, inline instead of over the canvas. */
-.wfc-empty-page {
+
+.wfc-empty-page .wfc-empty {
   position: relative;
   inset: auto;
   padding: 24px 0 0;
