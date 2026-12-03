@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   CADENCE_RULES_PATH,
   DEFAULT_CADENCE_RULES_PT,
@@ -6,7 +8,7 @@ import {
   writeCadenceRules,
   writeIcpGrifo,
 } from "@althius/contracts";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   activateIcpProfile,
   backfillIcpFromMemory,
@@ -344,10 +346,11 @@ function createFakeIcpDb(initialDocs: StoredMemoryDoc[] = []) {
           .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
       },
     },
+    $queryRaw: vi.fn(async () => []),
     $transaction: async <T>(fn: (tx: unknown) => Promise<T>) => fn(db),
   };
 
-  return { db: db as never, icps, memoryDocs };
+  return { db: db as never, icps, memoryDocs, queryRaw: db.$queryRaw };
 }
 
 describe("ICP data access & idempotent backfill", () => {
@@ -461,7 +464,7 @@ describe("ICP data access & idempotent backfill", () => {
   });
 
   it("rejects activation of incomplete firmographics and enforces exactly one active/primary ICP per space", async () => {
-    const { db } = createFakeIcpDb();
+    const { db, queryRaw } = createFakeIcpDb();
     const incomplete = await upsertIcpProfile(db, "space-a", {
       name: "Rascunho incompleto",
       firmographics: { state: "RJ", country: "BR" },
@@ -487,12 +490,31 @@ describe("ICP data access & idempotent backfill", () => {
     expect(act2.status).toBe("active");
     expect(act2.isPrimary).toBe(true);
 
+    expect(queryRaw).toHaveBeenCalledTimes(3);
+    const [strings, lockedSpaceId] = queryRaw.mock.calls[0] as unknown as [
+      TemplateStringsArray,
+      string,
+    ];
+    expect(strings.join("?")).toContain("FOR UPDATE");
+    expect(lockedSpaceId).toBe("space-a");
+
     const all = await listIcpProfiles(db, "space-a");
     const primaries = all.filter((p) => p.isPrimary);
     const actives = all.filter((p) => p.status === "active");
     expect(primaries).toHaveLength(1);
     expect(actives).toHaveLength(1);
     expect(primaries[0]?.id).toBe(icp2.id);
+
+    const migrationSql = readFileSync(
+      resolve(__dirname, "../prisma/migrations/20270117000000_funnel_v2_icp/migration.sql"),
+      "utf8",
+    );
+    expect(migrationSql).toContain(
+      'CREATE UNIQUE INDEX IF NOT EXISTS "icp_profiles_one_primary_per_space"',
+    );
+    expect(migrationSql).toContain(
+      'CREATE UNIQUE INDEX IF NOT EXISTS "icp_profiles_one_active_per_space"',
+    );
   });
 
   it("enforces strict isolation between spaces for ICPs and signal definitions", async () => {

@@ -39,7 +39,8 @@ export class IcpValidationError extends Error {
 type IcpTx = Pick<
   PrismaClient,
   "icpProfile" | "icpPersona" | "cadencePolicy" | "signalDefinition" | "memoryDocument"
->;
+> &
+  Partial<Pick<PrismaClient, "$queryRaw">>;
 
 type IcpDb = IcpTx & Partial<Pick<PrismaClient, "$transaction">>;
 
@@ -412,6 +413,12 @@ export async function activateIcpProfile(
   id: string,
 ): Promise<IcpProfile> {
   return withTx(prisma, async (tx) => {
+    // Serialize concurrent activations in the same space under READ COMMITTED so a second caller
+    // waits for the lock instead of colliding with the partial unique indexes.
+    if (typeof tx.$queryRaw === "function") {
+      await tx.$queryRaw`SELECT "id" FROM "icp_profiles" WHERE "spaceId" = ${spaceId} AND "status" <> 'revision' FOR UPDATE`;
+    }
+
     const target = (await tx.icpProfile.findFirst({
       where: { id, spaceId, status: { not: "revision" } },
       include: ICP_INCLUDE,

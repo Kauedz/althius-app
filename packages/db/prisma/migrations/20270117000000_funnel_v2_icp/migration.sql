@@ -195,3 +195,8 @@ DROP POLICY IF EXISTS "cadence_policies_system" ON "cadence_policies";
 CREATE POLICY "cadence_policies_system" ON "cadence_policies"
     USING (current_setting('app.rls_bypass', true) = 'on')
     WITH CHECK (current_setting('app.rls_bypass', true) = 'on');
+
+CREATE UNIQUE INDEX IF NOT EXISTS "icp_profiles_one_primary_per_space"
+    ON "icp_profiles" ("spaceId") WHERE "isPrimary" = true;
+CREATE UNIQUE INDEX IF NOT EXISTS "icp_profiles_one_active_per_space"
+    ON "icp_profiles" ("spaceId") WHERE "status" = 'active';
