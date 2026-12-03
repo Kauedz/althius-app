@@ -11,6 +11,10 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { rpc } from "../../lib/rpc";
 import { errorText } from "../../lib/user-error";
 import { WorkflowCanvas } from "./workflow-canvas";
+import { WorkflowStart } from "./workflow-start";
+import { useTemplateTexts } from "./workflow-template-texts";
+import { templateGraph, type WorkflowTemplate } from "./workflow-templates";
+import "./workflow-start.css";
 
 const EMPTY_GRAPH: WorkflowGraph = { version: 1, nodes: [], edges: [] };
 
@@ -34,14 +38,16 @@ function WorkflowsList() {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function create() {
+  const templateTexts = useTemplateTexts();
+
+  async function create(template?: WorkflowTemplate) {
     if (creating) return;
     setCreating(true);
     setError(null);
     try {
       const created = await rpc.automations.create({
-        name: t`Untitled workflow`,
-        graph: EMPTY_GRAPH,
+        name: template ? templateTexts(template.title) : t`Untitled workflow`,
+        graph: template ? templateGraph(template, templateTexts) : EMPTY_GRAPH,
       });
       await queryClient.invalidateQueries({ queryKey: ["workflows", "list"] });
       navigate(`/app/workflows/${created.id}`);
@@ -58,7 +64,11 @@ function WorkflowsList() {
       className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-6 py-8"
       data-testid="workflows-list"
     >
-      <div className="flex items-center justify-end gap-4">
+      <div className="flex items-center justify-between gap-4">
+        <span className="wfc-list-chip" data-testid="workflows-all-chip">
+          <Trans>All workflows</Trans>
+          {list.isPending ? null : <span className="wfc-list-chip-count">{workflows.length}</span>}
+        </span>
         <Button
           type="button"
           onClick={() => void create()}
@@ -79,21 +89,11 @@ function WorkflowsList() {
           <Trans>Loading…</Trans>
         </p>
       ) : workflows.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border px-6 py-12 text-center">
-          <Workflow className="size-8 text-muted-foreground" aria-hidden="true" />
-          <p className="text-[15px] font-medium text-foreground">
-            <Trans>No workflows yet</Trans>
-          </p>
-          <p className="max-w-md text-[13px] text-muted-foreground">
-            <Trans>
-              A workflow is a sequence of steps drawn on a canvas: what starts it, what the bot
-              does, and where the result goes.
-            </Trans>
-          </p>
-          <Button type="button" variant="outline" onClick={() => void create()} disabled={creating}>
-            <Plus aria-hidden="true" />
-            <Trans>Create the first workflow</Trans>
-          </Button>
+        <div className="wfc-empty wfc-empty-page" data-testid="workflows-empty-templates">
+          <WorkflowStart
+            onTemplate={(template) => void create(template)}
+            onBlank={() => void create()}
+          />
         </div>
       ) : (
         <ul className="divide-y divide-border rounded-xl border border-border">

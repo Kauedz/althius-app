@@ -45,7 +45,11 @@ import {
   zoomAround,
 } from "./workflow-camera";
 import { KindIcon, useKindLabels, WorkflowCanvasNode } from "./workflow-canvas-node";
+import { WorkflowStart } from "./workflow-start";
+import { useTemplateTexts } from "./workflow-template-texts";
+import { templateGraph } from "./workflow-templates";
 import "./workflow-canvas.css";
+import "./workflow-start.css";
 
 type Tool = "select" | "pan" | "draw";
 type DrawMode = "pen" | "eraser";
@@ -118,6 +122,7 @@ export function WorkflowCanvas({
   readOnly?: boolean;
 }) {
   const { t } = useLingui();
+  const templateTexts = useTemplateTexts();
   const kindLabels = useKindLabels();
   const dotsId = useId();
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -651,6 +656,17 @@ export function WorkflowCanvas({
       </svg>
       {eraserAt ? (
         <span className="wfc-eraser" style={{ left: eraserAt.x, top: eraserAt.y }} />
+      ) : null}
+
+      {/* OpenBot WorkflowStart: an empty canvas offers the templates first. */}
+      {!readOnly && graph.nodes.length === 0 ? (
+        <WorkflowStart
+          onTemplate={(template) => {
+            update(templateGraph(template, templateTexts));
+            window.requestAnimationFrame(() => fitView());
+          }}
+          onBlank={() => addNode("trigger")}
+        />
       ) : null}
 
       <svg className="wfc-edges" style={{ transform: worldTransform }}>
