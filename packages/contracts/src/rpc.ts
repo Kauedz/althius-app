@@ -318,6 +318,16 @@ import {
   UpdateFunnelSpaceConfigInput,
   UpdateProspectDraftInput,
 } from "./funnel-triggers.js";
+import {
+  ActivateIcpInputSchema,
+  GetIcpInputSchema,
+  IcpProfileSchema,
+  ListIcpsInputSchema,
+  ListSignalDefinitionsInputSchema,
+  SignalDefinitionSchema,
+  UpsertIcpInputSchema,
+  UpsertSignalDefinitionInputSchema,
+} from "./icp.js";
 import { Id, IsoDate } from "./ids.js";
 import {
   IntegrationProviderConfigSchema,
@@ -1005,6 +1015,12 @@ export const appContract = {
     screenUrl: oc.input(botId).output(z.object({ url: z.string().nullable() })),
     heartbeat: oc.input(botId).output(z.object({ ok: z.literal(true) })),
   },
+  icp: {
+    get: oc.input(GetIcpInputSchema.optional()).output(IcpProfileSchema.nullable()),
+    list: oc.input(ListIcpsInputSchema.optional()).output(z.array(IcpProfileSchema)),
+    upsert: oc.input(UpsertIcpInputSchema).output(IcpProfileSchema),
+    activate: oc.input(ActivateIcpInputSchema).output(IcpProfileSchema),
+  },
   memory: {
     list: oc
       .input(z.object({ botId: Id.optional(), scope: z.enum(["bot", "user"]).optional() }))
@@ -1230,6 +1246,12 @@ export const appContract = {
     list: oc.input(ListSignalsInput).output(z.array(SignalSchema)),
     /** Removes a signal from an account in the current workspace (e.g. false-positive cleanup). */
     remove: oc.input(z.object({ id: Id })).output(z.object({ ok: z.literal(true) })),
+    definitions: {
+      list: oc
+        .input(ListSignalDefinitionsInputSchema.optional())
+        .output(z.array(SignalDefinitionSchema)),
+      upsert: oc.input(UpsertSignalDefinitionInputSchema).output(SignalDefinitionSchema),
+    },
   },
   senderAccounts: {
     list: oc.output(z.array(SenderAccountSchema)),

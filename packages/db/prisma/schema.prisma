@@ -631,6 +631,8 @@ model Space {
   automationRuns              AutomationRun[]
   automationStepRuns          AutomationStepRun[]
   customSignalDefinitions     CustomSignalDefinition[]
+  icpProfiles                 IcpProfile[]
+  signalDefinitions           SignalDefinition[]
   agentSkillSpaces            AgentSkillSpace[]
   mcpServerSpaces             McpServerSpace[]
   capabilityInstallSpaces     CapabilityInstallSpace[]
@@ -3890,6 +3892,7 @@ model FunnelSpaceConfig {
   spaceId                     String    @id
   space                       Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   enabled                     Boolean   @default(true)
+  funnelV2Enabled             Boolean   @default(false)
   autopilotSendEnabled        Boolean   @default(false)
   /// off | suggest | autopilot
   prospectReplyMode           String    @default("suggest")
@@ -4584,4 +4587,81 @@ model CustomSignalDefinition {
   @@index([spaceId, active])
   @@index([spaceId, updatedAt])
   @@map("custom_signal_definitions")
+}
+
+/// Ideal Customer Profile configuration scoped to a workspace.
+model IcpProfile {
+  id                String             @id @default(cuid())
+  spaceId           String
+  space             Space              @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  name              String
+  status            String             @default("draft")
+  isPrimary         Boolean            @default(false)
+  version           Int                @default(1)
+  firmographics     Json
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  personas          IcpPersona[]
+  cadencePolicy     CadencePolicy?
+  signalDefinitions SignalDefinition[]
+
+  @@index([spaceId])
+  @@map("icp_profiles")
+}
+
+/// Target buyer persona attached to an ICP profile.
+model IcpPersona {
+  id             String     @id @default(cuid())
+  icpId          String
+  icp            IcpProfile @relation(fields: [icpId], references: [id], onDelete: Cascade)
+  name           String
+  /// decisor | influenciador | campeao
+  role           String
+  titles         String[]   @default([])
+  forbiddenWords String[]   @default([])
+  seniority      String[]   @default([])
+  departments    String[]   @default([])
+  maxPerAccount  Int        @default(1)
+
+  @@index([icpId])
+  @@map("icp_personas")
+}
+
+/// Weighted commercial signal definition scoped to a workspace and optional ICP profile.
+model SignalDefinition {
+  id         String      @id @default(cuid())
+  spaceId    String
+  icpId      String?
+  space      Space       @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  icp        IcpProfile? @relation(fields: [icpId], references: [id], onDelete: SetNull)
+  kind       String
+  params     Json        @default("{}")
+  weight     Int         @default(50)
+  windowDays Int         @default(30)
+  topN       Int         @default(200)
+  enabled    Boolean     @default(true)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@index([spaceId, icpId])
+  @@map("signal_definitions")
+}
+
+/// Outbound cadence guardrails and scheduling policy for an ICP profile.
+model CadencePolicy {
+  id                  String     @id @default(cuid())
+  icpId               String     @unique
+  icp                 IcpProfile @relation(fields: [icpId], references: [id], onDelete: Cascade)
+  maxSteps            Int        @default(6)
+  minDaysBetween      Int        @default(2)
+  businessDaysOnly    Boolean    @default(true)
+  slots               String[]   @default([])
+  stopOnReply         Boolean    @default(true)
+  maxCharsByChannel   Json       @default("{}")
+  noEmDash            Boolean    @default(true)
+  noLinkFirstTouch    Boolean    @default(true)
+  maxPeoplePerAccount Int        @default(3)
+  customRules         Json       @default("{}")
+
+  @@map("cadence_policies")
 }
