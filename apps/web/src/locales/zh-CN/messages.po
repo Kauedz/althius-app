@@ -2352,6 +2352,10 @@ msgstr ""
 msgid "Approve and send"
 msgstr ""
 
+#: src/components/UiAskCards.tsx
+msgid "Approve plan"
+msgstr ""
+
 #: src/pages/shell/message-cards.tsx
 msgid "Approve this server to let your agent use its tools."
 msgstr "批准此服务器后，Agent 才能使用它的工具。"
@@ -2463,6 +2467,14 @@ msgstr "审批规则"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Ask the bot"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Ask to confirm"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Ask with a form"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -3203,6 +3215,7 @@ msgstr "无法读取图像"
 #: src/components/OverLimitDialog.tsx
 #: src/components/PasskeySettings.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
+#: src/components/UiAskCards.tsx
 #: src/components/VaultSettings.tsx
 #: src/features/descoberta/descoberta-filters-panel.tsx
 #: src/pages/accounts/account-actions.tsx
@@ -3299,6 +3312,7 @@ msgid "cancelled"
 msgstr "已取消"
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
@@ -3687,6 +3701,10 @@ msgstr "选择如何使用 Althius"
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Choose New Connector, then Custom, paste the address and continue."
 msgstr "依次选择“新建连接器”和“自定义”，粘贴地址并继续。"
+
+#: src/components/UiAskCards.tsx
+msgid "Choose…"
+msgstr ""
 
 #: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/filter-groups-advanced.tsx
@@ -4330,6 +4348,7 @@ msgstr ""
 msgid "Configured servers"
 msgstr "已配置的服务器"
 
+#: src/components/UiAskCards.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Confirm"
 msgstr ""
@@ -4362,6 +4381,7 @@ msgid "Confirm the URL is reachable from this browser session, then test again."
 msgstr "请确认此浏览器会话可以访问该 URL，然后重新测试。"
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 msgid "Confirmed"
 msgstr ""
 
@@ -5569,6 +5589,7 @@ msgid "Could not stop computer"
 msgstr "无法停止电脑"
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 msgid "Could not submit this answer"
 msgstr "无法提交此回答"
 
@@ -7529,6 +7550,10 @@ msgstr "文件或文件夹，每行一个"
 
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Fill in the missing variables first"
+msgstr ""
+
+#: src/components/UiAskCards.tsx
+msgid "Fill in this field"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -12650,6 +12675,14 @@ msgstr "置顶"
 msgid "Pipeline forecast"
 msgstr ""
 
+#: src/components/UiAskCards.tsx
+msgid "Plan"
+msgstr ""
+
+#: src/components/UiAskCards.tsx
+msgid "Plan approved"
+msgstr ""
+
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Plan this week's B2B content calendar for Instagram and LinkedIn using our brand voice."
 msgstr ""
@@ -12782,6 +12815,7 @@ msgstr ""
 
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Preview"
 msgstr "预览"
@@ -12906,6 +12940,10 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Propose a marketing post"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Propose a plan"
 msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
@@ -15090,6 +15128,7 @@ msgstr ""
 msgid "sem limite"
 msgstr ""
 
+#: src/components/UiAskCards.tsx
 #: src/pages/accounts/bot-dock.tsx
 #: src/pages/accounts/saved-searches.tsx
 #: src/pages/shell/composer.tsx
@@ -15214,6 +15253,7 @@ msgid "Sending..."
 msgstr ""
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/approvals/approvals-page.tsx
 msgid "Sending…"
 msgstr "正在发送…"
@@ -15240,6 +15280,7 @@ msgid "sent"
 msgstr ""
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/AdminCompanies.tsx
 #: src/pages/sequences/step-list.tsx
 msgid "Sent"
@@ -16061,6 +16102,7 @@ msgstr "步骤"
 msgid "stop"
 msgstr ""
 
+#: src/components/UiAskCards.tsx
 #: src/features/descoberta/mapa/components/RoutePanel.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/composer.tsx
@@ -16093,6 +16135,7 @@ msgstr "停止朗读"
 msgid "Stop teaching"
 msgstr "停止示范"
 
+#: src/components/UiAskCards.tsx
 #: src/pages/screens/ScreensPage.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Stopped"

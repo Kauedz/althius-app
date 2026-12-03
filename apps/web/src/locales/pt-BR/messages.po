@@ -2364,6 +2364,10 @@ msgstr "Aprovar {0}"
 msgid "Approve and send"
 msgstr "Aprovar e enviar"
 
+#: src/components/UiAskCards.tsx
+msgid "Approve plan"
+msgstr "Aprovar plano"
+
 #: src/pages/shell/message-cards.tsx
 msgid "Approve this server to let your agent use its tools."
 msgstr "Aprove este servidor para permitir que seu agente use suas ferramentas."
@@ -2476,6 +2480,14 @@ msgstr "Regra de aprovação"
 #: src/pages/accounts/account-actions.tsx
 msgid "Ask the bot"
 msgstr "Pedir ao bot"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Ask to confirm"
+msgstr "Pedir confirmação"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Ask with a form"
+msgstr "Perguntar com formulário"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Ask with options"
@@ -3215,6 +3227,7 @@ msgstr "Não pode ler imagens"
 #: src/components/OverLimitDialog.tsx
 #: src/components/PasskeySettings.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
+#: src/components/UiAskCards.tsx
 #: src/components/VaultSettings.tsx
 #: src/features/descoberta/descoberta-filters-panel.tsx
 #: src/pages/accounts/account-actions.tsx
@@ -3311,6 +3324,7 @@ msgid "cancelled"
 msgstr "cancelado"
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
@@ -3699,6 +3713,10 @@ msgstr "Escolha como usar o Althius"
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Choose New Connector, then Custom, paste the address and continue."
 msgstr "Escolha Novo conector, depois Personalizado, cole o endereço e continue."
+
+#: src/components/UiAskCards.tsx
+msgid "Choose…"
+msgstr "Escolha…"
 
 #: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/filter-groups-advanced.tsx
@@ -4342,6 +4360,7 @@ msgstr "Configurar Standing Brief Always-On"
 msgid "Configured servers"
 msgstr "Servidores configurados"
 
+#: src/components/UiAskCards.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Confirm"
 msgstr "Confirmar"
@@ -4374,6 +4393,7 @@ msgid "Confirm the URL is reachable from this browser session, then test again."
 msgstr "Confirme que a URL está acessível nesta sessão do navegador e teste novamente."
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 msgid "Confirmed"
 msgstr "Confirmada"
 
@@ -5581,6 +5601,7 @@ msgid "Could not stop computer"
 msgstr "Não foi possível parar o computador"
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 msgid "Could not submit this answer"
 msgstr "Não foi possível enviar esta resposta"
 
@@ -7542,6 +7563,10 @@ msgstr "Arquivos ou pastas, um por linha"
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Fill in the missing variables first"
 msgstr "Preencha antes as variáveis que faltam"
+
+#: src/components/UiAskCards.tsx
+msgid "Fill in this field"
+msgstr "Preencha este campo"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Fills in the ICP and Personas in Memory while you answer Orbe's questions."
@@ -12684,6 +12709,14 @@ msgstr "Fixados"
 msgid "Pipeline forecast"
 msgstr "Previsão de pipeline"
 
+#: src/components/UiAskCards.tsx
+msgid "Plan"
+msgstr "Plano"
+
+#: src/components/UiAskCards.tsx
+msgid "Plan approved"
+msgstr "Plano aprovado"
+
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Plan this week's B2B content calendar for Instagram and LinkedIn using our brand voice."
 msgstr "Monte o calendário editorial B2B desta semana para Instagram e LinkedIn usando nossa voz da marca."
@@ -12816,6 +12849,7 @@ msgstr "Preparando a sequência…"
 
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Preview"
 msgstr "Pré-visualização"
@@ -12941,6 +12975,10 @@ msgstr "Promoção ou saída"
 #: src/lib/builtin-tool-text.ts
 msgid "Propose a marketing post"
 msgstr "Propor post de marketing"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Propose a plan"
+msgstr "Propor um plano"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Propose a sequence"
@@ -15124,6 +15162,7 @@ msgstr "Voz auto-hospedada"
 msgid "sem limite"
 msgstr "sem limite"
 
+#: src/components/UiAskCards.tsx
 #: src/pages/accounts/bot-dock.tsx
 #: src/pages/accounts/saved-searches.tsx
 #: src/pages/shell/composer.tsx
@@ -15248,6 +15287,7 @@ msgid "Sending..."
 msgstr "Enviando..."
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/approvals/approvals-page.tsx
 msgid "Sending…"
 msgstr "Enviando…"
@@ -15274,6 +15314,7 @@ msgid "sent"
 msgstr "enviado"
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/AdminCompanies.tsx
 #: src/pages/sequences/step-list.tsx
 msgid "Sent"
@@ -16095,6 +16136,7 @@ msgstr "Passos"
 msgid "stop"
 msgstr "parar"
 
+#: src/components/UiAskCards.tsx
 #: src/features/descoberta/mapa/components/RoutePanel.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/composer.tsx
@@ -16127,6 +16169,7 @@ msgstr "Pare de Falar"
 msgid "Stop teaching"
 msgstr "Parar de ensinar"
 
+#: src/components/UiAskCards.tsx
 #: src/pages/screens/ScreensPage.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Stopped"

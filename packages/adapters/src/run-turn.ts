@@ -80,6 +80,7 @@ import {
 import { takeoverCheckpointOf } from "./takeover-resume.js";
 import { appendToolCompletionAudit, toolCompletionFromResult } from "./tool-completion-audit.js";
 import { advanceToolCallLoopGuard, loopGuardStopText } from "./tool-loop.js";
+import { redactUiAsk } from "./ui-asks.js";
 import {
   assistantTurnSeparator,
   botMessageOutcomeFromMidTurn,
@@ -480,6 +481,14 @@ async function pauseForAnswer(ctx: RunContext, event: RuntimeEvent<"ask">) {
     id: action.id,
     label: redactSecrets(action.label, ctx.secrets),
   }));
+  const safeCard = redactUiAsk(
+    {
+      ...(event.plan ? { plan: event.plan } : {}),
+      ...(event.confirm ? { confirm: event.confirm } : {}),
+      ...(event.form ? { form: event.form } : {}),
+    },
+    (text) => redactSecrets(text, ctx.secrets),
+  );
   await ctx.computer.checkpoint.flush();
   await persistTurnCheckpoint(ctx, event.executionId);
   await ctx.settleRunningHelpers();
@@ -498,6 +507,7 @@ async function pauseForAnswer(ctx: RunContext, event: RuntimeEvent<"ask">) {
         detail: safeDetail,
         status: "pending",
         actions: safeActions,
+        ...safeCard,
       },
     ],
     // Keep unredacted labels on the run for resume; message blocks stay redacted.

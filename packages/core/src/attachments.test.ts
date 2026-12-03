@@ -296,3 +296,23 @@ describe("ask history", () => {
     expect(() => sanitizeSvgString("<script>alert(1)</script>")).toThrow(AttachmentValidationError);
   });
 });
+
+describe("plan cards in history", () => {
+  it("keeps the approved plan's steps and the answer", () => {
+    expect(
+      blocksToAgentHistoryText([
+        {
+          kind: "ask",
+          text: "Prospect fintechs",
+          plan: { items: ["Find 30", "Enrich"] },
+          actions: [
+            { id: "plan-approve", label: "Approve" },
+            { id: "plan-stop", label: "Stop" },
+          ],
+          status: "answered",
+          answer: "plan-approve",
+        },
+      ]),
+    ).toBe("Prospect fintechs\n1. Find 30\n2. Enrich\nAnswer: Approve");
+  });
+});

@@ -94,6 +94,9 @@ export const BUILTIN_TOOL_CATALOG = {
   web_fetch: { category: "research", placement: "on" },
   // interaction
   ask_user: { category: "interaction", placement: "hidden" },
+  propose_plan: { category: "interaction", placement: "hidden" },
+  ask_confirm: { category: "interaction", placement: "hidden" },
+  ask_form: { category: "interaction", placement: "hidden" },
   open_app_view: { category: "interaction", placement: "hidden" },
   message_user: { category: "interaction", placement: "hidden" },
   react_to_message: { category: "interaction", placement: "hidden" },

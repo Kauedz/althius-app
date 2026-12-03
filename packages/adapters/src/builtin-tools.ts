@@ -52,6 +52,7 @@ import { DATA_TOOLS } from "./data-tools.js";
 import { PUBLISHED_PAGE_TOOLS } from "./published-pages-tools.js";
 import { RENDER_SLIDES_TOOL_DEFINITION } from "./slides-tool.js";
 import { CREATE_SPREADSHEET_TOOL_DEFINITION } from "./spreadsheet-tool.js";
+import { UI_ASK_TOOL_DEFINITIONS } from "./ui-asks.js";
 import { messageUserMaxLength } from "./user-progress.js";
 import { MAX_WEB_FETCH_OFFSET } from "./web-limits.js";
 
@@ -619,6 +620,7 @@ export const builtinAgentTools: ConnectorTool[] = [
       required: ["question", "options"],
     },
   },
+  ...UI_ASK_TOOL_DEFINITIONS,
   {
     name: "message_user",
     // Read lazily: the cap comes from process.env, which may be filled after import.
