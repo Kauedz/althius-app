@@ -381,6 +381,8 @@ export function WorkflowCanvas({
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.target instanceof Element && event.target.closest("[data-wfc-portal]")) return;
+    // React bubbles events from portals (a node's dropdown menu) through the canvas; only the canvas's own DOM counts.
+    if (event.target instanceof Node && !event.currentTarget.contains(event.target)) return;
     if ((event.button !== 0 && event.button !== 1) || !(event.target instanceof Element)) return;
     const target = event.target;
     const start = local(event);
