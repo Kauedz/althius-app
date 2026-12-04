@@ -31,6 +31,7 @@ import type { ExpoPushProvider } from "./expo-push.js";
 import { compactHistory } from "./history-compaction.js";
 import type { MatrixClient } from "./matrix/client.js";
 import type { MemoryProviderResolver } from "./memory-provider-factory.js";
+import { reviewThreadMemory } from "./memory-review.js";
 import { deliverMessagingOutbound, mirrorMessagingOutbound } from "./messaging-delivery.js";
 import { pollPurchase } from "./purchase-poll.js";
 import { isUniqueViolation, publishMessage } from "./run-messages.js";
@@ -320,6 +321,18 @@ export function createBackgroundJobHandlers(deps: {
     "push.receipt": async (payload) => {
       await runAsSystem("check a push receipt", () => deps.notifications?.checkReceipt(payload));
     },
+    "memory.review": asOwner(thread, async (payload) => {
+      await reviewThreadMemory(
+        {
+          prisma: deps.prisma,
+          runtime: deps.runtime,
+          deploymentModelKey: deps.deploymentModelKey,
+          deploymentModelConfigured: deps.deploymentModelConfigured,
+          ...(deps.executor.resolveModel ? { resolveModel: deps.executor.resolveModel } : {}),
+        },
+        payload.threadId,
+      );
+    }),
     "history.compact": asOwner(thread, async (payload) => {
       // Retrieval policies use stored context without paid message-count compaction.
       // Skip legacy backlog work after a policy change.

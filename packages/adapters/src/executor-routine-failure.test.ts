@@ -10,6 +10,7 @@ import { createLogger, createTestSink, installLogger } from "@althius/logging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "./computer-lifecycle.js";
 import { createRunExecutor } from "./executor.js";
+import { RoutineReportedFailure } from "./routine-failure.js";
 
 vi.mock("./computer-lifecycle.js", async (importOriginal) => ({
   ...(await importOriginal<typeof ComputerLifecycleModule>()),
@@ -325,6 +326,18 @@ describe("retrying a routine run after a transient model failure", () => {
       );
     },
   );
+
+  it("ends a routine that reported its own failure as failed, tells the owner and does not retry", async () => {
+    const { retries, send } = await failRun({
+      error: new RoutineReportedFailure("the CRM login expired"),
+    });
+
+    expect(retries).toEqual([]);
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "failure" }),
+      expect.anything(),
+    );
+  });
 
   it("notifies when the retry cannot be queued", async () => {
     const { send } = await failRun({ error: overloaded(), retryEnqueueFails: true });

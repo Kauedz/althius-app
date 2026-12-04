@@ -91,7 +91,7 @@ msgstr "{0, plural, one {Waiting for sign-in — the link expires in about # min
 msgid "{0} · {1} accounts"
 msgstr "{0} · {1} accounts"
 
-#. placeholder {0}: roleLabel(invitation.role, t)
+#. placeholder {0}: roleLabel(invitation.role)
 #. placeholder {1}: invitation.inviterName
 #: src/pages/SpaceMembersSection.tsx
 msgid "{0} · invited by {1}"
@@ -670,6 +670,14 @@ msgstr "{count} have another activity"
 msgid "{count} months"
 msgstr "{count} months"
 
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "{count} new replies"
+msgstr "{count} new replies"
+
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "{count} new reply"
+msgstr "{count} new reply"
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "{count} opened outside the dates asked"
 msgstr "{count} opened outside the dates asked"
@@ -798,6 +806,10 @@ msgstr "{label} years"
 #: src/components/markdown-copy.tsx
 msgid "{label}, empty"
 msgstr "{label}, empty"
+
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "{left} credits left. They renew on {date}."
+msgstr "{left} credits left. They renew on {date}."
 
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -1801,6 +1813,10 @@ msgstr "Adjust the filters to see the distribution by state."
 msgid "Admin email"
 msgstr "Admin email"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Administrador"
+msgstr "Administrador"
+
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Ads"
 msgstr "Ads"
@@ -1885,6 +1901,7 @@ msgstr "Agree"
 msgid "AI step"
 msgstr "AI step"
 
+#: src/components/NotificationSettings.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/committee-search.tsx
 #: src/pages/accounts/interactions-inbox.tsx
@@ -1927,6 +1944,10 @@ msgstr "All changes saved"
 msgid "All day"
 msgstr "All day"
 
+#: src/components/NotificationSettings.tsx
+msgid "All my devices"
+msgstr "All my devices"
+
 #: src/components/BusinessQuestions.tsx
 #: src/pages/accounts/discovery-filters.tsx
 msgid "All of Brazil"
@@ -1962,8 +1983,13 @@ msgstr "All time"
 msgid "All workflows"
 msgstr "All workflows"
 
+#: src/components/NotificationSettings.tsx
+msgid "All: every reply. If needed: only when a bot asks you something or waits for your approval. Nothing: no notifications."
+msgstr "All: every reply. If needed: only when a bot asks you something or waits for your approval. Nothing: no notifications."
+
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
+#: src/components/NotificationSettings.tsx
 #: src/pages/AssistantConnectPage.tsx
 msgid "Allow"
 msgstr "Allow"
@@ -1984,6 +2010,10 @@ msgstr "Allow cross-space bot communication"
 msgid "Allow for this chat"
 msgstr "Allow for this chat"
 
+#: src/components/NotificationSettings.tsx
+msgid "Allow notifications for this site in your browser settings to be notified here."
+msgstr "Allow notifications for this site in your browser settings to be notified here."
+
 #: src/components/AskCard.tsx
 msgid "Allow once"
 msgstr "Allow once"
@@ -1995,6 +2025,10 @@ msgstr "Allow rule"
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Allow writing"
 msgstr "Allow writing"
+
+#: src/components/NotificationSettings.tsx
+msgid "Allowed"
+msgstr "Allowed"
 
 #: src/components/AskCard.tsx
 msgid "Allowed for this chat"
@@ -2026,9 +2060,17 @@ msgstr "Already have an account?"
 msgid "Already in your accounts"
 msgstr "Already in your accounts"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Already used by “{owner}”."
+msgstr "Already used by “{owner}”."
+
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Also looked in {widened}."
 msgstr "Also looked in {widened}."
+
+#: src/components/NotificationSettings.tsx
+msgid "Althius"
+msgstr "Althius"
 
 #: src/components/ModelCredits.tsx
 #: src/pages/Onboarding.tsx
@@ -2383,6 +2425,10 @@ msgstr "Approve {0}"
 msgid "Approve and send"
 msgstr "Approve and send"
 
+#: src/components/UiAskCards.tsx
+msgid "Approve plan"
+msgstr "Approve plan"
+
 #: src/pages/shell/message-cards.tsx
 msgid "Approve this server to let your agent use its tools."
 msgstr "Approve this server to let your agent use its tools."
@@ -2423,6 +2469,8 @@ msgstr "Apps on this computer"
 msgid "Aprovadas"
 msgstr "Aprovadas"
 
+#: src/components/threads/SidebarAgentThreads.tsx
+#: src/components/threads/ThreadTabs.tsx
 #: src/pages/BotContextMenu.tsx
 msgid "Archive"
 msgstr "Archive"
@@ -2476,6 +2524,7 @@ msgstr "Ask"
 msgid "Ask a workspace owner or admin to connect the data source."
 msgstr "Ask a workspace owner or admin to connect the data source."
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Ask an owner or admin if you need to invite someone."
 msgstr "Ask an owner or admin if you need to invite someone."
@@ -2496,6 +2545,14 @@ msgstr "Ask rule"
 #: src/pages/accounts/account-actions.tsx
 msgid "Ask the bot"
 msgstr "Ask the bot"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Ask to confirm"
+msgstr "Ask to confirm"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Ask with a form"
+msgstr "Ask with a form"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Ask with options"
@@ -2805,6 +2862,10 @@ msgstr "Block rule"
 msgid "Blocked"
 msgstr "Blocked"
 
+#: src/components/NotificationSettings.tsx
+msgid "Blocked in the browser"
+msgstr "Blocked in the browser"
+
 #: src/lib/signals/signal-source.ts
 #: src/pages/signals/signal-collector.tsx
 msgid "BNDES financing"
@@ -2953,6 +3014,10 @@ msgstr "Bots and browser automation"
 msgid "Bots can still chat, research and use your connected apps, but they cannot open a browser or work with files."
 msgstr "Bots can still chat, research and use your connected apps, but they cannot open a browser or work with files."
 
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "Bots may stop until your credits renew on {date}."
+msgstr "Bots may stop until your credits renew on {date}."
+
 #: src/components/ComputerModeCard.tsx
 msgid "Bots run commands and save files in your home folder on this computer."
 msgstr "Bots run commands and save files in your home folder on this computer."
@@ -2975,6 +3040,10 @@ msgstr "Branch"
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Branch count"
 msgstr ""
+
+#: src/pages/shell/message-hover-actions.tsx
+msgid "Branch from here"
+msgstr "Branch from here"
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Branches only"
@@ -3004,6 +3073,10 @@ msgstr "British English"
 #: src/lib/builtin-tool-text.ts
 msgid "Browser and screen"
 msgstr "Browser and screen"
+
+#: src/components/NotificationSettings.tsx
+msgid "Browser notifications"
+msgstr "Browser notifications"
 
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -3247,10 +3320,12 @@ msgstr "Can't read images"
 #: src/components/composer/DictationPill.tsx
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/components/markdown-link-prompt.tsx
 #: src/components/OverLimitDialog.tsx
 #: src/components/PasskeySettings.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
+#: src/components/UiAskCards.tsx
 #: src/components/VaultSettings.tsx
 #: src/features/descoberta/descoberta-filters-panel.tsx
 #: src/pages/accounts/account-actions.tsx
@@ -3347,6 +3422,7 @@ msgid "cancelled"
 msgstr "cancelled"
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
@@ -3450,6 +3526,7 @@ msgstr "Champion"
 msgid "Champion, decision maker and influencer of each purchase."
 msgstr "Champion, decision maker and influencer of each purchase."
 
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/pages/ProfilePhotoRow.tsx
 msgid "Change"
 msgstr "Change"
@@ -3458,6 +3535,7 @@ msgstr "Change"
 msgid "Change {name}"
 msgstr "Change {name}"
 
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/pages/ModelRoleSettings.tsx
 msgid "Change {title}"
 msgstr "Change {title}"
@@ -3714,6 +3792,10 @@ msgstr "Choose Add custom connector, paste the address and continue."
 msgid "Choose Add custom MCP server, paste the address and continue."
 msgstr "Choose Add custom MCP server, paste the address and continue."
 
+#: src/components/NotificationSettings.tsx
+msgid "Choose another bot"
+msgstr "Choose another bot"
+
 #: src/pages/shell/agent-import.tsx
 msgid "Choose backup"
 msgstr "Choose backup"
@@ -3731,6 +3813,10 @@ msgstr "Choose files"
 msgid "Choose folder"
 msgstr "Choose folder"
 
+#: src/components/NotificationSettings.tsx
+msgid "Choose for one bot"
+msgstr "Choose for one bot"
+
 #: src/components/ModelCredits.tsx
 #: src/components/SubscriptionGate.tsx
 msgid "Choose how to use Althius"
@@ -3739,6 +3825,10 @@ msgstr "Choose how to use Althius"
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Choose New Connector, then Custom, paste the address and continue."
 msgstr "Choose New Connector, then Custom, paste the address and continue."
+
+#: src/components/UiAskCards.tsx
+msgid "Choose…"
+msgstr "Choose…"
 
 #: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/filter-groups-advanced.tsx
@@ -3757,6 +3847,10 @@ msgstr "City"
 #: src/features/descoberta/filter-primitives.tsx
 msgid "Class"
 msgstr "Class"
+
+#: src/pages/shell/bot-panel.tsx
+msgid "Classic"
+msgstr "Classic"
 
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Claude Code"
@@ -3922,6 +4016,10 @@ msgstr "Close model settings"
 msgid "Close navigation"
 msgstr "Close navigation"
 
+#: src/components/threads/ThreadTabs.tsx
+msgid "Close other tabs"
+msgstr "Close other tabs"
+
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/side-panel.tsx
 msgid "Close panel"
@@ -3947,9 +4045,17 @@ msgstr "Close search"
 msgid "Close skills"
 msgstr "Close skills"
 
+#: src/components/threads/ThreadTabs.tsx
+msgid "Close tab"
+msgstr "Close tab"
+
 #: src/components/markdown-copy.tsx
 msgid "Close table"
 msgstr "Close table"
+
+#: src/components/threads/ThreadTabs.tsx
+msgid "Close tabs to the right"
+msgstr "Close tabs to the right"
 
 #: src/pages/SettingsOverlay.tsx
 msgid "Close user settings"
@@ -4383,6 +4489,7 @@ msgstr "Configure Always-On brief"
 msgid "Configured servers"
 msgstr "Configured servers"
 
+#: src/components/UiAskCards.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Confirm"
 msgstr "Confirm"
@@ -4415,6 +4522,7 @@ msgid "Confirm the URL is reachable from this browser session, then test again."
 msgstr "Confirm the URL is reachable from this browser session, then test again."
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 msgid "Confirmed"
 msgstr "Confirmed"
 
@@ -4780,6 +4888,7 @@ msgstr "Copiar link"
 #: src/components/ComputersUnavailableHint.tsx
 #: src/components/integrations/AssistantAccessPanel.tsx
 #: src/components/InviteDialog.tsx
+#: src/components/InviteTeamDialog.tsx
 #: src/components/markdown-copy.tsx
 #: src/components/PublishedPageCard.tsx
 #: src/components/VaultSettings.tsx
@@ -4854,6 +4963,7 @@ msgstr "Copy email"
 msgid "Copy Grok Bot prompt"
 msgstr "Copy Grok Bot prompt"
 
+#: src/components/InviteTeamDialog.tsx
 #: src/components/PublishedPageCard.tsx
 #: src/features/descoberta/mapa/components/RoutePanel.tsx
 #: src/pages/accounts/agenda-tab.tsx
@@ -4923,9 +5033,17 @@ msgstr "Could not approve plugin"
 msgid "Could not approve this server"
 msgstr "Could not approve this server"
 
+#: src/pages/shell/use-agent-threads.ts
+msgid "Could not archive the topic."
+msgstr "Could not archive the topic."
+
 #: src/pages/shell/message-cards.tsx
 msgid "Could not authorize this app"
 msgstr "Could not authorize this app"
+
+#: src/pages/shell/use-agent-threads.ts
+msgid "Could not branch the chat."
+msgstr "Could not branch the chat."
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "Could not cancel invitation"
@@ -4934,6 +5052,10 @@ msgstr "Could not cancel invitation"
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Could not change"
 msgstr "Could not change"
+
+#: src/components/NotificationSettings.tsx
+msgid "Could not change notifications"
+msgstr "Could not change notifications"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Could not change password"
@@ -5257,6 +5379,10 @@ msgstr "Could not load sign-in options"
 msgid "Could not load skill"
 msgstr "Could not load skill"
 
+#: src/components/NotificationSettings.tsx
+msgid "Could not load the bots of this space."
+msgstr "Could not load the bots of this space."
+
 #: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Could not load the company list."
@@ -5429,6 +5555,10 @@ msgstr "Could not rename section"
 msgid "Could not rename space"
 msgstr "Could not rename space"
 
+#: src/pages/shell/use-agent-threads.ts
+msgid "Could not rename the topic."
+msgstr "Could not rename the topic."
+
 #: src/pages/shell/message-cards.tsx
 msgid "Could not render chart"
 msgstr "Could not render chart"
@@ -5544,6 +5674,10 @@ msgstr "Could not save the persona"
 msgid "Could not save the rules"
 msgstr "Could not save the rules"
 
+#: src/components/NotificationSettings.tsx
+msgid "Could not save the setting. Try again."
+msgstr "Could not save the setting. Try again."
+
 #: src/features/descoberta/descoberta-page.tsx
 msgid "Could not save the tag."
 msgstr "Could not save the tag."
@@ -5560,6 +5694,7 @@ msgstr "Could not schedule meeting"
 msgid "Could not search catalog"
 msgstr "Could not search catalog"
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Could not send invitation"
 msgstr "Could not send invitation"
@@ -5589,6 +5724,10 @@ msgstr "Could not send the email"
 #: src/pages/AdminCompanies.tsx
 msgid "Could not send the invitation"
 msgstr "Could not send the invitation"
+
+#: src/components/NotificationSettings.tsx
+msgid "Could not show a notification."
+msgstr "Could not show a notification."
 
 #: src/components/VaultSettings.tsx
 msgid "Could not show the credential"
@@ -5627,6 +5766,7 @@ msgid "Could not stop computer"
 msgstr "Could not stop computer"
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 msgid "Could not submit this answer"
 msgstr "Could not submit this answer"
 
@@ -6010,6 +6150,10 @@ msgstr "Credit top-up"
 msgid "Credits"
 msgstr "Credits"
 
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "Credits almost used up"
+msgstr "Credits almost used up"
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Credits belong to the workspace. Private spaces spend from the same allowance."
 msgstr "Credits belong to the workspace. Private spaces spend from the same allowance."
@@ -6017,6 +6161,10 @@ msgstr "Credits belong to the workspace. Private spaces spend from the same allo
 #: src/pages/accounts/discovery-progress.tsx
 msgid "Credits ran out mid-search. We delivered {delivered} qualified companies of {requested} requested. Add credits to continue."
 msgstr "Credits ran out mid-search. We delivered {delivered} qualified companies of {requested} requested. Add credits to continue."
+
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "Credits used up"
+msgstr "Credits used up"
 
 #: src/pages/published-forms-section.tsx
 msgid "Criar"
@@ -6625,6 +6773,10 @@ msgstr "Don't show this again"
 msgid "Done"
 msgstr "Done"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Dono"
+msgstr "Dono"
+
 #: src/components/ModelCredits.tsx
 msgid "Downgrade at renewal"
 msgstr "Downgrade at renewal"
@@ -6886,6 +7038,10 @@ msgstr "Edit suggested account note"
 msgid "Editar"
 msgstr "Editar"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Editor"
+msgstr "Editor"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Edits a post in the Marketing calendar. Editing an approved post resets it to pending approval."
 msgstr "Edits a post in the Marketing calendar. Editing an approved post resets it to pending approval."
@@ -6894,6 +7050,7 @@ msgstr "Edits a post in the Marketing calendar. Editing an approved post resets 
 msgid "Edits a recipe made by the user."
 msgstr "Edits a recipe made by the user."
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Edits ICP, memory and accounts, and runs searches within their credit limit."
 msgstr "Edits ICP, memory and accounts, and runs searches within their credit limit."
@@ -6913,6 +7070,10 @@ msgstr "Edits ICP, memory and accounts, and runs searches within their credit li
 #: src/pages/workflows/workflow-canvas-node.tsx
 msgid "Email"
 msgstr "Email"
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Email address"
+msgstr "Email address"
 
 #: src/components/CreditLedgerCard.tsx
 msgid "Email enrichment"
@@ -7068,6 +7229,10 @@ msgstr "Enter a password"
 #: src/lib/user-error.ts
 msgid "Enter a valid email"
 msgstr "Enter a valid email"
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Enter a valid email address."
+msgstr "Enter a valid email address."
 
 #: src/pages/hub/agenda-tab.tsx
 msgid "Enter a valid https:// meeting link."
@@ -7506,6 +7671,7 @@ msgid "failed"
 msgstr "failed"
 
 #: src/components/SubagentCard.tsx
+#: src/components/threads/ThreadStatusMark.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -7613,6 +7779,10 @@ msgstr "Files or folders, one per line"
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Fill in the missing variables first"
 msgstr "Fill in the missing variables first"
+
+#: src/components/UiAskCards.tsx
+msgid "Fill in this field"
+msgstr "Fill in this field"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Fills in the ICP and Personas in Memory while you answer Orbe's questions."
@@ -7873,6 +8043,9 @@ msgstr "Fit to screen"
 #: src/pages/workflows/workflow-canvas.tsx
 msgid "Flow"
 msgstr "Flow"
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Fixed"
+msgstr "Fixed"
 
 #: src/pages/memory/memory-cadence-rules.tsx
 msgid "Fluxo"
@@ -7905,6 +8078,26 @@ msgstr "Following"
 #: src/pages/sequences/step-preview.tsx
 msgid "for"
 msgstr "for"
+
+#: src/components/NotificationSettings.tsx
+msgid "For 1 hour"
+msgstr "For 1 hour"
+
+#: src/components/NotificationSettings.tsx
+msgid "For 15 minutes"
+msgstr "For 15 minutes"
+
+#: src/components/NotificationSettings.tsx
+msgid "For 24 hours"
+msgstr "For 24 hours"
+
+#: src/components/NotificationSettings.tsx
+msgid "For 3 hours"
+msgstr "For 3 hours"
+
+#: src/components/NotificationSettings.tsx
+msgid "For 8 hours"
+msgstr "For 8 hours"
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "For what happened outside Althius: a call, a meeting, a message from your phone."
@@ -8517,9 +8710,17 @@ msgstr "Hide other areas"
 msgid "Hide password"
 msgstr "Hide password"
 
+#: src/components/threads/SidebarAgentThreads.tsx
+msgid "Hide topics"
+msgstr "Hide topics"
+
 #: src/components/call/VoiceChatCard.tsx
 msgid "Hide transcript"
 msgstr "Hide transcript"
+
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "Hide until credits run out"
+msgstr "Hide until credits run out"
 
 #: src/lib/ticket-priority.ts
 #: src/pages/model-settings/compatible-model-fields.tsx
@@ -8552,6 +8753,10 @@ msgstr "Hoje"
 #: src/pages/sequences/step-preview.tsx
 msgid "Hoje, 10:42"
 msgstr "Hoje, 10:42"
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Hold Ctrl, Alt or ⌘ and press a key."
+msgstr "Hold Ctrl, Alt or ⌘ and press a key."
 
 #: src/components/composer/HoldToTalk.tsx
 msgid "Hold to talk"
@@ -8729,6 +8934,10 @@ msgstr "Idle"
 #: src/pages/Auth.tsx
 msgid "If an account exists for this email, we sent a reset link."
 msgstr "If an account exists for this email, we sent a reset link."
+
+#: src/components/NotificationSettings.tsx
+msgid "If needed"
+msgstr "If needed"
 
 #: src/components/ComputerModeCard.tsx
 msgid "If something breaks, open the computer and use More computer actions to stop, reset or recover it."
@@ -9113,6 +9322,18 @@ msgstr "Investment funding"
 msgid "Invitation accepted. Opening your space…"
 msgstr "Invitation accepted. Opening your space…"
 
+#: src/components/InviteTeamDialog.tsx
+msgid "Invitation link ready"
+msgstr "Invitation link ready"
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Invitation role"
+msgstr "Invitation role"
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Invitation sent"
+msgstr "Invitation sent"
+
 #: src/pages/AdminCompanies.tsx
 msgid "Invitation sent to {invitedEmail}"
 msgstr "Invitation sent to {invitedEmail}"
@@ -9143,6 +9364,11 @@ msgstr "Invite friends"
 #: src/pages/SpaceMembersSection.tsx
 msgid "Invite link"
 msgstr "Invite link"
+
+#: src/components/InviteTeamDialog.tsx
+#: src/pages/shell/bot-rail.tsx
+msgid "Invite people"
+msgstr "Invite people"
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "Invite someone"
@@ -9276,6 +9502,10 @@ msgstr "Key"
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Key for {name}"
 msgstr "Key for {name}"
+
+#: src/pages/settings-nav.ts
+msgid "Keyboard"
+msgstr "Keyboard"
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Kill switch active — automatic sends are paused and new messages go to Approvals."
@@ -9442,6 +9672,10 @@ msgstr ""
 #: src/features/descoberta/mapa/components/ChoroplethLegend.tsx
 msgid "Legend of companies by state"
 msgstr "Legend of companies by state"
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "Leitor"
+msgstr "Leitor"
 
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Let bots use this computer"
@@ -9682,6 +9916,10 @@ msgstr "Loading activity…"
 msgid "Loading API balances…"
 msgstr "Loading API balances…"
 
+#: src/components/NotificationSettings.tsx
+msgid "Loading bots…"
+msgstr "Loading bots…"
+
 #: src/features/descoberta/descoberta-table.tsx
 #: src/features/descoberta/tags-sheet.tsx
 msgid "Loading companies…"
@@ -9854,6 +10092,10 @@ msgstr "Main"
 #: src/pages/accounts/account-registry.tsx
 msgid "Main activity"
 msgstr "Main activity"
+
+#: src/pages/shell/use-agent-threads.ts
+msgid "Main chat"
+msgstr "Main chat"
 
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Main CNAE"
@@ -10772,9 +11014,19 @@ msgstr "Must contain"
 msgid "Mute"
 msgstr "Mute"
 
+#: src/components/NotificationSettings.tsx
+msgid "Mute options of {name}"
+msgstr "Mute options of {name}"
+
 #: src/components/call/CallCard.tsx
+#: src/components/NotificationSettings.tsx
 msgid "Muted"
 msgstr "Muted"
+
+#. placeholder {0}: i18n.date(new Date(settings.mutedUntil), { timeStyle: "short" })
+#: src/components/NotificationSettings.tsx
+msgid "Muted until {0}"
+msgstr "Muted until {0}"
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "My accounts"
@@ -10875,6 +11127,14 @@ msgstr ""
 msgid "Names"
 msgstr "Names"
 
+#: src/pages/shell/bot-panel.tsx
+msgid "Natural"
+msgstr "Natural"
+
+#: src/pages/shell/bot-panel.tsx
+msgid "Natural: the bot sends short updates while it works, and the chat shows them. Classic: the bot answers once, when it finishes."
+msgstr "Natural: the bot sends short updates while it works, and the chat shows them. Classic: the bot answers once, when it finishes."
+
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Nature of the public debt"
 msgstr "Nature of the public debt"
@@ -10921,10 +11181,16 @@ msgid "Needs update"
 msgstr "Needs update"
 
 #: src/lib/roster-status.ts
+#: src/pages/Shell.tsx
 #: src/pages/shell/computer-overlay.tsx
 #: src/pages/shell/message-view.tsx
 msgid "Needs you"
 msgstr "Needs you"
+
+#. placeholder {0}: group.bots.length
+#: src/pages/shell/bot-rail.tsx
+msgid "Needs you: {0}"
+msgstr "Needs you: {0}"
 
 #: src/pages/shell/import-status.ts
 msgid "Needs: {names}"
@@ -10964,6 +11230,7 @@ msgstr "New account"
 msgid "New booking calendar"
 msgstr "New booking calendar"
 
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/pages/Shell.tsx
 #: src/pages/shell/bot-picker.tsx
 #: src/pages/shell/create-bot-dialog.tsx
@@ -11098,6 +11365,16 @@ msgstr "New tag…"
 msgid "New ticket"
 msgstr "New ticket"
 
+#: src/components/threads/SidebarAgentThreads.tsx
+#: src/components/threads/ThreadTabs.tsx
+#: src/pages/shell/use-agent-threads.ts
+msgid "New topic"
+msgstr "New topic"
+
+#: src/pages/shell/topic-draft-empty.tsx
+msgid "New topic with {name}"
+msgstr "New topic with {name}"
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "New trigger"
 msgstr "New trigger"
@@ -11130,6 +11407,10 @@ msgstr "Next {0}"
 #: src/pages/accounts/crm-import-dialog.tsx
 msgid "Next batch"
 msgstr "Next batch"
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Next chat"
+msgstr "Next chat"
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Next conversation"
@@ -11786,6 +12067,10 @@ msgstr "Not set"
 msgid "Not set up on this server"
 msgstr "Not set up on this server"
 
+#: src/components/NotificationSettings.tsx
+msgid "Not supported"
+msgstr "Not supported"
+
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/import-status.ts
 msgid "Not supported in Althius"
@@ -11838,6 +12123,10 @@ msgstr "Notes a buying signal on an account, with its source. A signal under 30 
 msgid "Notes a lasting fact in the bot's memory."
 msgstr "Notes a lasting fact in the bot's memory."
 
+#: src/components/NotificationSettings.tsx
+msgid "Nothing"
+msgstr "Nothing"
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "Nothing found with these filters in the chosen place"
 msgstr "Nothing found with these filters in the chosen place"
@@ -11882,9 +12171,23 @@ msgstr "Notification"
 msgid "Notification sound"
 msgstr "Notification sound"
 
+#: src/pages/settings-nav.ts
 #: src/pages/shell/bot-panel.tsx
 msgid "Notifications"
 msgstr "Notifications"
+
+#: src/components/NotificationSettings.tsx
+msgid "Notifications are working."
+msgstr "Notifications are working."
+
+#. placeholder {0}: bot.name
+#: src/components/NotificationSettings.tsx
+msgid "Notifications of {0}"
+msgstr "Notifications of {0}"
+
+#: src/components/NotificationSettings.tsx
+msgid "Notifications of {name}"
+msgstr "Notifications of {name}"
 
 #: src/pages/accounts/watch-button.tsx
 msgid "Notify me when they reply"
@@ -12228,6 +12531,10 @@ msgstr "Open on WhatsApp"
 msgid "Open Sequences"
 msgstr "Open Sequences"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Open settings"
+msgstr "Open settings"
+
 #: src/docs/DocsPortal.tsx
 msgid "Open the menu"
 msgstr "Open the menu"
@@ -12240,6 +12547,10 @@ msgstr "Open the page where {0} adds connectors."
 #: src/pages/workflows/workflow-template-texts.ts
 msgid "Open this product page and read the price: https://example.com/product. Write only the price and the link."
 msgstr "Open this product page and read the price: https://example.com/product. Write only the price and the link."
+
+#: src/components/threads/ThreadTabs.tsx
+msgid "Open topics"
+msgstr "Open topics"
 
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Open WhatsApp"
@@ -12757,6 +13068,10 @@ msgstr "Personal"
 msgid "Personal account"
 msgstr "Personal account"
 
+#: src/pages/shell/bot-panel.tsx
+msgid "Personality"
+msgstr "Personality"
+
 #: src/pages/memory/memory-grifo-page.tsx
 #: src/pages/memory/memory-overview.tsx
 msgid "Personas"
@@ -12838,6 +13153,14 @@ msgstr "Pinned"
 #: src/pages/KnowledgeSection.tsx
 msgid "Pipeline forecast"
 msgstr "Pipeline forecast"
+
+#: src/components/UiAskCards.tsx
+msgid "Plan"
+msgstr "Plan"
+
+#: src/components/UiAskCards.tsx
+msgid "Plan approved"
+msgstr "Plan approved"
 
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Plan this week's B2B content calendar for Instagram and LinkedIn using our brand voice."
@@ -12969,8 +13292,13 @@ msgstr "Preparing the message…"
 msgid "Preparing the sequence…"
 msgstr "Preparing the sequence…"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Press the new keys…"
+msgstr "Press the new keys…"
+
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Preview"
 msgstr "Preview"
@@ -12993,6 +13321,10 @@ msgstr "Previews or imports accounts and contacts from CSV or XLSX into the spac
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Previous"
 msgstr "Previous"
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Previous chat"
+msgstr "Previous chat"
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Previous conversation"
@@ -13085,6 +13417,10 @@ msgstr "Productivity"
 msgid "Professional profiles"
 msgstr "Professional profiles"
 
+#: src/pages/settings-nav.ts
+msgid "Profile"
+msgstr "Profile"
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "profile lookups"
 msgstr "profile lookups"
@@ -13104,6 +13440,10 @@ msgstr "Promotion or departure"
 #: src/lib/builtin-tool-text.ts
 msgid "Propose a marketing post"
 msgstr "Propose a marketing post"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Propose a plan"
+msgstr "Propose a plan"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Propose a sequence"
@@ -13294,6 +13634,7 @@ msgstr "Query table with SQL"
 msgid "Question to approve"
 msgstr "Question to approve"
 
+#: src/components/threads/ThreadStatusMark.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/MetaAdLibraryIndexPanel.tsx
@@ -13993,6 +14334,7 @@ msgid "Removing…"
 msgstr "Removing…"
 
 #: src/components/PasskeySettings.tsx
+#: src/components/threads/ThreadTabs.tsx
 msgid "Rename"
 msgstr "Rename"
 
@@ -14112,6 +14454,10 @@ msgstr "Reply to the coding agent"
 #: src/pages/shell/composer.tsx
 msgid "Replying to {0}"
 msgstr "Replying to {0}"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Report that the routine failed"
+msgstr "Report that the routine failed"
 
 #: src/pages/accounts/discovery-progress.tsx
 msgid "Reprovadas"
@@ -14238,12 +14584,17 @@ msgstr "Resize panel"
 msgid "Resize post drawer"
 msgstr "Resize post drawer"
 
+#: src/pages/shell/bot-panel.tsx
+msgid "Response style"
+msgstr "Response style"
+
 #: src/components/DesktopUpdates.tsx
 msgid "Restart to update"
 msgstr "Restart to update"
 
 #: src/components/AccountDataSettings.tsx
 #: src/components/InstructionSettings.tsx
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/pages/accounts/account-page.tsx
 #: src/pages/shell/archived-chats.tsx
 msgid "Restore"
@@ -14253,6 +14604,10 @@ msgstr "Restore"
 #: src/pages/accounts/accounts-table.tsx
 msgid "Restore {0}"
 msgstr "Restore {0}"
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Restore all shortcuts"
+msgstr "Restore all shortcuts"
 
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Restore the last saved workspace."
@@ -14960,6 +15315,10 @@ msgstr "Search CNAE ({idPrefix})"
 msgid "Search contacts"
 msgstr "Search contacts"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Search everything"
+msgstr "Search everything"
+
 #: src/pages/accounts/exclusions-sheet.tsx
 msgid "Search excluded"
 msgstr "Search excluded"
@@ -15227,6 +15586,10 @@ msgstr "See tickets"
 msgid "See to-dos"
 msgstr "See to-dos"
 
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "See usage"
+msgstr "See usage"
+
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Seed template"
 msgstr "Seed template"
@@ -15315,6 +15678,7 @@ msgstr "Self-hosted voice"
 msgid "sem limite"
 msgstr "sem limite"
 
+#: src/components/UiAskCards.tsx
 #: src/pages/accounts/bot-dock.tsx
 #: src/pages/accounts/saved-searches.tsx
 #: src/pages/shell/composer.tsx
@@ -15359,6 +15723,7 @@ msgstr "Send draft to Approvals"
 msgid "Send e-mail confirmation and reminders (24h and 1h)"
 msgstr "Send e-mail confirmation and reminders (24h and 1h)"
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Send invite"
 msgstr "Send invite"
@@ -15382,6 +15747,10 @@ msgstr "Send reply"
 #: src/pages/Auth.tsx
 msgid "Send reset link"
 msgstr "Send reset link"
+
+#: src/components/NotificationSettings.tsx
+msgid "Send test"
+msgstr "Send test"
 
 #: src/pages/AdminCompanies.tsx
 msgid "Send test e-mail"
@@ -15443,6 +15812,7 @@ msgid "Sending..."
 msgstr "Sending..."
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/approvals/approvals-page.tsx
 msgid "Sending…"
 msgstr "Sending…"
@@ -15469,6 +15839,7 @@ msgid "sent"
 msgstr "sent"
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/AdminCompanies.tsx
 #: src/pages/sequences/step-list.tsx
 msgid "Sent"
@@ -15652,6 +16023,10 @@ msgstr "Short questions and chat get an answer from this model; everything else 
 msgid "Short reference for the calendar"
 msgstr "Short reference for the calendar"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Shortcuts"
+msgstr "Shortcuts"
+
 #: src/pages/sequences/sequence-templates.ts
 msgid "Should I close the loop?"
 msgstr "Should I close the loop?"
@@ -15659,6 +16034,13 @@ msgstr "Should I close the loop?"
 #: src/components/VaultSettings.tsx
 msgid "Show"
 msgstr "Show"
+
+#: src/components/threads/SidebarAgentThreads.tsx
+msgid "Show {more} more"
+msgstr "Show {more} more"
+#: src/components/NotificationSettings.tsx
+msgid "Show a notification when a bot needs your attention and this tab is not in view."
+msgstr "Show a notification when a bot needs your attention and this tab is not in view."
 
 #: src/pages/AnnouncementsPage.tsx
 msgid "Show again"
@@ -15679,6 +16061,11 @@ msgstr "Show filters"
 #: src/pages/accounts/account-interactions.tsx
 msgid "Show interactions with"
 msgstr "Show interactions with"
+
+#: src/components/threads/SidebarAgentThreads.tsx
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Show keyboard shortcuts"
+msgstr "Show keyboard shortcuts"
 
 #: src/pages/signals/my-signals.tsx
 msgid "Show less"
@@ -15717,6 +16104,10 @@ msgstr "Show table or chart"
 #: src/lib/builtin-tool-text.ts
 msgid "Show the plan"
 msgstr "Show the plan"
+
+#: src/components/threads/SidebarAgentThreads.tsx
+msgid "Show topics"
+msgstr "Show topics"
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Show transcript"
@@ -16305,6 +16696,7 @@ msgstr "Sticky note"
 msgid "stop"
 msgstr "stop"
 
+#: src/components/UiAskCards.tsx
 #: src/features/descoberta/mapa/components/RoutePanel.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/composer.tsx
@@ -16337,6 +16729,7 @@ msgstr "Stop speaking"
 msgid "Stop teaching"
 msgstr "Stop teaching"
 
+#: src/components/UiAskCards.tsx
 #: src/pages/screens/ScreensPage.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Stopped"
@@ -16681,6 +17074,10 @@ msgstr "Test API key"
 msgid "Test connection"
 msgstr "Test connection"
 
+#: src/components/NotificationSettings.tsx
+msgid "Test notification"
+msgstr "Test notification"
+
 #: src/components/ApprovalRulePreview.tsx
 msgid "Test rule"
 msgstr "Test rule"
@@ -16759,6 +17156,10 @@ msgstr "the branch filter"
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."
 msgstr "The browser keeps dropping the microphone. Start dictation again to retry."
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "The browser or the system already uses this one."
+msgstr "The browser or the system already uses this one."
+
 #: src/pages/accounts/discovery-tab.tsx
 msgid "the company size filter"
 msgstr "the company size filter"
@@ -16806,6 +17207,11 @@ msgstr "The e-mail could not be sent. Copy the invite link below instead."
 #: src/pages/AdminCompanies.tsx
 msgid "The e-mail could not be sent. Share this link instead."
 msgstr "The e-mail could not be sent. Share this link instead."
+
+#. placeholder {0}: result.email
+#: src/components/InviteTeamDialog.tsx
+msgid "The e-mail did not go out. Send {0} this link."
+msgstr "The e-mail did not go out. Send {0} this link."
 
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "The Federal Revenue data is not imported for this state yet."
@@ -17003,7 +17409,12 @@ msgstr "These files or choices no longer match. Choose the files again."
 msgid "These saved settings can't be read. Remove it and add it again."
 msgstr "These saved settings can't be read. Remove it and add it again."
 
+#: src/components/InviteTeamDialog.tsx
+msgid "They join this workspace and work with the same bots, accounts and memory."
+msgstr "They join this workspace and work with the same bots, accounts and memory."
+
 #: src/components/call/CallCard.tsx
+#: src/components/threads/ThreadStatusMark.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/bot-panel.tsx
@@ -17053,6 +17464,10 @@ msgstr "This bot already talks to you on another chat app. Disconnect it there, 
 #: src/pages/shell/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
 msgstr "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
+
+#: src/components/NotificationSettings.tsx
+msgid "This browser"
+msgstr "This browser"
 
 #: src/lib/dictation.ts
 msgid "This browser can't detect when you stop talking. Use Chrome, the desktop app, or hold-to-talk in the composer."
@@ -17273,6 +17688,10 @@ msgstr "This site was not part of your request."
 msgid "This source bills your account directly; Althius charges no credits for these sources."
 msgstr "This source bills your account directly; Althius charges no credits for these sources."
 
+#: src/components/NotificationSettings.tsx
+msgid "This space"
+msgstr "This space"
+
 #: src/pages/sequences/sequence-page.tsx
 msgid "This step was already sent and is read-only."
 msgstr "This step was already sent and is read-only."
@@ -17470,6 +17889,19 @@ msgstr "Top 100 thousand"
 msgid "Top-up"
 msgstr "Top-up"
 
+#: src/components/threads/SidebarAgentThreads.tsx
+#: src/components/threads/ThreadTabs.tsx
+msgid "Topic actions"
+msgstr "Topic actions"
+
+#: src/components/threads/ThreadTabs.tsx
+msgid "Topic name"
+msgstr "Topic name"
+
+#: src/components/threads/SidebarAgentThreads.tsx
+msgid "Topics of {agentName}"
+msgstr "Topics of {agentName}"
+
 #: src/pages/AdminCredits.tsx
 msgid "Total"
 msgstr "Total"
@@ -17561,6 +17993,7 @@ msgstr "Truncated"
 msgid "Trusted sites"
 msgstr "Trusted sites"
 
+#: src/components/NotificationSettings.tsx
 #: src/pages/accounts/call-intelligence.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -17596,6 +18029,10 @@ msgstr "Turn into filters"
 #: src/pages/KnowledgeSection.tsx
 msgid "Turn notes or transcripts into minutes, tasks, and follow-up."
 msgstr "Turn notes or transcripts into minutes, tasks, and follow-up."
+
+#: src/components/NotificationSettings.tsx
+msgid "Turn notifications back on"
+msgstr "Turn notifications back on"
 
 #: src/components/approval-ask-text.ts
 #: src/components/VaultSettings.tsx
@@ -17736,6 +18173,10 @@ msgstr "Until"
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Until {0}"
 msgstr "Until {0}"
+
+#: src/components/NotificationSettings.tsx
+msgid "Until I turn it back on"
+msgstr "Until I turn it back on"
 
 #: src/components/approval-ask-text.ts
 msgid "Untitled"
@@ -17984,6 +18425,15 @@ msgstr "Use space default"
 msgid "Use template"
 msgstr "Use template"
 
+#. placeholder {0}: bot.name
+#: src/components/NotificationSettings.tsx
+msgid "Use the level of {name} for {0}"
+msgstr "Use the level of {name} for {0}"
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Use the keyboard to move around faster. Click Change and press the new keys."
+msgstr "Use the keyboard to move around faster. Click Change and press the new keys."
+
 #: src/lib/builtin-tool-text.ts
 msgid "Use the screen"
 msgstr "Use the screen"
@@ -18169,6 +18619,7 @@ msgstr "View published post"
 msgid "View source"
 msgstr "View source"
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Views and chats with the bots, without editing."
 msgstr "Views and chats with the bots, without editing."
@@ -18221,9 +18672,14 @@ msgstr "Wait days"
 msgid "Wait for the uploads to finish."
 msgstr "Wait for the uploads to finish."
 
+#: src/components/threads/ThreadStatusMark.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Waiting for approval"
 msgstr "Waiting for approval"
+
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "Waiting for replies"
+msgstr "Waiting for replies"
 
 #: src/pages/sequences/sequence-times.ts
 msgid "Waiting for the answer to the tree question"
@@ -18240,6 +18696,14 @@ msgstr "Waiting for you to connect…"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Waiting for you to send the code…"
 msgstr "Waiting for you to send the code…"
+
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "Waiting for you to take over"
+msgstr "Waiting for you to take over"
+
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "Waiting for your answer"
+msgstr "Waiting for your answer"
 
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
@@ -18449,6 +18913,10 @@ msgstr "What was said"
 #: src/pages/accounts/account-interactions.tsx
 msgid "What was written"
 msgstr "What was written"
+
+#: src/components/NotificationSettings.tsx
+msgid "What you are notified about"
+msgstr "What you are notified about"
 
 #: src/components/approval-ask-text.ts
 #: src/pages/accounts/interaction-timeline.tsx
@@ -18690,6 +19158,10 @@ msgstr "Workspace"
 msgid "Workspace Telegram"
 msgstr "Workspace Telegram"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Write a message"
+msgstr "Write a message"
+
 #: src/pages/sequences/step-preview.tsx
 msgid "Write a message..."
 msgstr "Write a message..."
@@ -18702,6 +19174,10 @@ msgstr "Write a note"
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Write an e-mail"
 msgstr "Write an e-mail"
+
+#: src/pages/shell/topic-draft-empty.tsx
+msgid "Write below to start a separate conversation. The main chat stays as it is, and you can come back to it in the tabs above."
+msgstr "Write below to start a separate conversation. The main chat stays as it is, and you can come back to it in the tabs above."
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Write drafts now"
@@ -18894,6 +19370,10 @@ msgstr "Your OpenAI"
 #: src/lib/run-error.ts
 msgid "Your OpenRouter"
 msgstr "Your OpenRouter"
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Your profile"
+msgstr "Your profile"
 
 #: src/components/integrations/skills-dialog.tsx
 msgid "Your skills"

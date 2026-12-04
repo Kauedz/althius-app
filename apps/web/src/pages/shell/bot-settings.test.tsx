@@ -154,6 +154,7 @@ type SavePatch = {
   name?: string;
   title?: string;
   fleetManagement?: boolean;
+  responseStyle?: "natural" | "concise";
 };
 
 function setField(input: HTMLInputElement, value: string) {
@@ -199,6 +200,30 @@ describe("BotSettings help", () => {
     expect(onSave).not.toHaveBeenCalled();
     await act(async () => toggle?.click());
     expect(onSave).toHaveBeenCalledWith({ fleetManagement: true });
+  });
+});
+
+describe("BotSettings response style", () => {
+  it("starts on Natural and saves Classic as soon as it is chosen", async () => {
+    const onSave = vi.fn<(patch: SavePatch) => Promise<void>>(async () => undefined);
+    await renderSettings(onSave);
+    const select = container.querySelector<HTMLSelectElement>('[data-testid="bot-response-style"]');
+    expect(select?.value).toBe("natural");
+    await act(async () => {
+      if (!select) throw new Error("Missing response style");
+      select.value = "concise";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await flush();
+    expect(onSave).toHaveBeenCalledWith({ responseStyle: "concise" });
+  });
+
+  it("shows the style the bot already has", async () => {
+    const onSave = vi.fn<(patch: SavePatch) => Promise<void>>(async () => undefined);
+    await renderSettings(onSave, { ...bot, responseStyle: "concise" });
+    const select = container.querySelector<HTMLSelectElement>('[data-testid="bot-response-style"]');
+    expect(select?.value).toBe("concise");
+    expect(onSave).not.toHaveBeenCalled();
   });
 });
 
