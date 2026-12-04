@@ -341,6 +341,11 @@ msgstr ""
 msgid "{0} new companies"
 msgstr ""
 
+#. placeholder {0}: workflow.graph.nodes.length
+#: src/pages/workflows/workflows-page.tsx
+msgid "{0} nodes"
+msgstr ""
+
 #. placeholder {0}: unmatchedItems.length
 #: src/pages/accounts/import-dialog.tsx
 msgid "{0} not found or inactive in Receita"
@@ -1262,6 +1267,10 @@ msgstr "订阅凭据已安全存储。"
 msgid "A video has to be the only media in a post."
 msgstr ""
 
+#: src/pages/workflows/workflows-page.tsx
+msgid "A workflow is a sequence of steps drawn on a canvas: what starts it, what the bot does, and where the result goes."
+msgstr ""
+
 #. placeholder {0}: formatCompactCount(total, locale)
 #: src/features/descoberta/descoberta-table.tsx
 msgid "About {0} companies"
@@ -1322,6 +1331,10 @@ msgstr "账户"
 
 #: src/pages/hub/agenda-tab.tsx
 msgid "Account (optional)"
+msgstr ""
+
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Account action"
 msgstr ""
 
 #: src/pages/shell/bot-panel.tsx
@@ -1541,6 +1554,10 @@ msgstr "添加要运行的命令"
 msgid "Add a company"
 msgstr ""
 
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Add a connected node"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Add a contact"
 msgstr ""
@@ -1667,6 +1684,10 @@ msgstr "添加 MCP 服务器"
 
 #: src/pages/marketing/post-media-field.tsx
 msgid "Add media"
+msgstr ""
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Add node"
 msgstr ""
 
 #: src/pages/ScratchpadSection.tsx
@@ -1868,6 +1889,7 @@ msgid "Agenda or talking points"
 msgstr ""
 
 #: src/pages/memory/memory-facts-list.tsx
+#: src/pages/workflows/workflow-canvas-node.tsx
 msgid "Agent"
 msgstr ""
 
@@ -1877,6 +1899,10 @@ msgstr "Agent："
 
 #: src/pages/accounts/lgpd-dialog.tsx
 msgid "Agree"
+msgstr ""
+
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "AI step"
 msgstr ""
 
 #: src/components/NotificationSettings.tsx
@@ -1913,6 +1939,10 @@ msgstr "全部 Bot"
 #: src/pages/hub/agenda-tab.tsx
 msgid "All calendars"
 msgstr "所有日历"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "All changes saved"
+msgstr ""
 
 #: src/pages/hub/agenda-tab.tsx
 msgid "All day"
@@ -2340,6 +2370,7 @@ msgid "Applying filters…"
 msgstr ""
 
 #: src/pages/signals/signal-collector.tsx
+#: src/pages/workflows/workflow-canvas-node.tsx
 msgid "Approval"
 msgstr ""
 
@@ -2403,6 +2434,7 @@ msgid "Approve this server to let your agent use its tools."
 msgstr "批准此服务器后，Agent 才能使用它的工具。"
 
 #: src/pages/PluginSubmissionsPanel.tsx
+#: src/pages/workflows/workflow-canvas-node.tsx
 msgid "Approved"
 msgstr "已批准"
 
@@ -2738,6 +2770,10 @@ msgstr "返回登录"
 msgid "Back to the app"
 msgstr ""
 
+#: src/pages/workflows/workflows-page.tsx
+msgid "Back to workflows"
+msgstr ""
+
 #: src/components/AccountDataSettings.tsx
 msgid "Backup password"
 msgstr ""
@@ -2903,6 +2939,10 @@ msgstr "Bot"
 #: src/lib/browser-notifications.ts
 msgid "Bot"
 msgstr "Bot"
+
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Bot chat"
+msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Bot in prospect conversations"
@@ -3393,6 +3433,10 @@ msgstr ""
 #: src/components/ApprovalRulePreview.tsx
 msgid "Candidate rule"
 msgstr "候选规则"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Canvas tools"
+msgstr ""
 
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Canvas zoom"
@@ -4409,6 +4453,7 @@ msgid "Concentration by state"
 msgstr ""
 
 #: src/pages/sequences/step-editor.tsx
+#: src/pages/workflows/workflow-canvas-node.tsx
 msgid "Condition"
 msgstr ""
 
@@ -5384,6 +5429,10 @@ msgstr "无法打开账单"
 msgid "Could not open the plan right now."
 msgstr ""
 
+#: src/pages/workflows/workflows-page.tsx
+msgid "Could not open this workflow."
+msgstr ""
+
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Could not play a test clip"
 msgstr "无法播放测试片段"
@@ -5538,6 +5587,7 @@ msgstr "无法运行例行任务"
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/shell/dialogs.tsx
 #: src/pages/shell/use-space-roster.ts
+#: src/pages/workflows/workflows-page.tsx
 msgid "Could not save"
 msgstr "无法保存"
 
@@ -5995,6 +6045,10 @@ msgstr ""
 msgid "Create space"
 msgstr "创建工作区"
 
+#: src/pages/workflows/workflows-page.tsx
+msgid "Create the first workflow"
+msgstr ""
+
 #: src/components/approval-ask-text.ts
 msgid "Create the space “{name}”?"
 msgstr "创建空间“{name}”？"
@@ -6407,6 +6461,10 @@ msgstr "删除群组"
 msgid "Delete memories too"
 msgstr "同时删除记忆"
 
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Delete node"
+msgstr ""
+
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/marketing/delete-post-dialog.tsx
 #: src/pages/marketing/post-composer-sheet.tsx
@@ -6803,6 +6861,10 @@ msgstr ""
 msgid "Drag, drop, or paste an image"
 msgstr "拖放或粘贴图片"
 
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Draw"
+msgstr ""
+
 #: src/features/descoberta/mapa/components/MapRightControls.tsx
 msgid "Draw area"
 msgstr ""
@@ -7001,6 +7063,7 @@ msgstr ""
 #: src/pages/sequences/bridge-connect-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/SpaceMembersSection.tsx
+#: src/pages/workflows/workflow-canvas-node.tsx
 msgid "Email"
 msgstr "邮箱"
 
@@ -7212,6 +7275,10 @@ msgstr "环境变量：{names}"
 
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "EPP (360K–4.8M)"
+msgstr ""
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Eraser"
 msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
@@ -7949,6 +8016,12 @@ msgstr ""
 msgid "Fit not evaluated"
 msgstr ""
 
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Fit to screen"
+msgstr ""
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Flow"
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Fixed"
 msgstr ""
@@ -8139,6 +8212,10 @@ msgstr "全屏"
 
 #: src/pages/automations/AutomationsPage.tsx
 msgid "Funnel"
+msgstr ""
+
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Funnel event"
 msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -8699,6 +8776,10 @@ msgstr ""
 msgid "How it arrives"
 msgstr ""
 
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "How it starts"
+msgstr ""
+
 #: src/pages/memory/memory-overview.tsx
 msgid "How messages are written and how the cadence runs."
 msgstr ""
@@ -9033,10 +9114,16 @@ msgid "Inherit default"
 msgstr "沿用默认"
 
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/workflows/workflow-canvas-node.tsx
 msgid "Input"
 msgstr "输入"
 
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Input: {label}"
+msgstr ""
+
 #: src/components/teach/SkillDraftCard.tsx
+#: src/pages/workflows/workflow-canvas.tsx
 msgid "Inputs"
 msgstr "输入"
 
@@ -9827,6 +9914,7 @@ msgstr ""
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/RoutineRunHistory.tsx
 #: src/pages/shell/transcript.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "Loading…"
 msgstr "加载中…"
 
@@ -9996,6 +10084,7 @@ msgid "Mandarin Chinese"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
+#: src/pages/workflows/workflow-canvas-node.tsx
 msgid "Manual"
 msgstr "手动"
 
@@ -10172,6 +10261,7 @@ msgid "Meal voucher registry"
 msgstr ""
 
 #: src/pages/marketing/post-media-field.tsx
+#: src/pages/workflows/workflow-canvas-node.tsx
 msgid "Media"
 msgstr ""
 
@@ -10428,6 +10518,10 @@ msgstr ""
 #. placeholder {0}: probe.accountName
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Message to {0}"
+msgstr ""
+
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Message to send (empty: what came before)"
 msgstr ""
 
 #: src/pages/team-map/TeamMapPage.tsx
@@ -11218,6 +11312,10 @@ msgstr ""
 msgid "New trigger"
 msgstr ""
 
+#: src/pages/workflows/workflows-page.tsx
+msgid "New workflow"
+msgstr ""
+
 #: src/lib/signals/localized-signals.ts
 #: src/pages/signals/signal-collector.tsx
 msgid "News"
@@ -11325,6 +11423,7 @@ msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/sequences/sequence-labels.ts
+#: src/pages/workflows/workflow-canvas-node.tsx
 msgid "No"
 msgstr ""
 
@@ -11776,6 +11875,10 @@ msgstr ""
 msgid "No WhatsApp on this number. No credit was used; try another number."
 msgstr ""
 
+#: src/pages/workflows/workflows-page.tsx
+msgid "No workflows yet"
+msgstr ""
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "No-reply follow-up nudge"
 msgstr ""
@@ -11997,6 +12100,10 @@ msgstr ""
 msgid "Notices"
 msgstr ""
 
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Notification"
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Notification sound"
 msgstr "通知提示音"
@@ -12092,6 +12199,7 @@ msgstr ""
 
 #: src/components/ComputerModeCard.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "Off"
 msgstr ""
 
@@ -12122,6 +12230,10 @@ msgstr "Ollama API 密钥"
 #: src/pages/Onboarding.tsx
 msgid "Ollama Cloud"
 msgstr "Ollama Cloud"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "On"
+msgstr ""
 
 #: src/pages/RoutineEditor.tsx
 msgid "On a schedule"
@@ -12581,8 +12693,13 @@ msgid "Out of target"
 msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/workflows/workflow-canvas-node.tsx
 msgid "Output"
 msgstr "输出"
+
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Output: {label}"
+msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Outside the dates"
@@ -12645,6 +12762,10 @@ msgstr ""
 
 #: src/lib/signals/localized-signals.ts
 msgid "Pains and projects described in postings"
+msgstr ""
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Pan"
 msgstr ""
 
 #: src/pages/SpaceMembersSection.tsx
@@ -13434,6 +13555,10 @@ msgstr ""
 msgid "Query table with SQL"
 msgstr ""
 
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Question to approve"
+msgstr ""
+
 #: src/components/threads/ThreadStatusMark.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
@@ -13911,6 +14036,7 @@ msgstr "拒绝 {0}"
 
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-labels.ts
+#: src/pages/workflows/workflow-canvas-node.tsx
 msgid "Rejected"
 msgstr "已拒绝"
 
@@ -14600,6 +14726,10 @@ msgstr ""
 msgid "Rule"
 msgstr ""
 
+#: src/pages/workflows/workflows-page.tsx
+msgid "Run"
+msgstr ""
+
 #. placeholder {0}: round.name
 #: src/pages/accounts/saved-searches.tsx
 msgid "Run {0}"
@@ -14715,6 +14845,10 @@ msgstr ""
 #: src/pages/RoutineEditor.tsx
 msgid "Runs when this bot receives a verified message from this provider."
 msgstr "这个 Bot 收到该提供方发来的已验证消息时会运行。"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Sales"
+msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
 msgid "Sales & CRM"
@@ -14920,6 +15054,7 @@ msgstr "正在保存…"
 #: src/pages/ModelSettingsOverlay.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/dialogs.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "Saving…"
 msgstr "正在保存…"
 
@@ -14941,6 +15076,7 @@ msgstr ""
 
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/sequence-schedule-card.tsx
+#: src/pages/workflows/workflow-canvas-node.tsx
 msgid "Schedule"
 msgstr ""
 
@@ -15396,6 +15532,10 @@ msgstr ""
 msgid "Segments (optional, comma-separated)"
 msgstr ""
 
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Select"
+msgstr ""
+
 #. placeholder {0}: account.name
 #. placeholder {0}: contact.name
 #: src/pages/accounts/accounts-table.tsx
@@ -15742,6 +15882,10 @@ msgstr "设置完成"
 msgid "Setup help"
 msgstr "设置帮助"
 
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Shape"
+msgstr ""
+
 #: src/features/descoberta/descoberta-page.tsx
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Share capital"
@@ -15979,6 +16123,7 @@ msgstr "登录已取消。请重试。"
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/signal-picker.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
+#: src/pages/workflows/workflow-canvas-node.tsx
 msgid "Signal"
 msgstr ""
 
@@ -16445,8 +16590,14 @@ msgstr ""
 
 #: src/components/teach/SkillDraftCard.tsx
 #: src/pages/sequences/sequences-table.tsx
+#: src/pages/workflows/workflow-canvas.tsx
 msgid "Steps"
 msgstr "步骤"
+
+#: src/pages/workflows/workflow-canvas-node.tsx
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Sticky note"
+msgstr ""
 
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "stop"
@@ -16855,6 +17006,14 @@ msgstr "测试"
 #: src/pages/McpServersOverlay.tsx
 msgid "Testing…"
 msgstr "正在测试…"
+
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Text"
+msgstr ""
+
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Text to speak"
+msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "That does not look like an e-mail address."
@@ -17713,6 +17872,10 @@ msgstr "试用"
 msgid "Trial ends {day}"
 msgstr "试用将于 {day} 结束"
 
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Trigger"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Triggers a manual ad metrics refresh for connected ad accounts (limited to once per hour)."
 msgstr ""
@@ -17913,6 +18076,10 @@ msgstr ""
 #: src/components/approval-ask-text.ts
 msgid "Untitled"
 msgstr "无标题"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Untitled workflow"
+msgstr ""
 
 #. placeholder {0}: money(high)
 #: src/pages/accounts/discovery-filters.tsx
@@ -18361,6 +18528,7 @@ msgstr ""
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/SpaceSettingOverrides.tsx
 #: src/pages/VoiceSettingsOverlay.tsx
+#: src/pages/workflows/workflow-canvas-node.tsx
 msgid "Voice"
 msgstr "语音"
 
@@ -18589,6 +18757,10 @@ msgstr ""
 msgid "What result will you demonstrate?"
 msgstr "你要示范什么结果？"
 
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "What should the bot do?"
+msgstr ""
+
 #: src/pages/RoutineEditor.tsx
 msgid "What should this routine do each time it runs?"
 msgstr "每次运行时，这个例行任务应做什么？"
@@ -18676,6 +18848,10 @@ msgstr ""
 msgid "When an inbound reply arrives from an account, suggest updating its stage to Replied and prepare a concise response draft for human approval."
 msgstr ""
 
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "When is this true? Example: the price is below 100"
+msgstr ""
+
 #: src/pages/shell/bot-panel.tsx
 msgid "When it finishes or needs input"
 msgstr "完成任务或需要输入时"
@@ -18699,6 +18875,10 @@ msgstr "何时运行"
 #: src/components/teach/SkillDraftCard.tsx
 msgid "When to use"
 msgstr "何时使用"
+
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Where it goes"
+msgstr ""
 
 #: src/pages/HostComputerPrompt.tsx
 msgid "Where should bots run?"
@@ -18823,6 +19003,19 @@ msgstr "不做"
 msgid "Work"
 msgstr "工作"
 
+#: src/pages/workflows/workflows-page.tsx
+msgid "Workflow name"
+msgstr ""
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Workflow started."
+msgstr ""
+
+#: src/pages/shell/module-menu.tsx
+#: src/pages/shell/module-page.tsx
+msgid "Workflows"
+msgstr ""
+
 #: src/pages/screens/ScreensPage.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Working"
@@ -18861,6 +19054,7 @@ msgid "Write a message..."
 msgstr ""
 
 #: src/pages/accounts/account-notes.tsx
+#: src/pages/workflows/workflow-canvas-node.tsx
 msgid "Write a note"
 msgstr ""
 
@@ -18878,6 +19072,10 @@ msgstr ""
 
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Write the post copy..."
+msgstr ""
+
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Write the prompt"
 msgstr ""
 
 #: src/pages/memory/memory-cadence-rules.tsx
@@ -18923,6 +19121,7 @@ msgstr ""
 #: src/pages/accounts/account-crm.tsx
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/sequences/sequence-labels.ts
+#: src/pages/workflows/workflow-canvas-node.tsx
 msgid "Yes"
 msgstr ""
 
@@ -19085,6 +19284,7 @@ msgstr "你的语音提供方拒绝了该密钥。"
 
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/team-map/TeamMapPage.tsx
+#: src/pages/workflows/workflow-canvas.tsx
 msgid "Zoom in"
 msgstr ""
 
@@ -19098,6 +19298,7 @@ msgstr ""
 
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/team-map/TeamMapPage.tsx
+#: src/pages/workflows/workflow-canvas.tsx
 msgid "Zoom out"
 msgstr ""
 

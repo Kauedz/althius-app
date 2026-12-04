@@ -7,7 +7,8 @@ export type ShellModuleId =
   | "signals"
   | "approvals"
   | "hub"
-  | "marketing";
+  | "marketing"
+  | "workflows";
 
 export interface ShellModule {
   id: ShellModuleId;
@@ -40,6 +41,7 @@ export const SHELL_MODULES = [
   { id: "sequences", kind: "page", path: "/app/sequencias" },
   { id: "signals", kind: "page", path: "/app/sinais" },
   { id: "approvals", kind: "page", path: "/app/aprovacoes" },
+  { id: "workflows", kind: "page", path: "/app/workflows" },
 ] as const satisfies readonly ShellModule[];
 
 const ALL_ROUTE_MODULES: readonly ShellModule[] = [

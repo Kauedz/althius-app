@@ -105,4 +105,6 @@ export * from "./terminal.js";
 export * from "./thread-topics.js";
 export * from "./user-devices.js";
 export * from "./voice-errors.js";
+export * from "./workflow-canvas-graph.js";
+export * from "./workflow-ink.js";
 export * from "./workspace-telegram.js";

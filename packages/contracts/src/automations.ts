@@ -1,5 +1,6 @@
 import * as z from "zod";
 import { Id, IsoDate } from "./ids.js";
+import { WorkflowStrokeSchema } from "./workflow-ink.js";
 
 /** Maximum executable steps allowed inside a single visual automation workflow. */
 export const MAX_WORKFLOW_EXECUTABLE_NODES = 40;
@@ -128,6 +129,8 @@ export const WorkflowGraphSchema = z.object({
   nodes: z.array(WorkflowNodeSchema).max(MAX_WORKFLOW_TOTAL_NODES),
   edges: z.array(WorkflowEdgeSchema).max(MAX_WORKFLOW_EDGES),
   viewport: WorkflowViewportSchema.optional(),
+  /** OpenBot canvas drawings (workflow-ink). Optional: legacy graphs have none. */
+  strokes: z.array(WorkflowStrokeSchema).max(500).optional(),
 });
 export type WorkflowGraph = z.infer<typeof WorkflowGraphSchema>;
 
