@@ -11,6 +11,7 @@ import { RunHistoryWriteError } from "@althius/db";
 import { createLogger, createTestSink, installLogger } from "@althius/logging";
 import { normalizeContext } from "@earendil-works/pi-ai";
 import { describe, expect, it, vi } from "vitest";
+import { INSTRUCTION_PRECEDENCE_RULE, responseStyleOpening } from "./agent-conduct.js";
 import { builtinAgentTools } from "./builtin-tools.js";
 import { createRunExecutor as createExecutor } from "./executor.js";
 import { UnavailableModelForAuthError, validateConnectedModelChoice } from "./model-selection.js";
@@ -457,6 +458,13 @@ describe("run tool selection", () => {
     expect(toolNames("user")).toContain("task_catalog");
   });
 
+  it("offers the quiet no-update tool only to routine runs", () => {
+    expect(toolNames("routine")).toContain("routine_no_update");
+    for (const trigger of ["user", "reaction", "bot_message", "messaging", "webhook"]) {
+      expect(toolNames(trigger)).not.toContain("routine_no_update");
+    }
+  });
+
   it("offers bot management tools only with the switch on and only on runs the owner started", () => {
     const fleetTools = (
       trigger: string,
@@ -559,6 +567,13 @@ describe("run tool selection", () => {
     expect(toolNames("routine", "group-1")).toEqual(
       expect.arrayContaining(["schedule_list", "schedule_cancel"]),
     );
+  });
+
+  it("offers the failure report tool only to routine runs", () => {
+    expect(toolNames("routine")).toContain("routine_report_failure");
+    for (const trigger of ["user", "reaction", "bot_message", "messaging", "webhook"]) {
+      expect(toolNames(trigger)).not.toContain("routine_report_failure");
+    }
   });
 });
 
@@ -1332,7 +1347,7 @@ describe("userTurnInstructions", () => {
   const archiveBot =
     "archive_bot safely archives another bot in this space. Use it when the user asks to remove that bot or when it is finished and unused. The user can restore it or permanently delete it later. confirm_name must exactly match its name.";
   const replyGuidance =
-    "Send progress updates only when the work will take minutes — long computer tasks or multi-step jobs — never for quick replies and never to announce that you are starting. Even then send at most a few brief updates (a sentence or two each), not one per tool call, and do not narrate routine steps. Thinking stays private. message_user is capped at 500 characters and will be silently cut off if you exceed it \u2014 never put your final answer, a report, or any long-form deliverable in it. Always put the complete final answer in your normal reply, never split across message_user calls, and never assume a message_user update already delivered your content.";
+    "Send progress updates with message_user only when the work takes minutes — long computer tasks or multi-step jobs — never for quick replies. Even then send at most a few brief updates (a sentence or two each), not one per tool call, and do not narrate routine steps. Thinking stays private. message_user is capped at 500 characters and will be silently cut off if you exceed it \u2014 never put your final answer, a report, or any long-form deliverable in it. Always put the complete final answer in your normal reply, never split across message_user calls, and never assume a message_user update already delivered your content.";
   const stableTail = [
     'For charts and data visualization, use the render_plot tool: it renders bar, line, scatter, histogram, heatmap, faceted and many more chart types from a JSON spec and attaches the PNG to the chat. Call render_plot with {"help": true} before your first chart to read the full guide.',
     "When the user asks you to add or connect an MCP server (and gives you its details), use add_mcp_server. When add_mcp_server posts an approval card, end with one short sentence asking the user to approve it. You will be told when they connect it.",
@@ -1366,6 +1381,8 @@ describe("userTurnInstructions", () => {
 
     expect(instructions).toEqual([
       "Bot instructions",
+      responseStyleOpening(),
+      INSTRUCTION_PRECEDENCE_RULE,
       computerLine,
       workingPrinciples(),
       "This entire computer workspace is your private home.",
@@ -1402,6 +1419,8 @@ describe("userTurnInstructions", () => {
 
     expect(instructions).toEqual([
       "Bot instructions",
+      responseStyleOpening(),
+      INSTRUCTION_PRECEDENCE_RULE,
       computerLine,
       workingPrinciples(),
       "This entire computer workspace is your private home.",
@@ -1431,6 +1450,8 @@ describe("userTurnInstructions", () => {
 
     expect(instructions).toEqual([
       "Bot instructions",
+      responseStyleOpening(),
+      INSTRUCTION_PRECEDENCE_RULE,
       computerLine,
       workingPrinciples(),
       "Catalog guidance",

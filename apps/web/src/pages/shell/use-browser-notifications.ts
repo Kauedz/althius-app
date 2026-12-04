@@ -6,6 +6,7 @@ import {
   shouldNotifyBrowser,
 } from "../../lib/browser-notifications";
 import { playNoticeSound } from "../../lib/notice-sound";
+import { notificationLevelsAllow } from "../../lib/notification-levels-store";
 
 type PendingBrowserNotification = {
   event: Pick<ProductEvent, "id" | "type" | "threadId" | "botId" | "payload">;
@@ -21,6 +22,8 @@ export function useBrowserNotifications(botsRef: RefObject<Bot[]>) {
   const deliverBrowserNotification = useCallback((pending: PendingBrowserNotification): boolean => {
     const currentBot = botsRef.current.find((bot) => bot.id === pending.botId);
     if (!currentBot || typeof Notification === "undefined") return true;
+    // The space level, the bot's own level and a mute from Settings > Notifications (OpenBot desktopAgentEventLevel).
+    if (!notificationLevelsAllow(pending.event, pending.botId)) return true;
     const result = deliverNativeBrowserNotification(
       pending.event,
       currentBot.name || pending.botName,

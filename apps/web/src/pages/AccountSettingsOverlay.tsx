@@ -109,16 +109,16 @@ export type SettingsGeneralProps = {
   onImportAgent?: () => void;
 };
 
-export function GeneralSettingsPanels({
+/**
+ * Copiado do OpenBot: packages/ui/src/features/settings/SettingsProfileTab.tsx (profile-hero, seção de conta)
+ * traduzido para React. A pessoa no topo; abaixo, nome, foto e idioma.
+ */
+export function ProfileSettingsPanel({
   email,
   name,
   image,
   onNameSaved,
-  timezone = null,
-  onTimezoneChange,
-  onAccountImported,
-  onImportAgent,
-}: SettingsGeneralProps) {
+}: Pick<SettingsGeneralProps, "email" | "name" | "image" | "onNameSaved">) {
   const { t } = useLingui();
   const account = accountDisplay({ name, email }, t`You`);
   const [editingName, setEditingName] = useState(false);
@@ -159,52 +159,8 @@ export function GeneralSettingsPanels({
     }
   }
 
-  const [accountSecurity, setAccountSecurity] = useState<AccountSecurity | null>(null);
   const [locale, setLocale] = useState<UiLocale>(() => getActiveUiLocale());
   const localeRequestRef = useRef(0);
-  const [appearance, setAppearance] = useState<AppearancePreference>(() =>
-    getUiAppearancePreference(),
-  );
-  const sidebarDensity = useSyncExternalStore(
-    subscribeBotsSidebarDensity,
-    getBotsSidebarDensity,
-    () => "comfortable",
-  );
-  const sidebarDensityLabelId = useId();
-  const [streamReplies, setStreamReplies] = useState(
-    () => getResponseStreamingPreference() === "on",
-  );
-  const streamRepliesId = useId();
-  const [showToolActivity, setShowToolActivity] = useState(
-    () => getToolActivityPreference() === "on",
-  );
-  const showToolActivityId = useId();
-  const enterToSend = useSyncExternalStore(
-    subscribeComposerEnterToSend,
-    getComposerEnterToSend,
-    () => false,
-  );
-  const enterToSendId = useId();
-  const [loadRemoteImages, setLoadRemoteImages] = useState(
-    () => getRemoteImagesPreference() === "on",
-  );
-  const loadRemoteImagesId = useId();
-  const [noticeSound, setNoticeSound] = useState(getNoticeSoundEnabled);
-  const noticeSoundId = useId();
-  const timezoneId = useId();
-  const showPassword = Boolean(
-    accountSecurity?.hasPassword && accountSecurity.passwordChangeEnabled !== false,
-  );
-  const showSetPassword = Boolean(
-    email &&
-      accountSecurity &&
-      !accountSecurity.hasPassword &&
-      accountSecurity.passwordChangeEnabled !== false,
-  );
-  const passkeysSupported = usePasskeysSupported();
-  const [timezonePending, setTimezonePending] = useState(false);
-  const [timezoneError, setTimezoneError] = useState<string | null>(null);
-  const deviceTimezone = localTimezone();
 
   function chooseLocale(next: UiLocale) {
     if (next === locale) return;
@@ -216,21 +172,20 @@ export function GeneralSettingsPanels({
     });
   }
 
-  async function chooseTimezone(next: string) {
-    if (!onTimezoneChange || timezonePending || next === timezone) return;
-    setTimezonePending(true);
-    setTimezoneError(null);
-    try {
-      await onTimezoneChange(next);
-    } catch {
-      setTimezoneError(t`Couldn't update your timezone`);
-    } finally {
-      setTimezonePending(false);
-    }
-  }
-
   return (
-    <div className="space-y-8">
+    <div className="space-y-8" data-testid="profile-settings">
+      <section className="flex items-center gap-3" aria-label={t`Your profile`}>
+        <ProfileHeroAvatar image={image} label={account.label} />
+        <div className="min-w-0">
+          <h3 className="truncate text-[20px] leading-7 font-semibold text-foreground">
+            {account.label}
+          </h3>
+          {email && account.label !== email ? (
+            <p className="truncate text-[13px] text-muted-foreground">{email}</p>
+          ) : null}
+        </div>
+      </section>
+
       <SettingsGroup title={<Trans>Account</Trans>} data-testid="account-card">
         {editingName ? (
           <form
@@ -310,6 +265,100 @@ export function GeneralSettingsPanels({
         <ProfilePhotoRow image={image} onSaved={onNameSaved} />
       </SettingsGroup>
 
+      <SettingsGroup data-testid="profile-language">
+        <SettingsRow
+          label={<Trans>Language</Trans>}
+          control={<UiLocalePicker value={locale} onChange={chooseLocale} />}
+        />
+      </SettingsGroup>
+    </div>
+  );
+}
+
+/** OpenBot UserAvatar in the profile hero: the photo, or the first letter of the name. */
+function ProfileHeroAvatar({ image, label }: { image?: string | null; label: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="grid size-14 flex-none place-items-center overflow-hidden rounded-full bg-accent text-[18px] font-semibold text-accent-foreground"
+    >
+      {image ? (
+        <img src={image} alt="" className="size-full object-cover" />
+      ) : (
+        (label.trim()[0] ?? "?").toUpperCase()
+      )}
+    </span>
+  );
+}
+
+export function GeneralSettingsPanels({
+  email,
+  timezone = null,
+  onTimezoneChange,
+  onAccountImported,
+  onImportAgent,
+}: SettingsGeneralProps) {
+  const { t } = useLingui();
+  const [accountSecurity, setAccountSecurity] = useState<AccountSecurity | null>(null);
+  const [appearance, setAppearance] = useState<AppearancePreference>(() =>
+    getUiAppearancePreference(),
+  );
+  const sidebarDensity = useSyncExternalStore(
+    subscribeBotsSidebarDensity,
+    getBotsSidebarDensity,
+    () => "comfortable",
+  );
+  const sidebarDensityLabelId = useId();
+  const [streamReplies, setStreamReplies] = useState(
+    () => getResponseStreamingPreference() === "on",
+  );
+  const streamRepliesId = useId();
+  const [showToolActivity, setShowToolActivity] = useState(
+    () => getToolActivityPreference() === "on",
+  );
+  const showToolActivityId = useId();
+  const enterToSend = useSyncExternalStore(
+    subscribeComposerEnterToSend,
+    getComposerEnterToSend,
+    () => false,
+  );
+  const enterToSendId = useId();
+  const [loadRemoteImages, setLoadRemoteImages] = useState(
+    () => getRemoteImagesPreference() === "on",
+  );
+  const loadRemoteImagesId = useId();
+  const [noticeSound, setNoticeSound] = useState(getNoticeSoundEnabled);
+  const noticeSoundId = useId();
+  const timezoneId = useId();
+  const showPassword = Boolean(
+    accountSecurity?.hasPassword && accountSecurity.passwordChangeEnabled !== false,
+  );
+  const showSetPassword = Boolean(
+    email &&
+      accountSecurity &&
+      !accountSecurity.hasPassword &&
+      accountSecurity.passwordChangeEnabled !== false,
+  );
+  const passkeysSupported = usePasskeysSupported();
+  const [timezonePending, setTimezonePending] = useState(false);
+  const [timezoneError, setTimezoneError] = useState<string | null>(null);
+  const deviceTimezone = localTimezone();
+
+  async function chooseTimezone(next: string) {
+    if (!onTimezoneChange || timezonePending || next === timezone) return;
+    setTimezonePending(true);
+    setTimezoneError(null);
+    try {
+      await onTimezoneChange(next);
+    } catch {
+      setTimezoneError(t`Couldn't update your timezone`);
+    } finally {
+      setTimezonePending(false);
+    }
+  }
+
+  return (
+    <div className="space-y-8">
       <SettingsGroup title={<Trans>Preferences</Trans>}>
         <SettingsRow
           label={<Trans>Appearance</Trans>}
@@ -356,10 +405,6 @@ export function GeneralSettingsPanels({
               </ToggleGroupItem>
             </ToggleGroup>
           }
-        />
-        <SettingsRow
-          label={<Trans>Language</Trans>}
-          control={<UiLocalePicker value={locale} onChange={chooseLocale} />}
         />
         {onTimezoneChange ? (
           <div data-testid="timezone-settings">

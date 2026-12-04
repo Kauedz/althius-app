@@ -16,7 +16,7 @@ import {
 } from "@althius/ui-web";
 import { i18n } from "@lingui/core";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Plug, Plus, Search } from "lucide-react";
+import { Plug, Plus, Search, UserPlus } from "lucide-react";
 import type { Dispatch, KeyboardEvent, ReactNode, RefObject, SetStateAction } from "react";
 import { Suspense, useRef, useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
@@ -24,6 +24,7 @@ import {
   type SidebarAgentThreadsModel,
   SidebarThreadCard,
 } from "../../components/threads/SidebarAgentThreads";
+import { InviteTeamDialog } from "../../components/InviteTeamDialog";
 import { desktopBridge } from "../../lib/desktop";
 import type { Panel } from "../../lib/right-panel-state";
 import {
@@ -395,6 +396,7 @@ export function BotRail({
   agentThreads,
 }: BotRailProps) {
   const { t } = useLingui();
+  const [inviteOpen, setInviteOpen] = useState(false);
   const hasWindowChrome = Boolean(desktopBridge());
   const railRef = useRef<HTMLDivElement>(null);
 
@@ -718,6 +720,19 @@ export function BotRail({
         </Popover>
 
         {alerts}
+        <IconTooltip side="inline-end" label={t`Invite people`}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={t`Invite people`}
+            data-testid="sidebar-invite"
+            onClick={() => setInviteOpen(true)}
+            className="app-no-drag size-9 rounded-xl text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground"
+          >
+            <UserPlus size={18} strokeWidth={1.7} aria-hidden="true" />
+          </Button>
+        </IconTooltip>
 
         {notices}
 
@@ -737,6 +752,7 @@ export function BotRail({
 
         {accountMenu}
       </div>
+      {inviteOpen ? <InviteTeamDialog open onOpenChange={setInviteOpen} /> : null}
     </div>
   );
 }
