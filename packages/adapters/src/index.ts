@@ -316,3 +316,4 @@ export * from "./workspace-telegram-settings.js";
 export * from "./workspace-treg-connector.js";
 
 export * from "./openbot-workflow-adapter/index.js";
+export * from "./automation-runtime.js";

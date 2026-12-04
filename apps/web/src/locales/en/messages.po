@@ -720,6 +720,7 @@ msgid "{days} business day"
 msgstr "{days} business day"
 
 #: src/pages/sequences/step-list.tsx
+#: src/pages/workflows/workflow-althius-node.tsx
 msgid "{days} business days"
 msgstr "{days} business days"
 
@@ -1892,6 +1893,10 @@ msgid "Agree"
 msgstr "Agree"
 
 #: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Aguardando aprovação"
+msgstr "Aguardando aprovação"
+
+#: src/pages/workflows/workflow-canvas-node.tsx
 msgid "AI step"
 msgstr "AI step"
 
@@ -2386,6 +2391,7 @@ msgstr "Approvals: {modeLabel}"
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/message-cards.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "Approve"
 msgstr "Approve"
 
@@ -4414,6 +4420,10 @@ msgstr "Computers are set up but not responding. Ask whoever runs this server to
 #: src/features/descoberta/descoberta-dashboard.tsx
 msgid "Concentration by state"
 msgstr "Concentration by state"
+
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Concluído"
+msgstr "Concluído"
 
 #: src/pages/sequences/step-editor.tsx
 #: src/pages/workflows/workflow-canvas-node.tsx
@@ -7614,6 +7624,10 @@ msgstr "Failed."
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Failure handling"
 msgstr "Failure handling"
+
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Falhou"
+msgstr "Falhou"
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Fast replies"
@@ -10895,6 +10909,10 @@ msgstr "Mystery customer: waiting for a grade"
 msgid "Mystery shopper test"
 msgstr "Mystery shopper test"
 
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Na fila"
+msgstr "Na fila"
+
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
 #: src/features/descoberta/descoberta-people.tsx
@@ -12857,6 +12875,7 @@ msgid "Persona saved"
 msgstr "Persona saved"
 
 #: src/components/SignupSurvey.tsx
+#: src/pages/Shell.tsx
 msgid "Personal"
 msgstr "Personal"
 
@@ -13359,6 +13378,10 @@ msgstr "Publishes an HTML dashboard or static site at an unguessable public link
 #: src/pages/marketing/channels-strip.tsx
 msgid "Publishing channels"
 msgstr "Publishing channels"
+
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Pulado"
+msgstr "Pulado"
 
 #: src/components/CloudAgentCard.tsx
 msgid "Pull request"
@@ -13875,6 +13898,7 @@ msgstr "Regras salvas"
 #: src/pages/marketing/post-composer-sheet.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-actions.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "Reject"
 msgstr "Reject"
 
@@ -14492,6 +14516,10 @@ msgstr "Rewrite with AI"
 msgid "Rings your devices for a voice call."
 msgstr "Rings your devices for a voice call."
 
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Rodando"
+msgstr "Rodando"
+
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
@@ -14588,9 +14616,21 @@ msgstr "Run a saved search"
 msgid "Run at"
 msgstr "Run at"
 
+#: src/pages/workflows/workflows-page.tsx
+msgid "Run cancelled"
+msgstr "Run cancelled"
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "Run collection"
 msgstr "Run collection"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Run completed"
+msgstr "Run completed"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Run failed"
+msgstr "Run failed"
 
 #: src/pages/RoutineRunHistory.tsx
 msgid "Run history"
@@ -14646,6 +14686,7 @@ msgid "Running"
 msgstr "Running"
 
 #: src/pages/RoutineEditor.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "Running…"
 msgstr "Running…"
 
@@ -18380,6 +18421,10 @@ msgstr "Waiting for you to connect…"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Waiting for you to send the code…"
 msgstr "Waiting for you to send the code…"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Waiting for your approval"
+msgstr "Waiting for your approval"
 
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"

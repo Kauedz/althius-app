@@ -8,6 +8,7 @@ import type {
   PortRef,
   WorkflowEdge,
   WorkflowGraph,
+  AutomationStepStatus,
   WorkflowNode,
   WorkflowNodeKind,
   WorkflowStroke,
@@ -122,9 +123,12 @@ export function WorkflowCanvas({
   readOnly = false,
   onTemplate,
   fitKey = 0,
+  runStatuses,
 }: {
   graph: WorkflowGraph;
   onChange: (graph: WorkflowGraph) => void;
+  /** W2e: status of each node in the last run (node id -> status), shown on the cards. */
+  runStatuses?: Readonly<Record<string, AutomationStepStatus>>;
   readOnly?: boolean;
   /** A template was picked on the empty canvas (the editor names an untitled workflow after it). */
   onTemplate?: (template: WorkflowTemplate) => void;
@@ -778,6 +782,7 @@ export function WorkflowCanvas({
               selected={selection.includes(node.id)}
               connecting={connecting}
               portState={portState}
+              runStatus={runStatuses?.[node.id]}
               onPortPointerDown={onPortPointerDown}
               onPortClick={onPortClick}
               onConfig={(patch) =>
@@ -801,6 +806,7 @@ export function WorkflowCanvas({
               selected={selection.includes(node.id)}
               connecting={connecting}
               portState={portState}
+              runStatus={runStatuses?.[node.id]}
               onPortPointerDown={onPortPointerDown}
               onPortClick={onPortClick}
               onConfig={(patch) =>

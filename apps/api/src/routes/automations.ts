@@ -78,10 +78,17 @@ export function automationsRoutes(ctx: RouterContext) {
     }
   };
 
+  // Without real executors (tests), a notify output only records its text; WhatsApp/e-mail outputs never send here.
   const defaultHandlers: WorkflowRunHandlers = {
-    deliverOutput: async ({ target, title, message }) => ({
-      text: `[${target}] ${title ? `${title}: ` : ""}${message}`.trim(),
-    }),
+    deliverOutput: async ({ target, title, message }) => {
+      if (target === "whatsapp" || target === "email") {
+        return {
+          text: `Mensagem de ${target === "email" ? "e-mail" : "WhatsApp"} preparada. Nada foi enviado: o envio não está configurado.`,
+          json: { target, sent: false },
+        };
+      }
+      return { text: `[${target}] ${title ? `${title}: ` : ""}${message}`.trim() };
+    },
     ...deps.automationHandlers,
   };
 

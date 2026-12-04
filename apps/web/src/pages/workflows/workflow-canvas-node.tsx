@@ -10,6 +10,7 @@ import type {
   WorkflowNode,
   WorkflowNodeKind,
   WorkflowTriggerKind,
+  AutomationStepStatus,
 } from "@althius/contracts";
 import {
   althiusNodeOf,
@@ -157,8 +158,10 @@ export function WorkflowCanvasNode({
   onPortClick,
   onConfig,
   onDelete,
+  runStatus,
 }: {
   node: WorkflowNode;
+  runStatus?: AutomationStepStatus;
   selected: boolean;
   connecting: PortRef | null;
   portState: (port: PortRef) => "armed" | "target" | "none";
@@ -170,6 +173,14 @@ export function WorkflowCanvasNode({
   const { t } = useLingui();
   const labels = useKindLabels();
   const althiusLabels = useAlthiusNodeLabels();
+  const runStatusLabels: Record<AutomationStepStatus, string> = {
+    pending: t`Na fila`,
+    running: t`Rodando`,
+    completed: t`Concluído`,
+    failed: t`Falhou`,
+    skipped: t`Pulado`,
+    waiting_approval: t`Aguardando aprovação`,
+  };
   const althius = althiusNodeOf(node);
   const config = node.config ?? {};
   const triggerLabels: Record<WorkflowTriggerKind, string> = {
@@ -256,10 +267,16 @@ export function WorkflowCanvasNode({
       data-kind={node.kind}
       data-althius={althius ?? undefined}
       data-selected={selected ? "" : undefined}
+      data-run-status={runStatus}
       style={{ left: node.x, top: node.y }}
     >
       {ports("in")}
       <div className="wfc-card">
+        {runStatus ? (
+          <span className="wfc-run-badge" data-run-status={runStatus} data-testid="workflow-node-run-status">
+            {runStatusLabels[runStatus]}
+          </span>
+        ) : null}
         <div className="flex items-center gap-2 px-1">
           {althius ? (
             <AlthiusNodeIcon kind={althius} className="size-4 text-muted-foreground" />

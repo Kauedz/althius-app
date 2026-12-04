@@ -383,6 +383,11 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
           return Buffer.from(resp.body).toString("utf8").slice(0, 1000);
         }
         if (!providers.deliverOutput) throw new Error(`Destino de saída "${target}" não configurado.`);
+        const approvedInRun = input.engineRunId
+          ? input.runs
+              .steps(input.engineRunId)
+              .some((step) => step.kind === "approval" && step.status === "done" && step.branch === "yes")
+          : false;
         return textOfOutput(
           await providers.deliverOutput({
             spaceId: input.spaceId,
@@ -391,6 +396,7 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
             message,
             config,
             upstream: variables,
+            approvedInRun,
           }),
         );
       }
@@ -418,7 +424,12 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
         for (const [key, value] of Object.entries(config)) {
           rendered[key] = typeof value === "string" ? interpolateWorkflowTemplate(value, variables) : value;
         }
-        const action = typeof config.action === "string" ? config.action : kind === "cadence_step" ? "cadence_step" : "add_note";
+        const action =
+          typeof config.action === "string"
+            ? config.action
+            : kind === "cadence_step" || kind === "signal" || kind === "account"
+              ? kind
+              : "add_note";
         return textOfOutput(
           await providers.runAccountAction({ spaceId: input.spaceId, action, config: rendered, upstream: variables }),
         );

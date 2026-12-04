@@ -720,6 +720,7 @@ msgid "{days} business day"
 msgstr ""
 
 #: src/pages/sequences/step-list.tsx
+#: src/pages/workflows/workflow-althius-node.tsx
 msgid "{days} business days"
 msgstr ""
 
@@ -1892,6 +1893,10 @@ msgid "Agree"
 msgstr ""
 
 #: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Aguardando aprovação"
+msgstr ""
+
+#: src/pages/workflows/workflow-canvas-node.tsx
 msgid "AI step"
 msgstr ""
 
@@ -2386,6 +2391,7 @@ msgstr ""
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/message-cards.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "Approve"
 msgstr "승인"
 
@@ -4413,6 +4419,10 @@ msgstr ""
 
 #: src/features/descoberta/descoberta-dashboard.tsx
 msgid "Concentration by state"
+msgstr ""
+
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Concluído"
 msgstr ""
 
 #: src/pages/sequences/step-editor.tsx
@@ -7614,6 +7624,10 @@ msgstr "실패했습니다."
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Failure handling"
 msgstr "실패했을 때 처리"
+
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Falhou"
+msgstr ""
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Fast replies"
@@ -10873,6 +10887,10 @@ msgstr ""
 msgid "Mystery shopper test"
 msgstr ""
 
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Na fila"
+msgstr ""
+
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
 #: src/features/descoberta/descoberta-people.tsx
@@ -12835,6 +12853,7 @@ msgid "Persona saved"
 msgstr ""
 
 #: src/components/SignupSurvey.tsx
+#: src/pages/Shell.tsx
 msgid "Personal"
 msgstr ""
 
@@ -13336,6 +13355,10 @@ msgstr ""
 
 #: src/pages/marketing/channels-strip.tsx
 msgid "Publishing channels"
+msgstr ""
+
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Pulado"
 msgstr ""
 
 #: src/components/CloudAgentCard.tsx
@@ -13853,6 +13876,7 @@ msgstr ""
 #: src/pages/marketing/post-composer-sheet.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-actions.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "Reject"
 msgstr ""
 
@@ -14470,6 +14494,10 @@ msgstr ""
 msgid "Rings your devices for a voice call."
 msgstr ""
 
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Rodando"
+msgstr ""
+
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
@@ -14566,8 +14594,20 @@ msgstr ""
 msgid "Run at"
 msgstr "실행 시간"
 
+#: src/pages/workflows/workflows-page.tsx
+msgid "Run cancelled"
+msgstr ""
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "Run collection"
+msgstr ""
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Run completed"
+msgstr ""
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Run failed"
 msgstr ""
 
 #: src/pages/RoutineRunHistory.tsx
@@ -14624,6 +14664,7 @@ msgid "Running"
 msgstr "실행 중"
 
 #: src/pages/RoutineEditor.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "Running…"
 msgstr "실행 중…"
 
@@ -18358,6 +18399,10 @@ msgstr "연결을 기다리는 중…"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Waiting for you to send the code…"
 msgstr "코드를 보내시기를 기다리는 중…"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Waiting for your approval"
+msgstr ""
 
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
