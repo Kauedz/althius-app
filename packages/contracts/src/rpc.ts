@@ -889,7 +889,16 @@ export const appContract = {
         }),
       )
       .output(z.object({ ok: z.literal(true), runIds: z.array(Id).optional() })),
-    stop: oc.input(threadTarget).output(z.object({ ok: z.literal(true) })),
+    stop: oc
+      .input(
+        threadTarget.and(
+          z.object({
+            /** Answer the messages the person sent that the stopped reply had not taken yet. */
+            answerWaiting: z.boolean().optional(),
+          }),
+        ),
+      )
+      .output(z.object({ ok: z.literal(true) })),
     followUp: oc
       .input(
         threadTarget.safeExtend({
@@ -2516,9 +2525,7 @@ export const appContract = {
     getRun: oc.input(z.object({ runId: Id })).output(AutomationRunSchema),
     subscribeRun: oc.input(z.object({ runId: Id })).output(eventIterator(AutomationRunEventSchema)),
     /** W2e: decision on an approval step of a run executed by the workflow engine cloned from OpenBot. */
-    decideRun: oc
-      .input(z.object({ runId: Id, approved: z.boolean() }))
-      .output(AutomationRunSchema),
+    decideRun: oc.input(z.object({ runId: Id, approved: z.boolean() })).output(AutomationRunSchema),
   },
   customSignals: {
     list: oc.output(z.array(CustomSignalDefinitionSchema)),

@@ -592,7 +592,7 @@ export function useComposerActions({
       if (groupTarget) {
         setSendError(null);
         try {
-          await rpc.threads.stop({ groupId: groupTarget });
+          await rpc.threads.stop({ groupId: groupTarget, answerWaiting: true });
         } catch (error) {
           if (activeGroupId.current === groupTarget) {
             setSendError(errorText(error, t`Failed to stop`));
@@ -611,7 +611,7 @@ export function useComposerActions({
       if (!botTarget) return;
       setSendError(null);
       try {
-        await rpc.threads.stop(botThreadTarget(botTarget));
+        await rpc.threads.stop({ ...botThreadTarget(botTarget), answerWaiting: true });
       } catch (error) {
         if (activeBotId.current === botTarget) {
           setSendError(errorText(error, t`Failed to stop`));
