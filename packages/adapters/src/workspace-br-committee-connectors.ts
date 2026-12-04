@@ -1,6 +1,5 @@
 import type { AdapterContext, SecretStore } from "@althius/adapter-kit";
 import { normalizeCnpj } from "@althius/contracts";
-import type { PrismaClient } from "@althius/db";
 import { z } from "zod";
 import {
   type ConnectedCommitteeSource,
@@ -11,6 +10,12 @@ import type { EnrichedMember } from "./enrichment.js";
 import { EnrichmentCallError } from "./enrichment.js";
 import { kipflowCall } from "./kipflow-client.js";
 import { KipflowPeopleSource, rankByRoles } from "./kipflow-people.js";
+import {
+  findOrganizationKey,
+  type OrganizationKeyDb,
+  removeOrganizationKey,
+  replaceOrganizationKey,
+} from "./organization-provider-keys.js";
 
 export const SPEEDIO_BASE_URL = "https://api-get-leads.speedio.com.br";
 export const DRIVA_HUNTER_BASE_URL = "https://api.hunter.driva.io";
@@ -146,31 +151,25 @@ function extractTitle(row: Json): string | undefined {
  */
 export class WorkspaceKipflowSettings {
   constructor(
-    private readonly prisma: Pick<PrismaClient, "integrationProviderConfig">,
+    private readonly prisma: OrganizationKeyDb,
     private readonly secrets: SecretStore,
     private readonly options: { fetch?: typeof fetch } = {},
   ) {}
 
   async configured(spaceId: string): Promise<boolean> {
-    const id = recordId("kipflow", spaceId);
     return Boolean(
-      await this.prisma.integrationProviderConfig.findUnique({
-        where: { id },
-        select: { id: true },
-      }),
+      await findOrganizationKey(this.prisma, (id) => recordId("kipflow", id), spaceId),
     );
   }
 
   async resolve(spaceId: string): Promise<{ token: string } | undefined> {
-    const id = recordId("kipflow", spaceId);
-    const row = await this.prisma.integrationProviderConfig.findUnique({ where: { id } });
+    const row = await findOrganizationKey(this.prisma, (id) => recordId("kipflow", id), spaceId);
     if (!row) return undefined;
-    return StoredToken.parse(JSON.parse(await this.secrets.load(row.ciphertext, id)));
+    return StoredToken.parse(JSON.parse(await this.secrets.load(row.ciphertext, row.id)));
   }
 
   async remove(spaceId: string): Promise<void> {
-    const id = recordId("kipflow", spaceId);
-    await this.prisma.integrationProviderConfig.deleteMany({ where: { id } });
+    await removeOrganizationKey(this.prisma, (id) => recordId("kipflow", id), spaceId);
   }
 
   async save(spaceId: string, input: { token: string }, context: AdapterContext): Promise<void> {
@@ -195,11 +194,12 @@ export class WorkspaceKipflowSettings {
     }
     if (!accepted) throw new Error("Could not verify this key");
     const stored = await this.secrets.put(JSON.stringify({ token }), context, { recordId: id });
-    await this.prisma.integrationProviderConfig.upsert({
-      where: { id },
-      create: { id, ciphertext: stored.ciphertext },
-      update: { ciphertext: stored.ciphertext },
-    });
+    await replaceOrganizationKey(
+      this.prisma,
+      (id) => recordId("kipflow", id),
+      spaceId,
+      stored.ciphertext,
+    );
   }
 }
 
@@ -269,7 +269,7 @@ function basicAuthHeader(username: string, password: string): string {
  */
 export class WorkspaceSpeedioSettings {
   constructor(
-    private readonly prisma: Pick<PrismaClient, "integrationProviderConfig">,
+    private readonly prisma: OrganizationKeyDb,
     private readonly secrets: SecretStore,
     private readonly options: { fetch?: typeof fetch; baseUrl?: string } = {},
   ) {}
@@ -279,30 +279,24 @@ export class WorkspaceSpeedioSettings {
   }
 
   async configured(spaceId: string): Promise<boolean> {
-    const id = recordId("speedio", spaceId);
     return Boolean(
-      await this.prisma.integrationProviderConfig.findUnique({
-        where: { id },
-        select: { id: true },
-      }),
+      await findOrganizationKey(this.prisma, (id) => recordId("speedio", id), spaceId),
     );
   }
 
   async resolve(
     spaceId: string,
   ): Promise<{ baseUrl: string; username: string; password: string } | undefined> {
-    const id = recordId("speedio", spaceId);
-    const row = await this.prisma.integrationProviderConfig.findUnique({ where: { id } });
+    const row = await findOrganizationKey(this.prisma, (id) => recordId("speedio", id), spaceId);
     if (!row) return undefined;
     const { username, password } = StoredBasic.parse(
-      JSON.parse(await this.secrets.load(row.ciphertext, id)),
+      JSON.parse(await this.secrets.load(row.ciphertext, row.id)),
     );
     return { baseUrl: this.baseUrl, username, password };
   }
 
   async remove(spaceId: string): Promise<void> {
-    const id = recordId("speedio", spaceId);
-    await this.prisma.integrationProviderConfig.deleteMany({ where: { id } });
+    await removeOrganizationKey(this.prisma, (id) => recordId("speedio", id), spaceId);
   }
 
   async save(
@@ -338,11 +332,12 @@ export class WorkspaceSpeedioSettings {
     const stored = await this.secrets.put(JSON.stringify({ username, password }), context, {
       recordId: id,
     });
-    await this.prisma.integrationProviderConfig.upsert({
-      where: { id },
-      create: { id, ciphertext: stored.ciphertext },
-      update: { ciphertext: stored.ciphertext },
-    });
+    await replaceOrganizationKey(
+      this.prisma,
+      (id) => recordId("speedio", id),
+      spaceId,
+      stored.ciphertext,
+    );
   }
 }
 
@@ -496,7 +491,7 @@ export function createWorkspaceSpeedioCommitteeSource(deps: {
  */
 export class WorkspaceDrivaSettings {
   constructor(
-    private readonly prisma: Pick<PrismaClient, "integrationProviderConfig">,
+    private readonly prisma: OrganizationKeyDb,
     private readonly secrets: SecretStore,
     private readonly options: { fetch?: typeof fetch; baseUrl?: string } = {},
   ) {}
@@ -506,26 +501,20 @@ export class WorkspaceDrivaSettings {
   }
 
   async configured(spaceId: string): Promise<boolean> {
-    const id = recordId("driva", spaceId);
-    return Boolean(
-      await this.prisma.integrationProviderConfig.findUnique({
-        where: { id },
-        select: { id: true },
-      }),
-    );
+    return Boolean(await findOrganizationKey(this.prisma, (id) => recordId("driva", id), spaceId));
   }
 
   async resolve(spaceId: string): Promise<{ baseUrl: string; token: string } | undefined> {
-    const id = recordId("driva", spaceId);
-    const row = await this.prisma.integrationProviderConfig.findUnique({ where: { id } });
+    const row = await findOrganizationKey(this.prisma, (id) => recordId("driva", id), spaceId);
     if (!row) return undefined;
-    const { token } = StoredToken.parse(JSON.parse(await this.secrets.load(row.ciphertext, id)));
+    const { token } = StoredToken.parse(
+      JSON.parse(await this.secrets.load(row.ciphertext, row.id)),
+    );
     return { baseUrl: this.baseUrl, token };
   }
 
   async remove(spaceId: string): Promise<void> {
-    const id = recordId("driva", spaceId);
-    await this.prisma.integrationProviderConfig.deleteMany({ where: { id } });
+    await removeOrganizationKey(this.prisma, (id) => recordId("driva", id), spaceId);
   }
 
   async save(spaceId: string, input: { token: string }, context: AdapterContext): Promise<void> {
@@ -548,11 +537,12 @@ export class WorkspaceDrivaSettings {
       throw new Error("Could not verify this key");
     }
     const stored = await this.secrets.put(JSON.stringify({ token }), context, { recordId: id });
-    await this.prisma.integrationProviderConfig.upsert({
-      where: { id },
-      create: { id, ciphertext: stored.ciphertext },
-      update: { ciphertext: stored.ciphertext },
-    });
+    await replaceOrganizationKey(
+      this.prisma,
+      (id) => recordId("driva", id),
+      spaceId,
+      stored.ciphertext,
+    );
   }
 }
 

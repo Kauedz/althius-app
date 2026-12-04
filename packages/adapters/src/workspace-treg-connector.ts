@@ -1,9 +1,14 @@
 import type { AdapterContext, SecretStore } from "@althius/adapter-kit";
-import type { PrismaClient } from "@althius/db";
 import { z } from "zod";
 import type { ConnectedCommitteeSource } from "./committee-connected-providers.js";
 import { RoutedEnrichment } from "./enrichment.js";
 import { ENRICHMENT_BASE_URL } from "./enrichment-settings.js";
+import {
+  findOrganizationKey,
+  type OrganizationKeyDb,
+  removeOrganizationKey,
+  replaceOrganizationKey,
+} from "./organization-provider-keys.js";
 
 /** A free, cheap call that only answers for a key the service accepts. */
 const CHECK_PATH =
@@ -25,7 +30,7 @@ function recordIdForSpace(spaceId: string): string {
  */
 export class WorkspaceTregSettings {
   constructor(
-    private readonly prisma: Pick<PrismaClient, "integrationProviderConfig">,
+    private readonly prisma: OrganizationKeyDb,
     private readonly secrets: SecretStore,
     private readonly options: { fetch?: typeof fetch; baseUrl?: string } = {},
   ) {}
@@ -35,28 +40,18 @@ export class WorkspaceTregSettings {
   }
 
   async configured(spaceId: string): Promise<boolean> {
-    const id = recordIdForSpace(spaceId);
-    return Boolean(
-      await this.prisma.integrationProviderConfig.findUnique({
-        where: { id },
-        select: { id: true },
-      }),
-    );
+    return Boolean(await findOrganizationKey(this.prisma, recordIdForSpace, spaceId));
   }
 
   async resolve(spaceId: string): Promise<{ baseUrl: string; token: string } | undefined> {
-    const id = recordIdForSpace(spaceId);
-    const row = await this.prisma.integrationProviderConfig.findUnique({
-      where: { id },
-    });
+    const row = await findOrganizationKey(this.prisma, recordIdForSpace, spaceId);
     if (!row) return undefined;
-    const { token } = Stored.parse(JSON.parse(await this.secrets.load(row.ciphertext, id)));
+    const { token } = Stored.parse(JSON.parse(await this.secrets.load(row.ciphertext, row.id)));
     return { baseUrl: this.baseUrl, token };
   }
 
   async remove(spaceId: string): Promise<void> {
-    const id = recordIdForSpace(spaceId);
-    await this.prisma.integrationProviderConfig.deleteMany({ where: { id } });
+    await removeOrganizationKey(this.prisma, recordIdForSpace, spaceId);
   }
 
   async save(spaceId: string, input: { token: string }, context: AdapterContext): Promise<void> {
@@ -75,11 +70,7 @@ export class WorkspaceTregSettings {
     const stored = await this.secrets.put(JSON.stringify({ token }), context, {
       recordId: id,
     });
-    await this.prisma.integrationProviderConfig.upsert({
-      where: { id },
-      create: { id, ciphertext: stored.ciphertext },
-      update: { ciphertext: stored.ciphertext },
-    });
+    await replaceOrganizationKey(this.prisma, recordIdForSpace, spaceId, stored.ciphertext);
   }
 }
 

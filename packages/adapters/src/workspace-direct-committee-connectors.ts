@@ -1,7 +1,6 @@
 // Direct, per-workspace connections to Lusha and Tomba with the workspace's own API keys, kept encrypted in the vault.
 // They take the place of the same app connected through Composio when both exist, and spend no platform credits.
 import type { AdapterContext, SecretStore } from "@althius/adapter-kit";
-import type { PrismaClient } from "@althius/db";
 import { z } from "zod";
 import {
   type ConnectedCommitteeSource,
@@ -10,6 +9,12 @@ import {
 } from "./committee-connected-providers.js";
 import type { EnrichedMember } from "./enrichment.js";
 import { rankByRoles } from "./kipflow-people.js";
+import {
+  findOrganizationKey,
+  type OrganizationKeyDb,
+  removeOrganizationKey,
+  replaceOrganizationKey,
+} from "./organization-provider-keys.js";
 
 export type WorkspaceDirectApp = "lusha" | "tomba";
 export const WORKSPACE_DIRECT_COMMITTEE_APPS: readonly WorkspaceDirectApp[] = ["lusha", "tomba"];
@@ -39,7 +44,10 @@ function splitName(fullName: string): { first: string; last: string } {
   return { first: parts[0] ?? "", last: parts.slice(1).join(" ") };
 }
 
-function headersFor(app: WorkspaceDirectApp, creds: WorkspaceDirectCredentials): Record<string, string> {
+function headersFor(
+  app: WorkspaceDirectApp,
+  creds: WorkspaceDirectCredentials,
+): Record<string, string> {
   return app === "lusha"
     ? { accept: "application/json", api_key: creds.token }
     : {
@@ -61,32 +69,26 @@ const CHECK: Record<WorkspaceDirectApp, string> = {
  */
 export class WorkspaceDirectKeys {
   constructor(
-    private readonly prisma: Pick<PrismaClient, "integrationProviderConfig">,
+    private readonly prisma: OrganizationKeyDb,
     private readonly secrets: SecretStore,
     private readonly options: { fetch?: typeof fetch } = {},
   ) {}
 
   async configured(app: WorkspaceDirectApp, spaceId: string): Promise<boolean> {
-    return Boolean(
-      await this.prisma.integrationProviderConfig.findUnique({
-        where: { id: recordId(app, spaceId) },
-        select: { id: true },
-      }),
-    );
+    return Boolean(await findOrganizationKey(this.prisma, (id) => recordId(app, id), spaceId));
   }
 
   async resolve(
     app: WorkspaceDirectApp,
     spaceId: string,
   ): Promise<WorkspaceDirectCredentials | undefined> {
-    const id = recordId(app, spaceId);
-    const row = await this.prisma.integrationProviderConfig.findUnique({ where: { id } });
+    const row = await findOrganizationKey(this.prisma, (id) => recordId(app, id), spaceId);
     if (!row) return undefined;
-    return Stored.parse(JSON.parse(await this.secrets.load(row.ciphertext, id)));
+    return Stored.parse(JSON.parse(await this.secrets.load(row.ciphertext, row.id)));
   }
 
   async remove(app: WorkspaceDirectApp, spaceId: string): Promise<void> {
-    await this.prisma.integrationProviderConfig.deleteMany({ where: { id: recordId(app, spaceId) } });
+    await removeOrganizationKey(this.prisma, (id) => recordId(app, id), spaceId);
   }
 
   async save(
@@ -100,7 +102,8 @@ export class WorkspaceDirectKeys {
       token: input.token.trim(),
       ...(input.secret?.trim() ? { secret: input.secret.trim() } : {}),
     };
-    if (!creds.token || (app === "tomba" && !creds.secret)) throw new Error("Could not verify this key");
+    if (!creds.token || (app === "tomba" && !creds.secret))
+      throw new Error("Could not verify this key");
     try {
       const response = await (this.options.fetch ?? fetch)(CHECK[app], {
         headers: headersFor(app, creds),
@@ -111,11 +114,12 @@ export class WorkspaceDirectKeys {
       throw new Error("Could not verify this key");
     }
     const stored = await this.secrets.put(JSON.stringify(creds), context, { recordId: id });
-    await this.prisma.integrationProviderConfig.upsert({
-      where: { id },
-      create: { id, ciphertext: stored.ciphertext },
-      update: { ciphertext: stored.ciphertext },
-    });
+    await replaceOrganizationKey(
+      this.prisma,
+      (id) => recordId(app, id),
+      spaceId,
+      stored.ciphertext,
+    );
   }
 }
 
@@ -133,7 +137,11 @@ async function getJson(
 // ---------------------------------------------------------------------------- Lusha
 
 /** Lusha's person answer: `{ contact: { data: {...} } }` or the data itself. */
-export function parseLushaPerson(body: unknown): { email?: string; phone?: string; linkedinUrl?: string } {
+export function parseLushaPerson(body: unknown): {
+  email?: string;
+  phone?: string;
+  linkedinUrl?: string;
+} {
   let data: Json = isObject(body) ? body : {};
   if (isObject(data.contact)) data = data.contact;
   if (isObject(data.data)) data = data.data;
@@ -200,12 +208,16 @@ export function createWorkspaceLushaCommitteeSource(deps: {
 // ---------------------------------------------------------------------------- Tomba
 
 /** Tomba's domain search rows (`data.emails`) as committee members. */
-export function parseTombaDomain(body: unknown, company: { name?: string; domain?: string }): EnrichedMember[] {
+export function parseTombaDomain(
+  body: unknown,
+  company: { name?: string; domain?: string },
+): EnrichedMember[] {
   const data = isObject(body) && isObject(body.data) ? body.data : {};
   const members: EnrichedMember[] = [];
   for (const row of list(data.emails)) {
     const fullName =
-      text(row.full_name) ?? [text(row.first_name), text(row.last_name)].filter(Boolean).join(" ").trim();
+      text(row.full_name) ??
+      [text(row.first_name), text(row.last_name)].filter(Boolean).join(" ").trim();
     if (!fullName) continue;
     const title = text(row.position);
     const email = text(row.email);
