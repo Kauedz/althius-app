@@ -91,7 +91,7 @@ msgstr "{0, plural, one {等待登入中 — 連結將在約 # 分鐘後失效�
 msgid "{0} · {1} accounts"
 msgstr ""
 
-#. placeholder {0}: roleLabel(invitation.role, t)
+#. placeholder {0}: roleLabel(invitation.role)
 #. placeholder {1}: invitation.inviterName
 #: src/pages/SpaceMembersSection.tsx
 msgid "{0} · invited by {1}"
@@ -1784,6 +1784,10 @@ msgstr ""
 msgid "Admin email"
 msgstr ""
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Administrador"
+msgstr ""
+
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Ads"
 msgstr ""
@@ -2452,6 +2456,7 @@ msgstr "詢問"
 msgid "Ask a workspace owner or admin to connect the data source."
 msgstr ""
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Ask an owner or admin if you need to invite someone."
 msgstr ""
@@ -4754,6 +4759,7 @@ msgstr ""
 #: src/components/ComputersUnavailableHint.tsx
 #: src/components/integrations/AssistantAccessPanel.tsx
 #: src/components/InviteDialog.tsx
+#: src/components/InviteTeamDialog.tsx
 #: src/components/markdown-copy.tsx
 #: src/components/PublishedPageCard.tsx
 #: src/components/VaultSettings.tsx
@@ -4828,6 +4834,7 @@ msgstr ""
 msgid "Copy Grok Bot prompt"
 msgstr ""
 
+#: src/components/InviteTeamDialog.tsx
 #: src/components/PublishedPageCard.tsx
 #: src/features/descoberta/mapa/components/RoutePanel.tsx
 #: src/pages/accounts/agenda-tab.tsx
@@ -5529,6 +5536,7 @@ msgstr ""
 msgid "Could not search catalog"
 msgstr "無法搜尋目錄"
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Could not send invitation"
 msgstr ""
@@ -6591,6 +6599,10 @@ msgstr ""
 msgid "Done"
 msgstr "完成"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Dono"
+msgstr ""
+
 #: src/components/ModelCredits.tsx
 msgid "Downgrade at renewal"
 msgstr "下次續訂時降級"
@@ -6848,6 +6860,10 @@ msgstr ""
 msgid "Editar"
 msgstr ""
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Editor"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Edits a post in the Marketing calendar. Editing an approved post resets it to pending approval."
 msgstr ""
@@ -6856,6 +6872,7 @@ msgstr ""
 msgid "Edits a recipe made by the user."
 msgstr ""
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Edits ICP, memory and accounts, and runs searches within their credit limit."
 msgstr ""
@@ -6874,6 +6891,10 @@ msgstr ""
 #: src/pages/SpaceMembersSection.tsx
 msgid "Email"
 msgstr "電子信箱"
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Email address"
+msgstr ""
 
 #: src/components/CreditLedgerCard.tsx
 msgid "Email enrichment"
@@ -7029,6 +7050,10 @@ msgstr "請輸入密碼"
 #: src/lib/user-error.ts
 msgid "Enter a valid email"
 msgstr "請輸入有效的電子郵件地址"
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Enter a valid email address."
+msgstr ""
 
 #: src/pages/hub/agenda-tab.tsx
 msgid "Enter a valid https:// meeting link."
@@ -9018,6 +9043,18 @@ msgstr ""
 msgid "Invitation accepted. Opening your space…"
 msgstr ""
 
+#: src/components/InviteTeamDialog.tsx
+msgid "Invitation link ready"
+msgstr ""
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Invitation role"
+msgstr ""
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Invitation sent"
+msgstr ""
+
 #: src/pages/AdminCompanies.tsx
 msgid "Invitation sent to {invitedEmail}"
 msgstr ""
@@ -9044,6 +9081,11 @@ msgstr "邀請朋友"
 #: src/pages/SpaceMembersSection.tsx
 msgid "Invite link"
 msgstr "邀請連結"
+
+#: src/components/InviteTeamDialog.tsx
+#: src/pages/shell/bot-rail.tsx
+msgid "Invite people"
+msgstr ""
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "Invite someone"
@@ -9346,6 +9388,10 @@ msgstr ""
 
 #: src/features/descoberta/mapa/components/ChoroplethLegend.tsx
 msgid "Legend of companies by state"
+msgstr ""
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "Leitor"
 msgstr ""
 
 #: src/components/ComputerDeviceSettings.tsx
@@ -15218,6 +15264,7 @@ msgstr ""
 msgid "Send e-mail confirmation and reminders (24h and 1h)"
 msgstr "發送電子郵件確認與提醒（提前 24 小時與 1 小時）"
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Send invite"
 msgstr ""
@@ -16647,6 +16694,11 @@ msgstr ""
 msgid "The e-mail could not be sent. Share this link instead."
 msgstr ""
 
+#. placeholder {0}: result.email
+#: src/components/InviteTeamDialog.tsx
+msgid "The e-mail did not go out. Send {0} this link."
+msgstr ""
+
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "The Federal Revenue data is not imported for this state yet."
 msgstr ""
@@ -16838,6 +16890,10 @@ msgstr "這些檔案或選項已不再相符。請重新選擇檔案。"
 #: src/components/VaultSettings.tsx
 msgid "These saved settings can't be read. Remove it and add it again."
 msgstr "無法讀取已儲存的設定，請移除後重新新增。"
+
+#: src/components/InviteTeamDialog.tsx
+msgid "They join this workspace and work with the same bots, accounts and memory."
+msgstr ""
 
 #: src/components/call/CallCard.tsx
 #: src/pages/ModelRoleSettings.tsx
@@ -18001,6 +18057,7 @@ msgstr ""
 msgid "View source"
 msgstr ""
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Views and chats with the bots, without editing."
 msgstr ""

@@ -91,7 +91,7 @@ msgstr "{0, plural, one {Waiting for sign-in — the link expires in about # min
 msgid "{0} · {1} accounts"
 msgstr "{0} · {1} accounts"
 
-#. placeholder {0}: roleLabel(invitation.role, t)
+#. placeholder {0}: roleLabel(invitation.role)
 #. placeholder {1}: invitation.inviterName
 #: src/pages/SpaceMembersSection.tsx
 msgid "{0} · invited by {1}"
@@ -1784,6 +1784,10 @@ msgstr "Adjust the filters to see the distribution by state."
 msgid "Admin email"
 msgstr "Admin email"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Administrador"
+msgstr "Administrador"
+
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Ads"
 msgstr "Ads"
@@ -2452,6 +2456,7 @@ msgstr "Ask"
 msgid "Ask a workspace owner or admin to connect the data source."
 msgstr "Ask a workspace owner or admin to connect the data source."
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Ask an owner or admin if you need to invite someone."
 msgstr "Ask an owner or admin if you need to invite someone."
@@ -4754,6 +4759,7 @@ msgstr "Copiar link"
 #: src/components/ComputersUnavailableHint.tsx
 #: src/components/integrations/AssistantAccessPanel.tsx
 #: src/components/InviteDialog.tsx
+#: src/components/InviteTeamDialog.tsx
 #: src/components/markdown-copy.tsx
 #: src/components/PublishedPageCard.tsx
 #: src/components/VaultSettings.tsx
@@ -4828,6 +4834,7 @@ msgstr "Copy email"
 msgid "Copy Grok Bot prompt"
 msgstr "Copy Grok Bot prompt"
 
+#: src/components/InviteTeamDialog.tsx
 #: src/components/PublishedPageCard.tsx
 #: src/features/descoberta/mapa/components/RoutePanel.tsx
 #: src/pages/accounts/agenda-tab.tsx
@@ -5529,6 +5536,7 @@ msgstr "Could not schedule meeting"
 msgid "Could not search catalog"
 msgstr "Could not search catalog"
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Could not send invitation"
 msgstr "Could not send invitation"
@@ -6591,6 +6599,10 @@ msgstr "Don't show this again"
 msgid "Done"
 msgstr "Done"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Dono"
+msgstr "Dono"
+
 #: src/components/ModelCredits.tsx
 msgid "Downgrade at renewal"
 msgstr "Downgrade at renewal"
@@ -6848,6 +6860,10 @@ msgstr "Edit suggested account note"
 msgid "Editar"
 msgstr "Editar"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Editor"
+msgstr "Editor"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Edits a post in the Marketing calendar. Editing an approved post resets it to pending approval."
 msgstr "Edits a post in the Marketing calendar. Editing an approved post resets it to pending approval."
@@ -6856,6 +6872,7 @@ msgstr "Edits a post in the Marketing calendar. Editing an approved post resets 
 msgid "Edits a recipe made by the user."
 msgstr "Edits a recipe made by the user."
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Edits ICP, memory and accounts, and runs searches within their credit limit."
 msgstr "Edits ICP, memory and accounts, and runs searches within their credit limit."
@@ -6874,6 +6891,10 @@ msgstr "Edits ICP, memory and accounts, and runs searches within their credit li
 #: src/pages/SpaceMembersSection.tsx
 msgid "Email"
 msgstr "Email"
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Email address"
+msgstr "Email address"
 
 #: src/components/CreditLedgerCard.tsx
 msgid "Email enrichment"
@@ -7029,6 +7050,10 @@ msgstr "Enter a password"
 #: src/lib/user-error.ts
 msgid "Enter a valid email"
 msgstr "Enter a valid email"
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Enter a valid email address."
+msgstr "Enter a valid email address."
 
 #: src/pages/hub/agenda-tab.tsx
 msgid "Enter a valid https:// meeting link."
@@ -9040,6 +9065,18 @@ msgstr "Investment funding"
 msgid "Invitation accepted. Opening your space…"
 msgstr "Invitation accepted. Opening your space…"
 
+#: src/components/InviteTeamDialog.tsx
+msgid "Invitation link ready"
+msgstr "Invitation link ready"
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Invitation role"
+msgstr "Invitation role"
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Invitation sent"
+msgstr "Invitation sent"
+
 #: src/pages/AdminCompanies.tsx
 msgid "Invitation sent to {invitedEmail}"
 msgstr "Invitation sent to {invitedEmail}"
@@ -9066,6 +9103,11 @@ msgstr "Invite friends"
 #: src/pages/SpaceMembersSection.tsx
 msgid "Invite link"
 msgstr "Invite link"
+
+#: src/components/InviteTeamDialog.tsx
+#: src/pages/shell/bot-rail.tsx
+msgid "Invite people"
+msgstr "Invite people"
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "Invite someone"
@@ -9369,6 +9411,10 @@ msgstr ""
 #: src/features/descoberta/mapa/components/ChoroplethLegend.tsx
 msgid "Legend of companies by state"
 msgstr "Legend of companies by state"
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "Leitor"
+msgstr "Leitor"
 
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Let bots use this computer"
@@ -15240,6 +15286,7 @@ msgstr "Send draft to Approvals"
 msgid "Send e-mail confirmation and reminders (24h and 1h)"
 msgstr "Send e-mail confirmation and reminders (24h and 1h)"
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Send invite"
 msgstr "Send invite"
@@ -16669,6 +16716,11 @@ msgstr "The e-mail could not be sent. Copy the invite link below instead."
 msgid "The e-mail could not be sent. Share this link instead."
 msgstr "The e-mail could not be sent. Share this link instead."
 
+#. placeholder {0}: result.email
+#: src/components/InviteTeamDialog.tsx
+msgid "The e-mail did not go out. Send {0} this link."
+msgstr "The e-mail did not go out. Send {0} this link."
+
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "The Federal Revenue data is not imported for this state yet."
 msgstr "The Federal Revenue data is not imported for this state yet."
@@ -16860,6 +16912,10 @@ msgstr "These files or choices no longer match. Choose the files again."
 #: src/components/VaultSettings.tsx
 msgid "These saved settings can't be read. Remove it and add it again."
 msgstr "These saved settings can't be read. Remove it and add it again."
+
+#: src/components/InviteTeamDialog.tsx
+msgid "They join this workspace and work with the same bots, accounts and memory."
+msgstr "They join this workspace and work with the same bots, accounts and memory."
 
 #: src/components/call/CallCard.tsx
 #: src/pages/ModelRoleSettings.tsx
@@ -18023,6 +18079,7 @@ msgstr "View published post"
 msgid "View source"
 msgstr "View source"
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Views and chats with the bots, without editing."
 msgstr "Views and chats with the bots, without editing."
