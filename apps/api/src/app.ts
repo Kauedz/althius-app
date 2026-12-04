@@ -26,6 +26,7 @@ import type {
   ComposioProvider,
   ConnectorRegistry,
   MatrixLineSurface,
+  MatrixReply,
   PluginRepoFetcher,
   RemoteConnectorDependencies,
   UserDeviceGateway,
@@ -166,6 +167,7 @@ import {
   providerCostSettings,
   provisionMessagingIdentity,
   pushSessionExpiresAt,
+  recordConnectorPairingRequest,
   recordMatrixReply,
   rememberMatrixChat,
   rememberMatrixPerson,
@@ -208,6 +210,7 @@ import {
   requestClientIp,
   withClientIp,
 } from "./client-ip.js";
+import { createConnectorInbound } from "./connector-inbound.js";
 import { cspReportRoutes } from "./csp-report.js";
 import { mountDiagramScript } from "./diagram-script.js";
 import { configuredEmailProvider } from "./email.js";
@@ -234,6 +237,7 @@ import { sendReferralEmails, startReferralEmails } from "./referral-email.js";
 import { deliverReplyNotices } from "./reply-pushes.js";
 import { mountApiRequestBodyLimits } from "./request-body-limit.js";
 import { createRouter } from "./router.js";
+import { connectorMatrixUser } from "./routes/connector-store.js";
 import { mountScreenTarget } from "./screen-proxy.js";
 import { createAuthResponseAudit } from "./security-audit.js";
 import { SignupAllowlist } from "./signup-allowlist.js";
@@ -512,6 +516,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
               onLine: (line) => {
                 whatsappLine = line;
               },
+              connectorOutbound: true,
             }),
         });
   void deploymentSurface?.reload();
@@ -1325,6 +1330,32 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     sessionActor,
   );
   mountWebhookHttpRoutes(app, { prisma, secrets, events, jobs });
+  let connectorDispatch: ((event: MessagingInboundEvent) => Promise<void>) | undefined;
+  const connectorInbound = createConnectorInbound({
+    matrix: matrixClient ?? {
+      joinedRooms: async () => [],
+      joinedMembers: async () => [],
+      roomState: async () => [],
+      sendReaction: async () => undefined,
+    },
+    matrixUserId: connectorMatrixUser,
+    loadLinks: () =>
+      prisma.connectorLink.findMany({
+        where: {
+          provider: "whatsapp",
+          transport: "matrix",
+          status: "connected",
+          enabled: true,
+        },
+        include: { allowedSenders: true },
+      }),
+    dispatch: (event) => (connectorDispatch ? connectorDispatch(event) : Promise.resolve()),
+    pair: async (spaceId, linkId, senderId, name) => {
+      await recordConnectorPairingRequest(prisma, { spaceId, linkId, senderId, name });
+    },
+    rememberEvent: (threadId, eventId, reactions) =>
+      whatsappLine?.rememberConnectorEvent(threadId, eventId, reactions),
+  });
   if (matrixConfig?.hsToken) {
     mountMatrixAppservice(app, {
       hsToken: matrixConfig.hsToken,
@@ -1365,6 +1396,10 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       },
       ...(matrixClient
         ? {
+            connectors: {
+              receive: (reply: MatrixReply) =>
+                runAsSystem("route connector WhatsApp inbound", () => connectorInbound(reply)),
+            },
             // The chats a bridge opens on its own (the person wrote first, or accepted an invitation) are joined
             // and tied to their contact, so their replies reach the account too.
             portals: createMatrixPortals({
@@ -1373,6 +1408,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
             }),
             line: {
               userMxid: matrixClient.userMxid(MATRIX_LINE_USER),
+              ownsRoom: (roomId) => whatsappLine?.ownsRoom(roomId) ?? Promise.resolve(false),
               receive: async (reply) => {
                 await whatsappLine?.receive(reply);
               },
@@ -1405,6 +1441,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   const pendingTeamChatInbound = new PendingTeamChatInbound();
   const receipts = messaging ? createMessagingReceipts(messaging) : undefined;
   if (messaging) {
+    connectorDispatch = (event) => runAsSystem("messaging inbound", () => handleInbound(event));
     const inboundDeps = {
       prisma,
       events,

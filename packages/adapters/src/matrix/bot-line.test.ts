@@ -4,7 +4,12 @@ import {
   emptyMessagingSurface,
 } from "../reloadable-messaging-surface.js";
 import { handleMatrixTransaction } from "./appservice.js";
-import { MATRIX_LINE_USER, MatrixLineSurface, whatsappAddressOf } from "./bot-line.js";
+import {
+  MATRIX_LINE_USER,
+  MatrixLineSurface,
+  whatsappAddressOf,
+  whatsappLineSurfaces,
+} from "./bot-line.js";
 import type { MatrixClient } from "./client.js";
 
 const LINE_MXID = "@althius_whatsappline:althius.local";
@@ -17,11 +22,13 @@ function client(joined: string[] = ["!line:althius.local"]) {
     joinedRooms: vi.fn(async () => joined),
     joinRoom: vi.fn(async () => undefined),
     sendText: vi.fn(async () => undefined),
+    sendReaction: vi.fn(async () => undefined),
     startChat: vi.fn(async () => ({ roomId: "!new:althius.local" })),
   } as unknown as MatrixClient & {
     joinedRooms: ReturnType<typeof vi.fn>;
     joinRoom: ReturnType<typeof vi.fn>;
     sendText: ReturnType<typeof vi.fn>;
+    sendReaction: ReturnType<typeof vi.fn>;
     startChat: ReturnType<typeof vi.fn>;
   };
 }
@@ -96,6 +103,66 @@ describe("the WhatsApp line for talking to bots", () => {
     expect(sent).toEqual({ handle: "k1" });
   });
 
+  it("answers connector rooms as that connector's Matrix user", async () => {
+    const matrix = client();
+    const line = new MatrixLineSurface({ client: matrix, loginId: "5511999990000" });
+    const threadId = `whatsapp:connector:${encodeURIComponent("u1-cn-link1")}:${encodeURIComponent("!private:althius.local")}`;
+    await line.sendToThread({ threadId, body: "Resposta" }, {} as never);
+    expect(matrix.sendText).toHaveBeenCalledWith(
+      "u1-cn-link1",
+      "!private:althius.local",
+      "Resposta",
+      expect.any(String),
+    );
+  });
+
+  it("reacts to the remembered connector event only when enabled, including failed sends", async () => {
+    const matrix = client();
+    const line = new MatrixLineSurface({ client: matrix, loginId: "" });
+    const threadId = "whatsapp:connector:u1:!private%3Ahs";
+    line.rememberConnectorEvent(threadId, "$in", true);
+    await line.sendToThread({ threadId, body: "Resposta" }, {} as never);
+    expect(matrix.sendReaction).toHaveBeenLastCalledWith(
+      "u1",
+      "!private:hs",
+      "$in",
+      "✅",
+      expect.any(String),
+    );
+
+    const quietThread = "whatsapp:connector:u1:!quiet%3Ahs";
+    line.rememberConnectorEvent(quietThread, "$quiet", false);
+    await line.sendToThread({ threadId: quietThread, body: "Resposta" }, {} as never);
+    expect(matrix.sendReaction).toHaveBeenCalledTimes(1);
+
+    const failedThread = "whatsapp:connector:u1:!failed%3Ahs";
+    line.rememberConnectorEvent(failedThread, "$failed", true);
+    vi.mocked(matrix.sendText).mockRejectedValueOnce(new Error("send failed"));
+    await expect(
+      line.sendToThread({ threadId: failedThread, body: "Resposta" }, {} as never),
+    ).rejects.toThrow("send failed");
+    expect(matrix.sendReaction).toHaveBeenLastCalledWith(
+      "u1",
+      "!failed:hs",
+      "$failed",
+      "❌",
+      expect.any(String),
+    );
+  });
+
+  it("keeps connector outbound available without a global line only when requested", async () => {
+    const matrix = client();
+    const prisma = { senderAccount: { findFirst: vi.fn(async () => null) } } as never;
+    await expect(whatsappLineSurfaces({ prisma, client: matrix })).resolves.toEqual([]);
+    const surfaces = await whatsappLineSurfaces({
+      prisma,
+      client: matrix,
+      connectorOutbound: true,
+    });
+    expect(surfaces).toHaveLength(1);
+    expect(surfaces[0]?.platforms()).toEqual([expect.objectContaining({ provider: "whatsapp" })]);
+  });
+
   it("opens a chat with a number through the bridge when the bot writes first", async () => {
     const matrix = client();
     const line = new MatrixLineSurface({ client: matrix, loginId: "5511999990000" });
@@ -130,6 +197,17 @@ describe("the line among the other platforms", () => {
     await expect(
       combined.sendToThread({ threadId: "telegram:1", body: "oi" }, {} as never),
     ).rejects.toThrow();
+  });
+
+  it("routes connector threads to the Matrix surface for their provider", async () => {
+    const matrix = client();
+    const line = new MatrixLineSurface({ client: matrix, loginId: "" });
+    const combined = combineMessagingSurfaces([emptyMessagingSurface(), line]);
+    await combined.sendToThread(
+      { threadId: "whatsapp:connector:u1:!private%3Ahs", body: "oi" },
+      {} as never,
+    );
+    expect(matrix.sendText).toHaveBeenCalledWith("u1", "!private:hs", "oi", expect.any(String));
   });
 });
 

@@ -106,6 +106,7 @@ export interface MatrixClient {
   joinedRooms(userId: string): Promise<string[]>;
   /** Who is in a room the user joined. */
   joinedMembers(userId: string, roomId: string): Promise<string[]>;
+  roomState(userId: string, roomId: string): Promise<unknown[]>;
   /** The one-to-one chats a bridge invited the user to and the user has not joined yet. */
   pendingDirectInvites(userId: string): Promise<Array<{ roomId: string; inviter: string }>>;
   /**
@@ -603,6 +604,14 @@ export function createMatrixClient(
       );
       const joined = body.joined;
       return joined && typeof joined === "object" ? Object.keys(joined) : [];
+    },
+
+    async roomState(userId, roomId) {
+      const body = await call(
+        `${home}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state?${asUser(userId)}`,
+        { token: config.asToken },
+      );
+      return Array.isArray(body) ? body : [];
     },
 
     async pendingDirectInvites(userId) {
