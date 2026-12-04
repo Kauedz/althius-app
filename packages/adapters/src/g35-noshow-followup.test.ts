@@ -45,6 +45,7 @@ function createNoShowDb(options: {
     crmUrl: null as string | null,
     sentToCrmAt: null as Date | null,
     crmCheckedAt: null as Date | null,
+    receitaCheckedAt: null as Date | null,
     createdAt: new Date(),
     updatedAt: new Date(),
     archivedAt: null as Date | null,

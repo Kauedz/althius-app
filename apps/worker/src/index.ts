@@ -13,6 +13,7 @@ import {
   ChainedEnrichment,
   ComposioConnector,
   collectInstagramEngagement,
+  createAutomationHandlers,
   createComposioApifyCollector,
   createComposioSchemaGuard,
   createDiscoveryDependencies,
@@ -23,9 +24,7 @@ import {
   createOutboundSender,
   createSearxngFirecrawlSignalCollector,
   createSequenceDispatcher,
-  createAutomationHandlers,
   dispatchTriggerWorkflows,
-  runDueWorkflowSchedules,
   dnsEmailCheck,
   EnrichmentSettings,
   IntegrationProviderSettings,
@@ -47,6 +46,7 @@ import {
   reconcileMeetingBookings,
   reconcilePendingCallAnalyses,
   routeSignalCollectors,
+  runDueWorkflowSchedules,
   type SenderRoutes,
   senderAvailability,
   TregSignalCollector,
@@ -97,6 +97,7 @@ import {
   installedMessaging,
   isComposioEnabled,
   isPipedreamEnabled,
+  linkAccountsToReceita,
   logContextDecision,
   McpConnector,
   McpOAuthBroker,
@@ -627,7 +628,10 @@ async function main() {
               },
               onAccountChange: (spaceId) => accountEvents.notify(spaceId),
               onFunnelEvent: async (storedEvent) => {
-                const channel = typeof storedEvent.payload.channel === "string" ? storedEvent.payload.channel : null;
+                const channel =
+                  typeof storedEvent.payload.channel === "string"
+                    ? storedEvent.payload.channel
+                    : null;
                 const basePayload: Record<string, unknown> = {
                   ...storedEvent.payload,
                   eventId: storedEvent.id,
@@ -648,8 +652,10 @@ async function main() {
                   storedEvent.eventType === "signal_added"
                     ? ["signal", "funnel_event"]
                     : ["funnel_event"];
-                if (storedEvent.eventType === "inbound_reply" && channel === "whatsapp") kinds.push("whatsapp");
-                if (storedEvent.eventType === "inbound_reply" && channel === "email") kinds.push("email");
+                if (storedEvent.eventType === "inbound_reply" && channel === "whatsapp")
+                  kinds.push("whatsapp");
+                if (storedEvent.eventType === "inbound_reply" && channel === "email")
+                  kinds.push("email");
                 for (const triggerKind of kinds) {
                   try {
                     await dispatchTriggerWorkflows(automationRuntimeDeps, {
@@ -855,6 +861,14 @@ async function main() {
         if (result.processed > 0) getLogger().info("company enrichment tick", result);
       };
     })(),
+    // Every person found sits on an account; an account without a CNPJ is tied to its Receita company.
+    reconcileReceitaLinks: async () => {
+      const result = await linkAccountsToReceita({
+        prisma,
+        onLinked: (spaceId) => accountEvents.notify(spaceId),
+      });
+      if (result.linked > 0) getLogger().info("accounts tied to the Receita base", result);
+    },
     // Meta Ad Library nightly indexing is off until it uses the official Meta token (no Apify for Meta).
     reconcileMarketing: async () => {
       if (process.env.MARKETING_POST_PUBLISHING_ENABLED === "true") {

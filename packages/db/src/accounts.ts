@@ -1183,7 +1183,11 @@ export async function updateAccount(
     if (prev) beforeStage = coerceStage(prev.stage);
   }
   const data: Prisma.TargetAccountUpdateInput = {};
-  if (input.name !== undefined) data.name = input.name;
+  if (input.name !== undefined) {
+    data.name = input.name;
+    // Another name is another way to find the company in the Receita base.
+    data.receitaCheckedAt = null;
+  }
   if (input.segment !== undefined) data.segment = input.segment || null;
   if (input.fit !== undefined) data.fit = input.fit;
   if (input.stage !== undefined) data.stage = input.stage;
@@ -1199,8 +1203,9 @@ export async function updateAccount(
       if (other) return { ok: false, error: `${other.name} already has that site.` };
     }
     data.domain = domain;
-    // A new site is something new to look for in the CRM.
+    // A new site is something new to look for in the CRM and in the Receita base.
     data.crmCheckedAt = null;
+    data.receitaCheckedAt = null;
   }
   if (input.cnpj !== undefined) {
     data.legalIdentifier = input.cnpj ? normalizeCnpj(input.cnpj) : null;
