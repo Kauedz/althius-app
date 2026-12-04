@@ -1878,6 +1878,11 @@ msgstr "Agenda or talking points"
 msgid "Agent"
 msgstr "Agent"
 
+#. placeholder {0}: active.name
+#: src/pages/shell/composer-agent-picker.tsx
+msgid "Agent: {0}"
+msgstr "Agent: {0}"
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Agents:"
 msgstr "Agents:"
@@ -1898,6 +1903,7 @@ msgstr "AI step"
 #: src/pages/marketing/campaigns-tab.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/sequences/sequences-page.tsx
+#: src/pages/shell/sidebar-wide-controls.tsx
 msgid "All"
 msgstr "All"
 
@@ -5906,6 +5912,7 @@ msgstr "CPL"
 #: src/pages/shell/bot-rail.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
+#: src/pages/shell/sidebar-wide-controls.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Create"
 msgstr "Create"
@@ -7773,6 +7780,7 @@ msgstr "Filtered out"
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/activity-drawer.tsx
 #: src/pages/shell/shell-sidebar.tsx
+#: src/pages/shell/sidebar-wide-controls.tsx
 msgid "Filters"
 msgstr "Filters"
 
@@ -11327,6 +11335,10 @@ msgstr "No address found for this CEP. You can type it."
 #: src/pages/accounts/account-location.tsx
 msgid "No address yet."
 msgstr "No address yet."
+
+#: src/pages/shell/composer-agent-picker.tsx
+msgid "No agents match"
+msgstr "No agents match"
 
 #: src/pages/PluginsOverlay.tsx
 msgid "No apps match your search."
@@ -15010,6 +15022,7 @@ msgstr "Screens"
 #: src/pages/shell/command-palette.tsx
 #: src/pages/shell/shell-sidebar.tsx
 #: src/pages/shell/sidebar-header.tsx
+#: src/pages/shell/sidebar-wide-controls.tsx
 msgid "Search"
 msgstr "Search"
 
@@ -15024,6 +15037,10 @@ msgstr "Search {label}"
 #: src/pages/accounts/accounts-page.tsx
 msgid "Search accounts"
 msgstr "Search accounts"
+
+#: src/pages/shell/composer-agent-picker.tsx
+msgid "Search agents"
+msgstr "Search agents"
 
 #: src/components/OverLimitDialog.tsx
 #: src/pages/accounts/discovery-tab.tsx
@@ -15775,6 +15792,7 @@ msgstr "Show again"
 msgid "Show all"
 msgstr "Show all"
 
+#: src/pages/shell/bot-rail.tsx
 #: src/pages/shell/sidebar-header.tsx
 msgid "Show bots"
 msgstr "Show bots"
@@ -15869,6 +15887,10 @@ msgstr "Shows the Standing Brief interruption rules, autonomous credit limit, an
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Sidebar density"
 msgstr "Sidebar density"
+
+#: src/pages/shell/sidebar-wide-controls.tsx
+msgid "Sidebar lists"
+msgstr "Sidebar lists"
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/docs/DocsPortal.tsx
@@ -17827,6 +17849,7 @@ msgid "Unpublish a page"
 msgstr "Unpublish a page"
 
 #: src/pages/accounts/interactions-inbox.tsx
+#: src/pages/shell/sidebar-wide-controls.tsx
 msgid "Unread"
 msgstr "Unread"
 

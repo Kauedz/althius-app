@@ -46,6 +46,7 @@ import { ActivityDrawer } from "./activity-drawer";
 import { ModuleMenu, RailModuleMenu } from "./module-menu";
 import { groupReplyNotices, ReplyNoticeList, useReplyNoticeText } from "./reply-notices";
 import { SidebarHeader } from "./sidebar-header";
+import { SidebarWideSearch, type SidebarWideTab, SidebarWideTabs } from "./sidebar-wide-controls";
 import type { SidebarSearch } from "./use-sidebar-search";
 
 type User = { name?: string | null; email?: string; image?: string | null };
@@ -159,6 +160,10 @@ export function ShellSidebar({
   openSkills,
   activeModule,
   onSelectModule,
+  wideTab = "all",
+  onWideTab,
+  unreadCount = 0,
+  createMenu,
 }: {
   isMobile: boolean;
   mobileOpen: boolean;
@@ -187,6 +192,12 @@ export function ShellSidebar({
   /** The module the URL or an open overlay points at. */
   activeModule: ShellModuleId | null;
   onSelectModule: (id: ShellModuleId) => void;
+  /** OpenBot wide sidebar tabs on desktop: Todos / Não lidas. */
+  wideTab?: SidebarWideTab;
+  onWideTab?: (tab: SidebarWideTab) => void;
+  unreadCount?: number;
+  /** The "+" menu (new bot, group, space), the same one as the rail. */
+  createMenu?: ReactNode;
 }) {
   const { t, i18n } = useLingui();
   const waitingApprovals = useWaitingApprovals();
@@ -218,6 +229,7 @@ export function ShellSidebar({
       ? billing.byokFreeUntil
       : null;
   const [menuOpen, setMenuOpen] = useState(false);
+  const [wideCreateOpen, setWideCreateOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [activityOpen, setActivityOpen] = useState(false);
   const referral = billing?.referral;
@@ -421,63 +433,69 @@ export function ShellSidebar({
         }
       >
         <div className="flex h-full min-h-0 w-full flex-row overflow-hidden bg-sidebar">
-          {renderRail({
-            accountMenu: accountMenuNode,
-            modules:
-              mini && !isMobile ? (
-                <RailModuleMenu
-                  active={activeModule}
-                  onSelect={onSelectModule}
-                  waiting={{ approvals: waitingApprovals }}
-                />
-              ) : null,
-            notices: (
-              <RailNotices
-                unread={
-                  (announcements.enabled ? announcements.items.length : 0) +
-                  groupReplyNotices(replyNotices.notices).length
-                }
-                replies={(close) => (
-                  <ReplyNoticeList
-                    notices={replyNotices.notices}
-                    onClearAll={() => void replyNotices.read().catch(() => undefined)}
-                    onDismiss={(group) => void replyNotices.read(group.ids).catch(() => undefined)}
-                    onOpen={(group) => {
-                      close();
-                      void replyNotices.read(group.ids).catch(() => undefined);
-                      openReplyNotice(group.latest);
-                    }}
-                  />
-                )}
-                onOpenActivity={() => setActivityOpen(true)}
-              >
-                <SidebarOnboardingChip
-                  bots={bots}
-                  navigate={navigate}
-                  closeMobileSidebar={() => setMobileOpen(false)}
-                />
-                <PasskeyOffer />
-                <AnnouncementCard state={announcements} />
-                {freeUntil ? (
-                  <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                    <span className="min-w-0 truncate">
-                      <Trans>Free plan ends {day}</Trans>
-                    </span>
-                    {billing?.canManage ? (
-                      <Button variant="outline" size="sm" onClick={showPlans}>
-                        <Trans>Upgrade</Trans>
-                      </Button>
+          {/* OpenBot wide sidebar: on desktop the wide panel replaces the rail; the rail stays the folded state. */}
+          {isMobile || mini
+            ? renderRail({
+                accountMenu: accountMenuNode,
+                modules:
+                  mini && !isMobile ? (
+                    <RailModuleMenu
+                      active={activeModule}
+                      onSelect={onSelectModule}
+                      waiting={{ approvals: waitingApprovals }}
+                    />
+                  ) : null,
+                notices: (
+                  <RailNotices
+                    unread={
+                      (announcements.enabled ? announcements.items.length : 0) +
+                      groupReplyNotices(replyNotices.notices).length
+                    }
+                    replies={(close) => (
+                      <ReplyNoticeList
+                        notices={replyNotices.notices}
+                        onClearAll={() => void replyNotices.read().catch(() => undefined)}
+                        onDismiss={(group) =>
+                          void replyNotices.read(group.ids).catch(() => undefined)
+                        }
+                        onOpen={(group) => {
+                          close();
+                          void replyNotices.read(group.ids).catch(() => undefined);
+                          openReplyNotice(group.latest);
+                        }}
+                      />
+                    )}
+                    onOpenActivity={() => setActivityOpen(true)}
+                  >
+                    <SidebarOnboardingChip
+                      bots={bots}
+                      navigate={navigate}
+                      closeMobileSidebar={() => setMobileOpen(false)}
+                    />
+                    <PasskeyOffer />
+                    <AnnouncementCard state={announcements} />
+                    {freeUntil ? (
+                      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                        <span className="min-w-0 truncate">
+                          <Trans>Free plan ends {day}</Trans>
+                        </span>
+                        {billing?.canManage ? (
+                          <Button variant="outline" size="sm" onClick={showPlans}>
+                            <Trans>Upgrade</Trans>
+                          </Button>
+                        ) : null}
+                      </div>
                     ) : null}
-                  </div>
-                ) : null}
-              </RailNotices>
-            ),
-          })}
+                  </RailNotices>
+                ),
+              })
+            : null}
 
           {!mini || isMobile ? (
             <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-sidebar">
               <SidebarHeader
                 mini={false}
+                hideSearch={!isMobile && !mini}
                 activityMode={activityMode}
                 toggleActivityMode={toggleActivityMode}
                 searchOpen={searchOpen}
@@ -497,7 +515,29 @@ export function ShellSidebar({
                 setBotsSidebarCollapsedPref={setCollapsedPref}
               />
 
-              {!(activityMode || searchOpen || query) ? null : (
+              {!isMobile && !mini && !activityMode ? (
+                <>
+                  <SidebarWideSearch
+                    query={query}
+                    onQuery={(next) => {
+                      setQuery(next);
+                      setSearchOpen(next.length > 0);
+                    }}
+                    filterActive={wideTab === "unread"}
+                    onToggleFilter={() => onWideTab?.(wideTab === "unread" ? "all" : "unread")}
+                    createMenu={createMenu}
+                    createOpen={wideCreateOpen}
+                    onCreateOpenChange={setWideCreateOpen}
+                  />
+                  <SidebarWideTabs
+                    tab={wideTab}
+                    onTab={(next) => onWideTab?.(next)}
+                    unreadCount={unreadCount}
+                  />
+                </>
+              ) : null}
+
+              {!(activityMode || ((searchOpen || query) && (isMobile || mini))) ? null : (
                 <InputGroup
                   data-testid="sidebar-search"
                   className="mx-3 mb-2 w-auto rounded-xl border border-border/60 bg-background text-muted-foreground focus-within:border-ring"

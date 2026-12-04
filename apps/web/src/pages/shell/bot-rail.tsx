@@ -16,7 +16,7 @@ import {
 } from "@althius/ui-web";
 import { i18n } from "@lingui/core";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Plug, Plus, Search } from "lucide-react";
+import { PanelLeftOpen, Plug, Plus, Search } from "lucide-react";
 import type { Dispatch, KeyboardEvent, ReactNode, RefObject, SetStateAction } from "react";
 import { Suspense, useRef, useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
@@ -94,6 +94,8 @@ export type BotRailProps = {
   onIntegrations: () => void;
   /** Opens the Cmd-K search (runs, chats, bots, modules); the rail replaced the old nav panel search. */
   onSearch: () => void;
+  /** OpenBot wide sidebar: opens the wide panel again from the folded rail. */
+  onExpand?: () => void;
   accountMenu: ReactNode;
   /** Module icons shown above the bots while the nav panel is closed. */
   modules?: ReactNode;
@@ -367,6 +369,7 @@ export function BotRail({
   setCreateBotOpen,
   onIntegrations,
   onSearch,
+  onExpand,
   accountMenu,
   modules,
   notices,
@@ -423,6 +426,22 @@ export function BotRail({
       >
         {hasWindowChrome ? <WindowChrome /> : null}
       </div>
+
+      {onExpand ? (
+        <IconTooltip side="inline-end" label={t`Show bots`}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={t`Show bots`}
+            data-testid="restore-bots-sidebar"
+            onClick={onExpand}
+            className="app-no-drag mb-1 size-9 rounded-xl text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground"
+          >
+            <PanelLeftOpen size={18} strokeWidth={1.7} aria-hidden="true" />
+          </Button>
+        </IconTooltip>
+      ) : null}
 
       {modules ? (
         <div className="flex w-full shrink-0 flex-col items-center">

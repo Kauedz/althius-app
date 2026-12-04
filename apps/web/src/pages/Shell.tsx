@@ -50,6 +50,7 @@ import {
   getBotsSidebarDensity,
   subscribeBotsSidebarDensity,
 } from "../lib/bots-sidebar-density-pref";
+import { readBotsSidebarCollapsed, writeBotsSidebarCollapsed } from "../lib/bots-sidebar-pref";
 import { setCallMinimized, startCall, useCallSession } from "../lib/call-session";
 import {
   getComposerEnterToSend,
@@ -80,12 +81,14 @@ import { HostComputerPrompt } from "./HostComputerPrompt";
 import { RoutineList } from "./RoutineEditor";
 import { useSettingsNavItems } from "./settings-nav";
 import { ArchivedChats } from "./shell/archived-chats";
+import { BotCreatePicker } from "./shell/bot-picker";
 import { BotRail } from "./shell/bot-rail";
 import { ChatContextMenu } from "./shell/chat-context-menu";
 import { ChatHeader } from "./shell/chat-header";
 import { FALLBACK_BOT_COLOR } from "./shell/chat-shared";
 import type { CommandPaletteAction } from "./shell/command-palette";
 import { Composer } from "./shell/composer";
+import { ComposerAgentPicker } from "./shell/composer-agent-picker";
 import { ComposerBotControls } from "./shell/composer-controls";
 import { ComputerOverlay } from "./shell/computer-overlay";
 import { ComputerPanel } from "./shell/computer-panel";
@@ -99,6 +102,7 @@ import { ShellSidePanel } from "./shell/side-panel";
 import { useCreateMenu } from "./shell/sidebar-header";
 import { BotsSidebarLayout } from "./shell/sidebar-layout";
 import { SidebarRoster } from "./shell/sidebar-roster";
+import type { SidebarWideTab } from "./shell/sidebar-wide-controls";
 import { commitSpaceRename, countUnreadChats, sidebarGroupsForSpaces } from "./shell/space-sidebar";
 import { Transcript } from "./shell/transcript";
 import { useBrowserNotifications } from "./shell/use-browser-notifications";
@@ -207,8 +211,19 @@ function SpaceShell() {
     refreshBots,
   } = roster;
   const { collapsedSidebarSections, toggleSidebarSection } = useSidebarExpansion(userId);
-  // Round 5: the 248px nav panel is gone on desktop; the 64px rail is the whole sidebar (Grok Bot style).
-  const botsSidebarCollapsed = true;
+  // OpenBot wide sidebar on desktop: the nav panel (search + filter + new, Todos/Não lidas tabs, bots in
+  // collapsible folders with preview and time) is open by default; the person can fold it back to the 64px rail,
+  // and that choice is kept per user (althius:bots-sidebar-collapsed:<userId>).
+  const [botsSidebarCollapsed, setBotsSidebarCollapsedState] = useState(() =>
+    readBotsSidebarCollapsed(userId),
+  );
+  // The session (and so the user id) can arrive after the first render: read that user's choice then.
+  const sidebarPrefUser = useRef<string | null | undefined>(userId);
+  useEffect(() => {
+    if (sidebarPrefUser.current === userId) return;
+    sidebarPrefUser.current = userId;
+    if (userId) setBotsSidebarCollapsedState(readBotsSidebarCollapsed(userId));
+  }, [userId]);
   const moduleLabels = useModuleLabels();
   const paletteModules = useVisibleModules();
   const search = useSidebarSearch({ rpc, navigate });
@@ -450,6 +465,15 @@ function SpaceShell() {
       }),
     [sidebarSpaces, search.query, miniSidebar, t],
   );
+  // OpenBot wide sidebar: the "Não lidas" tab lists only chats with unread messages.
+  const [sidebarWideTab, setSidebarWideTab] = useState<SidebarWideTab>("all");
+  const sidebarUnreadCount = useMemo(() => countUnreadChats(sidebarGroups), [sidebarGroups]);
+  const sidebarGroupsForTab = useMemo(() => {
+    if (sidebarWideTab !== "unread") return sidebarGroups;
+    return sidebarGroups
+      .map((group) => ({ ...group, bots: group.bots.filter((item) => item.chat.unread) }))
+      .filter((group) => group.bots.length > 0);
+  }, [sidebarGroups, sidebarWideTab]);
   // The Dock badge ignores the roster search box: a filter must not hide unread chats.
   const unreadChatCount = useMemo(
     () => countUnreadChats(sidebarGroupsForSpaces(sidebarSpaces, "")),
@@ -722,8 +746,10 @@ function SpaceShell() {
     thread.setTaughtSkillsBotId(id);
   }, []);
 
-  /** The rail can no longer be expanded into the old nav panel, so collapse requests are ignored. */
-  function setBotsSidebarCollapsedPref(_collapsed: boolean) {}
+  function setBotsSidebarCollapsedPref(collapsed: boolean) {
+    setBotsSidebarCollapsedState(collapsed);
+    writeBotsSidebarCollapsed(userId, collapsed);
+  }
 
   function openSettings(section: SettingsSection = "general", spaceId: string | null = null) {
     setOverlay({ kind: "settings", section, spaceId });
@@ -878,7 +904,7 @@ function SpaceShell() {
       collapsed={botsSidebarCollapsed}
       onCollapsedChange={setBotsSidebarCollapsedPref}
       onPreviewCollapsedChange={setBotsSidebarCollapsedPref}
-      resizable={false}
+      resizable={!botsSidebarCollapsed}
       computerOpen={computerOpen}
       data-testid="shell-root"
       data-ready={shellReady}
@@ -904,6 +930,30 @@ function SpaceShell() {
         search={search}
         bots={bots}
         navigate={navigate}
+        wideTab={sidebarWideTab}
+        onWideTab={setSidebarWideTab}
+        unreadCount={sidebarUnreadCount}
+        createMenu={
+          <BotCreatePicker
+            bots={bots}
+            onCreateBot={() => {
+              setCreateMenuOpen(false);
+              dialogs.setCreateBotOpen(true);
+            }}
+            onOpenBot={(id) => {
+              setCreateMenuOpen(false);
+              navigate(`/app/${id}`);
+            }}
+            onCreateGroup={() => {
+              setCreateMenuOpen(false);
+              setPanel("create-group");
+            }}
+            onCreateSpace={() => {
+              setCreateMenuOpen(false);
+              dialogs.setNewSpaceOpen(true);
+            }}
+          />
+        }
         renderRail={({ accountMenu, modules, notices }) => (
           <BotRail
             mini={miniSidebar}
@@ -945,6 +995,11 @@ function SpaceShell() {
             setCreateBotOpen={dialogs.setCreateBotOpen}
             onIntegrations={() => setOverlay({ kind: "integrations" })}
             onSearch={() => dialogs.setCommandPaletteOpen(true)}
+            onExpand={
+              botsSidebarCollapsed && !isMobileSidebar
+                ? () => setBotsSidebarCollapsedPref(false)
+                : undefined
+            }
             accountMenu={accountMenu}
             modules={modules}
             notices={notices}
@@ -953,7 +1008,7 @@ function SpaceShell() {
         roster={
           <SidebarRoster
             mini={miniSidebar}
-            sidebarGroups={sidebarGroups}
+            sidebarGroups={miniSidebar ? sidebarGroups : sidebarGroupsForTab}
             collapsedSidebarSections={collapsedSidebarSections}
             bootstrapMe={bootstrapMe}
             botSections={botSections}
@@ -1190,16 +1245,24 @@ function SpaceShell() {
               mentionTargets={composerMentionTargets}
               botControls={
                 active && !inGroup ? (
-                  <ComposerBotControls
-                    bot={active}
-                    disabled={Boolean(recordingSkill)}
-                    onSaveBot={async (patch) => {
-                      const updated = await rpc.bots.update({ botId: active.id, ...patch });
-                      setBots((current) =>
-                        current.map((bot) => (bot.id === updated.id ? updated : bot)),
-                      );
-                    }}
-                  />
+                  <>
+                    <ComposerAgentPicker
+                      bots={bots}
+                      activeBotId={active.id}
+                      disabled={Boolean(recordingSkill)}
+                      onOpenBot={(id) => navigate(`/app/${id}`)}
+                    />
+                    <ComposerBotControls
+                      bot={active}
+                      disabled={Boolean(recordingSkill)}
+                      onSaveBot={async (patch) => {
+                        const updated = await rpc.bots.update({ botId: active.id, ...patch });
+                        setBots((current) =>
+                          current.map((bot) => (bot.id === updated.id ? updated : bot)),
+                        );
+                      }}
+                    />
+                  </>
                 ) : undefined
               }
               agentSkills={agentSkills}
