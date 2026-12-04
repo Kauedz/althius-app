@@ -627,6 +627,7 @@ model Space {
   onboardingProgress          OnboardingProgress[]
   agentSearchLogs             AgentSearchLog[]
   agentMemoryFacts            AgentMemoryFact[]
+  agentMemoryReviews          AgentMemoryReview[]
   automationWorkflows         AutomationWorkflow[]
   automationRuns              AutomationRun[]
   automationStepRuns          AutomationStepRun[]
@@ -4471,6 +4472,30 @@ model AgentMemoryFact {
   @@index([spaceId, scope, scopeId])
   @@index([spaceId, updatedAt])
   @@map("agent_memory_facts")
+}
+
+/// Background memory review cursor, one per thread (ported from OpenBot memory-review).
+model AgentMemoryReview {
+  id                     String    @id @default(cuid())
+  spaceId                String
+  space                  Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  botId                  String
+  threadId               String    @unique
+  userId                 String
+  /// Last message seq the review read; -1 before the first review.
+  reviewedUpToSeq        Int       @default(-1)
+  /// Counted turns since the last review.
+  pendingTurns           Int       @default(0)
+  lastReviewedAt         DateTime?
+  /// What the last review added, updated or forgot.
+  lastChanges            Json      @default("[]")
+  /// JSON of a skill the bot asks about in its next answer; cleared once taken.
+  pendingSkillSuggestion String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  @@index([spaceId, botId])
+  @@map("agent_memory_reviews")
 }
 
 /// Visual multi-step automation workflow (DAG canvas) strictly isolated per workspace (`spaceId`),

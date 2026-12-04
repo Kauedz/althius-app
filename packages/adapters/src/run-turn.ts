@@ -34,6 +34,7 @@ import {
   HISTORY_WINDOW_SIZE,
   shouldEnqueueCompaction,
 } from "./history-compaction.js";
+import { scheduleMemoryReview } from "./memory-review.js";
 import {
   backOffRoutineAfterAccountError,
   clearRoutineBackoff,
@@ -1008,6 +1009,12 @@ export async function completeRun(ctx: RunContext) {
     }
   } catch (error) {
     getLogger().error("history.compact enqueue failed", error);
+  }
+  // Also never fatal: count the turn for the background memory review.
+  try {
+    await scheduleMemoryReview(deps, run, thread.id);
+  } catch (error) {
+    getLogger().error("memory.review schedule failed", error);
   }
 }
 
