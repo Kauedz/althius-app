@@ -288,6 +288,8 @@ const OWN_STATE_RESULT_TOOLS = new Set([
   "account_list",
   "always_on_configure",
   "always_on_status",
+  "ask_confirm",
+  "ask_form",
   "ask_user",
   "attach_file",
   "computer_tool_status",

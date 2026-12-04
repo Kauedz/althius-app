@@ -1,4 +1,7 @@
 import type {
+  AskConfirm,
+  AskForm,
+  AskPlan,
   CacheCapabilities as ConnectionCacheCapabilities,
   ConnectionCatalogItem,
   ModelApiProtocol,
@@ -665,6 +668,9 @@ export type AgentRuntimeEvent =
       text: string;
       detail?: string;
       actions?: Array<{ id: string; label: string }>;
+      plan?: AskPlan;
+      confirm?: AskConfirm;
+      form?: AskForm;
     }
   | { type: "takeover"; reason: string; executionId?: string }
   | ({

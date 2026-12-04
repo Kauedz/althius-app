@@ -2352,6 +2352,10 @@ msgstr ""
 msgid "Approve and send"
 msgstr ""
 
+#: src/components/UiAskCards.tsx
+msgid "Approve plan"
+msgstr ""
+
 #: src/pages/shell/message-cards.tsx
 msgid "Approve this server to let your agent use its tools."
 msgstr "このサーバーを承認すると、エージェントがそのツールを使用できるようになります。"
@@ -2463,6 +2467,14 @@ msgstr "確認ルール"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Ask the bot"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Ask to confirm"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Ask with a form"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -3203,6 +3215,7 @@ msgstr "画像を読み取れません"
 #: src/components/OverLimitDialog.tsx
 #: src/components/PasskeySettings.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
+#: src/components/UiAskCards.tsx
 #: src/components/VaultSettings.tsx
 #: src/features/descoberta/descoberta-filters-panel.tsx
 #: src/pages/accounts/account-actions.tsx
@@ -3299,6 +3312,7 @@ msgid "cancelled"
 msgstr "キャンセル済み"
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
@@ -3687,6 +3701,10 @@ msgstr "Althiusの使い方を選択"
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Choose New Connector, then Custom, paste the address and continue."
 msgstr "「新しいコネクタ」から「カスタム」を選び、アドレスを貼り付けて続行します。"
+
+#: src/components/UiAskCards.tsx
+msgid "Choose…"
+msgstr ""
 
 #: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/filter-groups-advanced.tsx
@@ -4330,6 +4348,7 @@ msgstr ""
 msgid "Configured servers"
 msgstr "設定済みのサーバー"
 
+#: src/components/UiAskCards.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Confirm"
 msgstr ""
@@ -4362,6 +4381,7 @@ msgid "Confirm the URL is reachable from this browser session, then test again."
 msgstr "このブラウザセッションからURLにアクセスできることを確認してから、もう一度テストしてください。"
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 msgid "Confirmed"
 msgstr ""
 
@@ -5569,6 +5589,7 @@ msgid "Could not stop computer"
 msgstr ""
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 msgid "Could not submit this answer"
 msgstr "この回答を送信できませんでした"
 
@@ -7529,6 +7550,10 @@ msgstr "ファイルまたはフォルダ（1行に1つ）"
 
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Fill in the missing variables first"
+msgstr ""
+
+#: src/components/UiAskCards.tsx
+msgid "Fill in this field"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -12650,6 +12675,14 @@ msgstr "ピン留め済み"
 msgid "Pipeline forecast"
 msgstr ""
 
+#: src/components/UiAskCards.tsx
+msgid "Plan"
+msgstr ""
+
+#: src/components/UiAskCards.tsx
+msgid "Plan approved"
+msgstr ""
+
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Plan this week's B2B content calendar for Instagram and LinkedIn using our brand voice."
 msgstr ""
@@ -12782,6 +12815,7 @@ msgstr ""
 
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Preview"
 msgstr ""
@@ -12906,6 +12940,10 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Propose a marketing post"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Propose a plan"
 msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
@@ -15090,6 +15128,7 @@ msgstr ""
 msgid "sem limite"
 msgstr ""
 
+#: src/components/UiAskCards.tsx
 #: src/pages/accounts/bot-dock.tsx
 #: src/pages/accounts/saved-searches.tsx
 #: src/pages/shell/composer.tsx
@@ -15214,6 +15253,7 @@ msgid "Sending..."
 msgstr ""
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/approvals/approvals-page.tsx
 msgid "Sending…"
 msgstr "送信中…"
@@ -15240,6 +15280,7 @@ msgid "sent"
 msgstr ""
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/AdminCompanies.tsx
 #: src/pages/sequences/step-list.tsx
 msgid "Sent"
@@ -16061,6 +16102,7 @@ msgstr "手順"
 msgid "stop"
 msgstr ""
 
+#: src/components/UiAskCards.tsx
 #: src/features/descoberta/mapa/components/RoutePanel.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/composer.tsx
@@ -16093,6 +16135,7 @@ msgstr "読み上げを停止"
 msgid "Stop teaching"
 msgstr "ティーチングを停止"
 
+#: src/components/UiAskCards.tsx
 #: src/pages/screens/ScreensPage.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Stopped"

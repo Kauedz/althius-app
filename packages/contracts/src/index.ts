@@ -8,6 +8,7 @@ export * from "./ai-consent.js";
 export * from "./analytics.js";
 export * from "./announcements.js";
 export * from "./approvals.js";
+export * from "./ask-ui.js";
 export * from "./assistant-access.js";
 export * from "./attachments.js";
 export * from "./auth.js";

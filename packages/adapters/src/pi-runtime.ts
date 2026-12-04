@@ -71,6 +71,7 @@ import { PiJsonlSessionRecorder } from "./pi-session.js";
 import { withPiTelemetry } from "./pi-telemetry.js";
 import { withPiThinkingActivity } from "./pi-thinking-activity.js";
 import { observedPiStream } from "./pi-usage.js";
+import { nextStepFollowUp } from "./plan-continuation.js";
 import type { RuntimeContextDecision } from "./runtime-context.js";
 import { createRuntimeContextPolicy } from "./runtime-context.js";
 import { deliverFinishedShells } from "./shell-command-stream.js";
@@ -581,6 +582,8 @@ export class PiAgentRuntime implements AgentRuntime {
         let toolCalls = 0;
         let toolActivityShowing = false;
         let silentToolContinuations = 0;
+        // Nudges after a reply that named its next step and stopped (see plan-continuation.ts).
+        let nextStepContinuations = 0;
         // A reply cut off by a dropped connection continues in the same bubble: no turn break,
         // and a continuation that starts by repeating the end of the cut text loses that repeat.
         let joinCutReply: { tail: string; held: string; requested: boolean } | undefined;
@@ -708,6 +711,21 @@ export class PiAgentRuntime implements AgentRuntime {
                     : SILENT_TOOL_CONTINUATION_PROMPT,
                   timestamp: Date.now(),
                 });
+              }
+            }
+            // A reply that says what it does next ("Vou verificar a conta.") and stops gets a
+            // nudge to do it, so the person does not have to type "continue".
+            if (
+              !hasToolCalls &&
+              !hasToolResults &&
+              !host.pausePending &&
+              !interruptedBySteering &&
+              !providerFailureText(event.message)
+            ) {
+              const nudge = nextStepFollowUp(messageText, nextStepContinuations);
+              if (nudge) {
+                nextStepContinuations += 1;
+                agent.followUp({ role: "user", content: nudge, timestamp: Date.now() });
               }
             }
           }
