@@ -212,6 +212,7 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
                   engineRunId: step?.runId ?? null,
                   node: located,
                   input: upstreamOfAgentInput(step?.input ?? input.text),
+                  runs,
                 });
                 deliveries.set(id, { status: "completed", turnId: id, error: null, answer });
               } catch (cause) {
@@ -268,7 +269,15 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
 
   function metaOfRun(db: DatabaseSync, engineRunId: string | null): { althiusRunId: string | null; meta: RunMeta | null } {
     if (!engineRunId) return { althiusRunId: null, meta: null };
-    const althiusRunId = readLinkByEngine(db, "run", engineRunId);
+    let althiusRunId = readLinkByEngine(db, "run", engineRunId);
+    if (!althiusRunId) {
+      // The engine can start steps before the adapter links the ids: the manual idempotency key is `manual:<althius run>`.
+      const row = db.prepare("SELECT idempotency_key FROM workflow_runs WHERE run_id = ?").get(engineRunId) as
+        | { idempotency_key: string }
+        | undefined;
+      const key = row?.idempotency_key ?? "";
+      if (key.startsWith("manual:")) althiusRunId = key.slice("manual:".length);
+    }
     if (!althiusRunId) return { althiusRunId: null, meta: null };
     const row = db
       .prepare("SELECT meta_json FROM althius_links WHERE kind = 'run' AND althius_id = ?")
@@ -276,16 +285,43 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
     return { althiusRunId, meta: row?.meta_json ? (JSON.parse(row.meta_json) as RunMeta) : null };
   }
 
-  function althiusNode(meta: RunMeta | null, nodeId: string) {
-    return meta?.graph.nodes.find((node) => node.id === nodeId) ?? null;
-  }
-
-  function upstreamVariables(meta: RunMeta | null, nodeId: string, input: string): Record<string, unknown> {
+  /** Althius templates: {{nodeId}} is the node's output text, {{nodeId.text}} the same, {{trigger}} the payload. */
+  function upstreamVariables(
+    meta: RunMeta | null,
+    input: string,
+    engineRunId: string | null,
+    runs: WorkflowRunStore,
+  ): Record<string, unknown> {
     const variables: Record<string, unknown> = { trigger: meta?.triggerPayload ?? {}, input: { text: input } };
-    if (meta) {
-      for (const node of meta.graph.nodes) variables[node.id] = undefined;
+    if (!engineRunId) return variables;
+    const latest = new Map<string, { attempt: number; output: string | null }>();
+    for (const step of runs.steps(engineRunId)) {
+      const current = latest.get(step.nodeId);
+      if (!current || step.attempt >= current.attempt) latest.set(step.nodeId, step);
     }
-    void nodeId;
+    const triggerIds = new Set(
+      (meta?.graph.nodes ?? []).filter((node) => node.kind === "trigger").map((node) => node.id),
+    );
+    for (const [nodeId, step] of latest) {
+      if (triggerIds.has(nodeId)) {
+        // Same as the Althius runner: the trigger's text is payload.text (or the node's sample text).
+        const payload = meta?.triggerPayload ?? {};
+        const sample = meta?.graph.nodes.find((node) => node.id === nodeId)?.config.sampleText;
+        const text = typeof payload.text === "string" ? payload.text : typeof sample === "string" ? sample : "";
+        variables[nodeId] = { ...payload, text };
+        continue;
+      }
+      const text = upstreamOfAgentInput(step.output ?? "");
+      let json: unknown;
+      try {
+        json = JSON.parse(text);
+      } catch {
+        json = undefined;
+      }
+      const value: Record<string, unknown> =
+        json && typeof json === "object" && !Array.isArray(json) ? { ...(json as Record<string, unknown>) } : {};
+      variables[nodeId] = { ...value, text };
+    }
     return variables;
   }
 
@@ -296,6 +332,7 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
     engineRunId: string | null;
     node: EngineNode | null;
     input: string;
+    runs: WorkflowRunStore;
   }): Promise<string> {
     const node = input.node;
     const { althiusRunId, meta } = metaOfRun(input.db, input.engineRunId);
@@ -304,13 +341,7 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
     const nodeId = node?.id ?? "";
     const kind = node ? String(node.fields.althiusNode ?? node.fields.althiusKind ?? node.kind) : "agent";
     const config = node ? althiusConfigOf(node) : {};
-    const original = althiusNode(meta, nodeId);
-    const variables = upstreamVariables(meta, nodeId, input.input);
-    if (original) {
-      for (const parent of meta?.graph.edges.filter((edge) => edge.to === nodeId) ?? []) {
-        variables[parent.from] = { text: input.input };
-      }
-    }
+    const variables = upstreamVariables(meta, input.input, input.engineRunId, input.runs);
     const upstream = { text: input.input };
 
     switch (kind) {
@@ -588,6 +619,12 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
       const engineWorkflowId = await mirrorWorkflow(ctx, input);
       const fromNodeId = input.fromNodeId ?? input.triggerNodeId ?? undefined;
       const payload = input.triggerPayload ? JSON.stringify(input.triggerPayload) : undefined;
+      const meta: RunMeta = {
+        graph: input.graph,
+        triggerPayload: input.triggerPayload ?? null,
+        defaultBotId: input.defaultBotId ?? null,
+      };
+      writeLink(ctx.db, "run", input.runId, `pending:${input.runId}`, meta);
       const started = await Effect.runPromise(
         ctx.engine.startRun(
           {
@@ -602,11 +639,6 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
           payload,
         ),
       );
-      const meta: RunMeta = {
-        graph: input.graph,
-        triggerPayload: input.triggerPayload ?? null,
-        defaultBotId: input.defaultBotId ?? null,
-      };
       writeLink(ctx.db, "run", input.runId, started.run.id, meta);
       input.onEvent?.({
         type: "run_started",
