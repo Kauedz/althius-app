@@ -15,6 +15,7 @@ import { SpaceRpcProvider } from "../lib/space-rpc";
 import {
   ComputerSettingsPanel,
   GeneralSettingsPanels,
+  ProfileSettingsPanel,
   UpdatesSettingsPanel,
   UsageSettingsPanel,
 } from "./AccountSettingsOverlay";
@@ -425,6 +426,14 @@ export function SettingsOverlay({
                   ) : null}
                   {section === "confirmations" ? <ApprovalRulesSettings scope="account" /> : null}
                   {section === "vault" ? <VaultSettings scope="account" /> : null}
+                  {section === "profile" ? (
+                    <ProfileSettingsPanel
+                      email={email}
+                      name={name}
+                      image={image}
+                      onNameSaved={onNameSaved}
+                    />
+                  ) : null}
                   {section === "notifications" ? <NotificationSettings /> : null}
                   {section === "keyboard" ? <KeyboardShortcutsSettings /> : null}
                   {section === "messaging" ? <MessagingSettingsPanel /> : null}

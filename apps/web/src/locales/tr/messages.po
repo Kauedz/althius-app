@@ -13118,6 +13118,10 @@ msgstr ""
 msgid "Professional profiles"
 msgstr ""
 
+#: src/pages/settings-nav.ts
+msgid "Profile"
+msgstr ""
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "profile lookups"
 msgstr ""
@@ -18899,6 +18903,10 @@ msgstr "OpenAI sağlayıcınız"
 #: src/lib/run-error.ts
 msgid "Your OpenRouter"
 msgstr "OpenRouter sağlayıcınız"
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Your profile"
+msgstr ""
 
 #: src/components/integrations/skills-dialog.tsx
 msgid "Your skills"
