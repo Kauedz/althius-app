@@ -1867,6 +1867,7 @@ msgstr "Agents:"
 msgid "Agree"
 msgstr "Agree"
 
+#: src/components/NotificationSettings.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/committee-search.tsx
 #: src/pages/accounts/interactions-inbox.tsx
@@ -1905,6 +1906,10 @@ msgstr "All calendars"
 msgid "All day"
 msgstr "All day"
 
+#: src/components/NotificationSettings.tsx
+msgid "All my devices"
+msgstr "All my devices"
+
 #: src/components/BusinessQuestions.tsx
 #: src/pages/accounts/discovery-filters.tsx
 msgid "All of Brazil"
@@ -1936,8 +1941,13 @@ msgstr "All statuses"
 msgid "All time"
 msgstr "All time"
 
+#: src/components/NotificationSettings.tsx
+msgid "All: every reply. If needed: only when a bot asks you something or waits for your approval. Nothing: no notifications."
+msgstr "All: every reply. If needed: only when a bot asks you something or waits for your approval. Nothing: no notifications."
+
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
+#: src/components/NotificationSettings.tsx
 #: src/pages/AssistantConnectPage.tsx
 msgid "Allow"
 msgstr "Allow"
@@ -1958,6 +1968,10 @@ msgstr "Allow cross-space bot communication"
 msgid "Allow for this chat"
 msgstr "Allow for this chat"
 
+#: src/components/NotificationSettings.tsx
+msgid "Allow notifications for this site in your browser settings to be notified here."
+msgstr "Allow notifications for this site in your browser settings to be notified here."
+
 #: src/components/AskCard.tsx
 msgid "Allow once"
 msgstr "Allow once"
@@ -1969,6 +1983,10 @@ msgstr "Allow rule"
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Allow writing"
 msgstr "Allow writing"
+
+#: src/components/NotificationSettings.tsx
+msgid "Allowed"
+msgstr "Allowed"
 
 #: src/components/AskCard.tsx
 msgid "Allowed for this chat"
@@ -2007,6 +2025,10 @@ msgstr "Already used by “{owner}”."
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Also looked in {widened}."
 msgstr "Also looked in {widened}."
+
+#: src/components/NotificationSettings.tsx
+msgid "Althius"
+msgstr "Althius"
 
 #: src/components/ModelCredits.tsx
 #: src/pages/Onboarding.tsx
@@ -2786,6 +2808,10 @@ msgstr "Block rule"
 msgid "Blocked"
 msgstr "Blocked"
 
+#: src/components/NotificationSettings.tsx
+msgid "Blocked in the browser"
+msgstr "Blocked in the browser"
+
 #: src/lib/signals/signal-source.ts
 #: src/pages/signals/signal-collector.tsx
 msgid "BNDES financing"
@@ -2981,6 +3007,10 @@ msgstr "British English"
 #: src/lib/builtin-tool-text.ts
 msgid "Browser and screen"
 msgstr "Browser and screen"
+
+#: src/components/NotificationSettings.tsx
+msgid "Browser notifications"
+msgstr "Browser notifications"
 
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -3688,6 +3718,10 @@ msgstr "Choose Add custom connector, paste the address and continue."
 msgid "Choose Add custom MCP server, paste the address and continue."
 msgstr "Choose Add custom MCP server, paste the address and continue."
 
+#: src/components/NotificationSettings.tsx
+msgid "Choose another bot"
+msgstr "Choose another bot"
+
 #: src/pages/shell/agent-import.tsx
 msgid "Choose backup"
 msgstr "Choose backup"
@@ -3704,6 +3738,10 @@ msgstr "Choose files"
 #: src/pages/shell/agent-import.tsx
 msgid "Choose folder"
 msgstr "Choose folder"
+
+#: src/components/NotificationSettings.tsx
+msgid "Choose for one bot"
+msgstr "Choose for one bot"
 
 #: src/components/ModelCredits.tsx
 #: src/components/SubscriptionGate.tsx
@@ -4916,6 +4954,10 @@ msgstr "Could not cancel invitation"
 msgid "Could not change"
 msgstr "Could not change"
 
+#: src/components/NotificationSettings.tsx
+msgid "Could not change notifications"
+msgstr "Could not change notifications"
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Could not change password"
 msgstr "Could not change password"
@@ -5238,6 +5280,10 @@ msgstr "Could not load sign-in options"
 msgid "Could not load skill"
 msgstr "Could not load skill"
 
+#: src/components/NotificationSettings.tsx
+msgid "Could not load the bots of this space."
+msgstr "Could not load the bots of this space."
+
 #: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Could not load the company list."
@@ -5520,6 +5566,10 @@ msgstr "Could not save the persona"
 msgid "Could not save the rules"
 msgstr "Could not save the rules"
 
+#: src/components/NotificationSettings.tsx
+msgid "Could not save the setting. Try again."
+msgstr "Could not save the setting. Try again."
+
 #: src/features/descoberta/descoberta-page.tsx
 msgid "Could not save the tag."
 msgstr "Could not save the tag."
@@ -5566,6 +5616,10 @@ msgstr "Could not send the email"
 #: src/pages/AdminCompanies.tsx
 msgid "Could not send the invitation"
 msgstr "Could not send the invitation"
+
+#: src/components/NotificationSettings.tsx
+msgid "Could not show a notification."
+msgstr "Could not show a notification."
 
 #: src/components/VaultSettings.tsx
 msgid "Could not show the credential"
@@ -7868,6 +7922,26 @@ msgstr "Following"
 msgid "for"
 msgstr "for"
 
+#: src/components/NotificationSettings.tsx
+msgid "For 1 hour"
+msgstr "For 1 hour"
+
+#: src/components/NotificationSettings.tsx
+msgid "For 15 minutes"
+msgstr "For 15 minutes"
+
+#: src/components/NotificationSettings.tsx
+msgid "For 24 hours"
+msgstr "For 24 hours"
+
+#: src/components/NotificationSettings.tsx
+msgid "For 3 hours"
+msgstr "For 3 hours"
+
+#: src/components/NotificationSettings.tsx
+msgid "For 8 hours"
+msgstr "For 8 hours"
+
 #: src/pages/accounts/account-interactions.tsx
 msgid "For what happened outside Althius: a call, a meeting, a message from your phone."
 msgstr "For what happened outside Althius: a call, a meeting, a message from your phone."
@@ -8687,6 +8761,10 @@ msgstr "Idle"
 #: src/pages/Auth.tsx
 msgid "If an account exists for this email, we sent a reset link."
 msgstr "If an account exists for this email, we sent a reset link."
+
+#: src/components/NotificationSettings.tsx
+msgid "If needed"
+msgstr "If needed"
 
 #: src/components/ComputerModeCard.tsx
 msgid "If something breaks, open the computer and use More computer actions to stop, reset or recover it."
@@ -9642,6 +9720,10 @@ msgstr "Loading activity…"
 #: src/pages/ApiBalancesPanel.tsx
 msgid "Loading API balances…"
 msgstr "Loading API balances…"
+
+#: src/components/NotificationSettings.tsx
+msgid "Loading bots…"
+msgstr "Loading bots…"
 
 #: src/features/descoberta/descoberta-table.tsx
 #: src/features/descoberta/tags-sheet.tsx
@@ -10722,9 +10804,19 @@ msgstr "Must contain"
 msgid "Mute"
 msgstr "Mute"
 
+#: src/components/NotificationSettings.tsx
+msgid "Mute options of {name}"
+msgstr "Mute options of {name}"
+
 #: src/components/call/CallCard.tsx
+#: src/components/NotificationSettings.tsx
 msgid "Muted"
 msgstr "Muted"
+
+#. placeholder {0}: i18n.date(new Date(settings.mutedUntil), { timeStyle: "short" })
+#: src/components/NotificationSettings.tsx
+msgid "Muted until {0}"
+msgstr "Muted until {0}"
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "My accounts"
@@ -11736,6 +11828,10 @@ msgstr "Not set"
 msgid "Not set up on this server"
 msgstr "Not set up on this server"
 
+#: src/components/NotificationSettings.tsx
+msgid "Not supported"
+msgstr "Not supported"
+
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/import-status.ts
 msgid "Not supported in Althius"
@@ -11788,6 +11884,10 @@ msgstr "Notes a buying signal on an account, with its source. A signal under 30 
 msgid "Notes a lasting fact in the bot's memory."
 msgstr "Notes a lasting fact in the bot's memory."
 
+#: src/components/NotificationSettings.tsx
+msgid "Nothing"
+msgstr "Nothing"
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "Nothing found with these filters in the chosen place"
 msgstr "Nothing found with these filters in the chosen place"
@@ -11828,9 +11928,23 @@ msgstr "Notices"
 msgid "Notification sound"
 msgstr "Notification sound"
 
+#: src/pages/settings-nav.ts
 #: src/pages/shell/bot-panel.tsx
 msgid "Notifications"
 msgstr "Notifications"
+
+#: src/components/NotificationSettings.tsx
+msgid "Notifications are working."
+msgstr "Notifications are working."
+
+#. placeholder {0}: bot.name
+#: src/components/NotificationSettings.tsx
+msgid "Notifications of {0}"
+msgstr "Notifications of {0}"
+
+#: src/components/NotificationSettings.tsx
+msgid "Notifications of {name}"
+msgstr "Notifications of {name}"
 
 #: src/pages/accounts/watch-button.tsx
 msgid "Notify me when they reply"
@@ -15311,6 +15425,10 @@ msgstr "Send reply"
 msgid "Send reset link"
 msgstr "Send reset link"
 
+#: src/components/NotificationSettings.tsx
+msgid "Send test"
+msgstr "Send test"
+
 #: src/pages/AdminCompanies.tsx
 msgid "Send test e-mail"
 msgstr "Send test e-mail"
@@ -15585,6 +15703,10 @@ msgstr "Should I close the loop?"
 #: src/components/VaultSettings.tsx
 msgid "Show"
 msgstr "Show"
+
+#: src/components/NotificationSettings.tsx
+msgid "Show a notification when a bot needs your attention and this tab is not in view."
+msgstr "Show a notification when a bot needs your attention and this tab is not in view."
 
 #: src/pages/AnnouncementsPage.tsx
 msgid "Show again"
@@ -16594,6 +16716,10 @@ msgstr "Test API key"
 msgid "Test connection"
 msgstr "Test connection"
 
+#: src/components/NotificationSettings.tsx
+msgid "Test notification"
+msgstr "Test notification"
+
 #: src/components/ApprovalRulePreview.tsx
 msgid "Test rule"
 msgstr "Test rule"
@@ -16968,6 +17094,10 @@ msgstr "This bot already talks to you on another chat app. Disconnect it there, 
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
 msgstr "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
 
+#: src/components/NotificationSettings.tsx
+msgid "This browser"
+msgstr "This browser"
+
 #: src/lib/dictation.ts
 msgid "This browser can't detect when you stop talking. Use Chrome, the desktop app, or hold-to-talk in the composer."
 msgstr "This browser can't detect when you stop talking. Use Chrome, the desktop app, or hold-to-talk in the composer."
@@ -17186,6 +17316,10 @@ msgstr "This site was not part of your request."
 #: src/pages/signals/signal-collector.tsx
 msgid "This source bills your account directly; Althius charges no credits for these sources."
 msgstr "This source bills your account directly; Althius charges no credits for these sources."
+
+#: src/components/NotificationSettings.tsx
+msgid "This space"
+msgstr "This space"
 
 #: src/pages/sequences/sequence-page.tsx
 msgid "This step was already sent and is read-only."
@@ -17471,6 +17605,7 @@ msgstr "Truncated"
 msgid "Trusted sites"
 msgstr "Trusted sites"
 
+#: src/components/NotificationSettings.tsx
 #: src/pages/accounts/call-intelligence.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -17506,6 +17641,10 @@ msgstr "Turn into filters"
 #: src/pages/KnowledgeSection.tsx
 msgid "Turn notes or transcripts into minutes, tasks, and follow-up."
 msgstr "Turn notes or transcripts into minutes, tasks, and follow-up."
+
+#: src/components/NotificationSettings.tsx
+msgid "Turn notifications back on"
+msgstr "Turn notifications back on"
 
 #: src/components/approval-ask-text.ts
 #: src/components/VaultSettings.tsx
@@ -17646,6 +17785,10 @@ msgstr "Until"
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Until {0}"
 msgstr "Until {0}"
+
+#: src/components/NotificationSettings.tsx
+msgid "Until I turn it back on"
+msgstr "Until I turn it back on"
 
 #: src/components/approval-ask-text.ts
 msgid "Untitled"
@@ -17889,6 +18032,11 @@ msgstr "Use space default"
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Use template"
 msgstr "Use template"
+
+#. placeholder {0}: bot.name
+#: src/components/NotificationSettings.tsx
+msgid "Use the level of {name} for {0}"
+msgstr "Use the level of {name} for {0}"
 
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Use the keyboard to move around faster. Click Change and press the new keys."
@@ -18351,6 +18499,10 @@ msgstr "What was said"
 #: src/pages/accounts/account-interactions.tsx
 msgid "What was written"
 msgstr "What was written"
+
+#: src/components/NotificationSettings.tsx
+msgid "What you are notified about"
+msgstr "What you are notified about"
 
 #: src/components/approval-ask-text.ts
 #: src/pages/accounts/interaction-timeline.tsx

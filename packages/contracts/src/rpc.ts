@@ -357,6 +357,12 @@ import {
 } from "./marketing.js";
 import { ModelHeadersSchema } from "./model-headers.js";
 import { ModelRoleSchema, ModelRoleUpdateSchema, ModelRoleViewSchema } from "./model-roles.js";
+import {
+  MuteNotificationsInput,
+  NotificationSettingsSchema,
+  SetBotNotificationLevelInput,
+  SetNotificationLevelInput,
+} from "./notification-levels.js";
 import { OnboardingStateSchema } from "./onboarding.js";
 import { PaymentWalletStatusSchema } from "./payments.js";
 import {
@@ -2225,6 +2231,12 @@ export const appContract = {
       .input(z.object({ token: z.string().min(8).max(512).regex(/^\S+$/) }))
       .output(z.object({ ok: z.literal(true) })),
     unregisterPush: oc.output(z.object({ ok: z.literal(true) })),
+    /** Levels and mute for the person in this space (OpenBot NotificationMatrix). */
+    settings: oc.output(NotificationSettingsSchema),
+    setLevel: oc.input(SetNotificationLevelInput).output(NotificationSettingsSchema),
+    setBotLevel: oc.input(SetBotNotificationLevelInput).output(NotificationSettingsSchema),
+    mute: oc.input(MuteNotificationsInput).output(NotificationSettingsSchema),
+    unmute: oc.output(NotificationSettingsSchema),
   },
   search: {
     query: oc.input(z.object({ q: z.string().max(200) })).output(SearchQueryOutputSchema),
