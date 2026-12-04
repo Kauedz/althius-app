@@ -4977,6 +4977,7 @@ msgstr "Copiar link"
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/AdminCompanies.tsx
+#: src/pages/AdminCredits.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -4994,6 +4995,7 @@ msgstr "Copied Grok prompt"
 #: src/components/InviteDialog.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/AdminCompanies.tsx
+#: src/pages/AdminCredits.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -5575,6 +5577,10 @@ msgstr "Could not read the Meta Ad Library index."
 msgid "Could not read these files"
 msgstr "Could not read these files"
 
+#: src/components/RedeemCreditsDialog.tsx
+msgid "Could not redeem the code."
+msgstr "Could not redeem the code."
+
 #: src/pages/approvals/approvals-page.tsx
 msgid "Could not reject draft"
 msgstr "Could not reject draft"
@@ -6117,6 +6123,10 @@ msgstr "Create a ticket"
 msgid "Create account"
 msgstr "Create account"
 
+#: src/pages/AdminCredits.tsx
+msgid "Create code"
+msgstr "Create code"
+
 #: src/pages/AdminCompanies.tsx
 msgid "Create company"
 msgstr "Create company"
@@ -6222,6 +6232,10 @@ msgstr "Credentials: {names}"
 msgid "Credit amount"
 msgstr "Credit amount"
 
+#: src/components/RedeemCreditsDialog.tsx
+msgid "Credit code"
+msgstr "Credit code"
+
 #: src/components/CreditLedgerCard.tsx
 msgid "Credit history"
 msgstr "Credit history"
@@ -6238,6 +6252,10 @@ msgstr "Credit top-up"
 #: src/pages/AdminCredits.tsx
 msgid "Credits"
 msgstr "Credits"
+
+#: src/components/RedeemCreditsDialog.tsx
+msgid "Credits added to the workspace"
+msgstr "Credits added to the workspace"
 
 #: src/pages/shell/sidebar-credits-card.tsx
 msgid "Credits almost used up"
@@ -6308,6 +6326,10 @@ msgstr "Custom header"
 #: src/pages/accounts/discovery-profile.tsx
 msgid "Custom profile"
 msgstr "Custom profile"
+
+#: src/pages/AdminCredits.tsx
+msgid "Customer and boleto"
+msgstr "Customer and boleto"
 
 #: src/pages/shell/dialogs.tsx
 msgid "Customer support"
@@ -6854,6 +6876,7 @@ msgstr "Don't show this again"
 
 #: src/components/AccountDataSettings.tsx
 #: src/components/PlanCard.tsx
+#: src/components/RedeemCreditsDialog.tsx
 #: src/lib/ticket-status.ts
 #: src/pages/accounts/discovery-tab.tsx
 #: src/pages/ActivityList.tsx
@@ -7682,6 +7705,10 @@ msgstr "expired"
 msgid "Expires {reset}"
 msgstr "Expires {reset}"
 
+#: src/pages/AdminCredits.tsx
+msgid "Expires in days"
+msgstr "Expires in days"
+
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Export"
@@ -8137,12 +8164,13 @@ msgstr "Fit not evaluated"
 msgid "Fit to screen"
 msgstr "Fit to screen"
 
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Flow"
-msgstr "Flow"
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Fixed"
 msgstr "Fixed"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Flow"
+msgstr "Flow"
 
 #: src/pages/memory/memory-cadence-rules.tsx
 msgid "Fluxo"
@@ -11037,6 +11065,10 @@ msgstr "More computer actions"
 msgid "More filters"
 msgstr "More filters"
 
+#: src/pages/AdminCredits.tsx
+msgid "More options"
+msgstr "More options"
+
 #: src/docs/DocsPortal.tsx
 msgid "More pages"
 msgstr "More pages"
@@ -11306,6 +11338,7 @@ msgstr "Network"
 
 #: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
+#: src/pages/AdminCredits.tsx
 #: src/pages/MetaAdLibraryIndexPanel.tsx
 msgid "Never"
 msgstr "Never"
@@ -11360,6 +11393,10 @@ msgstr "New company opened"
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "New contact"
 msgstr "New contact"
+
+#: src/pages/AdminCredits.tsx
+msgid "New credit code"
+msgstr "New credit code"
 
 #: src/pages/accounts/edit-contact-dialog.tsx
 msgid "New e-mail"
@@ -12202,6 +12239,7 @@ msgid "Not working"
 msgstr "Not working"
 
 #: src/pages/accounts/account-notes.tsx
+#: src/pages/AdminCredits.tsx
 msgid "Note"
 msgstr "Note"
 
@@ -12259,6 +12297,10 @@ msgstr "Nothing found: of {returned} listed, {cutText}"
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Nothing new right now."
 msgstr "Nothing new right now."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Nothing new to report"
+msgstr "Nothing new to report"
 
 #: src/pages/accounts/saved-searches.tsx
 msgid "Nothing new: all {known} found were already known"
@@ -14151,6 +14193,15 @@ msgstr "Recreating the computer"
 #: src/pages/PluginsOverlay.tsx
 msgid "Recruiting & HR"
 msgstr "Recruiting & HR"
+
+#: src/components/RedeemCreditsDialog.tsx
+msgid "Redeem"
+msgstr "Redeem"
+
+#: src/components/RedeemCreditsDialog.tsx
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Redeem a code"
+msgstr "Redeem a code"
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Redirect URI"
@@ -16203,6 +16254,7 @@ msgstr "Show"
 #: src/components/threads/SidebarAgentThreads.tsx
 msgid "Show {more} more"
 msgstr "Show {more} more"
+
 #: src/components/NotificationSettings.tsx
 msgid "Show a notification when a bot needs your attention and this tab is not in view."
 msgstr "Show a notification when a bot needs your attention and this tab is not in view."
@@ -16228,11 +16280,11 @@ msgstr "Show filters"
 msgid "Show interactions with"
 msgstr "Show interactions with"
 
-#: src/components/threads/SidebarAgentThreads.tsx
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Show keyboard shortcuts"
 msgstr "Show keyboard shortcuts"
 
+#: src/components/threads/SidebarAgentThreads.tsx
 #: src/pages/signals/my-signals.tsx
 msgid "Show less"
 msgstr "Show less"
@@ -16299,6 +16351,10 @@ msgstr "Showing the first {0} of {totalRows} rows — download to view the full 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Shown"
 msgstr "Shown"
+
+#: src/pages/AdminCredits.tsx
+msgid "Shown only now."
+msgstr "Shown only now."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Shows a card in the chat to connect an app, such as a CRM, email or calendar."
@@ -17674,6 +17730,18 @@ msgstr "This can't be undone. What they did stays in the company's history, and 
 msgid "This cannot be undone."
 msgstr "This cannot be undone."
 
+#: src/components/RedeemCreditsDialog.tsx
+msgid "This code expired."
+msgstr "This code expired."
+
+#: src/components/RedeemCreditsDialog.tsx
+msgid "This code is not valid. Check it and try again."
+msgstr "This code is not valid. Check it and try again."
+
+#: src/components/RedeemCreditsDialog.tsx
+msgid "This code was already used."
+msgstr "This code was already used."
+
 #: src/pages/accounts/new-candidate-dialog.tsx
 msgid "This company is already an account."
 msgstr "This company is already an account."
@@ -17897,6 +17965,10 @@ msgstr "This week"
 msgid "This WhatsApp number is not registered on WhatsApp"
 msgstr "This WhatsApp number is not registered on WhatsApp"
 
+#: src/components/RedeemCreditsDialog.tsx
+msgid "This workspace already redeemed this code."
+msgstr "This workspace already redeemed this code."
+
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Thu"
@@ -18021,6 +18093,10 @@ msgstr "Tomba secret"
 #: src/pages/sequences/sequence-times.ts
 msgid "tomorrow at {time}"
 msgstr "tomorrow at {time}"
+
+#: src/components/RedeemCreditsDialog.tsx
+msgid "Too many tries. Try again in one hour."
+msgstr "Too many tries. Try again in one hour."
 
 #: src/lib/signals/localized-signals.ts
 msgid "Tool adoption or change"
@@ -18605,14 +18681,14 @@ msgstr "Use space default"
 msgid "Use template"
 msgstr "Use template"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Use the keyboard to move around faster. Click Change and press the new keys."
+msgstr "Use the keyboard to move around faster. Click Change and press the new keys."
+
 #. placeholder {0}: bot.name
 #: src/components/NotificationSettings.tsx
 msgid "Use the level of {name} for {0}"
 msgstr "Use the level of {name} for {0}"
-
-#: src/components/KeyboardShortcutsSettings.tsx
-msgid "Use the keyboard to move around faster. Click Change and press the new keys."
-msgstr "Use the keyboard to move around faster. Click Change and press the new keys."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Use the screen"
@@ -18878,10 +18954,6 @@ msgstr "Waiting for you to connect…"
 msgid "Waiting for you to send the code…"
 msgstr "Waiting for you to send the code…"
 
-#: src/pages/workflows/workflows-page.tsx
-msgid "Waiting for your approval"
-msgstr "Waiting for your approval"
-
 #: src/components/threads/ThreadStatusMark.tsx
 msgid "Waiting for you to take over"
 msgstr "Waiting for you to take over"
@@ -18889,6 +18961,10 @@ msgstr "Waiting for you to take over"
 #: src/components/threads/ThreadStatusMark.tsx
 msgid "Waiting for your answer"
 msgstr "Waiting for your answer"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Waiting for your approval"
+msgstr "Waiting for your approval"
 
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
@@ -19350,6 +19426,10 @@ msgstr "Workspace"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Workspace Telegram"
 msgstr "Workspace Telegram"
+
+#: src/pages/AdminCredits.tsx
+msgid "Workspaces that can use it"
+msgstr "Workspaces that can use it"
 
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Write a message"

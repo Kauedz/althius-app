@@ -5,8 +5,8 @@ import { ChevronLeft, ChevronRight, XIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApprovalRulesSettings } from "../components/ApprovalRulesSettings";
 import { computersAreUnavailable } from "../components/ComputersUnavailableHint";
-import { NotificationSettings } from "../components/NotificationSettings";
 import { KeyboardShortcutsSettings } from "../components/KeyboardShortcutsSettings";
+import { NotificationSettings } from "../components/NotificationSettings";
 import { SETTINGS_CONTENT_WIDTH, SettingsGroup, SettingsRow } from "../components/SettingsRows";
 import { VaultSettings } from "../components/VaultSettings";
 import type { CreditLedgerView } from "../lib/credit-ledger";
@@ -44,6 +44,7 @@ export function SettingsOverlay({
   creditsError,
   creditLedger,
   onUsageOpen,
+  onRedeemCode,
   section: requestedSection,
   onSectionChange,
   onNameSaved,
@@ -76,6 +77,7 @@ export function SettingsOverlay({
   creditsError?: boolean;
   creditLedger?: CreditLedgerView;
   onUsageOpen: () => void;
+  onRedeemCode?: (code: string) => Promise<number>;
   section: SettingsSection;
   onSectionChange: (section: SettingsSection) => void;
   onNameSaved?: () => Promise<void>;
@@ -447,6 +449,7 @@ export function SettingsOverlay({
                       creditsError={creditsError}
                       creditLedger={creditLedger}
                       panelRef={usageRef}
+                      onRedeemCode={onRedeemCode}
                     />
                   ) : null}
                   {section === "computer" && showComputer ? (

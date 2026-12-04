@@ -264,6 +264,21 @@ export function platformCreditBalance(
   return { monthlyRemaining, topup, total: monthlyRemaining + topup };
 }
 
+/**
+ * What can still be spent once the credits set aside for unfinished work are taken out: from this month's allowance
+ * first, as a spend would be, then from top-ups.
+ */
+export function platformBalanceAfterHolds(
+  balance: PlatformCreditBalance,
+  held: number,
+): PlatformCreditBalance {
+  const fromMonthly = Math.min(balance.monthlyRemaining, Math.max(0, held));
+  const fromTopup = Math.min(balance.topup, Math.max(0, held) - fromMonthly);
+  const monthlyRemaining = balance.monthlyRemaining - fromMonthly;
+  const topup = balance.topup - fromTopup;
+  return { monthlyRemaining, topup, total: monthlyRemaining + topup };
+}
+
 /** Where a spend would come from, or null when the balance cannot cover it. */
 export function planPlatformSpend(
   balance: PlatformCreditBalance,

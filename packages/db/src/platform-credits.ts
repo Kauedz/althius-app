@@ -5,6 +5,7 @@ import {
   type PlatformCreditBalance,
   type PlatformCreditSums,
   planPlatformSpend,
+  platformBalanceAfterHolds,
   platformCreditBalance,
 } from "@althius/contracts";
 import type { PrismaClient } from "./client.js";
@@ -57,6 +58,18 @@ async function allowanceOf(db: Db, organizationId: string): Promise<number> {
     select: { monthlyAllowance: true },
   });
   return account?.monthlyAllowance ?? PLATFORM_MONTHLY_ALLOWANCE;
+}
+
+/** Credits set aside by holds that are not settled yet. */
+export async function heldPlatformCredits(
+  db: Pick<PrismaClient, "platformCreditHold">,
+  organizationId: string,
+): Promise<number> {
+  const held = await db.platformCreditHold.aggregate({
+    where: { organizationId, status: "held" },
+    _sum: { credits: true },
+  });
+  return held._sum.credits ?? 0;
 }
 
 export type PlatformCredits = {
@@ -172,7 +185,12 @@ export async function spendPlatformCredits(
       const existing = await tx.platformCreditEntry.findUnique({ where: { source: input.source } });
       if (existing) return { ok: true as const, entryId: existing.id, reused: true as const };
     }
-    const { balance } = await getPlatformCredits(tx, input.organizationId, now);
+    const { balance: inJournal } = await getPlatformCredits(tx, input.organizationId, now);
+    // Credits set aside for unfinished work are not spent twice.
+    const balance = platformBalanceAfterHolds(
+      inJournal,
+      await heldPlatformCredits(raw, input.organizationId),
+    );
     const plan = planPlatformSpend(balance, input.credits);
     if (!plan) return { ok: false as const, balance };
     const entry = await tx.platformCreditEntry.create({

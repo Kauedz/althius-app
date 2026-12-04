@@ -133,6 +133,12 @@ import { CommitteeEnrichmentRequestSchema } from "./committee-enrichment-request
 import { ComputerCostSummarySchema } from "./computer-cost.js";
 import { CreditLedgerPageSchema } from "./credit-ledger.js";
 import {
+  CreditCodeCreatedSchema,
+  CreditCodeCreateInput,
+  CreditCodeRedeemInput,
+  CreditCodeRedeemResultSchema,
+} from "./credit-spending.js";
+import {
   AccountNoteSchema,
   CheckAccountCrmInput,
   CheckAccountCrmResultSchema,
@@ -1466,6 +1472,8 @@ export const appContract = {
         }),
       )
       .output(z.object({ ok: z.literal(true) })),
+    /** Makes a credit code for a customer who paid outside the app; the code is shown only in this answer. */
+    createCode: oc.input(CreditCodeCreateInput).output(CreditCodeCreatedSchema),
   },
 
   /** Live API balance and health for the operator console. Admin-only; never returns secrets. */
@@ -2225,6 +2233,8 @@ export const appContract = {
     list: oc.output(z.array(UsageRecordSchema)),
     summary: oc.output(UsageSummarySchema),
     platformCredits: oc.output(PlatformCreditsSummarySchema),
+    /** Adds a credit code's credits to the workspace. */
+    redeemCode: oc.input(CreditCodeRedeemInput).output(CreditCodeRedeemResultSchema),
     creditLedger: oc
       .input(
         z.object({
@@ -2516,9 +2526,7 @@ export const appContract = {
     getRun: oc.input(z.object({ runId: Id })).output(AutomationRunSchema),
     subscribeRun: oc.input(z.object({ runId: Id })).output(eventIterator(AutomationRunEventSchema)),
     /** W2e: decision on an approval step of a run executed by the workflow engine cloned from OpenBot. */
-    decideRun: oc
-      .input(z.object({ runId: Id, approved: z.boolean() }))
-      .output(AutomationRunSchema),
+    decideRun: oc.input(z.object({ runId: Id, approved: z.boolean() })).output(AutomationRunSchema),
   },
   customSignals: {
     list: oc.output(z.array(CustomSignalDefinitionSchema)),

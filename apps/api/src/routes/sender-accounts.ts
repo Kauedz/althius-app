@@ -43,6 +43,7 @@ import { ORPCError } from "@orpc/server";
 import { canManageSpaceConnections, isAdmin } from "../admins.js";
 import { listApiBalancesAsAdmin } from "../api-balances.js";
 import {
+  createCreditCodeAsAdmin,
   grantCreditsAsAdmin,
   listCreditsAsAdmin,
   setAllowanceAsAdmin,
@@ -655,6 +656,9 @@ export function senderAccountsRoutes(ctx: RouterContext) {
         await setAllowanceAsAdmin(deps, context.actor.userId, input);
         return { ok: true as const };
       }),
+      createCode: authed.creditsAdmin.createCode.handler(({ context, input }) =>
+        createCreditCodeAsAdmin(deps, context.actor.userId, input, new Date()),
+      ),
     },
     companiesAdmin: {
       create: authed.companiesAdmin.create.handler(async ({ context, input }) => {

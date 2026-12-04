@@ -69,6 +69,8 @@ export * from "./model-roles.js";
 export * from "./noshow-followup.js";
 export * from "./onboarding-progress.js";
 export * from "./pending-approvals.js";
+export * from "./platform-credit-codes.js";
+export * from "./platform-credit-holds.js";
 export * from "./platform-credits.js";
 export * from "./prospect-drafts.js";
 export * from "./provider-cost-admin.js";

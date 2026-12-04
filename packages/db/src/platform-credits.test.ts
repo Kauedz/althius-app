@@ -28,6 +28,7 @@ function fakePrisma(allowance: number | null = null) {
   const locked: string[] = [];
   const accounts = new Map<string, number | null>();
   const calls = { groupBy: 0 };
+  const held = { value: 0 };
   const db = {
     platformCreditAccount: {
       upsert: async ({
@@ -119,13 +120,16 @@ function fakePrisma(allowance: number | null = null) {
           where.id !== undefined ? entry.id === where.id : entry.source === where.source,
         ) ?? null,
     },
+    platformCreditHold: {
+      aggregate: async () => ({ _sum: { credits: held.value || null } }),
+    },
     $queryRaw: async (_strings: TemplateStringsArray, ...values: unknown[]) => {
       locked.push(String(values[0]));
       return [];
     },
   };
   const prisma = { ...db, $transaction: async (fn: (tx: typeof db) => unknown) => fn(db) };
-  return { prisma: prisma as never, entries, locked, calls, accounts };
+  return { prisma: prisma as never, entries, locked, calls, accounts, held };
 }
 
 const NOW = new Date("2026-11-21T12:00:00.000Z");
@@ -358,6 +362,13 @@ describe("platform credits", () => {
     await grantPlatformCredits(prisma, grant, NOW);
     await grantPlatformCredits(prisma, grant, NOW);
     expect(entries.filter((entry) => entry.kind === "grant")).toHaveLength(1);
+  });
+
+  it("does not spend credits set aside for unfinished work", async () => {
+    const { prisma, held } = fakePrisma(10);
+    held.value = 8;
+    await expect(spend(prisma, 3)).resolves.toMatchObject({ ok: false });
+    await expect(spend(prisma, 2)).resolves.toMatchObject({ ok: true });
   });
 
   it("never spends a negative or zero amount", async () => {

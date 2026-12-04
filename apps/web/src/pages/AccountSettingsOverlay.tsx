@@ -54,6 +54,7 @@ import { CreditLedgerCard } from "../components/CreditLedgerCard";
 import { DesktopUpdateSection } from "../components/DesktopUpdates";
 import { InfoTooltip } from "../components/InfoTooltip";
 import { PasskeySettings } from "../components/PasskeySettings";
+import { RedeemCreditsDialog } from "../components/RedeemCreditsDialog";
 import { SettingsGroup, SettingsRow } from "../components/SettingsRows";
 import { SettingsSectionHeading } from "../components/SettingsSectionHeading";
 import { TrustedLinkSitesSettings } from "../components/TrustedLinkSitesSettings";
@@ -667,9 +668,12 @@ export function UsageSettingsPanel({
   creditsError = false,
   creditLedger,
   panelRef,
+  onRedeemCode,
 }: {
   usage?: UsageSummary | null;
   credits?: PlatformCreditsSummary | null;
+  /** Redeems a credit code for the workspace, answering with the credits it added. */
+  onRedeemCode?: (code: string) => Promise<number>;
   /** The credits could not be loaded, which is said instead of showing nothing. */
   creditsError?: boolean;
   creditLedger?: CreditLedgerView;
@@ -694,6 +698,7 @@ export function UsageSettingsPanel({
       `${neutralProductLabel(row.model, "model")}|${neutralProductLabel(row.provider, "provider")}`,
   );
   const product = t`Orb`;
+  const [redeeming, setRedeeming] = useState(false);
   return (
     <div ref={panelRef} tabIndex={-1} data-testid="usage-settings" className="outline-none">
       {credits || creditsError ? (
@@ -705,7 +710,25 @@ export function UsageSettingsPanel({
             <InfoTooltip label={t`Credits`}>
               {t`Credits belong to the workspace. Private spaces spend from the same allowance.`}
             </InfoTooltip>
+            {onRedeemCode && credits ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="ml-auto"
+                data-testid="redeem-credits-open"
+                onClick={() => setRedeeming(true)}
+              >
+                <Trans>Redeem a code</Trans>
+              </Button>
+            ) : null}
           </div>
+          {onRedeemCode ? (
+            <RedeemCreditsDialog
+              open={redeeming}
+              onClose={() => setRedeeming(false)}
+              onRedeem={onRedeemCode}
+            />
+          ) : null}
           <div className="ui-card px-4 py-4">
             {credits ? (
               <PlatformCreditsCard credits={credits} />
