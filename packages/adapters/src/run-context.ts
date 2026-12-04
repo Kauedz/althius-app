@@ -208,6 +208,8 @@ export interface RunState {
   earlierAttempt: Promise<boolean> | undefined;
   handedOff: boolean;
   terminalCheckpointComplete: boolean;
+  /** The routine run called routine_no_update: its text answers stay out of the chat. */
+  noUpdateCalled?: boolean;
 }
 
 export interface RunComputerContext {

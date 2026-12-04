@@ -343,6 +343,7 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
   company_profile_set: () => ({ name: t`Save the company profile` }),
   onboarding_step: () => ({ name: t`Record an onboarding step` }),
   plan_set: () => ({ name: t`Show the plan` }),
+  routine_no_update: () => ({ name: t`Nothing new to report` }),
   search_history: () => ({ name: t`Search old chats` }),
   read_history: () => ({ name: t`Read an old chat` }),
   schedule_create: () => ({

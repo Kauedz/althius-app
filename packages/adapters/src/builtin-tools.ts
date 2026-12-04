@@ -2170,6 +2170,21 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "routine_no_update",
+    description:
+      "End this routine run quietly because there is nothing new to report: no chat message, no unread badge, no notification. Call it once, at the end, only when the routine's checks found nothing worth telling the person. Do not call it when you found something, made a file, or need to ask a question.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        reason: {
+          type: "string",
+          maxLength: 200,
+          description: "A few words on what was checked, kept in the run's steps only.",
+        },
+      },
+    },
+  },
+  {
     name: "onboarding_step",
     description:
       "Record that a step of the guided onboarding is finished, or that the person chose to skip it. Use it only for the step the onboarding briefing names as current, once the step's work is done or the person said to skip it. Answers the next step and what to do in it.",
