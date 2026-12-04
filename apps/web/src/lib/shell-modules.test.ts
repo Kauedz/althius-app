@@ -9,11 +9,10 @@ import {
 } from "./shell-modules";
 
 describe("shell modules", () => {
-  it("lists the work modules in menu order (memory, accounts, sequences, signals, approvals, workflows)", () => {
+  it("lists the work modules in menu order (memory, accounts, signals, approvals, workflows; W2d: sequences out of the navigation)", () => {
     expect(SHELL_MODULES.map((module) => module.id)).toEqual([
       "memory",
       "accounts",
-      "sequences",
       "signals",
       "approvals",
       "workflows",
@@ -21,7 +20,6 @@ describe("shell modules", () => {
     expect(visibleShellModules(false).map((module) => module.id)).toEqual([
       "memory",
       "accounts",
-      "sequences",
       "signals",
       "approvals",
       "workflows",
@@ -32,7 +30,6 @@ describe("shell modules", () => {
     expect(visibleShellModules(true).map((module) => module.id)).toEqual([
       "memory",
       "accounts",
-      "sequences",
       "signals",
       "approvals",
       "workflows",
@@ -59,10 +56,19 @@ describe("shell modules", () => {
     ["/app/memoria", "memory"],
     ["/app/memoria/topicos", "memory"],
     ["/app/sinais", "signals"],
-    ["/app/sequencias", "sequences"],
     ["/app/aprovacoes", "approvals"],
   ])("maps the page route %s to %s", (path, module) => {
     expect(activeShellModule(path, null)).toBe(module);
+  });
+
+  it("marks no navigation module for /app/sequencias (W2d: Sequences left the navigation)", () => {
+    expect(activeShellModule("/app/sequencias", null)).toBeNull();
+    expect(activeShellModule("/app/sequencias/seq-1", null)).toBeNull();
+  });
+
+  it("still opens the Sequences page by direct link (W2d)", () => {
+    expect(routeModulePage("/app/sequencias")).toBe("sequences");
+    expect(routeModulePage("/app/sequencias/seq-1")).toBe("sequences");
   });
 
   it("marks no module for any overlay, the confirmations rules included", () => {

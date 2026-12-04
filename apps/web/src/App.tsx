@@ -441,6 +441,8 @@ function SessionApp() {
                     : [],
                 )}
                 <Route path="/app/hub/*" element={<ShellPage />} />
+                {/* W2d: Sequences is out of the navigation but its pages still open by direct link. */}
+                <Route path="/app/sequencias/*" element={<ShellPage />} />
                 {marketingEnabled ? (
                   <Route path="/app/marketing/*" element={<ShellPage />} />
                 ) : null}

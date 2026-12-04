@@ -1455,7 +1455,6 @@ msgstr "פעולות למרחב"
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
-#: src/pages/workflows/workflow-cadence-panel.tsx
 msgid "Active"
 msgstr "פעיל"
 
@@ -3199,6 +3198,14 @@ msgstr ""
 msgid "Cadence"
 msgstr ""
 
+#: src/pages/workflows/workflow-cadence-panel.tsx
+msgid "Cadence active"
+msgstr ""
+
+#: src/pages/workflows/workflow-cadence-panel.tsx
+msgid "Cadence paused"
+msgstr ""
+
 #: src/pages/workflows/workflow-althius-node.tsx
 msgid "Cadence question"
 msgstr ""
@@ -3214,6 +3221,11 @@ msgstr ""
 
 #: src/pages/workflows/workflow-althius-node.tsx
 msgid "Cadence step"
+msgstr ""
+
+#. placeholder {0}: sequence.accountName
+#: src/pages/accounts/account-cadence-workflow-link.tsx
+msgid "Cadence: {0}"
 msgstr ""
 
 #: src/features/descoberta/descoberta-dashboard.tsx
@@ -5487,6 +5499,10 @@ msgstr "לא ניתן לפתוח את החיוב"
 
 #: src/features/descoberta/mapa/DescobertaMapaTab.tsx
 msgid "Could not open the plan right now."
+msgstr ""
+
+#: src/pages/accounts/account-cadence-workflow-link.tsx
+msgid "Could not open the workflow."
 msgstr ""
 
 #: src/pages/workflows/workflows-page.tsx
@@ -12546,6 +12562,10 @@ msgstr ""
 msgid "Open in Telegram"
 msgstr ""
 
+#: src/pages/accounts/account-cadence-workflow-link.tsx
+msgid "Open in the workflow canvas"
+msgstr ""
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Open in WhatsApp"
 msgstr ""
@@ -13031,7 +13051,6 @@ msgstr ""
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/shell/import-status.ts
-#: src/pages/workflows/workflow-cadence-panel.tsx
 msgid "Paused"
 msgstr "מושהה"
 

@@ -1455,7 +1455,6 @@ msgstr "Actions for space"
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
-#: src/pages/workflows/workflow-cadence-panel.tsx
 msgid "Active"
 msgstr "Active"
 
@@ -3199,6 +3198,14 @@ msgstr "Cadastrais"
 msgid "Cadence"
 msgstr "Cadence"
 
+#: src/pages/workflows/workflow-cadence-panel.tsx
+msgid "Cadence active"
+msgstr "Cadence active"
+
+#: src/pages/workflows/workflow-cadence-panel.tsx
+msgid "Cadence paused"
+msgstr "Cadence paused"
+
 #: src/pages/workflows/workflow-althius-node.tsx
 msgid "Cadence question"
 msgstr "Cadence question"
@@ -3215,6 +3222,11 @@ msgstr "Cadence saved for this company."
 #: src/pages/workflows/workflow-althius-node.tsx
 msgid "Cadence step"
 msgstr "Cadence step"
+
+#. placeholder {0}: sequence.accountName
+#: src/pages/accounts/account-cadence-workflow-link.tsx
+msgid "Cadence: {0}"
+msgstr "Cadence: {0}"
 
 #: src/features/descoberta/descoberta-dashboard.tsx
 msgid "Calculating geographic distribution…"
@@ -5488,6 +5500,10 @@ msgstr "Could not open billing"
 #: src/features/descoberta/mapa/DescobertaMapaTab.tsx
 msgid "Could not open the plan right now."
 msgstr "Could not open the plan right now."
+
+#: src/pages/accounts/account-cadence-workflow-link.tsx
+msgid "Could not open the workflow."
+msgstr "Could not open the workflow."
 
 #: src/pages/workflows/workflows-page.tsx
 msgid "Could not open this workflow."
@@ -12569,6 +12585,10 @@ msgstr "Open in Google Maps"
 msgid "Open in Telegram"
 msgstr "Open in Telegram"
 
+#: src/pages/accounts/account-cadence-workflow-link.tsx
+msgid "Open in the workflow canvas"
+msgstr "Open in the workflow canvas"
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Open in WhatsApp"
 msgstr "Open in WhatsApp"
@@ -13054,7 +13074,6 @@ msgstr "Pause {0}"
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/shell/import-status.ts
-#: src/pages/workflows/workflow-cadence-panel.tsx
 msgid "Paused"
 msgstr "Paused"
 
