@@ -2,6 +2,7 @@ import type { Bot, Group, ThreadSnapshot } from "@althius/contracts";
 import { BotAvatar, Button, GroupAvatar } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { Menu, Phone } from "lucide-react";
+import type { ReactNode } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
 
 /** The floating header over the transcript: navigation, the chat's name and call. */
@@ -16,6 +17,8 @@ export function ChatHeader({
   onOpenNavigation,
   onTogglePanel,
   onCall,
+  topicTabs,
+  newTopic,
 }: {
   inGroup: boolean;
   active: Bot | undefined;
@@ -27,10 +30,14 @@ export function ChatHeader({
   onOpenNavigation: () => void;
   onTogglePanel: () => void;
   onCall: (bot: Bot) => void;
+  /** The bot's open topics as tabs (OpenBot ThreadHeader), under its name. */
+  topicTabs?: ReactNode;
+  /** Starts a new topic with the bot. */
+  newTopic?: ReactNode;
 }) {
   const { t } = useLingui();
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 grid grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-2 px-3 py-[13px] md:px-[22px] [&_button]:pointer-events-auto">
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 grid grid-cols-[1fr_minmax(0,auto)_1fr] items-start gap-2 px-3 py-[13px] md:px-[22px] [&_button]:pointer-events-auto [&_input]:pointer-events-auto [&_[role=tablist]]:pointer-events-auto">
       <div className="flex items-center">
         <Button
           variant="floating"
@@ -42,33 +49,40 @@ export function ChatHeader({
           <Menu strokeWidth={1.7} className="size-[19px]" />
         </Button>
       </div>
-      <Button
-        variant="floating"
-        data-testid="bot-settings-trigger"
-        aria-expanded={panelOpen}
-        onClick={onTogglePanel}
-        className="app-no-drag h-auto min-w-0 gap-2 py-1 ps-1 pe-3.5"
-      >
-        {inGroup ? (
-          <GroupAvatar members={activeSnapshot?.members ?? activeGroup?.members ?? []} size={26} />
-        ) : active ? (
-          <BotAvatar
-            avatarSet={active.avatarSet}
-            color={active.color}
-            identity={active.id}
-            size={26}
-            status={active.status}
-          />
-        ) : null}
-        <span className="min-w-0">
-          <span className="block truncate text-[15px] font-medium text-foreground" dir="auto">
-            {inGroup
-              ? (activeGroup?.name ?? activeSnapshot?.groupName ?? t`Group`)
-              : (active?.name ?? t`Select a bot`)}
+      <div className="flex min-w-0 flex-col items-center gap-1.5">
+        <Button
+          variant="floating"
+          data-testid="bot-settings-trigger"
+          aria-expanded={panelOpen}
+          onClick={onTogglePanel}
+          className="app-no-drag h-auto min-w-0 gap-2 py-1 ps-1 pe-3.5"
+        >
+          {inGroup ? (
+            <GroupAvatar
+              members={activeSnapshot?.members ?? activeGroup?.members ?? []}
+              size={26}
+            />
+          ) : active ? (
+            <BotAvatar
+              avatarSet={active.avatarSet}
+              color={active.color}
+              identity={active.id}
+              size={26}
+              status={active.status}
+            />
+          ) : null}
+          <span className="min-w-0">
+            <span className="block truncate text-[15px] font-medium text-foreground" dir="auto">
+              {inGroup
+                ? (activeGroup?.name ?? activeSnapshot?.groupName ?? t`Group`)
+                : (active?.name ?? t`Select a bot`)}
+            </span>
           </span>
-        </span>
-      </Button>
+        </Button>
+        {topicTabs}
+      </div>
       <div className="flex items-center justify-self-end gap-2">
+        {newTopic}
         {phoneCallsEnabled && !inGroup && active ? (
           <IconTooltip label={inCall ? t`Open call` : t`Call`}>
             <Button

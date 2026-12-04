@@ -18,6 +18,10 @@ import { ChevronDown, CircleAlert, Lock, MoreHorizontal, Pencil, Trash2 } from "
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import { Suspense } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
+import {
+  SidebarAgentThreads,
+  type SidebarAgentThreadsModel,
+} from "../../components/threads/SidebarAgentThreads";
 import type { BotsSidebarDensity } from "../../lib/bots-sidebar-density-pref";
 import {
   compactRosterStatusLabel,
@@ -56,6 +60,7 @@ export function SidebarRoster({
   reorderRosterBot,
   activeSnapshot,
   botMenuContent,
+  agentThreads,
   mini = false,
 }: {
   sidebarGroups: ReturnType<
@@ -88,6 +93,8 @@ export function SidebarRoster({
   reorderRosterBot: (sourceId: string, targetId: string, groupBotIds: string[]) => void;
   activeSnapshot: ThreadSnapshot | null;
   botMenuContent: ReactNode;
+  /** The bots' topics under their rows (OpenBot SidebarAgentThreads). */
+  agentThreads?: SidebarAgentThreadsModel;
   mini?: boolean;
 }) {
   const { t } = useLingui();
@@ -562,6 +569,17 @@ export function SidebarRoster({
                         <Suspense fallback={null}>{botMenuContent}</Suspense>
                       ) : null}
                     </ContextMenu>
+                    {item.kind === "bot" &&
+                    !mini &&
+                    agentThreads &&
+                    item.chat.spaceId === bootstrapMe?.spaceId ? (
+                      <SidebarAgentThreads
+                        model={agentThreads}
+                        agentId={item.chat.id}
+                        agentName={item.chat.name}
+                        loadNow={selected}
+                      />
+                    ) : null}
                   </div>
                 );
               })}
@@ -578,7 +596,7 @@ function headerName(group: { title?: string | null; subtitle?: string }): string
   return group.subtitle ? `${group.title}, ${group.subtitle}` : (group.title ?? "");
 }
 
-function formatRosterTime(isoDate?: string | null): string {
+export function formatRosterTime(isoDate?: string | null): string {
   if (!isoDate) return "";
   try {
     const d = new Date(isoDate);

@@ -34,11 +34,14 @@ import {
   HISTORY_WINDOW_SIZE,
   shouldEnqueueCompaction,
 } from "./history-compaction.js";
+import { scheduleMemoryReview } from "./memory-review.js";
 import {
   backOffRoutineAfterAccountError,
   clearRoutineBackoff,
   modelAccountRefusal,
 } from "./routine-backoff.js";
+import { RoutineReportedFailure } from "./routine-failure.js";
+import { settleQuietRoutineReply } from "./routine-quiet-runs.js";
 import type { ReplyState, RunContext, RunLatencyMetrics } from "./run-context.js";
 import { persistTurnCheckpoint } from "./run-context.js";
 import { renewRunLease, requeueComputerRun } from "./run-lifecycle.js";
@@ -80,6 +83,7 @@ import {
 import { takeoverCheckpointOf } from "./takeover-resume.js";
 import { appendToolCompletionAudit, toolCompletionFromResult } from "./tool-completion-audit.js";
 import { advanceToolCallLoopGuard, loopGuardStopText } from "./tool-loop.js";
+import { redactUiAsk } from "./ui-asks.js";
 import {
   assistantTurnSeparator,
   botMessageOutcomeFromMidTurn,
@@ -480,6 +484,14 @@ async function pauseForAnswer(ctx: RunContext, event: RuntimeEvent<"ask">) {
     id: action.id,
     label: redactSecrets(action.label, ctx.secrets),
   }));
+  const safeCard = redactUiAsk(
+    {
+      ...(event.plan ? { plan: event.plan } : {}),
+      ...(event.confirm ? { confirm: event.confirm } : {}),
+      ...(event.form ? { form: event.form } : {}),
+    },
+    (text) => redactSecrets(text, ctx.secrets),
+  );
   await ctx.computer.checkpoint.flush();
   await persistTurnCheckpoint(ctx, event.executionId);
   await ctx.settleRunningHelpers();
@@ -498,6 +510,7 @@ async function pauseForAnswer(ctx: RunContext, event: RuntimeEvent<"ask">) {
         detail: safeDetail,
         status: "pending",
         actions: safeActions,
+        ...safeCard,
       },
     ],
     // Keep unredacted labels on the run for resume; message blocks stay redacted.
@@ -871,8 +884,15 @@ export async function completeRun(ctx: RunContext) {
   flushPendingTools(reply);
   // Silent-allowed runs can choose an explicit NO_RESPONSE or finish empty.
   // Other runs still drop a stray sentinel at the edges of a real reply.
-  const silentReply = ctx.allowSilentEmptyRun
-    ? stripNoResponseReply(reply.assembled, reply.messageSegments)
+  const quietReply = ctx.allowSilentEmptyRun
+    ? settleQuietRoutineReply(
+        reply.assembled,
+        reply.messageSegments,
+        Boolean(ctx.state.noUpdateCalled),
+      )
+    : undefined;
+  const silentReply = quietReply
+    ? stripNoResponseReply(quietReply.assembled, quietReply.blocks)
     : (ctx.source.peerMessage?.intent === "request" ||
           ctx.source.peerMessage?.intent === "question") &&
         !reply.publishedMidTurnUserMessage
@@ -904,6 +924,8 @@ export async function completeRun(ctx: RunContext) {
   if (containsSecret(text, ctx.secrets)) {
     throw new Error("refusing to persist a secret in the thread");
   }
+  // The routine said it could not do its job: end as failed, so its owner gets a failure notice.
+  if (ctx.state.reportedFailure) throw new RoutineReportedFailure(ctx.state.reportedFailure);
   // Tool steps succeeded and the only completion text is the synthetic
   // empty notice. That is a missed final answer or a swallowed provider
   // failure, not a successful delegated summary.
@@ -998,6 +1020,12 @@ export async function completeRun(ctx: RunContext) {
   } catch (error) {
     getLogger().error("history.compact enqueue failed", error);
   }
+  // Also never fatal: count the turn for the background memory review.
+  try {
+    await scheduleMemoryReview(deps, run, thread.id);
+  } catch (error) {
+    getLogger().error("memory.review schedule failed", error);
+  }
 }
 
 /** The turn failed: keep the reply streamed so far, record the error, and retry or notify. */
@@ -1063,7 +1091,8 @@ export async function failRun(
     error instanceof TransientModelError ||
     error instanceof ModelAccountError ||
     error instanceof ModelOutputError ||
-    error instanceof SandboxRateLimitError
+    error instanceof SandboxRateLimitError ||
+    error instanceof RoutineReportedFailure
   ) {
     // Provider outages that outlasted retries, provider accounts, plans and model
     // choices the user fixes, unusable model output and the computer provider's own

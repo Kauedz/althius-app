@@ -19,6 +19,8 @@ import {
 import { useLingui } from "@lingui/react/macro";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { DRAFT_THREAD_ID } from "../../components/threads/thread-types";
+import { agentThreadTabs, botThreadTarget, refreshBotTopics } from "../../lib/bot-topics";
 import { requestBrowserNotificationPermission } from "../../lib/browser-notifications";
 import { setComposerUnsavedWork } from "../../lib/composer-draft";
 import { scheduleFocusPrompt } from "../../lib/focus-prompt";
@@ -48,6 +50,11 @@ import type { useShellNavigation } from "./use-shell-navigation";
 
 type ThreadRefresh = RefObject<(id: string) => Promise<ThreadSnapshot>>;
 
+/** Where a bot's pending messages wait: its main chat, or one of its topics. */
+export function topicThreadKey(botId: string, topicId: string | undefined): string {
+  return topicId ? `${botId}:topic:${topicId}` : botId;
+}
+
 /**
  * What the composer sends and the chat actions beside it: attachments, replies, send, stop,
  * answers, reactions, and the errors they leave.
@@ -55,6 +62,7 @@ type ThreadRefresh = RefObject<(id: string) => Promise<ThreadSnapshot>>;
 export function useComposerActions({
   rpc,
   activeId,
+  topicId,
   inGroup,
   groupId,
   activeBotId,
@@ -75,6 +83,8 @@ export function useComposerActions({
 }: {
   rpc: ReturnType<typeof createSpaceRpc>;
   activeId: string | undefined;
+  /** The bot's topic the chat shows, undefined for its main chat. */
+  topicId?: string | undefined;
   inGroup: boolean;
   groupId: string | undefined;
   activeBotId: RefObject<string | undefined>;
@@ -212,6 +222,25 @@ export function useComposerActions({
     setSendError(null);
   }, [activeId, clearReply, groupId, inGroup]);
 
+  /** Starts a topic from the draft tab and opens it in place of the draft. */
+  async function startDraftTopic(
+    botId: string,
+    text: string,
+    artifactIds: string[],
+    clientNonce: string,
+  ): Promise<null> {
+    const topic = await rpc.topics.start({
+      botId,
+      text,
+      ...(artifactIds.length ? { artifactIds } : {}),
+      clientNonce,
+    });
+    agentThreadTabs.started(botId, topic.id);
+    setPendingSends((current) => removePendingSend(current, clientNonce));
+    void refreshBotTopics(botId).catch(() => undefined);
+    return null;
+  }
+
   const answerMessage = useCallback(
     async (
       message: ThreadMessage,
@@ -225,7 +254,7 @@ export function useComposerActions({
       if (!botId && !groupId) return;
       clearReadBoundary();
       await rpc.threads.answer({
-        ...(groupId ? { groupId } : { botId: botId! }),
+        ...(groupId ? { groupId } : botThreadTarget(botId!)),
         runId: message.runId ?? "",
         messageId: message.id,
         answer: text,
@@ -251,7 +280,7 @@ export function useComposerActions({
       if (!botId && !groupId) return;
       try {
         const result = await rpc.threads.react({
-          ...(groupId ? { groupId } : { botId: botId! }),
+          ...(groupId ? { groupId } : botThreadTarget(botId!)),
           messageId: message.id,
           reaction,
           clientNonce: newClientId(),
@@ -359,10 +388,14 @@ export function useComposerActions({
       setSendError(null);
       clearReadBoundary();
       if (plan.shouldSend && trimmed && !reroutedToGroup && originThreadKey) {
+        // A topic's pending message waits in that topic, not in the bot's main chat.
+        const pendingThreadKey =
+          initialGroupTarget ??
+          topicThreadKey(originThreadKey, botThreadTarget(originThreadKey).topicId);
         setPendingSends((current) =>
           addPendingSend(removePendingSend(current, clientNonce), activeMessages.current, {
             clientNonce,
-            threadKey: originThreadKey,
+            threadKey: pendingThreadKey,
             text: trimmed,
             createdAt: new Date().toISOString(),
           }),
@@ -380,7 +413,7 @@ export function useComposerActions({
         if (!plan.shouldSend) {
           if (plan.shouldRunRoutines) {
             await rpc.threads.sendWithRoutines({
-              ...(groupTarget ? { groupId: groupTarget } : { botId: botTarget! }),
+              ...(groupTarget ? { groupId: groupTarget } : botThreadTarget(botTarget!)),
               clientNonce,
               routineIds: plan.routineIds,
             });
@@ -452,7 +485,7 @@ export function useComposerActions({
               }
             : undefined;
         const payload = {
-          ...(groupTarget ? { groupId: groupTarget } : { botId: botTarget! }),
+          ...(groupTarget ? { groupId: groupTarget } : botThreadTarget(botTarget!)),
           clientNonce,
           imageHandling: imageHandling ?? "confirm",
           text: trimmed || undefined,
@@ -464,9 +497,16 @@ export function useComposerActions({
           replyQuote: reroutedToGroup ? undefined : (activeReplyQuote ?? undefined),
         } as const;
         // The routines run in the same server operation as the message: both or neither.
-        const sent = plan.shouldRunRoutines
-          ? (await rpc.threads.sendWithRoutines({ ...payload, routineIds: plan.routineIds })).send
-          : await rpc.threads.send(payload);
+        // A new-topic draft starts the topic with this message (OpenBot: sendDraft).
+        const draftBot =
+          botTarget && !groupTarget && agentThreadTabs.activeId(botTarget) === DRAFT_THREAD_ID
+            ? botTarget
+            : undefined;
+        const sent = draftBot
+          ? await startDraftTopic(draftBot, trimmed, artifactIds, clientNonce)
+          : plan.shouldRunRoutines
+            ? (await rpc.threads.sendWithRoutines({ ...payload, routineIds: plan.routineIds })).send
+            : await rpc.threads.send(payload);
         accepted = true;
         setPendingSends((current) => confirmPendingSend(current, clientNonce, sent?.messageId));
         // A bot's chat always starts a run; only a message for the people of a shared group does not.
@@ -571,7 +611,7 @@ export function useComposerActions({
       if (!botTarget) return;
       setSendError(null);
       try {
-        await rpc.threads.stop({ botId: botTarget });
+        await rpc.threads.stop(botThreadTarget(botTarget));
       } catch (error) {
         if (activeBotId.current === botTarget) {
           setSendError(errorText(error, t`Failed to stop`));
@@ -608,7 +648,7 @@ export function useComposerActions({
     }
   }
 
-  const activeThreadKey = inGroup ? groupId : activeId;
+  const activeThreadKey = inGroup ? groupId : activeId && topicThreadKey(activeId, topicId);
   const activePendingSends = useMemo(
     () => pendingSendsFor(pendingSends, activeSnapshot?.messages ?? [], activeThreadKey),
     [pendingSends, activeSnapshot?.messages, activeThreadKey],

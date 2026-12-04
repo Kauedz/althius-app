@@ -1,5 +1,6 @@
 import * as z from "zod";
 import { AgentImportSetupItemSchema } from "./agent-import-setup.js";
+import { AskConfirm, AskForm, AskPlan } from "./ask-ui.js";
 import { botSecretDestinationSchema, LoginFieldLabels } from "./bot-secrets.js";
 import { Id } from "./ids.js";
 import { McpTransportSchema } from "./mcp.js";
@@ -115,6 +116,12 @@ export const MessageBlock = z.discriminatedUnion("kind", [
       .optional(),
     detail: z.string().optional(),
     detailFormat: z.enum(["text", "code"]).optional(),
+    /** A plan to approve (propose_plan): its steps, with Approve and Stop as the actions. */
+    plan: AskPlan.optional(),
+    /** One action to confirm (ask_confirm): key facts and what will go out. */
+    confirm: AskConfirm.optional(),
+    /** A short form (ask_form); the answer is one "Label: value" line per filled field. */
+    form: AskForm.optional(),
     /**
      * A search to confirm: its name, what a run costs and how many companies it keeps. A search for an account's
      * buying committee keeps people, not companies, and says how many.

@@ -44,6 +44,7 @@ import {
   threadHead,
   threadSnapshot,
 } from "../thread-target.js";
+import { TopicError } from "../thread-topics.js";
 import { mapBotSecretInputError } from "./bots.js";
 import { releaseComputerControl } from "./computer.js";
 import type { RouterContext } from "./context.js";
@@ -55,6 +56,7 @@ import {
   SESSION_RECHECK_MS,
   THREAD_MESSAGE_PAGE_SIZE,
 } from "./shared.js";
+import { topicError, topicsHandlers } from "./topics.js";
 
 /** Deterministic nonce for a call's marker message. The unique (threadId, clientNonce)
  * index makes it the hang-up idempotency key, and the "call:" prefix lets clients derive
@@ -74,7 +76,11 @@ export function threadsRoutes(ctx: RouterContext) {
   const { deps, authed, callsEnabled, codexCatalog, repos, agentSkills } = ctx;
   const send = async (
     actor: Actor,
-    input: Parameters<typeof sendThreadMessage>[3] & { botId?: string; groupId?: string },
+    input: Parameters<typeof sendThreadMessage>[3] & {
+      botId?: string;
+      groupId?: string;
+      topicId?: string;
+    },
     startRoutines?: Parameters<typeof sendThreadMessage>[5],
   ) => {
     const setup = await modelSetup(deps, actor);
@@ -82,6 +88,8 @@ export function threadsRoutes(ctx: RouterContext) {
       throw new ORPCError("BAD_REQUEST", { message: MODEL_REQUIRED_SEND_ERROR });
     }
     const target = await resolveThreadTarget(deps.prisma, actor, input);
+    // Copiado do OpenBot: agent-tasks.ts (requireOpen) — um tópico arquivado não recebe mensagens.
+    if (target.kind === "bot" && target.topicArchived) topicError(new TopicError("archived"));
     if (target.kind === "bot") {
       await assertTeachingSendAllowed(deps.prisma, actor.spaceId, target.botId);
     }
@@ -120,6 +128,7 @@ export function threadsRoutes(ctx: RouterContext) {
     });
   };
   return {
+    topics: topicsHandlers(ctx, send),
     threads: {
       head: authed.threads.head.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);

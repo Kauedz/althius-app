@@ -933,7 +933,8 @@ async function commitAnswerRunInput(
     data: {
       status: "queued",
       ...(resumedTrigger !== run.trigger ? { trigger: resumedTrigger } : {}),
-      ...(choiceAsk ? { checkpoint: null } : {}),
+      // A form answer resumes like a choice: as the person's message, not inside the paused call.
+      ...(choiceAsk || pendingAsk.form ? { checkpoint: null } : {}),
     },
   });
   if (queued.count !== 1) return null;

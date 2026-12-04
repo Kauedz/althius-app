@@ -627,6 +627,7 @@ model Space {
   onboardingProgress          OnboardingProgress[]
   agentSearchLogs             AgentSearchLog[]
   agentMemoryFacts            AgentMemoryFact[]
+  agentMemoryReviews          AgentMemoryReview[]
   automationWorkflows         AutomationWorkflow[]
   automationRuns              AutomationRun[]
   automationStepRuns          AutomationStepRun[]
@@ -875,6 +876,8 @@ model Bot {
   color                     String
   avatarSet                 String                @default("organic")
   notifyOnFinish            Boolean               @default(true)
+  /// This bot's own notification level (all, needs-me, nothing); null follows the space's level.
+  notificationLevel         String?
   pinned                    Boolean               @default(false)
   position                  Int                   @default(0)
   sectionId                 String?
@@ -887,12 +890,16 @@ model Bot {
   children                  Bot[]                 @relation("BotChildren")
   createdAt                 DateTime              @default(now())
   updatedAt                 DateTime              @updatedAt
-  thread                    Thread?
+  /// The bot's main chat. More conversations with the bot are its `topics`.
+  thread                    Thread?               @relation("BotMainThread")
+  topics                    Thread[]              @relation("BotTopics")
   computerId                String?
   computer                  Computer?             @relation(fields: [computerId], references: [id], onDelete: SetNull)
   computerSwitching         Boolean               @default(false)
   voiceId                   String?
   autoSpeak                 Boolean               @default(false)
+  /// OpenBot personality.responseStyle: "natural" (short updates while working) or "concise" (one answer at the end).
+  responseStyle             String                @default("natural")
   modelProvider             String?
   modelId                   String?
   thinkingLevel             String?
@@ -1033,7 +1040,7 @@ model Thread {
   spaceId                     String
   space                       Space                 @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   botId                       String?               @unique
-  bot                         Bot?                  @relation(fields: [botId], references: [id], onDelete: Cascade)
+  bot                         Bot?                  @relation("BotMainThread", fields: [botId], references: [id], onDelete: Cascade)
   groupId                     String?               @unique
   group                       ChatGroup?            @relation(fields: [groupId], references: [id], onDelete: Cascade)
   externalConversationId      String?               @unique
@@ -1048,6 +1055,22 @@ model Thread {
   unread                      Boolean               @default(false)
   /// Highest message seq the user has read; the "New" divider goes after it. -1 = none read.
   lastReadSeq                 Int                   @default(-1)
+  /// A topic: one more conversation with this bot beside its main chat (OpenBot agent thread).
+  topicBotId                  String?
+  topicBot                    Bot?                  @relation("BotTopics", fields: [topicBotId], references: [id], onDelete: Cascade)
+  topicTitle                  String?
+  /// "auto" (from the first message or the branch) or "user" (renamed), as OpenBot title_source.
+  topicTitleSource            String?
+  topicUpdatedAt              DateTime?
+  topicArchivedAt             DateTime?
+  /// Idempotency key of the start or branch request that made the topic.
+  topicRequestId              String?
+  /// "Branch from here": the conversation and answer the topic was copied from.
+  branchSourceThreadId        String?
+  branchSourceThread          Thread?               @relation("ThreadBranches", fields: [branchSourceThreadId], references: [id], onDelete: SetNull)
+  branches                    Thread[]              @relation("ThreadBranches")
+  branchSourceMessageId       String?
+  branchThroughMessageId      String?
   messages                    Message[]
   events                      Event[]
   tasks                       Task[]
@@ -1055,7 +1078,9 @@ model Thread {
   routines                    Routine[]
 
   @@index([spaceId])
+  @@unique([topicBotId, topicRequestId])
   @@index([spaceId, userId])
+  @@index([topicBotId, topicArchivedAt])
   @@map("threads")
 }
 
@@ -1778,13 +1803,18 @@ model UsageRecord {
 }
 
 model NotificationPreference {
-  id       String  @id @default(cuid())
-  spaceId  String
-  space    Space   @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  userId   String
-  finish   Boolean @default(true)
-  help     Boolean @default(true)
-  takeover Boolean @default(true)
+  id         String    @id @default(cuid())
+  spaceId    String
+  space      Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId     String
+  finish     Boolean   @default(true)
+  help       Boolean   @default(true)
+  takeover   Boolean   @default(true)
+  /// OpenBot NotificationMatrix level for this space: all, needs-me or nothing.
+  level      String    @default("all")
+  muted      Boolean   @default(false)
+  /// When a timed mute ends; null while muted means until turned back on.
+  mutedUntil DateTime?
 
   @@unique([spaceId, userId])
   @@map("notification_preferences")
@@ -4472,6 +4502,30 @@ model AgentMemoryFact {
   @@index([spaceId, scope, scopeId])
   @@index([spaceId, updatedAt])
   @@map("agent_memory_facts")
+}
+
+/// Background memory review cursor, one per thread (ported from OpenBot memory-review).
+model AgentMemoryReview {
+  id                     String    @id @default(cuid())
+  spaceId                String
+  space                  Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  botId                  String
+  threadId               String    @unique
+  userId                 String
+  /// Last message seq the review read; -1 before the first review.
+  reviewedUpToSeq        Int       @default(-1)
+  /// Counted turns since the last review.
+  pendingTurns           Int       @default(0)
+  lastReviewedAt         DateTime?
+  /// What the last review added, updated or forgot.
+  lastChanges            Json      @default("[]")
+  /// JSON of a skill the bot asks about in its next answer; cleared once taken.
+  pendingSkillSuggestion String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  @@index([spaceId, botId])
+  @@map("agent_memory_reviews")
 }
 
 /// Visual multi-step automation workflow (DAG canvas) strictly isolated per workspace (`spaceId`),

@@ -76,6 +76,10 @@ export type ThreadTarget =
       botId: string;
       threadId: string;
       bot: Awaited<ReturnType<ReturnType<typeof createRepos>["getBot"]>>;
+      /** Set when the target is one of the bot's topics rather than its main chat. */
+      topicId?: string;
+      /** The topic is archived: it can be read, but not written to. */
+      topicArchived?: boolean;
     }
   | {
       kind: "group";
@@ -337,7 +341,7 @@ async function lockAndLoadGroupMembers(
 export async function resolveThreadTarget(
   prisma: PrismaClient,
   actor: Actor,
-  input: { botId?: string; groupId?: string },
+  input: { botId?: string; groupId?: string; topicId?: string },
   options: { includeArchived?: boolean } = {},
 ): Promise<ThreadTarget> {
   const repos = createRepos(prisma);
@@ -345,6 +349,21 @@ export async function resolveThreadTarget(
   if (input.botId) {
     const bot = await repos.getBot(actor, input.botId, options);
     if (!bot.thread) throw new IsolationError();
+    if (input.topicId) {
+      const topic = await prisma.thread.findFirst({
+        where: { id: input.topicId, topicBotId: bot.id, spaceId: actor.spaceId },
+        select: { id: true, topicArchivedAt: true },
+      });
+      if (!topic) throw new IsolationError();
+      return {
+        kind: "bot",
+        botId: bot.id,
+        threadId: topic.id,
+        bot,
+        topicId: topic.id,
+        topicArchived: topic.topicArchivedAt !== null,
+      };
+    }
     return {
       kind: "bot",
       botId: bot.id,
