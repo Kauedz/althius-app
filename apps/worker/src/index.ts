@@ -23,6 +23,7 @@ import {
   createOutboundSender,
   createSearxngFirecrawlSignalCollector,
   createSequenceDispatcher,
+  runDueWorkflowSchedules,
   dnsEmailCheck,
   EnrichmentSettings,
   IntegrationProviderSettings,
@@ -667,6 +668,17 @@ async function main() {
     },
     reconcileFunnelTriggers: async () => {
       await runFunnelTriggersSafely();
+    },
+    reconcileWorkflowSchedules: async () => {
+      try {
+        // Across spaces: the pass lists active scheduled workflows as the system, each engine call is per space.
+        const started = await runAsSystem("workflow schedules", () => runDueWorkflowSchedules({ prisma }));
+        if (started.length > 0) {
+          logger.info("scheduled workflows started", { runs: started.length });
+        }
+      } catch (error) {
+        logger.error("scheduled workflows pass failed", error);
+      }
     },
     reconcileSignalMonitor: async () => {
       if (Date.now() - lastSignalMonitorPassAt < SIGNAL_MONITOR_INTERVAL_MS) return;

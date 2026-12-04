@@ -22,6 +22,16 @@ CREATE TABLE IF NOT EXISTS althius_links (
   PRIMARY KEY (kind, althius_id)
 );
 CREATE INDEX IF NOT EXISTS althius_links_engine ON althius_links(kind, engine_id);
+-- Agent-step handoffs the adapter answers itself (agent, LLM-less Althius steps, outputs). The engine asks
+-- dependencies.delivery(id) on a later sweep, which can be another engine session (the snapshot is reloaded), so the
+-- answers live in the snapshot instead of process memory.
+CREATE TABLE IF NOT EXISTS althius_deliveries (
+  delivery_id TEXT PRIMARY KEY,
+  status TEXT NOT NULL,
+  turn_id TEXT,
+  error TEXT,
+  answer TEXT NOT NULL DEFAULT ''
+);
 `;
 
 export interface EngineLinks {

@@ -182,7 +182,23 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
       const store = new WorkflowStore({ database, nextDueAt: workflowScheduleDueAt(timezone) });
       const runs = new WorkflowRunStore({ database });
       const github = new WorkflowGitHubStore({ database });
-      const deliveries = new Map<string, Delivery>();
+      const readDelivery = (deliveryId: string): Delivery | null => {
+        const row = database.connection
+          .prepare("SELECT status, turn_id, error, answer FROM althius_deliveries WHERE delivery_id = ?")
+          .get(deliveryId) as
+          | { status: Delivery["status"]; turn_id: string | null; error: string | null; answer: string }
+          | undefined;
+        return row ? { status: row.status, turnId: row.turn_id, error: row.error, answer: row.answer } : null;
+      };
+      const writeDelivery = (deliveryId: string, delivery: Delivery) => {
+        database.connection
+          .prepare(
+            `INSERT INTO althius_deliveries (delivery_id, status, turn_id, error, answer) VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT(delivery_id) DO UPDATE SET status = excluded.status, turn_id = excluded.turn_id,
+               error = excluded.error, answer = excluded.answer`,
+          )
+          .run(deliveryId, delivery.status, delivery.turnId, delivery.error, delivery.answer);
+      };
 
       const stepOfKey = (idempotencyKey: string) => {
         const match = /^workflow-step:([^:]+)/.exec(idempotencyKey);
@@ -195,10 +211,10 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
           runs,
           github,
           delivery: (deliveryId) => {
-            const found = deliveries.get(deliveryId);
+            const found = readDelivery(deliveryId);
             return found ? { status: found.status, turnId: found.turnId, error: found.error } : null;
           },
-          turnAnswer: (_agentId, turnId) => deliveries.get(turnId)?.answer ?? null,
+          turnAnswer: (_agentId, turnId) => readDelivery(turnId)?.answer ?? null,
           sendHandoff: (input) =>
             Effect.promise(async () => {
               const id = `althius-delivery-${randomUUID()}`;
@@ -214,9 +230,9 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
                   input: upstreamOfAgentInput(step?.input ?? input.text),
                   runs,
                 });
-                deliveries.set(id, { status: "completed", turnId: id, error: null, answer });
+                writeDelivery(id, { status: "completed", turnId: id, error: null, answer });
               } catch (cause) {
-                deliveries.set(id, {
+                writeDelivery(id, {
                   status: "failed",
                   turnId: id,
                   error: cause instanceof Error ? cause.message : String(cause),
