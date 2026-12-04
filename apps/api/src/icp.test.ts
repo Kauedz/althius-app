@@ -11,6 +11,7 @@ function createInMemoryPrisma(memberRoles: Record<string, string>) {
   const personas: Array<Record<string, unknown>> = [];
   const policies: Array<Record<string, unknown>> = [];
   const signalDefs: Array<Record<string, unknown>> = [];
+  const countCaches: Array<Record<string, unknown>> = [];
 
   const hydrate = (row: Record<string, unknown>) => ({
     ...row,
@@ -149,6 +150,112 @@ function createInMemoryPrisma(memberRoles: Record<string, string>) {
         return row;
       },
     },
+    discoveryCandidate: {
+      findMany: vi.fn(async () => []),
+    },
+    discoveryExclusion: {
+      findMany: vi.fn(async () => []),
+    },
+    targetAccount: {
+      findMany: vi.fn(async () => []),
+    },
+    icpCountCache: {
+      findFirst: async ({
+        where,
+      }: {
+        where: { spaceId: string; criteriaHash: string; expiresAt: { gt: Date } };
+      }) => {
+        return (
+          countCaches.find(
+            (row) =>
+              row.spaceId === where.spaceId &&
+              row.criteriaHash === where.criteriaHash &&
+              (row.expiresAt as Date).getTime() > where.expiresAt.gt.getTime(),
+          ) ?? null
+        );
+      },
+      upsert: async ({
+        where,
+        create,
+        update,
+      }: {
+        where: { spaceId_criteriaHash: { spaceId: string; criteriaHash: string } };
+        create: Record<string, unknown>;
+        update: Record<string, unknown>;
+      }) => {
+        const existing = countCaches.find(
+          (row) =>
+            row.spaceId === where.spaceId_criteriaHash.spaceId &&
+            row.criteriaHash === where.spaceId_criteriaHash.criteriaHash,
+        );
+        if (existing) {
+          Object.assign(existing, update);
+          return existing;
+        }
+        const inserted = { id: `cache-${seq++}`, ...create };
+        countCaches.push(inserted);
+        return inserted;
+      },
+    },
+    $queryRaw: vi.fn(async (query: unknown) => {
+      const sqlText =
+        typeof query === "object" && query !== null && "strings" in query
+          ? ((query as { strings: readonly string[] }).strings ?? []).join(" ")
+          : Array.isArray(query)
+            ? query.join(" ")
+            : String(query);
+      if (sqlText.includes("set_config") || sqlText.includes("FOR UPDATE")) return [];
+      if (sqlText.includes("AS ready")) {
+        return [{ ready: true }];
+      }
+      if (sqlText.includes('SELECT DISTINCT "state" FROM "cnpj_map_cnae_counts"')) {
+        return [{ state: "SP" }];
+      }
+      if (sqlText.includes('FROM "cnpj_map_')) {
+        return [{ state: "SP", count: 400n }];
+      }
+      if (sqlText.includes("COUNT(*)::bigint AS total")) {
+        return [{ total: 120n }];
+      }
+      if (sqlText.includes("WITH page AS MATERIALIZED")) {
+        return [
+          {
+            cnpj: "33333333000101",
+            root: "33333333",
+            headOffice: true,
+            tradeName: "Transportadora Alfa",
+            openedAt: "2022-05-01",
+            mainCnae: "4930202",
+            state: "SP",
+            cityCode: "3550308",
+            street: "Av Brasil",
+            number: "10",
+            district: "Centro",
+            postalCode: "01001000",
+            phone: "11999990000",
+            emailDomain: "alfa.com.br",
+            cityName: "São Paulo",
+            legalName: "TRANSPORTADORA ALFA LTDA",
+            size: "03",
+            capital: 250_000,
+            simples: false,
+            mei: false,
+            latitude: null,
+            longitude: null,
+            geoPrecision: "none",
+            website: null,
+            instagram: null,
+            linkedin: null,
+            facebook: null,
+            debtTotal: null,
+            debtFgts: null,
+            debtPrevidenciaria: null,
+            debtNaoPrevidenciaria: null,
+          },
+        ];
+      }
+      return [];
+    }),
     $transaction: async <T>(fn: (tx: unknown) => Promise<T>) => fn(prisma),
   };
 
@@ -320,5 +427,53 @@ describe("ICP & SignalDefinition oRPC routes", () => {
         params: {},
       }),
     ).rejects.toBeInstanceOf(IsolationError);
+  });
+
+  it("allows Leitor (viewer) to call icp.preview on saved or draft firmographics, caches hits, and isolates cross-space ids", async () => {
+    const prisma = createInMemoryPrisma({
+      "space-1:user-editor": "member",
+      "space-1:user-viewer": "viewer",
+      "space-2:user-space2": "owner",
+    });
+    const editor = clientFor(prisma, editorSpace1);
+    const viewer = clientFor(prisma, viewerSpace1);
+    const otherSpace = clientFor(prisma, editorSpace2);
+
+    const saved = await editor.icp.upsert({
+      name: "ICP Transporte SP",
+      firmographics: { state: "SP", cnaes: ["4930202"], cnaeScope: "primary", country: "BR" },
+    });
+
+    // Leitor can preview saved ICP (no Editor role required).
+    const first = await viewer.icp.preview({ id: saved.id });
+    expect(first.tam).toBe(400);
+    expect(first.icp).toBe(120);
+    expect(first.excluded).toBe(280);
+    expect(first.cached).toBe(false);
+    expect(first.sample).toHaveLength(1);
+    expect(first.sample[0]?.name).toBe("Transportadora Alfa");
+
+    // Second preview with identical saved profile hits cache.
+    const second = await viewer.icp.preview({ id: saved.id });
+    expect(second.cached).toBe(true);
+    expect(second.tam).toBe(400);
+    expect(second.icp).toBe(120);
+
+    // Leitor can also preview unsaved draft firmographics directly.
+    const draftPreview = await viewer.icp.preview({
+      firmographics: { state: "SP", cnaes: ["4930202"], sizes: ["epp"], country: "BR" },
+    });
+    expect(draftPreview.cached).toBe(false);
+    expect(draftPreview.icp).toBe(120);
+
+    // Incomplete draft firmographics fail preview with BAD_REQUEST.
+    await expect(
+      viewer.icp.preview({
+        firmographics: { state: "SP", country: "BR" },
+      }),
+    ).rejects.toSatisfy((err: unknown) => err instanceof ORPCError && err.code === "BAD_REQUEST");
+
+    // Cross-space id is isolated.
+    await expect(otherSpace.icp.preview({ id: saved.id })).rejects.toBeInstanceOf(IsolationError);
   });
 });

@@ -156,6 +156,41 @@ export const ActivateIcpInputSchema = z.object({
 });
 export type ActivateIcpInput = z.infer<typeof ActivateIcpInputSchema>;
 
+export const IcpPreviewSampleCompanySchema = z.object({
+  cnpj: z.string(),
+  root: z.string(),
+  name: z.string(),
+  state: z.string(),
+  city: z.string(),
+  cnae: z.string().optional(),
+  size: z.string().nullable().optional(),
+});
+export type IcpPreviewSampleCompany = z.infer<typeof IcpPreviewSampleCompanySchema>;
+
+export const IcpPreviewSampleListSchema = z.array(IcpPreviewSampleCompanySchema).max(20);
+
+export const PreviewIcpInputSchema = z.object({
+  id: Id.optional(),
+  name: z.string().trim().min(1).max(120).optional(),
+  firmographics: IcpFirmographicsSchema.optional(),
+});
+export type PreviewIcpInput = z.infer<typeof PreviewIcpInputSchema>;
+
+export const PreviewIcpOutputSchema = z.object({
+  tam: z.number().int().nonnegative(),
+  icp: z.number().int().nonnegative(),
+  excluded: z.number().int().nonnegative(),
+  sample: IcpPreviewSampleListSchema,
+  exact: z.boolean().optional(),
+  tamExact: z.boolean().optional(),
+  tamAtLeast: z.boolean().optional(),
+  icpExact: z.boolean().optional(),
+  icpAtLeast: z.boolean().optional(),
+  cached: z.boolean().optional(),
+  computedAt: z.string(),
+});
+export type PreviewIcpOutput = z.infer<typeof PreviewIcpOutputSchema>;
+
 export const SignalDefinitionSchema = z.object({
   id: Id,
   spaceId: Id,
