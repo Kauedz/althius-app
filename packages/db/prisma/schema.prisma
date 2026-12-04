@@ -889,7 +889,9 @@ model Bot {
   children                  Bot[]                 @relation("BotChildren")
   createdAt                 DateTime              @default(now())
   updatedAt                 DateTime              @updatedAt
-  thread                    Thread?
+  /// The bot's main chat. More conversations with the bot are its `topics`.
+  thread                    Thread?               @relation("BotMainThread")
+  topics                    Thread[]              @relation("BotTopics")
   computerId                String?
   computer                  Computer?             @relation(fields: [computerId], references: [id], onDelete: SetNull)
   computerSwitching         Boolean               @default(false)
@@ -1035,7 +1037,7 @@ model Thread {
   spaceId                     String
   space                       Space                 @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   botId                       String?               @unique
-  bot                         Bot?                  @relation(fields: [botId], references: [id], onDelete: Cascade)
+  bot                         Bot?                  @relation("BotMainThread", fields: [botId], references: [id], onDelete: Cascade)
   groupId                     String?               @unique
   group                       ChatGroup?            @relation(fields: [groupId], references: [id], onDelete: Cascade)
   externalConversationId      String?               @unique
@@ -1050,6 +1052,22 @@ model Thread {
   unread                      Boolean               @default(false)
   /// Highest message seq the user has read; the "New" divider goes after it. -1 = none read.
   lastReadSeq                 Int                   @default(-1)
+  /// A topic: one more conversation with this bot beside its main chat (OpenBot agent thread).
+  topicBotId                  String?
+  topicBot                    Bot?                  @relation("BotTopics", fields: [topicBotId], references: [id], onDelete: Cascade)
+  topicTitle                  String?
+  /// "auto" (from the first message or the branch) or "user" (renamed), as OpenBot title_source.
+  topicTitleSource            String?
+  topicUpdatedAt              DateTime?
+  topicArchivedAt             DateTime?
+  /// Idempotency key of the start or branch request that made the topic.
+  topicRequestId              String?
+  /// "Branch from here": the conversation and answer the topic was copied from.
+  branchSourceThreadId        String?
+  branchSourceThread          Thread?               @relation("ThreadBranches", fields: [branchSourceThreadId], references: [id], onDelete: SetNull)
+  branches                    Thread[]              @relation("ThreadBranches")
+  branchSourceMessageId       String?
+  branchThroughMessageId      String?
   messages                    Message[]
   events                      Event[]
   tasks                       Task[]
@@ -1057,7 +1075,9 @@ model Thread {
   routines                    Routine[]
 
   @@index([spaceId])
+  @@unique([topicBotId, topicRequestId])
   @@index([spaceId, userId])
+  @@index([topicBotId, topicArchivedAt])
   @@map("threads")
 }
 
