@@ -588,6 +588,10 @@ export function createAutomationHandlers(deps: AutomationRuntimeDeps): OpenBotWo
           ? input.upstream
           : JSON.stringify(input.upstream ?? null).slice(0, 8000);
 
+      if (deps.runtime.describe?.().id === "scripted") {
+        // Local preview only: the scripted runtime returns canned English text, not the JSON verdict.
+        return { passed: true, reason: "Prévia local (modelo simulado): condição considerada verdadeira.", costMicros: 0 };
+      }
       const result = await runSingleLlmTurn(deps, {
         spaceId: input.spaceId,
         userId,
@@ -635,6 +639,16 @@ export function createAutomationHandlers(deps: AutomationRuntimeDeps): OpenBotWo
     },
 
     runAccountAction: async (input) => {
+      if (["signal", "account", "cadence_step", "start_sequence"].includes(input.action)) {
+        // Althius-only nodes (Sinal, Conta ou contato, Passo da cadência) and "Iniciar cadência" resolve the
+        // company themselves (config, upstream JSON from the Conta node, or none = all signals of the space).
+        const althius = createAlthiusNodeProviders({
+          prisma: deps.prisma,
+          now: clock,
+          ...(deps.onAccountChange ? { onAccountChange: deps.onAccountChange } : {}),
+        });
+        return althius.runAccountAction(input);
+      }
       const accountId =
         (typeof input.config.accountId === "string" && input.config.accountId.trim()) ||
         extractTriggerField(input.upstream, "accountId");
@@ -696,15 +710,6 @@ export function createAutomationHandlers(deps: AutomationRuntimeDeps): OpenBotWo
         if (!res.ok) throw new Error(res.error);
         await deps.onAccountChange?.(input.spaceId).catch(() => undefined);
         return { text: phrase, json: { signalId: res.value.id, accountId } };
-      }
-
-      if (["signal", "account", "cadence_step", "start_sequence"].includes(input.action)) {
-        const althius = createAlthiusNodeProviders({
-          prisma: deps.prisma,
-          now: clock,
-          ...(deps.onAccountChange ? { onAccountChange: deps.onAccountChange } : {}),
-        });
-        return althius.runAccountAction(input);
       }
 
       throw new Error(`Ação de conta não suportada: "${input.action}".`);
