@@ -20,6 +20,10 @@ import { Plug, Plus, Search, UserPlus } from "lucide-react";
 import type { Dispatch, KeyboardEvent, ReactNode, RefObject, SetStateAction } from "react";
 import { Suspense, useRef, useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
+import {
+  type SidebarAgentThreadsModel,
+  SidebarThreadCard,
+} from "../../components/threads/SidebarAgentThreads";
 import { InviteTeamDialog } from "../../components/InviteTeamDialog";
 import { desktopBridge } from "../../lib/desktop";
 import type { Panel } from "../../lib/right-panel-state";
@@ -102,6 +106,8 @@ export type BotRailProps = {
   notices?: ReactNode;
   /** True while a workspace module section (Memory, Accounts, Sequences, Signals, Approvals) is open. */
   inModule?: boolean;
+  /** The bots' topics, shown in the hover card like OpenBot's sidebar ThreadCard. */
+  agentThreads?: SidebarAgentThreadsModel;
 };
 
 type RailItemCardProps = {
@@ -136,6 +142,8 @@ type RailItemCardProps = {
   menuOpen: boolean;
   onMenuOpenChange: (open: boolean) => void;
   menuContent: ReactNode;
+  /** The bot's topics inside the hover card; `close` hides the card after a pick. */
+  topics?: (props: { open: boolean; close: () => void }) => ReactNode;
 };
 
 function RailItem({
@@ -170,6 +178,7 @@ function RailItem({
   menuOpen,
   onMenuOpenChange,
   menuContent,
+  topics,
 }: RailItemCardProps) {
   const [hoverOpen, setHoverOpen] = useState(false);
   const [focusOpen, setFocusOpen] = useState(false);
@@ -326,6 +335,15 @@ function RailItem({
                 ) : null}
               </div>
             </div>
+            {topics
+              ? topics({
+                  open: hoverOpen || focusOpen,
+                  close: () => {
+                    setHoverOpen(false);
+                    setFocusOpen(false);
+                  },
+                })
+              : null}
           </HoverCardContent>
         </HoverCard>
         {menuOpen ? <Suspense fallback={null}>{menuContent}</Suspense> : null}
@@ -372,6 +390,7 @@ export function BotRail({
   modules,
   notices,
   inModule = false,
+  agentThreads,
 }: BotRailProps) {
   const { t } = useLingui();
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -597,6 +616,21 @@ export function BotRail({
                         )
                       }
                       menuContent={botMenuContent}
+                      topics={
+                        item.kind === "bot" &&
+                        agentThreads &&
+                        item.chat.spaceId === bootstrapMe?.spaceId
+                          ? ({ open, close }) => (
+                              <SidebarThreadCard
+                                model={agentThreads}
+                                agentId={item.chat.id}
+                                agentName={item.chat.name}
+                                open={open}
+                                onPick={close}
+                              />
+                            )
+                          : undefined
+                      }
                     />
                   );
                 })}

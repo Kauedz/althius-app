@@ -677,6 +677,14 @@ msgstr "{count} são de outra atividade"
 msgid "{count} months"
 msgstr "{count} meses"
 
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "{count} new replies"
+msgstr "{count} novas respostas"
+
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "{count} new reply"
+msgstr "{count} nova resposta"
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "{count} opened outside the dates asked"
 msgstr "{count} abriram fora das datas pedidas"
@@ -2437,6 +2445,8 @@ msgstr "Apps neste computador"
 msgid "Aprovadas"
 msgstr "Aprovadas"
 
+#: src/components/threads/SidebarAgentThreads.tsx
+#: src/components/threads/ThreadTabs.tsx
 #: src/pages/BotContextMenu.tsx
 msgid "Archive"
 msgstr "Arquivar"
@@ -2990,6 +3000,10 @@ msgstr "Filial"
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Branch count"
 msgstr "Número de filiais"
+
+#: src/pages/shell/message-hover-actions.tsx
+msgid "Branch from here"
+msgstr "Ramificar daqui"
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Branches only"
@@ -3950,6 +3964,10 @@ msgstr "Fechar configurações do modelo"
 msgid "Close navigation"
 msgstr "Fechar navegação"
 
+#: src/components/threads/ThreadTabs.tsx
+msgid "Close other tabs"
+msgstr "Fechar outras abas"
+
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/side-panel.tsx
 msgid "Close panel"
@@ -3975,9 +3993,17 @@ msgstr "Fechar busca"
 msgid "Close skills"
 msgstr "Fechar habilidades"
 
+#: src/components/threads/ThreadTabs.tsx
+msgid "Close tab"
+msgstr "Fechar aba"
+
 #: src/components/markdown-copy.tsx
 msgid "Close table"
 msgstr "Fechar tabela"
+
+#: src/components/threads/ThreadTabs.tsx
+msgid "Close tabs to the right"
+msgstr "Fechar abas à direita"
 
 #: src/pages/SettingsOverlay.tsx
 msgid "Close user settings"
@@ -4954,9 +4980,17 @@ msgstr "Não foi possível aprovar o plugin"
 msgid "Could not approve this server"
 msgstr "Não foi possível aprovar este servidor"
 
+#: src/pages/shell/use-agent-threads.ts
+msgid "Could not archive the topic."
+msgstr "Não foi possível arquivar o tópico."
+
 #: src/pages/shell/message-cards.tsx
 msgid "Could not authorize this app"
 msgstr "Não foi possível autorizar este aplicativo"
+
+#: src/pages/shell/use-agent-threads.ts
+msgid "Could not branch the chat."
+msgstr "Não foi possível ramificar o chat."
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "Could not cancel invitation"
@@ -5463,6 +5497,10 @@ msgstr "Não foi possível renomear a seção"
 #: src/pages/SpaceSettingsPanel.tsx
 msgid "Could not rename space"
 msgstr "Não foi possível renomear o espaço"
+
+#: src/pages/shell/use-agent-threads.ts
+msgid "Could not rename the topic."
+msgstr "Não foi possível renomear o tópico."
 
 #: src/pages/shell/message-cards.tsx
 msgid "Could not render chart"
@@ -7542,6 +7580,7 @@ msgid "failed"
 msgstr "falhou"
 
 #: src/components/SubagentCard.tsx
+#: src/components/threads/ThreadStatusMark.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -8560,6 +8599,10 @@ msgstr "Ocultar outras áreas"
 #: src/components/I18nBootstrap.tsx
 msgid "Hide password"
 msgstr "Ocultar senha"
+
+#: src/components/threads/SidebarAgentThreads.tsx
+msgid "Hide topics"
+msgstr "Ocultar tópicos"
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Hide transcript"
@@ -9909,6 +9952,10 @@ msgstr "Principal"
 msgid "Main activity"
 msgstr "Atividade principal"
 
+#: src/pages/shell/use-agent-threads.ts
+msgid "Main chat"
+msgstr "Conversa principal"
+
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Main CNAE"
 msgstr "CNAE principal"
@@ -11153,6 +11200,15 @@ msgstr "Nova etiqueta…"
 msgid "New ticket"
 msgstr "Novo ticket"
 
+#: src/components/threads/ThreadTabs.tsx
+#: src/pages/shell/use-agent-threads.ts
+msgid "New topic"
+msgstr "Novo tópico"
+
+#: src/pages/shell/topic-draft-empty.tsx
+msgid "New topic with {name}"
+msgstr "Novo tópico com {name}"
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "New trigger"
 msgstr "Novo gatilho"
@@ -12312,6 +12368,10 @@ msgstr "Abrir o menu"
 msgid "Open the page where {0} adds connectors."
 msgstr "Abra a página onde {0} adiciona conectores."
 
+#: src/components/threads/ThreadTabs.tsx
+msgid "Open topics"
+msgstr "Tópicos abertos"
+
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Open WhatsApp"
 msgstr "Abrir o WhatsApp"
@@ -13369,6 +13429,7 @@ msgstr "qualidade {0}/5"
 msgid "Query table with SQL"
 msgstr "Consultar tabela com SQL"
 
+#: src/components/threads/ThreadStatusMark.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/MetaAdLibraryIndexPanel.tsx
@@ -14063,6 +14124,7 @@ msgid "Removing…"
 msgstr "Removendo…"
 
 #: src/components/PasskeySettings.tsx
+#: src/components/threads/ThreadTabs.tsx
 msgid "Rename"
 msgstr "Renomear"
 
@@ -15728,6 +15790,9 @@ msgstr "Posso encerrar por aqui?"
 msgid "Show"
 msgstr "Mostrar"
 
+#: src/components/threads/SidebarAgentThreads.tsx
+msgid "Show {more} more"
+msgstr "Mostrar mais {more}"
 #: src/components/NotificationSettings.tsx
 msgid "Show a notification when a bot needs your attention and this tab is not in view."
 msgstr "Mostre uma notificação quando um bot precisar de atenção e esta aba não estiver à vista."
@@ -15752,6 +15817,7 @@ msgstr "Mostrar filtros"
 msgid "Show interactions with"
 msgstr "Mostrar interações com"
 
+#: src/components/threads/SidebarAgentThreads.tsx
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Show keyboard shortcuts"
 msgstr "Mostrar atalhos do teclado"
@@ -15793,6 +15859,10 @@ msgstr "Mostrar tabela ou gráfico"
 #: src/lib/builtin-tool-text.ts
 msgid "Show the plan"
 msgstr "Mostrar o plano"
+
+#: src/components/threads/SidebarAgentThreads.tsx
+msgid "Show topics"
+msgstr "Mostrar tópicos"
 
 #: src/components/call/VoiceChatCard.tsx
 msgid "Show transcript"
@@ -17068,6 +17138,7 @@ msgid "They join this workspace and work with the same bots, accounts and memory
 msgstr "Elas entram neste espaço de trabalho e usam os mesmos bots, contas e memória."
 
 #: src/components/call/CallCard.tsx
+#: src/components/threads/ThreadStatusMark.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/bot-panel.tsx
@@ -17541,6 +17612,19 @@ msgstr "Top 100 mil"
 #: src/pages/AdminCredits.tsx
 msgid "Top-up"
 msgstr "Recarga"
+
+#: src/components/threads/SidebarAgentThreads.tsx
+#: src/components/threads/ThreadTabs.tsx
+msgid "Topic actions"
+msgstr "Ações do tópico"
+
+#: src/components/threads/ThreadTabs.tsx
+msgid "Topic name"
+msgstr "Nome do tópico"
+
+#: src/components/threads/SidebarAgentThreads.tsx
+msgid "Topics of {agentName}"
+msgstr "Tópicos de {agentName}"
 
 #: src/pages/AdminCredits.tsx
 msgid "Total"
@@ -18303,9 +18387,14 @@ msgstr "Dias de espera"
 msgid "Wait for the uploads to finish."
 msgstr "Aguarde os envios terminarem."
 
+#: src/components/threads/ThreadStatusMark.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Waiting for approval"
 msgstr "Aguardando aprovação"
+
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "Waiting for replies"
+msgstr "Aguardando respostas"
 
 #: src/pages/sequences/sequence-times.ts
 msgid "Waiting for the answer to the tree question"
@@ -18322,6 +18411,14 @@ msgstr "Aguardando você conectar…"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Waiting for you to send the code…"
 msgstr "Aguardando você enviar o código…"
+
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "Waiting for you to take over"
+msgstr "Aguardando você assumir"
+
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "Waiting for your answer"
+msgstr "Aguardando sua resposta"
 
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
@@ -18758,6 +18855,10 @@ msgstr "Escreva uma observação"
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Write an e-mail"
 msgstr "Escrever e-mail"
+
+#: src/pages/shell/topic-draft-empty.tsx
+msgid "Write below to start a separate conversation. The main chat stays as it is, and you can come back to it in the tabs above."
+msgstr "Escreva abaixo para começar uma conversa separada. A conversa principal continua como está, e você volta para ela pelas abas acima."
 
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Write drafts now"

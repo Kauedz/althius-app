@@ -665,6 +665,14 @@ msgstr ""
 msgid "{count} months"
 msgstr ""
 
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "{count} new replies"
+msgstr ""
+
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "{count} new reply"
+msgstr ""
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "{count} opened outside the dates asked"
 msgstr ""
@@ -2425,6 +2433,8 @@ msgstr ""
 msgid "Aprovadas"
 msgstr ""
 
+#: src/components/threads/SidebarAgentThreads.tsx
+#: src/components/threads/ThreadTabs.tsx
 #: src/pages/BotContextMenu.tsx
 msgid "Archive"
 msgstr "आर्काइव करें"
@@ -2977,6 +2987,10 @@ msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Branch count"
+msgstr ""
+
+#: src/pages/shell/message-hover-actions.tsx
+msgid "Branch from here"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -3938,6 +3952,10 @@ msgstr "मॉडल सेटिंग्स बंद करें"
 msgid "Close navigation"
 msgstr "नेविगेशन बंद करें"
 
+#: src/components/threads/ThreadTabs.tsx
+msgid "Close other tabs"
+msgstr ""
+
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/side-panel.tsx
 msgid "Close panel"
@@ -3963,9 +3981,17 @@ msgstr ""
 msgid "Close skills"
 msgstr ""
 
+#: src/components/threads/ThreadTabs.tsx
+msgid "Close tab"
+msgstr ""
+
 #: src/components/markdown-copy.tsx
 msgid "Close table"
 msgstr "तालिका बंद करें"
+
+#: src/components/threads/ThreadTabs.tsx
+msgid "Close tabs to the right"
+msgstr ""
 
 #: src/pages/SettingsOverlay.tsx
 msgid "Close user settings"
@@ -4942,9 +4968,17 @@ msgstr ""
 msgid "Could not approve this server"
 msgstr "इस सर्वर को अनुमोदित नहीं किया जा सका"
 
+#: src/pages/shell/use-agent-threads.ts
+msgid "Could not archive the topic."
+msgstr ""
+
 #: src/pages/shell/message-cards.tsx
 msgid "Could not authorize this app"
 msgstr "इस ऐप को ऑथराइज़ नहीं किया जा सका"
+
+#: src/pages/shell/use-agent-threads.ts
+msgid "Could not branch the chat."
+msgstr ""
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "Could not cancel invitation"
@@ -5451,6 +5485,10 @@ msgstr "अनुभाग का नाम नहीं बदला जा स
 #: src/pages/SpaceSettingsPanel.tsx
 msgid "Could not rename space"
 msgstr "स्पेस का नाम नहीं बदला जा सका"
+
+#: src/pages/shell/use-agent-threads.ts
+msgid "Could not rename the topic."
+msgstr ""
 
 #: src/pages/shell/message-cards.tsx
 msgid "Could not render chart"
@@ -7530,6 +7568,7 @@ msgid "failed"
 msgstr "असफल"
 
 #: src/components/SubagentCard.tsx
+#: src/components/threads/ThreadStatusMark.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -8525,6 +8564,10 @@ msgstr ""
 
 #: src/components/I18nBootstrap.tsx
 msgid "Hide password"
+msgstr ""
+
+#: src/components/threads/SidebarAgentThreads.tsx
+msgid "Hide topics"
 msgstr ""
 
 #: src/components/call/VoiceChatCard.tsx
@@ -9875,6 +9918,10 @@ msgstr ""
 msgid "Main activity"
 msgstr ""
 
+#: src/pages/shell/use-agent-threads.ts
+msgid "Main chat"
+msgstr ""
+
 #: src/pages/accounts/candidate-facts.tsx
 msgid "Main CNAE"
 msgstr ""
@@ -11119,6 +11166,15 @@ msgstr ""
 msgid "New ticket"
 msgstr ""
 
+#: src/components/threads/ThreadTabs.tsx
+#: src/pages/shell/use-agent-threads.ts
+msgid "New topic"
+msgstr ""
+
+#: src/pages/shell/topic-draft-empty.tsx
+msgid "New topic with {name}"
+msgstr ""
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "New trigger"
 msgstr ""
@@ -12274,6 +12330,10 @@ msgstr ""
 msgid "Open the page where {0} adds connectors."
 msgstr "वह पेज खोलें जहाँ {0} कनेक्टर जोड़ता है।"
 
+#: src/components/threads/ThreadTabs.tsx
+msgid "Open topics"
+msgstr ""
+
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Open WhatsApp"
 msgstr ""
@@ -13331,6 +13391,7 @@ msgstr ""
 msgid "Query table with SQL"
 msgstr ""
 
+#: src/components/threads/ThreadStatusMark.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/MetaAdLibraryIndexPanel.tsx
@@ -14025,6 +14086,7 @@ msgid "Removing…"
 msgstr "हटाया जा रहा है…"
 
 #: src/components/PasskeySettings.tsx
+#: src/components/threads/ThreadTabs.tsx
 msgid "Rename"
 msgstr "नाम बदलें"
 
@@ -15686,6 +15748,8 @@ msgstr ""
 msgid "Show"
 msgstr "दिखाएँ"
 
+#: src/components/threads/SidebarAgentThreads.tsx
+msgid "Show {more} more"
 #: src/components/NotificationSettings.tsx
 msgid "Show a notification when a bot needs your attention and this tab is not in view."
 msgstr ""
@@ -15710,6 +15774,7 @@ msgstr ""
 msgid "Show interactions with"
 msgstr ""
 
+#: src/components/threads/SidebarAgentThreads.tsx
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Show keyboard shortcuts"
 msgstr ""
@@ -15750,6 +15815,10 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Show the plan"
+msgstr ""
+
+#: src/components/threads/SidebarAgentThreads.tsx
+msgid "Show topics"
 msgstr ""
 
 #: src/components/call/VoiceChatCard.tsx
@@ -17026,6 +17095,7 @@ msgid "They join this workspace and work with the same bots, accounts and memory
 msgstr ""
 
 #: src/components/call/CallCard.tsx
+#: src/components/threads/ThreadStatusMark.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/bot-panel.tsx
@@ -17498,6 +17568,19 @@ msgstr ""
 
 #: src/pages/AdminCredits.tsx
 msgid "Top-up"
+msgstr ""
+
+#: src/components/threads/SidebarAgentThreads.tsx
+#: src/components/threads/ThreadTabs.tsx
+msgid "Topic actions"
+msgstr ""
+
+#: src/components/threads/ThreadTabs.tsx
+msgid "Topic name"
+msgstr ""
+
+#: src/components/threads/SidebarAgentThreads.tsx
+msgid "Topics of {agentName}"
 msgstr ""
 
 #: src/pages/AdminCredits.tsx
@@ -18261,8 +18344,13 @@ msgstr ""
 msgid "Wait for the uploads to finish."
 msgstr ""
 
+#: src/components/threads/ThreadStatusMark.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Waiting for approval"
+msgstr ""
+
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "Waiting for replies"
 msgstr ""
 
 #: src/pages/sequences/sequence-times.ts
@@ -18280,6 +18368,14 @@ msgstr "आपके कनेक्ट होने की प्रतीक�
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Waiting for you to send the code…"
 msgstr "आपके कोड भेजने का इंतज़ार है…"
+
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "Waiting for you to take over"
+msgstr ""
+
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "Waiting for your answer"
+msgstr ""
 
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
@@ -18715,6 +18811,10 @@ msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Write an e-mail"
+msgstr ""
+
+#: src/pages/shell/topic-draft-empty.tsx
+msgid "Write below to start a separate conversation. The main chat stays as it is, and you can come back to it in the tabs above."
 msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx

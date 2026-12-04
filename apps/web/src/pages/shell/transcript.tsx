@@ -77,6 +77,7 @@ export const Transcript = memo(function Transcript({
   onAnswer,
   onReply,
   onMarkUnread,
+  onBranch,
   markedUnreadMessageId,
   onQuote,
   onReact,
@@ -123,6 +124,8 @@ export const Transcript = memo(function Transcript({
   ) => Promise<void>;
   onReply: (message: ThreadMessage) => void;
   onMarkUnread: (message: ThreadMessage) => void;
+  /** Starts a new topic from this bot reply (OpenBot "Ramificar daqui"). */
+  onBranch?: ((message: ThreadMessage) => void) | undefined;
   markedUnreadMessageId?: string;
   onQuote: (message: ThreadMessage, quote: string) => void;
   onReact: (message: ThreadMessage, reaction: MessageReaction) => Promise<void>;
@@ -610,6 +613,7 @@ export const Transcript = memo(function Transcript({
                         showToolActivity={showToolActivity}
                         onReply={onReply}
                         onMarkUnread={onMarkUnread}
+                        onBranch={onBranch}
                         onReact={onReact}
                       />
                     </div>
