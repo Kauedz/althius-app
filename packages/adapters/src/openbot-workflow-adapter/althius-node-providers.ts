@@ -81,7 +81,15 @@ async function loadSequence(
     });
     if (row) return row as unknown as SequenceWithSteps;
   }
-  return null;
+  // W2e: no company named anywhere (e.g. the "Cadencia" template run with Executar). If the workspace has exactly
+  // one cadence, it is unambiguous and is used; with several, the node asks for a company as before.
+  const candidates = await prisma.targetSequence.findMany({
+    where: { spaceId, status: { in: ["active", "paused", "proposed"] } },
+    orderBy: { updatedAt: "desc" },
+    take: 2,
+    include,
+  });
+  return candidates.length === 1 ? (candidates[0] as unknown as SequenceWithSteps) : null;
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -116,7 +124,7 @@ export function createAlthiusNodeProviders(deps: {
   return {
     runAccountAction: async (input) => {
       const { prisma } = deps;
-      const accountId = str(input.config.accountId) || findId(input.upstream, "accountId");
+      let accountId = str(input.config.accountId) || findId(input.upstream, "accountId");
       const sequenceId = str(input.config.sequenceId) || findId(input.upstream, "sequenceId");
 
       if (input.action === "signal") {
@@ -142,6 +150,15 @@ export function createAlthiusNodeProviders(deps: {
       }
 
       if (input.action === "account") {
+        if (!accountId) {
+          // No company chosen on the node: use the workspace's only company when there is exactly one.
+          const only = await prisma.targetAccount.findMany({
+            where: { spaceId: input.spaceId, archivedAt: null },
+            select: { id: true },
+            take: 2,
+          });
+          if (only.length === 1) accountId = only[0]!.id;
+        }
         if (!accountId) throw new Error('O nó "Conta ou contato" precisa de uma conta escolhida.');
         const account = await prisma.targetAccount.findFirst({
           where: { id: accountId, spaceId: input.spaceId },

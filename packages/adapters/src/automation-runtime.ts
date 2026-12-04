@@ -221,6 +221,12 @@ async function runSingleLlmTurn(
     }
   }
 
+  // Local preview only (AGENT_RUNTIME=scripted): the scripted runtime answers in canned English. Show a pt-BR
+  // placeholder so previews read like the product. Production runtimes are untouched.
+  if (deps.runtime.describe?.().id === "scripted" && /^on it\. i will work this in the background/i.test(text.trim())) {
+    const task = input.prompt.split("\n--- input ---")[0]!.trim().replace(/\s+/g, " ").slice(0, 160);
+    text = `[Prévia local, IA simulada] Resposta simulada em pt-BR para a tarefa: ${task}`;
+  }
   return { text: text.trim(), costMicros: totalCostMicros };
 }
 
@@ -437,6 +443,14 @@ export function createAutomationHandlers(deps: AutomationRuntimeDeps): OpenBotWo
         ctx,
       );
       return { text: transcribed.text.trim() };
+    }
+
+    // Local preview only (AGENT_RUNTIME=scripted): no voice provider is configured, so TTS returns the text and a
+    // note instead of failing. Nothing is generated or sent.
+    if (deps.runtime.describe?.().id === "scripted" && !deps.voiceOverride?.synthesize && !deps.voiceServerUrl) {
+      const text = (input.text ?? "").trim();
+      if (!text) throw new Error("A etapa de síntese de voz (TTS) precisa de texto para falar.");
+      return { text: `[Prévia local, voz simulada] Áudio em pt-BR gerado para: ${text.slice(0, 160)}` };
     }
 
     // TTS synthesis
