@@ -15,7 +15,7 @@ import { IsolationError, Prisma } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import { ORPCError } from "@orpc/server";
 import { assertRoutineModel } from "../model-pins.js";
-import { listRoutineRuns } from "../routine-runs.js";
+import { listRoutineCalendarRuns, listRoutineRuns } from "../routine-runs.js";
 import {
   assertRoutineSchedule,
   createRoutineTestRun,
@@ -92,6 +92,17 @@ export function routinesRoutes(ctx: RouterContext) {
       history: authed.routines.history.handler(async ({ context, input }) =>
         listRoutineRuns(deps.prisma, context.actor, input.routineId, input.before, input.limit),
       ),
+      calendarRuns: authed.routines.calendarRuns.handler(async ({ context, input }) => {
+        if (!deps.env.automationsPageEnabled) {
+          throw new ORPCError("NOT_FOUND");
+        }
+        return listRoutineCalendarRuns(
+          deps.prisma,
+          context.actor,
+          new Date(input.from),
+          new Date(input.to),
+        );
+      }),
       list: authed.routines.list.handler(async ({ context, input }) => {
         await repos.getBot(context.actor, input.botId);
         return listRoutinesDto(deps, context.actor, input.botId);

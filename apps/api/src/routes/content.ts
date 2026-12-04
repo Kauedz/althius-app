@@ -1,12 +1,13 @@
 import type { UsageOperationKind } from "@althius/adapter-kit";
 import { loadWorkspaceComputerSummary, resolveBotWorkspacePath } from "@althius/adapters";
 import type { ExportManifest } from "@althius/contracts";
-import { attachmentMaxBytes, resolveBotAvatarSet } from "@althius/contracts";
+import { attachmentMaxBytes, resolveBotAvatarSet, USAGE_TREND_DAYS } from "@althius/contracts";
 import { AttachmentValidationError } from "@althius/core";
 import {
   getPlatformCredits,
   IsolationError,
   listCreditLedger,
+  Prisma,
   parseComputerMode,
 } from "@althius/db";
 import { ORPCError } from "@orpc/server";
@@ -195,7 +196,10 @@ export function contentRoutes(ctx: RouterContext) {
           costUsd: true,
         } as const;
         const counts = { _all: true, ...sums } as const;
-        const [result, modelGroups, runGroups] = await Promise.all([
+        const trendStart = new Date();
+        trendStart.setUTCHours(0, 0, 0, 0);
+        trendStart.setUTCDate(trendStart.getUTCDate() - (USAGE_TREND_DAYS - 1));
+        const [result, modelGroups, runGroups, botGroups, dailyRows] = await Promise.all([
           deps.prisma.usageRecord.aggregate({ where, _sum: sums, _count: counts }),
           deps.prisma.usageRecord.groupBy({
             by: ["provider", "model"],
@@ -204,7 +208,46 @@ export function contentRoutes(ctx: RouterContext) {
             _count: counts,
           }),
           deps.prisma.usageRecord.groupBy({ by: ["runId", "parentRunId"], where }),
+          deps.prisma.usageRecord.groupBy({ by: ["botId"], where, _sum: sums, _count: counts }),
+          deps.prisma.$queryRaw<
+            Array<{
+              day: string;
+              tokens: bigint;
+              cost: number | null;
+              calls: number;
+              priced: number;
+            }>
+          >(Prisma.sql`
+            SELECT to_char(date_trunc('day', "createdAt"), 'YYYY-MM-DD') AS day,
+                   COALESCE(SUM("totalTokens"), 0)::bigint AS tokens,
+                   SUM("costUsd") AS cost,
+                   COUNT(*)::int AS calls,
+                   COUNT("costUsd")::int AS priced
+            FROM usage_records
+            WHERE "spaceId" = ${context.actor.spaceId} AND "userId" = ${context.actor.userId}
+              AND "createdAt" >= ${trendStart}
+            GROUP BY 1 ORDER BY 1
+          `),
         ]);
+        const botIds = botGroups.flatMap((group) => (group.botId ? [group.botId] : []));
+        const botRows = botIds.length
+          ? await deps.prisma.bot.findMany({
+              where: { id: { in: botIds }, spaceId: context.actor.spaceId },
+              select: { id: true, name: true, color: true },
+            })
+          : [];
+        const botById = new Map(botRows.map((bot) => [bot.id, bot]));
+        const dayByKey = new Map(dailyRows.map((row) => [row.day, row]));
+        const daily = Array.from({ length: USAGE_TREND_DAYS }, (_, index) => {
+          const date = new Date(trendStart.getTime() + index * 86_400_000);
+          const day = date.toISOString().slice(0, 10);
+          const row = dayByKey.get(day);
+          return {
+            day,
+            totalTokens: row ? Number(row.tokens) : 0,
+            costUsd: !row ? 0 : row.priced === row.calls ? Number(row.cost ?? 0) : null,
+          };
+        });
         const runs = new Set(runGroups.map((row) => row.parentRunId ?? row.runId).filter(Boolean))
           .size;
         // A total that skips rows without a count would understate spend, so it reads as unknown.
@@ -234,6 +277,20 @@ export function contentRoutes(ctx: RouterContext) {
             .sort(
               (a, b) => (b.totalTokens ?? 0) - (a.totalTokens ?? 0) || b.modelCalls - a.modelCalls,
             ),
+          bots: botGroups
+            .map((group) => {
+              const bot = group.botId ? botById.get(group.botId) : undefined;
+              return {
+                botId: group.botId,
+                botName: bot?.name ?? null,
+                botColor: bot?.color ?? null,
+                ...completeSums(group),
+              };
+            })
+            .sort(
+              (a, b) => (b.totalTokens ?? 0) - (a.totalTokens ?? 0) || b.modelCalls - a.modelCalls,
+            ),
+          daily,
         };
       }),
       computerSummary: authed.usage.computerSummary.handler(async ({ context }) => {

@@ -506,6 +506,13 @@ msgstr "{0} will still respond to direct mentions."
 msgid "{0} years"
 msgstr "{0} years"
 
+#. placeholder {0}: entry.routine.name
+#. placeholder {1}: timeText(entry.run.at)
+#. placeholder {2}: statusText(entry.run.status)
+#: src/pages/automations/routine-calendar.tsx
+msgid "{0}, {1}, {2}"
+msgstr "{0}, {1}, {2}"
+
 #. placeholder {0}: entry.label
 #. placeholder {1}: entry.url
 #: src/features/descoberta/descoberta-table.tsx
@@ -1142,10 +1149,8 @@ msgstr "@BotFather token"
 msgid "+ Apply to more accounts"
 msgstr "+ Apply to more accounts"
 
-#. placeholder {0}: dayEvents.length - MAX_CHIPS_PER_DAY
 #. placeholder {0}: unmatchedItems.length - 8
 #: src/pages/accounts/import-dialog.tsx
-#: src/pages/automations/automations-calendar.tsx
 msgid "+{0} more"
 msgstr "+{0} more"
 
@@ -1153,6 +1158,10 @@ msgstr "+{0} more"
 #: src/pages/sequences/new-sequence-dialog.tsx
 msgid "+{0} more accounts selected"
 msgstr "+{0} more accounts selected"
+
+#: src/pages/automations/routine-calendar.tsx
+msgid "+{hidden} more"
+msgstr "+{hidden} more"
 
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "> 4.8M"
@@ -1452,6 +1461,7 @@ msgstr "Actions for space"
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/AdminIntelligencePage.tsx
 #: src/pages/automations/AutomationsPage.tsx
+#: src/pages/automations/routine-calendar.tsx
 #: src/pages/BillingSettingsPanel.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/RoutineEditor.tsx
@@ -2949,6 +2959,7 @@ msgstr "bot"
 #: src/pages/accounts/committee-search.tsx
 #: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/saved-searches.tsx
+#: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/IntegrationSetup.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/Shell.tsx
@@ -4021,6 +4032,11 @@ msgstr "Clicks, types and scrolls on the bot's computer screen."
 msgid "Clients"
 msgstr "Clients"
 
+#. placeholder {0}: longDay(clockChange)
+#: src/pages/automations/routine-calendar.tsx
+msgid "Clocks change on {0}."
+msgstr "Clocks change on {0}."
+
 #: src/components/ErrorBoundary.tsx
 #: src/features/descoberta/mapa/components/PointPopover.tsx
 #: src/pages/accounts/bot-dock.tsx
@@ -4459,6 +4475,7 @@ msgstr "Complete from CNPJ"
 #: src/components/SubagentCard.tsx
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automation-row.tsx
+#: src/pages/automations/routine-calendar.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/sequences-page.tsx
@@ -5463,6 +5480,10 @@ msgstr "Could not load skill"
 msgid "Could not load the bots of this space."
 msgstr "Could not load the bots of this space."
 
+#: src/pages/automations/routine-calendar.tsx
+msgid "Could not load the calendar"
+msgstr "Could not load the calendar"
+
 #: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Could not load the company list."
@@ -6390,6 +6411,7 @@ msgid "day"
 msgstr "day"
 
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/automations/routine-calendar.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Day"
 msgstr "Day"
@@ -7767,6 +7789,7 @@ msgstr "failed"
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
+#: src/pages/automations/routine-calendar.tsx
 msgid "Failed"
 msgstr "Failed"
 
@@ -8137,12 +8160,13 @@ msgstr "Fit not evaluated"
 msgid "Fit to screen"
 msgstr "Fit to screen"
 
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Flow"
-msgstr "Flow"
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Fixed"
 msgstr "Fixed"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Flow"
+msgstr "Flow"
 
 #: src/pages/memory/memory-cadence-rules.tsx
 msgid "Fluxo"
@@ -10966,7 +10990,7 @@ msgstr "Montar com o Orbe"
 msgid "month"
 msgstr "month"
 
-#: src/pages/automations/automations-calendar.tsx
+#: src/pages/automations/routine-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Month"
 msgstr "Month"
@@ -11520,11 +11544,12 @@ msgstr "Next chat"
 msgid "Next conversation"
 msgstr "Next conversation"
 
+#: src/pages/automations/routine-calendar.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Next day"
 msgstr "Next day"
 
-#: src/pages/automations/automations-calendar.tsx
+#: src/pages/automations/routine-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Next month"
 msgstr "Next month"
@@ -11554,7 +11579,7 @@ msgid "Next step saved"
 msgstr "Next step saved"
 
 #: src/pages/accounts/agenda-tab.tsx
-#: src/pages/automations/automations-calendar.tsx
+#: src/pages/automations/routine-calendar.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/calendar-tab.tsx
 #: src/pages/sequences/sequence-agenda.tsx
@@ -11967,10 +11992,6 @@ msgstr "No runs yet"
 msgid "No saved searches"
 msgstr "No saved searches"
 
-#: src/pages/automations/automations-calendar.tsx
-msgid "No scheduled occurrences in this period."
-msgstr "No scheduled occurrences in this period."
-
 #: src/pages/AdminCompanies.tsx
 msgid "No seat limit"
 msgstr "No seat limit"
@@ -12260,6 +12281,10 @@ msgstr "Nothing found: of {returned} listed, {cutText}"
 msgid "Nothing new right now."
 msgstr "Nothing new right now."
 
+#: src/lib/builtin-tool-text.ts
+msgid "Nothing new to report"
+msgstr "Nothing new to report"
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "Nothing new: all {known} found were already known"
 msgstr "Nothing new: all {known} found were already known"
@@ -12267,6 +12292,14 @@ msgstr "Nothing new: all {known} found were already known"
 #: src/pages/KnowledgeSection.tsx
 msgid "Nothing remembered yet"
 msgstr "Nothing remembered yet"
+
+#: src/pages/automations/routine-calendar.tsx
+msgid "Nothing runs on this day."
+msgstr "Nothing runs on this day."
+
+#: src/pages/automations/routine-calendar.tsx
+msgid "Nothing scheduled ahead."
+msgstr "Nothing scheduled ahead."
 
 #: src/pages/approvals/approvals-page.tsx
 msgid "Nothing waiting for you"
@@ -12530,9 +12563,10 @@ msgstr "Open"
 
 #. placeholder {0}: bot.name
 #. placeholder {0}: headerName(group)
-#. placeholder {0}: target?.name
+#. placeholder {0}: longDay(day)
 #: src/components/integrations/AssistantAccessPanel.tsx
 #: src/pages/accounts/bot-dock.tsx
+#: src/pages/automations/routine-calendar.tsx
 #: src/pages/shell/sidebar-roster.tsx
 msgid "Open {0}"
 msgstr "Open {0}"
@@ -12844,6 +12878,7 @@ msgid "Original message unavailable"
 msgstr "Original message unavailable"
 
 #: src/pages/accounts/account-committee.tsx
+#: src/pages/AccountSettingsOverlay.tsx
 msgid "Other"
 msgstr "Other"
 
@@ -13100,6 +13135,7 @@ msgstr "Pause {0}"
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/automations/AutomationsPage.tsx
+#: src/pages/automations/routine-calendar.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
@@ -13456,11 +13492,12 @@ msgstr "Previous chat"
 msgid "Previous conversation"
 msgstr "Previous conversation"
 
+#: src/pages/automations/routine-calendar.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Previous day"
 msgstr "Previous day"
 
-#: src/pages/automations/automations-calendar.tsx
+#: src/pages/automations/routine-calendar.tsx
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Previous month"
 msgstr "Previous month"
@@ -13474,7 +13511,7 @@ msgid "Previous settings sections"
 msgstr "Previous settings sections"
 
 #: src/pages/accounts/agenda-tab.tsx
-#: src/pages/automations/automations-calendar.tsx
+#: src/pages/automations/routine-calendar.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/calendar-tab.tsx
 #: src/pages/sequences/sequence-agenda.tsx
@@ -16203,6 +16240,7 @@ msgstr "Show"
 #: src/components/threads/SidebarAgentThreads.tsx
 msgid "Show {more} more"
 msgstr "Show {more} more"
+
 #: src/components/NotificationSettings.tsx
 msgid "Show a notification when a bot needs your attention and this tab is not in view."
 msgstr "Show a notification when a bot needs your attention and this tab is not in view."
@@ -16214,6 +16252,12 @@ msgstr "Show again"
 #: src/pages/GroupPanel.tsx
 msgid "Show all"
 msgstr "Show all"
+
+#. placeholder {0}: dayEntries.length
+#. placeholder {1}: longDay(day)
+#: src/pages/automations/routine-calendar.tsx
+msgid "Show all {0} on {1}"
+msgstr "Show all {0} on {1}"
 
 #: src/pages/shell/bot-rail.tsx
 #: src/pages/shell/sidebar-header.tsx
@@ -16228,11 +16272,11 @@ msgstr "Show filters"
 msgid "Show interactions with"
 msgstr "Show interactions with"
 
-#: src/components/threads/SidebarAgentThreads.tsx
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Show keyboard shortcuts"
 msgstr "Show keyboard shortcuts"
 
+#: src/components/threads/SidebarAgentThreads.tsx
 #: src/pages/signals/my-signals.tsx
 msgid "Show less"
 msgstr "Show less"
@@ -17980,7 +18024,7 @@ msgstr "today"
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/Artifacts.tsx
-#: src/pages/automations/automations-calendar.tsx
+#: src/pages/automations/routine-calendar.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/calendar-tab.tsx
 #: src/pages/shell/chat-context.tsx
@@ -17996,6 +18040,10 @@ msgstr "today at {time}"
 msgid "Today excluded (partial data)"
 msgstr "Today excluded (partial data)"
 
+#: src/pages/automations/routine-calendar.tsx
+msgid "Today, {time}"
+msgstr "Today, {time}"
+
 #. placeholder {0}: routine.name
 #: src/pages/automations/automation-row.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -18010,6 +18058,10 @@ msgstr "Toggle filters"
 msgid "Tokens"
 msgstr "Tokens"
 
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Tokens per day"
+msgstr "Tokens per day"
+
 #: src/pages/accounts/committee-search.tsx
 msgid "Tomba API key"
 msgstr "Tomba API key"
@@ -18021,6 +18073,10 @@ msgstr "Tomba secret"
 #: src/pages/sequences/sequence-times.ts
 msgid "tomorrow at {time}"
 msgstr "tomorrow at {time}"
+
+#: src/pages/automations/routine-calendar.tsx
+msgid "Tomorrow, {time}"
+msgstr "Tomorrow, {time}"
 
 #: src/lib/signals/localized-signals.ts
 msgid "Tool adoption or change"
@@ -18175,6 +18231,7 @@ msgstr "Trusted sites"
 #: src/components/NotificationSettings.tsx
 #: src/pages/accounts/call-intelligence.tsx
 #: src/pages/ActivityList.tsx
+#: src/pages/automations/routine-calendar.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/Onboarding.tsx
 msgid "Try again"
@@ -18387,6 +18444,10 @@ msgstr "Up to R$ 360 thousand a year"
 msgid "Up to R$ 81 thousand a year"
 msgstr "Up to R$ 81 thousand a year"
 
+#: src/pages/automations/routine-calendar.tsx
+msgid "Upcoming"
+msgstr "Upcoming"
+
 #: src/components/ModelCredits.tsx
 msgid "Update"
 msgstr "Update"
@@ -18518,6 +18579,10 @@ msgstr "Usage"
 msgid "Usage and health of the APIs this deployment uses. Keys are never shown."
 msgstr "Usage and health of the APIs this deployment uses. Keys are never shown."
 
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Usage by"
+msgstr "Usage by"
+
 #. Switches the saved timezone to this device's, e.g. 'Use Pacific/Auckland'
 #. placeholder {0}: deviceTimezone.replaceAll("_", " ")
 #: src/pages/AccountSettingsOverlay.tsx
@@ -18605,14 +18670,14 @@ msgstr "Use space default"
 msgid "Use template"
 msgstr "Use template"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Use the keyboard to move around faster. Click Change and press the new keys."
+msgstr "Use the keyboard to move around faster. Click Change and press the new keys."
+
 #. placeholder {0}: bot.name
 #: src/components/NotificationSettings.tsx
 msgid "Use the level of {name} for {0}"
 msgstr "Use the level of {name} for {0}"
-
-#: src/components/KeyboardShortcutsSettings.tsx
-msgid "Use the keyboard to move around faster. Click Change and press the new keys."
-msgstr "Use the keyboard to move around faster. Click Change and press the new keys."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Use the screen"
@@ -18878,10 +18943,6 @@ msgstr "Waiting for you to connect…"
 msgid "Waiting for you to send the code…"
 msgstr "Waiting for you to send the code…"
 
-#: src/pages/workflows/workflows-page.tsx
-msgid "Waiting for your approval"
-msgstr "Waiting for your approval"
-
 #: src/components/threads/ThreadStatusMark.tsx
 msgid "Waiting for you to take over"
 msgstr "Waiting for you to take over"
@@ -18889,6 +18950,10 @@ msgstr "Waiting for you to take over"
 #: src/components/threads/ThreadStatusMark.tsx
 msgid "Waiting for your answer"
 msgstr "Waiting for your answer"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Waiting for your approval"
+msgstr "Waiting for your approval"
 
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
@@ -18974,7 +19039,7 @@ msgstr "Wednesday"
 msgid "week"
 msgstr "week"
 
-#: src/pages/automations/automations-calendar.tsx
+#: src/pages/automations/routine-calendar.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Week"

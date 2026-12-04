@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const listSpace = vi.hoisted(() => vi.fn());
 const updateRoutine = vi.hoisted(() => vi.fn());
+const calendarRuns = vi.hoisted(() => vi.fn());
 const navigate = vi.hoisted(() => vi.fn());
 
 vi.mock("react-router-dom", () => ({
@@ -19,6 +20,7 @@ vi.mock("../../lib/rpc", () => ({
     routines: {
       listSpace,
       update: updateRoutine,
+      calendarRuns,
       testRun: vi.fn(),
       remove: vi.fn(),
     },
@@ -105,6 +107,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   listSpace.mockReset();
   updateRoutine.mockReset();
+  calendarRuns.mockReset();
 });
 
 async function flush() {
@@ -170,6 +173,9 @@ describe("AutomationsPage (F6)", () => {
     ];
     listSpace.mockResolvedValue(items);
     updateRoutine.mockResolvedValue({ ...items[0], active: false });
+    calendarRuns.mockResolvedValue([
+      { id: "run1", routineId: "r1", at: new Date().toISOString(), status: "failed" },
+    ]);
 
     await act(async () => {
       root.render(<AutomationsPage />);
@@ -214,16 +220,27 @@ describe("AutomationsPage (F6)", () => {
       (b) => b.textContent === "Calendar",
     )!;
     await act(async () => calBtn.click());
+    await flush();
     expect(container.querySelector('[data-testid="automations-calendar"]')).not.toBeNull();
-    // A real month grid: 7 weekday headers plus whole weeks of day cells.
-    const grid = container.querySelector('[data-testid="automations-month-grid"]');
-    expect(grid).not.toBeNull();
-    expect((grid?.children.length ?? 0) % 7).toBe(0);
+    // Opens on this week, and asks the server for what already ran in it.
+    expect(container.querySelector('[data-testid="automations-week-grid"]')?.children.length).toBe(
+      7,
+    );
     expect(container.querySelector("[data-today]")).not.toBeNull();
-    const weekBtn = [...container.querySelectorAll("button")].find(
-      (b) => b.textContent === "Week",
+    expect(calendarRuns).toHaveBeenCalled();
+    // A run that failed earlier shows with its own mark.
+    expect(
+      container.querySelector('[data-testid="automations-calendar-chip"][data-status="failed"]'),
+    ).not.toBeNull();
+    const monthBtn = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Month",
     )!;
-    await act(async () => weekBtn.click());
-    expect(container.querySelector('[data-testid="automations-week-grid"]')).not.toBeNull();
+    await act(async () => monthBtn.click());
+    // A real month grid: whole weeks of day cells.
+    const grid = container.querySelector('[data-testid="automations-month-grid"]');
+    expect((grid?.children.length ?? 0) % 7).toBe(0);
+    const dayBtn = [...container.querySelectorAll("button")].find((b) => b.textContent === "Day")!;
+    await act(async () => dayBtn.click());
+    expect(container.querySelector('[data-testid="automations-day-view"]')).not.toBeNull();
   });
 });

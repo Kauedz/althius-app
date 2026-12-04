@@ -84,6 +84,38 @@ export const RoutineHistorySchema = z.object({
 });
 export type RoutineHistory = z.infer<typeof RoutineHistorySchema>;
 
+/**
+ * Copiado do OpenBot: RoutineCalendarStatus. A run on the calendar is still going (active), finished
+ * (completed) or did not finish (failed); paused marks a schedule that would run but is turned off.
+ */
+export const ROUTINE_CALENDAR_STATUSES = ["active", "paused", "failed", "completed"] as const;
+export type RoutineCalendarStatus = (typeof ROUTINE_CALENDAR_STATUSES)[number];
+/** Longest window the calendar asks for at once: a month grid is at most six weeks. */
+export const ROUTINE_CALENDAR_MAX_DAYS = 45;
+export const ROUTINE_CALENDAR_MAX_RUNS = 500;
+export const RoutineCalendarRunSchema = z.object({
+  id: Id,
+  routineId: Id,
+  at: IsoDate,
+  status: z.enum(ROUTINE_CALENDAR_STATUSES),
+});
+export type RoutineCalendarRun = z.infer<typeof RoutineCalendarRunSchema>;
+export const RoutineCalendarRunsInput = z
+  .object({ from: IsoDate, to: IsoDate })
+  .refine(
+    (value) =>
+      Date.parse(value.to) >= Date.parse(value.from) &&
+      Date.parse(value.to) - Date.parse(value.from) <= ROUTINE_CALENDAR_MAX_DAYS * 86_400_000,
+    { message: "Calendar range is too long." },
+  );
+
+/** Copiado do OpenBot (SchedulePanel calendarStatus): the run states the calendar shows. */
+export function routineCalendarStatus(status: string): RoutineCalendarStatus {
+  if (status === "completed" || status === "canceled") return "completed";
+  if (status === "failed" || status === "interrupted") return "failed";
+  return "active";
+}
+
 export const RunActivityRowSchema = z.object({
   runId: Id,
   botId: Id,

@@ -17,6 +17,10 @@ vi.mock("@lingui/react/macro", () => ({
   Trans: ({ children }: { children: ReactNode }) => children,
 }));
 
+const toggleGroupChange = vi.hoisted(
+  () => ({ current: undefined }) as { current?: (value: string[]) => void },
+);
+
 vi.mock("@althius/ui-web", async (importOriginal) => ({
   BotAvatar: () => null,
   Button: ({ children, ...props }: React.ComponentProps<"button">) => (
@@ -68,9 +72,20 @@ vi.mock("@althius/ui-web", async (importOriginal) => ({
       {children}
     </button>
   ),
-  ToggleGroup: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
-  ToggleGroupItem: ({ children }: { children?: ReactNode }) => (
-    <button type="button">{children}</button>
+  ToggleGroup: ({
+    children,
+    onValueChange,
+  }: {
+    children?: ReactNode;
+    onValueChange?: (value: string[]) => void;
+  }) => {
+    toggleGroupChange.current = onValueChange;
+    return <div>{children}</div>;
+  },
+  ToggleGroupItem: ({ children, value }: { children?: ReactNode; value?: string }) => (
+    <button type="button" onClick={() => value && toggleGroupChange.current?.([value])}>
+      {children}
+    </button>
   ),
   OptionSelect: ({ "data-testid": testId }: { "data-testid"?: string }) => (
     <div data-testid={testId} />
@@ -392,6 +407,48 @@ it("shows usage totals and a per-model breakdown", async () => {
     ).toEqual([
       // Both are named alike, so they are one line; the cost of one is not known, so the line's is not either.
       ["Orb", "3", "1,200", "34", "—"],
+    ]);
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
+
+it("shows tokens per day and the usage of each bot", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const totals = { inputTokens: 10, outputTokens: 5, totalTokens: 15, costUsd: 0.1, modelCalls: 1 };
+  try {
+    await act(async () =>
+      root.render(
+        <UsageSettingsPanel
+          usage={{
+            runs: 2,
+            ...totals,
+            models: [{ provider: "openai", model: "model-a", ...totals }],
+            bots: [
+              { botId: "b1", botName: "Scout", botColor: "#336699", ...totals },
+              { botId: null, botName: null, botColor: null, ...totals, costUsd: null },
+            ],
+            daily: [
+              { day: "2026-12-03", totalTokens: 0, costUsd: 0 },
+              { day: "2026-12-04", totalTokens: 15, costUsd: 0.1 },
+            ],
+          }}
+        />,
+      ),
+    );
+    expect(container.querySelectorAll('[data-testid="usage-trend"] li')).toHaveLength(2);
+    const byBot = [...container.querySelectorAll("button")].find((b) => b.textContent === "Bot");
+    await act(async () => byBot?.click());
+    expect(
+      [...container.querySelectorAll('[data-testid="usage-by-bot"] tbody tr')].map((row) =>
+        [...row.querySelectorAll("td")].map((cell) => cell.textContent),
+      ),
+    ).toEqual([
+      ["Scout", "1", "15", "$0.10"],
+      ["Other", "1", "15", "—"],
     ]);
   } finally {
     await act(async () => root.unmount());

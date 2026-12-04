@@ -40,8 +40,25 @@ function makeHarness(automationsPageEnabled: boolean) {
     },
   ]);
 
+  const runFindMany = vi.fn(async () => [
+    {
+      id: "run-1",
+      routineId: "rt-1",
+      status: "interrupted",
+      createdAt: new Date("2026-11-17T12:00:00.000Z"),
+      startedAt: new Date("2026-11-17T12:00:05.000Z"),
+    },
+    {
+      id: "run-2",
+      routineId: "rt-1",
+      status: "canceled",
+      createdAt: new Date("2026-11-18T12:00:00.000Z"),
+      startedAt: null,
+    },
+  ]);
+
   const ctx = createRouterContext({
-    prisma: { routine: { findMany } } as never,
+    prisma: { routine: { findMany }, run: { findMany: runFindMany } } as never,
     env: {
       automationsPageEnabled,
       agentRuntime: "pi",
@@ -53,7 +70,7 @@ function makeHarness(automationsPageEnabled: boolean) {
     },
   } as never);
 
-  return { routes: routinesRoutes(ctx), findMany };
+  return { routes: routinesRoutes(ctx), findMany, runFindMany };
 }
 
 describe("routines.listSpace (F6)", () => {
@@ -92,5 +109,53 @@ describe("routines.listSpace (F6)", () => {
       lastRunStatus: "completed",
       editable: true,
     });
+  });
+});
+
+describe("routines.calendarRuns", () => {
+  const range = { from: "2026-11-15T00:00:00.000Z", to: "2026-11-22T00:00:00.000Z" };
+
+  it("returns NOT_FOUND when AUTOMATIONS_PAGE_ENABLED is false", async () => {
+    const { routes, runFindMany } = makeHarness(false);
+    await expect(
+      call(routes.routines.calendarRuns, range, { context: { actor: actorA } as never }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(runFindMany).not.toHaveBeenCalled();
+  });
+
+  it("reads only the person's routine runs in the range, as calendar states", async () => {
+    const { routes, runFindMany } = makeHarness(true);
+    const runs = await call(routes.routines.calendarRuns, range, {
+      context: { actor: actorA } as never,
+    });
+    expect(runFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          spaceId: "space-a",
+          userId: "user-1",
+          createdAt: { gte: new Date(range.from), lte: new Date(range.to) },
+          routine: {
+            spaceId: "space-a",
+            userId: "user-1",
+            bot: { userId: "user-1", archivedAt: null },
+          },
+        },
+      }),
+    );
+    expect(runs).toEqual([
+      { id: "run-1", routineId: "rt-1", at: "2026-11-17T12:00:05.000Z", status: "failed" },
+      { id: "run-2", routineId: "rt-1", at: "2026-11-18T12:00:00.000Z", status: "completed" },
+    ]);
+  });
+
+  it("refuses a range longer than a month grid", async () => {
+    const { routes } = makeHarness(true);
+    await expect(
+      call(
+        routes.routines.calendarRuns,
+        { from: "2026-01-01T00:00:00.000Z", to: "2026-06-01T00:00:00.000Z" },
+        { context: { actor: actorA } as never },
+      ),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 });

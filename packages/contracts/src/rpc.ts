@@ -378,6 +378,8 @@ import { MessageReactionSchema } from "./reactions.js";
 import { RoutineWatchSchema } from "./routine-watch.js";
 import {
   ROUTINE_HISTORY_PAGE_SIZE,
+  RoutineCalendarRunSchema,
+  RoutineCalendarRunsInput,
   RoutineHistorySchema,
   RoutineRunCursorSchema,
   RunsListOutputSchema,
@@ -1157,6 +1159,8 @@ export const appContract = {
         }),
       )
       .output(RoutineHistorySchema),
+    /** Past runs of the person's routines in this workspace, for the calendar. */
+    calendarRuns: oc.input(RoutineCalendarRunsInput).output(z.array(RoutineCalendarRunSchema)),
     create: oc.input(CreateRoutineInput).output(RoutineSchema),
     update: oc
       .input(
@@ -2516,9 +2520,7 @@ export const appContract = {
     getRun: oc.input(z.object({ runId: Id })).output(AutomationRunSchema),
     subscribeRun: oc.input(z.object({ runId: Id })).output(eventIterator(AutomationRunEventSchema)),
     /** W2e: decision on an approval step of a run executed by the workflow engine cloned from OpenBot. */
-    decideRun: oc
-      .input(z.object({ runId: Id, approved: z.boolean() }))
-      .output(AutomationRunSchema),
+    decideRun: oc.input(z.object({ runId: Id, approved: z.boolean() })).output(AutomationRunSchema),
   },
   customSignals: {
     list: oc.output(z.array(CustomSignalDefinitionSchema)),

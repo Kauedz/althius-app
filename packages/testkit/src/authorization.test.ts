@@ -445,6 +445,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["routines/remove", { routineId: "missing-routine" }],
       ["routines/testRun", { routineId: "missing-routine" }],
       ["routines/history"],
+      ["routines/calendarRuns", { from: new Date(0).toISOString(), to: new Date(0).toISOString() }],
       ["scratchpad/list", { botId: "missing-bot" }],
       ["scratchpad/create", { botId: "missing-bot", title: "Nope" }],
       ["scratchpad/update", { itemId: "missing-item", title: "Nope" }],

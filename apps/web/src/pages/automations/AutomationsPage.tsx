@@ -1,5 +1,6 @@
-import type { SpaceRoutineSummary, ThinkingLevel } from "@althius/contracts";
+import type { RoutineCalendarRun, SpaceRoutineSummary, ThinkingLevel } from "@althius/contracts";
 import {
+  type CalendarDay,
   cronFromPreset,
   expandSpaceRoutineCalendar,
   MAX_CALENDAR_OCCURRENCES,
@@ -30,8 +31,8 @@ import {
   watchFromDraft,
 } from "../RoutineEditor";
 import { AutomationRow } from "./automation-row";
-import { AutomationsCalendar, type CalendarSpan, calendarRange } from "./automations-calendar";
 import { FunnelTriggersPanel } from "./funnel-triggers-panel";
+import { localTimeZone, RoutineCalendar, type RoutineCalendarEntryRun } from "./routine-calendar";
 
 function formatInTimezone(iso: string | null, timezone: string): string {
   if (!iso) return "—";
@@ -62,8 +63,14 @@ export function AutomationsPage() {
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"list" | "calendar" | "funnel">("list");
   const [pendingFunnelEditId, setPendingFunnelEditId] = useState<string | null>(null);
-  const [calendarSpan, setCalendarSpan] = useState<CalendarSpan>("month");
-  const [calendarCursor, setCalendarCursor] = useState(() => new Date());
+  const [calendarDays, setCalendarDays] = useState<{
+    first: CalendarDay;
+    last: CalendarDay;
+  } | null>(null);
+  const [pastRuns, setPastRuns] = useState<RoutineCalendarRun[] | null>(null);
+  const [calendarError, setCalendarError] = useState<string | null>(null);
+  const [calendarReload, setCalendarReload] = useState(0);
+  const [timeZone] = useState(localTimeZone);
   const [botFilter, setBotFilter] = useState("all");
   const [stateFilter, setStateFilter] = useState<"all" | "active" | "paused">("all");
   const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -108,24 +115,64 @@ export function AutomationsPage() {
     });
   }, [botFilter, routines, stateFilter]);
 
-  const calendarWindow = useMemo(
-    () => calendarRange(calendarCursor, calendarSpan),
-    [calendarCursor, calendarSpan],
-  );
+  // The instants around the days shown, wide enough for any zone; the calendar places each run by day.
+  const calendarWindow = useMemo(() => {
+    if (!calendarDays) return null;
+    const margin = 14 * 60 * 60 * 1000;
+    return {
+      start: new Date(Date.parse(`${calendarDays.first}T00:00:00.000Z`) - margin),
+      end: new Date(Date.parse(`${calendarDays.last}T23:59:59.999Z`) + margin),
+    };
+  }, [calendarDays]);
 
-  const calendarEvents = useMemo(() => {
-    const routineById = new Map(filteredRoutines.map((r) => [r.id, r]));
-    const occurrences = expandSpaceRoutineCalendar(
-      filteredRoutines,
-      calendarWindow.start,
+  useEffect(() => {
+    if (viewMode !== "calendar" || !calendarWindow) return;
+    let cancelled = false;
+    setCalendarError(null);
+    rpc.routines
+      .calendarRuns({
+        from: calendarWindow.start.toISOString(),
+        to: calendarWindow.end.toISOString(),
+      })
+      .then((runs) => {
+        if (!cancelled) setPastRuns(runs);
+      })
+      .catch((cause: unknown) => {
+        if (!cancelled)
+          setCalendarError(errorText(cause, tRef.current`Could not load the calendar`));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [calendarReload, calendarWindow, viewMode]);
+
+  const onCalendarRange = useCallback((first: CalendarDay, last: CalendarDay) => {
+    setCalendarDays((current) =>
+      current?.first === first && current.last === last ? current : { first, last },
+    );
+  }, []);
+
+  /** What already ran comes from the server; what is ahead comes from each schedule, paused ones included. */
+  const calendarRuns = useMemo((): RoutineCalendarEntryRun[] => {
+    if (!calendarWindow) return [];
+    const ids = new Set(filteredRoutines.map((r) => r.id));
+    const past = (pastRuns ?? []).filter((run) => ids.has(run.routineId));
+    const now = Date.now();
+    const start = new Date(Math.max(now, calendarWindow.start.getTime()));
+    const activeById = new Map(filteredRoutines.map((r) => [r.id, r.active]));
+    const ahead = expandSpaceRoutineCalendar(
+      filteredRoutines.map((r) => ({ ...r, active: true })),
+      start,
       calendarWindow.end,
       MAX_CALENDAR_OCCURRENCES,
-    );
-    return occurrences.map((item) => ({
-      ...item,
-      routine: routineById.get(item.routineId)!,
+    ).map((item) => ({
+      id: `${item.routineId}@${item.runAt.getTime()}`,
+      routineId: item.routineId,
+      at: item.runAt.toISOString(),
+      status: activeById.get(item.routineId) ? ("active" as const) : ("paused" as const),
     }));
-  }, [calendarWindow.end, calendarWindow.start, filteredRoutines]);
+    return [...past, ...ahead];
+  }, [calendarWindow, filteredRoutines, pastRuns]);
 
   async function toggleActive(routine: SpaceRoutineSummary, nextActive: boolean) {
     if (togglingId) return;
@@ -342,12 +389,15 @@ export function AutomationsPage() {
           </ul>
         ) : (
           <div className="mx-auto max-w-6xl">
-            <AutomationsCalendar
-              events={calendarEvents}
-              cursor={calendarCursor}
-              span={calendarSpan}
-              onCursorChange={setCalendarCursor}
-              onSpanChange={setCalendarSpan}
+            <RoutineCalendar
+              routines={filteredRoutines}
+              runs={calendarRuns}
+              now={new Date()}
+              timeZone={timeZone}
+              state={calendarError ? "error" : pastRuns ? "ready" : "loading"}
+              errorText={calendarError ?? undefined}
+              onRetry={() => setCalendarReload((count) => count + 1)}
+              onRangeChange={onCalendarRange}
               onOpen={openEditor}
             />
           </div>
