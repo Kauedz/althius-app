@@ -153,6 +153,10 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
     queryKey: ["workflows", "get", workflowId],
     queryFn: () => rpc.automations.get({ id: workflowId }),
   });
+  const runsQuery = useQuery({
+    queryKey: ["workflows", "runs", workflowId],
+    queryFn: () => rpc.automations.listRuns({ workflowId, limit: 1 }),
+  });
   const workflow = query.data;
   const [graph, setGraph] = useState<WorkflowGraph | null>(null);
   const [name, setName] = useState("");
@@ -216,6 +220,19 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
     if (compacted !== workflow.graph) schedule({ graph: compacted });
     setName(workflow.name);
   }, [workflow, graph, schedule]);
+
+  // Runs may be started by a webhook, schedule, signal, or funnel event while this
+  // editor is open, so do not rely on the Run button to establish the displayed run.
+  useEffect(() => {
+    const latest = runsQuery.data?.[0];
+    if (!latest) return;
+    setLastRun((current) => {
+      if (!current || new Date(latest.createdAt).getTime() > new Date(current.createdAt).getTime()) {
+        return latest;
+      }
+      return current.id === latest.id ? latest : current;
+    });
+  }, [runsQuery.data]);
 
   const sequencesForCadence = useSequencesList();
 
@@ -292,7 +309,7 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
         // Keep the last known state; the next tick tries again.
       }
     };
-    const handle = window.setInterval(() => void tick(), 1000);
+    const handle = window.setInterval(() => void tick(), 4000);
     return () => {
       cancelled = true;
       window.clearInterval(handle);

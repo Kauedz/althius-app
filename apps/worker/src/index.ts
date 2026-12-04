@@ -641,17 +641,30 @@ async function main() {
                         ? storedEvent.payload.phrase
                         : storedEvent.eventType,
                 };
-                const kinds: Array<"signal" | "whatsapp" | "email" | "funnel_event"> = ["funnel_event"];
-                if (storedEvent.eventType === "signal_added") kinds.push("signal");
+                // Signal workflows are independent of the legacy funnel routine. Run
+                // their trigger first and isolate each dispatch so a legacy funnel
+                // handler cannot prevent the signal run from being created.
+                const kinds: Array<"signal" | "whatsapp" | "email" | "funnel_event"> =
+                  storedEvent.eventType === "signal_added"
+                    ? ["signal", "funnel_event"]
+                    : ["funnel_event"];
                 if (storedEvent.eventType === "inbound_reply" && channel === "whatsapp") kinds.push("whatsapp");
                 if (storedEvent.eventType === "inbound_reply" && channel === "email") kinds.push("email");
                 for (const triggerKind of kinds) {
-                  await dispatchTriggerWorkflows(automationRuntimeDeps, {
-                    spaceId: storedEvent.spaceId,
-                    triggerKind,
-                    payload: basePayload,
-                    handlers: automationHandlers,
-                  });
+                  try {
+                    await dispatchTriggerWorkflows(automationRuntimeDeps, {
+                      spaceId: storedEvent.spaceId,
+                      triggerKind,
+                      payload: basePayload,
+                      handlers: automationHandlers,
+                    });
+                  } catch (error) {
+                    logger.error("funnel event automation dispatch failed", error, {
+                      eventId: storedEvent.id,
+                      eventType: storedEvent.eventType,
+                      triggerKind,
+                    });
+                  }
                 }
               },
             }),
