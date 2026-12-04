@@ -1,5 +1,4 @@
 import type { AgentRunRequest, ComputerRef, SemanticMemoryProvider } from "@althius/adapter-kit";
-import { parseResponseStyle } from "./agent-conduct.js";
 import {
   DEFAULT_CONTEXT_STRATEGY,
   isModelCredentialRejected,
@@ -51,6 +50,7 @@ import {
 } from "@althius/db";
 import { enrichLogContext, getLogger } from "@althius/logging";
 import { sanitizedError } from "@althius/logging/monitoring";
+import { parseResponseStyle } from "./agent-conduct.js";
 import { formatAgentEnvironmentInstruction } from "./agent-environment.js";
 import { createApprovedEffectReplayQueue } from "./approval-effect.js";
 import { PARTIAL_REPLY_NOTE } from "./automated-messages.js";
@@ -1330,6 +1330,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
             dataToolsEnabled: deps.dataToolsEnabled,
             publishedAppsEnabled: deps.publishedAppsEnabled,
             marketingPostsEnabled: deps.marketingPostsEnabled,
+            workflowsEnabled: Boolean(deps.workflows),
             marketingAdsDashboardEnabled: deps.marketingAdsDashboardEnabled,
             instagramEngagementEnabled: deps.instagramEngagementEnabled,
             removedBuiltinTools: deps.removedBuiltinTools,

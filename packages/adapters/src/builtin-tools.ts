@@ -49,12 +49,15 @@ import { z } from "zod";
 import { allowPrivateHttpSecretOrigins } from "./bot-secrets.js";
 import { BROWSER_ACT_KINDS } from "./browser-tools.js";
 import { DATA_TOOLS } from "./data-tools.js";
+import { APP_SETTINGS_SECTIONS } from "./descoberta-tools.js";
+import { PROVIDER_KEY_TOOLS } from "./provider-key-tools.js";
 import { PUBLISHED_PAGE_TOOLS } from "./published-pages-tools.js";
 import { RENDER_SLIDES_TOOL_DEFINITION } from "./slides-tool.js";
 import { CREATE_SPREADSHEET_TOOL_DEFINITION } from "./spreadsheet-tool.js";
 import { UI_ASK_TOOL_DEFINITIONS } from "./ui-asks.js";
 import { messageUserMaxLength } from "./user-progress.js";
 import { MAX_WEB_FETCH_OFFSET } from "./web-limits.js";
+import { WORKFLOW_TOOLS } from "./workflow-tools.js";
 
 // The owner flag can land in process.env after static imports run (loadRootEnv
 // parses .env once the entry module is already executing), so the model-facing
@@ -732,6 +735,8 @@ export const builtinAgentTools: ConnectorTool[] = [
   RENDER_SLIDES_TOOL_DEFINITION,
   ...DATA_TOOLS,
   ...PUBLISHED_PAGE_TOOLS,
+  ...WORKFLOW_TOOLS,
+  ...PROVIDER_KEY_TOOLS,
   {
     name: "add_mcp_server",
     description:
@@ -1661,8 +1666,17 @@ export const builtinAgentTools: ConnectorTool[] = [
             "sequences",
             "approvals",
             "memory",
+            "automations",
+            "settings",
           ],
-          description: "Target screen to open.",
+          description:
+            "Target screen to open. settings opens a settings section (see section); automations opens the workflows.",
+        },
+        section: {
+          type: "string",
+          enum: ["integrations", ...APP_SETTINGS_SECTIONS],
+          description:
+            "Settings section when view is 'settings': models for AI models, usage for credits, messaging for WhatsApp and other channels, integrations to connect apps and provider API keys (Treg, Kipflow, Speedio, Driva, Lusha, Tomba). Keys are typed there, never in the chat.",
         },
         label: {
           type: "string",
