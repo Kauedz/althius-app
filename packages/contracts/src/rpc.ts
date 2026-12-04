@@ -378,6 +378,24 @@ import { ScreensFramesInput, ScreensFramesOutputSchema } from "./screens.js";
 import { SearchQueryOutputSchema } from "./search.js";
 import { SecurityEventListInputSchema, SecurityEventSchema } from "./security-events.js";
 import {
+  ConnectorEmailConnectInput,
+  ConnectorEmailDetectInput,
+  ConnectorEmailDetectResultSchema,
+  ConnectorGroupsSchema,
+  ConnectorLinkCancelInput,
+  ConnectorLinkIdInput,
+  ConnectorLinkSettingsInput,
+  ConnectorLinkStartInput,
+  ConnectorLinkStateSchema,
+  ConnectorLinkStepInput,
+  ConnectorLinkSubmitInput,
+  ConnectorRequestAnswerInput,
+  ConnectorSenderAccessInput,
+  ConnectorSenderAddInput,
+  ConnectorSenderRemoveInput,
+  ConnectorStoreOverviewSchema,
+} from "./connector-store.js";
+import {
   MatrixLoginCancelInput,
   MatrixLoginStartInput,
   MatrixLoginStateSchema,
@@ -1252,6 +1270,23 @@ export const appContract = {
         .output(z.array(SignalDefinitionSchema)),
       upsert: oc.input(UpsertSignalDefinitionInputSchema).output(SignalDefinitionSchema),
     },
+  },
+  /** W3a: the connector store (OpenBot connector store): WhatsApp with several numbers, LinkedIn and e-mail. */
+  connectorStore: {
+    overview: oc.output(ConnectorStoreOverviewSchema),
+    linkStart: oc.input(ConnectorLinkStartInput).output(ConnectorLinkStateSchema),
+    linkWait: oc.input(ConnectorLinkStepInput).output(ConnectorLinkStateSchema),
+    linkSubmit: oc.input(ConnectorLinkSubmitInput).output(ConnectorLinkStateSchema),
+    linkCancel: oc.input(ConnectorLinkCancelInput).output(z.object({ ok: z.literal(true) })),
+    disconnect: oc.input(ConnectorLinkIdInput).output(z.object({ ok: z.literal(true) })),
+    settings: oc.input(ConnectorLinkSettingsInput).output(z.object({ ok: z.literal(true) })),
+    groups: oc.input(ConnectorLinkIdInput).output(ConnectorGroupsSchema),
+    senderAdd: oc.input(ConnectorSenderAddInput).output(z.object({ ok: z.literal(true) })),
+    senderRemove: oc.input(ConnectorSenderRemoveInput).output(z.object({ ok: z.literal(true) })),
+    senderAccess: oc.input(ConnectorSenderAccessInput).output(z.object({ ok: z.literal(true) })),
+    requestAnswer: oc.input(ConnectorRequestAnswerInput).output(z.object({ ok: z.literal(true) })),
+    emailDetect: oc.input(ConnectorEmailDetectInput).output(ConnectorEmailDetectResultSchema),
+    emailConnect: oc.input(ConnectorEmailConnectInput).output(z.object({ ok: z.literal(true) })),
   },
   senderAccounts: {
     list: oc.output(z.array(SenderAccountSchema)),

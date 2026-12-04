@@ -84,6 +84,7 @@ export * from "./runs.js";
 export * from "./screens.js";
 export * from "./search.js";
 export * from "./security-events.js";
+export * from "./connector-store.js";
 export * from "./sender-accounts.js";
 export * from "./sequence-limit-notice.js";
 export * from "./sequence-load.js";

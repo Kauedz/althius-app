@@ -36,6 +36,8 @@ export const LOGIN_FLOW: Record<MatrixNetwork, string> = {
 /** A step of a bridge login: a QR to show, fields to fill in, the end of it, or something not handled here. */
 export type LoginStep =
   | { kind: "qr"; loginId: string; stepId: string; data: string }
+  /** A pairing code to type on the phone (mautrix WhatsApp "phone" flow). */
+  | { kind: "code"; loginId: string; stepId: string; data: string }
   | { kind: "input"; loginId: string; stepId: string; fields: LoginField[] }
   | { kind: "complete"; loginId: string }
   | { kind: "unsupported"; loginId: string; type: string };
@@ -117,6 +119,14 @@ export interface MatrixClient {
     identifier: string,
   ): Promise<{ mxid: string | null; phones: string[] } | null>;
   sendText(userId: string, roomId: string, text: string, txnId: string): Promise<void>;
+  /** Reacts to a message of a room (Matrix m.reaction), e.g. the 👀/✅ status reactions of WhatsApp. */
+  sendReaction(
+    userId: string,
+    roomId: string,
+    eventId: string,
+    key: string,
+    txnId: string,
+  ): Promise<void>;
   /** The bytes of a file the homeserver keeps (an mxc:// address), read as the appservice; refused past `maxBytes`. */
   downloadMedia(
     mxcUrl: string,
@@ -157,6 +167,13 @@ function toStep(raw: Record<string, unknown>): LoginStep {
     typeof display.data === "string"
   ) {
     return { kind: "qr", loginId, stepId: String(raw.step_id ?? ""), data: display.data };
+  }
+  if (
+    raw.type === "display_and_wait" &&
+    display?.type === "code" &&
+    typeof display.data === "string"
+  ) {
+    return { kind: "code", loginId, stepId: String(raw.step_id ?? ""), data: display.data };
   }
   const input = raw.user_input as { fields?: unknown } | undefined;
   if (raw.type === "user_input" && Array.isArray(input?.fields)) {
@@ -680,6 +697,19 @@ export function createMatrixClient(
       await call(
         `${home}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.room.message/${encodeURIComponent(txnId)}?${asUser(userId)}`,
         { method: "PUT", token: config.asToken, body: { msgtype: "m.text", body: text } },
+      );
+    },
+
+    async sendReaction(userId, roomId, eventId, key, txnId) {
+      await call(
+        `${home}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.reaction/${encodeURIComponent(txnId)}?${asUser(userId)}`,
+        {
+          method: "PUT",
+          token: config.asToken,
+          body: {
+            "m.relates_to": { rel_type: "m.annotation", event_id: eventId, key },
+          },
+        },
       );
     },
 

@@ -62,6 +62,7 @@ import { bookingsRoutes } from "./routes/bookings.js";
 import { botsRoutes } from "./routes/bots.js";
 import { computerRoutes } from "./routes/computer.js";
 import { connectionsRoutes } from "./routes/connections.js";
+import { connectorStoreRoutes } from "./routes/connector-store.js";
 import { contentRoutes } from "./routes/content.js";
 import { createRouterContext } from "./routes/context.js";
 import { crmRoutes } from "./routes/crm.js";
@@ -88,6 +89,7 @@ import { threadsRoutes } from "./routes/threads.js";
 import { todayRoutes } from "./routes/today.js";
 import type { SignupAllowlist } from "./signup-allowlist.js";
 import type { VoiceDeps } from "./voice.js";
+import type { WhatsAppFallback } from "./whatsapp-fallback.js";
 
 export { nextConnectionLabel } from "./model-credentials.js";
 export { botIntroPrompt, enqueueBotIntroRun } from "./routes/bots.js";
@@ -147,6 +149,8 @@ export interface RouterDeps {
   };
   /** The Matrix server and bridges, when this deployment has them: WhatsApp and LinkedIn connect through it. */
   matrix?: { client: MatrixClient; channels: readonly SequenceChannel[] };
+  /** W3a-2: the Baileys WhatsApp fallback, used when the Matrix bridge is missing or fails. */
+  whatsappFallback?: WhatsAppFallback;
   ticketChanges: TicketChangeNotifier;
   auth: Auth;
   jobs: JobPublisher;
@@ -287,6 +291,7 @@ export function createRouter(deps: RouterDeps) {
     ...approvalsRoutes(ctx),
     ...targetSequencesRoutes(ctx),
     ...senderAccountsRoutes(ctx),
+    ...connectorStoreRoutes(ctx),
     ...signalsSetupRoutes(ctx),
     ...mcpRoutes(ctx),
     ...availabilityRoutes(ctx),

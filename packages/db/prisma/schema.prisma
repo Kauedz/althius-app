@@ -69,6 +69,7 @@ model User {
   createdTargetSequences      TargetSequence[]                @relation("TargetSequenceCreatorUser")
   approvedTargetSequences     TargetSequence[]                @relation("TargetSequenceApprover")
   senderAccounts              SenderAccount[]
+  connectorLinks              ConnectorLink[]
   accountNotes                AccountNote[]
   pushToken                   PushToken?
   trustedLinkSites            TrustedLinkSite[]
@@ -614,6 +615,7 @@ model Space {
   targetSequences             TargetSequence[]
   targetSequenceSteps         TargetSequenceStep[]
   senderAccounts              SenderAccount[]
+  connectorLinks              ConnectorLink[]
   matrixChats                 MatrixChat[]
   matrixPeople                MatrixPerson[]
   signalProbes                SignalProbe[]
@@ -3014,6 +3016,94 @@ model SenderAccount {
 
   @@index([spaceId, userId, channel])
   @@map("sender_accounts")
+}
+
+/// W3a: one linked account or number in the connector store (OpenBot connector store). Several WhatsApp numbers
+/// per person. mode personal = número pessoal, bot_only = número só do bot. transport matrix | baileys | composio | imap.
+model ConnectorLink {
+  id              String   @id @default(cuid())
+  spaceId         String
+  space           Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// whatsapp | linkedin | email
+  provider        String
+  /// personal | bot_only
+  mode            String   @default("personal")
+  /// matrix | baileys | composio | imap
+  transport       String   @default("matrix")
+  /// pending | connected | attention | disconnected
+  status          String   @default("pending")
+  enabled         Boolean  @default(true)
+  /// The bridge login (Matrix) or the Baileys store id of this number.
+  loginId         String?
+  /// Phone number, LinkedIn profile or e-mail address, as shown.
+  address         String?
+  displayName     String?
+  statusReactions Boolean  @default(true)
+  workingMessage  Boolean  @default(true)
+  riskAcceptedAt  DateTime?
+  connectedAt     DateTime?
+  lastError       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  allowedSenders  ConnectorAllowedSender[]
+  pairingRequests ConnectorPairingRequest[]
+  transportStates ConnectorTransportState[]
+
+  @@index([spaceId, userId, provider])
+  @@map("connector_links")
+}
+
+/// "Quem pode escrever" for one number: contacts and groups allowed to reach the agents.
+model ConnectorAllowedSender {
+  id        String        @id @default(cuid())
+  spaceId   String
+  linkId    String
+  link      ConnectorLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  /// contact | group
+  kind      String
+  senderId  String
+  name      String
+  readOnly  Boolean       @default(false)
+  createdAt DateTime      @default(now())
+
+  @@unique([linkId, senderId])
+  @@index([spaceId])
+  @@map("connector_allowed_senders")
+}
+
+/// A person who wrote to a bot-only number and waits for approval, with a 6-character code.
+model ConnectorPairingRequest {
+  id        String        @id @default(cuid())
+  spaceId   String
+  linkId    String
+  link      ConnectorLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  code      String
+  senderId  String
+  name      String
+  expiresAt DateTime
+  createdAt DateTime      @default(now())
+
+  @@unique([linkId, code])
+  @@index([spaceId])
+  @@map("connector_pairing_requests")
+}
+
+/// Encrypted state of a Baileys session (fallback transport), one row per key of the store.
+model ConnectorTransportState {
+  id         String        @id @default(cuid())
+  spaceId    String
+  linkId     String
+  link       ConnectorLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  key        String
+  ciphertext String
+  updatedAt  DateTime      @updatedAt
+
+  @@unique([linkId, key])
+  @@index([spaceId])
+  @@map("connector_transport_states")
 }
 
 /// One hidden-customer test: a message written as a customer would, approved by a person, sent from the workspace's
