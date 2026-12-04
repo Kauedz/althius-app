@@ -14,6 +14,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Building2, GitBranch, ListOrdered, Radar } from "lucide-react";
 import { rpc } from "../../lib/rpc";
+import { visibleSignalTypes } from "../../lib/signals/visible-signals";
 
 export function useAlthiusNodeLabels(): Record<AlthiusWorkflowNode, string> {
   const { t } = useLingui();
@@ -96,16 +97,39 @@ export function AlthiusNodeBody({
   } as const;
 
   if (kind === "signal") {
+    const scope = str(config, "scope") || "all";
     return (
-      <NativeSelect
-        aria-label={t`Which signals`}
-        data-wfc-no-drag
-        value={str(config, "scope") || "all"}
-        onChange={(event) => onConfig({ scope: event.target.value })}
-      >
-        <NativeSelectOption value="all">{t`Any signal on the companies I follow`}</NativeSelectOption>
-        <NativeSelectOption value="type">{t`Only one kind of signal`}</NativeSelectOption>
-      </NativeSelect>
+      <div className="grid gap-2">
+        <NativeSelect
+          aria-label={t`Which signals`}
+          data-wfc-no-drag
+          value={scope}
+          onChange={(event) =>
+            onConfig({
+              scope: event.target.value,
+              ...(event.target.value === "type" ? {} : { signalTypeId: undefined }),
+            })
+          }
+        >
+          <NativeSelectOption value="all">{t`Any signal on the companies I follow`}</NativeSelectOption>
+          <NativeSelectOption value="type">{t`Only one kind of signal`}</NativeSelectOption>
+        </NativeSelect>
+        {scope === "type" ? (
+          <NativeSelect
+            aria-label={t`Kind of signal`}
+            data-wfc-no-drag
+            value={str(config, "signalTypeId")}
+            onChange={(event) => onConfig({ signalTypeId: event.target.value || undefined })}
+          >
+            <NativeSelectOption value="">{t`Choose a signal`}</NativeSelectOption>
+            {visibleSignalTypes().map((type) => (
+              <NativeSelectOption key={type.id} value={type.id}>
+                {type.name}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        ) : null}
+      </div>
     );
   }
 
@@ -262,9 +286,13 @@ export function AlthiusNodeSummary({
   } else if (kind === "cadence_check") {
     parts.push(checkLabels[cadenceCheckConfig({ config }).condition]);
   } else if (kind === "signal") {
+    const typeId = str(config, "signalTypeId");
+    const typeName = typeId
+      ? visibleSignalTypes().find((type) => type.id === typeId)?.name
+      : undefined;
     parts.push(
       str(config, "scope") === "type"
-        ? t`Only one kind of signal`
+        ? (typeName ?? t`Only one kind of signal`)
         : t`Any signal on the companies I follow`,
     );
   }

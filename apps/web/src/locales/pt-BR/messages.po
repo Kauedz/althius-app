@@ -3852,6 +3852,10 @@ msgstr "Escolha uma nova senha"
 msgid "Choose a provider"
 msgstr "Escolha um provedor"
 
+#: src/pages/workflows/workflow-althius-node.tsx
+msgid "Choose a signal"
+msgstr "Escolha um sinal"
+
 #: src/pages/AssistantConnectPage.tsx
 msgid "Choose a space"
 msgstr "Escolha um espaço"
@@ -8149,12 +8153,13 @@ msgstr "Fit ainda não avaliado"
 msgid "Fit to screen"
 msgstr "Ajustar à tela"
 
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Flow"
-msgstr "Fluxo"
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Fixed"
 msgstr "Fixos"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Flow"
+msgstr "Fluxo"
 
 #: src/pages/memory/memory-cadence-rules.tsx
 msgid "Fluxo"
@@ -9628,6 +9633,10 @@ msgstr "Tipo de contato"
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Kind of debt"
 msgstr "Tipo de dívida"
+
+#: src/pages/workflows/workflow-althius-node.tsx
+msgid "Kind of signal"
+msgstr "Tipo de sinal"
 
 #: src/features/descoberta/filter-groups-advanced.tsx
 #: src/pages/accounts/discovery-filters.tsx
@@ -16219,6 +16228,7 @@ msgstr "Mostrar"
 #: src/components/threads/SidebarAgentThreads.tsx
 msgid "Show {more} more"
 msgstr "Mostrar mais {more}"
+
 #: src/components/NotificationSettings.tsx
 msgid "Show a notification when a bot needs your attention and this tab is not in view."
 msgstr "Mostre uma notificação quando um bot precisar de atenção e esta aba não estiver à vista."
@@ -16244,11 +16254,11 @@ msgstr "Mostrar filtros"
 msgid "Show interactions with"
 msgstr "Mostrar interações com"
 
-#: src/components/threads/SidebarAgentThreads.tsx
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Show keyboard shortcuts"
 msgstr "Mostrar atalhos do teclado"
 
+#: src/components/threads/SidebarAgentThreads.tsx
 #: src/pages/signals/my-signals.tsx
 msgid "Show less"
 msgstr "Mostrar menos"
@@ -18621,14 +18631,14 @@ msgstr "Usar o padrão do espaço"
 msgid "Use template"
 msgstr "Usar modelo"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Use the keyboard to move around faster. Click Change and press the new keys."
+msgstr "Use o teclado para navegar mais rápido. Clique em Alterar e aperte as novas teclas."
+
 #. placeholder {0}: bot.name
 #: src/components/NotificationSettings.tsx
 msgid "Use the level of {name} for {0}"
 msgstr "Usar o nível de {name} para {0}"
-
-#: src/components/KeyboardShortcutsSettings.tsx
-msgid "Use the keyboard to move around faster. Click Change and press the new keys."
-msgstr "Use o teclado para navegar mais rápido. Clique em Alterar e aperte as novas teclas."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Use the screen"
@@ -18894,10 +18904,6 @@ msgstr "Aguardando você conectar…"
 msgid "Waiting for you to send the code…"
 msgstr "Aguardando você enviar o código…"
 
-#: src/pages/workflows/workflows-page.tsx
-msgid "Waiting for your approval"
-msgstr "Aguardando sua aprovação"
-
 #: src/components/threads/ThreadStatusMark.tsx
 msgid "Waiting for you to take over"
 msgstr "Aguardando você assumir"
@@ -18905,6 +18911,10 @@ msgstr "Aguardando você assumir"
 #: src/components/threads/ThreadStatusMark.tsx
 msgid "Waiting for your answer"
 msgstr "Aguardando sua resposta"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Waiting for your approval"
+msgstr "Aguardando sua aprovação"
 
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"

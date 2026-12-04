@@ -3840,6 +3840,10 @@ msgstr "בחירת סיסמה חדשה"
 msgid "Choose a provider"
 msgstr ""
 
+#: src/pages/workflows/workflow-althius-node.tsx
+msgid "Choose a signal"
+msgstr ""
+
 #: src/pages/AssistantConnectPage.tsx
 msgid "Choose a space"
 msgstr "בחירת מרחב"
@@ -8137,10 +8141,12 @@ msgstr ""
 msgid "Fit to screen"
 msgstr ""
 
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Flow"
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Fixed"
+msgstr ""
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Flow"
 msgstr ""
 
 #: src/pages/memory/memory-cadence-rules.tsx
@@ -9592,6 +9598,10 @@ msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Kind of debt"
+msgstr ""
+
+#: src/pages/workflows/workflow-althius-node.tsx
+msgid "Kind of signal"
 msgstr ""
 
 #: src/features/descoberta/filter-groups-advanced.tsx
@@ -12235,6 +12245,10 @@ msgstr ""
 
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Nothing new right now."
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Nothing new to report"
 msgstr ""
 
 #: src/pages/accounts/saved-searches.tsx
@@ -16179,6 +16193,8 @@ msgstr "הצגה"
 
 #: src/components/threads/SidebarAgentThreads.tsx
 msgid "Show {more} more"
+msgstr ""
+
 #: src/components/NotificationSettings.tsx
 msgid "Show a notification when a bot needs your attention and this tab is not in view."
 msgstr ""
@@ -16204,11 +16220,11 @@ msgstr ""
 msgid "Show interactions with"
 msgstr ""
 
-#: src/components/threads/SidebarAgentThreads.tsx
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Show keyboard shortcuts"
 msgstr ""
 
+#: src/components/threads/SidebarAgentThreads.tsx
 #: src/pages/signals/my-signals.tsx
 msgid "Show less"
 msgstr ""
@@ -18581,13 +18597,13 @@ msgstr ""
 msgid "Use template"
 msgstr ""
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Use the keyboard to move around faster. Click Change and press the new keys."
+msgstr ""
+
 #. placeholder {0}: bot.name
 #: src/components/NotificationSettings.tsx
 msgid "Use the level of {name} for {0}"
-msgstr ""
-
-#: src/components/KeyboardShortcutsSettings.tsx
-msgid "Use the keyboard to move around faster. Click Change and press the new keys."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -18854,16 +18870,16 @@ msgstr "ממתין לחיבור שלך…"
 msgid "Waiting for you to send the code…"
 msgstr "ממתין לשליחת הקוד…"
 
-#: src/pages/workflows/workflows-page.tsx
-msgid "Waiting for your approval"
-msgstr ""
-
 #: src/components/threads/ThreadStatusMark.tsx
 msgid "Waiting for you to take over"
 msgstr ""
 
 #: src/components/threads/ThreadStatusMark.tsx
 msgid "Waiting for your answer"
+msgstr ""
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Waiting for your approval"
 msgstr ""
 
 #: src/lib/roster-status.ts
