@@ -382,12 +382,42 @@ function extractUpstreamAudio(
 }
 
 function extractTriggerField(upstream: Record<string, unknown>, key: string): string | null {
-  const trigger = upstream.trigger;
-  if (trigger && typeof trigger === "object" && !Array.isArray(trigger)) {
-    const val = (trigger as Record<string, unknown>)[key];
-    if (typeof val === "string" && val.trim()) return val.trim();
-  }
-  return null;
+  const visit = (value: unknown): string | null => {
+    if (!value) return null;
+    if (typeof value === "string") {
+      try {
+        return visit(JSON.parse(value));
+      } catch {
+        return null;
+      }
+    }
+    if (typeof value !== "object" || Array.isArray(value)) return null;
+    const record = value as Record<string, unknown>;
+    const direct = record[key];
+    if (typeof direct === "string" && direct.trim()) return direct.trim();
+    for (const child of Object.values(record)) {
+      const found = visit(child);
+      if (found) return found;
+    }
+    return null;
+  };
+  return visit(upstream);
+}
+
+async function resolveOutputContact(prisma: PrismaClient, spaceId: string, upstream: Record<string, unknown>) {
+  const accountId = extractTriggerField(upstream, "accountId");
+  const contactId = extractTriggerField(upstream, "contactId");
+  if (!accountId && !contactId) return null;
+  return contactId
+    ? prisma.targetContact.findFirst({
+        where: { id: contactId, spaceId },
+        select: { id: true, accountId: true, name: true, phone: true, email: true },
+      })
+    : prisma.targetContact.findFirst({
+        where: { accountId: accountId!, spaceId },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, accountId: true, name: true, phone: true, email: true },
+      });
 }
 
 /**
@@ -743,10 +773,21 @@ export function createAutomationHandlers(deps: AutomationRuntimeDeps): OpenBotWo
         (typeof input.config.to === "string" && input.config.to.trim()) ||
         extractTriggerField(input.upstream, "phone") ||
         extractTriggerField(input.upstream, "address");
+      const outputContact =
+        input.target === "whatsapp" || input.target === "email" || input.target === "whatsapp_audio"
+          ? await resolveOutputContact(deps.prisma, input.spaceId, input.upstream)
+          : null;
+      const resolvedPhone = targetAddress || outputContact?.phone || null;
+      const resolvedEmail =
+        (typeof input.config.to === "string" && input.config.to.trim()) ||
+        extractTriggerField(input.upstream, "email") ||
+        outputContact?.email ||
+        null;
       const recipientName =
         extractTriggerField(input.upstream, "contactName") ??
+        outputContact?.name ??
         extractTriggerField(input.upstream, "sender") ??
-        targetAddress ??
+        resolvedPhone ??
         "Contato";
 
       if ((input.target === "whatsapp" || input.target === "email" || input.target === "whatsapp_audio") &&
@@ -761,7 +802,10 @@ export function createAutomationHandlers(deps: AutomationRuntimeDeps): OpenBotWo
 
       if (input.target === "whatsapp_audio") {
         if (!deps.matrix?.uploadMedia || !deps.matrix.sendAudio) {
-          throw new Error("Canal WhatsApp (Matrix) não está configurado para envio de áudio.");
+          return {
+            text: "Mensagem de WhatsApp preparada, não enviada: canal WhatsApp não conectado.",
+            json: { target: input.target, sent: false, reason: "channel_not_connected", message: input.message },
+          };
         }
         let audio = extractUpstreamAudio(input.upstream);
         if (!audio?.base64) {
@@ -784,15 +828,19 @@ export function createAutomationHandlers(deps: AutomationRuntimeDeps): OpenBotWo
 
         let destinationRoomId = roomId;
         if (!destinationRoomId) {
-          const phone = targetAddress ? whatsappIdentifier(targetAddress) : null;
+          const phone = resolvedPhone ? whatsappIdentifier(resolvedPhone) : null;
           if (!phone) {
-            throw new Error(
-              "Saída whatsapp_audio precisa de uma conversa ativa (roomId) ou telefone.",
-            );
+            return {
+              text: "Mensagem de WhatsApp preparada, não enviada: contato sem telefone.",
+              json: { target: input.target, sent: false, reason: "missing_destination", message: input.message },
+            };
           }
           const loginId = await matrixLoginFor(deps.prisma, input.spaceId, userId, "whatsapp");
           if (!loginId) {
-            throw new Error("Nenhuma conta WhatsApp conectada para enviar áudio.");
+            return {
+              text: "Mensagem de WhatsApp preparada, não enviada: canal WhatsApp não conectado.",
+              json: { target: input.target, sent: false, reason: "channel_not_connected", message: input.message },
+            };
           }
           await deps.matrix.ensureUser(userId);
           const chat = await deps.matrix.startChat(userId, "whatsapp", loginId, phone);
@@ -827,30 +875,32 @@ export function createAutomationHandlers(deps: AutomationRuntimeDeps): OpenBotWo
           await deps.matrix.sendText(userId, roomId, text, randomUUID());
           return { text, json: { target: "whatsapp", roomId } };
         }
-        if (targetAddress && deps.outboundSender) {
+        if (resolvedPhone && deps.outboundSender) {
           await deps.outboundSender.send({
             spaceId: input.spaceId,
             senderUserId: userId,
             channel: "whatsapp",
-            to: { name: recipientName, email: null, phone: targetAddress, linkedinUrl: null },
+            to: { name: recipientName, email: null, phone: resolvedPhone, linkedinUrl: null },
             subject: null,
             body: text,
             accountId: extractTriggerField(input.upstream, "accountId") ?? undefined,
             contactId: extractTriggerField(input.upstream, "contactId") ?? undefined,
           });
-          return { text, json: { target: "whatsapp", to: targetAddress } };
+          return { text, json: { target: "whatsapp", to: resolvedPhone } };
         }
-        throw new Error(
-          "Saída WhatsApp precisa de uma conversa ativa (roomId) ou número de destino.",
-        );
+        return {
+          text: `Mensagem de WhatsApp preparada, não enviada: ${resolvedPhone ? "canal WhatsApp não conectado" : "contato sem telefone"}.`,
+          json: { target: "whatsapp", sent: false, reason: resolvedPhone ? "channel_not_connected" : "missing_destination", message: text },
+        };
       }
 
       if (input.target === "email") {
-        const email =
-          (typeof input.config.to === "string" && input.config.to.trim()) ||
-          extractTriggerField(input.upstream, "email");
+        const email = resolvedEmail;
         if (!email || !deps.outboundSender) {
-          throw new Error("Saída e-mail precisa de destinatário e conta de envio conectada.");
+          return {
+            text: `Mensagem de e-mail preparada, não enviada: ${email ? "canal de e-mail não conectado" : "contato sem e-mail"}.`,
+            json: { target: "email", sent: false, reason: email ? "channel_not_connected" : "missing_destination", message: input.message },
+          };
         }
         await deps.outboundSender.send({
           spaceId: input.spaceId,

@@ -45,6 +45,7 @@ type SequenceWithSteps = {
     id: string;
     order: number;
     channel: string;
+    linkedinKind: string;
     status: string;
     scheduledAt: Date | null;
     condition: string | null;
@@ -194,9 +195,44 @@ export function createAlthiusNodeProviders(deps: {
           );
         }
         const channel = str(input.config.channel);
+        const linkedinKind = str(input.config.linkedinKind);
+        const condition = str(input.config.condition);
+        const branch = str(input.config.branch);
+        const preparedStepIds = new Set<string>();
+        const collectPrepared = (value: unknown): void => {
+          if (!value || typeof value !== "object") return;
+          if (Array.isArray(value)) {
+            value.forEach(collectPrepared);
+            return;
+          }
+          const record = value as Record<string, unknown>;
+          if (record.prepared === true && typeof record.stepId === "string") preparedStepIds.add(record.stepId);
+          Object.values(record).forEach(collectPrepared);
+        };
+        collectPrepared(input.upstream);
+        const lastPreparedOrder = Math.max(
+          -1,
+          ...sequence.steps.filter((candidate) => preparedStepIds.has(candidate.id)).map((candidate) => candidate.order),
+        );
         const step =
           (stepId ? sequence.steps.find((candidate) => candidate.id === stepId) : undefined) ??
-          sequence.steps.find((candidate) => candidate.status === "pending" && (!channel || candidate.channel === channel));
+          sequence.steps.find(
+            (candidate) =>
+              candidate.status === "pending" &&
+              (!channel || candidate.channel === channel) &&
+              (!linkedinKind || candidate.linkedinKind === linkedinKind) &&
+              (!condition || candidate.condition === condition) &&
+              (!branch || candidate.branch === branch) &&
+              candidate.order > lastPreparedOrder,
+          ) ??
+          sequence.steps.find(
+            (candidate) =>
+              candidate.status === "pending" &&
+              (!channel || candidate.channel === channel) &&
+              (!linkedinKind || candidate.linkedinKind === linkedinKind) &&
+              (!condition || candidate.condition === condition) &&
+              (!branch || candidate.branch === branch),
+          );
         const approved = sequence.status === "active" && Boolean(sequence.approvedByUserId);
         const base = { sequenceId: sequence.id, accountId: sequence.accountId, stepId: step?.id ?? null };
         if (!step) {
