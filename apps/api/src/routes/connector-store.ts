@@ -247,14 +247,28 @@ export function connectorStoreRoutes(ctx: RouterContext) {
           } catch (error) {
             // The bridge failed: WhatsApp falls back to Baileys when this server has it.
             if (input.provider === "whatsapp" && deps.whatsappFallback) {
-              return await startFallback(deps.whatsappFallback, ref, mode, input.method, phone);
+              return await startFallback(
+                deps.prisma,
+                deps.whatsappFallback,
+                ref,
+                mode,
+                input.method,
+                phone,
+              );
             }
             await deleteConnectorLink(deps.prisma, actor.spaceId, link.id);
             throw bridgeFailure(error);
           }
         }
         if (input.provider === "whatsapp" && deps.whatsappFallback) {
-          return await startFallback(deps.whatsappFallback, ref, mode, input.method, phone);
+          return await startFallback(
+            deps.prisma,
+            deps.whatsappFallback,
+            ref,
+            mode,
+            input.method,
+            phone,
+          );
         }
         await deleteConnectorLink(deps.prisma, actor.spaceId, link.id);
         throw new ORPCError("SERVICE_UNAVAILABLE", {
@@ -288,7 +302,11 @@ export function connectorStoreRoutes(ctx: RouterContext) {
             : { status: "waiting" as const, linkId: link.id, transport: "matrix" as const };
         } catch (error) {
           if (link.provider === "whatsapp" && deps.whatsappFallback) {
+            await bridge.client
+              .cancelLogin(connectorMatrixUser(link.userId, link.id), bridge.network, input.loginId)
+              .catch(() => undefined);
             return await startFallback(
+              deps.prisma,
               deps.whatsappFallback,
               ref,
               link.mode as ConnectorMode,
@@ -506,17 +524,23 @@ export function connectorStoreRoutes(ctx: RouterContext) {
 type Fallback = NonNullable<RouterContext["deps"]["whatsappFallback"]>;
 
 async function startFallback(
+  prisma: RouterContext["deps"]["prisma"],
   fallback: Fallback,
   ref: { id: string; spaceId: string; userId: string; provider: string },
   mode: ConnectorMode,
   method: string,
   phone: string,
 ): Promise<ConnectorLinkState> {
-  return fallback.start(ref, {
+  const state = await fallback.start(ref, {
     mode,
     method: method === "code" ? "code" : "qr",
     phoneNumber: phone || null,
   });
+  await updateConnectorLink(prisma, ref.spaceId, ref.id, {
+    transport: "baileys",
+    loginId: null,
+  });
+  return { ...state, transport: "baileys" };
 }
 
 export type { MatrixClient };
