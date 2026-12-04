@@ -802,6 +802,10 @@ msgstr "{label} years"
 msgid "{label}, empty"
 msgstr "{label}, empty"
 
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "{left} credits left. They renew on {date}."
+msgstr "{left} credits left. They renew on {date}."
+
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "{m} min"
@@ -2965,6 +2969,10 @@ msgstr "Bots and browser automation"
 #: src/components/ComputerModeCard.tsx
 msgid "Bots can still chat, research and use your connected apps, but they cannot open a browser or work with files."
 msgstr "Bots can still chat, research and use your connected apps, but they cannot open a browser or work with files."
+
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "Bots may stop until your credits renew on {date}."
+msgstr "Bots may stop until your credits renew on {date}."
 
 #: src/components/ComputerModeCard.tsx
 msgid "Bots run commands and save files in your home folder on this computer."
@@ -6080,6 +6088,10 @@ msgstr "Credit top-up"
 msgid "Credits"
 msgstr "Credits"
 
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "Credits almost used up"
+msgstr "Credits almost used up"
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Credits belong to the workspace. Private spaces spend from the same allowance."
 msgstr "Credits belong to the workspace. Private spaces spend from the same allowance."
@@ -6087,6 +6099,10 @@ msgstr "Credits belong to the workspace. Private spaces spend from the same allo
 #: src/pages/accounts/discovery-progress.tsx
 msgid "Credits ran out mid-search. We delivered {delivered} qualified companies of {requested} requested. Add credits to continue."
 msgstr "Credits ran out mid-search. We delivered {delivered} qualified companies of {requested} requested. Add credits to continue."
+
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "Credits used up"
+msgstr "Credits used up"
 
 #: src/pages/published-forms-section.tsx
 msgid "Criar"
@@ -8596,6 +8612,10 @@ msgstr "Hide topics"
 msgid "Hide transcript"
 msgstr "Hide transcript"
 
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "Hide until credits run out"
+msgstr "Hide until credits run out"
+
 #: src/lib/ticket-priority.ts
 #: src/pages/model-settings/compatible-model-fields.tsx
 #: src/pages/Onboarding.tsx
@@ -11010,10 +11030,16 @@ msgid "Needs update"
 msgstr "Needs update"
 
 #: src/lib/roster-status.ts
+#: src/pages/Shell.tsx
 #: src/pages/shell/computer-overlay.tsx
 #: src/pages/shell/message-view.tsx
 msgid "Needs you"
 msgstr "Needs you"
+
+#. placeholder {0}: group.bots.length
+#: src/pages/shell/bot-rail.tsx
+msgid "Needs you: {0}"
+msgstr "Needs you: {0}"
 
 #: src/pages/shell/import-status.ts
 msgid "Needs: {names}"
@@ -11188,6 +11214,7 @@ msgstr "New tag…"
 msgid "New ticket"
 msgstr "New ticket"
 
+#: src/components/threads/SidebarAgentThreads.tsx
 #: src/components/threads/ThreadTabs.tsx
 #: src/pages/shell/use-agent-threads.ts
 msgid "New topic"
@@ -15336,6 +15363,10 @@ msgstr "See tickets"
 #: src/lib/builtin-tool-text.ts
 msgid "See to-dos"
 msgstr "See to-dos"
+
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "See usage"
+msgstr "See usage"
 
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Seed template"

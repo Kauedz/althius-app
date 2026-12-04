@@ -99,10 +99,16 @@ import { ShellDialogs, useShellDialogs } from "./shell/shell-dialogs";
 import { AppOverlays, SettingsOverlays } from "./shell/shell-overlays";
 import { ShellSidebar } from "./shell/shell-sidebar";
 import { ShellSidePanel } from "./shell/side-panel";
+import { RailCreditsAlert } from "./shell/sidebar-credits-card";
 import { useCreateMenu } from "./shell/sidebar-header";
 import { BotsSidebarLayout } from "./shell/sidebar-layout";
 import { formatRosterTime, SidebarRoster } from "./shell/sidebar-roster";
-import { commitSpaceRename, countUnreadChats, sidebarGroupsForSpaces } from "./shell/space-sidebar";
+import {
+  commitSpaceRename,
+  countUnreadChats,
+  sidebarGroupsForSpaces,
+  withWaitingGroup,
+} from "./shell/space-sidebar";
 import { TopicDraftEmpty } from "./shell/topic-draft-empty";
 import { Transcript } from "./shell/transcript";
 import { useAgentThreads } from "./shell/use-agent-threads";
@@ -241,6 +247,12 @@ function SpaceShell() {
     peerBotName: string;
   } | null>("peerConversation", null);
   const agentSkillsQuery = useQuery(queries.agentSkills.list.queryOptions());
+  // The sidebar alert card reads the credits once in a while; a deployment without platform credits shows nothing.
+  const platformCreditsQuery = useQuery({
+    ...queries.usage.platformCredits.queryOptions(),
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
   const notificationSettings = useQuery(queries.notifications.settings.queryOptions()).data;
   useEffect(() => setNotificationLevels(notificationSettings), [notificationSettings]);
   const agentSkills = agentSkillsQuery.data ?? NO_AGENT_SKILLS;
@@ -479,10 +491,13 @@ function SpaceShell() {
   );
   const sidebarGroups = useMemo(
     () =>
-      sidebarGroupsForSpaces(sidebarSpaces, miniSidebar ? "" : search.query, {
-        pinned: t`Pinned`,
-        unassigned: t`Unassigned`,
-      }),
+      withWaitingGroup(
+        sidebarGroupsForSpaces(sidebarSpaces, miniSidebar ? "" : search.query, {
+          pinned: t`Pinned`,
+          unassigned: t`Unassigned`,
+        }),
+        t`Needs you`,
+      ),
     [sidebarSpaces, search.query, miniSidebar, t],
   );
   // The Dock badge ignores the roster search box: a filter must not hide unread chats.
@@ -984,6 +999,12 @@ function SpaceShell() {
             accountMenu={accountMenu}
             modules={modules}
             notices={notices}
+            alerts={
+              <RailCreditsAlert
+                credits={platformCreditsQuery.data}
+                onOpenUsage={() => openSettings("usage")}
+              />
+            }
             agentThreads={agentThreads.sidebar}
           />
         )}
