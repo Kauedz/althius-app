@@ -23,20 +23,22 @@ export function isValidMemberEmail(email: string): boolean {
 }
 
 /** Translates a member role into user-facing terminology via Lingui. */
-export function roleLabel(
-  role: SpaceMemberRole,
-  t: (parts: TemplateStringsArray, ...values: unknown[]) => string,
-): string {
-  switch (role) {
-    case "owner":
-      return t`Dono`;
-    case "admin":
-      return t`Administrador`;
-    case "member":
-      return t`Editor`;
-    case "viewer":
-      return t`Leitor`;
-  }
+// Lingui's `t` only translates when it comes from useLingui() in the same scope; passed in as an
+// argument it returned empty labels (the role picker showed blank), so this is a hook.
+export function useRoleLabel(): (role: SpaceMemberRole) => string {
+  const { t } = useLingui();
+  return (role) => {
+    switch (role) {
+      case "owner":
+        return t`Dono`;
+      case "admin":
+        return t`Administrador`;
+      case "member":
+        return t`Editor`;
+      case "viewer":
+        return t`Leitor`;
+    }
+  };
 }
 
 type InviteRole = Extract<SpaceMemberRole, "member" | "viewer">;
@@ -49,14 +51,14 @@ function roleOf(role: string): SpaceMemberRole {
 
 /** The roles a person can be given; an Administrador from before is listed only for the one who is. */
 function roleOptions(
-  t: (parts: TemplateStringsArray, ...values: unknown[]) => string,
+  roleLabel: (role: SpaceMemberRole) => string,
   current?: string,
 ): { value: SpaceMemberRole; label: string }[] {
   const roles: SpaceMemberRole[] =
     current === undefined
       ? ["member", "viewer"]
       : ["owner", ...(roleOf(current) === "admin" ? (["admin"] as const) : []), "member", "viewer"];
-  return roles.map((value) => ({ value, label: roleLabel(value, t) }));
+  return roles.map((value) => ({ value, label: roleLabel(value) }));
 }
 
 /** Whether the person can take this member out: only an owner can remove an owner, so an admin is not offered it. */
@@ -74,6 +76,7 @@ const EMPTY: SpaceMembersView = {
 
 export function SpaceMembersSection() {
   const { t } = useLingui();
+  const roleLabel = useRoleLabel();
   const rpc = useSpaceRpc();
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
@@ -248,12 +251,12 @@ export function SpaceMembersSection() {
                         className="w-32"
                         value={roleOf(member.role)}
                         disabled={busy}
-                        options={roleOptions(t, member.role)}
+                        options={roleOptions(roleLabel, member.role)}
                         onValueChange={(next) => void changeRole(member.userId, next)}
                       />
                     ) : (
                       <span className="text-[13px] capitalize text-muted-foreground">
-                        {roleLabel(member.role, t)}
+                        {roleLabel(member.role)}
                       </span>
                     )}
                     <Button
@@ -268,7 +271,7 @@ export function SpaceMembersSection() {
                   </>
                 ) : (
                   <span className="text-[13px] capitalize text-muted-foreground">
-                    {roleLabel(member.role, t)}
+                    {roleLabel(member.role)}
                   </span>
                 )}
               </div>
@@ -328,7 +331,7 @@ export function SpaceMembersSection() {
                 className="mt-1"
                 value={inviteRole}
                 disabled={busy}
-                options={roleOptions(t)}
+                options={roleOptions(roleLabel)}
                 onValueChange={(next) => setInviteRole(next === "viewer" ? "viewer" : "member")}
               />
             </div>
@@ -371,6 +374,7 @@ function PendingInvitationRow({
   onCancel: () => void;
 }) {
   const { t } = useLingui();
+  const roleLabel = useRoleLabel();
   const [copied, copy] = useCopyText();
 
   return (
@@ -379,7 +383,7 @@ function PendingInvitationRow({
         <p className="truncate text-[14px] text-foreground">{invitation.email}</p>
         <p className="text-[12.5px] text-muted-foreground">
           <Trans>
-            {roleLabel(invitation.role, t)} · invited by {invitation.inviterName}
+            {roleLabel(invitation.role)} · invited by {invitation.inviterName}
           </Trans>
         </p>
       </div>

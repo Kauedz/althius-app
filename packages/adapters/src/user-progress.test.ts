@@ -1,6 +1,7 @@
 import type { MessageBlock } from "@althius/contracts";
 import { isToolActivityBlock } from "@althius/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { steeringNote } from "./agent-conduct.js";
 import { builtinAgentTools } from "./builtin-tools.js";
 import { longWorkProgressGuidance } from "./run-replies.js";
 import {
@@ -130,7 +131,7 @@ describe("midTurnProgressBudgetAllows", () => {
           MID_TURN_PROGRESS_MIN_TURN_AGE_MS * 2,
         ),
       ).toBe(false);
-      expect(longWorkProgressGuidance()).toContain("acknowledgement right away before starting");
+      expect(longWorkProgressGuidance()).toContain("first line right away with message_user");
       expect(longWorkProgressGuidance()).toContain("message_user is capped at 500 characters");
     } finally {
       vi.unstubAllEnvs();
@@ -228,23 +229,19 @@ describe("narrationStatusLine", () => {
 });
 
 describe("midTaskMessagePrompt", () => {
-  it("prioritizes new instructions and asks to switch route and answer right away when message_user is on", () => {
+  it("adds the message to the work under way and answers a question first with message_user", () => {
     const text = "Still working?";
     const prompt = midTaskMessagePrompt(text, true);
-    expect(prompt).toBe(
-      "Still working?\n\nThe person sent this while you were working. It is the newest instruction and takes priority. First say in one short sentence that you are switching and what to; then, if it replaces what you were doing, drop the earlier plan and do the new thing, and if it only adds to it, keep both. If it asks something, answer it right away with message_user before anything else.",
-    );
+    expect(prompt).toBe(`Still working?\n\n${steeringNote(true)}`);
     expect(prompt.startsWith(text)).toBe(true);
-    expect(prompt).toContain("newest instruction");
+    expect(prompt).toContain("does not cancel it");
+    expect(prompt).toContain("message_user");
   });
 
-  it("prioritizes new instructions and drops earlier plan when message_user is off", () => {
-    const text = "Still working?";
-    const prompt = midTaskMessagePrompt(text, false);
-    expect(prompt).toBe(
-      "Still working?\n\nThe person sent this while you were working. It is the newest instruction and takes priority. If it replaces what you were doing, drop the earlier plan and do the new thing; if it only adds to it, keep both.",
-    );
-    expect(prompt.startsWith(text)).toBe(true);
-    expect(prompt).toContain("newest instruction");
+  it("keeps the work going without message_user", () => {
+    const prompt = midTaskMessagePrompt("Still working?", false);
+    expect(prompt).toBe(`Still working?\n\n${steeringNote(false)}`);
+    expect(prompt).toContain("Stop the current work only when the message tells you to stop");
+    expect(prompt).not.toContain("message_user");
   });
 });
