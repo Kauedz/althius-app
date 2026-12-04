@@ -1996,6 +1996,10 @@ msgstr "पहले से खाता है?"
 msgid "Already in your accounts"
 msgstr ""
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Already used by “{owner}”."
+msgstr ""
+
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Also looked in {widened}."
 msgstr ""
@@ -3211,6 +3215,7 @@ msgstr "तस्वीरें नहीं पढ़ सकता"
 #: src/components/composer/DictationPill.tsx
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/components/markdown-link-prompt.tsx
 #: src/components/OverLimitDialog.tsx
 #: src/components/PasskeySettings.tsx
@@ -3412,6 +3417,7 @@ msgstr ""
 msgid "Champion, decision maker and influencer of each purchase."
 msgstr ""
 
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/pages/ProfilePhotoRow.tsx
 msgid "Change"
 msgstr ""
@@ -3420,6 +3426,7 @@ msgstr ""
 msgid "Change {name}"
 msgstr "{name} बदलें"
 
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/pages/ModelRoleSettings.tsx
 msgid "Change {title}"
 msgstr "{title} बदलें"
@@ -7804,6 +7811,10 @@ msgstr ""
 msgid "Fit not evaluated"
 msgstr ""
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Fixed"
+msgstr ""
+
 #: src/pages/memory/memory-cadence-rules.tsx
 msgid "Fluxo"
 msgstr ""
@@ -8451,6 +8462,10 @@ msgstr ""
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Hoje, 10:42"
+msgstr ""
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Hold Ctrl, Alt or ⌘ and press a key."
 msgstr ""
 
 #: src/components/composer/HoldToTalk.tsx
@@ -9161,6 +9176,10 @@ msgstr ""
 
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Key for {name}"
+msgstr ""
+
+#: src/pages/settings-nav.ts
+msgid "Keyboard"
 msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -10827,6 +10846,7 @@ msgstr ""
 msgid "New booking calendar"
 msgstr "नया बुकिंग कैलेंडर"
 
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/pages/Shell.tsx
 #: src/pages/shell/bot-picker.tsx
 #: src/pages/shell/create-bot-dialog.tsx
@@ -10988,6 +11008,10 @@ msgstr ""
 
 #: src/pages/accounts/crm-import-dialog.tsx
 msgid "Next batch"
+msgstr ""
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Next chat"
 msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
@@ -12077,6 +12101,10 @@ msgstr ""
 msgid "Open Sequences"
 msgstr ""
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Open settings"
+msgstr ""
+
 #: src/docs/DocsPortal.tsx
 msgid "Open the menu"
 msgstr ""
@@ -12813,6 +12841,10 @@ msgstr ""
 msgid "Preparing the sequence…"
 msgstr ""
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Press the new keys…"
+msgstr ""
+
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
 #: src/components/UiAskCards.tsx
@@ -12837,6 +12869,10 @@ msgstr ""
 #: src/features/descoberta/descoberta-people.tsx
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Previous"
+msgstr ""
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Previous chat"
 msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
@@ -14075,6 +14111,7 @@ msgstr ""
 
 #: src/components/AccountDataSettings.tsx
 #: src/components/InstructionSettings.tsx
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/pages/accounts/account-page.tsx
 #: src/pages/shell/archived-chats.tsx
 msgid "Restore"
@@ -14083,6 +14120,10 @@ msgstr "बहाल करें"
 #. placeholder {0}: account.name
 #: src/pages/accounts/accounts-table.tsx
 msgid "Restore {0}"
+msgstr ""
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Restore all shortcuts"
 msgstr ""
 
 #: src/components/ComputerMaintenanceActions.tsx
@@ -14781,6 +14822,10 @@ msgstr ""
 msgid "Search contacts"
 msgstr ""
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Search everything"
+msgstr ""
+
 #: src/pages/accounts/exclusions-sheet.tsx
 msgid "Search excluded"
 msgstr ""
@@ -15460,6 +15505,10 @@ msgstr ""
 msgid "Short reference for the calendar"
 msgstr ""
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Shortcuts"
+msgstr ""
+
 #: src/pages/sequences/sequence-templates.ts
 msgid "Should I close the loop?"
 msgstr ""
@@ -15486,6 +15535,10 @@ msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "Show interactions with"
+msgstr ""
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Show keyboard shortcuts"
 msgstr ""
 
 #: src/pages/signals/my-signals.tsx
@@ -16540,6 +16593,10 @@ msgstr ""
 
 #: src/lib/dictation.ts
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."
+msgstr ""
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "The browser or the system already uses this one."
 msgstr ""
 
 #: src/pages/accounts/discovery-tab.tsx
@@ -17755,6 +17812,10 @@ msgstr ""
 msgid "Use template"
 msgstr ""
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Use the keyboard to move around faster. Click Change and press the new keys."
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Use the screen"
 msgstr ""
@@ -18425,6 +18486,10 @@ msgstr ""
 
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Workspace Telegram"
+msgstr ""
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Write a message"
 msgstr ""
 
 #: src/pages/sequences/step-preview.tsx

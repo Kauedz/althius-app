@@ -2008,6 +2008,10 @@ msgstr "Você já tem cadastro?"
 msgid "Already in your accounts"
 msgstr "Já nas suas contas"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Already used by “{owner}”."
+msgstr "Já usado por “{owner}”."
+
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Also looked in {widened}."
 msgstr "Também procurei em {widened}."
@@ -3223,6 +3227,7 @@ msgstr "Não pode ler imagens"
 #: src/components/composer/DictationPill.tsx
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/components/markdown-link-prompt.tsx
 #: src/components/OverLimitDialog.tsx
 #: src/components/PasskeySettings.tsx
@@ -3424,6 +3429,7 @@ msgstr "Campeão"
 msgid "Champion, decision maker and influencer of each purchase."
 msgstr "Champion, decisor e influenciador de cada compra."
 
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/pages/ProfilePhotoRow.tsx
 msgid "Change"
 msgstr "Alterar"
@@ -3432,6 +3438,7 @@ msgstr "Alterar"
 msgid "Change {name}"
 msgstr "Alterar {name}"
 
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/pages/ModelRoleSettings.tsx
 msgid "Change {title}"
 msgstr "Alterar {title}"
@@ -7816,6 +7823,10 @@ msgstr "Fit"
 msgid "Fit not evaluated"
 msgstr "Fit ainda não avaliado"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Fixed"
+msgstr "Fixos"
+
 #: src/pages/memory/memory-cadence-rules.tsx
 msgid "Fluxo"
 msgstr "Fluxo"
@@ -8486,6 +8497,10 @@ msgstr "Hoje"
 #: src/pages/sequences/step-preview.tsx
 msgid "Hoje, 10:42"
 msgstr "Hoje, 10:42"
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Hold Ctrl, Alt or ⌘ and press a key."
+msgstr "Segure Ctrl, Alt ou ⌘ e aperte uma tecla."
 
 #: src/components/composer/HoldToTalk.tsx
 msgid "Hold to talk"
@@ -9196,6 +9211,10 @@ msgstr "Chave"
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Key for {name}"
 msgstr "Chave de {name}"
+
+#: src/pages/settings-nav.ts
+msgid "Keyboard"
+msgstr "Teclado"
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Kill switch active — automatic sends are paused and new messages go to Approvals."
@@ -10861,6 +10880,7 @@ msgstr "Nova conta"
 msgid "New booking calendar"
 msgstr "Novo calendário de agendamento"
 
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/pages/Shell.tsx
 #: src/pages/shell/bot-picker.tsx
 #: src/pages/shell/create-bot-dialog.tsx
@@ -11023,6 +11043,10 @@ msgstr "Próxima: {0}"
 #: src/pages/accounts/crm-import-dialog.tsx
 msgid "Next batch"
 msgstr "Próximo lote"
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Next chat"
+msgstr "Próximo chat"
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Next conversation"
@@ -12115,6 +12139,10 @@ msgstr "Abrir no WhatsApp"
 msgid "Open Sequences"
 msgstr "Abrir Sequências"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Open settings"
+msgstr "Abrir configurações"
+
 #: src/docs/DocsPortal.tsx
 msgid "Open the menu"
 msgstr "Abrir o menu"
@@ -12851,6 +12879,10 @@ msgstr "Preparando a mensagem…"
 msgid "Preparing the sequence…"
 msgstr "Preparando a sequência…"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Press the new keys…"
+msgstr "Aperte as novas teclas…"
+
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
 #: src/components/UiAskCards.tsx
@@ -12876,6 +12908,10 @@ msgstr "Pré-visualiza ou importa contas e contatos de CSV ou XLSX para o espaç
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Previous"
 msgstr "Anterior"
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Previous chat"
+msgstr "Chat anterior"
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Previous conversation"
@@ -14117,6 +14153,7 @@ msgstr "Reiniciar para atualizar"
 
 #: src/components/AccountDataSettings.tsx
 #: src/components/InstructionSettings.tsx
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/pages/accounts/account-page.tsx
 #: src/pages/shell/archived-chats.tsx
 msgid "Restore"
@@ -14126,6 +14163,10 @@ msgstr "Restaurar"
 #: src/pages/accounts/accounts-table.tsx
 msgid "Restore {0}"
 msgstr "Restaurar {0}"
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Restore all shortcuts"
+msgstr "Restaurar todos os atalhos"
 
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Restore the last saved workspace."
@@ -14823,6 +14864,10 @@ msgstr "Buscar CNAE ({idPrefix})"
 msgid "Search contacts"
 msgstr "Buscar contatos"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Search everything"
+msgstr "Buscar tudo"
+
 #: src/pages/accounts/exclusions-sheet.tsx
 msgid "Search excluded"
 msgstr "Buscar nas excluídas"
@@ -15502,6 +15547,10 @@ msgstr "Perguntas curtas e conversa são respondidas por este modelo; o resto co
 msgid "Short reference for the calendar"
 msgstr "Referência curta para o calendário"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Shortcuts"
+msgstr "Atalhos"
+
 #: src/pages/sequences/sequence-templates.ts
 msgid "Should I close the loop?"
 msgstr "Posso encerrar por aqui?"
@@ -15529,6 +15578,10 @@ msgstr "Mostrar filtros"
 #: src/pages/accounts/account-interactions.tsx
 msgid "Show interactions with"
 msgstr "Mostrar interações com"
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Show keyboard shortcuts"
+msgstr "Mostrar atalhos do teclado"
 
 #: src/pages/signals/my-signals.tsx
 msgid "Show less"
@@ -16583,6 +16636,10 @@ msgstr "o filtro de filial"
 #: src/lib/dictation.ts
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."
 msgstr "O navegador continua perdendo o microfone. Inicie o ditado de novo para tentar outra vez."
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "The browser or the system already uses this one."
+msgstr "O navegador ou o sistema já usa esse atalho."
 
 #: src/pages/accounts/discovery-tab.tsx
 msgid "the company size filter"
@@ -17797,6 +17854,10 @@ msgstr "Usar o padrão do espaço"
 msgid "Use template"
 msgstr "Usar modelo"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Use the keyboard to move around faster. Click Change and press the new keys."
+msgstr "Use o teclado para navegar mais rápido. Clique em Alterar e aperte as novas teclas."
+
 #: src/lib/builtin-tool-text.ts
 msgid "Use the screen"
 msgstr "Usar a tela"
@@ -18468,6 +18529,10 @@ msgstr "Espaço de trabalho"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Workspace Telegram"
 msgstr "Telegram do espaço"
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Write a message"
+msgstr "Escrever mensagem"
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Write a message..."

@@ -76,6 +76,7 @@ import { getToolActivityEnabled, subscribeToolActivity } from "../lib/tool-activ
 import type { AppearancePreference } from "../lib/ui-appearance";
 import { getUiAppearancePreference, setUiAppearance } from "../lib/ui-appearance";
 import { useDesktopBadge } from "../lib/use-desktop-badge";
+import { useKeyboardShortcuts } from "../lib/use-keyboard-shortcuts";
 import { HostComputerPrompt } from "./HostComputerPrompt";
 import { RoutineList } from "./RoutineEditor";
 import { useSettingsNavItems } from "./settings-nav";
@@ -312,6 +313,25 @@ function SpaceShell() {
   const activeGroup = groups.find((group) => group.id === groupId);
   const activeBotId = useRef<string | undefined>(inGroup ? undefined : active?.id);
   activeBotId.current = inGroup ? undefined : active?.id;
+  // OpenBot's rebindable shortcuts (Settings → Keyboard).
+  useKeyboardShortcuts({
+    globalSearch: () => dialogs.setCommandPaletteOpen((open) => !open),
+    newAgent: () => dialogs.setCreateBotOpen(true),
+    previousChat: () => stepChat(-1),
+    nextChat: () => stepChat(1),
+    focusComposer: () =>
+      document
+        .querySelector<HTMLTextAreaElement>('[data-testid="composer-field"] textarea')
+        ?.focus(),
+    showShortcuts: () => openSettings("keyboard"),
+    openSettings: () => openSettings("general"),
+  });
+  function stepChat(step: number) {
+    if (bots.length === 0) return;
+    const index = bots.findIndex((bot) => bot.id === active?.id);
+    const next = bots[(index + step + bots.length) % bots.length];
+    if (next) navigate(`/app/${next.id}`);
+  }
   const activeGroupId = useRef<string | undefined>(groupId);
   activeGroupId.current = groupId;
   const computerState = useComputerState({ rpc, panel, activeId: active?.id, activeBotId });
