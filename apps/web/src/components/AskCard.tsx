@@ -23,6 +23,7 @@ import { BuiCard } from "./ai/primitives";
 import { approvalDetailLine, approvalTitle, reviewReasonText } from "./approval-ask-text";
 import { LoginFieldValue } from "./LoginFields";
 import { OptionRow, optionLetter } from "./OptionRow";
+import { ConfirmAskCard, FormAskCard, PlanApprovalCard } from "./UiAskCards";
 
 export type AskBlock = Extract<ThreadMessage["blocks"][number], { kind: "ask" }>;
 
@@ -76,7 +77,15 @@ function secretFieldLabel(purpose: AskBlock["purpose"]): string {
   return t`Code`;
 }
 
-export function AskCard({
+/** Plan, confirm and form cards have their own layout; every other ask is drawn here. */
+export function AskCard(props: Parameters<typeof GenericAskCard>[0]) {
+  if (props.block.plan) return <PlanApprovalCard {...props} />;
+  if (props.block.confirm) return <ConfirmAskCard {...props} />;
+  if (props.block.form) return <FormAskCard {...props} />;
+  return <GenericAskCard {...props} />;
+}
+
+function GenericAskCard({
   block,
   canAnswer,
   canDismiss,

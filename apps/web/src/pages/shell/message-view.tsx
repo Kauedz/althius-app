@@ -82,6 +82,7 @@ export const MessageView = memo(function MessageView({
   showToolActivity,
   onReply,
   onMarkUnread,
+  onBranch,
   markedUnread = false,
   onReact,
 }: {
@@ -123,6 +124,7 @@ export const MessageView = memo(function MessageView({
   showToolActivity: boolean;
   onReply: (message: ThreadMessage) => void;
   onMarkUnread: (message: ThreadMessage) => void;
+  onBranch?: ((message: ThreadMessage) => void) | undefined;
   markedUnread?: boolean;
   onReact: (message: ThreadMessage, reaction: MessageReaction) => Promise<void>;
 }) {
@@ -220,6 +222,7 @@ export const MessageView = memo(function MessageView({
       side={message.role === "user" ? "start" : "end"}
       onReply={onReply}
       onMarkUnread={onMarkUnread}
+      onBranch={onBranch}
       markedUnread={markedUnread}
       onReact={onReact}
     />

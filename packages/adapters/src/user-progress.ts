@@ -1,5 +1,6 @@
 import type { MessageBlock } from "@althius/contracts";
 import { isToolActivityBlock } from "@althius/core";
+import { steeringNote } from "./agent-conduct.js";
 
 /**
  * Keep mid-turn progress beats short; prefer a few high-signal updates. Mid-turn
@@ -27,10 +28,7 @@ export function narrationStatusLine(text: string): string {
  * turn and the task with it; without that tool it is only asked to take the message into account.
  */
 export function midTaskMessagePrompt(text: string, canMessageUser: boolean): string {
-  const instruction = canMessageUser
-    ? "The person sent this while you were working. It is the newest instruction and takes priority. First say in one short sentence that you are switching and what to; then, if it replaces what you were doing, drop the earlier plan and do the new thing, and if it only adds to it, keep both. If it asks something, answer it right away with message_user before anything else."
-    : "The person sent this while you were working. It is the newest instruction and takes priority. If it replaces what you were doing, drop the earlier plan and do the new thing; if it only adds to it, keep both.";
-  return `${text}\n\n${instruction}`;
+  return `${text}\n\n${steeringNote(canMessageUser)}`;
 }
 
 const MID_TASK_SOURCES = {

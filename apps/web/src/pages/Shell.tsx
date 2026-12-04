@@ -37,6 +37,7 @@ import { ComputerUpdateProgress } from "../components/ComputerUpdateProgress";
 import { CallCard, CallReturnBar } from "../components/call/CallCard";
 import { IncomingCall } from "../components/call/IncomingCall";
 import { PageLoading } from "../components/PageLoading";
+import { NewThreadButton, ThreadTabs } from "../components/threads/ThreadTabs";
 import type { ArtifactTarget } from "../lib/artifact-open";
 import { authClient } from "../lib/auth";
 import {
@@ -58,6 +59,7 @@ import {
 } from "../lib/composer-enter-to-send-pref";
 import { computersAreUnavailable } from "../lib/computer-sandbox";
 import { desktopBridge } from "../lib/desktop";
+import { setNotificationLevels } from "../lib/notification-levels-store";
 import { PENDING_MESSAGE_PREFIX, withPendingSends } from "../lib/pending-sends";
 import { markAfterPaint, markOnce } from "../lib/performance";
 import { lazyComponent, usePreloadRecoveryState } from "../lib/preload-recovery";
@@ -77,6 +79,7 @@ import { getToolActivityEnabled, subscribeToolActivity } from "../lib/tool-activ
 import type { AppearancePreference } from "../lib/ui-appearance";
 import { getUiAppearancePreference, setUiAppearance } from "../lib/ui-appearance";
 import { useDesktopBadge } from "../lib/use-desktop-badge";
+import { useKeyboardShortcuts } from "../lib/use-keyboard-shortcuts";
 import { HostComputerPrompt } from "./HostComputerPrompt";
 import { RoutineList } from "./RoutineEditor";
 import { useSettingsNavItems } from "./settings-nav";
@@ -99,12 +102,20 @@ import { ShellDialogs, useShellDialogs } from "./shell/shell-dialogs";
 import { AppOverlays, SettingsOverlays } from "./shell/shell-overlays";
 import { ShellSidebar } from "./shell/shell-sidebar";
 import { ShellSidePanel } from "./shell/side-panel";
+import { RailCreditsAlert } from "./shell/sidebar-credits-card";
 import { useCreateMenu } from "./shell/sidebar-header";
 import { BotsSidebarLayout } from "./shell/sidebar-layout";
-import { SidebarRoster } from "./shell/sidebar-roster";
+import { formatRosterTime, SidebarRoster } from "./shell/sidebar-roster";
 import type { SidebarWideTab } from "./shell/sidebar-wide-controls";
-import { commitSpaceRename, countUnreadChats, sidebarGroupsForSpaces } from "./shell/space-sidebar";
+import {
+  commitSpaceRename,
+  countUnreadChats,
+  sidebarGroupsForSpaces,
+  withWaitingGroup,
+} from "./shell/space-sidebar";
+import { TopicDraftEmpty } from "./shell/topic-draft-empty";
 import { Transcript } from "./shell/transcript";
+import { useAgentThreads } from "./shell/use-agent-threads";
 import { useBrowserNotifications } from "./shell/use-browser-notifications";
 import { useChatRead } from "./shell/use-chat-read";
 import { useComposerActions } from "./shell/use-composer-actions";
@@ -251,6 +262,14 @@ function SpaceShell() {
     peerBotName: string;
   } | null>("peerConversation", null);
   const agentSkillsQuery = useQuery(queries.agentSkills.list.queryOptions());
+  // The sidebar alert card reads the credits once in a while; a deployment without platform credits shows nothing.
+  const platformCreditsQuery = useQuery({
+    ...queries.usage.platformCredits.queryOptions(),
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+  const notificationSettings = useQuery(queries.notifications.settings.queryOptions()).data;
+  useEffect(() => setNotificationLevels(notificationSettings), [notificationSettings]);
   const agentSkills = agentSkillsQuery.data ?? NO_AGENT_SKILLS;
   const setAgentSkills = useCallback(
     (skills: AgentSkillCatalogEntry[]) =>
@@ -327,6 +346,25 @@ function SpaceShell() {
   const activeGroup = groups.find((group) => group.id === groupId);
   const activeBotId = useRef<string | undefined>(inGroup ? undefined : active?.id);
   activeBotId.current = inGroup ? undefined : active?.id;
+  // OpenBot's rebindable shortcuts (Settings → Keyboard).
+  useKeyboardShortcuts({
+    globalSearch: () => dialogs.setCommandPaletteOpen((open) => !open),
+    newAgent: () => dialogs.setCreateBotOpen(true),
+    previousChat: () => stepChat(-1),
+    nextChat: () => stepChat(1),
+    focusComposer: () =>
+      document
+        .querySelector<HTMLTextAreaElement>('[data-testid="composer-field"] textarea')
+        ?.focus(),
+    showShortcuts: () => openSettings("keyboard"),
+    openSettings: () => openSettings("general"),
+  });
+  function stepChat(step: number) {
+    if (bots.length === 0) return;
+    const index = bots.findIndex((bot) => bot.id === active?.id);
+    const next = bots[(index + step + bots.length) % bots.length];
+    if (next) navigate(`/app/${next.id}`);
+  }
   const activeGroupId = useRef<string | undefined>(groupId);
   activeGroupId.current = groupId;
   const computerState = useComputerState({ rpc, panel, activeId: active?.id, activeBotId });
@@ -369,6 +407,14 @@ function SpaceShell() {
     activeBotId,
   });
   const read = useChatRead({ rpc, active, groupId, activeGroup, setBots, setGroups });
+  const openTopicBot = useCallback((id: string) => navigate(`/app/${id}`), [navigate]);
+  const agentThreads = useAgentThreads({
+    rpc,
+    active,
+    inGroup,
+    openBotChat: openTopicBot,
+    formatTime: formatRosterTime,
+  });
   const {
     refreshThread,
     refreshGroupThread,
@@ -380,6 +426,7 @@ function SpaceShell() {
     terminalRunReceipts,
   } = useThreadSync({
     rpc,
+    topicId: agentThreads.topicId,
     queries,
     thread,
     computerState,
@@ -459,11 +506,14 @@ function SpaceShell() {
   );
   const sidebarGroups = useMemo(
     () =>
-      sidebarGroupsForSpaces(sidebarSpaces, miniSidebar ? "" : search.query, {
-        pinned: t`Pinned`,
-        unassigned: t`Unassigned`,
-        defaultSpace: t`Personal`,
-      }),
+      withWaitingGroup(
+        sidebarGroupsForSpaces(sidebarSpaces, miniSidebar ? "" : search.query, {
+          pinned: t`Pinned`,
+          unassigned: t`Unassigned`,
+          defaultSpace: t`Personal`,
+        }),
+        t`Needs you`,
+      ),
     [sidebarSpaces, search.query, miniSidebar, t],
   );
   // OpenBot wide sidebar: the "Não lidas" tab lists only chats with unread messages.
@@ -620,6 +670,7 @@ function SpaceShell() {
   const composer = useComposerActions({
     rpc,
     activeId: active?.id,
+    topicId: agentThreads.topicId,
     inGroup,
     groupId,
     activeBotId,
@@ -1004,6 +1055,13 @@ function SpaceShell() {
             accountMenu={accountMenu}
             modules={modules}
             notices={notices}
+            alerts={
+              <RailCreditsAlert
+                credits={platformCreditsQuery.data}
+                onOpenUsage={() => openSettings("usage")}
+              />
+            }
+            agentThreads={agentThreads.sidebar}
           />
         )}
         roster={
@@ -1037,6 +1095,7 @@ function SpaceShell() {
             reorderRosterBot={roster.reorderRosterBot}
             activeSnapshot={activeSnapshot}
             botMenuContent={botMenuContent}
+            agentThreads={agentThreads.sidebar}
           />
         }
         archived={
@@ -1095,6 +1154,19 @@ function SpaceShell() {
               active={active}
               activeGroup={activeGroup}
               activeSnapshot={activeSnapshot}
+              topicTabs={
+                agentThreads.header && agentThreads.header.tabs.length > 0 ? (
+                  <ThreadTabs {...agentThreads.header} />
+                ) : null
+              }
+              newTopic={
+                agentThreads.header ? (
+                  <NewThreadButton
+                    disabled={!agentThreads.header.canStartNew}
+                    onNew={agentThreads.header.onNew}
+                  />
+                ) : null
+              }
               phoneCallsEnabled={Boolean(bootstrapMe?.phoneCallsEnabled)}
               inCall={Boolean(active) && call?.botId === active?.id}
               panelOpen={chatPanelOpen}
@@ -1123,6 +1195,8 @@ function SpaceShell() {
                   <Trans>New bot</Trans>
                 </Button>
               </div>
+            ) : agentThreads.draft && active ? (
+              <TopicDraftEmpty name={active.name} />
             ) : (
               <Transcript
                 key={activeSnapshot?.threadId}
@@ -1164,6 +1238,7 @@ function SpaceShell() {
                   composer.setReplyQuote(quote);
                 }}
                 onReact={composer.reactToMessage}
+                onBranch={!inGroup && active ? agentThreads.branch : undefined}
                 onJumpToMessage={jumpToReplyMessage}
                 onOpenPeerMessages={(peer) => {
                   setPeerConversation(peer);

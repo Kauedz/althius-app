@@ -91,7 +91,7 @@ msgstr ""
 msgid "{0} · {1} accounts"
 msgstr ""
 
-#. placeholder {0}: roleLabel(invitation.role, t)
+#. placeholder {0}: roleLabel(invitation.role)
 #. placeholder {1}: invitation.inviterName
 #: src/pages/SpaceMembersSection.tsx
 msgid "{0} · invited by {1}"
@@ -670,6 +670,14 @@ msgstr ""
 msgid "{count} months"
 msgstr ""
 
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "{count} new replies"
+msgstr ""
+
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "{count} new reply"
+msgstr ""
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "{count} opened outside the dates asked"
 msgstr ""
@@ -798,6 +806,10 @@ msgstr ""
 #: src/components/markdown-copy.tsx
 msgid "{label}, empty"
 msgstr "{label}, boş"
+
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "{left} credits left. They renew on {date}."
+msgstr ""
 
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -1806,6 +1818,10 @@ msgstr ""
 msgid "Admin email"
 msgstr ""
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Administrador"
+msgstr ""
+
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Ads"
 msgstr ""
@@ -1895,6 +1911,7 @@ msgstr ""
 msgid "AI step"
 msgstr ""
 
+#: src/components/NotificationSettings.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/committee-search.tsx
 #: src/pages/accounts/interactions-inbox.tsx
@@ -1938,6 +1955,10 @@ msgstr ""
 msgid "All day"
 msgstr ""
 
+#: src/components/NotificationSettings.tsx
+msgid "All my devices"
+msgstr ""
+
 #: src/components/BusinessQuestions.tsx
 #: src/pages/accounts/discovery-filters.tsx
 msgid "All of Brazil"
@@ -1973,8 +1994,13 @@ msgstr ""
 msgid "All workflows"
 msgstr ""
 
+#: src/components/NotificationSettings.tsx
+msgid "All: every reply. If needed: only when a bot asks you something or waits for your approval. Nothing: no notifications."
+msgstr ""
+
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
+#: src/components/NotificationSettings.tsx
 #: src/pages/AssistantConnectPage.tsx
 msgid "Allow"
 msgstr "İzin ver"
@@ -1995,6 +2021,10 @@ msgstr ""
 msgid "Allow for this chat"
 msgstr ""
 
+#: src/components/NotificationSettings.tsx
+msgid "Allow notifications for this site in your browser settings to be notified here."
+msgstr ""
+
 #: src/components/AskCard.tsx
 msgid "Allow once"
 msgstr "Bir kez izin ver"
@@ -2005,6 +2035,10 @@ msgstr "İzin kuralı"
 
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Allow writing"
+msgstr ""
+
+#: src/components/NotificationSettings.tsx
+msgid "Allowed"
 msgstr ""
 
 #: src/components/AskCard.tsx
@@ -2037,8 +2071,16 @@ msgstr "Zaten hesabın var mı?"
 msgid "Already in your accounts"
 msgstr ""
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Already used by “{owner}”."
+msgstr ""
+
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Also looked in {widened}."
+msgstr ""
+
+#: src/components/NotificationSettings.tsx
+msgid "Althius"
 msgstr ""
 
 #: src/components/ModelCredits.tsx
@@ -2399,6 +2441,10 @@ msgstr ""
 msgid "Approve and send"
 msgstr ""
 
+#: src/components/UiAskCards.tsx
+msgid "Approve plan"
+msgstr ""
+
 #: src/pages/shell/message-cards.tsx
 msgid "Approve this server to let your agent use its tools."
 msgstr "Agent'ının bu sunucunun araçlarını kullanabilmesi için sunucuyu onayla."
@@ -2439,6 +2485,8 @@ msgstr ""
 msgid "Aprovadas"
 msgstr ""
 
+#: src/components/threads/SidebarAgentThreads.tsx
+#: src/components/threads/ThreadTabs.tsx
 #: src/pages/BotContextMenu.tsx
 msgid "Archive"
 msgstr "Arşivle"
@@ -2492,6 +2540,7 @@ msgstr "Sor"
 msgid "Ask a workspace owner or admin to connect the data source."
 msgstr ""
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Ask an owner or admin if you need to invite someone."
 msgstr ""
@@ -2511,6 +2560,14 @@ msgstr "Onay kuralı"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Ask the bot"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Ask to confirm"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Ask with a form"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -2821,6 +2878,10 @@ msgstr "Engelleme kuralı"
 msgid "Blocked"
 msgstr ""
 
+#: src/components/NotificationSettings.tsx
+msgid "Blocked in the browser"
+msgstr ""
+
 #: src/lib/signals/signal-source.ts
 #: src/pages/signals/signal-collector.tsx
 msgid "BNDES financing"
@@ -2969,6 +3030,10 @@ msgstr ""
 msgid "Bots can still chat, research and use your connected apps, but they cannot open a browser or work with files."
 msgstr ""
 
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "Bots may stop until your credits renew on {date}."
+msgstr ""
+
 #: src/components/ComputerModeCard.tsx
 msgid "Bots run commands and save files in your home folder on this computer."
 msgstr ""
@@ -2990,6 +3055,10 @@ msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Branch count"
+msgstr ""
+
+#: src/pages/shell/message-hover-actions.tsx
+msgid "Branch from here"
 msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
@@ -3019,6 +3088,10 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Browser and screen"
+msgstr ""
+
+#: src/components/NotificationSettings.tsx
+msgid "Browser notifications"
 msgstr ""
 
 #: src/pages/accounts/agenda-tab.tsx
@@ -3292,10 +3365,12 @@ msgstr "Görselleri okuyamaz"
 #: src/components/composer/DictationPill.tsx
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/components/markdown-link-prompt.tsx
 #: src/components/OverLimitDialog.tsx
 #: src/components/PasskeySettings.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
+#: src/components/UiAskCards.tsx
 #: src/components/VaultSettings.tsx
 #: src/features/descoberta/descoberta-filters-panel.tsx
 #: src/pages/accounts/account-actions.tsx
@@ -3392,6 +3467,7 @@ msgid "cancelled"
 msgstr "iptal edildi"
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
@@ -3495,6 +3571,7 @@ msgstr ""
 msgid "Champion, decision maker and influencer of each purchase."
 msgstr ""
 
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/pages/ProfilePhotoRow.tsx
 msgid "Change"
 msgstr ""
@@ -3503,6 +3580,7 @@ msgstr ""
 msgid "Change {name}"
 msgstr "{name} değiştir"
 
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/pages/ModelRoleSettings.tsx
 msgid "Change {title}"
 msgstr "{title} değiştir"
@@ -3768,6 +3846,10 @@ msgstr "Özel bağlayıcı ekle’yi seçin, adresi yapıştırın ve devam edin
 msgid "Choose Add custom MCP server, paste the address and continue."
 msgstr "Özel MCP sunucusu ekle’yi seçin, adresi yapıştırın ve devam edin."
 
+#: src/components/NotificationSettings.tsx
+msgid "Choose another bot"
+msgstr ""
+
 #: src/pages/shell/agent-import.tsx
 msgid "Choose backup"
 msgstr "Yedek seç"
@@ -3785,6 +3867,10 @@ msgstr ""
 msgid "Choose folder"
 msgstr "Klasör seç"
 
+#: src/components/NotificationSettings.tsx
+msgid "Choose for one bot"
+msgstr ""
+
 #: src/components/ModelCredits.tsx
 #: src/components/SubscriptionGate.tsx
 msgid "Choose how to use Althius"
@@ -3793,6 +3879,10 @@ msgstr ""
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Choose New Connector, then Custom, paste the address and continue."
 msgstr "Yeni bağlayıcı’yı, ardından Özel’i seçin, adresi yapıştırın ve devam edin."
+
+#: src/components/UiAskCards.tsx
+msgid "Choose…"
+msgstr ""
 
 #: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/filter-groups-advanced.tsx
@@ -3810,6 +3900,10 @@ msgstr ""
 
 #: src/features/descoberta/filter-primitives.tsx
 msgid "Class"
+msgstr ""
+
+#: src/pages/shell/bot-panel.tsx
+msgid "Classic"
 msgstr ""
 
 #: src/components/integrations/AssistantAccessPanel.tsx
@@ -3977,6 +4071,10 @@ msgstr "Model ayarlarını kapat"
 msgid "Close navigation"
 msgstr "Gezinmeyi kapat"
 
+#: src/components/threads/ThreadTabs.tsx
+msgid "Close other tabs"
+msgstr ""
+
 #: src/pages/GroupPanel.tsx
 #: src/pages/shell/side-panel.tsx
 msgid "Close panel"
@@ -4002,9 +4100,17 @@ msgstr ""
 msgid "Close skills"
 msgstr ""
 
+#: src/components/threads/ThreadTabs.tsx
+msgid "Close tab"
+msgstr ""
+
 #: src/components/markdown-copy.tsx
 msgid "Close table"
 msgstr "Tabloyu kapat"
+
+#: src/components/threads/ThreadTabs.tsx
+msgid "Close tabs to the right"
+msgstr ""
 
 #: src/pages/SettingsOverlay.tsx
 msgid "Close user settings"
@@ -4444,6 +4550,7 @@ msgstr ""
 msgid "Configured servers"
 msgstr "Yapılandırılmış sunucular"
 
+#: src/components/UiAskCards.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Confirm"
 msgstr ""
@@ -4476,6 +4583,7 @@ msgid "Confirm the URL is reachable from this browser session, then test again."
 msgstr "URL'nin bu tarayıcı oturumundan erişilebilir olduğunu doğrula, sonra yeniden test et."
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 msgid "Confirmed"
 msgstr ""
 
@@ -4850,6 +4958,7 @@ msgstr ""
 #: src/components/ComputersUnavailableHint.tsx
 #: src/components/integrations/AssistantAccessPanel.tsx
 #: src/components/InviteDialog.tsx
+#: src/components/InviteTeamDialog.tsx
 #: src/components/markdown-copy.tsx
 #: src/components/PublishedPageCard.tsx
 #: src/components/VaultSettings.tsx
@@ -4924,6 +5033,7 @@ msgstr ""
 msgid "Copy Grok Bot prompt"
 msgstr ""
 
+#: src/components/InviteTeamDialog.tsx
 #: src/components/PublishedPageCard.tsx
 #: src/features/descoberta/mapa/components/RoutePanel.tsx
 #: src/pages/accounts/agenda-tab.tsx
@@ -4993,9 +5103,17 @@ msgstr ""
 msgid "Could not approve this server"
 msgstr "Bu sunucu onaylanamadı"
 
+#: src/pages/shell/use-agent-threads.ts
+msgid "Could not archive the topic."
+msgstr ""
+
 #: src/pages/shell/message-cards.tsx
 msgid "Could not authorize this app"
 msgstr "Bu uygulama yetkilendirilemedi"
+
+#: src/pages/shell/use-agent-threads.ts
+msgid "Could not branch the chat."
+msgstr ""
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "Could not cancel invitation"
@@ -5003,6 +5121,10 @@ msgstr ""
 
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Could not change"
+msgstr ""
+
+#: src/components/NotificationSettings.tsx
+msgid "Could not change notifications"
 msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
@@ -5327,6 +5449,10 @@ msgstr "Giriş seçenekleri yüklenemedi"
 msgid "Could not load skill"
 msgstr "Beceri yüklenemedi"
 
+#: src/components/NotificationSettings.tsx
+msgid "Could not load the bots of this space."
+msgstr ""
+
 #: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Could not load the company list."
@@ -5503,6 +5629,10 @@ msgstr "Bölüm yeniden adlandırılamadı"
 msgid "Could not rename space"
 msgstr "Space yeniden adlandırılamadı"
 
+#: src/pages/shell/use-agent-threads.ts
+msgid "Could not rename the topic."
+msgstr ""
+
 #: src/pages/shell/message-cards.tsx
 msgid "Could not render chart"
 msgstr "Grafik çizilemedi"
@@ -5622,6 +5752,10 @@ msgstr ""
 msgid "Could not save the rules"
 msgstr ""
 
+#: src/components/NotificationSettings.tsx
+msgid "Could not save the setting. Try again."
+msgstr ""
+
 #: src/features/descoberta/descoberta-page.tsx
 msgid "Could not save the tag."
 msgstr ""
@@ -5638,6 +5772,7 @@ msgstr ""
 msgid "Could not search catalog"
 msgstr ""
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Could not send invitation"
 msgstr ""
@@ -5666,6 +5801,10 @@ msgstr ""
 
 #: src/pages/AdminCompanies.tsx
 msgid "Could not send the invitation"
+msgstr ""
+
+#: src/components/NotificationSettings.tsx
+msgid "Could not show a notification."
 msgstr ""
 
 #: src/components/VaultSettings.tsx
@@ -5705,6 +5844,7 @@ msgid "Could not stop computer"
 msgstr ""
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 msgid "Could not submit this answer"
 msgstr "Bu yanıt gönderilemedi"
 
@@ -6089,12 +6229,20 @@ msgstr ""
 msgid "Credits"
 msgstr ""
 
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "Credits almost used up"
+msgstr ""
+
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Credits belong to the workspace. Private spaces spend from the same allowance."
 msgstr ""
 
 #: src/pages/accounts/discovery-progress.tsx
 msgid "Credits ran out mid-search. We delivered {delivered} qualified companies of {requested} requested. Add credits to continue."
+msgstr ""
+
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "Credits used up"
 msgstr ""
 
 #: src/pages/published-forms-section.tsx
@@ -6705,6 +6853,10 @@ msgstr ""
 msgid "Done"
 msgstr "Bitti"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Dono"
+msgstr ""
+
 #: src/components/ModelCredits.tsx
 msgid "Downgrade at renewal"
 msgstr ""
@@ -6966,6 +7118,10 @@ msgstr ""
 msgid "Editar"
 msgstr ""
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Editor"
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Edits a post in the Marketing calendar. Editing an approved post resets it to pending approval."
 msgstr ""
@@ -6974,6 +7130,7 @@ msgstr ""
 msgid "Edits a recipe made by the user."
 msgstr ""
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Edits ICP, memory and accounts, and runs searches within their credit limit."
 msgstr ""
@@ -6994,6 +7151,10 @@ msgstr ""
 #: src/pages/workflows/workflow-canvas-node.tsx
 msgid "Email"
 msgstr "E-posta"
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Email address"
+msgstr ""
 
 #: src/components/CreditLedgerCard.tsx
 msgid "Email enrichment"
@@ -7150,6 +7311,10 @@ msgstr "Bir parola girin"
 #: src/lib/user-error.ts
 msgid "Enter a valid email"
 msgstr "Geçerli bir e-posta girin"
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Enter a valid email address."
+msgstr ""
 
 #: src/pages/hub/agenda-tab.tsx
 msgid "Enter a valid https:// meeting link."
@@ -7588,6 +7753,7 @@ msgid "failed"
 msgstr "başarısız"
 
 #: src/components/SubagentCard.tsx
+#: src/components/threads/ThreadStatusMark.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -7694,6 +7860,10 @@ msgstr "Dosya veya klasörler, her satıra bir tane"
 
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Fill in the missing variables first"
+msgstr ""
+
+#: src/components/UiAskCards.tsx
+msgid "Fill in this field"
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -7955,6 +8125,8 @@ msgstr ""
 
 #: src/pages/workflows/workflow-canvas.tsx
 msgid "Flow"
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Fixed"
 msgstr ""
 
 #: src/pages/memory/memory-cadence-rules.tsx
@@ -7987,6 +8159,26 @@ msgstr ""
 
 #: src/pages/sequences/step-preview.tsx
 msgid "for"
+msgstr ""
+
+#: src/components/NotificationSettings.tsx
+msgid "For 1 hour"
+msgstr ""
+
+#: src/components/NotificationSettings.tsx
+msgid "For 15 minutes"
+msgstr ""
+
+#: src/components/NotificationSettings.tsx
+msgid "For 24 hours"
+msgstr ""
+
+#: src/components/NotificationSettings.tsx
+msgid "For 3 hours"
+msgstr ""
+
+#: src/components/NotificationSettings.tsx
+msgid "For 8 hours"
 msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
@@ -8578,9 +8770,17 @@ msgstr ""
 msgid "Hide password"
 msgstr ""
 
+#: src/components/threads/SidebarAgentThreads.tsx
+msgid "Hide topics"
+msgstr ""
+
 #: src/components/call/VoiceChatCard.tsx
 msgid "Hide transcript"
 msgstr "Dökümü gizle"
+
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "Hide until credits run out"
+msgstr ""
 
 #: src/lib/ticket-priority.ts
 #: src/pages/model-settings/compatible-model-fields.tsx
@@ -8612,6 +8812,10 @@ msgstr ""
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Hoje, 10:42"
+msgstr ""
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Hold Ctrl, Alt or ⌘ and press a key."
 msgstr ""
 
 #: src/components/composer/HoldToTalk.tsx
@@ -8789,6 +8993,10 @@ msgstr ""
 
 #: src/pages/Auth.tsx
 msgid "If an account exists for this email, we sent a reset link."
+msgstr ""
+
+#: src/components/NotificationSettings.tsx
+msgid "If needed"
 msgstr ""
 
 #: src/components/ComputerModeCard.tsx
@@ -9174,6 +9382,18 @@ msgstr ""
 msgid "Invitation accepted. Opening your space…"
 msgstr ""
 
+#: src/components/InviteTeamDialog.tsx
+msgid "Invitation link ready"
+msgstr ""
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Invitation role"
+msgstr ""
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Invitation sent"
+msgstr ""
+
 #: src/pages/AdminCompanies.tsx
 msgid "Invitation sent to {invitedEmail}"
 msgstr ""
@@ -9205,6 +9425,11 @@ msgstr "Arkadaşlarını davet et"
 #: src/pages/SpaceMembersSection.tsx
 msgid "Invite link"
 msgstr "Davet bağlantısı"
+
+#: src/components/InviteTeamDialog.tsx
+#: src/pages/shell/bot-rail.tsx
+msgid "Invite people"
+msgstr ""
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "Invite someone"
@@ -9337,6 +9562,10 @@ msgstr ""
 
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Key for {name}"
+msgstr ""
+
+#: src/pages/settings-nav.ts
+msgid "Keyboard"
 msgstr ""
 
 #: src/pages/automations/funnel-triggers-panel.tsx
@@ -9503,6 +9732,10 @@ msgstr ""
 
 #: src/features/descoberta/mapa/components/ChoroplethLegend.tsx
 msgid "Legend of companies by state"
+msgstr ""
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "Leitor"
 msgstr ""
 
 #: src/components/ComputerDeviceSettings.tsx
@@ -9744,6 +9977,10 @@ msgstr "Etkinlik yükleniyor…"
 msgid "Loading API balances…"
 msgstr ""
 
+#: src/components/NotificationSettings.tsx
+msgid "Loading bots…"
+msgstr ""
+
 #: src/features/descoberta/descoberta-table.tsx
 #: src/features/descoberta/tags-sheet.tsx
 msgid "Loading companies…"
@@ -9916,6 +10153,10 @@ msgstr ""
 
 #: src/pages/accounts/account-registry.tsx
 msgid "Main activity"
+msgstr ""
+
+#: src/pages/shell/use-agent-threads.ts
+msgid "Main chat"
 msgstr ""
 
 #: src/pages/accounts/candidate-facts.tsx
@@ -10836,8 +11077,18 @@ msgstr ""
 msgid "Mute"
 msgstr "Sesi kapat"
 
+#: src/components/NotificationSettings.tsx
+msgid "Mute options of {name}"
+msgstr ""
+
 #: src/components/call/CallCard.tsx
+#: src/components/NotificationSettings.tsx
 msgid "Muted"
+msgstr ""
+
+#. placeholder {0}: i18n.date(new Date(settings.mutedUntil), { timeStyle: "short" })
+#: src/components/NotificationSettings.tsx
+msgid "Muted until {0}"
 msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
@@ -10939,6 +11190,14 @@ msgstr ""
 msgid "Names"
 msgstr ""
 
+#: src/pages/shell/bot-panel.tsx
+msgid "Natural"
+msgstr ""
+
+#: src/pages/shell/bot-panel.tsx
+msgid "Natural: the bot sends short updates while it works, and the chat shows them. Classic: the bot answers once, when it finishes."
+msgstr ""
+
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Nature of the public debt"
 msgstr ""
@@ -10985,9 +11244,15 @@ msgid "Needs update"
 msgstr ""
 
 #: src/lib/roster-status.ts
+#: src/pages/Shell.tsx
 #: src/pages/shell/computer-overlay.tsx
 #: src/pages/shell/message-view.tsx
 msgid "Needs you"
+msgstr ""
+
+#. placeholder {0}: group.bots.length
+#: src/pages/shell/bot-rail.tsx
+msgid "Needs you: {0}"
 msgstr ""
 
 #: src/pages/shell/import-status.ts
@@ -11028,6 +11293,7 @@ msgstr ""
 msgid "New booking calendar"
 msgstr "Yeni randevu takvimi"
 
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/pages/Shell.tsx
 #: src/pages/shell/bot-picker.tsx
 #: src/pages/shell/create-bot-dialog.tsx
@@ -11162,6 +11428,16 @@ msgstr ""
 msgid "New ticket"
 msgstr ""
 
+#: src/components/threads/SidebarAgentThreads.tsx
+#: src/components/threads/ThreadTabs.tsx
+#: src/pages/shell/use-agent-threads.ts
+msgid "New topic"
+msgstr ""
+
+#: src/pages/shell/topic-draft-empty.tsx
+msgid "New topic with {name}"
+msgstr ""
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "New trigger"
 msgstr ""
@@ -11193,6 +11469,10 @@ msgstr ""
 
 #: src/pages/accounts/crm-import-dialog.tsx
 msgid "Next batch"
+msgstr ""
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Next chat"
 msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
@@ -11859,6 +12139,10 @@ msgstr ""
 msgid "Not set up on this server"
 msgstr ""
 
+#: src/components/NotificationSettings.tsx
+msgid "Not supported"
+msgstr ""
+
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/import-status.ts
 msgid "Not supported in Althius"
@@ -11911,6 +12195,10 @@ msgstr ""
 msgid "Notes a lasting fact in the bot's memory."
 msgstr ""
 
+#: src/components/NotificationSettings.tsx
+msgid "Nothing"
+msgstr ""
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "Nothing found with these filters in the chosen place"
 msgstr ""
@@ -11955,9 +12243,23 @@ msgstr ""
 msgid "Notification sound"
 msgstr "Bildirim sesi"
 
+#: src/pages/settings-nav.ts
 #: src/pages/shell/bot-panel.tsx
 msgid "Notifications"
 msgstr "Bildirimler"
+
+#: src/components/NotificationSettings.tsx
+msgid "Notifications are working."
+msgstr ""
+
+#. placeholder {0}: bot.name
+#: src/components/NotificationSettings.tsx
+msgid "Notifications of {0}"
+msgstr ""
+
+#: src/components/NotificationSettings.tsx
+msgid "Notifications of {name}"
+msgstr ""
 
 #: src/pages/accounts/watch-button.tsx
 msgid "Notify me when they reply"
@@ -12309,6 +12611,10 @@ msgstr ""
 msgid "Open Sequences"
 msgstr ""
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Open settings"
+msgstr ""
+
 #: src/docs/DocsPortal.tsx
 msgid "Open the menu"
 msgstr ""
@@ -12320,6 +12626,10 @@ msgstr "{0} uygulamasının bağlayıcı eklediği sayfayı açın."
 
 #: src/pages/workflows/workflow-template-texts.ts
 msgid "Open this product page and read the price: https://example.com/product. Write only the price and the link."
+msgstr ""
+
+#: src/components/threads/ThreadTabs.tsx
+msgid "Open topics"
 msgstr ""
 
 #: src/pages/sequences/step-manual-send.tsx
@@ -12842,6 +13152,10 @@ msgstr ""
 msgid "Personal account"
 msgstr ""
 
+#: src/pages/shell/bot-panel.tsx
+msgid "Personality"
+msgstr ""
+
 #: src/pages/memory/memory-grifo-page.tsx
 #: src/pages/memory/memory-overview.tsx
 msgid "Personas"
@@ -12922,6 +13236,14 @@ msgstr "Sabitlenenler"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Pipeline forecast"
+msgstr ""
+
+#: src/components/UiAskCards.tsx
+msgid "Plan"
+msgstr ""
+
+#: src/components/UiAskCards.tsx
+msgid "Plan approved"
 msgstr ""
 
 #: src/pages/marketing/calendar-tab.tsx
@@ -13054,8 +13376,13 @@ msgstr ""
 msgid "Preparing the sequence…"
 msgstr ""
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Press the new keys…"
+msgstr ""
+
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Preview"
 msgstr ""
@@ -13077,6 +13404,10 @@ msgstr ""
 #: src/features/descoberta/descoberta-people.tsx
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Previous"
+msgstr ""
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Previous chat"
 msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
@@ -13170,6 +13501,10 @@ msgstr ""
 msgid "Professional profiles"
 msgstr ""
 
+#: src/pages/settings-nav.ts
+msgid "Profile"
+msgstr ""
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "profile lookups"
 msgstr ""
@@ -13188,6 +13523,10 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Propose a marketing post"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Propose a plan"
 msgstr ""
 
 #: src/pages/accounts/account-actions.tsx
@@ -13383,6 +13722,7 @@ msgstr ""
 msgid "Question to approve"
 msgstr ""
 
+#: src/components/threads/ThreadStatusMark.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/MetaAdLibraryIndexPanel.tsx
@@ -14082,6 +14422,7 @@ msgid "Removing…"
 msgstr "Kaldırılıyor…"
 
 #: src/components/PasskeySettings.tsx
+#: src/components/threads/ThreadTabs.tsx
 msgid "Rename"
 msgstr "Yeniden adlandır"
 
@@ -14204,6 +14545,10 @@ msgstr ""
 #. placeholder {0}: replyNameRef.current
 #: src/pages/shell/composer.tsx
 msgid "Replying to {0}"
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
+msgid "Report that the routine failed"
 msgstr ""
 
 #: src/pages/accounts/discovery-progress.tsx
@@ -14331,12 +14676,17 @@ msgstr "Paneli yeniden boyutlandır"
 msgid "Resize post drawer"
 msgstr ""
 
+#: src/pages/shell/bot-panel.tsx
+msgid "Response style"
+msgstr ""
+
 #: src/components/DesktopUpdates.tsx
 msgid "Restart to update"
 msgstr ""
 
 #: src/components/AccountDataSettings.tsx
 #: src/components/InstructionSettings.tsx
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/pages/accounts/account-page.tsx
 #: src/pages/shell/archived-chats.tsx
 msgid "Restore"
@@ -14345,6 +14695,10 @@ msgstr "Geri yükle"
 #. placeholder {0}: account.name
 #: src/pages/accounts/accounts-table.tsx
 msgid "Restore {0}"
+msgstr ""
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Restore all shortcuts"
 msgstr ""
 
 #: src/components/ComputerMaintenanceActions.tsx
@@ -15062,6 +15416,10 @@ msgstr ""
 msgid "Search contacts"
 msgstr ""
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Search everything"
+msgstr ""
+
 #: src/pages/accounts/exclusions-sheet.tsx
 msgid "Search excluded"
 msgstr ""
@@ -15329,6 +15687,10 @@ msgstr ""
 msgid "See to-dos"
 msgstr ""
 
+#: src/pages/shell/sidebar-credits-card.tsx
+msgid "See usage"
+msgstr ""
+
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Seed template"
 msgstr ""
@@ -15417,6 +15779,7 @@ msgstr ""
 msgid "sem limite"
 msgstr ""
 
+#: src/components/UiAskCards.tsx
 #: src/pages/accounts/bot-dock.tsx
 #: src/pages/accounts/saved-searches.tsx
 #: src/pages/shell/composer.tsx
@@ -15461,6 +15824,7 @@ msgstr ""
 msgid "Send e-mail confirmation and reminders (24h and 1h)"
 msgstr "E-posta onayı ve hatırlatıcı gönder (24 sa ve 1 sa)"
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Send invite"
 msgstr ""
@@ -15484,6 +15848,10 @@ msgstr ""
 #: src/pages/Auth.tsx
 msgid "Send reset link"
 msgstr "Sıfırlama bağlantısı gönder"
+
+#: src/components/NotificationSettings.tsx
+msgid "Send test"
+msgstr ""
 
 #: src/pages/AdminCompanies.tsx
 msgid "Send test e-mail"
@@ -15545,6 +15913,7 @@ msgid "Sending..."
 msgstr ""
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/approvals/approvals-page.tsx
 msgid "Sending…"
 msgstr "Gönderiliyor…"
@@ -15571,6 +15940,7 @@ msgid "sent"
 msgstr ""
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/AdminCompanies.tsx
 #: src/pages/sequences/step-list.tsx
 msgid "Sent"
@@ -15754,6 +16124,10 @@ msgstr ""
 msgid "Short reference for the calendar"
 msgstr ""
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Shortcuts"
+msgstr ""
+
 #: src/pages/sequences/sequence-templates.ts
 msgid "Should I close the loop?"
 msgstr ""
@@ -15761,6 +16135,12 @@ msgstr ""
 #: src/components/VaultSettings.tsx
 msgid "Show"
 msgstr "Göster"
+
+#: src/components/threads/SidebarAgentThreads.tsx
+msgid "Show {more} more"
+#: src/components/NotificationSettings.tsx
+msgid "Show a notification when a bot needs your attention and this tab is not in view."
+msgstr ""
 
 #: src/pages/AnnouncementsPage.tsx
 msgid "Show again"
@@ -15781,6 +16161,11 @@ msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "Show interactions with"
+msgstr ""
+
+#: src/components/threads/SidebarAgentThreads.tsx
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Show keyboard shortcuts"
 msgstr ""
 
 #: src/pages/signals/my-signals.tsx
@@ -15823,6 +16208,10 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Show the plan"
+msgstr ""
+
+#: src/components/threads/SidebarAgentThreads.tsx
+msgid "Show topics"
 msgstr ""
 
 #: src/components/call/VoiceChatCard.tsx
@@ -16417,6 +16806,7 @@ msgstr ""
 msgid "stop"
 msgstr ""
 
+#: src/components/UiAskCards.tsx
 #: src/features/descoberta/mapa/components/RoutePanel.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/composer.tsx
@@ -16449,6 +16839,7 @@ msgstr "Seslendirmeyi durdur"
 msgid "Stop teaching"
 msgstr "Öğretmeyi durdur"
 
+#: src/components/UiAskCards.tsx
 #: src/pages/screens/ScreensPage.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Stopped"
@@ -16793,6 +17184,10 @@ msgstr "API anahtarını test et"
 msgid "Test connection"
 msgstr "Bağlantıyı test et"
 
+#: src/components/NotificationSettings.tsx
+msgid "Test notification"
+msgstr ""
+
 #: src/components/ApprovalRulePreview.tsx
 msgid "Test rule"
 msgstr "Kuralı dene"
@@ -16871,6 +17266,10 @@ msgstr ""
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."
 msgstr ""
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "The browser or the system already uses this one."
+msgstr ""
+
 #: src/pages/accounts/discovery-tab.tsx
 msgid "the company size filter"
 msgstr ""
@@ -16921,6 +17320,11 @@ msgstr ""
 
 #: src/pages/AdminCompanies.tsx
 msgid "The e-mail could not be sent. Share this link instead."
+msgstr ""
+
+#. placeholder {0}: result.email
+#: src/components/InviteTeamDialog.tsx
+msgid "The e-mail did not go out. Send {0} this link."
 msgstr ""
 
 #: src/pages/accounts/save-search-dialog.tsx
@@ -17119,7 +17523,12 @@ msgstr "Bu dosyalar veya seçimler artık eşleşmiyor. Dosyaları yeniden seç.
 msgid "These saved settings can't be read. Remove it and add it again."
 msgstr ""
 
+#: src/components/InviteTeamDialog.tsx
+msgid "They join this workspace and work with the same bots, accounts and memory."
+msgstr ""
+
 #: src/components/call/CallCard.tsx
+#: src/components/threads/ThreadStatusMark.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/bot-panel.tsx
@@ -17169,6 +17578,10 @@ msgstr ""
 #: src/pages/shell/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
 msgstr "Bu bot bir Linux masaüstünde değil, bu bilgisayarda çalışır. Kabuk ve dosyalar senin kullanıcı klasörünü kullanır."
+
+#: src/components/NotificationSettings.tsx
+msgid "This browser"
+msgstr ""
 
 #: src/lib/dictation.ts
 msgid "This browser can't detect when you stop talking. Use Chrome, the desktop app, or hold-to-talk in the composer."
@@ -17389,6 +17802,10 @@ msgstr "Bu site isteğinizin bir parçası değildi."
 msgid "This source bills your account directly; Althius charges no credits for these sources."
 msgstr ""
 
+#: src/components/NotificationSettings.tsx
+msgid "This space"
+msgstr ""
+
 #: src/pages/sequences/sequence-page.tsx
 msgid "This step was already sent and is read-only."
 msgstr ""
@@ -17586,6 +18003,19 @@ msgstr ""
 msgid "Top-up"
 msgstr ""
 
+#: src/components/threads/SidebarAgentThreads.tsx
+#: src/components/threads/ThreadTabs.tsx
+msgid "Topic actions"
+msgstr ""
+
+#: src/components/threads/ThreadTabs.tsx
+msgid "Topic name"
+msgstr ""
+
+#: src/components/threads/SidebarAgentThreads.tsx
+msgid "Topics of {agentName}"
+msgstr ""
+
 #: src/pages/AdminCredits.tsx
 msgid "Total"
 msgstr ""
@@ -17677,6 +18107,7 @@ msgstr ""
 msgid "Trusted sites"
 msgstr "Güvenilen siteler"
 
+#: src/components/NotificationSettings.tsx
 #: src/pages/accounts/call-intelligence.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -17711,6 +18142,10 @@ msgstr ""
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Turn notes or transcripts into minutes, tasks, and follow-up."
+msgstr ""
+
+#: src/components/NotificationSettings.tsx
+msgid "Turn notifications back on"
 msgstr ""
 
 #: src/components/approval-ask-text.ts
@@ -17852,6 +18287,10 @@ msgstr ""
 #. placeholder {0}: years[1]
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Until {0}"
+msgstr ""
+
+#: src/components/NotificationSettings.tsx
+msgid "Until I turn it back on"
 msgstr ""
 
 #: src/components/approval-ask-text.ts
@@ -18101,6 +18540,15 @@ msgstr ""
 msgid "Use template"
 msgstr ""
 
+#. placeholder {0}: bot.name
+#: src/components/NotificationSettings.tsx
+msgid "Use the level of {name} for {0}"
+msgstr ""
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Use the keyboard to move around faster. Click Change and press the new keys."
+msgstr ""
+
 #: src/lib/builtin-tool-text.ts
 msgid "Use the screen"
 msgstr ""
@@ -18286,6 +18734,7 @@ msgstr ""
 msgid "View source"
 msgstr ""
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Views and chats with the bots, without editing."
 msgstr ""
@@ -18338,9 +18787,14 @@ msgstr ""
 msgid "Wait for the uploads to finish."
 msgstr ""
 
+#: src/components/threads/ThreadStatusMark.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
 #: src/pages/workflows/workflow-cadence-panel.tsx
 msgid "Waiting for approval"
+msgstr ""
+
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "Waiting for replies"
 msgstr ""
 
 #: src/pages/sequences/sequence-times.ts
@@ -18358,6 +18812,14 @@ msgstr "Bağlanmanız bekleniyor…"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Waiting for you to send the code…"
 msgstr "Kodu göndermeniz bekleniyor…"
+
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "Waiting for you to take over"
+msgstr ""
+
+#: src/components/threads/ThreadStatusMark.tsx
+msgid "Waiting for your answer"
+msgstr ""
 
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
@@ -18570,6 +19032,10 @@ msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "What was written"
+msgstr ""
+
+#: src/components/NotificationSettings.tsx
+msgid "What you are notified about"
 msgstr ""
 
 #: src/components/approval-ask-text.ts
@@ -18816,6 +19282,10 @@ msgstr ""
 msgid "Workspace Telegram"
 msgstr ""
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Write a message"
+msgstr ""
+
 #: src/pages/sequences/step-preview.tsx
 msgid "Write a message..."
 msgstr ""
@@ -18827,6 +19297,10 @@ msgstr ""
 
 #: src/pages/accounts/interaction-timeline.tsx
 msgid "Write an e-mail"
+msgstr ""
+
+#: src/pages/shell/topic-draft-empty.tsx
+msgid "Write below to start a separate conversation. The main chat stays as it is, and you can come back to it in the tabs above."
 msgstr ""
 
 #: src/pages/signals/hidden-customer-panel.tsx
@@ -19021,6 +19495,10 @@ msgstr "OpenAI sağlayıcınız"
 #: src/lib/run-error.ts
 msgid "Your OpenRouter"
 msgstr "OpenRouter sağlayıcınız"
+
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Your profile"
+msgstr ""
 
 #: src/components/integrations/skills-dialog.tsx
 msgid "Your skills"

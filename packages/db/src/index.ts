@@ -7,6 +7,7 @@ export * from "./accounts-interactions.js";
 export * from "./accounts-live.js";
 export * from "./ads.js";
 export * from "./agent-memory-facts.js";
+export * from "./agent-memory-reviews.js";
 export * from "./agent-search-logs.js";
 export * from "./approval-settings.js";
 export * from "./artifact-versions.js";
