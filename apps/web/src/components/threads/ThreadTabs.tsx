@@ -20,6 +20,7 @@ import { useLingui } from "@lingui/react/macro";
 import {
   Archive,
   ArrowRightToLine,
+  PanelRight,
   CircleX,
   MessageCircle,
   PencilLine,
@@ -174,7 +175,9 @@ export function NewThreadButton({ disabled, onNew }: { disabled: boolean; onNew:
   );
 }
 
-export function ThreadTabs(props: ThreadHeaderProps & { mainTitle: string }) {
+export function ThreadTabs(
+  props: ThreadHeaderProps & { mainTitle: string; hideMain?: boolean },
+) {
   const { t } = useLingui();
   const list = useRef<HTMLDivElement>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -216,7 +219,7 @@ export function ThreadTabs(props: ThreadHeaderProps & { mainTitle: string }) {
       data-testid="topic-tabs"
       className="app-no-drag flex max-w-[min(720px,calc(100vw-140px))] items-center gap-0.5 overflow-x-auto rounded-full bg-foreground/[0.04] p-0.5 [scrollbar-width:none]"
     >
-      <button
+      {!props.hideMain ? <button
         type="button"
         role="tab"
         aria-selected={props.activeId === MAIN_THREAD_ID}
@@ -227,7 +230,7 @@ export function ThreadTabs(props: ThreadHeaderProps & { mainTitle: string }) {
       >
         <MessageCircle aria-hidden="true" className="size-3.5 shrink-0" />
         <span className="min-w-0 truncate">{props.mainTitle}</span>
-      </button>
+      </button> : null}
       {props.tabs.map((thread) => (
         <ContextMenu
           key={thread.id}
@@ -252,6 +255,21 @@ export function ThreadTabs(props: ThreadHeaderProps & { mainTitle: string }) {
                 </ContextMenuItem>
                 <ContextMenuSeparator />
               </>
+            ) : null}
+            {!isSide && props.onToSide ? (
+              <>
+                <ContextMenuItem onClick={() => props.onToSide?.(targetId)}>
+                  <PanelRight aria-hidden="true" />
+                  <span>{t`Open beside the chat`}</span>
+                </ContextMenuItem>
+                <ContextMenuSeparator />
+              </>
+            ) : null}
+            {isSide && props.onToChat ? (
+              <ContextMenuItem onClick={() => props.onToChat?.(targetId)}>
+                <ArrowRightToLine aria-hidden="true" />
+                <span>{t`Move to the chat`}</span>
+              </ContextMenuItem>
             ) : null}
             <ContextMenuItem onClick={() => props.onClose(targetId)}>
               <X aria-hidden="true" />

@@ -3909,6 +3909,10 @@ msgstr "Close route"
 msgid "Close search"
 msgstr "Close search"
 
+#: src/pages/shell/side-thread-panel.tsx
+msgid "Close side topics"
+msgstr "Close side topics"
+
 #: src/components/integrations/skills-dialog.tsx
 msgid "Close skills"
 msgstr "Close skills"
@@ -10638,6 +10642,10 @@ msgstr "Move to"
 msgid "Move to exclusion list"
 msgstr "Move to exclusion list"
 
+#: src/components/threads/ThreadTabs.tsx
+msgid "Move to the chat"
+msgstr "Move to the chat"
+
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Move up"
@@ -11005,6 +11013,7 @@ msgstr "New tag…"
 msgid "New ticket"
 msgstr "New ticket"
 
+#: src/components/threads/SidebarAgentThreads.tsx
 #: src/components/threads/ThreadTabs.tsx
 #: src/pages/shell/use-agent-threads.ts
 msgid "New topic"
@@ -12057,6 +12066,11 @@ msgstr "Open app screen"
 #: src/pages/signals/my-signals.tsx
 msgid "Open automations"
 msgstr "Open automations"
+
+#: src/components/threads/SidebarAgentThreads.tsx
+#: src/components/threads/ThreadTabs.tsx
+msgid "Open beside the chat"
+msgstr "Open beside the chat"
 
 #: src/pages/shell/chat-header.tsx
 msgid "Open call"
@@ -15614,6 +15628,10 @@ msgstr "Shows the names of the saved credentials, never the values."
 #: src/lib/builtin-tool-text.ts
 msgid "Shows the Standing Brief interruption rules, autonomous credit limit, and active pipeline exceptions at zero cost."
 msgstr "Shows the Standing Brief interruption rules, autonomous credit limit, and active pipeline exceptions at zero cost."
+
+#: src/pages/shell/side-thread-panel.tsx
+msgid "Side topics"
+msgstr "Side topics"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Sidebar density"

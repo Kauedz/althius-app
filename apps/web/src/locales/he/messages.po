@@ -3909,6 +3909,10 @@ msgstr ""
 msgid "Close search"
 msgstr ""
 
+#: src/pages/shell/side-thread-panel.tsx
+msgid "Close side topics"
+msgstr ""
+
 #: src/components/integrations/skills-dialog.tsx
 msgid "Close skills"
 msgstr ""
@@ -10616,6 +10620,10 @@ msgstr "העברה אל"
 msgid "Move to exclusion list"
 msgstr ""
 
+#: src/components/threads/ThreadTabs.tsx
+msgid "Move to the chat"
+msgstr ""
+
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Move up"
@@ -10983,6 +10991,7 @@ msgstr ""
 msgid "New ticket"
 msgstr "כרטיס חדש"
 
+#: src/components/threads/SidebarAgentThreads.tsx
 #: src/components/threads/ThreadTabs.tsx
 #: src/pages/shell/use-agent-threads.ts
 msgid "New topic"
@@ -12034,6 +12043,11 @@ msgstr ""
 
 #: src/pages/signals/my-signals.tsx
 msgid "Open automations"
+msgstr ""
+
+#: src/components/threads/SidebarAgentThreads.tsx
+#: src/components/threads/ThreadTabs.tsx
+msgid "Open beside the chat"
 msgstr ""
 
 #: src/pages/shell/chat-header.tsx
@@ -15591,6 +15605,10 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Shows the Standing Brief interruption rules, autonomous credit limit, and active pipeline exceptions at zero cost."
+msgstr ""
+
+#: src/pages/shell/side-thread-panel.tsx
+msgid "Side topics"
 msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx

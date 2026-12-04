@@ -1,3 +1,4 @@
+// Copiado do OpenBot: src/renderer/src/features/conversation/ConversationPanels.tsx -> apps/web/src/pages/Shell.tsx
 import type {
   AgentSkillCatalogEntry,
   Bot,
@@ -104,6 +105,7 @@ import { commitSpaceRename, countUnreadChats, sidebarGroupsForSpaces } from "./s
 import { TopicDraftEmpty } from "./shell/topic-draft-empty";
 import { Transcript } from "./shell/transcript";
 import { useAgentThreads } from "./shell/use-agent-threads";
+import { SideThreadPanel } from "./shell/side-thread-panel";
 import { useBrowserNotifications } from "./shell/use-browser-notifications";
 import { useChatRead } from "./shell/use-chat-read";
 import { useComposerActions } from "./shell/use-composer-actions";
@@ -365,6 +367,11 @@ function SpaceShell() {
     openBotChat: openTopicBot,
     formatTime: formatRosterTime,
   });
+  const previousSideCount = useRef(0);
+  useEffect(() => {
+    if (agentThreads.side.length > 0 && previousSideCount.current === 0) setPanel(null);
+    previousSideCount.current = agentThreads.side.length;
+  }, [agentThreads.side.length, setPanel]);
   const {
     refreshThread,
     refreshGroupThread,
@@ -1264,6 +1271,17 @@ function SpaceShell() {
           </div>
         ) : null}
       </main>
+
+      {active && agentThreads.side.length > 0 && !panel ? (
+        <SideThreadPanel
+          rpc={rpc}
+          bot={active}
+          threads={agentThreads.side}
+          open
+          onToChat={agentThreads.onToChat}
+          onClose={agentThreads.onCloseSide}
+        />
+      ) : null}
 
       <CallCard onSettings={() => openSettings("voice")} />
       <IncomingCall
