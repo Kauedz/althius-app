@@ -897,6 +897,8 @@ model Bot {
   computerSwitching         Boolean               @default(false)
   voiceId                   String?
   autoSpeak                 Boolean               @default(false)
+  /// OpenBot personality.responseStyle: "natural" (short updates while working) or "concise" (one answer at the end).
+  responseStyle             String                @default("natural")
   modelProvider             String?
   modelId                   String?
   thinkingLevel             String?

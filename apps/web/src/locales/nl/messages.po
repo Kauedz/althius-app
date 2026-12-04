@@ -3796,6 +3796,10 @@ msgstr ""
 msgid "Class"
 msgstr ""
 
+#: src/pages/shell/bot-panel.tsx
+msgid "Classic"
+msgstr ""
+
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Claude Code"
 msgstr "Claude Code"
@@ -10962,6 +10966,14 @@ msgstr ""
 msgid "Names"
 msgstr ""
 
+#: src/pages/shell/bot-panel.tsx
+msgid "Natural"
+msgstr ""
+
+#: src/pages/shell/bot-panel.tsx
+msgid "Natural: the bot sends short updates while it works, and the chat shows them. Classic: the bot answers once, when it finishes."
+msgstr ""
+
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Nature of the public debt"
 msgstr ""
@@ -12868,6 +12880,10 @@ msgstr ""
 msgid "Personal account"
 msgstr ""
 
+#: src/pages/shell/bot-panel.tsx
+msgid "Personality"
+msgstr ""
+
 #: src/pages/memory/memory-grifo-page.tsx
 #: src/pages/memory/memory-overview.tsx
 msgid "Personas"
@@ -14233,6 +14249,10 @@ msgstr ""
 msgid "Replying to {0}"
 msgstr "Antwoordt op {0}"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Report that the routine failed"
+msgstr ""
+
 #: src/pages/accounts/discovery-progress.tsx
 msgid "Reprovadas"
 msgstr ""
@@ -14356,6 +14376,10 @@ msgstr "Paneel van grootte veranderen"
 
 #: src/pages/marketing/post-composer-sheet.tsx
 msgid "Resize post drawer"
+msgstr ""
+
+#: src/pages/shell/bot-panel.tsx
+msgid "Response style"
 msgstr ""
 
 #: src/components/DesktopUpdates.tsx
