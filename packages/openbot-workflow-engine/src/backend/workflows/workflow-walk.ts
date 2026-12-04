@@ -356,7 +356,13 @@ function withError(text: string, error: string | null | undefined): string {
 
 function edgeActive(edge: WorkflowEdge, source: StoredWorkflowStep): boolean {
   if (source.status !== "done") return false;
-  return source.kind !== "condition" || edge.branch === source.branch;
+  // Althius: an edge without a branch leaving a condition is always followed (Althius edgeMatchesParentBranch).
+  if (source.kind === "condition") return edge.branch === undefined || edge.branch === source.branch;
+  // Althius: an approval routes by its decision (yes = approved, no = rejected) on edges that carry a branch.
+  // An edge without a branch is the "approved" path, as before: it is skipped only when the approval was rejected.
+  if (source.kind === "approval" && source.branch != null)
+    return edge.branch === undefined ? source.branch !== "no" : edge.branch === source.branch;
+  return true;
 }
 
 function isWaiting(step: StoredWorkflowStep | undefined): boolean {

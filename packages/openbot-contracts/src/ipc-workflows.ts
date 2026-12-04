@@ -625,7 +625,10 @@ export function workflowEdgeProblem(
   if (!isWorkflowStepKind(from.kind) || !isWorkflowStepKind(to.kind)) return "annotation";
   if (!WORKFLOW_PORTS[from.kind].out.includes(edge.type) || !WORKFLOW_PORTS[to.kind].in.includes(edge.type))
     return "port";
-  if (from.kind === "condition") return edge.branch === undefined ? "condition-branch" : null;
+  // Althius: a condition edge without a branch is followed whichever way the condition goes.
+  if (from.kind === "condition") return null;
+  // Althius: an approval with a "Rejeitado" edge connected follows that edge (branch "no") instead of stopping the run.
+  if (from.kind === "approval" && edge.branch !== undefined) return null;
   return edge.branch === undefined ? null : "branch";
 }
 

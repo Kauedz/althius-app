@@ -2305,10 +2305,23 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
               const step = runs.step(input.stepId);
               if (!step) return yield* refuse("missing", sourceText("error.workflow.stepMissing"));
               if (step.status !== "approval") return yield* refuse("refused", sourceText("error.workflow.noDecision"));
-              settle(step, input.approved ? { status: "done", output: step.input } : { status: "stopped" });
               const run = step.runId ? runs.run(step.runId) : null;
+              // Althius: a rejected approval follows its "Rejeitado" edge (branch "no") when the graph has one;
+              // without it the run stops, as in OpenBot.
+              const rejectedEdge =
+                !input.approved &&
+                run !== null &&
+                run.graph.edges.some((edge) => edge.from === step.nodeId && edge.branch === "no");
+              settle(
+                step,
+                input.approved
+                  ? { status: "done", output: step.input, branch: "yes" }
+                  : rejectedEdge
+                    ? { status: "done", output: step.input, branch: "no" }
+                    : { status: "stopped" },
+              );
               if (!run) return;
-              if (input.approved) yield* advance(run.id);
+              if (input.approved || rejectedEdge) yield* advance(run.id);
               else yield* stopRunNow(run);
             }),
           );

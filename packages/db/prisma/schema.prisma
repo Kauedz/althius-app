@@ -630,6 +630,7 @@ model Space {
   automationWorkflows         AutomationWorkflow[]
   automationRuns              AutomationRun[]
   automationStepRuns          AutomationStepRun[]
+  openBotWorkflowEngineState  OpenBotWorkflowEngineState?
   customSignalDefinitions     CustomSignalDefinition[]
   icpProfiles                 IcpProfile[]
   signalDefinitions           SignalDefinition[]
@@ -4562,6 +4563,25 @@ model AutomationStepRun {
   @@index([spaceId, runId])
   @@index([spaceId, nodeId, finishedAt])
   @@map("automation_step_runs")
+}
+
+/// Per-space snapshot of the SQLite database used by the workflow engine cloned from OpenBot (W2e).
+/// The engine is synchronous on SQLite; the adapter loads this snapshot into an in-memory SQLite before each
+/// engine call and writes it back afterwards, under a per-space lock. `links` maps Althius automation workflow/run
+/// ids to the engine ids.
+model OpenBotWorkflowEngineState {
+  spaceId   String   @id
+  space     Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  snapshot  Bytes
+  links     Json     @default("{}")
+  revision  Int      @default(0)
+  /// Cross-process lock: one engine call per space at a time (API and worker).
+  lockOwner String?
+  lockUntil DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("openbot_workflow_engine_states")
 }
 
 /// User-defined commercial signal definition that can run on schedule and trigger visual automations.
