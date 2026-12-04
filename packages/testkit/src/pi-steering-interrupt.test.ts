@@ -67,7 +67,7 @@ describe("a new message while the bot is writing", () => {
             expect(textOf(assistant)).toBe("Starting on plan A");
             expect(roles.at(-1)).toBe("user");
             expect(textOf(second.messages.at(-1))).toContain("Do plan B instead");
-            expect(textOf(second.messages.at(-1))).toContain("newest instruction");
+            expect(textOf(second.messages.at(-1))).toContain("adds to your current work");
           },
           response: { type: "text", text: "Switching to plan B" },
         },

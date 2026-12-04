@@ -13,7 +13,7 @@
     "ts-log": "2.2.7"
   },
   "scripts": {
-    "types": "tsc -p tsconfig.types.json && node ../openbot-workflow-engine/tools/fix-dts-extensions.mjs types"
+    "generate": "tsc -p tsconfig.types.json && node ../openbot-workflow-engine/tools/fix-dts-extensions.mjs types"
   },
   "devDependencies": {
     "@types/node": "24.10.1"
