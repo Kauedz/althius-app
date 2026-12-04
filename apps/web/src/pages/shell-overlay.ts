@@ -9,6 +9,7 @@ const SETTINGS_SECTIONS = [
   "confirmations",
   "vault",
   "messaging",
+  "connectors",
   "notifications",
   "wallet",
   "usage",

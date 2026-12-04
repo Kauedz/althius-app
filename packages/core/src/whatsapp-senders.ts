@@ -1,15 +1,8 @@
 // Copiado do OpenBot: src/backend/messaging/whatsapp/whatsapp-senders.ts -> packages/core/src/whatsapp-senders.ts
-// (só os imports mudaram: MESSAGING_LIMITS e WhatsAppPairingRequest ficam neste arquivo)
-import { randomInt } from "node:crypto";
+// (só os imports mudaram: os limites vêm de @althius/contracts e WhatsAppPairingRequest fica neste arquivo)
+import { WHATSAPP_SENDER_LIMITS } from "@althius/contracts";
 
-/** Copiado do OpenBot: packages/contracts/src/ipc-messaging.ts (MESSAGING_LIMITS, WhatsAppPairingRequest). */
-export const WHATSAPP_SENDER_LIMITS = {
-  name: 256,
-  allowedSenders: 200,
-  pendingRequests: 3,
-  groups: 500,
-} as const;
-
+/** Copiado do OpenBot: packages/contracts/src/ipc-messaging.ts (WhatsAppPairingRequest). */
 export interface WhatsAppPairingRequest {
   code: string;
   senderId: string;
@@ -132,5 +125,7 @@ export class WhatsAppPairingRequests {
 }
 
 function newCode(): string {
-  return Array.from({ length: 6 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("");
+  // 32 letters divide 256 evenly, so each byte picks a letter without bias. Web Crypto keeps this file browser-safe.
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  return Array.from(bytes, (byte) => CODE_ALPHABET[byte % CODE_ALPHABET.length]).join("");
 }

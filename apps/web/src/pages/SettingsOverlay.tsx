@@ -5,8 +5,8 @@ import { ChevronLeft, ChevronRight, XIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApprovalRulesSettings } from "../components/ApprovalRulesSettings";
 import { computersAreUnavailable } from "../components/ComputersUnavailableHint";
-import { NotificationSettings } from "../components/NotificationSettings";
 import { KeyboardShortcutsSettings } from "../components/KeyboardShortcutsSettings";
+import { NotificationSettings } from "../components/NotificationSettings";
 import { SETTINGS_CONTENT_WIDTH, SettingsGroup, SettingsRow } from "../components/SettingsRows";
 import { VaultSettings } from "../components/VaultSettings";
 import type { CreditLedgerView } from "../lib/credit-ledger";
@@ -20,6 +20,7 @@ import {
   UsageSettingsPanel,
 } from "./AccountSettingsOverlay";
 import { BillingSettingsPanel } from "./BillingSettingsPanel";
+import { ConnectorStorePanel } from "./connectors/connector-store-panel";
 import { MemorySettingsOverlay } from "./MemorySettingsOverlay";
 import { MessagingSettingsPanel } from "./MessagingSettingsPanel";
 import { ModelSettingsOverlay } from "./ModelSettingsOverlay";
@@ -437,6 +438,7 @@ export function SettingsOverlay({
                   {section === "notifications" ? <NotificationSettings /> : null}
                   {section === "keyboard" ? <KeyboardShortcutsSettings /> : null}
                   {section === "messaging" ? <MessagingSettingsPanel /> : null}
+                  {section === "connectors" ? <ConnectorStorePanel /> : null}
                   {section === "wallet" && paymentWalletProvider ? (
                     <PaymentWalletSettingsPanel provider={paymentWalletProvider} />
                   ) : null}

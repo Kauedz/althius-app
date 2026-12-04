@@ -24,6 +24,14 @@ export const ConnectorLinkStatusSchema = z.enum([
 ]);
 export type ConnectorLinkStatus = z.infer<typeof ConnectorLinkStatusSchema>;
 
+/** Copiado do OpenBot: packages/contracts/src/ipc-messaging.ts (MESSAGING_LIMITS do WhatsApp). */
+export const WHATSAPP_SENDER_LIMITS = {
+  name: 256,
+  allowedSenders: 200,
+  pendingRequests: 3,
+  groups: 500,
+} as const;
+
 export const ConnectorSenderSchema = z.object({
   id: z.string().min(1).max(128),
   kind: z.enum(["contact", "group"]),
