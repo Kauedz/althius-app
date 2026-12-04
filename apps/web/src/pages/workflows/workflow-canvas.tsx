@@ -45,7 +45,11 @@ import {
   zoomAround,
 } from "./workflow-camera";
 import { KindIcon, useKindLabels, WorkflowCanvasNode } from "./workflow-canvas-node";
+import { WorkflowStart } from "./workflow-start";
+import { useTemplateTexts } from "./workflow-template-texts";
+import { templateGraph, type WorkflowTemplate } from "./workflow-templates";
 import "./workflow-canvas.css";
+import "./workflow-start.css";
 
 type Tool = "select" | "pan" | "draw";
 type DrawMode = "pen" | "eraser";
@@ -112,12 +116,16 @@ export function WorkflowCanvas({
   graph,
   onChange,
   readOnly = false,
+  onTemplate,
 }: {
   graph: WorkflowGraph;
   onChange: (graph: WorkflowGraph) => void;
   readOnly?: boolean;
+  /** A template was picked on the empty canvas (the editor names an untitled workflow after it). */
+  onTemplate?: (template: WorkflowTemplate) => void;
 }) {
   const { t } = useLingui();
+  const templateTexts = useTemplateTexts();
   const kindLabels = useKindLabels();
   const dotsId = useId();
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -532,6 +540,14 @@ export function WorkflowCanvas({
     setSelection([]);
   }, [readOnly, selectedEdge, selection, update]);
 
+  // A graph that arrives with nodes but no saved view (a template picked on the list) opens fitted to the screen.
+  const fittedOnOpen = useRef(false);
+  useEffect(() => {
+    if (fittedOnOpen.current) return;
+    fittedOnOpen.current = true;
+    if (!graphRef.current.viewport && graphRef.current.nodes.length > 0) fitView();
+  }, [fitView]);
+
   // OpenBot shortcuts: V select, H pan, P draw, N note; Delete removes; Escape cancels a wire.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -566,7 +582,13 @@ export function WorkflowCanvas({
     const node = graph.nodes.find((candidate) => candidate.id === nodeId);
     if (!node) return { x: 0, y: 0 };
     const size = nodeSize(node);
-    return { x: side === "out" ? node.x + size.width : node.x, y: node.y + size.height / 2 };
+    // The card grows with its content, so the wire meets the middle of the rendered card, not of a guessed height.
+    const card = viewportRef.current?.querySelector<HTMLElement>(
+      '[data-node-id="' + CSS.escape(nodeId) + '"] .wfc-card',
+    );
+    const height = card ? card.offsetHeight : size.height;
+    const width = card ? card.offsetWidth : size.width;
+    return { x: side === "out" ? node.x + width : node.x, y: node.y + height / 2 };
   };
 
   const portState = (port: PortRef): "armed" | "target" | "none" => {
@@ -651,6 +673,18 @@ export function WorkflowCanvas({
       </svg>
       {eraserAt ? (
         <span className="wfc-eraser" style={{ left: eraserAt.x, top: eraserAt.y }} />
+      ) : null}
+
+      {/* OpenBot WorkflowStart: an empty canvas offers the templates first. */}
+      {!readOnly && graph.nodes.length === 0 ? (
+        <WorkflowStart
+          onTemplate={(template) => {
+            update(templateGraph(template, templateTexts));
+            onTemplate?.(template);
+            window.requestAnimationFrame(() => fitView());
+          }}
+          onBlank={() => addNode("trigger")}
+        />
       ) : null}
 
       <svg className="wfc-edges" style={{ transform: worldTransform }}>

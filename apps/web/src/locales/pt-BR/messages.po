@@ -1279,10 +1279,6 @@ msgstr "Uma credencial de assinatura está armazenada com segurança."
 msgid "A video has to be the only media in a post."
 msgstr "Um vídeo precisa ser a única mídia do post."
 
-#: src/pages/workflows/workflows-page.tsx
-msgid "A workflow is a sequence of steps drawn on a canvas: what starts it, what the bot does, and where the result goes."
-msgstr "Um workflow é uma sequência de etapas desenhada em um quadro: o que inicia, o que o bot faz e para onde vai o resultado."
-
 #. placeholder {0}: formatCompactCount(total, locale)
 #: src/features/descoberta/descoberta-table.tsx
 msgid "About {0} companies"
@@ -1994,6 +1990,10 @@ msgstr "Todos os status"
 #: src/pages/Artifacts.tsx
 msgid "All time"
 msgstr "Todo o período"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "All workflows"
+msgstr "Todos os fluxos de trabalho"
 
 #: src/components/NotificationSettings.tsx
 msgid "All: every reply. If needed: only when a bot asks you something or waits for your approval. Nothing: no notifications."
@@ -2857,6 +2857,10 @@ msgstr "Cobrança"
 msgid "Black or white, following the theme"
 msgstr "Preto ou branco, conforme o tema"
 
+#: src/pages/workflows/workflow-start.tsx
+msgid "Blank canvas"
+msgstr "Canvas em branco"
+
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Block"
@@ -3187,6 +3191,10 @@ msgstr "Por UF"
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Cadastrais"
 msgstr "Cadastrais"
+
+#: src/pages/workflows/workflow-template-texts.ts
+msgid "Cadence"
+msgstr "Cadência"
 
 #: src/pages/memory/memory-grifo-page.tsx
 #: src/pages/memory/memory-overview.tsx
@@ -6057,10 +6065,6 @@ msgstr "Criar slides"
 msgid "Create space"
 msgstr "Criar espaço"
 
-#: src/pages/workflows/workflows-page.tsx
-msgid "Create the first workflow"
-msgstr "Criar o primeiro workflow"
-
 #: src/components/approval-ask-text.ts
 msgid "Create the space “{name}”?"
 msgstr "Criar o espaço “{name}”?"
@@ -7439,6 +7443,10 @@ msgstr "Todo dia útil"
 msgid "Every day"
 msgstr "Todos os dias"
 
+#: src/pages/workflows/workflow-template-texts.ts
+msgid "Every Friday at 16:00, sum up the week. You approve it before it is sent."
+msgstr "Toda sexta-feira às 16:00, resuma a semana. Você aprova antes do envio."
+
 #: src/lib/cron.ts
 #: src/pages/RoutineEditor.tsx
 #: src/pages/RoutineSchedule.tsx
@@ -7459,6 +7467,14 @@ msgstr "Toda segunda-feira"
 #: src/pages/signals/signal-schedule-field.tsx
 msgid "Every month"
 msgstr "A cada mês"
+
+#: src/pages/workflows/workflow-template-texts.ts
+msgid "Every morning at 08:00, get 5 lines of news on your topics."
+msgstr "Toda manhã às 08:00, receba 5 linhas de notícias sobre seus temas."
+
+#: src/pages/workflows/workflow-template-texts.ts
+msgid "Every morning at 09:00, check a product price. Get a notification when it is below your limit."
+msgstr "Toda manhã às 09:00, verifique o preço de um produto. Receba uma notificação quando ficar abaixo do seu limite."
 
 #: src/pages/accounts/edit-contact-dialog.tsx
 msgid "Every number opens calls and WhatsApp."
@@ -7929,6 +7945,10 @@ msgstr "Encontrar decisores"
 msgid "Find models"
 msgstr "Encontrar modelos"
 
+#: src/pages/workflows/workflow-template-texts.ts
+msgid "Find news from the last day about these topics: AI, startups. Write the 5 most important items, one line each, with a link."
+msgstr "Encontre notícias do último dia sobre estes temas: IA, startups. Escreva as 5 mais importantes, uma linha cada, com um link."
+
 #. placeholder {0}: block.searchRun.name
 #: src/components/AskCard.tsx
 msgid "Find the buying committee of “{0}”?"
@@ -8042,6 +8062,10 @@ msgstr "Fixos"
 #: src/pages/memory/memory-cadence-rules.tsx
 msgid "Fluxo"
 msgstr "Fluxo"
+
+#: src/pages/workflows/workflow-template-texts.ts
+msgid "Follow signals"
+msgstr "Seguir sinais"
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Follow space setting"
@@ -9338,6 +9362,10 @@ msgstr "Convites"
 msgid "Invitations are not sent by e-mail"
 msgstr "Os convites não estão saindo por e-mail"
 
+#: src/pages/workflows/workflow-template-texts.ts
+msgid "Invite accepted?"
+msgstr "Convite aceito?"
+
 #: src/components/InviteDialog.tsx
 #: src/components/SidebarFooter.tsx
 msgid "Invite friends"
@@ -9746,6 +9774,14 @@ msgstr "O LinkedIn bloqueou a tentativa de login. Abra o LinkedIn em uma guia an
 msgid "LinkedIn connection requests, cold first touches, and discarded accounts are never sent automatically."
 msgstr "Pedidos de conexão no LinkedIn, primeiros toques frios e contas descartadas nunca saem no automático."
 
+#: src/pages/workflows/workflow-template-texts.ts
+msgid "LinkedIn invite"
+msgstr "Convite no LinkedIn"
+
+#: src/pages/workflows/workflow-template-texts.ts
+msgid "LinkedIn invite, message after it is accepted, and a second try if not. You see when someone replies."
+msgstr "Convite no LinkedIn, mensagem depois que ele for aceito e uma segunda tentativa se não for. Você vê quando alguém responde."
+
 #: src/pages/signals/signal-collector.tsx
 msgid "LinkedIn jobs"
 msgstr "Vagas no LinkedIn"
@@ -9753,6 +9789,10 @@ msgstr "Vagas no LinkedIn"
 #: src/pages/sequences/step-preview.tsx
 msgid "LinkedIn member"
 msgstr "Membro do LinkedIn"
+
+#: src/pages/workflows/workflow-template-texts.ts
+msgid "LinkedIn message"
+msgstr "Mensagem no LinkedIn"
 
 #: src/lib/signals/localized-signals.ts
 #: src/pages/signals/signal-collector.tsx
@@ -10913,6 +10953,10 @@ msgstr "Mais filtros"
 msgid "More pages"
 msgstr "Mais páginas"
 
+#: src/pages/workflows/workflow-template-texts.ts
+msgid "Morning brief"
+msgstr "Resumo da manhã"
+
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Move down"
@@ -11910,10 +11954,6 @@ msgstr "Sem WhatsApp neste número"
 msgid "No WhatsApp on this number. No credit was used; try another number."
 msgstr "Sem WhatsApp neste número. Nenhum crédito foi usado; tente outro número."
 
-#: src/pages/workflows/workflows-page.tsx
-msgid "No workflows yet"
-msgstr "Nenhum workflow ainda"
-
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "No-reply follow-up nudge"
 msgstr "Follow-up após dias sem resposta"
@@ -12519,6 +12559,10 @@ msgstr "Abrir o menu"
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Open the page where {0} adds connectors."
 msgstr "Abra a página onde {0} adiciona conectores."
+
+#: src/pages/workflows/workflow-template-texts.ts
+msgid "Open this product page and read the price: https://example.com/product. Write only the price and the link."
+msgstr "Abra esta página de produto e leia o preço: https://example.com/product. Escreva só o preço e o link."
 
 #: src/components/threads/ThreadTabs.tsx
 msgid "Open topics"
@@ -13327,6 +13371,14 @@ msgstr "Seções anteriores de configurações"
 msgid "Previous week"
 msgstr "Semana anterior"
 
+#: src/pages/workflows/workflow-template-texts.ts
+msgid "Price drop"
+msgstr "Queda de preço"
+
+#: src/pages/workflows/workflow-template-texts.ts
+msgid "Price watch"
+msgstr "Monitor de preço"
+
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "Primary CNAE"
 msgstr "CNAE Primário"
@@ -13747,6 +13799,10 @@ msgstr "Ler de novo as observações do CRM"
 #: src/lib/builtin-tool-text.ts
 msgid "Read the open page"
 msgstr "Ler a página aberta"
+
+#: src/pages/workflows/workflow-template-texts.ts
+msgid "Read the signal that came in. Explain in 3 short lines what happened at the company and what it means for a sale."
+msgstr "Leia o sinal que chegou. Explique em 3 linhas curtas o que aconteceu na empresa e o que isso significa para uma venda."
 
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Read-only"
@@ -14360,6 +14416,7 @@ msgid "Replied"
 msgstr "Respondeu"
 
 #: src/pages/sequences/sequence-labels.ts
+#: src/pages/workflows/workflow-template-texts.ts
 msgid "Replied?"
 msgstr "Respondeu?"
 
@@ -15431,6 +15488,10 @@ msgstr "Pesquisando…"
 msgid "Seats"
 msgstr "Assentos"
 
+#: src/pages/workflows/workflow-template-texts.ts
+msgid "Second try"
+msgstr "Segunda tentativa"
+
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "Secondary CNAE"
 msgstr "CNAE Secundário"
@@ -15710,6 +15771,10 @@ msgstr "Enviar teste"
 #: src/pages/AdminCompanies.tsx
 msgid "Send test e-mail"
 msgstr "Enviar e-mail de teste"
+
+#: src/pages/workflows/workflow-template-texts.ts
+msgid "Send this weekly report?"
+msgstr "Enviar este relatório semanal?"
 
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/shell/discovery-results-card.tsx
@@ -16552,6 +16617,10 @@ msgstr "Começar teste grátis de {trialDays} dias"
 msgid "Start a coding agent"
 msgstr "Iniciar agente de código"
 
+#: src/pages/workflows/workflow-start.tsx
+msgid "Start from a template"
+msgstr "Comece com um modelo"
+
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "Start recording"
 msgstr "Começar a gravar"
@@ -16826,6 +16895,10 @@ msgstr "Sugere a etapa Reunião e posta um lembrete interno no chat, sem e-mail 
 msgid "Suggests moving to Replied and prepares a reply draft for review."
 msgstr "Sugere mover para Respondido e prepara um rascunho de resposta para revisão."
 
+#: src/pages/workflows/workflow-template-texts.ts
+msgid "Sum up what the team did this week: finished work, open problems and next steps. Use short lists."
+msgstr "Resuma o que a equipe fez nesta semana: trabalho concluído, problemas abertos e próximos passos. Use listas curtas."
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Summarize older notes and review the company profile; never edits the vault."
 msgstr "Resume notas antigas e revisa o perfil da empresa; nunca edita o cofre."
@@ -16995,6 +17068,10 @@ msgstr "O Telegram não aceitou este token"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Telegram didn't accept this token"
 msgstr "O Telegram não aceitou este token"
+
+#: src/pages/workflows/workflow-template-texts.ts
+msgid "Tell me: they replied"
+msgstr "Me avise: respondeu"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Temporary helper"
@@ -17226,6 +17303,10 @@ msgstr "o filtro de local"
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "The preloaded Federal Revenue base keeps the active establishments."
 msgstr "A base pré-carregada da Receita mantém os estabelecimentos ativos."
+
+#: src/pages/workflows/workflow-template-texts.ts
+msgid "The price is less than 100."
+msgstr "O preço é menor que 100."
 
 #: src/lib/model-connection-preflight.ts
 msgid "The provider is rate-limiting requests."
@@ -18749,6 +18830,10 @@ msgstr "Fins de semana"
 msgid "Weekly agenda"
 msgstr "Agenda semanal"
 
+#: src/pages/workflows/workflow-template-texts.ts
+msgid "Weekly report"
+msgstr "Relatório semanal"
+
 #: src/pages/KnowledgeSection.tsx
 msgid "Weekly report: funnel, stalled accounts, risk, and next steps."
 msgstr "Relatório semanal: funil, contas paradas, risco e próximos passos."
@@ -18863,6 +18948,10 @@ msgstr "WhatsApp para conversar com os bots"
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "WhatsApp is not available on this server."
 msgstr "O WhatsApp não está disponível neste servidor."
+
+#: src/pages/workflows/workflow-template-texts.ts
+msgid "When a company you follow shows a signal, get a short summary and a notification."
+msgstr "Quando uma empresa que você acompanha mostrar um sinal, receba um resumo curto e uma notificação."
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "When a form submission is recorded for an account, prepare a first-touch draft for human approval and suggest moving the account to Hot or Reaching out."
