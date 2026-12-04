@@ -24,6 +24,8 @@ const APPROVAL_EXEMPT_TOOLS = new Set([
   "company_profile_set",
   "onboarding_step",
   "plan_set",
+  // Only ends a routine run quietly; it touches nothing.
+  "routine_no_update",
   "request_takeover",
   "request_secret",
   "generate_secret",

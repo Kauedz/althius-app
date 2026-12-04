@@ -457,6 +457,13 @@ describe("run tool selection", () => {
     expect(toolNames("user")).toContain("task_catalog");
   });
 
+  it("offers the quiet no-update tool only to routine runs", () => {
+    expect(toolNames("routine")).toContain("routine_no_update");
+    for (const trigger of ["user", "reaction", "bot_message", "messaging", "webhook"]) {
+      expect(toolNames(trigger)).not.toContain("routine_no_update");
+    }
+  });
+
   it("offers bot management tools only with the switch on and only on runs the owner started", () => {
     const fleetTools = (
       trigger: string,

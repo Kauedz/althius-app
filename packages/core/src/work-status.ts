@@ -150,6 +150,7 @@ export const BUILTIN_TOOL_WORK_STATUS: Record<BuiltinToolName, WorkStatus> = {
   company_profile_set: "company",
   onboarding_step: "company",
   plan_set: "working",
+  routine_no_update: "working",
   signal_list: "signals",
   signal_add: "signals",
   signal_collect: "signals",

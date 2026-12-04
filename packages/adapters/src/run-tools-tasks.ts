@@ -764,6 +764,17 @@ export const taskTools: ToolHandlers = {
   async plan_set(ctx, call) {
     return call.finish(await planSet(ctx, call.args));
   },
+  async routine_no_update(ctx, call) {
+    // A run that must answer someone keeps its answer; the tool only quiets a routine.
+    if (!ctx.allowSilentEmptyRun) {
+      return call.finish({
+        status: "shown",
+        note: "This run answers a person, so write the answer.",
+      });
+    }
+    ctx.state.noUpdateCalled = true;
+    return call.finish({ status: "quiet", note: "Nothing will be posted. End the turn now." });
+  },
   async onboarding_step(ctx, call) {
     const result = await onboardingStepDone({
       prisma: ctx.deps.prisma,
