@@ -52,13 +52,55 @@ function workflowRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
+/** In-memory stand-in for openbot_workflow_engine_states (per-space snapshot of the cloned engine). */
+function engineStateDelegate() {
+  const rows = new Map<string, Record<string, unknown>>();
+  const matches = (row: Record<string, unknown>, where: Record<string, unknown>) => {
+    for (const [key, value] of Object.entries(where)) {
+      if (key === "OR") {
+        const clauses = value as Array<Record<string, unknown>>;
+        if (!clauses.some((clause) => matches(row, clause))) return false;
+        continue;
+      }
+      if (value && typeof value === "object" && "lt" in (value as Record<string, unknown>)) {
+        const current = row[key] as Date | null;
+        if (!current || !(current < ((value as { lt: Date }).lt))) return false;
+        continue;
+      }
+      if ((row[key] ?? null) !== value) return false;
+    }
+    return true;
+  };
+  return {
+    findUnique: vi.fn(async ({ where }: { where: { spaceId: string } }) => rows.get(where.spaceId) ?? null),
+    create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+      const row = { revision: 0, lockOwner: null, lockUntil: null, links: {}, ...data };
+      rows.set(String(data.spaceId), row);
+      return row;
+    }),
+    upsert: vi.fn(async ({ where, create }: { where: { spaceId: string }; create: Record<string, unknown> }) => {
+      if (!rows.has(where.spaceId)) rows.set(where.spaceId, { revision: 0, lockOwner: null, lockUntil: null, ...create });
+      return rows.get(where.spaceId);
+    }),
+    updateMany: vi.fn(async ({ where, data }: { where: Record<string, unknown>; data: Record<string, unknown> }) => {
+      let count = 0;
+      for (const row of rows.values()) {
+        if (!matches(row, where)) continue;
+        Object.assign(row, data);
+        count += 1;
+      }
+      return { count };
+    }),
+  };
+}
+
 function setup(
   prisma: Record<string, unknown>,
   automationHandlers?: RouterDeps["automationHandlers"],
 ) {
   return createRouterClient(
     createRouter({
-      prisma,
+      prisma: { openBotWorkflowEngineState: engineStateDelegate(), ...prisma },
       env: { agentRuntime: "scripted" },
       ...(automationHandlers ? { automationHandlers } : {}),
     } as unknown as RouterDeps),

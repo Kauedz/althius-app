@@ -23,6 +23,9 @@ import {
   createOutboundSender,
   createSearxngFirecrawlSignalCollector,
   createSequenceDispatcher,
+  createAutomationHandlers,
+  dispatchTriggerWorkflows,
+  runDueWorkflowSchedules,
   dnsEmailCheck,
   EnrichmentSettings,
   IntegrationProviderSettings,
@@ -577,6 +580,22 @@ async function main() {
     mapsRating: discovery.mapsRating,
     onChange: (spaceId) => accountEvents.notify(spaceId),
   });
+  // W2e: executors for the workflow engine cloned from OpenBot (agent, LLM, voice, account/cadence nodes, outputs).
+  const automationRuntimeDeps = {
+    prisma,
+    runtime,
+    secretStore: secrets,
+    artifacts,
+    matrix: senderRoutes.matrix?.client,
+    outboundSender: createOutboundSender(senderRoutes),
+    notifications,
+    voiceServerUrl: process.env.VOICE_SERVER_URL?.trim() || undefined,
+    mcpAllowPrivateEndpoint: allowPrivateEndpoint,
+    onAccountChange: (spaceId: string) => accountEvents.notify(spaceId),
+    workerId: `worker:${hostname()}:${process.pid}`,
+  };
+  const automationHandlers = createAutomationHandlers(automationRuntimeDeps);
+
   let funnelPassInFlight: Promise<void> | null = null;
   let funnelPassQueued = false;
   const runFunnelTriggersSafely = async (): Promise<void> => {
@@ -607,6 +626,47 @@ async function main() {
                 accountEvents.notify(spaceId);
               },
               onAccountChange: (spaceId) => accountEvents.notify(spaceId),
+              onFunnelEvent: async (storedEvent) => {
+                const channel = typeof storedEvent.payload.channel === "string" ? storedEvent.payload.channel : null;
+                const basePayload: Record<string, unknown> = {
+                  ...storedEvent.payload,
+                  eventId: storedEvent.id,
+                  eventType: storedEvent.eventType,
+                  accountId: storedEvent.accountId,
+                  occurredAt: storedEvent.occurredAt.toISOString(),
+                  text:
+                    typeof storedEvent.payload.preview === "string"
+                      ? storedEvent.payload.preview
+                      : typeof storedEvent.payload.phrase === "string"
+                        ? storedEvent.payload.phrase
+                        : storedEvent.eventType,
+                };
+                // Signal workflows are independent of the legacy funnel routine. Run
+                // their trigger first and isolate each dispatch so a legacy funnel
+                // handler cannot prevent the signal run from being created.
+                const kinds: Array<"signal" | "whatsapp" | "email" | "funnel_event"> =
+                  storedEvent.eventType === "signal_added"
+                    ? ["signal", "funnel_event"]
+                    : ["funnel_event"];
+                if (storedEvent.eventType === "inbound_reply" && channel === "whatsapp") kinds.push("whatsapp");
+                if (storedEvent.eventType === "inbound_reply" && channel === "email") kinds.push("email");
+                for (const triggerKind of kinds) {
+                  try {
+                    await dispatchTriggerWorkflows(automationRuntimeDeps, {
+                      spaceId: storedEvent.spaceId,
+                      triggerKind,
+                      payload: basePayload,
+                      handlers: automationHandlers,
+                    });
+                  } catch (error) {
+                    logger.error("funnel event automation dispatch failed", error, {
+                      eventId: storedEvent.id,
+                      eventType: storedEvent.eventType,
+                      triggerKind,
+                    });
+                  }
+                }
+              },
             }),
           );
           if (
@@ -667,6 +727,19 @@ async function main() {
     },
     reconcileFunnelTriggers: async () => {
       await runFunnelTriggersSafely();
+    },
+    reconcileWorkflowSchedules: async () => {
+      try {
+        // Across spaces: the pass lists active scheduled workflows as the system, each engine call is per space.
+        const started = await runAsSystem("workflow schedules", () =>
+          runDueWorkflowSchedules({ prisma, providers: automationHandlers }),
+        );
+        if (started.length > 0) {
+          logger.info("scheduled workflows started", { runs: started.length });
+        }
+      } catch (error) {
+        logger.error("scheduled workflows pass failed", error);
+      }
     },
     reconcileSignalMonitor: async () => {
       if (Date.now() - lastSignalMonitorPassAt < SIGNAL_MONITOR_INTERVAL_MS) return;

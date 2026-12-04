@@ -1,0 +1,19 @@
+{
+  "name": "@openbot/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./ipc": {
+      "types": "./types/ipc.d.ts",
+      "default": "./src/ipc.ts"
+    },
+    "./*": {
+      "types": "./types/*.d.ts",
+      "default": "./src/*.ts"
+    }
+  },
+  "scripts": {
+    "types": "tsc -p tsconfig.types.json && node ../openbot-workflow-engine/tools/fix-dts-extensions.mjs types"
+  }
+}

@@ -1,0 +1,2 @@
+# .d.ts gerados por `pnpm check` (tsc -p tsconfig.types.json) para quem consome com NodeNext
+types/

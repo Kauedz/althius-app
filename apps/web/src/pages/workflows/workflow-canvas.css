@@ -250,3 +250,38 @@
   margin: 0 4px;
   background: var(--border);
 }
+
+/* W2e: status de cada nó na última execução (motor de workflows clonado do OpenBot). */
+.wfc-run-badge {
+  position: absolute;
+  top: -10px;
+  right: 10px;
+  z-index: 2;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  background: var(--card);
+  color: var(--muted-foreground);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+.wfc-run-badge[data-run-status="running"] {
+  color: var(--stage-hot, #d97706);
+  box-shadow: 0 0 0 1px var(--stage-hot, #d97706);
+}
+.wfc-run-badge[data-run-status="completed"] {
+  color: var(--stage-won, #16a34a);
+  box-shadow: 0 0 0 1px var(--stage-won, #16a34a);
+}
+.wfc-run-badge[data-run-status="failed"] {
+  color: var(--destructive);
+  box-shadow: 0 0 0 1px var(--destructive);
+}
+.wfc-run-badge[data-run-status="waiting_approval"] {
+  color: var(--stage-meeting, #7c3aed);
+  box-shadow: 0 0 0 1px var(--stage-meeting, #7c3aed);
+}
+.wfc-node[data-run-status="skipped"] .wfc-card {
+  opacity: 0.55;
+}

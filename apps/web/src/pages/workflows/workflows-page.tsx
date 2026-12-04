@@ -1,7 +1,7 @@
 // OpenBot: src/renderer/src/features/workflows/WorkflowsPage.tsx (lista de workflows + canvas aberto).
 // No Althius os workflows são os AutomationWorkflow já existentes (mesma tabela, RLS por spaceId), acessados pelo
 // oRPC automations.list/get/create/update/run.
-import type { WorkflowGraph } from "@althius/contracts";
+import type { AutomationRun, AutomationStepStatus, WorkflowGraph } from "@althius/contracts";
 import { althiusNodeOf, compactCadenceLayout, sequenceToCadenceGraph } from "@althius/contracts";
 import { Badge, Button, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -153,12 +153,18 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
     queryKey: ["workflows", "get", workflowId],
     queryFn: () => rpc.automations.get({ id: workflowId }),
   });
+  const runsQuery = useQuery({
+    queryKey: ["workflows", "runs", workflowId],
+    queryFn: () => rpc.automations.listRuns({ workflowId, limit: 1 }),
+  });
   const workflow = query.data;
   const [graph, setGraph] = useState<WorkflowGraph | null>(null);
   const [name, setName] = useState("");
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [running, setRunning] = useState(false);
   const [runMessage, setRunMessage] = useState<string | null>(null);
+  const [lastRun, setLastRun] = useState<AutomationRun | null>(null);
+  const [deciding, setDeciding] = useState(false);
   // W2c: the company cadence drawn on this canvas (read from the existing sequences data).
   const [cadencePickerOpen, setCadencePickerOpen] = useState(false);
   const [cadenceSequenceId, setCadenceSequenceId] = useState<string | null>(null);
@@ -215,6 +221,19 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
     setName(workflow.name);
   }, [workflow, graph, schedule]);
 
+  // Runs may be started by a webhook, schedule, signal, or funnel event while this
+  // editor is open, so do not rely on the Run button to establish the displayed run.
+  useEffect(() => {
+    const latest = runsQuery.data?.[0];
+    if (!latest) return;
+    setLastRun((current) => {
+      if (!current || new Date(latest.createdAt).getTime() > new Date(current.createdAt).getTime()) {
+        return latest;
+      }
+      return current.id === latest.id ? latest : current;
+    });
+  }, [runsQuery.data]);
+
   const sequencesForCadence = useSequencesList();
 
   // W2c: the company chip comes back after a reload from the company node stored in the graph.
@@ -253,7 +272,8 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
     try {
       window.clearTimeout(timer.current);
       await flush();
-      await rpc.automations.run({ workflowId });
+      const started = await rpc.automations.run({ workflowId });
+      setLastRun(started);
       setRunMessage(t`Workflow started.`);
     } catch (cause) {
       setRunMessage(errorText(cause));
@@ -261,6 +281,55 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
       setRunning(false);
     }
   }
+
+  async function decide(approved: boolean) {
+    if (!lastRun || deciding) return;
+    setDeciding(true);
+    try {
+      const updated = await rpc.automations.decideRun({ runId: lastRun.id, approved });
+      setLastRun(updated);
+    } catch (cause) {
+      setRunMessage(errorText(cause));
+    } finally {
+      setDeciding(false);
+    }
+  }
+
+  // W2e: follow the run on the canvas (status of each node) until it ends or waits for an approval.
+  const lastRunId = lastRun?.id ?? null;
+  const lastRunStatus = lastRun?.status ?? null;
+  useEffect(() => {
+    if (!lastRunId || lastRunStatus !== "running" && lastRunStatus !== "queued") return;
+    let cancelled = false;
+    const tick = async () => {
+      try {
+        const fresh = await rpc.automations.getRun({ runId: lastRunId });
+        if (!cancelled) setLastRun(fresh);
+      } catch {
+        // Keep the last known state; the next tick tries again.
+      }
+    };
+    const handle = window.setInterval(() => void tick(), 4000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(handle);
+    };
+  }, [lastRunId, lastRunStatus]);
+
+  const runStatuses: Record<string, AutomationStepStatus> = {};
+  for (const step of lastRun?.steps ?? []) runStatuses[step.nodeId] = step.status;
+  const runStatusText =
+    lastRunStatus === "running" || lastRunStatus === "queued"
+      ? t`Running…`
+      : lastRunStatus === "waiting_approval"
+        ? t`Waiting for your approval`
+        : lastRunStatus === "completed"
+          ? t`Run completed`
+          : lastRunStatus === "failed"
+            ? t`Run failed`
+            : lastRunStatus === "cancelled"
+              ? t`Run cancelled`
+              : null;
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="workflow-editor">
@@ -298,8 +367,33 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
               : t`All changes saved`}
         </span>
         <div className="ms-auto flex items-center gap-2">
-          {runMessage ? (
-            <span className="text-[12px] text-muted-foreground">{runMessage}</span>
+          {runStatusText ?? runMessage ? (
+            <span className="text-[12px] text-muted-foreground" data-testid="workflow-run-status">
+              {runStatusText ?? runMessage}
+            </span>
+          ) : null}
+          {lastRunStatus === "waiting_approval" ? (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                disabled={deciding}
+                data-testid="workflow-approve-run"
+                onClick={() => void decide(true)}
+              >
+                <Trans>Approve</Trans>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={deciding}
+                data-testid="workflow-reject-run"
+                onClick={() => void decide(false)}
+              >
+                <Trans>Reject</Trans>
+              </Button>
+            </>
           ) : null}
           <Button
             type="button"
@@ -347,6 +441,7 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
             graph={graph}
             onChange={onGraph}
             fitKey={fitKey}
+            runStatuses={runStatuses}
             onTemplate={(template) => {
               const untitled = t`Untitled workflow`;
               if (name === untitled) {

@@ -1,0 +1,21 @@
+{
+  "name": "@openbot/logging",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "dependencies": {
+    "ts-log": "2.2.7"
+  },
+  "scripts": {
+    "types": "tsc -p tsconfig.types.json && node ../openbot-workflow-engine/tools/fix-dts-extensions.mjs types"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1"
+  }
+}

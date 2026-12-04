@@ -1,0 +1,19 @@
+{
+  "name": "@openbot/team-client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./routine-schedule": {
+      "types": "./types/routine-schedule.d.ts",
+      "default": "./src/routine-schedule.ts"
+    }
+  },
+  "dependencies": {
+    "@openbot/i18n": "workspace:*",
+    "@openbot/contracts": "workspace:*"
+  },
+  "scripts": {
+    "types": "tsc -p tsconfig.types.json && node ../openbot-workflow-engine/tools/fix-dts-extensions.mjs types"
+  }
+}

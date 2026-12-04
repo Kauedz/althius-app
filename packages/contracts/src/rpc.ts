@@ -2512,6 +2512,10 @@ export const appContract = {
     listRuns: oc.input(ListAutomationRunsInput.optional()).output(z.array(AutomationRunSchema)),
     getRun: oc.input(z.object({ runId: Id })).output(AutomationRunSchema),
     subscribeRun: oc.input(z.object({ runId: Id })).output(eventIterator(AutomationRunEventSchema)),
+    /** W2e: decision on an approval step of a run executed by the workflow engine cloned from OpenBot. */
+    decideRun: oc
+      .input(z.object({ runId: Id, approved: z.boolean() }))
+      .output(AutomationRunSchema),
   },
   customSignals: {
     list: oc.output(z.array(CustomSignalDefinitionSchema)),

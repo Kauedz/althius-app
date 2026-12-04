@@ -728,6 +728,7 @@ msgid "{days} business day"
 msgstr ""
 
 #: src/pages/sequences/step-list.tsx
+#: src/pages/workflows/workflow-althius-node.tsx
 msgid "{days} business days"
 msgstr ""
 
@@ -1908,6 +1909,10 @@ msgid "Agree"
 msgstr ""
 
 #: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Aguardando aprovação"
+msgstr ""
+
+#: src/pages/workflows/workflow-canvas-node.tsx
 msgid "AI step"
 msgstr ""
 
@@ -2428,6 +2433,7 @@ msgstr ""
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/message-cards.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "Approve"
 msgstr "核准"
 
@@ -4519,6 +4525,10 @@ msgstr ""
 
 #: src/features/descoberta/descoberta-dashboard.tsx
 msgid "Concentration by state"
+msgstr ""
+
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Concluído"
 msgstr ""
 
 #: src/pages/sequences/step-editor.tsx
@@ -7780,6 +7790,10 @@ msgstr "失敗。"
 #: src/components/teach/SkillDraftCard.tsx
 msgid "Failure handling"
 msgstr "失敗處理"
+
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Falhou"
+msgstr ""
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Fast replies"
@@ -11124,6 +11138,10 @@ msgstr ""
 msgid "Mystery shopper test"
 msgstr ""
 
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Na fila"
+msgstr ""
+
 #: src/components/teach/SkillDraftCard.tsx
 #: src/components/VaultSettings.tsx
 #: src/features/descoberta/descoberta-people.tsx
@@ -13145,6 +13163,7 @@ msgid "Persona saved"
 msgstr ""
 
 #: src/components/SignupSurvey.tsx
+#: src/pages/Shell.tsx
 msgid "Personal"
 msgstr "個人"
 
@@ -13677,6 +13696,10 @@ msgstr ""
 msgid "Publishing channels"
 msgstr ""
 
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Pulado"
+msgstr ""
+
 #: src/components/CloudAgentCard.tsx
 msgid "Pull request"
 msgstr "Pull request"
@@ -14193,6 +14216,7 @@ msgstr ""
 #: src/pages/marketing/post-composer-sheet.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/sequences/sequence-actions.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "Reject"
 msgstr ""
 
@@ -14824,6 +14848,10 @@ msgstr ""
 msgid "Rings your devices for a voice call."
 msgstr ""
 
+#: src/pages/workflows/workflow-canvas-node.tsx
+msgid "Rodando"
+msgstr ""
+
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/accounts/edit-contact-dialog.tsx
@@ -14920,8 +14948,20 @@ msgstr ""
 msgid "Run at"
 msgstr "執行時間"
 
+#: src/pages/workflows/workflows-page.tsx
+msgid "Run cancelled"
+msgstr ""
+
 #: src/pages/marketing/engagement-tab.tsx
 msgid "Run collection"
+msgstr ""
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Run completed"
+msgstr ""
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Run failed"
 msgstr ""
 
 #: src/pages/RoutineRunHistory.tsx
@@ -14978,6 +15018,7 @@ msgid "Running"
 msgstr "執行中"
 
 #: src/pages/RoutineEditor.tsx
+#: src/pages/workflows/workflows-page.tsx
 msgid "Running…"
 msgstr "正在執行…"
 
@@ -18812,6 +18853,10 @@ msgstr "正在等待你完成連線…"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Waiting for you to send the code…"
 msgstr "正在等待你傳送代碼…"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Waiting for your approval"
+msgstr ""
 
 #: src/components/threads/ThreadStatusMark.tsx
 msgid "Waiting for you to take over"

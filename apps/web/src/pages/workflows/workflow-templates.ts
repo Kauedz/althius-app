@@ -169,9 +169,15 @@ const CADENCE: WorkflowTemplate = {
     link("message", "replied"),
     link("replied", "handoff", "yes"),
   ],
+  // W2e: the drawn cadence steps are the Althius cadence nodes (config.althiusNode), so the cloned engine runs them
+  // as cadence steps/checks of the company's TargetSequence instead of a generic account action / LLM condition.
   fields: () => ({
     start: { triggerKind: "manual" },
-    invite: { action: "start_sequence" },
+    invite: { althiusNode: "cadence_step", channel: "linkedin", linkedinKind: "connection", delayDays: 0 },
+    accepted: { althiusNode: "cadence_check", condition: "connection_accepted", mode: "deterministic" },
+    message: { althiusNode: "cadence_step", channel: "linkedin", linkedinKind: "message", delayDays: 0 },
+    retry: { althiusNode: "cadence_step", channel: "email", delayDays: 0 },
+    replied: { althiusNode: "cadence_check", condition: "replied", mode: "deterministic" },
     handoff: { target: "notify" },
   }),
 };

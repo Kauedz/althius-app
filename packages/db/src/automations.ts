@@ -524,6 +524,19 @@ export async function getLatestCompletedStepOutputs(
   return latest;
 }
 
+/** W2e: webhook trigger lookup (by id, active only) with the stored secret hash. Runs as the system. */
+export async function getAutomationWorkflowForWebhook(
+  prisma: Pick<PrismaClient, "automationWorkflow">,
+  id: string,
+): Promise<{ workflow: AutomationWorkflow; webhookSecretHash: string | null } | null> {
+  const row = await prisma.automationWorkflow.findUnique({ where: { id } });
+  if (!row?.active) return null;
+  return {
+    workflow: toAutomationWorkflowDto(row),
+    webhookSecretHash: row.webhookSecretHash,
+  };
+}
+
 export async function findActiveWorkflowsByTriggerKind(
   prisma: Pick<PrismaClient, "automationWorkflow">,
   spaceId: string,
