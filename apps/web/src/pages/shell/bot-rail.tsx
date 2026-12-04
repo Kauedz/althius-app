@@ -16,10 +16,15 @@ import {
 } from "@althius/ui-web";
 import { i18n } from "@lingui/core";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Plug, Plus, Search } from "lucide-react";
+import { Plug, Plus, Search, UserPlus } from "lucide-react";
 import type { Dispatch, KeyboardEvent, ReactNode, RefObject, SetStateAction } from "react";
 import { Suspense, useRef, useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
+import {
+  type SidebarAgentThreadsModel,
+  SidebarThreadCard,
+} from "../../components/threads/SidebarAgentThreads";
+import { InviteTeamDialog } from "../../components/InviteTeamDialog";
 import { desktopBridge } from "../../lib/desktop";
 import type { Panel } from "../../lib/right-panel-state";
 import {
@@ -30,7 +35,7 @@ import {
 import { WindowChrome } from "../WindowChrome";
 import { BotCreatePicker } from "./bot-picker";
 import type { RosterDropAction, RosterDropTarget } from "./roster-drop";
-import type { sidebarGroupsForSpaces } from "./space-sidebar";
+import { type sidebarGroupsForSpaces, WAITING_GROUP_KEY } from "./space-sidebar";
 
 function formatRailTime(isoDate?: string | null): string {
   if (!isoDate) return "";
@@ -99,8 +104,12 @@ export type BotRailProps = {
   modules?: ReactNode;
   /** Bell/notices launcher shown in the rail footer while the nav panel is closed. */
   notices?: ReactNode;
+  /** Alert cards (OpenBot SidebarStorageCard / SidebarMachineCard) as small rings above the notices. */
+  alerts?: ReactNode;
   /** True while a workspace module section (Memory, Accounts, Sequences, Signals, Approvals) is open. */
   inModule?: boolean;
+  /** The bots' topics, shown in the hover card like OpenBot's sidebar ThreadCard. */
+  agentThreads?: SidebarAgentThreadsModel;
 };
 
 type RailItemCardProps = {
@@ -135,6 +144,8 @@ type RailItemCardProps = {
   menuOpen: boolean;
   onMenuOpenChange: (open: boolean) => void;
   menuContent: ReactNode;
+  /** The bot's topics inside the hover card; `close` hides the card after a pick. */
+  topics?: (props: { open: boolean; close: () => void }) => ReactNode;
 };
 
 function RailItem({
@@ -169,6 +180,7 @@ function RailItem({
   menuOpen,
   onMenuOpenChange,
   menuContent,
+  topics,
 }: RailItemCardProps) {
   const [hoverOpen, setHoverOpen] = useState(false);
   const [focusOpen, setFocusOpen] = useState(false);
@@ -325,6 +337,15 @@ function RailItem({
                 ) : null}
               </div>
             </div>
+            {topics
+              ? topics({
+                  open: hoverOpen || focusOpen,
+                  close: () => {
+                    setHoverOpen(false);
+                    setFocusOpen(false);
+                  },
+                })
+              : null}
           </HoverCardContent>
         </HoverCard>
         {menuOpen ? <Suspense fallback={null}>{menuContent}</Suspense> : null}
@@ -370,9 +391,12 @@ export function BotRail({
   accountMenu,
   modules,
   notices,
+  alerts,
   inModule = false,
+  agentThreads,
 }: BotRailProps) {
   const { t } = useLingui();
+  const [inviteOpen, setInviteOpen] = useState(false);
   const hasWindowChrome = Boolean(desktopBridge());
   const railRef = useRef<HTMLDivElement>(null);
 
@@ -451,7 +475,24 @@ export function BotRail({
               className="flex w-full flex-col items-center gap-2"
             >
               {/* Sections stay grouped, but the rail draws no labelled divider (Fixados / space name) between them. */}
-              {groupIndex > 0 ? <div aria-hidden="true" className="h-1" /> : null}
+              {groupIndex > 0 ? (
+                sidebarGroups[groupIndex - 1]?.key === WAITING_GROUP_KEY ? (
+                  <div aria-hidden="true" className="my-0.5 h-px w-8 rounded-full bg-edge/70" />
+                ) : (
+                  <div aria-hidden="true" className="h-1" />
+                )
+              ) : null}
+              {/* OpenBot SidebarWaitingGroup: a "needs you" heading with its count; the rail only has room for the count. */}
+              {group.key === WAITING_GROUP_KEY ? (
+                <h2
+                  aria-label={t`Needs you: ${group.bots.length}`}
+                  title={group.title ?? undefined}
+                  data-testid="rail-waiting-header"
+                  className="flex h-4 min-w-4 items-center justify-center rounded-full bg-unread/15 px-1.5 text-[10px] font-semibold leading-none text-unread"
+                >
+                  {group.bots.length}
+                </h2>
+              ) : null}
 
               <CollapsibleContent className="flex w-full flex-col items-center gap-2">
                 {group.bots.map((item) => {
@@ -595,6 +636,21 @@ export function BotRail({
                         )
                       }
                       menuContent={botMenuContent}
+                      topics={
+                        item.kind === "bot" &&
+                        agentThreads &&
+                        item.chat.spaceId === bootstrapMe?.spaceId
+                          ? ({ open, close }) => (
+                              <SidebarThreadCard
+                                model={agentThreads}
+                                agentId={item.chat.id}
+                                agentName={item.chat.name}
+                                open={open}
+                                onPick={close}
+                              />
+                            )
+                          : undefined
+                      }
                     />
                   );
                 })}
@@ -663,6 +719,21 @@ export function BotRail({
           ) : null}
         </Popover>
 
+        {alerts}
+        <IconTooltip side="inline-end" label={t`Invite people`}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={t`Invite people`}
+            data-testid="sidebar-invite"
+            onClick={() => setInviteOpen(true)}
+            className="app-no-drag size-9 rounded-xl text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground"
+          >
+            <UserPlus size={18} strokeWidth={1.7} aria-hidden="true" />
+          </Button>
+        </IconTooltip>
+
         {notices}
 
         <IconTooltip side="inline-end" label={t`Connect apps`}>
@@ -681,6 +752,7 @@ export function BotRail({
 
         {accountMenu}
       </div>
+      {inviteOpen ? <InviteTeamDialog open onOpenChange={setInviteOpen} /> : null}
     </div>
   );
 }
