@@ -11202,7 +11202,7 @@ msgstr "Novo gatilho"
 
 #: src/pages/workflows/workflows-page.tsx
 msgid "New workflow"
-msgstr "Novo workflow"
+msgstr "Novo fluxo"
 
 #: src/lib/signals/localized-signals.ts
 #: src/pages/signals/signal-collector.tsx

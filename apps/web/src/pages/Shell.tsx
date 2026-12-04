@@ -462,6 +462,7 @@ function SpaceShell() {
       sidebarGroupsForSpaces(sidebarSpaces, miniSidebar ? "" : search.query, {
         pinned: t`Pinned`,
         unassigned: t`Unassigned`,
+        defaultSpace: t`Personal`,
       }),
     [sidebarSpaces, search.query, miniSidebar, t],
   );

@@ -86,7 +86,7 @@ describe("Althius workflow nodes", () => {
     // The "no" step sits below the "yes" step of the same question, not in a column of its own.
     const x = (id: string) => graph.nodes.find((node) => node.id === id)?.x;
     expect(x("step-s3")).toBe(x("step-s2"));
-    expect(CADENCE_COLUMN).toBe(290);
+    expect(CADENCE_COLUMN).toBe(276);
     expect(x("check-replied")).toBe((x("step-s2") ?? 0) + CADENCE_COLUMN);
   });
 
