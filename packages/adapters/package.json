@@ -21,6 +21,7 @@
     "@althius/core": "workspace:*",
     "@althius/db": "workspace:*",
     "@althius/logging": "workspace:*",
+    "@althius/openbot-workflow-engine": "workspace:*",
     "@aws-sdk/client-kms": "3.1127.0",
     "@aws-sdk/client-s3": "3.1127.0",
     "@boatdev/sdk": "1.11.0",
