@@ -177,6 +177,7 @@ export function selectBuiltinToolsForRun(options: {
       (options.paymentWalletEnabled || !PURCHASE_TOOL_NAMES.has(tool.name)) &&
       (options.mediaImagesEnabled || tool.name !== "generate_image") &&
       (options.mediaVideoEnabled || tool.name !== "generate_video") &&
+      (options.trigger === "routine" || tool.name !== "routine_report_failure") &&
       (options.ticketBoardEnabled ||
         (tool.name !== "board_tickets" && !tool.name.startsWith("ticket_"))) &&
       (options.assistantExtendedToolsEnabled || !EXTENDED_ASSISTANT_TOOL_NAMES.has(tool.name)) &&

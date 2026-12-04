@@ -2873,6 +2873,23 @@ export const builtinAgentTools: ConnectorTool[] = [
     },
   },
   {
+    name: "routine_report_failure",
+    description:
+      "End this routine run as failed because it could not do its job: a source is down, a sign-in is needed, or data it needs is missing. The owner gets the reason as a failure notice. Use it only in a routine run, once, at the end, and only for a real failure, never for a check that simply found nothing new.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        reason: {
+          type: "string",
+          maxLength: 300,
+          description:
+            "One plain sentence for the owner: what failed and what they can do about it.",
+        },
+      },
+      required: ["reason"],
+    },
+  },
+  {
     name: "schedule_cancel",
     description: "Cancel a schedule by routineId or exact name.",
     inputSchema: {

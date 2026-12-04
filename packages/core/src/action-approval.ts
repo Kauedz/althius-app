@@ -35,6 +35,8 @@ const APPROVAL_EXEMPT_TOOLS = new Set([
   "schedule_list",
   "schedule_update",
   "schedule_cancel",
+  // Only ends a routine run as failed with a reason for its owner.
+  "routine_report_failure",
   "list_fleet",
   "organize_bot",
   // The wallet owner approves every purchase in the wallet itself; a card here would ask twice.

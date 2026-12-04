@@ -58,6 +58,7 @@ import {
   descobertaSearchTool,
 } from "./descoberta-tools.js";
 import { planSet } from "./plan-tool.js";
+import { routineFailureReason } from "./routine-failure.js";
 
 /** When the onboarding moves on to a step that has a picture of its screen, the chat shows it before the explanation. */
 async function showStepImage(
@@ -760,6 +761,21 @@ export const taskTools: ToolHandlers = {
     });
     await showStepImage(ctx, result);
     return call.finish(result);
+  },
+  async routine_report_failure(ctx, call) {
+    if (ctx.run.trigger !== "routine") {
+      return call.finish({
+        status: "shown",
+        note: "Only a routine run can report a failure this way; say what went wrong in your reply.",
+      });
+    }
+    const reason = routineFailureReason(call.args.reason);
+    if (!reason) return call.finish({ error: "Give the reason in one plain sentence." });
+    ctx.state.reportedFailure = reason;
+    return call.finish({
+      status: "recorded",
+      note: "The run will end as failed with this reason and the owner will be told. End the turn now.",
+    });
   },
   async plan_set(ctx, call) {
     return call.finish(await planSet(ctx, call.args));

@@ -179,6 +179,7 @@ export const BUILTIN_TOOL_WORK_STATUS: Record<BuiltinToolName, WorkStatus> = {
   schedule_list: "working",
   schedule_update: "working",
   schedule_cancel: "working",
+  routine_report_failure: "working",
   end_call: "working",
   call_user: "working",
   skill_read: "working",

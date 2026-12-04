@@ -39,6 +39,7 @@ import {
   clearRoutineBackoff,
   modelAccountRefusal,
 } from "./routine-backoff.js";
+import { RoutineReportedFailure } from "./routine-failure.js";
 import { settleQuietRoutineReply } from "./routine-quiet-runs.js";
 import type { ReplyState, RunContext, RunLatencyMetrics } from "./run-context.js";
 import { persistTurnCheckpoint } from "./run-context.js";
@@ -912,6 +913,8 @@ export async function completeRun(ctx: RunContext) {
   if (containsSecret(text, ctx.secrets)) {
     throw new Error("refusing to persist a secret in the thread");
   }
+  // The routine said it could not do its job: end as failed, so its owner gets a failure notice.
+  if (ctx.state.reportedFailure) throw new RoutineReportedFailure(ctx.state.reportedFailure);
   // Tool steps succeeded and the only completion text is the synthetic
   // empty notice. That is a missed final answer or a swallowed provider
   // failure, not a successful delegated summary.
@@ -1071,7 +1074,8 @@ export async function failRun(
     error instanceof TransientModelError ||
     error instanceof ModelAccountError ||
     error instanceof ModelOutputError ||
-    error instanceof SandboxRateLimitError
+    error instanceof SandboxRateLimitError ||
+    error instanceof RoutineReportedFailure
   ) {
     // Provider outages that outlasted retries, provider accounts, plans and model
     // choices the user fixes, unusable model output and the computer provider's own

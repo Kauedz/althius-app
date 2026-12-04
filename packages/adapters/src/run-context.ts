@@ -203,6 +203,8 @@ export interface RunState {
   tainted: boolean;
   /** Signal collection audits collected during this turn for the deterministic response guard. */
   signalAudits?: SignalTurnAudit[];
+  /** The routine said it could not do its job; the run ends as failed with this reason. */
+  reportedFailure?: string;
   earlierAttempt: Promise<boolean> | undefined;
   handedOff: boolean;
   terminalCheckpointComplete: boolean;
