@@ -121,8 +121,17 @@ export function defaultAlthiusNodeConfig(kind: AlthiusWorkflowNode): Record<stri
   }
 }
 
-const COLUMN = 440;
-const ROW = 260;
+// Cartões compactos da cadência (decisão do Renan, 03/12): o cartão dos nós do Althius tem 210px (era 320px) e a
+// configuração aparece só com o nó selecionado, então a cadência da empresa cabe na tela com zoom >= 75% mesmo com a
+// barra lateral larga. Coluna = 210 + 80 de folga (as portas ficam 40px para fora do cartão de cada lado).
+export const ALTHIUS_NODE_WIDTH = 210;
+export const CADENCE_COLUMN = ALTHIUS_NODE_WIDTH + 80;
+export const CADENCE_ROW = 170;
+/** Espaçamento das cadências desenhadas antes dos cartões compactos (320px + 120px de folga). */
+const LEGACY_CADENCE_COLUMN = 440;
+const LEGACY_CADENCE_ROW = 260;
+const COLUMN = CADENCE_COLUMN;
+const ROW = CADENCE_ROW;
 
 const edge = (from: string, to: string, branch?: WorkflowEdge["branch"]): WorkflowEdge =>
   branch == null
@@ -259,4 +268,34 @@ export function cadenceGraphStepPatches(
     });
   }
   return patches;
+}
+
+const near = (a: number, b: number) => Math.abs(a - b) < 0.5;
+
+/**
+ * Redesenha no espaçamento compacto uma cadência de empresa salva com o espaçamento antigo (colunas de 440px),
+ * mantendo a ordem das colunas e a linha de baixo das respostas "não". Só mexe quando o desenho ainda é o gerado:
+ * todos os nós são nós do Althius e cada coluna e linha cai na grade antiga. Devolve o mesmo grafo quando nada muda.
+ * A vista salva é descartada para o quadro abrir ajustado à tela.
+ */
+export function compactCadenceLayout(graph: WorkflowGraph): WorkflowGraph {
+  if (graph.nodes.length === 0 || !graph.nodes.every((node) => althiusNodeOf(node) !== null))
+    return graph;
+  const xs = [...new Set(graph.nodes.map((node) => node.x))].sort((a, b) => a - b);
+  const left = xs[0] ?? 0;
+  const onLegacyGrid = xs.every((x, index) => near(x - left, index * LEGACY_CADENCE_COLUMN));
+  const usesOldSpacing = xs.some(
+    (x, index) => index > 0 && near(x - (xs[index - 1] ?? 0), LEGACY_CADENCE_COLUMN),
+  );
+  if (!onLegacyGrid || !usesOldSpacing) return graph;
+  const columnOf = (x: number) => Math.round((x - left) / LEGACY_CADENCE_COLUMN);
+  const { viewport: _savedView, ...rest } = graph;
+  return {
+    ...rest,
+    nodes: graph.nodes.map((node) => ({
+      ...node,
+      x: left + columnOf(node.x) * COLUMN,
+      y: near(node.y, LEGACY_CADENCE_ROW) ? ROW : node.y,
+    })),
+  };
 }

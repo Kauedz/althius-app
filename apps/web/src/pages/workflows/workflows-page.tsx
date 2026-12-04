@@ -2,7 +2,7 @@
 // No Althius os workflows são os AutomationWorkflow já existentes (mesma tabela, RLS por spaceId), acessados pelo
 // oRPC automations.list/get/create/update/run.
 import type { WorkflowGraph } from "@althius/contracts";
-import { althiusNodeOf, sequenceToCadenceGraph } from "@althius/contracts";
+import { althiusNodeOf, compactCadenceLayout, sequenceToCadenceGraph } from "@althius/contracts";
 import { Badge, Button, Input } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -167,12 +167,6 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
   const pending = useRef<{ graph?: WorkflowGraph; name?: string }>({});
   const timer = useRef<number | undefined>(undefined);
 
-  useEffect(() => {
-    if (!workflow || graph) return;
-    setGraph(workflow.graph);
-    setName(workflow.name);
-  }, [workflow, graph]);
-
   const flush = useCallback(async () => {
     const change = pending.current;
     pending.current = {};
@@ -211,6 +205,15 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
     },
     [schedule],
   );
+
+  useEffect(() => {
+    if (!workflow || graph) return;
+    // Cartões compactos da cadência: uma cadência de empresa salva com o espaçamento antigo abre no espaçamento novo.
+    const compacted = compactCadenceLayout(workflow.graph);
+    setGraph(compacted);
+    if (compacted !== workflow.graph) schedule({ graph: compacted });
+    setName(workflow.name);
+  }, [workflow, graph, schedule]);
 
   const sequencesForCadence = useSequencesList();
 

@@ -223,3 +223,55 @@ export function AlthiusNodeBody({
     </div>
   );
 }
+
+/**
+ * Uma linha com a configuração do nó do Althius, mostrada no cartão compacto enquanto ele não está selecionado
+ * (a configuração completa, com os campos, aparece ao selecionar o nó).
+ */
+export function AlthiusNodeSummary({
+  kind,
+  config,
+}: {
+  kind: AlthiusWorkflowNode;
+  config: Config;
+}) {
+  const { t } = useLingui();
+  const channelLabels = { email: t`Email`, linkedin: "LinkedIn", whatsapp: "WhatsApp" } as const;
+  const linkedinLabels = {
+    connection: t`Connection invite`,
+    connection_note: t`Connection invite with a note`,
+    message: t`Message`,
+  } as const;
+  const checkLabels = {
+    connection_accepted: t`Invite accepted?`,
+    replied: t`Replied to the email?`,
+    opened: t`Opened the email?`,
+  } as const;
+  const parts: string[] = [];
+  if (kind === "cadence_step") {
+    const step = cadenceStepConfig({ config });
+    parts.push(
+      step.channel === "linkedin" && step.linkedinKind
+        ? `${channelLabels.linkedin} · ${linkedinLabels[step.linkedinKind]}`
+        : channelLabels[step.channel],
+    );
+    if (step.delayDays > 0) {
+      const days = step.delayDays;
+      parts.push(t`${days} business days`);
+    }
+  } else if (kind === "cadence_check") {
+    parts.push(checkLabels[cadenceCheckConfig({ config }).condition]);
+  } else if (kind === "signal") {
+    parts.push(
+      str(config, "scope") === "type"
+        ? t`Only one kind of signal`
+        : t`Any signal on the companies I follow`,
+    );
+  }
+  if (parts.length === 0) return null;
+  return (
+    <div className="wfc-althius-summary" data-testid="wfc-althius-summary">
+      {parts.join(" · ")}
+    </div>
+  );
+}

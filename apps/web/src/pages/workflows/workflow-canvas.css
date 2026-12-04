@@ -136,6 +136,22 @@
   --wfc-width: 240px;
 }
 
+/* Cartões compactos da cadência (decisão do Renan, 03/12): nós do Althius com 210px (ALTHIUS_NODE_WIDTH nos
+   contratos, usado pelo "ajustar à tela"), para a cadência da empresa abrir com zoom >= 75%. */
+.wfc-node[data-althius] {
+  --wfc-width: 210px;
+}
+
+.wfc-althius-summary {
+  overflow: hidden;
+  padding: 0 4px 2px 26px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .wfc-card {
   position: relative;
   display: grid;
@@ -155,6 +171,11 @@
 .wfc-node[data-kind="note"] .wfc-card {
   min-height: 160px;
   background: color-mix(in srgb, #f5d76e 28%, var(--card));
+}
+
+.wfc-node[data-althius] .wfc-card {
+  gap: 6px;
+  padding: 6px 8px;
 }
 
 .wfc-ports {

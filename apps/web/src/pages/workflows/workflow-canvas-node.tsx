@@ -36,7 +36,12 @@ import {
   Zap,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { AlthiusNodeBody, AlthiusNodeIcon, useAlthiusNodeLabels } from "./workflow-althius-node";
+import {
+  AlthiusNodeBody,
+  AlthiusNodeIcon,
+  AlthiusNodeSummary,
+  useAlthiusNodeLabels,
+} from "./workflow-althius-node";
 
 export function useKindLabels(): Record<WorkflowNodeKind, string> {
   const { t } = useLingui();
@@ -304,7 +309,10 @@ export function WorkflowCanvasNode({
             ))}
           </NativeSelect>
         ) : null}
-        {althius ? <AlthiusNodeBody kind={althius} config={config} onConfig={onConfig} /> : null}
+        {althius && selected ? (
+          <AlthiusNodeBody kind={althius} config={config} onConfig={onConfig} />
+        ) : null}
+        {althius && !selected ? <AlthiusNodeSummary kind={althius} config={config} /> : null}
         {!althius && field ? (
           <Textarea
             data-wfc-no-drag

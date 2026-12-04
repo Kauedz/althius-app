@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { WorkflowGraphSchema } from "./automations.js";
 import {
   althiusNodeOf,
+  CADENCE_COLUMN,
   cadenceGraphStepPatches,
+  compactCadenceLayout,
   defaultAlthiusNodeConfig,
   sequenceToCadenceGraph,
 } from "./workflow-althius-nodes.js";
@@ -84,7 +86,8 @@ describe("Althius workflow nodes", () => {
     // The "no" step sits below the "yes" step of the same question, not in a column of its own.
     const x = (id: string) => graph.nodes.find((node) => node.id === id)?.x;
     expect(x("step-s3")).toBe(x("step-s2"));
-    expect(x("check-replied")).toBe((x("step-s2") ?? 0) + 440);
+    expect(CADENCE_COLUMN).toBe(290);
+    expect(x("check-replied")).toBe((x("step-s2") ?? 0) + CADENCE_COLUMN);
   });
 
   it("writes back only the steps whose channel or delay changed on the canvas", () => {
@@ -99,5 +102,26 @@ describe("Althius workflow nodes", () => {
       { stepId: "s2", channel: "linkedin", linkedinKind: "message", delayDays: 5 },
     ]);
     expect(cadenceGraphStepPatches(graph, sequence)).toEqual([]);
+  });
+});
+
+describe("compactCadenceLayout", () => {
+  it("redraws a cadence saved with the old 440px columns on the compact 290px columns and drops the saved view", () => {
+    const compact = sequenceToCadenceGraph(sequence);
+    const legacy = {
+      ...compact,
+      nodes: compact.nodes.map((node) => ({
+        ...node,
+        x: (node.x / CADENCE_COLUMN) * 440,
+        y: node.y > 0 ? 260 : 0,
+      })),
+      viewport: { x: 10, y: 10, zoom: 0.48 },
+    };
+    const result = compactCadenceLayout(legacy);
+    expect(result.nodes.map((node) => [node.id, node.x, node.y])).toEqual(
+      compact.nodes.map((node) => [node.id, node.x, node.y]),
+    );
+    expect(result.viewport).toBeUndefined();
+    expect(compactCadenceLayout(compact)).toBe(compact);
   });
 });
