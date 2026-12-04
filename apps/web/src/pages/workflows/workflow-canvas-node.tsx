@@ -12,6 +12,7 @@ import type {
   WorkflowTriggerKind,
 } from "@althius/contracts";
 import {
+  althiusNodeOf,
   nodePorts,
   WORKFLOW_EDGE_BRANCHES,
   WORKFLOW_OUTPUT_TARGETS,
@@ -35,6 +36,12 @@ import {
   Zap,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import {
+  AlthiusNodeBody,
+  AlthiusNodeIcon,
+  AlthiusNodeSummary,
+  useAlthiusNodeLabels,
+} from "./workflow-althius-node";
 
 export function useKindLabels(): Record<WorkflowNodeKind, string> {
   const { t } = useLingui();
@@ -162,6 +169,8 @@ export function WorkflowCanvasNode({
 }) {
   const { t } = useLingui();
   const labels = useKindLabels();
+  const althiusLabels = useAlthiusNodeLabels();
+  const althius = althiusNodeOf(node);
   const config = node.config ?? {};
   const triggerLabels: Record<WorkflowTriggerKind, string> = {
     manual: t`Manual`,
@@ -245,15 +254,20 @@ export function WorkflowCanvasNode({
       className="wfc-node"
       data-node-id={node.id}
       data-kind={node.kind}
+      data-althius={althius ?? undefined}
       data-selected={selected ? "" : undefined}
       style={{ left: node.x, top: node.y }}
     >
       {ports("in")}
       <div className="wfc-card">
         <div className="flex items-center gap-2 px-1">
-          <KindIcon kind={node.kind} className="size-4 text-muted-foreground" />
+          {althius ? (
+            <AlthiusNodeIcon kind={althius} className="size-4 text-muted-foreground" />
+          ) : (
+            <KindIcon kind={node.kind} className="size-4 text-muted-foreground" />
+          )}
           <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">
-            {node.label || labels[node.kind]}
+            {node.label || (althius ? althiusLabels[althius] : labels[node.kind])}
           </span>
           <Button
             type="button"
@@ -295,7 +309,11 @@ export function WorkflowCanvasNode({
             ))}
           </NativeSelect>
         ) : null}
-        {field ? (
+        {althius && selected ? (
+          <AlthiusNodeBody kind={althius} config={config} onConfig={onConfig} />
+        ) : null}
+        {althius && !selected ? <AlthiusNodeSummary kind={althius} config={config} /> : null}
+        {!althius && field ? (
           <Textarea
             data-wfc-no-drag
             aria-label={labels[node.kind]}
@@ -305,7 +323,7 @@ export function WorkflowCanvasNode({
             onChange={(event) => onConfig({ [field]: event.target.value })}
           />
         ) : null}
-        {branches.length > 0 ? (
+        {!althius && branches.length > 0 ? (
           <div className="grid gap-1">
             {branches.map((branch) => (
               <div

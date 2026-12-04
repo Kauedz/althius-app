@@ -1322,6 +1322,7 @@ msgstr "Access token (optional)"
 #: src/pages/memory/memory-facts-list.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
+#: src/pages/workflows/workflow-althius-node.tsx
 msgid "Account"
 msgstr "Account"
 
@@ -1361,6 +1362,10 @@ msgstr "Account menu for {name}"
 #: src/pages/accounts/account-section.tsx
 msgid "Account not found"
 msgstr "Account not found"
+
+#: src/pages/workflows/workflow-althius-node.tsx
+msgid "Account or contact"
+msgstr "Account or contact"
 
 #: src/pages/KnowledgeSection.tsx
 msgid "Account research"
@@ -1450,6 +1455,7 @@ msgstr "Actions for space"
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
+#: src/pages/workflows/workflow-cadence-panel.tsx
 msgid "Active"
 msgstr "Active"
 
@@ -2271,6 +2277,7 @@ msgid "Any age band"
 msgstr "Any age band"
 
 #: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/workflows/workflow-althius-node.tsx
 msgid "Any contact"
 msgstr "Any contact"
 
@@ -2313,6 +2320,10 @@ msgstr "Any revenue"
 #: src/pages/accounts/signal-picker.tsx
 msgid "Any signal"
 msgstr "Any signal"
+
+#: src/pages/workflows/workflow-althius-node.tsx
+msgid "Any signal on the companies I follow"
+msgstr "Any signal on the companies I follow"
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Any year"
@@ -3136,6 +3147,10 @@ msgstr "Business days"
 msgid "Business days after previous step"
 msgstr "Business days after previous step"
 
+#: src/pages/workflows/workflow-althius-node.tsx
+msgid "Business days after the step before"
+msgstr "Business days after the step before"
+
 #: src/pages/AdminAnnouncements.tsx
 msgid "Button label"
 msgstr "Button label"
@@ -3184,10 +3199,22 @@ msgstr "Cadastrais"
 msgid "Cadence"
 msgstr "Cadence"
 
+#: src/pages/workflows/workflow-althius-node.tsx
+msgid "Cadence question"
+msgstr "Cadence question"
+
 #: src/pages/memory/memory-grifo-page.tsx
 #: src/pages/memory/memory-overview.tsx
 msgid "Cadence rules"
 msgstr "Cadence rules"
+
+#: src/pages/workflows/workflow-cadence-panel.tsx
+msgid "Cadence saved for this company."
+msgstr "Cadence saved for this company."
+
+#: src/pages/workflows/workflow-althius-node.tsx
+msgid "Cadence step"
+msgstr "Cadence step"
 
 #: src/features/descoberta/descoberta-dashboard.tsx
 msgid "Calculating geographic distribution…"
@@ -3581,6 +3608,7 @@ msgstr "Changing…"
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/marketing/post-composer-sheet.tsx
 #: src/pages/sequences/new-sequence-dialog.tsx
+#: src/pages/workflows/workflow-althius-node.tsx
 msgid "Channel"
 msgstr "Channel"
 
@@ -3762,6 +3790,14 @@ msgstr "Chief"
 #: src/pages/shell/avatar-studio-popover.tsx
 msgid "Choose a bot shape, color, or upload an image"
 msgstr "Choose a bot shape, color, or upload an image"
+
+#: src/pages/workflows/workflow-cadence-panel.tsx
+msgid "Choose a company"
+msgstr "Choose a company"
+
+#: src/pages/workflows/workflow-cadence-panel.tsx
+msgid "Choose a company to see its cadence as steps on the canvas."
+msgstr "Choose a company to see its cadence as steps on the canvas."
 
 #: src/pages/sequences/sequence-times.ts
 msgid "Choose a contact to send this step"
@@ -3975,6 +4011,7 @@ msgstr "Clients"
 #: src/pages/signals/signal-dialog.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 #: src/pages/WindowChrome.tsx
+#: src/pages/workflows/workflow-cadence-panel.tsx
 msgid "Close"
 msgstr "Close"
 
@@ -4307,8 +4344,14 @@ msgstr "Companies you won, and what they have in common."
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/sequences/sequences-table.tsx
 #: src/pages/shell/discovery-results-card.tsx
+#: src/pages/workflows/workflow-cadence-panel.tsx
 msgid "Company"
 msgstr "Company"
+
+#: src/pages/workflows/workflow-cadence-panel.tsx
+#: src/pages/workflows/workflows-page.tsx
+msgid "Company cadence"
+msgstr "Company cadence"
 
 #: src/components/CreditLedgerCard.tsx
 msgid "Company discovery"
@@ -4756,6 +4799,14 @@ msgstr "Connecting…"
 msgid "Connection"
 msgstr "Connection"
 
+#: src/pages/workflows/workflow-althius-node.tsx
+msgid "Connection invite"
+msgstr "Connection invite"
+
+#: src/pages/workflows/workflow-althius-node.tsx
+msgid "Connection invite with a note"
+msgstr "Connection invite with a note"
+
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/step-preview.tsx
 msgid "Connection request"
@@ -4785,6 +4836,7 @@ msgstr "Connector"
 #: src/pages/sequences/new-sequence-dialog.tsx
 #: src/pages/sequences/step-editor.tsx
 #: src/pages/sequences/step-preview.tsx
+#: src/pages/workflows/workflow-althius-node.tsx
 msgid "Contact"
 msgstr "Contact"
 
@@ -5654,6 +5706,10 @@ msgstr "Could not save that speech model"
 msgid "Could not save that voice"
 msgstr "Could not save that voice"
 
+#: src/pages/workflows/workflow-cadence-panel.tsx
+msgid "Could not save the cadence."
+msgstr "Could not save the cadence."
+
 #: src/components/VaultSettings.tsx
 msgid "Could not save the credential"
 msgstr "Could not save the credential"
@@ -6324,6 +6380,7 @@ msgid "Day-to-day work"
 msgstr "Day-to-day work"
 
 #: src/lib/cron.ts
+#: src/pages/workflows/workflow-althius-node.tsx
 msgid "days"
 msgstr "days"
 
@@ -7067,6 +7124,7 @@ msgstr "Edits ICP, memory and accounts, and runs searches within their credit li
 #: src/pages/sequences/bridge-connect-dialog.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/SpaceMembersSection.tsx
+#: src/pages/workflows/workflow-althius-node.tsx
 #: src/pages/workflows/workflow-canvas-node.tsx
 msgid "Email"
 msgstr "Email"
@@ -7171,6 +7229,7 @@ msgstr "End time"
 
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/sequences/sequences-page.tsx
+#: src/pages/workflows/workflow-cadence-panel.tsx
 msgid "Ended"
 msgstr "Ended"
 
@@ -9350,6 +9409,7 @@ msgstr "Invitations"
 msgid "Invitations are not sent by e-mail"
 msgstr "Invitations are not sent by e-mail"
 
+#: src/pages/workflows/workflow-althius-node.tsx
 #: src/pages/workflows/workflow-template-texts.ts
 msgid "Invite accepted?"
 msgstr "Invite accepted?"
@@ -9977,6 +10037,7 @@ msgstr "Loading your credits…"
 #: src/pages/PluginSubmissionsPanel.tsx
 #: src/pages/RoutineRunHistory.tsx
 #: src/pages/shell/transcript.tsx
+#: src/pages/workflows/workflow-cadence-panel.tsx
 #: src/pages/workflows/workflows-page.tsx
 msgid "Loading…"
 msgstr "Loading…"
@@ -10525,6 +10586,7 @@ msgstr "Merger or acquisition"
 #: src/pages/shell/chat-shared.ts
 #: src/pages/shell/composer.tsx
 #: src/pages/SpaceSearch.tsx
+#: src/pages/workflows/workflow-althius-node.tsx
 msgid "Message"
 msgstr "Message"
 
@@ -11490,6 +11552,7 @@ msgstr "Nightly pull of active ads in Brazil, used by Discovery to match adverti
 
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/sequences/sequence-labels.ts
+#: src/pages/workflows/workflow-althius-node.tsx
 #: src/pages/workflows/workflow-canvas-node.tsx
 msgid "No"
 msgstr "No"
@@ -11616,6 +11679,10 @@ msgstr "No company found for this CNPJ."
 #: src/features/descoberta/mapa/components/AnalysisSummaryCard.tsx
 msgid "No company found with these filters."
 msgstr "No company found with these filters."
+
+#: src/pages/workflows/workflow-cadence-panel.tsx
+msgid "No company has a cadence yet. Cadences appear here when Orbe prepares them for a company."
+msgstr "No company has a cadence yet. Cadences appear here when Orbe prepares them for a company."
 
 #: src/features/descoberta/mapa/components/RadarPanel.tsx
 msgid "No company in this radius with the active filters."
@@ -12374,6 +12441,10 @@ msgstr "Only count what was published in the last {hours} hours."
 msgid "Only for this job: {role}."
 msgstr "Only for this job: {role}."
 
+#: src/pages/workflows/workflow-althius-node.tsx
+msgid "Only one kind of signal"
+msgstr "Only one kind of signal"
+
 #: src/pages/company-graph/company-graph.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Only space owners and admins can edit this document"
@@ -12586,6 +12657,10 @@ msgstr "Opened from"
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Opened in the last"
 msgstr "Opened in the last"
+
+#: src/pages/workflows/workflow-althius-node.tsx
+msgid "Opened the email?"
+msgstr "Opened the email?"
 
 #: src/pages/sequences/sequence-labels.ts
 msgid "Opened the message?"
@@ -12979,6 +13054,7 @@ msgstr "Pause {0}"
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/shell/import-status.ts
+#: src/pages/workflows/workflow-cadence-panel.tsx
 msgid "Paused"
 msgstr "Paused"
 
@@ -13629,6 +13705,10 @@ msgstr "quality {0}/5"
 #: src/lib/builtin-tool-text.ts
 msgid "Query table with SQL"
 msgstr "Query table with SQL"
+
+#: src/pages/workflows/workflow-althius-node.tsx
+msgid "Question"
+msgstr "Question"
 
 #: src/pages/workflows/workflow-canvas-node.tsx
 msgid "Question to approve"
@@ -14399,6 +14479,10 @@ msgstr "replied"
 msgid "Replied"
 msgstr "Replied"
 
+#: src/pages/workflows/workflow-althius-node.tsx
+msgid "Replied to the email?"
+msgstr "Replied to the email?"
+
 #: src/pages/sequences/sequence-labels.ts
 #: src/pages/workflows/workflow-template-texts.ts
 msgid "Replied?"
@@ -15062,6 +15146,10 @@ msgstr "Save this routine to generate the webhook URL and secret key."
 #: src/lib/builtin-tool-text.ts
 msgid "Save to smart memory"
 msgstr "Save to smart memory"
+
+#: src/pages/workflows/workflow-cadence-panel.tsx
+msgid "Save to the company cadence"
+msgstr "Save to the company cadence"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Save to the space memory"
@@ -16085,6 +16173,10 @@ msgstr "Show message"
 msgid "Show more"
 msgstr "Show more"
 
+#: src/pages/workflows/workflow-cadence-panel.tsx
+msgid "Show on the canvas"
+msgstr "Show on the canvas"
+
 #: src/components/I18nBootstrap.tsx
 msgid "Show password"
 msgstr "Show password"
@@ -16212,6 +16304,7 @@ msgstr "Sign-in cancelled. Try again."
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/signal-picker.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
+#: src/pages/workflows/workflow-althius-node.tsx
 #: src/pages/workflows/workflow-canvas-node.tsx
 msgid "Signal"
 msgstr "Signal"
@@ -17163,6 +17256,10 @@ msgstr "The browser or the system already uses this one."
 #: src/pages/accounts/discovery-tab.tsx
 msgid "the company size filter"
 msgstr "the company size filter"
+
+#: src/pages/workflows/workflow-althius-node.tsx
+msgid "The company that started the workflow"
+msgstr "The company that started the workflow"
 
 #: src/lib/computer-screen.ts
 msgid "The computer refused the screen connection."
@@ -18674,6 +18771,7 @@ msgstr "Wait for the uploads to finish."
 
 #: src/components/threads/ThreadStatusMark.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
+#: src/pages/workflows/workflow-cadence-panel.tsx
 msgid "Waiting for approval"
 msgstr "Waiting for approval"
 
@@ -18862,6 +18960,10 @@ msgstr "What do you want me on first?"
 msgid "What it is"
 msgstr "What it is"
 
+#: src/pages/workflows/workflow-althius-node.tsx
+msgid "What LinkedIn sends"
+msgstr "What LinkedIn sends"
+
 #: src/components/teach/TeachComputerOverlay.tsx
 msgid "What result will you demonstrate?"
 msgstr "What result will you demonstrate?"
@@ -19033,6 +19135,10 @@ msgstr "Which profile"
 #: src/pages/accounts/reply-action.tsx
 msgid "Which profile?"
 msgstr "Which profile?"
+
+#: src/pages/workflows/workflow-althius-node.tsx
+msgid "Which signals"
+msgstr "Which signals"
 
 #: src/components/BusinessQuestions.tsx
 msgid "Who buys it?"
@@ -19234,6 +19340,7 @@ msgstr "Year (e.g. 2023)"
 #: src/pages/accounts/account-crm.tsx
 #: src/pages/accounts/candidate-facts.tsx
 #: src/pages/sequences/sequence-labels.ts
+#: src/pages/workflows/workflow-althius-node.tsx
 #: src/pages/workflows/workflow-canvas-node.tsx
 msgid "Yes"
 msgstr "Yes"

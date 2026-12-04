@@ -12,6 +12,7 @@ import type {
   WorkflowNodeKind,
   WorkflowPortType,
 } from "./automations.js";
+import { ALTHIUS_NODE_WIDTH, althiusNodeOf } from "./workflow-althius-nodes.js";
 
 export interface CanvasPoint {
   x: number;
@@ -136,11 +137,18 @@ export function removeNode(graph: WorkflowGraph, id: string): WorkflowGraph {
   };
 }
 
-export function nodeSize(node: Pick<WorkflowNode, "kind" | "width" | "height">): {
+export function nodeSize(
+  node: Pick<WorkflowNode, "kind" | "width" | "height"> & Partial<Pick<WorkflowNode, "config">>,
+): {
   width: number;
   height: number;
 } {
   if (node.width && node.height) return { width: node.width, height: node.height };
+  // Cartões compactos da cadência (W2c): nós do Althius (sinal, conta, passo e pergunta) têm 210px, igual ao CSS
+  // `.wfc-node[data-althius]`, para o "ajustar à tela" usar a largura desenhada.
+  if (node.config && althiusNodeOf({ kind: node.kind, config: node.config })) {
+    return { width: node.width ?? ALTHIUS_NODE_WIDTH, height: node.height ?? 72 };
+  }
   switch (node.kind) {
     case "agent":
     case "llm":
