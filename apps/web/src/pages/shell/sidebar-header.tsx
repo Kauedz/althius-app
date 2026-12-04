@@ -32,6 +32,7 @@ export function SidebarHeader({
   searchOpen = false,
   onSearch,
   setBotsSidebarCollapsedPref,
+  hideSearch = false,
 }: {
   mini?: boolean;
   activityMode: boolean;
@@ -39,6 +40,8 @@ export function SidebarHeader({
   searchOpen?: boolean;
   onSearch?: () => void;
   setBotsSidebarCollapsedPref: (collapsed: boolean) => void;
+  /** The wide panel already shows a search field, so its header has no search button. */
+  hideSearch?: boolean;
 }) {
   const { t } = useLingui();
   const hasWindowChrome = Boolean(desktopBridge());
@@ -51,7 +54,7 @@ export function SidebarHeader({
         {mini ? null : <AlthiusLogo className="h-[18px] w-auto ps-1 text-sidebar-foreground" />}
       </div>
       <div className="flex items-center gap-1">
-        {onSearch ? (
+        {onSearch && !hideSearch ? (
           <IconTooltip label={t`Search`}>
             <Button
               variant="ghost"

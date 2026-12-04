@@ -144,7 +144,7 @@ export function nodeSize(
   height: number;
 } {
   if (node.width && node.height) return { width: node.width, height: node.height };
-  // Cartões compactos da cadência (W2c): nós do Althius (sinal, conta, passo e pergunta) têm 210px, igual ao CSS
+  // Cartões compactos da cadência (W2c): nós do Althius (sinal, conta, passo e pergunta) têm 200px, igual ao CSS
   // `.wfc-node[data-althius]`, para o "ajustar à tela" usar a largura desenhada.
   if (node.config && althiusNodeOf({ kind: node.kind, config: node.config })) {
     return { width: node.width ?? ALTHIUS_NODE_WIDTH, height: node.height ?? 72 };

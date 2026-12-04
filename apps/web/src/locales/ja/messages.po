@@ -1894,6 +1894,11 @@ msgstr ""
 msgid "Agent"
 msgstr ""
 
+#. placeholder {0}: active.name
+#: src/pages/shell/composer-agent-picker.tsx
+msgid "Agent: {0}"
+msgstr ""
+
 #: src/pages/McpServersOverlay.tsx
 msgid "Agents:"
 msgstr "エージェント:"
@@ -1915,6 +1920,7 @@ msgstr ""
 #: src/pages/marketing/campaigns-tab.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/sequences/sequences-page.tsx
+#: src/pages/shell/sidebar-wide-controls.tsx
 msgid "All"
 msgstr ""
 
@@ -6046,6 +6052,7 @@ msgstr ""
 #: src/pages/shell/bot-rail.tsx
 #: src/pages/shell/create-bot-dialog.tsx
 #: src/pages/shell/dialogs.tsx
+#: src/pages/shell/sidebar-wide-controls.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Create"
 msgstr "作成"
@@ -7943,6 +7950,7 @@ msgstr ""
 #: src/pages/Artifacts.tsx
 #: src/pages/shell/activity-drawer.tsx
 #: src/pages/shell/shell-sidebar.tsx
+#: src/pages/shell/sidebar-wide-controls.tsx
 msgid "Filters"
 msgstr "フィルター"
 
@@ -11584,6 +11592,10 @@ msgstr ""
 
 #: src/pages/accounts/account-location.tsx
 msgid "No address yet."
+msgstr ""
+
+#: src/pages/shell/composer-agent-picker.tsx
+msgid "No agents match"
 msgstr ""
 
 #: src/pages/PluginsOverlay.tsx
@@ -15342,6 +15354,7 @@ msgstr ""
 #: src/pages/shell/command-palette.tsx
 #: src/pages/shell/shell-sidebar.tsx
 #: src/pages/shell/sidebar-header.tsx
+#: src/pages/shell/sidebar-wide-controls.tsx
 msgid "Search"
 msgstr "検索"
 
@@ -15355,6 +15368,10 @@ msgstr ""
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "Search accounts"
+msgstr ""
+
+#: src/pages/shell/composer-agent-picker.tsx
+msgid "Search agents"
 msgstr ""
 
 #: src/components/OverLimitDialog.tsx
@@ -16133,6 +16150,7 @@ msgstr ""
 msgid "Show all"
 msgstr "すべて表示"
 
+#: src/pages/shell/bot-rail.tsx
 #: src/pages/shell/sidebar-header.tsx
 msgid "Show bots"
 msgstr "ボットを表示"
@@ -16236,6 +16254,10 @@ msgstr ""
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Sidebar density"
 msgstr "サイドバーの密度"
+
+#: src/pages/shell/sidebar-wide-controls.tsx
+msgid "Sidebar lists"
+msgstr ""
 
 #: src/components/integrations/plugin-marketplace.tsx
 #: src/docs/DocsPortal.tsx
@@ -18240,6 +18262,7 @@ msgid "Unpublish a page"
 msgstr ""
 
 #: src/pages/accounts/interactions-inbox.tsx
+#: src/pages/shell/sidebar-wide-controls.tsx
 msgid "Unread"
 msgstr ""
 

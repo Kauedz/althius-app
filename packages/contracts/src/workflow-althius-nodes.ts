@@ -121,11 +121,11 @@ export function defaultAlthiusNodeConfig(kind: AlthiusWorkflowNode): Record<stri
   }
 }
 
-// Cartões compactos da cadência (decisão do Renan, 03/12): o cartão dos nós do Althius tem 210px (era 320px) e a
+// Cartões compactos da cadência (decisão do Renan, 03/12): o cartão dos nós do Althius tem 200px (era 320px) e a
 // configuração aparece só com o nó selecionado, então a cadência da empresa cabe na tela com zoom >= 75% mesmo com a
-// barra lateral larga. Coluna = 210 + 80 de folga (as portas ficam 40px para fora do cartão de cada lado).
-export const ALTHIUS_NODE_WIDTH = 210;
-export const CADENCE_COLUMN = ALTHIUS_NODE_WIDTH + 80;
+// barra lateral larga. Coluna = 200 + 76 de folga (as portas ficam 40px para fora do cartão de cada lado).
+export const ALTHIUS_NODE_WIDTH = 200;
+export const CADENCE_COLUMN = ALTHIUS_NODE_WIDTH + 76;
 export const CADENCE_ROW = 170;
 /** Espaçamento das cadências desenhadas antes dos cartões compactos (320px + 120px de folga). */
 const LEGACY_CADENCE_COLUMN = 440;
