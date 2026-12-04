@@ -37,6 +37,7 @@ import { ComputerUpdateProgress } from "../components/ComputerUpdateProgress";
 import { CallCard, CallReturnBar } from "../components/call/CallCard";
 import { IncomingCall } from "../components/call/IncomingCall";
 import { PageLoading } from "../components/PageLoading";
+import { NewThreadButton, ThreadTabs } from "../components/threads/ThreadTabs";
 import type { ArtifactTarget } from "../lib/artifact-open";
 import { authClient } from "../lib/auth";
 import {
@@ -50,6 +51,7 @@ import {
   getBotsSidebarDensity,
   subscribeBotsSidebarDensity,
 } from "../lib/bots-sidebar-density-pref";
+import { readBotsSidebarCollapsed, writeBotsSidebarCollapsed } from "../lib/bots-sidebar-pref";
 import { setCallMinimized, startCall, useCallSession } from "../lib/call-session";
 import {
   getComposerEnterToSend,
@@ -57,6 +59,7 @@ import {
 } from "../lib/composer-enter-to-send-pref";
 import { computersAreUnavailable } from "../lib/computer-sandbox";
 import { desktopBridge } from "../lib/desktop";
+import { setNotificationLevels } from "../lib/notification-levels-store";
 import { PENDING_MESSAGE_PREFIX, withPendingSends } from "../lib/pending-sends";
 import { markAfterPaint, markOnce } from "../lib/performance";
 import { lazyComponent, usePreloadRecoveryState } from "../lib/preload-recovery";
@@ -76,16 +79,19 @@ import { getToolActivityEnabled, subscribeToolActivity } from "../lib/tool-activ
 import type { AppearancePreference } from "../lib/ui-appearance";
 import { getUiAppearancePreference, setUiAppearance } from "../lib/ui-appearance";
 import { useDesktopBadge } from "../lib/use-desktop-badge";
+import { useKeyboardShortcuts } from "../lib/use-keyboard-shortcuts";
 import { HostComputerPrompt } from "./HostComputerPrompt";
 import { RoutineList } from "./RoutineEditor";
 import { useSettingsNavItems } from "./settings-nav";
 import { ArchivedChats } from "./shell/archived-chats";
+import { BotCreatePicker } from "./shell/bot-picker";
 import { BotRail } from "./shell/bot-rail";
 import { ChatContextMenu } from "./shell/chat-context-menu";
 import { ChatHeader } from "./shell/chat-header";
 import { FALLBACK_BOT_COLOR } from "./shell/chat-shared";
 import type { CommandPaletteAction } from "./shell/command-palette";
 import { Composer } from "./shell/composer";
+import { ComposerAgentPicker } from "./shell/composer-agent-picker";
 import { ComposerBotControls } from "./shell/composer-controls";
 import { ComputerOverlay } from "./shell/computer-overlay";
 import { ComputerPanel } from "./shell/computer-panel";
@@ -96,11 +102,20 @@ import { ShellDialogs, useShellDialogs } from "./shell/shell-dialogs";
 import { AppOverlays, SettingsOverlays } from "./shell/shell-overlays";
 import { ShellSidebar } from "./shell/shell-sidebar";
 import { ShellSidePanel } from "./shell/side-panel";
+import { RailCreditsAlert } from "./shell/sidebar-credits-card";
 import { useCreateMenu } from "./shell/sidebar-header";
 import { BotsSidebarLayout } from "./shell/sidebar-layout";
-import { SidebarRoster } from "./shell/sidebar-roster";
-import { commitSpaceRename, countUnreadChats, sidebarGroupsForSpaces } from "./shell/space-sidebar";
+import { formatRosterTime, SidebarRoster } from "./shell/sidebar-roster";
+import type { SidebarWideTab } from "./shell/sidebar-wide-controls";
+import {
+  commitSpaceRename,
+  countUnreadChats,
+  sidebarGroupsForSpaces,
+  withWaitingGroup,
+} from "./shell/space-sidebar";
+import { TopicDraftEmpty } from "./shell/topic-draft-empty";
 import { Transcript } from "./shell/transcript";
+import { useAgentThreads } from "./shell/use-agent-threads";
 import { useBrowserNotifications } from "./shell/use-browser-notifications";
 import { useChatRead } from "./shell/use-chat-read";
 import { useComposerActions } from "./shell/use-composer-actions";
@@ -207,8 +222,19 @@ function SpaceShell() {
     refreshBots,
   } = roster;
   const { collapsedSidebarSections, toggleSidebarSection } = useSidebarExpansion(userId);
-  // Round 5: the 248px nav panel is gone on desktop; the 64px rail is the whole sidebar (Grok Bot style).
-  const botsSidebarCollapsed = true;
+  // OpenBot wide sidebar on desktop: the nav panel (search + filter + new, Todos/Não lidas tabs, bots in
+  // collapsible folders with preview and time) is open by default; the person can fold it back to the 64px rail,
+  // and that choice is kept per user (althius:bots-sidebar-collapsed:<userId>).
+  const [botsSidebarCollapsed, setBotsSidebarCollapsedState] = useState(() =>
+    readBotsSidebarCollapsed(userId),
+  );
+  // The session (and so the user id) can arrive after the first render: read that user's choice then.
+  const sidebarPrefUser = useRef<string | null | undefined>(userId);
+  useEffect(() => {
+    if (sidebarPrefUser.current === userId) return;
+    sidebarPrefUser.current = userId;
+    if (userId) setBotsSidebarCollapsedState(readBotsSidebarCollapsed(userId));
+  }, [userId]);
   const moduleLabels = useModuleLabels();
   const paletteModules = useVisibleModules();
   const search = useSidebarSearch({ rpc, navigate });
@@ -236,6 +262,14 @@ function SpaceShell() {
     peerBotName: string;
   } | null>("peerConversation", null);
   const agentSkillsQuery = useQuery(queries.agentSkills.list.queryOptions());
+  // The sidebar alert card reads the credits once in a while; a deployment without platform credits shows nothing.
+  const platformCreditsQuery = useQuery({
+    ...queries.usage.platformCredits.queryOptions(),
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+  const notificationSettings = useQuery(queries.notifications.settings.queryOptions()).data;
+  useEffect(() => setNotificationLevels(notificationSettings), [notificationSettings]);
   const agentSkills = agentSkillsQuery.data ?? NO_AGENT_SKILLS;
   const setAgentSkills = useCallback(
     (skills: AgentSkillCatalogEntry[]) =>
@@ -312,6 +346,25 @@ function SpaceShell() {
   const activeGroup = groups.find((group) => group.id === groupId);
   const activeBotId = useRef<string | undefined>(inGroup ? undefined : active?.id);
   activeBotId.current = inGroup ? undefined : active?.id;
+  // OpenBot's rebindable shortcuts (Settings → Keyboard).
+  useKeyboardShortcuts({
+    globalSearch: () => dialogs.setCommandPaletteOpen((open) => !open),
+    newAgent: () => dialogs.setCreateBotOpen(true),
+    previousChat: () => stepChat(-1),
+    nextChat: () => stepChat(1),
+    focusComposer: () =>
+      document
+        .querySelector<HTMLTextAreaElement>('[data-testid="composer-field"] textarea')
+        ?.focus(),
+    showShortcuts: () => openSettings("keyboard"),
+    openSettings: () => openSettings("general"),
+  });
+  function stepChat(step: number) {
+    if (bots.length === 0) return;
+    const index = bots.findIndex((bot) => bot.id === active?.id);
+    const next = bots[(index + step + bots.length) % bots.length];
+    if (next) navigate(`/app/${next.id}`);
+  }
   const activeGroupId = useRef<string | undefined>(groupId);
   activeGroupId.current = groupId;
   const computerState = useComputerState({ rpc, panel, activeId: active?.id, activeBotId });
@@ -354,6 +407,14 @@ function SpaceShell() {
     activeBotId,
   });
   const read = useChatRead({ rpc, active, groupId, activeGroup, setBots, setGroups });
+  const openTopicBot = useCallback((id: string) => navigate(`/app/${id}`), [navigate]);
+  const agentThreads = useAgentThreads({
+    rpc,
+    active,
+    inGroup,
+    openBotChat: openTopicBot,
+    formatTime: formatRosterTime,
+  });
   const {
     refreshThread,
     refreshGroupThread,
@@ -365,6 +426,7 @@ function SpaceShell() {
     terminalRunReceipts,
   } = useThreadSync({
     rpc,
+    topicId: agentThreads.topicId,
     queries,
     thread,
     computerState,
@@ -444,12 +506,25 @@ function SpaceShell() {
   );
   const sidebarGroups = useMemo(
     () =>
-      sidebarGroupsForSpaces(sidebarSpaces, miniSidebar ? "" : search.query, {
-        pinned: t`Pinned`,
-        unassigned: t`Unassigned`,
-      }),
+      withWaitingGroup(
+        sidebarGroupsForSpaces(sidebarSpaces, miniSidebar ? "" : search.query, {
+          pinned: t`Pinned`,
+          unassigned: t`Unassigned`,
+          defaultSpace: t`Personal`,
+        }),
+        t`Needs you`,
+      ),
     [sidebarSpaces, search.query, miniSidebar, t],
   );
+  // OpenBot wide sidebar: the "Não lidas" tab lists only chats with unread messages.
+  const [sidebarWideTab, setSidebarWideTab] = useState<SidebarWideTab>("all");
+  const sidebarUnreadCount = useMemo(() => countUnreadChats(sidebarGroups), [sidebarGroups]);
+  const sidebarGroupsForTab = useMemo(() => {
+    if (sidebarWideTab !== "unread") return sidebarGroups;
+    return sidebarGroups
+      .map((group) => ({ ...group, bots: group.bots.filter((item) => item.chat.unread) }))
+      .filter((group) => group.bots.length > 0);
+  }, [sidebarGroups, sidebarWideTab]);
   // The Dock badge ignores the roster search box: a filter must not hide unread chats.
   const unreadChatCount = useMemo(
     () => countUnreadChats(sidebarGroupsForSpaces(sidebarSpaces, "")),
@@ -595,6 +670,7 @@ function SpaceShell() {
   const composer = useComposerActions({
     rpc,
     activeId: active?.id,
+    topicId: agentThreads.topicId,
     inGroup,
     groupId,
     activeBotId,
@@ -722,8 +798,10 @@ function SpaceShell() {
     thread.setTaughtSkillsBotId(id);
   }, []);
 
-  /** The rail can no longer be expanded into the old nav panel, so collapse requests are ignored. */
-  function setBotsSidebarCollapsedPref(_collapsed: boolean) {}
+  function setBotsSidebarCollapsedPref(collapsed: boolean) {
+    setBotsSidebarCollapsedState(collapsed);
+    writeBotsSidebarCollapsed(userId, collapsed);
+  }
 
   function openSettings(section: SettingsSection = "general", spaceId: string | null = null) {
     setOverlay({ kind: "settings", section, spaceId });
@@ -878,7 +956,7 @@ function SpaceShell() {
       collapsed={botsSidebarCollapsed}
       onCollapsedChange={setBotsSidebarCollapsedPref}
       onPreviewCollapsedChange={setBotsSidebarCollapsedPref}
-      resizable={false}
+      resizable={!botsSidebarCollapsed}
       computerOpen={computerOpen}
       data-testid="shell-root"
       data-ready={shellReady}
@@ -904,6 +982,30 @@ function SpaceShell() {
         search={search}
         bots={bots}
         navigate={navigate}
+        wideTab={sidebarWideTab}
+        onWideTab={setSidebarWideTab}
+        unreadCount={sidebarUnreadCount}
+        createMenu={
+          <BotCreatePicker
+            bots={bots}
+            onCreateBot={() => {
+              setCreateMenuOpen(false);
+              dialogs.setCreateBotOpen(true);
+            }}
+            onOpenBot={(id) => {
+              setCreateMenuOpen(false);
+              navigate(`/app/${id}`);
+            }}
+            onCreateGroup={() => {
+              setCreateMenuOpen(false);
+              setPanel("create-group");
+            }}
+            onCreateSpace={() => {
+              setCreateMenuOpen(false);
+              dialogs.setNewSpaceOpen(true);
+            }}
+          />
+        }
         renderRail={({ accountMenu, modules, notices }) => (
           <BotRail
             mini={miniSidebar}
@@ -945,15 +1047,27 @@ function SpaceShell() {
             setCreateBotOpen={dialogs.setCreateBotOpen}
             onIntegrations={() => setOverlay({ kind: "integrations" })}
             onSearch={() => dialogs.setCommandPaletteOpen(true)}
+            onExpand={
+              botsSidebarCollapsed && !isMobileSidebar
+                ? () => setBotsSidebarCollapsedPref(false)
+                : undefined
+            }
             accountMenu={accountMenu}
             modules={modules}
             notices={notices}
+            alerts={
+              <RailCreditsAlert
+                credits={platformCreditsQuery.data}
+                onOpenUsage={() => openSettings("usage")}
+              />
+            }
+            agentThreads={agentThreads.sidebar}
           />
         )}
         roster={
           <SidebarRoster
             mini={miniSidebar}
-            sidebarGroups={sidebarGroups}
+            sidebarGroups={miniSidebar ? sidebarGroups : sidebarGroupsForTab}
             collapsedSidebarSections={collapsedSidebarSections}
             bootstrapMe={bootstrapMe}
             botSections={botSections}
@@ -981,6 +1095,7 @@ function SpaceShell() {
             reorderRosterBot={roster.reorderRosterBot}
             activeSnapshot={activeSnapshot}
             botMenuContent={botMenuContent}
+            agentThreads={agentThreads.sidebar}
           />
         }
         archived={
@@ -1039,6 +1154,19 @@ function SpaceShell() {
               active={active}
               activeGroup={activeGroup}
               activeSnapshot={activeSnapshot}
+              topicTabs={
+                agentThreads.header && agentThreads.header.tabs.length > 0 ? (
+                  <ThreadTabs {...agentThreads.header} />
+                ) : null
+              }
+              newTopic={
+                agentThreads.header ? (
+                  <NewThreadButton
+                    disabled={!agentThreads.header.canStartNew}
+                    onNew={agentThreads.header.onNew}
+                  />
+                ) : null
+              }
               phoneCallsEnabled={Boolean(bootstrapMe?.phoneCallsEnabled)}
               inCall={Boolean(active) && call?.botId === active?.id}
               panelOpen={chatPanelOpen}
@@ -1067,6 +1195,8 @@ function SpaceShell() {
                   <Trans>New bot</Trans>
                 </Button>
               </div>
+            ) : agentThreads.draft && active ? (
+              <TopicDraftEmpty name={active.name} />
             ) : (
               <Transcript
                 key={activeSnapshot?.threadId}
@@ -1108,6 +1238,7 @@ function SpaceShell() {
                   composer.setReplyQuote(quote);
                 }}
                 onReact={composer.reactToMessage}
+                onBranch={!inGroup && active ? agentThreads.branch : undefined}
                 onJumpToMessage={jumpToReplyMessage}
                 onOpenPeerMessages={(peer) => {
                   setPeerConversation(peer);
@@ -1190,16 +1321,24 @@ function SpaceShell() {
               mentionTargets={composerMentionTargets}
               botControls={
                 active && !inGroup ? (
-                  <ComposerBotControls
-                    bot={active}
-                    disabled={Boolean(recordingSkill)}
-                    onSaveBot={async (patch) => {
-                      const updated = await rpc.bots.update({ botId: active.id, ...patch });
-                      setBots((current) =>
-                        current.map((bot) => (bot.id === updated.id ? updated : bot)),
-                      );
-                    }}
-                  />
+                  <>
+                    <ComposerAgentPicker
+                      bots={bots}
+                      activeBotId={active.id}
+                      disabled={Boolean(recordingSkill)}
+                      onOpenBot={(id) => navigate(`/app/${id}`)}
+                    />
+                    <ComposerBotControls
+                      bot={active}
+                      disabled={Boolean(recordingSkill)}
+                      onSaveBot={async (patch) => {
+                        const updated = await rpc.bots.update({ botId: active.id, ...patch });
+                        setBots((current) =>
+                          current.map((bot) => (bot.id === updated.id ? updated : bot)),
+                        );
+                      }}
+                    />
+                  </>
                 ) : undefined
               }
               agentSkills={agentSkills}

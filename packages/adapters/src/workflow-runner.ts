@@ -98,6 +98,11 @@ export type WorkflowRunHandlers = {
     config: Record<string, unknown>;
     upstream: Record<string, unknown>;
     signal?: AbortSignal;
+    /**
+     * W2e: true when an approval step of this run was approved. External sends (WhatsApp, e-mail) only go out then;
+     * otherwise the message is prepared and nothing is sent.
+     */
+    approvedInRun?: boolean;
   }) => Promise<WorkflowStepOutput>;
   /** Override HTTP requester for offline deterministic tests (defaults to SSRF-safe `fetchSafeHttpRequest`). */
   safeHttpRequest?: typeof fetchSafeHttpRequest;

@@ -1,0 +1,18 @@
+{
+  "name": "@openbot/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./source": {
+      "types": "./types/source-text.d.ts",
+      "default": "./src/source-text.ts"
+    }
+  },
+  "dependencies": {
+    "@openbot/contracts": "workspace:*"
+  },
+  "scripts": {
+    "types": "tsc -p tsconfig.types.json && node ../openbot-workflow-engine/tools/fix-dts-extensions.mjs types"
+  }
+}

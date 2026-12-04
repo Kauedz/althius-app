@@ -151,6 +151,8 @@ export function createJobReconciler(
     reconcileIdleComputers?: () => Promise<void>;
     reconcileDeadJobs?: () => Promise<void>;
     reconcileSequences?: () => Promise<void>;
+    /** W2e: scheduled workflow triggers, run by the workflow engine cloned from OpenBot. */
+    reconcileWorkflowSchedules?: () => Promise<void>;
     reconcileDiscovery?: () => Promise<void>;
     reconcileActorHealth?: () => Promise<void>;
     reconcileCnpjBase?: () => Promise<void>;
@@ -215,6 +217,7 @@ export function createJobReconciler(
           deps.reconcileIdleComputers,
           deps.reconcileDeadJobs,
           deps.reconcileSequences,
+          deps.reconcileWorkflowSchedules,
           deps.reconcileDiscovery,
           deps.reconcileActorHealth,
           deps.reconcileCnpjBase,

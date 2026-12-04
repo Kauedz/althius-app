@@ -24,6 +24,8 @@ const APPROVAL_EXEMPT_TOOLS = new Set([
   "company_profile_set",
   "onboarding_step",
   "plan_set",
+  // Only ends a routine run quietly; it touches nothing.
+  "routine_no_update",
   "request_takeover",
   "request_secret",
   "generate_secret",
@@ -33,6 +35,8 @@ const APPROVAL_EXEMPT_TOOLS = new Set([
   "schedule_list",
   "schedule_update",
   "schedule_cancel",
+  // Only ends a routine run as failed with a reason for its owner.
+  "routine_report_failure",
   "list_fleet",
   "organize_bot",
   // The wallet owner approves every purchase in the wallet itself; a card here would ask twice.
@@ -284,6 +288,8 @@ const OWN_STATE_RESULT_TOOLS = new Set([
   "account_list",
   "always_on_configure",
   "always_on_status",
+  "ask_confirm",
+  "ask_form",
   "ask_user",
   "attach_file",
   "computer_tool_status",

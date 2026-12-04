@@ -7,7 +7,8 @@ export type ShellModuleId =
   | "signals"
   | "approvals"
   | "hub"
-  | "marketing";
+  | "marketing"
+  | "workflows";
 
 export interface ShellModule {
   id: ShellModuleId;
@@ -15,6 +16,16 @@ export interface ShellModule {
   kind: "page" | "overlay";
   path?: string;
 }
+
+/**
+ * W2d: Sequences left the primary navigation (cadences are drawn in Workflows). The pages stay reachable by
+ * direct links (/app/sequencias, /app/sequencias/:id) from the account page, approvals and notices.
+ */
+export const SEQUENCES_LEGACY_MODULE = {
+  id: "sequences",
+  kind: "page",
+  path: "/app/sequencias",
+} as const satisfies ShellModule;
 
 /** Legacy routes preserved only for direct deep links; removed from primary navigation per G25. */
 export const HUB_LEGACY_MODULE = {
@@ -37,13 +48,14 @@ export const SHELL_MODULES = [
   // Memória comes first: the ICP is built there with the bot (spec 25/11).
   { id: "memory", kind: "page", path: "/app/memoria" },
   { id: "accounts", kind: "page", path: "/app/contas" },
-  { id: "sequences", kind: "page", path: "/app/sequencias" },
   { id: "signals", kind: "page", path: "/app/sinais" },
   { id: "approvals", kind: "page", path: "/app/aprovacoes" },
+  { id: "workflows", kind: "page", path: "/app/workflows" },
 ] as const satisfies readonly ShellModule[];
 
 const ALL_ROUTE_MODULES: readonly ShellModule[] = [
   ...SHELL_MODULES,
+  SEQUENCES_LEGACY_MODULE,
   HUB_LEGACY_MODULE,
   MARKETING_SHELL_MODULE,
 ];

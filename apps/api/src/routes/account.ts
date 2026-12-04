@@ -32,6 +32,13 @@ import { ORPCError } from "@orpc/server";
 import { aiConsentStatus, allowAiConsent } from "../ai-consent.js";
 import type { BillingService } from "../billing.js";
 import { firstModelConnectAnalytics } from "../model-connect-analytics.js";
+import {
+  loadNotificationSettings,
+  muteNotifications,
+  setBotNotificationLevel,
+  setSpaceNotificationLevel,
+  unmuteNotifications,
+} from "../notification-settings.js";
 import type { RouterDeps } from "../router.js";
 import { withSerializableRetry } from "../serializable-retry.js";
 import {
@@ -252,6 +259,21 @@ export function accountRoutes(ctx: RouterContext) {
         await deps.pushTokens.remove(context.actor.userId);
         return { ok: true as const };
       }),
+      settings: authed.notifications.settings.handler(({ context }) =>
+        loadNotificationSettings(deps.prisma, context.actor),
+      ),
+      setLevel: authed.notifications.setLevel.handler(({ context, input }) =>
+        setSpaceNotificationLevel(deps.prisma, context.actor, input.level),
+      ),
+      setBotLevel: authed.notifications.setBotLevel.handler(({ context, input }) =>
+        setBotNotificationLevel(deps.prisma, context.actor, input.botId, input.level),
+      ),
+      mute: authed.notifications.mute.handler(({ context, input }) =>
+        muteNotifications(deps.prisma, context.actor, input.durationMs),
+      ),
+      unmute: authed.notifications.unmute.handler(({ context }) =>
+        unmuteNotifications(deps.prisma, context.actor),
+      ),
     },
     voice: {
       catalog: authed.voice.catalog.handler(async () =>

@@ -324,6 +324,8 @@ import {
   IcpProfileSchema,
   ListIcpsInputSchema,
   ListSignalDefinitionsInputSchema,
+  PreviewIcpInputSchema,
+  PreviewIcpOutputSchema,
   SignalDefinitionSchema,
   UpsertIcpInputSchema,
   UpsertSignalDefinitionInputSchema,
@@ -357,6 +359,12 @@ import {
 } from "./marketing.js";
 import { ModelHeadersSchema } from "./model-headers.js";
 import { ModelRoleSchema, ModelRoleUpdateSchema, ModelRoleViewSchema } from "./model-roles.js";
+import {
+  MuteNotificationsInput,
+  NotificationSettingsSchema,
+  SetBotNotificationLevelInput,
+  SetNotificationLevelInput,
+} from "./notification-levels.js";
 import { OnboardingStateSchema } from "./onboarding.js";
 import { PaymentWalletStatusSchema } from "./payments.js";
 import {
@@ -436,6 +444,15 @@ import {
   TeamMapBroadcastOutputSchema,
   TeamMapListOutputSchema,
 } from "./team-map.js";
+import {
+  BranchTopicInput,
+  RenameTopicInput,
+  StartTopicInput,
+  TopicInput,
+  TopicListInput,
+  TopicListSchema,
+  TopicSchema,
+} from "./thread-topics.js";
 
 const botId = z.object({ botId: Id });
 const groupId = z.object({ groupId: Id });
@@ -444,6 +461,8 @@ const threadTarget = z
   .object({
     botId: Id.optional(),
     groupId: Id.optional(),
+    /** One of the bot's topics instead of its main chat. */
+    topicId: Id.optional(),
   })
   .superRefine((input, ctx) => {
     const hasBot = Boolean(input.botId);
@@ -453,6 +472,13 @@ const threadTarget = z
         code: "custom",
         message: "Provide exactly one of botId or groupId",
         path: ["botId"],
+      });
+    }
+    if (input.topicId && !hasBot) {
+      ctx.addIssue({
+        code: "custom",
+        message: "topicId requires botId",
+        path: ["topicId"],
       });
     }
   });
@@ -826,6 +852,17 @@ export const appContract = {
       }),
     ),
   },
+  /** More conversations with one bot beside its main chat (OpenBot agent threads). */
+  topics: {
+    list: oc.input(TopicListInput).output(TopicListSchema),
+    /** A new topic whose first message is `text`; also "run in a new topic". */
+    start: oc.input(StartTopicInput).output(TopicSchema),
+    rename: oc.input(RenameTopicInput).output(TopicSchema),
+    archive: oc.input(TopicInput).output(TopicSchema),
+    reopen: oc.input(TopicInput).output(TopicSchema),
+    /** "Branch from here": a topic holding the chat up to a finished answer. */
+    branch: oc.input(BranchTopicInput).output(TopicSchema),
+  },
   threads: {
     head: oc.input(threadTarget).output(
       z.object({
@@ -1038,6 +1075,7 @@ export const appContract = {
     list: oc.input(ListIcpsInputSchema.optional()).output(z.array(IcpProfileSchema)),
     upsert: oc.input(UpsertIcpInputSchema).output(IcpProfileSchema),
     activate: oc.input(ActivateIcpInputSchema).output(IcpProfileSchema),
+    preview: oc.input(PreviewIcpInputSchema.optional()).output(PreviewIcpOutputSchema),
   },
   memory: {
     list: oc
@@ -2260,6 +2298,12 @@ export const appContract = {
       .input(z.object({ token: z.string().min(8).max(512).regex(/^\S+$/) }))
       .output(z.object({ ok: z.literal(true) })),
     unregisterPush: oc.output(z.object({ ok: z.literal(true) })),
+    /** Levels and mute for the person in this space (OpenBot NotificationMatrix). */
+    settings: oc.output(NotificationSettingsSchema),
+    setLevel: oc.input(SetNotificationLevelInput).output(NotificationSettingsSchema),
+    setBotLevel: oc.input(SetBotNotificationLevelInput).output(NotificationSettingsSchema),
+    mute: oc.input(MuteNotificationsInput).output(NotificationSettingsSchema),
+    unmute: oc.output(NotificationSettingsSchema),
   },
   search: {
     query: oc.input(z.object({ q: z.string().max(200) })).output(SearchQueryOutputSchema),
@@ -2506,6 +2550,10 @@ export const appContract = {
     listRuns: oc.input(ListAutomationRunsInput.optional()).output(z.array(AutomationRunSchema)),
     getRun: oc.input(z.object({ runId: Id })).output(AutomationRunSchema),
     subscribeRun: oc.input(z.object({ runId: Id })).output(eventIterator(AutomationRunEventSchema)),
+    /** W2e: decision on an approval step of a run executed by the workflow engine cloned from OpenBot. */
+    decideRun: oc
+      .input(z.object({ runId: Id, approved: z.boolean() }))
+      .output(AutomationRunSchema),
   },
   customSignals: {
     list: oc.output(z.array(CustomSignalDefinitionSchema)),

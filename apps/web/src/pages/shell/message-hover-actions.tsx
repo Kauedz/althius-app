@@ -11,7 +11,7 @@ import {
   PopoverTrigger,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Copy, MessageSquareDot, MoreHorizontal, Reply, Smile } from "lucide-react";
+import { Copy, MessageSquareDot, MoreHorizontal, Reply, Smile, Split } from "lucide-react";
 import { useState } from "react";
 import { MessageHoverMetadata } from "../../components/MessageHoverMetadata";
 import { copyableMessageText } from "../../lib/message-text";
@@ -21,6 +21,7 @@ export function MessageHoverActions({
   side,
   onReply,
   onMarkUnread,
+  onBranch,
   markedUnread = false,
   onReact,
 }: {
@@ -28,6 +29,8 @@ export function MessageHoverActions({
   side: "start" | "end";
   onReply: (message: ThreadMessage) => void;
   onMarkUnread: (message: ThreadMessage) => void;
+  /** OpenBot MessageRendering onBranch: a bot reply can start a new topic. */
+  onBranch?: ((message: ThreadMessage) => void) | undefined;
   markedUnread?: boolean;
   onReact: (message: ThreadMessage, reaction: MessageReaction) => Promise<void>;
 }) {
@@ -108,6 +111,17 @@ export function MessageHoverActions({
               >
                 <MessageSquareDot size={14} strokeWidth={1.7} />
                 <Trans>Mark as unread</Trans>
+              </DropdownMenuItem>
+            ) : null}
+            {onBranch && message.role === "bot" && message.runId ? (
+              <DropdownMenuItem
+                onClick={() => {
+                  setMoreOpen(false);
+                  onBranch(message);
+                }}
+              >
+                <Split size={14} strokeWidth={1.7} />
+                <Trans>Branch from here</Trans>
               </DropdownMenuItem>
             ) : null}
             <DropdownMenuItem onClick={copyMessage}>

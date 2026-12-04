@@ -1,0 +1,49 @@
+{
+  "name": "@althius/openbot-workflow-engine",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Motor de workflows do OpenBot copiado literalmente (src/backend/workflows) e seus auxiliares, com os mesmos nomes de arquivo e caminhos relativos.",
+  "exports": {
+    ".": {
+      "types": "./types/backend/workflows/workflows.d.ts",
+      "default": "./src/backend/workflows/workflows.ts"
+    },
+    "./store": {
+      "types": "./types/backend/workflows/workflow-store.d.ts",
+      "default": "./src/backend/workflows/workflow-store.ts"
+    },
+    "./run-store": {
+      "types": "./types/backend/workflows/workflow-run-store.d.ts",
+      "default": "./src/backend/workflows/workflow-run-store.ts"
+    },
+    "./github-store": {
+      "types": "./types/backend/workflows/workflow-github-store.d.ts",
+      "default": "./src/backend/workflows/workflow-github-store.ts"
+    },
+    "./triggers": {
+      "types": "./types/backend/workflows/workflow-triggers.d.ts",
+      "default": "./src/backend/workflows/workflow-triggers.ts"
+    },
+    "./schema.sql": "./schema/openbot-workflow-engine-schema.sql"
+  },
+  "scripts": {
+    "check": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.types.json && node ./tools/fix-dts-extensions.mjs types",
+    "types": "tsc -p tsconfig.types.json && node ./tools/fix-dts-extensions.mjs types",
+    "test": "vitest run --root ../.. packages/openbot-workflow-engine/src"
+  },
+  "dependencies": {
+    "effect": "4.0.6",
+    "ts-log": "2.2.7",
+    "@openbot/contracts": "workspace:*",
+    "@openbot/i18n": "workspace:*",
+    "@openbot/logging": "workspace:*",
+    "@openbot/team-client": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "typescript": "7.0.2",
+    "vitest": "4.1.12"
+  }
+}

@@ -1,5 +1,5 @@
 import type { WorkflowRunHandlers } from "@althius/adapters";
-import { executeWorkflowRun } from "@althius/adapters";
+import { createOpenBotWorkflowEngine, createPostgresEngineStateStore } from "@althius/adapters";
 import type { AutomationRunEvent, WorkflowTriggerKind } from "@althius/contracts";
 import {
   createAutomationRun,
@@ -78,12 +78,26 @@ export function automationsRoutes(ctx: RouterContext) {
     }
   };
 
+  // Without real executors (tests), a notify output only records its text; WhatsApp/e-mail outputs never send here.
   const defaultHandlers: WorkflowRunHandlers = {
-    deliverOutput: async ({ target, title, message }) => ({
-      text: `[${target}] ${title ? `${title}: ` : ""}${message}`.trim(),
-    }),
+    deliverOutput: async ({ target, title, message }) => {
+      if (target === "whatsapp" || target === "email") {
+        return {
+          text: `Mensagem de ${target === "email" ? "e-mail" : "WhatsApp"} preparada. Nada foi enviado: o envio não está configurado.`,
+          json: { target, sent: false },
+        };
+      }
+      return { text: `[${target}] ${title ? `${title}: ` : ""}${message}`.trim() };
+    },
     ...deps.automationHandlers,
   };
+
+  // W2e: "Executar" runs on the workflow engine cloned from OpenBot, with its per-space state in Postgres (RLS).
+  const engine = createOpenBotWorkflowEngine({
+    state: createPostgresEngineStateStore(deps.prisma),
+    prisma: deps.prisma,
+    providers: defaultHandlers,
+  });
 
   return {
     automations: {
@@ -178,21 +192,21 @@ export function automationsRoutes(ctx: RouterContext) {
         activeRuns.set(run.id, { spaceId, controller });
         getOrCreateChannel(run.id, spaceId);
 
-        void executeWorkflowRun({
-          prisma: deps.prisma,
-          spaceId,
-          workflowId: workflow.id,
-          runId: run.id,
-          graph: workflow.graph,
-          defaultBotId: workflow.defaultBotId,
-          triggerNodeId: run.triggerNodeId,
-          triggerType,
-          triggerPayload: input.payload ?? null,
-          fromNodeId: input.fromNodeId ?? null,
-          handlers: defaultHandlers,
-          signal: controller.signal,
-          onEvent: (event) => publishEvent(spaceId, event),
-        })
+        void engine
+          .startRun({
+            spaceId,
+            workflowId: workflow.id,
+            workflowName: workflow.name,
+            runId: run.id,
+            graph: workflow.graph,
+            defaultBotId: workflow.defaultBotId,
+            triggerNodeId: run.triggerNodeId,
+            triggerType,
+            triggerPayload: input.payload ?? null,
+            fromNodeId: input.fromNodeId ?? null,
+            signal: controller.signal,
+            onEvent: (event) => publishEvent(spaceId, event),
+          })
           .catch(async (cause) => {
             const message = cause instanceof Error ? cause.message : String(cause);
             await updateAutomationRunStatus(deps.prisma, spaceId, run.id, {
@@ -215,6 +229,23 @@ export function automationsRoutes(ctx: RouterContext) {
           });
 
         return run;
+      }),
+      decideRun: authed.automations.decideRun.handler(async ({ context, input }) => {
+        const spaceId = context.actor.spaceId;
+        const existing = await getAutomationRun(deps.prisma, spaceId, input.runId);
+        if (!existing) throw new ORPCError("NOT_FOUND", { message: "Automation run not found." });
+        if (existing.status !== "waiting_approval") {
+          throw new ORPCError("BAD_REQUEST", { message: "Esta execução não está esperando aprovação." });
+        }
+        await engine.decide({
+          spaceId,
+          runId: input.runId,
+          approved: input.approved,
+          onEvent: (event) => publishEvent(spaceId, event),
+        });
+        const updated = await getAutomationRun(deps.prisma, spaceId, input.runId);
+        if (!updated) throw new ORPCError("NOT_FOUND", { message: "Automation run not found." });
+        return updated;
       }),
       cancelRun: authed.automations.cancelRun.handler(async ({ context, input }) => {
         const spaceId = context.actor.spaceId;

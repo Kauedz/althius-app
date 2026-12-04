@@ -1,8 +1,10 @@
+import { previewIcpCounts } from "@althius/adapters";
 import { canEditSpaceMemoryPath, ICP_GRIFO_PATH } from "@althius/contracts";
 import {
   activateIcpProfile,
   getIcpProfile,
   IcpValidationError,
+  IsolationError,
   listIcpProfiles,
   listSignalDefinitions,
   upsertIcpProfile,
@@ -67,6 +69,41 @@ export function icpRoutes(ctx: RouterContext) {
         await assertIcpEditPermission(deps.prisma, context.actor);
         try {
           return await activateIcpProfile(deps.prisma, context.actor.spaceId, input.id);
+        } catch (error) {
+          mapDomainError(error);
+        }
+      }),
+      preview: authed.icp.preview.handler(async ({ context, input }) => {
+        const spaceId = context.actor.spaceId;
+        let firmographics: unknown = input?.firmographics;
+        let icpId: string | null = null;
+        let icpVersion: number | null = null;
+
+        if (input?.id) {
+          const profile = await getIcpProfile(deps.prisma, spaceId, { id: input.id });
+          if (!profile) throw new IsolationError();
+          icpId = profile.id;
+          icpVersion = profile.version;
+          firmographics = input.firmographics ?? profile.firmographics;
+        } else if (firmographics === undefined) {
+          const profile = await getIcpProfile(deps.prisma, spaceId);
+          if (!profile) {
+            throw new ORPCError("BAD_REQUEST", {
+              message: "Nenhum ICP encontrado para calcular o preview.",
+            });
+          }
+          icpId = profile.id;
+          icpVersion = profile.version;
+          firmographics = profile.firmographics;
+        }
+
+        try {
+          return await previewIcpCounts(deps.prisma, {
+            spaceId,
+            firmographics,
+            icpId,
+            icpVersion,
+          });
         } catch (error) {
           mapDomainError(error);
         }

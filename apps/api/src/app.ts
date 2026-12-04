@@ -54,6 +54,8 @@ import {
   createMessagingTeamChatHistory,
   createMessagingTeamChatSender,
   createModelCreditReconciler,
+  createAutomationHandlers,
+  dispatchTriggerWorkflows,
   createOutboundSender,
   createPaymentWalletProvider,
   createProductAnalytics,
@@ -173,7 +175,9 @@ import {
   rememberMatrixPerson,
   requireMembership,
   rowSecurityWarning,
+  getAutomationWorkflowForWebhook,
   runAsSystem,
+  verifyAutomationWebhookSecret,
   securityEventRetentionDays,
   verifyContentKeys,
 } from "@althius/db";
@@ -254,6 +258,7 @@ import {
 import { mountUserDeviceRoutes } from "./user-devices.js";
 import { mountVoiceHttpRoutes, voiceAccountErrorStatus } from "./voice.js";
 import { mountWebhookHttpRoutes } from "./webhook.js";
+import { readBoundedBody } from "./http-body.js";
 
 /**
  * Native clients always send the app scheme, including in Expo Go, so no
@@ -933,7 +938,23 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
 
   const backupKeys = new AccountBackupKeyStore();
   const outboundSender = createOutboundSender(senderRoutes);
+  // W2e: real executors (agent, LLM, voice, account actions, outputs) for the workflow engine cloned from OpenBot.
+  const automationRuntimeDeps = {
+    prisma,
+    runtime,
+    secretStore: secrets,
+    artifacts,
+    matrix: matrixClient,
+    outboundSender,
+    notifications,
+    voiceServerUrl: env.voiceServerUrl,
+    mcpAllowPrivateEndpoint: env.mcpAllowPrivateEndpoint,
+    onAccountChange: (spaceId: string) => accountEvents.notify(spaceId),
+    workerId: `api:${hostname()}:${process.pid}`,
+  };
+  const automationHandlers = createAutomationHandlers(automationRuntimeDeps);
   const router = createRouter({
+    automationHandlers,
     speechSummary:
       env.voiceSummaryMinChars === undefined
         ? undefined
@@ -1330,6 +1351,47 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     sessionActor,
   );
   mountWebhookHttpRoutes(app, { prisma, secrets, events, jobs });
+  // W2e: webhook trigger of a workflow, executed by the workflow engine cloned from OpenBot.
+  app.post("/api/automations/:id/webhook", async (c) => {
+    const workflowId = c.req.param("id");
+    const authHeader = c.req.header("authorization") ?? "";
+    const bearer = /^Bearer\s+(.+)$/i.exec(authHeader)?.[1]?.trim() ?? null;
+    const candidate = bearer || c.req.header("x-althius-webhook-secret")?.trim() || null;
+    const found = await runAsSystem("automation webhook lookup", () =>
+      getAutomationWorkflowForWebhook(prisma, workflowId),
+    );
+    if (!found || !verifyAutomationWebhookSecret(candidate, found.webhookSecretHash)) {
+      return c.json({ error: "Unauthorized" }, 401);
+    }
+    const rawBody = await readBoundedBody(c.req.raw, 256 * 1024);
+    if (rawBody === null) return c.json({ error: "Payload too large" }, 413);
+    let payload: Record<string, unknown> = {};
+    if (rawBody.trim()) {
+      try {
+        const parsed = JSON.parse(rawBody);
+        payload =
+          parsed && typeof parsed === "object" && !Array.isArray(parsed)
+            ? (parsed as Record<string, unknown>)
+            : { value: parsed };
+      } catch {
+        payload = { text: rawBody };
+      }
+    }
+    const results = await runAsSystem("automation webhook run", () =>
+      dispatchTriggerWorkflows(automationRuntimeDeps, {
+        spaceId: found.workflow.spaceId,
+        triggerKind: "webhook",
+        payload,
+        workflowId,
+        handlers: automationHandlers,
+      }),
+    ).catch((error) => {
+      getLogger().error("automation webhook execution failed", error, { workflowId });
+      return [];
+    });
+    const mine = results.filter((result) => result.workflowId === workflowId);
+    return c.json({ accepted: true, runs: mine.map((result) => result.runId) }, 202);
+  });
   let connectorDispatch: ((event: MessagingInboundEvent) => Promise<void>) | undefined;
   const connectorInbound = createConnectorInbound({
     matrix: matrixClient ?? {

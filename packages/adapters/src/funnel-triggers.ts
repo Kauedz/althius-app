@@ -960,6 +960,20 @@ export interface FunnelTriggerRunnerDeps {
     | undefined;
   autoReview?: AutoReviewProvider | undefined;
   onAccountChange?: ((spaceId: string) => Promise<void>) | undefined;
+  /**
+   * W2e: called once for each funnel event claimed by the worker, so workflow triggers (signal, WhatsApp, e-mail,
+   * funnel event) of the workflow engine cloned from OpenBot can start their runs.
+   */
+  onFunnelEvent?:
+    | ((event: {
+        id: string;
+        spaceId: string;
+        accountId: string;
+        eventType: string;
+        payload: Record<string, unknown>;
+        occurredAt: Date;
+      }) => Promise<void>)
+    | undefined;
 }
 
 type RoutineWithBot = {
@@ -1916,6 +1930,22 @@ export async function processPendingFunnelEvents(
     });
     if (claimed.count !== 1) return;
     totals.processed += 1;
+
+    if (deps.onFunnelEvent) {
+      await deps
+        .onFunnelEvent({
+          id: row.id,
+          spaceId: row.spaceId,
+          accountId: row.accountId,
+          eventType: row.eventType,
+          payload:
+            row.payload && typeof row.payload === "object" && !Array.isArray(row.payload)
+              ? (row.payload as Record<string, unknown>)
+              : {},
+          occurredAt: row.occurredAt,
+        })
+        .catch(() => undefined);
+    }
 
     const spaceConfig = await getFunnelSpaceConfig(deps.prisma, row.spaceId);
     if (!spaceConfig.enabled) return;

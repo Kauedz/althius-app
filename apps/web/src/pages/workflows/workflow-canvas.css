@@ -1,0 +1,287 @@
+/* Copiado do OpenBot (SHA 526becc): packages/ui/src/features/workflows/workflows.css (.wfn-dots, .wfn-viewport,
+   .wfn-hud, .wfn-ink-line, .wfn-eraser) e workflow-nodes.css (.wfn-node, .wfn-card, .wfn-ports, .wfn-port,
+   .wfn-edge). Tokens do OpenBot -> tokens do Althius (--foreground, --card, --border, --edge). */
+
+.wfc-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: default;
+  touch-action: none;
+}
+
+.wfc-viewport[data-space] {
+  cursor: grab;
+}
+
+.wfc-viewport:is([data-panning], [data-dragging]) {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.wfc-dots {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 50%, var(--foreground) 45%, transparent 100%);
+  pointer-events: none;
+}
+
+.wfc-dots circle {
+  fill: color-mix(in srgb, var(--foreground) 15%, transparent);
+}
+
+.wfc-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.wfc-ink {
+  position: absolute;
+  top: 0;
+  left: 0;
+  /* Copiado do OpenBot: packages/ui/src/features/workflows/workflow-nodes.css (.wfn-edges width/height 1px).
+     A 1px box keeps the CSS transform origin (50% 50%) on (0, 0), so lines stay on the node ports at any zoom. */
+  width: 1px;
+  height: 1px;
+  transform-origin: 0 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.wfc-ink-line {
+  fill: none;
+  stroke: var(--wfc-ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wfc-ink-line[data-brush="marker"] {
+  stroke-opacity: 0.45;
+}
+
+.wfc-eraser {
+  position: absolute;
+  z-index: 3;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+  box-shadow: inset 0 0 0 1px var(--foreground);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.wfc-edges {
+  position: absolute;
+  top: 0;
+  left: 0;
+  /* Copiado do OpenBot: packages/ui/src/features/workflows/workflow-nodes.css (.wfn-edges width/height 1px).
+     Without it the default 300x150 SVG box scaled around its center and pushed the wires below the nodes at 50%. */
+  width: 1px;
+  height: 1px;
+  transform-origin: 0 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.wfc-edge {
+  --wfc-edge: color-mix(in srgb, var(--foreground) 32%, transparent);
+  color: var(--wfc-edge);
+}
+
+.wfc-edge[data-selected] {
+  --wfc-edge: var(--foreground);
+}
+
+.wfc-edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.wfc-edge-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.wfc-edge-draft {
+  fill: none;
+  stroke: color-mix(in srgb, var(--foreground) 50%, transparent);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+
+.wfc-node {
+  position: absolute;
+  display: grid;
+  width: var(--wfc-width, 320px);
+  cursor: grab;
+}
+
+.wfc-node[data-kind="agent"],
+.wfc-node[data-kind="llm"] {
+  --wfc-width: 350px;
+}
+
+.wfc-node[data-kind="note"] {
+  --wfc-width: 240px;
+}
+
+/* Cartões compactos da cadência (decisão do Renan, 03/12): nós do Althius com 200px (ALTHIUS_NODE_WIDTH nos
+   contratos, usado pelo "ajustar à tela"), para a cadência da empresa abrir com zoom >= 75%. */
+.wfc-node[data-althius] {
+  --wfc-width: 200px;
+}
+
+.wfc-althius-summary {
+  overflow: hidden;
+  padding: 0 4px 2px 26px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wfc-card {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 8%, transparent);
+  transition: box-shadow 120ms ease-out;
+}
+
+.wfc-node[data-selected] .wfc-card {
+  box-shadow: 0 0 0 1.5px var(--foreground);
+}
+
+.wfc-node[data-kind="note"] .wfc-card {
+  min-height: 160px;
+  background: color-mix(in srgb, #f5d76e 28%, var(--card));
+}
+
+.wfc-node[data-althius] .wfc-card {
+  gap: 6px;
+  padding: 6px 8px;
+}
+
+.wfc-ports {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  gap: 10px;
+  translate: 0 -50%;
+}
+
+.wfc-ports[data-side="in"] {
+  right: calc(100% + 12px);
+}
+
+.wfc-ports[data-side="out"] {
+  left: calc(100% + 12px);
+}
+
+.wfc-port-slot {
+  position: relative;
+  display: grid;
+}
+
+.wfc-port {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--foreground) 10%, var(--card));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 8%, transparent);
+  color: var(--muted-foreground);
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+
+.wfc-node:is(:hover, :focus-within, [data-selected]) .wfc-port,
+.wfc-viewport[data-connecting] .wfc-port {
+  opacity: 1;
+}
+
+.wfc-port[data-armed],
+.wfc-port[data-target] {
+  box-shadow: 0 0 0 2px var(--foreground);
+}
+
+.wfc-hud {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  padding: 4px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--card) 80%, transparent);
+  box-shadow: 0 0 0 1px var(--border);
+  backdrop-filter: blur(12px);
+}
+
+.wfc-hud-tools {
+  bottom: 16px;
+  left: 50%;
+  translate: -50% 0;
+}
+
+.wfc-hud-zoom {
+  right: 16px;
+  bottom: 16px;
+}
+
+.wfc-hud-separator {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--border);
+}
+
+/* W2e: status de cada nó na última execução (motor de workflows clonado do OpenBot). */
+.wfc-run-badge {
+  position: absolute;
+  top: -10px;
+  right: 10px;
+  z-index: 2;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  background: var(--card);
+  color: var(--muted-foreground);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+.wfc-run-badge[data-run-status="running"] {
+  color: var(--stage-hot, #d97706);
+  box-shadow: 0 0 0 1px var(--stage-hot, #d97706);
+}
+.wfc-run-badge[data-run-status="completed"] {
+  color: var(--stage-won, #16a34a);
+  box-shadow: 0 0 0 1px var(--stage-won, #16a34a);
+}
+.wfc-run-badge[data-run-status="failed"] {
+  color: var(--destructive);
+  box-shadow: 0 0 0 1px var(--destructive);
+}
+.wfc-run-badge[data-run-status="waiting_approval"] {
+  color: var(--stage-meeting, #7c3aed);
+  box-shadow: 0 0 0 1px var(--stage-meeting, #7c3aed);
+}
+.wfc-node[data-run-status="skipped"] .wfc-card {
+  opacity: 0.55;
+}
