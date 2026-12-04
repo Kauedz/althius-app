@@ -1,4 +1,7 @@
 import type {
+  AskConfirm,
+  AskForm,
+  AskPlan,
   CacheCapabilities as ConnectionCacheCapabilities,
   ConnectionCatalogItem,
   ModelApiProtocol,
@@ -614,7 +617,13 @@ export interface AgentUsage {
   usageSource?: string | null;
 }
 
-export type UsageOperationKind = "answer" | "setup" | "retrieval" | "subagent" | "compaction";
+export type UsageOperationKind =
+  | "answer"
+  | "setup"
+  | "retrieval"
+  | "subagent"
+  | "compaction"
+  | "memory_review";
 
 export interface ModelCallObserver {
   beforeCall(call: {
@@ -659,6 +668,9 @@ export type AgentRuntimeEvent =
       text: string;
       detail?: string;
       actions?: Array<{ id: string; label: string }>;
+      plan?: AskPlan;
+      confirm?: AskConfirm;
+      form?: AskForm;
     }
   | { type: "takeover"; reason: string; executionId?: string }
   | ({
@@ -748,6 +760,8 @@ export interface BackgroundJobPayloads {
   /** Transcribe (local Whisper) and summarize (client model) a commercial call or voice note. */
   "call.analyze": { interactionId: string };
   "history.compact": { threadId: string };
+  /** Review a thread's chat into long-term memory facts (see memory-review). */
+  "memory.review": { threadId: string };
   /** Finish a Discovery search outside the bot turn; the tool already answered "running". */
   "discovery.search": {
     runId: string;

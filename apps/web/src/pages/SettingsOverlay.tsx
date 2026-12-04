@@ -5,6 +5,8 @@ import { ChevronLeft, ChevronRight, XIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApprovalRulesSettings } from "../components/ApprovalRulesSettings";
 import { computersAreUnavailable } from "../components/ComputersUnavailableHint";
+import { NotificationSettings } from "../components/NotificationSettings";
+import { KeyboardShortcutsSettings } from "../components/KeyboardShortcutsSettings";
 import { SETTINGS_CONTENT_WIDTH, SettingsGroup, SettingsRow } from "../components/SettingsRows";
 import { VaultSettings } from "../components/VaultSettings";
 import type { CreditLedgerView } from "../lib/credit-ledger";
@@ -13,6 +15,7 @@ import { SpaceRpcProvider } from "../lib/space-rpc";
 import {
   ComputerSettingsPanel,
   GeneralSettingsPanels,
+  ProfileSettingsPanel,
   UpdatesSettingsPanel,
   UsageSettingsPanel,
 } from "./AccountSettingsOverlay";
@@ -423,6 +426,16 @@ export function SettingsOverlay({
                   ) : null}
                   {section === "confirmations" ? <ApprovalRulesSettings scope="account" /> : null}
                   {section === "vault" ? <VaultSettings scope="account" /> : null}
+                  {section === "profile" ? (
+                    <ProfileSettingsPanel
+                      email={email}
+                      name={name}
+                      image={image}
+                      onNameSaved={onNameSaved}
+                    />
+                  ) : null}
+                  {section === "notifications" ? <NotificationSettings /> : null}
+                  {section === "keyboard" ? <KeyboardShortcutsSettings /> : null}
                   {section === "messaging" ? <MessagingSettingsPanel /> : null}
                   {section === "wallet" && paymentWalletProvider ? (
                     <PaymentWalletSettingsPanel provider={paymentWalletProvider} />

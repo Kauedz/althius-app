@@ -105,6 +105,7 @@ import {
 import { loadIcpContext } from "./icp-grifo-tools.js";
 import { createMediaGenerationProvider } from "./media-generation-factory.js";
 import { loadAgentMemoryContext } from "./memory-context.js";
+import { memoryReviewCountsTrigger, pendingSkillSuggestionContext } from "./memory-review.js";
 import { HostedModelCreditsRequiredError } from "./model-credit-observer.js";
 import {
   effectiveModelRole,
@@ -912,6 +913,9 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
                 loadAgentMemoryContext(deps.memory, bot.id, context),
                 onboardingContextOf({ memory: deps.memory, bot, context, prisma: deps.prisma }),
                 loadIcpContext(deps.memory, context),
+                memoryReviewCountsTrigger(run.trigger)
+                  ? pendingSkillSuggestionContext(deps.prisma, thread.id).catch(() => undefined)
+                  : Promise.resolve(undefined),
               ]).then((parts) => parts.filter(Boolean).join("\n\n") || undefined),
           (messagingChannelRun && !messagingSenderIsOwner) || guestRun
             ? Promise.resolve("")

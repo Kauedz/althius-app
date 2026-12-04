@@ -29,6 +29,7 @@ import { VERBATIM_TOOL_RESULTS } from "./runtime-context.js";
 import { SCHEDULE_TOOL_NAMES } from "./schedule-tools.js";
 import type { FinishedShellCommand } from "./shell-command-stream.js";
 import { textContentArg } from "./tool-text.js";
+import { isUiAskTool, UI_ASK_TOOL_NAMES, uiAskFor } from "./ui-asks.js";
 
 export interface ToolCallBudget {
   count: number;
@@ -39,7 +40,12 @@ export interface ToolCallBudget {
 // Optional fuse is process-local. continueRun on another worker starts at zero.
 const toolCallBudgetsByRun = new Map<string, ToolCallBudget>();
 
-const INTERACTIVE_TOOL_NAMES = new Set(["ask_user", "request_takeover", "request_secret"]);
+const INTERACTIVE_TOOL_NAMES = new Set([
+  "ask_user",
+  ...UI_ASK_TOOL_NAMES,
+  "request_takeover",
+  "request_secret",
+]);
 
 // Pi forwards these names to OpenAI Responses, whose function-name contract is
 // ^[a-zA-Z0-9_-]+$ with a maximum length of 64 characters.
@@ -373,6 +379,20 @@ function toAgentTool(tool: ConnectorTool, host: ToolHost, exposedName: string): 
                 });
                 return {
                   content: [{ type: "text", text: "Waiting for the user's choice." }],
+                  details: args,
+                  terminate: true,
+                };
+              }
+              if (isUiAskTool(tool.name)) {
+                const ask = uiAskFor(tool.name, args);
+                host.pausePending = true;
+                host.queue.push({
+                  type: "ask",
+                  ...(host.request.onCheckpoint ? { executionId } : {}),
+                  ...ask,
+                });
+                return {
+                  content: [{ type: "text", text: "Waiting for the user's answer." }],
                   details: args,
                   terminate: true,
                 };

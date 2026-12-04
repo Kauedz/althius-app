@@ -94,6 +94,9 @@ export const BUILTIN_TOOL_CATALOG = {
   web_fetch: { category: "research", placement: "on" },
   // interaction
   ask_user: { category: "interaction", placement: "hidden" },
+  propose_plan: { category: "interaction", placement: "hidden" },
+  ask_confirm: { category: "interaction", placement: "hidden" },
+  ask_form: { category: "interaction", placement: "hidden" },
   open_app_view: { category: "interaction", placement: "hidden" },
   message_user: { category: "interaction", placement: "hidden" },
   react_to_message: { category: "interaction", placement: "hidden" },
@@ -153,6 +156,7 @@ export const BUILTIN_TOOL_CATALOG = {
   company_profile_set: { category: "memory", placement: "hidden" },
   onboarding_step: { category: "memory", placement: "hidden" },
   plan_set: { category: "memory", placement: "hidden" },
+  routine_no_update: { category: "routines", placement: "hidden" },
   search_history: { category: "memory", placement: "hidden" },
   read_history: { category: "memory", placement: "hidden" },
   // routines
@@ -160,6 +164,7 @@ export const BUILTIN_TOOL_CATALOG = {
   schedule_list: { category: "routines", placement: "on" },
   schedule_update: { category: "routines", placement: "on" },
   schedule_cancel: { category: "routines", placement: "on" },
+  routine_report_failure: { category: "routines", placement: "hidden" },
   task_catalog: { category: "routines", placement: "hidden" },
   scratchpad_list: { category: "routines", placement: "hidden" },
   scratchpad_add: { category: "routines", placement: "hidden" },
