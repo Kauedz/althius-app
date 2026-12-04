@@ -295,9 +295,13 @@ export function blocksToAgentHistoryText(blocks: MessageBlock[]): string {
       }
       // Without the answer a later turn sees the question as still open and asks it again.
       if (block.kind === "ask") {
-        if (block.status !== "answered" || !block.answer) return block.text;
+        // A plan card's steps are what the person approved, so a later turn must see them.
+        const text = block.plan
+          ? `${block.text}\n${block.plan.items.map((item, index) => `${index + 1}. ${item}`).join("\n")}`
+          : block.text;
+        if (block.status !== "answered" || !block.answer) return text;
         const choice = block.actions?.find((action) => action.id === block.answer);
-        return `${block.text}\nAnswer: ${choice?.label ?? block.answer}`;
+        return `${text}\nAnswer: ${choice?.label ?? block.answer}`;
       }
       // The bot needs the outcome of its own call: a missed call is its cue to follow up.
       if (block.kind === "call_request") {

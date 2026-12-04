@@ -103,7 +103,7 @@ msgstr "{0, plural, one {Aguardando o login — o link expira em cerca de # minu
 msgid "{0} · {1} accounts"
 msgstr "{0} · {1} contas"
 
-#. placeholder {0}: roleLabel(invitation.role, t)
+#. placeholder {0}: roleLabel(invitation.role)
 #. placeholder {1}: invitation.inviterName
 #: src/pages/SpaceMembersSection.tsx
 msgid "{0} · invited by {1}"
@@ -1796,6 +1796,10 @@ msgstr "Ajuste os filtros para visualizar a distribuição por estado."
 msgid "Admin email"
 msgstr "E-mail do administrador"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Administrador"
+msgstr "Administrador"
+
 #: src/pages/accounts/discovery-tab.tsx
 msgid "Ads"
 msgstr "Anúncios"
@@ -1875,6 +1879,7 @@ msgstr "Agentes:"
 msgid "Agree"
 msgstr "Concordar"
 
+#: src/components/NotificationSettings.tsx
 #: src/pages/accounts/accounts-page.tsx
 #: src/pages/accounts/committee-search.tsx
 #: src/pages/accounts/interactions-inbox.tsx
@@ -1913,6 +1918,10 @@ msgstr "Todos os calendários"
 msgid "All day"
 msgstr "Dia inteiro"
 
+#: src/components/NotificationSettings.tsx
+msgid "All my devices"
+msgstr "Todos os meus dispositivos"
+
 #: src/components/BusinessQuestions.tsx
 #: src/pages/accounts/discovery-filters.tsx
 msgid "All of Brazil"
@@ -1944,8 +1953,13 @@ msgstr "Todos os status"
 msgid "All time"
 msgstr "Todo o período"
 
+#: src/components/NotificationSettings.tsx
+msgid "All: every reply. If needed: only when a bot asks you something or waits for your approval. Nothing: no notifications."
+msgstr "Tudo: toda resposta. Se precisar: só quando um bot te pergunta algo ou espera sua aprovação. Nada: nenhuma notificação."
+
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
+#: src/components/NotificationSettings.tsx
 #: src/pages/AssistantConnectPage.tsx
 msgid "Allow"
 msgstr "Permitir"
@@ -1966,6 +1980,10 @@ msgstr "Permitir comunicação entre bots de espaços diferentes"
 msgid "Allow for this chat"
 msgstr "Permitir neste chat"
 
+#: src/components/NotificationSettings.tsx
+msgid "Allow notifications for this site in your browser settings to be notified here."
+msgstr "Permita as notificações deste site nas configurações do navegador para ser avisado aqui."
+
 #: src/components/AskCard.tsx
 msgid "Allow once"
 msgstr "Permitir uma vez"
@@ -1977,6 +1995,10 @@ msgstr "Regra de permissão"
 #: src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Allow writing"
 msgstr "Permitir escrita"
+
+#: src/components/NotificationSettings.tsx
+msgid "Allowed"
+msgstr "Permitidas"
 
 #: src/components/AskCard.tsx
 msgid "Allowed for this chat"
@@ -2008,9 +2030,17 @@ msgstr "Você já tem cadastro?"
 msgid "Already in your accounts"
 msgstr "Já nas suas contas"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Already used by “{owner}”."
+msgstr "Já usado por “{owner}”."
+
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Also looked in {widened}."
 msgstr "Também procurei em {widened}."
+
+#: src/components/NotificationSettings.tsx
+msgid "Althius"
+msgstr "Althius"
 
 #: src/components/ModelCredits.tsx
 #: src/pages/Onboarding.tsx
@@ -2364,6 +2394,10 @@ msgstr "Aprovar {0}"
 msgid "Approve and send"
 msgstr "Aprovar e enviar"
 
+#: src/components/UiAskCards.tsx
+msgid "Approve plan"
+msgstr "Aprovar plano"
+
 #: src/pages/shell/message-cards.tsx
 msgid "Approve this server to let your agent use its tools."
 msgstr "Aprove este servidor para permitir que seu agente use suas ferramentas."
@@ -2456,6 +2490,7 @@ msgstr "Perguntar"
 msgid "Ask a workspace owner or admin to connect the data source."
 msgstr "Peça a um dono ou admin do workspace para conectar a fonte de dados."
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Ask an owner or admin if you need to invite someone."
 msgstr "Peça a um owner ou admin se precisar convidar alguém."
@@ -2476,6 +2511,14 @@ msgstr "Regra de aprovação"
 #: src/pages/accounts/account-actions.tsx
 msgid "Ask the bot"
 msgstr "Pedir ao bot"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Ask to confirm"
+msgstr "Pedir confirmação"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Ask with a form"
+msgstr "Perguntar com formulário"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Ask with options"
@@ -2777,6 +2820,10 @@ msgstr "Regra de bloqueio"
 msgid "Blocked"
 msgstr "Bloqueado"
 
+#: src/components/NotificationSettings.tsx
+msgid "Blocked in the browser"
+msgstr "Bloqueadas no navegador"
+
 #: src/lib/signals/signal-source.ts
 #: src/pages/signals/signal-collector.tsx
 msgid "BNDES financing"
@@ -2972,6 +3019,10 @@ msgstr "Inglês britânico"
 #: src/lib/builtin-tool-text.ts
 msgid "Browser and screen"
 msgstr "Navegador e tela"
+
+#: src/components/NotificationSettings.tsx
+msgid "Browser notifications"
+msgstr "Notificações do navegador"
 
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
@@ -3211,10 +3262,12 @@ msgstr "Não pode ler imagens"
 #: src/components/composer/DictationPill.tsx
 #: src/components/ComputerMaintenanceActions.tsx
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/components/markdown-link-prompt.tsx
 #: src/components/OverLimitDialog.tsx
 #: src/components/PasskeySettings.tsx
 #: src/components/teach/TeachComputerOverlay.tsx
+#: src/components/UiAskCards.tsx
 #: src/components/VaultSettings.tsx
 #: src/features/descoberta/descoberta-filters-panel.tsx
 #: src/pages/accounts/account-actions.tsx
@@ -3311,6 +3364,7 @@ msgid "cancelled"
 msgstr "cancelado"
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/automations/automation-row.tsx
@@ -3410,6 +3464,7 @@ msgstr "Campeão"
 msgid "Champion, decision maker and influencer of each purchase."
 msgstr "Champion, decisor e influenciador de cada compra."
 
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/pages/ProfilePhotoRow.tsx
 msgid "Change"
 msgstr "Alterar"
@@ -3418,6 +3473,7 @@ msgstr "Alterar"
 msgid "Change {name}"
 msgstr "Alterar {name}"
 
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/pages/ModelRoleSettings.tsx
 msgid "Change {title}"
 msgstr "Alterar {title}"
@@ -3674,6 +3730,10 @@ msgstr "Escolha Adicionar conector personalizado, cole o endereço e continue."
 msgid "Choose Add custom MCP server, paste the address and continue."
 msgstr "Escolha Adicionar servidor MCP personalizado, cole o endereço e continue."
 
+#: src/components/NotificationSettings.tsx
+msgid "Choose another bot"
+msgstr "Escolher outro bot"
+
 #: src/pages/shell/agent-import.tsx
 msgid "Choose backup"
 msgstr "Escolher backup"
@@ -3691,6 +3751,10 @@ msgstr "Escolher arquivos"
 msgid "Choose folder"
 msgstr "Escolher pasta"
 
+#: src/components/NotificationSettings.tsx
+msgid "Choose for one bot"
+msgstr "Escolher para um bot"
+
 #: src/components/ModelCredits.tsx
 #: src/components/SubscriptionGate.tsx
 msgid "Choose how to use Althius"
@@ -3699,6 +3763,10 @@ msgstr "Escolha como usar o Althius"
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Choose New Connector, then Custom, paste the address and continue."
 msgstr "Escolha Novo conector, depois Personalizado, cole o endereço e continue."
+
+#: src/components/UiAskCards.tsx
+msgid "Choose…"
+msgstr "Escolha…"
 
 #: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/filter-groups-advanced.tsx
@@ -4342,6 +4410,7 @@ msgstr "Configurar Standing Brief Always-On"
 msgid "Configured servers"
 msgstr "Servidores configurados"
 
+#: src/components/UiAskCards.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Confirm"
 msgstr "Confirmar"
@@ -4374,6 +4443,7 @@ msgid "Confirm the URL is reachable from this browser session, then test again."
 msgstr "Confirme que a URL está acessível nesta sessão do navegador e teste novamente."
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 msgid "Confirmed"
 msgstr "Confirmada"
 
@@ -4739,6 +4809,7 @@ msgstr "Copiar link"
 #: src/components/ComputersUnavailableHint.tsx
 #: src/components/integrations/AssistantAccessPanel.tsx
 #: src/components/InviteDialog.tsx
+#: src/components/InviteTeamDialog.tsx
 #: src/components/markdown-copy.tsx
 #: src/components/PublishedPageCard.tsx
 #: src/components/VaultSettings.tsx
@@ -4813,6 +4884,7 @@ msgstr "Copiar e-mail"
 msgid "Copy Grok Bot prompt"
 msgstr "Copiar prompt do Grok Bot"
 
+#: src/components/InviteTeamDialog.tsx
 #: src/components/PublishedPageCard.tsx
 #: src/features/descoberta/mapa/components/RoutePanel.tsx
 #: src/pages/accounts/agenda-tab.tsx
@@ -4893,6 +4965,10 @@ msgstr "Não foi possível cancelar o convite"
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Could not change"
 msgstr "Não foi possível alterar"
+
+#: src/components/NotificationSettings.tsx
+msgid "Could not change notifications"
+msgstr "Não foi possível alterar as notificações"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Could not change password"
@@ -5216,6 +5292,10 @@ msgstr "Não foi possível carregar as opções de login"
 msgid "Could not load skill"
 msgstr "Não foi possível carregar a habilidade"
 
+#: src/components/NotificationSettings.tsx
+msgid "Could not load the bots of this space."
+msgstr "Não foi possível carregar os bots deste espaço."
+
 #: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Could not load the company list."
@@ -5498,6 +5578,10 @@ msgstr "Não foi possível salvar a persona"
 msgid "Could not save the rules"
 msgstr "Não foi possível salvar as regras"
 
+#: src/components/NotificationSettings.tsx
+msgid "Could not save the setting. Try again."
+msgstr "Não foi possível salvar a configuração. Tente novamente."
+
 #: src/features/descoberta/descoberta-page.tsx
 msgid "Could not save the tag."
 msgstr "Não foi possível salvar a etiqueta."
@@ -5514,6 +5598,7 @@ msgstr "Não foi possível agendar a reunião"
 msgid "Could not search catalog"
 msgstr "Não foi possível pesquisar no catálogo"
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Could not send invitation"
 msgstr "Não foi possível enviar o convite"
@@ -5543,6 +5628,10 @@ msgstr "Não foi possível enviar o e-mail"
 #: src/pages/AdminCompanies.tsx
 msgid "Could not send the invitation"
 msgstr "Não foi possível enviar o convite"
+
+#: src/components/NotificationSettings.tsx
+msgid "Could not show a notification."
+msgstr "Não foi possível mostrar uma notificação."
 
 #: src/components/VaultSettings.tsx
 msgid "Could not show the credential"
@@ -5581,6 +5670,7 @@ msgid "Could not stop computer"
 msgstr "Não foi possível parar o computador"
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 msgid "Could not submit this answer"
 msgstr "Não foi possível enviar esta resposta"
 
@@ -6575,6 +6665,10 @@ msgstr "Não mostrar de novo"
 msgid "Done"
 msgstr "Concluído"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Dono"
+msgstr "Dono"
+
 #: src/components/ModelCredits.tsx
 msgid "Downgrade at renewal"
 msgstr "Reduzir o plano na renovação"
@@ -6832,6 +6926,10 @@ msgstr "Editar nota sugerida para a conta"
 msgid "Editar"
 msgstr "Editar"
 
+#: src/pages/SpaceMembersSection.tsx
+msgid "Editor"
+msgstr "Editor"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Edits a post in the Marketing calendar. Editing an approved post resets it to pending approval."
 msgstr "Edita um post no calendário de Marketing. Editar um post aprovado volta o status para pendente de aprovação."
@@ -6840,6 +6938,7 @@ msgstr "Edita um post no calendário de Marketing. Editar um post aprovado volta
 msgid "Edits a recipe made by the user."
 msgstr "Edita uma receita criada pelo usuário."
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Edits ICP, memory and accounts, and runs searches within their credit limit."
 msgstr "Edita ICP, memória e contas e faz buscas dentro do limite de créditos."
@@ -6858,6 +6957,10 @@ msgstr "Edita ICP, memória e contas e faz buscas dentro do limite de créditos.
 #: src/pages/SpaceMembersSection.tsx
 msgid "Email"
 msgstr "E-mail"
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Email address"
+msgstr "Endereço de e-mail"
 
 #: src/components/CreditLedgerCard.tsx
 msgid "Email enrichment"
@@ -7013,6 +7116,10 @@ msgstr "Digite uma senha"
 #: src/lib/user-error.ts
 msgid "Enter a valid email"
 msgstr "Digite um e-mail válido"
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Enter a valid email address."
+msgstr "Digite um endereço de e-mail válido."
 
 #: src/pages/hub/agenda-tab.tsx
 msgid "Enter a valid https:// meeting link."
@@ -7543,6 +7650,10 @@ msgstr "Arquivos ou pastas, um por linha"
 msgid "Fill in the missing variables first"
 msgstr "Preencha antes as variáveis que faltam"
 
+#: src/components/UiAskCards.tsx
+msgid "Fill in this field"
+msgstr "Preencha este campo"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Fills in the ICP and Personas in Memory while you answer Orbe's questions."
 msgstr "Preenche o ICP e as Personas da Memória enquanto você responde às perguntas do Orbe."
@@ -7791,6 +7902,10 @@ msgstr "Fit"
 msgid "Fit not evaluated"
 msgstr "Fit ainda não avaliado"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Fixed"
+msgstr "Fixos"
+
 #: src/pages/memory/memory-cadence-rules.tsx
 msgid "Fluxo"
 msgstr "Fluxo"
@@ -7818,6 +7933,26 @@ msgstr "Acompanhando"
 #: src/pages/sequences/step-preview.tsx
 msgid "for"
 msgstr "para"
+
+#: src/components/NotificationSettings.tsx
+msgid "For 1 hour"
+msgstr "Por 1 hora"
+
+#: src/components/NotificationSettings.tsx
+msgid "For 15 minutes"
+msgstr "Por 15 minutos"
+
+#: src/components/NotificationSettings.tsx
+msgid "For 24 hours"
+msgstr "Por 24 horas"
+
+#: src/components/NotificationSettings.tsx
+msgid "For 3 hours"
+msgstr "Por 3 horas"
+
+#: src/components/NotificationSettings.tsx
+msgid "For 8 hours"
+msgstr "Por 8 horas"
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "For what happened outside Althius: a call, a meeting, a message from your phone."
@@ -8462,6 +8597,10 @@ msgstr "Hoje"
 msgid "Hoje, 10:42"
 msgstr "Hoje, 10:42"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Hold Ctrl, Alt or ⌘ and press a key."
+msgstr "Segure Ctrl, Alt ou ⌘ e aperte uma tecla."
+
 #: src/components/composer/HoldToTalk.tsx
 msgid "Hold to talk"
 msgstr "Segure para falar"
@@ -8634,6 +8773,10 @@ msgstr "Ocioso"
 #: src/pages/Auth.tsx
 msgid "If an account exists for this email, we sent a reset link."
 msgstr "Se existir uma conta para este e-mail, enviamos um link de redefinição."
+
+#: src/components/NotificationSettings.tsx
+msgid "If needed"
+msgstr "Se precisar"
 
 #: src/components/ComputerModeCard.tsx
 msgid "If something breaks, open the computer and use More computer actions to stop, reset or recover it."
@@ -9012,6 +9155,18 @@ msgstr "Captação de investimento"
 msgid "Invitation accepted. Opening your space…"
 msgstr "Convite aceito. Abrindo seu space…"
 
+#: src/components/InviteTeamDialog.tsx
+msgid "Invitation link ready"
+msgstr "Link de convite pronto"
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Invitation role"
+msgstr "Função do convite"
+
+#: src/components/InviteTeamDialog.tsx
+msgid "Invitation sent"
+msgstr "Convite enviado"
+
 #: src/pages/AdminCompanies.tsx
 msgid "Invitation sent to {invitedEmail}"
 msgstr "Convite enviado para {invitedEmail}"
@@ -9038,6 +9193,11 @@ msgstr "Convidar amigos"
 #: src/pages/SpaceMembersSection.tsx
 msgid "Invite link"
 msgstr "Link de convite"
+
+#: src/components/InviteTeamDialog.tsx
+#: src/pages/shell/bot-rail.tsx
+msgid "Invite people"
+msgstr "Convidar pessoas"
 
 #: src/pages/SpaceMembersSection.tsx
 msgid "Invite someone"
@@ -9171,6 +9331,10 @@ msgstr "Chave"
 #: src/pages/AdminIntelligencePage.tsx
 msgid "Key for {name}"
 msgstr "Chave de {name}"
+
+#: src/pages/settings-nav.ts
+msgid "Keyboard"
+msgstr "Teclado"
 
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Kill switch active — automatic sends are paused and new messages go to Approvals."
@@ -9337,6 +9501,10 @@ msgstr "Natureza jurídica"
 #: src/features/descoberta/mapa/components/ChoroplethLegend.tsx
 msgid "Legend of companies by state"
 msgstr "Legenda de empresas por UF"
+
+#: src/pages/SpaceMembersSection.tsx
+msgid "Leitor"
+msgstr "Leitor"
 
 #: src/components/ComputerDeviceSettings.tsx
 msgid "Let bots use this computer"
@@ -9564,6 +9732,10 @@ msgstr "Carregando minha atividade"
 #: src/pages/ApiBalancesPanel.tsx
 msgid "Loading API balances…"
 msgstr "Carregando o saldo das APIs…"
+
+#: src/components/NotificationSettings.tsx
+msgid "Loading bots…"
+msgstr "Carregando bots…"
 
 #: src/features/descoberta/descoberta-table.tsx
 #: src/features/descoberta/tags-sheet.tsx
@@ -10644,9 +10816,19 @@ msgstr "Deve conter"
 msgid "Mute"
 msgstr "Silenciar"
 
+#: src/components/NotificationSettings.tsx
+msgid "Mute options of {name}"
+msgstr "Opções de silêncio de {name}"
+
 #: src/components/call/CallCard.tsx
+#: src/components/NotificationSettings.tsx
 msgid "Muted"
 msgstr "Silenciado"
+
+#. placeholder {0}: i18n.date(new Date(settings.mutedUntil), { timeStyle: "short" })
+#: src/components/NotificationSettings.tsx
+msgid "Muted until {0}"
+msgstr "Silenciado até {0}"
 
 #: src/pages/accounts/accounts-page.tsx
 msgid "My accounts"
@@ -10836,6 +11018,7 @@ msgstr "Nova conta"
 msgid "New booking calendar"
 msgstr "Novo calendário de agendamento"
 
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/pages/Shell.tsx
 #: src/pages/shell/bot-picker.tsx
 #: src/pages/shell/create-bot-dialog.tsx
@@ -10998,6 +11181,10 @@ msgstr "Próxima: {0}"
 #: src/pages/accounts/crm-import-dialog.tsx
 msgid "Next batch"
 msgstr "Próximo lote"
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Next chat"
+msgstr "Próximo chat"
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Next conversation"
@@ -11653,6 +11840,10 @@ msgstr "Não configurada"
 msgid "Not set up on this server"
 msgstr "Não configurado neste servidor"
 
+#: src/components/NotificationSettings.tsx
+msgid "Not supported"
+msgstr "Não suportado"
+
 #: src/pages/shell/agent-import.tsx
 #: src/pages/shell/import-status.ts
 msgid "Not supported in Althius"
@@ -11705,6 +11896,10 @@ msgstr "Anota um sinal de compra numa conta, com a fonte. Sinal com menos de 30 
 msgid "Notes a lasting fact in the bot's memory."
 msgstr "Anota um fato duradouro na memória do bot."
 
+#: src/components/NotificationSettings.tsx
+msgid "Nothing"
+msgstr "Nada"
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "Nothing found with these filters in the chosen place"
 msgstr "Nenhuma empresa com esses filtros no local escolhido"
@@ -11724,6 +11919,10 @@ msgstr "Nada encontrado: das {returned} listadas, {cutText}"
 #: src/pages/shell/shell-sidebar.tsx
 msgid "Nothing new right now."
 msgstr "Nada novo por aqui."
+
+#: src/lib/builtin-tool-text.ts
+msgid "Nothing new to report"
+msgstr "Nada novo para relatar"
 
 #: src/pages/accounts/saved-searches.tsx
 msgid "Nothing new: all {known} found were already known"
@@ -11745,9 +11944,23 @@ msgstr "Avisos"
 msgid "Notification sound"
 msgstr "Som de notificação"
 
+#: src/pages/settings-nav.ts
 #: src/pages/shell/bot-panel.tsx
 msgid "Notifications"
 msgstr "Notificações"
+
+#: src/components/NotificationSettings.tsx
+msgid "Notifications are working."
+msgstr "As notificações estão funcionando."
+
+#. placeholder {0}: bot.name
+#: src/components/NotificationSettings.tsx
+msgid "Notifications of {0}"
+msgstr "Notificações de {0}"
+
+#: src/components/NotificationSettings.tsx
+msgid "Notifications of {name}"
+msgstr "Notificações de {name}"
 
 #: src/pages/accounts/watch-button.tsx
 msgid "Notify me when they reply"
@@ -12085,6 +12298,10 @@ msgstr "Abrir no WhatsApp"
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Open Sequences"
 msgstr "Abrir Sequências"
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Open settings"
+msgstr "Abrir configurações"
 
 #: src/docs/DocsPortal.tsx
 msgid "Open the menu"
@@ -12684,6 +12901,14 @@ msgstr "Fixados"
 msgid "Pipeline forecast"
 msgstr "Previsão de pipeline"
 
+#: src/components/UiAskCards.tsx
+msgid "Plan"
+msgstr "Plano"
+
+#: src/components/UiAskCards.tsx
+msgid "Plan approved"
+msgstr "Plano aprovado"
+
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Plan this week's B2B content calendar for Instagram and LinkedIn using our brand voice."
 msgstr "Monte o calendário editorial B2B desta semana para Instagram e LinkedIn usando nossa voz da marca."
@@ -12814,8 +13039,13 @@ msgstr "Preparando a mensagem…"
 msgid "Preparing the sequence…"
 msgstr "Preparando a sequência…"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Press the new keys…"
+msgstr "Aperte as novas teclas…"
+
 #: src/components/ApprovalRulePreview.tsx
 #: src/components/ApprovalRulesSettings.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
 msgid "Preview"
 msgstr "Pré-visualização"
@@ -12838,6 +13068,10 @@ msgstr "Pré-visualiza ou importa contas e contatos de CSV ou XLSX para o espaç
 #: src/features/descoberta/descoberta-table.tsx
 msgid "Previous"
 msgstr "Anterior"
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Previous chat"
+msgstr "Chat anterior"
 
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Previous conversation"
@@ -12945,6 +13179,10 @@ msgstr "Promoção ou saída"
 #: src/lib/builtin-tool-text.ts
 msgid "Propose a marketing post"
 msgstr "Propor post de marketing"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Propose a plan"
+msgstr "Propor um plano"
 
 #: src/pages/accounts/account-actions.tsx
 msgid "Propose a sequence"
@@ -13944,6 +14182,10 @@ msgstr "Responder agente de código"
 msgid "Replying to {0}"
 msgstr "Respondendo a {0}"
 
+#: src/lib/builtin-tool-text.ts
+msgid "Report that the routine failed"
+msgstr "Informar que a rotina falhou"
+
 #: src/pages/accounts/discovery-progress.tsx
 msgid "Reprovadas"
 msgstr "Reprovadas"
@@ -14075,6 +14317,7 @@ msgstr "Reiniciar para atualizar"
 
 #: src/components/AccountDataSettings.tsx
 #: src/components/InstructionSettings.tsx
+#: src/components/KeyboardShortcutsSettings.tsx
 #: src/pages/accounts/account-page.tsx
 #: src/pages/shell/archived-chats.tsx
 msgid "Restore"
@@ -14084,6 +14327,10 @@ msgstr "Restaurar"
 #: src/pages/accounts/accounts-table.tsx
 msgid "Restore {0}"
 msgstr "Restaurar {0}"
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Restore all shortcuts"
+msgstr "Restaurar todos os atalhos"
 
 #: src/components/ComputerMaintenanceActions.tsx
 msgid "Restore the last saved workspace."
@@ -14781,6 +15028,10 @@ msgstr "Buscar CNAE ({idPrefix})"
 msgid "Search contacts"
 msgstr "Buscar contatos"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Search everything"
+msgstr "Buscar tudo"
+
 #: src/pages/accounts/exclusions-sheet.tsx
 msgid "Search excluded"
 msgstr "Buscar nas excluídas"
@@ -15128,6 +15379,7 @@ msgstr "Voz auto-hospedada"
 msgid "sem limite"
 msgstr "sem limite"
 
+#: src/components/UiAskCards.tsx
 #: src/pages/accounts/bot-dock.tsx
 #: src/pages/accounts/saved-searches.tsx
 #: src/pages/shell/composer.tsx
@@ -15172,6 +15424,7 @@ msgstr "Enviar rascunho para Aprovações"
 msgid "Send e-mail confirmation and reminders (24h and 1h)"
 msgstr "Enviar confirmação e lembretes por e-mail (24h e 1h)"
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Send invite"
 msgstr "Enviar convite"
@@ -15195,6 +15448,10 @@ msgstr "Enviar resposta"
 #: src/pages/Auth.tsx
 msgid "Send reset link"
 msgstr "Enviar link de redefinição"
+
+#: src/components/NotificationSettings.tsx
+msgid "Send test"
+msgstr "Enviar teste"
 
 #: src/pages/AdminCompanies.tsx
 msgid "Send test e-mail"
@@ -15252,6 +15509,7 @@ msgid "Sending..."
 msgstr "Enviando..."
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/approvals/approvals-page.tsx
 msgid "Sending…"
 msgstr "Enviando…"
@@ -15278,6 +15536,7 @@ msgid "sent"
 msgstr "enviado"
 
 #: src/components/AskCard.tsx
+#: src/components/UiAskCards.tsx
 #: src/pages/AdminCompanies.tsx
 #: src/pages/sequences/step-list.tsx
 msgid "Sent"
@@ -15457,6 +15716,10 @@ msgstr "Perguntas curtas e conversa são respondidas por este modelo; o resto co
 msgid "Short reference for the calendar"
 msgstr "Referência curta para o calendário"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Shortcuts"
+msgstr "Atalhos"
+
 #: src/pages/sequences/sequence-templates.ts
 msgid "Should I close the loop?"
 msgstr "Posso encerrar por aqui?"
@@ -15464,6 +15727,10 @@ msgstr "Posso encerrar por aqui?"
 #: src/components/VaultSettings.tsx
 msgid "Show"
 msgstr "Mostrar"
+
+#: src/components/NotificationSettings.tsx
+msgid "Show a notification when a bot needs your attention and this tab is not in view."
+msgstr "Mostre uma notificação quando um bot precisar de atenção e esta aba não estiver à vista."
 
 #: src/pages/AnnouncementsPage.tsx
 msgid "Show again"
@@ -15484,6 +15751,10 @@ msgstr "Mostrar filtros"
 #: src/pages/accounts/account-interactions.tsx
 msgid "Show interactions with"
 msgstr "Mostrar interações com"
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Show keyboard shortcuts"
+msgstr "Mostrar atalhos do teclado"
 
 #: src/pages/signals/my-signals.tsx
 msgid "Show less"
@@ -16099,6 +16370,7 @@ msgstr "Passos"
 msgid "stop"
 msgstr "parar"
 
+#: src/components/UiAskCards.tsx
 #: src/features/descoberta/mapa/components/RoutePanel.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/shell/composer.tsx
@@ -16131,6 +16403,7 @@ msgstr "Pare de Falar"
 msgid "Stop teaching"
 msgstr "Parar de ensinar"
 
+#: src/components/UiAskCards.tsx
 #: src/pages/screens/ScreensPage.tsx
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Stopped"
@@ -16467,6 +16740,10 @@ msgstr "Testar chave de API"
 msgid "Test connection"
 msgstr "Testar conexão"
 
+#: src/components/NotificationSettings.tsx
+msgid "Test notification"
+msgstr "Notificação de teste"
+
 #: src/components/ApprovalRulePreview.tsx
 msgid "Test rule"
 msgstr "Testar regra"
@@ -16537,6 +16814,10 @@ msgstr "o filtro de filial"
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."
 msgstr "O navegador continua perdendo o microfone. Inicie o ditado de novo para tentar outra vez."
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "The browser or the system already uses this one."
+msgstr "O navegador ou o sistema já usa esse atalho."
+
 #: src/pages/accounts/discovery-tab.tsx
 msgid "the company size filter"
 msgstr "o filtro de porte da empresa"
@@ -16584,6 +16865,11 @@ msgstr "Não foi possível enviar o e-mail. Copie o link do convite abaixo."
 #: src/pages/AdminCompanies.tsx
 msgid "The e-mail could not be sent. Share this link instead."
 msgstr "Não foi possível enviar o e-mail. Compartilhe este link."
+
+#. placeholder {0}: result.email
+#: src/components/InviteTeamDialog.tsx
+msgid "The e-mail did not go out. Send {0} this link."
+msgstr "O e-mail não saiu. Envie este link para {0}."
 
 #: src/pages/accounts/save-search-dialog.tsx
 msgid "The Federal Revenue data is not imported for this state yet."
@@ -16777,6 +17063,10 @@ msgstr "Estes arquivos ou escolhas não correspondem mais. Escolha os arquivos d
 msgid "These saved settings can't be read. Remove it and add it again."
 msgstr "Estas configurações salvas não podem ser lidas. Remova e adicione de novo."
 
+#: src/components/InviteTeamDialog.tsx
+msgid "They join this workspace and work with the same bots, accounts and memory."
+msgstr "Elas entram neste espaço de trabalho e usam os mesmos bots, contas e memória."
+
 #: src/components/call/CallCard.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/RoutineEditor.tsx
@@ -16827,6 +17117,10 @@ msgstr "Este bot já conversa com você em outro app de mensagens. Desconecte l�
 #: src/pages/shell/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
 msgstr "Este bot é executado neste computador, não em um desktop Linux. Shell e arquivos usam sua pasta inicial."
+
+#: src/components/NotificationSettings.tsx
+msgid "This browser"
+msgstr "Este navegador"
 
 #: src/lib/dictation.ts
 msgid "This browser can't detect when you stop talking. Use Chrome, the desktop app, or hold-to-talk in the composer."
@@ -17046,6 +17340,10 @@ msgstr "Este site não fazia parte do seu pedido."
 #: src/pages/signals/signal-collector.tsx
 msgid "This source bills your account directly; Althius charges no credits for these sources."
 msgstr "Esta fonte cobra direto na sua conta; a Althius não cobra créditos por essas fontes."
+
+#: src/components/NotificationSettings.tsx
+msgid "This space"
+msgstr "Este espaço"
 
 #: src/pages/sequences/sequence-page.tsx
 msgid "This step was already sent and is read-only."
@@ -17331,6 +17629,7 @@ msgstr "Truncado"
 msgid "Trusted sites"
 msgstr "Sites confiáveis"
 
+#: src/components/NotificationSettings.tsx
 #: src/pages/accounts/call-intelligence.tsx
 #: src/pages/ActivityList.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -17366,6 +17665,10 @@ msgstr "Transformar em filtros"
 #: src/pages/KnowledgeSection.tsx
 msgid "Turn notes or transcripts into minutes, tasks, and follow-up."
 msgstr "Transforma notas ou transcrição em ata, tarefas e follow-up."
+
+#: src/components/NotificationSettings.tsx
+msgid "Turn notifications back on"
+msgstr "Reativar notificações"
 
 #: src/components/approval-ask-text.ts
 #: src/components/VaultSettings.tsx
@@ -17506,6 +17809,10 @@ msgstr "Até"
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Until {0}"
 msgstr "Até {0}"
+
+#: src/components/NotificationSettings.tsx
+msgid "Until I turn it back on"
+msgstr "Até eu reativar"
 
 #: src/components/approval-ask-text.ts
 msgid "Untitled"
@@ -17750,6 +18057,15 @@ msgstr "Usar o padrão do espaço"
 msgid "Use template"
 msgstr "Usar modelo"
 
+#. placeholder {0}: bot.name
+#: src/components/NotificationSettings.tsx
+msgid "Use the level of {name} for {0}"
+msgstr "Usar o nível de {name} para {0}"
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Use the keyboard to move around faster. Click Change and press the new keys."
+msgstr "Use o teclado para navegar mais rápido. Clique em Alterar e aperte as novas teclas."
+
 #: src/lib/builtin-tool-text.ts
 msgid "Use the screen"
 msgstr "Usar a tela"
@@ -17935,6 +18251,7 @@ msgstr "Ver post publicado"
 msgid "View source"
 msgstr "Ver origem"
 
+#: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Views and chats with the bots, without editing."
 msgstr "Vê e conversa com os bots, sem editar."
@@ -18207,6 +18524,10 @@ msgstr "O que foi conversado"
 msgid "What was written"
 msgstr "O que foi escrito"
 
+#: src/components/NotificationSettings.tsx
+msgid "What you are notified about"
+msgstr "Sobre o que você é avisado"
+
 #: src/components/approval-ask-text.ts
 #: src/pages/accounts/interaction-timeline.tsx
 #: src/pages/accounts/interactions-inbox.tsx
@@ -18421,6 +18742,10 @@ msgstr "Espaço de trabalho"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Workspace Telegram"
 msgstr "Telegram do espaço"
+
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Write a message"
+msgstr "Escrever mensagem"
 
 #: src/pages/sequences/step-preview.tsx
 msgid "Write a message..."

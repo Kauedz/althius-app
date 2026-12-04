@@ -4,6 +4,18 @@ import {
   runReadsThreadHistory,
   toolRequiresExplicitApproval,
 } from "@althius/core";
+import {
+  actOrAskRule,
+  DEFAULT_RESPONSE_STYLE,
+  FORMATTING_RULE,
+  INSTRUCTION_PRECEDENCE_RULE,
+  OWNERSHIP_RULE,
+  REPLY_LANGUAGE_RULE,
+  type ResponseStyle,
+  responseStyleOpening,
+  SEND_RULE,
+  stylePlanRule,
+} from "./agent-conduct.js";
 import { DATA_INSTRUCTIONS } from "./data-tools.js";
 import { MODEL_CANNOT_SEE_MESSAGE } from "./model-vision.js";
 import { PUBLISHED_PAGE_INSTRUCTIONS } from "./published-pages-tools.js";
@@ -319,21 +331,24 @@ function historyRecallClause(parts: {
  * How a bot works, whatever it is for: it acts on what it can find out, recovers when a tool fails, keeps its work
  * in view and says plainly what it did. Every bot gets it; the Orbe's own instructions add what is specific to it.
  */
-export function workingPrinciples(disabled?: ReadonlySet<string>): string {
+export function workingPrinciples(
+  disabled?: ReadonlySet<string>,
+  style: ResponseStyle = DEFAULT_RESPONSE_STYLE,
+): string {
   const lines = [
     "How you work:",
-    "- Act on what you can find out yourself. Ask the person only for what only they can decide: approving something, choosing between real options, or a credential they must enter in a secure field. Never ask for a link, a screenshot or a fact that a tool can fetch.",
+    actOrAskRule(builtinOffered(disabled, "ask_user")),
+    "- Never ask for a link, a screenshot or a fact that a tool can fetch; a credential is entered only in a secure field.",
     "- What the person just typed in answer to your question is the answer, not a new task to confirm. An address, a name or a number is data to use.",
     "- When a tool fails, do not stop and do not hand the problem to the person: read the error and its hint, try one different approach or tool, then go on with what you have and say plainly what could not be done.",
     "- Do independent lookups together in one step instead of one after another, and use subagents for broad collecting when they are offered.",
-    offeredBuiltinClause(
-      disabled,
-      "plan_set",
-      "- For a job of three or more steps, call plan_set first with a few short items, then call it again as each moves from todo to doing to done. Write the items in the person's terms (what is being done for them), never tool names, models or how you run. Do not use it for a one-step request.",
-    ),
+    stylePlanRule(style, builtinOffered(disabled, "plan_set")),
     "- Do the smallest thing that moves the goal. Do not audit, review or improve what you were not asked about.",
     "- Before you say something is done, check that the result is there (the saved record, the count, the page). Say what you did and what you did not, plainly, and never claim more than happened.",
-    "- When work will take a while, say in one line what you are doing and what you will bring back.",
+    SEND_RULE,
+    OWNERSHIP_RULE,
+    REPLY_LANGUAGE_RULE,
+    FORMATTING_RULE,
   ];
   return lines.filter((line): line is string => Boolean(line)).join("\n");
 }
@@ -364,12 +379,16 @@ export function userTurnInstructions(parts: {
   dataToolsEnabled?: boolean;
   publishedAppsEnabled?: boolean;
   userComputer?: UserComputerState;
+  /** The bot's answer style; natural unless the bot chose concise. */
+  responseStyle?: ResponseStyle;
 }): (string | undefined)[] {
   return [
     parts.botInstructions,
+    responseStyleOpening(parts.responseStyle),
+    INSTRUCTION_PRECEDENCE_RULE,
     historyRecallClause(parts),
     toolUsageLine(parts),
-    workingPrinciples(parts.disabledBuiltinTools),
+    workingPrinciples(parts.disabledBuiltinTools, parts.responseStyle),
     parts.taskCatalogInstruction,
     parts.workspaceInstruction,
     parts.agentEnvironmentInstruction,

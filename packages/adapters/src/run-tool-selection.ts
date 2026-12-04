@@ -177,6 +177,7 @@ export function selectBuiltinToolsForRun(options: {
       (options.paymentWalletEnabled || !PURCHASE_TOOL_NAMES.has(tool.name)) &&
       (options.mediaImagesEnabled || tool.name !== "generate_image") &&
       (options.mediaVideoEnabled || tool.name !== "generate_video") &&
+      (options.trigger === "routine" || tool.name !== "routine_report_failure") &&
       (options.ticketBoardEnabled ||
         (tool.name !== "board_tickets" && !tool.name.startsWith("ticket_"))) &&
       (options.assistantExtendedToolsEnabled || !EXTENDED_ASSISTANT_TOOL_NAMES.has(tool.name)) &&
@@ -197,6 +198,7 @@ export function selectBuiltinToolsForRun(options: {
           "generate_video",
         ].includes(tool.name)) &&
       (options.voiceCall || tool.name !== "end_call") &&
+      (options.trigger === "routine" || tool.name !== "routine_no_update") &&
       (options.userComputer || tool.name !== "user_computer_shell") &&
       // Already on a call, or reached through a messaging channel that cannot ring.
       ((options.phoneCallsEnabled &&
