@@ -691,12 +691,15 @@ export async function committeeAppsToReconnect(deps: {
 
 /** The committee providers whose saved key the service turned away: they need connecting again, not connecting. */
 export async function committeeKeysToReconnect(deps: {
-  prisma: Partial<Pick<PrismaClient, "integrationProviderConfig">>;
+  prisma: Partial<Pick<PrismaClient, "integrationProviderConfig" | "space">>;
   spaceId: string;
 }): Promise<ConnectedCommitteeApp[]> {
   if (!deps.prisma.integrationProviderConfig) return [];
   const rejected = await rejectedCommitteeKeys(
-    { integrationProviderConfig: deps.prisma.integrationProviderConfig },
+    {
+      integrationProviderConfig: deps.prisma.integrationProviderConfig,
+      ...(deps.prisma.space ? { space: deps.prisma.space } : {}),
+    },
     deps.spaceId,
   );
   return [...rejected];
@@ -708,7 +711,7 @@ export async function committeeKeysToReconnect(deps: {
  */
 export async function connectedCommitteeSources(deps: {
   prisma: Pick<PrismaClient, "connection"> &
-    Partial<Pick<PrismaClient, "integrationProviderConfig">>;
+    Partial<Pick<PrismaClient, "integrationProviderConfig" | "space">>;
   composio: Pick<ConnectorProvider, "execute"> | undefined;
   spaceId: string;
   preferUserId?: string;
@@ -724,7 +727,10 @@ export async function connectedCommitteeSources(deps: {
   const composio = deps.composio;
   // A key the service turned away is left out until it is saved again, and its calls note it when it happens.
   const health = deps.prisma.integrationProviderConfig
-    ? { integrationProviderConfig: deps.prisma.integrationProviderConfig }
+    ? {
+        integrationProviderConfig: deps.prisma.integrationProviderConfig,
+        ...(deps.prisma.space ? { space: deps.prisma.space } : {}),
+      }
     : undefined;
   const rejected = health
     ? await rejectedCommitteeKeys(health, deps.spaceId).catch(() => new Set<CommitteeKeyApp>())

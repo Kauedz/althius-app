@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@althius/db";
+import { type OrganizationKeyDb, organizationSpaceIds } from "./organization-provider-keys.js";
 
 /** The committee providers a workspace connects with its own key. */
 export type CommitteeKeyApp = "treg" | "kipflow" | "speedio" | "lusha" | "tomba";
@@ -10,7 +10,8 @@ export const COMMITTEE_KEY_APPS: readonly CommitteeKeyApp[] = [
   "tomba",
 ];
 
-type Db = Pick<PrismaClient, "integrationProviderConfig">;
+/** The key is shared by the spaces of an organization, so its marker is too. */
+type Db = OrganizationKeyDb;
 
 /** Where each provider's key is kept: the marker for a rejected key sits beside it under this id. */
 function keyRecordId(app: CommitteeKeyApp, spaceId: string): string {
@@ -26,12 +27,17 @@ export async function rejectedCommitteeKeys(
   db: Db,
   spaceId: string,
 ): Promise<Set<CommitteeKeyApp>> {
+  const spaces = await organizationSpaceIds(db, spaceId);
   const rows = await db.integrationProviderConfig.findMany({
-    where: { id: { in: COMMITTEE_KEY_APPS.map((app) => markerId(app, spaceId)) } },
+    where: {
+      id: { in: spaces.flatMap((space) => COMMITTEE_KEY_APPS.map((app) => markerId(app, space))) },
+    },
     select: { id: true },
   });
   const found = new Set(rows.map((row) => row.id));
-  return new Set(COMMITTEE_KEY_APPS.filter((app) => found.has(markerId(app, spaceId))));
+  return new Set(
+    COMMITTEE_KEY_APPS.filter((app) => spaces.some((space) => found.has(markerId(app, space)))),
+  );
 }
 
 /** Notes that the service turned a key away, or clears the note once the key is saved again or removed. */
@@ -49,7 +55,10 @@ export async function setCommitteeKeyRejected(
       update: {},
     });
   } else {
-    await db.integrationProviderConfig.deleteMany({ where: { id } });
+    const ids = (await organizationSpaceIds(db, spaceId)).map((space) => markerId(app, space));
+    await db.integrationProviderConfig.deleteMany({
+      where: ids.length === 1 ? { id } : { id: { in: ids } },
+    });
   }
 }
 
