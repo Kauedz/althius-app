@@ -1895,6 +1895,11 @@ msgstr ""
 msgid "Agent"
 msgstr ""
 
+#: src/components/AgentDockSetting.tsx
+#: src/pages/agent-dock/AgentDock.tsx
+msgid "Agent dock"
+msgstr ""
+
 #. placeholder {0}: active.name
 #: src/pages/shell/composer-agent-picker.tsx
 msgid "Agent: {0}"
@@ -4046,6 +4051,10 @@ msgstr ""
 #: src/pages/shell/message-cards.tsx
 msgid "Close chart"
 msgstr "Cerrar gráfico"
+
+#: src/pages/agent-dock/AgentDock.tsx
+msgid "Close chat"
+msgstr ""
 
 #: src/pages/shell/computer-overlay.tsx
 msgid "Close computer"
@@ -8774,6 +8783,10 @@ msgstr ""
 msgid "Hide details"
 msgstr ""
 
+#: src/pages/agent-dock/AgentDock.tsx
+msgid "Hide dock"
+msgstr ""
+
 #: src/pages/sequences/sequence-timeline.tsx
 msgid "Hide message"
 msgstr ""
@@ -12588,6 +12601,10 @@ msgstr "Abrir la configuración de computadoras"
 #: src/components/markdown-link-prompt.tsx
 msgid "Open external link?"
 msgstr "¿Abrir enlace externo?"
+
+#: src/pages/agent-dock/AgentDock.tsx
+msgid "Open in app"
+msgstr ""
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Open in Discovery"

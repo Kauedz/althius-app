@@ -68,7 +68,25 @@ export interface LocalAiAppDetection {
   folderName: string;
 }
 
+/** The dock's content size in CSS pixels; null hides it (nothing to show yet). */
+export type AlthiusDesktopAgentDockSize = { width: number; height: number } | null;
+
 export interface AlthiusDesktop {
+  /**
+   * Copiado do OpenBot: the agent dock, a small always-on-top window with the bots.
+   * Optional for compatibility with older desktop releases.
+   */
+  agentDock?: {
+    isOpen: () => Promise<boolean>;
+    setOpen: (open: boolean) => Promise<boolean>;
+    onChanged: (listener: (open: boolean) => void) => () => void;
+    /** Dock window only. */
+    present: (size: AlthiusDesktopAgentDockSize) => Promise<void>;
+    /** Dock window only: shows the app window at an `/app` path. */
+    openInApp: (path: string) => Promise<void>;
+    /** App window only. */
+    onNavigate: (listener: (path: string) => void) => () => void;
+  };
   /** Detects local AI app folders by name/presence only; never reads file contents until chosen. */
   agentImport?: {
     scanApps: () => Promise<LocalAiAppDetection[]>;

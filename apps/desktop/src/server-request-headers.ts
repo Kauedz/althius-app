@@ -6,7 +6,7 @@ import { serverHeadersFor } from "./setup-config.js";
 export function installServerHeaders(
   value: Session,
   setup: () => DesktopSetup | null,
-  appContentsId: () => number | undefined,
+  appContentsIds: () => readonly number[],
 ) {
   const names = Object.keys(setup()?.headers ?? {}).map((name) => name.toLowerCase());
   if (names.length === 0) return;
@@ -20,7 +20,8 @@ export function installServerHeaders(
       if (names.includes(name.toLowerCase()) && !(nativeRequest && Object.keys(extra).length > 0))
         delete requestHeaders[name];
     }
-    const appRequest = details.webContentsId === appContentsId() && appContentsId() !== undefined;
+    const appRequest =
+      details.webContentsId !== undefined && appContentsIds().includes(details.webContentsId);
     const initiator = details.frame?.url;
     const trustedInitiator = !initiator || !/^(devtools|chrome-extension):/i.test(initiator);
     callback({

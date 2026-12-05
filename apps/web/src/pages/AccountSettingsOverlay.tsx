@@ -41,6 +41,7 @@ import type { RefObject } from "react";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { AccountAccess } from "../components/AccountAccess";
 import { AccountDataSettings } from "../components/AccountDataSettings";
+import { AgentDockSetting } from "../components/AgentDockSetting";
 import { AppearancePicker } from "../components/AppearancePicker";
 import { SuccessPop } from "../components/ai/primitives";
 import { ComputerDeviceSettings } from "../components/ComputerDeviceSettings";
@@ -536,6 +537,7 @@ export function GeneralSettingsPanels({
               />
             }
           />
+          <AgentDockSetting />
           <SettingsRow
             label={
               <Label

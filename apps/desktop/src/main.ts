@@ -19,6 +19,14 @@ import {
   session,
   shell,
 } from "electron";
+import {
+  agentDockAppPath,
+  agentDockBounds,
+  agentDockSize,
+  agentDockUrl,
+  readAgentDockOpen,
+  writeAgentDockOpen,
+} from "./agent-dock.js";
 import type { AppDocumentState } from "./app-document-state.js";
 import { waitForMountedAppDocument } from "./app-document-state.js";
 import { createAppOpener } from "./app-opener.js";
@@ -96,6 +104,9 @@ const PROBE_TIMEOUT_MS = 8_000;
 const DESKTOP_STACK_PROBE_PATH = "/.well-known/althius-desktop-stack";
 const DESKTOP_STACK_TOKEN_HEADER = "x-althius-desktop-stack-token";
 let mainWindow: BrowserWindow | null = null;
+/** Copiado do OpenBot: the always-on-top agent dock, shown beside whatever app window is open. */
+let agentDock: BrowserWindow | null = null;
+let agentDockWanted = false;
 
 /** The server or the network refused the page; the setup window says so and the server logs its side. */
 class ServerUnavailable extends Error {}
@@ -181,6 +192,17 @@ function windowFrom(event: Electron.IpcMainInvokeEvent) {
 
 function fromMainWindow(event: Electron.IpcMainInvokeEvent) {
   return mainWindow !== null && windowFrom(event) === mainWindow;
+}
+
+function fromAgentDock(event: Electron.IpcMainInvokeEvent) {
+  return agentDock !== null && !agentDock.isDestroyed() && windowFrom(event) === agentDock;
+}
+
+/** Renderers that load the app itself, and so may carry the server's custom headers. */
+function appContentsIds() {
+  return [mainWindow, agentDock].flatMap((win) =>
+    win !== null && !win.isDestroyed() ? [win.webContents.id] : [],
+  );
 }
 
 /** Dock/taskbar icon for unpackaged launches; packaged builds get theirs from electron-builder. */
@@ -327,8 +349,15 @@ function createWindow(url: string, partition: string | null) {
   });
   // Signing in lands on a new page; pair then instead of waiting for the next launch.
   const pairAfterNavigation = () => {
-    if (mainWindow === win) void userDevices?.pair();
+    if (mainWindow !== win) return;
+    void userDevices?.pair();
+    // A dock with nothing to show (signed out) looks again once the app has moved on.
+    const dock = agentDock;
+    if (dock !== null && !dock.isDestroyed() && !dock.isVisible()) dock.webContents.reload();
   };
+  win.webContents.once("did-finish-load", () => {
+    if (mainWindow === win && agentDockWanted) openAgentDock();
+  });
   win.webContents.on("did-navigate", pairAfterNavigation);
   win.webContents.on("did-navigate-in-page", pairAfterNavigation);
   win.webContents.on("will-navigate", (event, navigationUrl) => {
@@ -402,6 +431,78 @@ function createWindow(url: string, partition: string | null) {
     setInterval(() => void desktopUpdater.check(false), 60 * 60 * 1_000).unref();
   }
   return { loaded, win };
+}
+
+function notifyAgentDockChanged() {
+  const open = agentDock !== null && !agentDock.isDestroyed();
+  if (mainWindow !== null && !mainWindow.isDestroyed())
+    mainWindow.webContents.send("desktop.agentDock.changed", open);
+}
+
+/** Opens the dock for the app window's server, in its signed-in session. Hidden until it has content. */
+function openAgentDock() {
+  if (agentDock !== null && !agentDock.isDestroyed()) return;
+  const owner = mainWindow;
+  if (owner === null || owner.isDestroyed()) return;
+  const appUrl = appWindowTargets.get(owner);
+  const url = appUrl === undefined ? null : agentDockUrl(appUrl);
+  if (url === null) return;
+  const origin = safeOrigin(url);
+  const win = new BrowserWindow({
+    ...agentDockBounds(screen.getPrimaryDisplay().workArea, { width: 1, height: 1 }),
+    show: false,
+    frame: false,
+    transparent: true,
+    backgroundColor: "#00000000",
+    hasShadow: false,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    webPreferences: {
+      preload: path.join(import.meta.dirname, "preload.cjs"),
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+      session: owner.webContents.session,
+    },
+  });
+  agentDock = win;
+  win.setAlwaysOnTop(true, "floating");
+  if (process.platform === "darwin") {
+    win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  }
+  win.webContents.setWindowOpenHandler(({ url: childUrl }) => {
+    const external = safeExternalUrl(childUrl);
+    if (external !== null) void shell.openExternal(external);
+    return { action: "deny" };
+  });
+  win.webContents.on("will-navigate", (event, navigationUrl) => {
+    if (origin !== null && safeOrigin(navigationUrl) === origin) return;
+    event.preventDefault();
+  });
+  const closeWithOwner = () => {
+    if (!win.isDestroyed()) win.destroy();
+  };
+  owner.once("closed", closeWithOwner);
+  win.once("closed", () => {
+    if (!owner.isDestroyed()) owner.off("closed", closeWithOwner);
+    if (agentDock === win) agentDock = null;
+    notifyAgentDockChanged();
+  });
+  win.loadURL(url).catch(closeWithOwner);
+  notifyAgentDockChanged();
+}
+
+async function setAgentDockOpen(open: boolean) {
+  agentDockWanted = open;
+  if (open) openAgentDock();
+  else if (agentDock !== null && !agentDock.isDestroyed()) agentDock.close();
+  await writeAgentDockOpen(app.getPath("userData"), open).catch(() => undefined);
+  return open;
 }
 
 async function probeDocument(url: string): Promise<string | null> {
@@ -925,11 +1026,7 @@ function configureHeaderSession(value: Session | undefined) {
   headerSession = undefined;
   if (!value || !currentSetup?.headers || Object.keys(currentSetup.headers).length === 0) return;
   headerSession = value;
-  installServerHeaders(
-    value,
-    () => currentSetup,
-    () => mainWindow?.webContents.id,
-  );
+  installServerHeaders(value, () => currentSetup, appContentsIds);
 }
 
 async function openAppOnce(targetUrl: string, switching: boolean) {
@@ -1221,6 +1318,7 @@ app.whenReady().then(async () => {
     },
   });
   currentSetup = await readSetup(userDataDir);
+  agentDockWanted = await readAgentDockOpen(userDataDir);
   const target = resolveStartupTarget({
     envUrl: process.env.ALTHIUS_WEB_URL,
     saved: currentSetup,
@@ -1425,6 +1523,35 @@ app.whenReady().then(async () => {
   ipcMain.handle("desktop.platform", () => process.platform);
   ipcMain.handle("desktop.passkeys.rpIds", () => passkeyRpIds);
   ipcMain.handle("desktop.monitoring.enabled", () => reportsErrors);
+  ipcMain.handle("desktop.agentDock.isOpen", () => agentDock !== null && !agentDock.isDestroyed());
+  ipcMain.handle("desktop.agentDock.setOpen", (event, open: unknown) => {
+    if (typeof open !== "boolean" || !(fromMainWindow(event) || fromAgentDock(event))) {
+      return agentDock !== null && !agentDock.isDestroyed();
+    }
+    return setAgentDockOpen(open);
+  });
+  ipcMain.handle("desktop.agentDock.present", (event, value: unknown) => {
+    const dock = agentDock;
+    if (dock === null || dock.isDestroyed() || !fromAgentDock(event)) return;
+    const size = agentDockSize(value);
+    if (size === null) {
+      dock.hide();
+      return;
+    }
+    const display = screen.getDisplayMatching(dock.getBounds());
+    dock.setBounds(agentDockBounds(display.workArea, size), false);
+    if (!dock.isVisible()) dock.showInactive();
+  });
+  ipcMain.handle("desktop.agentDock.openInApp", (event, value: unknown) => {
+    const target = agentDockAppPath(value);
+    const win = mainWindow;
+    if (target === null || !fromAgentDock(event) || win === null || win.isDestroyed()) return;
+    clearTimeout(warmWindowTimer);
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+    win.webContents.send("desktop.agentDock.navigate", target);
+  });
   ipcMain.handle("desktop.window.close", (event) => {
     windowFrom(event)?.close();
   });

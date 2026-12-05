@@ -1907,6 +1907,11 @@ msgstr "Pauta ou pontos da conversa"
 msgid "Agent"
 msgstr "Agente"
 
+#: src/components/AgentDockSetting.tsx
+#: src/pages/agent-dock/AgentDock.tsx
+msgid "Agent dock"
+msgstr "Dock de agentes"
+
 #. placeholder {0}: active.name
 #: src/pages/shell/composer-agent-picker.tsx
 msgid "Agent: {0}"
@@ -4058,6 +4063,10 @@ msgstr "Fechar área"
 #: src/pages/shell/message-cards.tsx
 msgid "Close chart"
 msgstr "Fechar gráfico"
+
+#: src/pages/agent-dock/AgentDock.tsx
+msgid "Close chat"
+msgstr "Fechar conversa"
 
 #: src/pages/shell/computer-overlay.tsx
 msgid "Close computer"
@@ -8808,6 +8817,10 @@ msgstr "Ocultar empresas já nas minhas contas"
 msgid "Hide details"
 msgstr "Ocultar detalhes"
 
+#: src/pages/agent-dock/AgentDock.tsx
+msgid "Hide dock"
+msgstr "Ocultar dock"
+
 #: src/pages/sequences/sequence-timeline.tsx
 msgid "Hide message"
 msgstr "Ocultar mensagem"
@@ -12622,6 +12635,10 @@ msgstr "Abrir configurações do computador"
 #: src/components/markdown-link-prompt.tsx
 msgid "Open external link?"
 msgstr "Abrir link externo?"
+
+#: src/pages/agent-dock/AgentDock.tsx
+msgid "Open in app"
+msgstr "Abrir no app"
 
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Open in Discovery"
