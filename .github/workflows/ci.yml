@@ -85,7 +85,8 @@ jobs:
   checks:
     name: Checks
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # The whole unit suite runs when a change touches shared config, and it takes over half an hour.
+    timeout-minutes: 50
     concurrency:
       group: ci-checks-${{ github.ref == 'refs/heads/main' && 'main' || github.run_id }}
     steps:
