@@ -635,6 +635,10 @@ msgstr "{count} estão fora do local escolhido"
 msgid "{count} are registered with another size"
 msgstr "{count} estão registradas com outro porte"
 
+#: src/pages/agent-island/AgentIsland.tsx
+msgid "{count} bots are working"
+msgstr "{count} bots trabalhando"
+
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/search-launcher.tsx
@@ -871,6 +875,19 @@ msgstr "{name} terminou"
 msgid "{name} finished"
 msgstr "{name} terminou"
 
+#: src/pages/agent-island/AgentIsland.tsx
+msgid "{name} is working"
+msgstr "{name} trabalhando"
+
+#: src/pages/agent-island/AgentIsland.tsx
+msgid "{name} needs you"
+msgstr "{name} precisa de você"
+
+#. placeholder {0}: presentation.more
+#: src/pages/agent-island/AgentIsland.tsx
+msgid "{name} needs you (+{0})"
+msgstr "{name} precisa de você (+{0})"
+
 #: src/pages/shell/use-roster-notices.ts
 msgid "{name} needs your answer"
 msgstr "{name} precisa da sua resposta"
@@ -923,6 +940,10 @@ msgstr "Perfil de {name} no LinkedIn"
 #: src/pages/accounts/account-interactions.tsx
 msgid "{name}'s number"
 msgstr "Número de {name}"
+
+#: src/pages/agent-island/AgentIsland.tsx
+msgid "{name}'s task failed"
+msgstr "A tarefa de {name} falhou"
 
 #: src/pages/accounts/account-parts.tsx
 msgid "{older} older signals, counting less"
@@ -1907,7 +1928,7 @@ msgstr "Pauta ou pontos da conversa"
 msgid "Agent"
 msgstr "Agente"
 
-#: src/components/AgentDockSetting.tsx
+#: src/components/DesktopOverlaySettings.tsx
 #: src/pages/agent-dock/AgentDock.tsx
 msgid "Agent dock"
 msgstr "Dock de agentes"
@@ -6800,6 +6821,7 @@ msgstr "Busca de descoberta"
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/AdminAccess.tsx
+#: src/pages/agent-island/AgentIsland.tsx
 #: src/pages/AnnouncementsPage.tsx
 #: src/pages/shell/discovery-results-card.tsx
 #: src/pages/shell/message-cards.tsx
@@ -7013,6 +7035,10 @@ msgstr "Duplicar"
 #: src/pages/hub/agenda-tab.tsx
 msgid "Duration"
 msgstr "Duração"
+
+#: src/components/DesktopOverlaySettings.tsx
+msgid "Dynamic island"
+msgstr "Ilha dinâmica"
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "E-mail"

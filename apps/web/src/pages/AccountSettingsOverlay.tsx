@@ -41,7 +41,6 @@ import type { RefObject } from "react";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { AccountAccess } from "../components/AccountAccess";
 import { AccountDataSettings } from "../components/AccountDataSettings";
-import { AgentDockSetting } from "../components/AgentDockSetting";
 import { AppearancePicker } from "../components/AppearancePicker";
 import { SuccessPop } from "../components/ai/primitives";
 import { ComputerDeviceSettings } from "../components/ComputerDeviceSettings";
@@ -52,6 +51,7 @@ import {
   computersAreUnavailable,
 } from "../components/ComputersUnavailableHint";
 import { CreditLedgerCard } from "../components/CreditLedgerCard";
+import { DesktopOverlaySettings } from "../components/DesktopOverlaySettings";
 import { DesktopUpdateSection } from "../components/DesktopUpdates";
 import { InfoTooltip } from "../components/InfoTooltip";
 import { PasskeySettings } from "../components/PasskeySettings";
@@ -537,7 +537,7 @@ export function GeneralSettingsPanels({
               />
             }
           />
-          <AgentDockSetting />
+          <DesktopOverlaySettings />
           <SettingsRow
             label={
               <Label

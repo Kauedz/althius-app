@@ -19,14 +19,6 @@ import {
   session,
   shell,
 } from "electron";
-import {
-  agentDockAppPath,
-  agentDockBounds,
-  agentDockSize,
-  agentDockUrl,
-  readAgentDockOpen,
-  writeAgentDockOpen,
-} from "./agent-dock.js";
 import type { AppDocumentState } from "./app-document-state.js";
 import { waitForMountedAppDocument } from "./app-document-state.js";
 import { createAppOpener } from "./app-opener.js";
@@ -34,6 +26,17 @@ import type { ElectronAutoUpdater } from "./auto-update.js";
 import { DesktopUpdateController, LAUNCH_CHECK_DELAY_MS, updaterSupport } from "./auto-update.js";
 import { createBadgeHandler } from "./badge.js";
 import { openBrowserAuth } from "./browser-auth.js";
+import type { OverlayKind, OverlayPreferences } from "./desktop-overlays.js";
+import {
+  OVERLAY_KINDS,
+  overlayAppPath,
+  overlayBounds,
+  overlayKind,
+  overlaySize,
+  overlayUrl,
+  readOverlayPreferences,
+  writeOverlayPreferences,
+} from "./desktop-overlays.js";
 import { DOCKER_INSTALL_LINKS, isDesktopSetupLink, runDocker } from "./docker-cli.js";
 import { prepareHostComputer } from "./host-computer.js";
 import { readLocalAgentAppFiles, scanLocalAgentApps } from "./local-agent-apps.js";
@@ -104,9 +107,9 @@ const PROBE_TIMEOUT_MS = 8_000;
 const DESKTOP_STACK_PROBE_PATH = "/.well-known/althius-desktop-stack";
 const DESKTOP_STACK_TOKEN_HEADER = "x-althius-desktop-stack-token";
 let mainWindow: BrowserWindow | null = null;
-/** Copiado do OpenBot: the always-on-top agent dock, shown beside whatever app window is open. */
-let agentDock: BrowserWindow | null = null;
-let agentDockWanted = false;
+/** Copiado do OpenBot: the always-on-top agent dock and dynamic island, beside the app window. */
+const overlays: Record<OverlayKind, BrowserWindow | null> = { dock: null, island: null };
+let overlaysWanted: OverlayPreferences = { dock: false, island: false };
 
 /** The server or the network refused the page; the setup window says so and the server logs its side. */
 class ServerUnavailable extends Error {}
@@ -194,13 +197,20 @@ function fromMainWindow(event: Electron.IpcMainInvokeEvent) {
   return mainWindow !== null && windowFrom(event) === mainWindow;
 }
 
-function fromAgentDock(event: Electron.IpcMainInvokeEvent) {
-  return agentDock !== null && !agentDock.isDestroyed() && windowFrom(event) === agentDock;
+function liveOverlay(kind: OverlayKind) {
+  const win = overlays[kind];
+  return win !== null && !win.isDestroyed() ? win : null;
+}
+
+/** The overlay that sent this request, if any. */
+function overlayFrom(event: Electron.IpcMainInvokeEvent): OverlayKind | null {
+  const sender = windowFrom(event);
+  return OVERLAY_KINDS.find((kind) => sender !== null && liveOverlay(kind) === sender) ?? null;
 }
 
 /** Renderers that load the app itself, and so may carry the server's custom headers. */
 function appContentsIds() {
-  return [mainWindow, agentDock].flatMap((win) =>
+  return [mainWindow, ...OVERLAY_KINDS.map(liveOverlay)].flatMap((win) =>
     win !== null && !win.isDestroyed() ? [win.webContents.id] : [],
   );
 }
@@ -351,12 +361,15 @@ function createWindow(url: string, partition: string | null) {
   const pairAfterNavigation = () => {
     if (mainWindow !== win) return;
     void userDevices?.pair();
-    // A dock with nothing to show (signed out) looks again once the app has moved on.
-    const dock = agentDock;
-    if (dock !== null && !dock.isDestroyed() && !dock.isVisible()) dock.webContents.reload();
+    // An overlay with nothing to show (signed out) looks again once the app has moved on.
+    for (const kind of OVERLAY_KINDS) {
+      const overlay = liveOverlay(kind);
+      if (overlay !== null && !overlay.isVisible()) overlay.webContents.reload();
+    }
   };
   win.webContents.once("did-finish-load", () => {
-    if (mainWindow === win && agentDockWanted) openAgentDock();
+    if (mainWindow !== win) return;
+    for (const kind of OVERLAY_KINDS) if (overlaysWanted[kind]) openOverlay(kind);
   });
   win.webContents.on("did-navigate", pairAfterNavigation);
   win.webContents.on("did-navigate-in-page", pairAfterNavigation);
@@ -433,23 +446,25 @@ function createWindow(url: string, partition: string | null) {
   return { loaded, win };
 }
 
-function notifyAgentDockChanged() {
-  const open = agentDock !== null && !agentDock.isDestroyed();
+function notifyOverlayChanged(kind: OverlayKind) {
   if (mainWindow !== null && !mainWindow.isDestroyed())
-    mainWindow.webContents.send("desktop.agentDock.changed", open);
+    mainWindow.webContents.send("desktop.overlay.changed", kind, liveOverlay(kind) !== null);
 }
 
-/** Opens the dock for the app window's server, in its signed-in session. Hidden until it has content. */
-function openAgentDock() {
-  if (agentDock !== null && !agentDock.isDestroyed()) return;
+/**
+ * Opens an overlay for the app window's server, in its signed-in session. It stays hidden
+ * until its page has something to show. Only the dock takes keyboard focus (it has a composer).
+ */
+function openOverlay(kind: OverlayKind) {
+  if (liveOverlay(kind) !== null) return;
   const owner = mainWindow;
   if (owner === null || owner.isDestroyed()) return;
   const appUrl = appWindowTargets.get(owner);
-  const url = appUrl === undefined ? null : agentDockUrl(appUrl);
+  const url = appUrl === undefined ? null : overlayUrl(kind, appUrl);
   if (url === null) return;
   const origin = safeOrigin(url);
   const win = new BrowserWindow({
-    ...agentDockBounds(screen.getPrimaryDisplay().workArea, { width: 1, height: 1 }),
+    ...overlayBounds(kind, screen.getPrimaryDisplay().workArea, { width: 1, height: 1 }),
     show: false,
     frame: false,
     transparent: true,
@@ -460,6 +475,7 @@ function openAgentDock() {
     minimizable: false,
     maximizable: false,
     fullscreenable: false,
+    focusable: kind === "dock",
     skipTaskbar: true,
     alwaysOnTop: true,
     webPreferences: {
@@ -470,7 +486,7 @@ function openAgentDock() {
       session: owner.webContents.session,
     },
   });
-  agentDock = win;
+  overlays[kind] = win;
   win.setAlwaysOnTop(true, "floating");
   if (process.platform === "darwin") {
     win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
@@ -490,18 +506,18 @@ function openAgentDock() {
   owner.once("closed", closeWithOwner);
   win.once("closed", () => {
     if (!owner.isDestroyed()) owner.off("closed", closeWithOwner);
-    if (agentDock === win) agentDock = null;
-    notifyAgentDockChanged();
+    if (overlays[kind] === win) overlays[kind] = null;
+    notifyOverlayChanged(kind);
   });
   win.loadURL(url).catch(closeWithOwner);
-  notifyAgentDockChanged();
+  notifyOverlayChanged(kind);
 }
 
-async function setAgentDockOpen(open: boolean) {
-  agentDockWanted = open;
-  if (open) openAgentDock();
-  else if (agentDock !== null && !agentDock.isDestroyed()) agentDock.close();
-  await writeAgentDockOpen(app.getPath("userData"), open).catch(() => undefined);
+async function setOverlayOpen(kind: OverlayKind, open: boolean) {
+  overlaysWanted = { ...overlaysWanted, [kind]: open };
+  if (open) openOverlay(kind);
+  else liveOverlay(kind)?.close();
+  await writeOverlayPreferences(app.getPath("userData"), overlaysWanted).catch(() => undefined);
   return open;
 }
 
@@ -1318,7 +1334,7 @@ app.whenReady().then(async () => {
     },
   });
   currentSetup = await readSetup(userDataDir);
-  agentDockWanted = await readAgentDockOpen(userDataDir);
+  overlaysWanted = await readOverlayPreferences(userDataDir);
   const target = resolveStartupTarget({
     envUrl: process.env.ALTHIUS_WEB_URL,
     saved: currentSetup,
@@ -1523,34 +1539,40 @@ app.whenReady().then(async () => {
   ipcMain.handle("desktop.platform", () => process.platform);
   ipcMain.handle("desktop.passkeys.rpIds", () => passkeyRpIds);
   ipcMain.handle("desktop.monitoring.enabled", () => reportsErrors);
-  ipcMain.handle("desktop.agentDock.isOpen", () => agentDock !== null && !agentDock.isDestroyed());
-  ipcMain.handle("desktop.agentDock.setOpen", (event, open: unknown) => {
-    if (typeof open !== "boolean" || !(fromMainWindow(event) || fromAgentDock(event))) {
-      return agentDock !== null && !agentDock.isDestroyed();
-    }
-    return setAgentDockOpen(open);
+  ipcMain.handle("desktop.overlay.isOpen", (_event, kind: unknown) => {
+    const valid = overlayKind(kind);
+    return valid !== null && liveOverlay(valid) !== null;
   });
-  ipcMain.handle("desktop.agentDock.present", (event, value: unknown) => {
-    const dock = agentDock;
-    if (dock === null || dock.isDestroyed() || !fromAgentDock(event)) return;
-    const size = agentDockSize(value);
+  ipcMain.handle("desktop.overlay.setOpen", (event, kind: unknown, open: unknown) => {
+    const valid = overlayKind(kind);
+    if (valid === null) return false;
+    // The app window turns any overlay on or off; an overlay may only hide itself.
+    const allowed = fromMainWindow(event) || (overlayFrom(event) === valid && open === false);
+    if (typeof open !== "boolean" || !allowed) return liveOverlay(valid) !== null;
+    return setOverlayOpen(valid, open);
+  });
+  ipcMain.handle("desktop.overlay.present", (event, value: unknown) => {
+    const kind = overlayFrom(event);
+    const win = kind === null ? null : liveOverlay(kind);
+    if (kind === null || win === null) return;
+    const size = overlaySize(value);
     if (size === null) {
-      dock.hide();
+      win.hide();
       return;
     }
-    const display = screen.getDisplayMatching(dock.getBounds());
-    dock.setBounds(agentDockBounds(display.workArea, size), false);
-    if (!dock.isVisible()) dock.showInactive();
+    const display = screen.getDisplayMatching(win.getBounds());
+    win.setBounds(overlayBounds(kind, display.workArea, size), false);
+    if (!win.isVisible()) win.showInactive();
   });
-  ipcMain.handle("desktop.agentDock.openInApp", (event, value: unknown) => {
-    const target = agentDockAppPath(value);
+  ipcMain.handle("desktop.overlay.openInApp", (event, value: unknown) => {
+    const target = overlayAppPath(value);
     const win = mainWindow;
-    if (target === null || !fromAgentDock(event) || win === null || win.isDestroyed()) return;
+    if (target === null || overlayFrom(event) === null || win === null || win.isDestroyed()) return;
     clearTimeout(warmWindowTimer);
     if (win.isMinimized()) win.restore();
     win.show();
     win.focus();
-    win.webContents.send("desktop.agentDock.navigate", target);
+    win.webContents.send("desktop.overlay.navigate", target);
   });
   ipcMain.handle("desktop.window.close", (event) => {
     windowFrom(event)?.close();

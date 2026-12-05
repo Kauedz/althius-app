@@ -623,6 +623,10 @@ msgstr "{count} are outside the chosen place"
 msgid "{count} are registered with another size"
 msgstr "{count} are registered with another size"
 
+#: src/pages/agent-island/AgentIsland.tsx
+msgid "{count} bots are working"
+msgstr "{count} bots are working"
+
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/search-launcher.tsx
@@ -859,6 +863,19 @@ msgstr "{name} finished"
 msgid "{name} finished"
 msgstr "{name} finished"
 
+#: src/pages/agent-island/AgentIsland.tsx
+msgid "{name} is working"
+msgstr "{name} is working"
+
+#: src/pages/agent-island/AgentIsland.tsx
+msgid "{name} needs you"
+msgstr "{name} needs you"
+
+#. placeholder {0}: presentation.more
+#: src/pages/agent-island/AgentIsland.tsx
+msgid "{name} needs you (+{0})"
+msgstr "{name} needs you (+{0})"
+
 #: src/pages/shell/use-roster-notices.ts
 msgid "{name} needs your answer"
 msgstr "{name} needs your answer"
@@ -911,6 +928,10 @@ msgstr "{name}'s LinkedIn profile"
 #: src/pages/accounts/account-interactions.tsx
 msgid "{name}'s number"
 msgstr "{name}'s number"
+
+#: src/pages/agent-island/AgentIsland.tsx
+msgid "{name}'s task failed"
+msgstr "{name}'s task failed"
 
 #: src/pages/accounts/account-parts.tsx
 msgid "{older} older signals, counting less"
@@ -1895,7 +1916,7 @@ msgstr "Agenda or talking points"
 msgid "Agent"
 msgstr "Agent"
 
-#: src/components/AgentDockSetting.tsx
+#: src/components/DesktopOverlaySettings.tsx
 #: src/pages/agent-dock/AgentDock.tsx
 msgid "Agent dock"
 msgstr "Agent dock"
@@ -6788,6 +6809,7 @@ msgstr "Discovery search"
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/AdminAccess.tsx
+#: src/pages/agent-island/AgentIsland.tsx
 #: src/pages/AnnouncementsPage.tsx
 #: src/pages/shell/discovery-results-card.tsx
 #: src/pages/shell/message-cards.tsx
@@ -7001,6 +7023,10 @@ msgstr "Duplicate"
 #: src/pages/hub/agenda-tab.tsx
 msgid "Duration"
 msgstr "Duration"
+
+#: src/components/DesktopOverlaySettings.tsx
+msgid "Dynamic island"
+msgstr "Dynamic island"
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "E-mail"

@@ -47,6 +47,7 @@ describe("desktop preload bridge", () => {
     expect(Object.keys(bridge).sort()).toEqual([
       "agentDock",
       "agentImport",
+      "agentIsland",
       "badge",
       "computer",
       "device",
@@ -104,39 +105,50 @@ describe("desktop preload bridge", () => {
     ]);
   });
 
-  it("bridges the agent dock without leaking the IPC event", async () => {
-    const listeners = new Map<string, (event: unknown, payload: unknown) => void>();
-    const on = vi.fn((channel: string, handler: (event: unknown, payload: unknown) => void) => {
-      listeners.set(channel, handler);
-    });
+  it("bridges the agent dock and the island without leaking the IPC event", async () => {
+    const listeners = new Map<string, Array<(event: unknown, ...payload: unknown[]) => void>>();
+    const on = vi.fn(
+      (channel: string, handler: (event: unknown, ...payload: unknown[]) => void) => {
+        listeners.set(channel, [...(listeners.get(channel) ?? []), handler]);
+      },
+    );
     const off = vi.fn();
     const { invoke, exposeInMainWorld } = runPreload("preload.cjs", { on, off });
     const [, bridge] = exposeInMainWorld.mock.calls[0] as [string, AlthiusDesktop];
     const dock = bridge.agentDock!;
+    const island = bridge.agentIsland!;
 
     await dock.isOpen();
     await dock.setOpen(true);
+    await island.setOpen(false);
     await dock.present({ width: 80, height: 200 });
-    await dock.openInApp("/app/bot_1");
+    await island.openInApp("/app/bot_1");
     expect(invoke.mock.calls).toEqual([
-      ["desktop.agentDock.isOpen"],
-      ["desktop.agentDock.setOpen", true],
-      ["desktop.agentDock.present", { width: 80, height: 200 }],
-      ["desktop.agentDock.openInApp", "/app/bot_1"],
+      ["desktop.overlay.isOpen", "dock"],
+      ["desktop.overlay.setOpen", "dock", true],
+      ["desktop.overlay.setOpen", "island", false],
+      ["desktop.overlay.present", { width: 80, height: 200 }],
+      ["desktop.overlay.openInApp", "/app/bot_1"],
     ]);
 
-    const changed: boolean[] = [];
+    const dockChanges: boolean[] = [];
+    const islandChanges: boolean[] = [];
     const paths: string[] = [];
-    const stopChanged = dock.onChanged((open) => changed.push(open));
+    const stopDock = dock.onChanged((open) => dockChanges.push(open));
+    const stopIsland = island.onChanged((open) => islandChanges.push(open));
     const stopNavigate = dock.onNavigate((path) => paths.push(path));
-    listeners.get("desktop.agentDock.changed")?.({ sender: "ipc-event" }, false);
-    listeners.get("desktop.agentDock.navigate")?.({ sender: "ipc-event" }, "/app/bot_1");
-    expect(changed).toEqual([false]);
+    for (const handler of listeners.get("desktop.overlay.changed") ?? [])
+      handler({ sender: "ipc-event" }, "island", true);
+    for (const handler of listeners.get("desktop.overlay.navigate") ?? [])
+      handler({ sender: "ipc-event" }, "/app/bot_1");
+    expect(dockChanges).toEqual([]);
+    expect(islandChanges).toEqual([true]);
     expect(paths).toEqual(["/app/bot_1"]);
-    stopChanged();
+    stopDock();
+    stopIsland();
     stopNavigate();
-    expect(off).toHaveBeenCalledWith("desktop.agentDock.changed", expect.any(Function));
-    expect(off).toHaveBeenCalledWith("desktop.agentDock.navigate", expect.any(Function));
+    expect(off).toHaveBeenCalledWith("desktop.overlay.changed", expect.any(Function));
+    expect(off).toHaveBeenCalledWith("desktop.overlay.navigate", expect.any(Function));
   });
 
   it("forwards captured codes without leaking the IPC event to the renderer", () => {
