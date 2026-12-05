@@ -1,7 +1,7 @@
 import type { WorkflowGraph } from "@althius/contracts";
 import { describe, expect, it } from "vitest";
 import { createOpenBotWorkflowEngine, type OpenBotWorkflowProviders } from "./engine-runner.js";
-import { createMemoryEngineStateStore } from "./engine-state.js";
+import { createMemoryEngineStateStore, engineSnapshotsSupported } from "./engine-state.js";
 
 const link = (from: string, to: string, branch?: "yes" | "no" | "approved" | "rejected") =>
   branch
@@ -57,101 +57,104 @@ const morningBrief: WorkflowGraph = {
   edges: [link("start", "collect"), link("collect", "send")],
 };
 
-describe("adaptador do motor de workflows clonado do OpenBot", () => {
-  it("roda o modelo Resumo da manhã e grava o estado do espaço", async () => {
-    const log: string[] = [];
-    const state = createMemoryEngineStateStore();
-    const engine = createOpenBotWorkflowEngine({ state, providers: providers(log) });
-    const outcome = await engine.startRun({
-      spaceId: "space-a",
-      workflowId: "wf-1",
-      workflowName: "Resumo da manhã",
-      runId: "run-1",
-      graph: morningBrief,
+describe.skipIf(!engineSnapshotsSupported)(
+  "adaptador do motor de workflows clonado do OpenBot",
+  () => {
+    it("roda o modelo Resumo da manhã e grava o estado do espaço", async () => {
+      const log: string[] = [];
+      const state = createMemoryEngineStateStore();
+      const engine = createOpenBotWorkflowEngine({ state, providers: providers(log) });
+      const outcome = await engine.startRun({
+        spaceId: "space-a",
+        workflowId: "wf-1",
+        workflowName: "Resumo da manhã",
+        runId: "run-1",
+        graph: morningBrief,
+      });
+      expect(outcome.status).toBe("completed");
+      expect(outcome.nodes).toMatchObject({
+        start: "completed",
+        collect: "completed",
+        send: "completed",
+      });
+      expect(log).toEqual([
+        "agent:Resumo da manhã",
+        "output:notify:Resumo:resposta do agente: Resumo da manhã",
+      ]);
+      const saved = await state.load("space-a");
+      expect(saved.snapshot?.byteLength).toBeGreaterThan(0);
     });
-    expect(outcome.status).toBe("completed");
-    expect(outcome.nodes).toMatchObject({
-      start: "completed",
-      collect: "completed",
-      send: "completed",
-    });
-    expect(log).toEqual([
-      "agent:Resumo da manhã",
-      "output:notify:Resumo:resposta do agente: Resumo da manhã",
-    ]);
-    const saved = await state.load("space-a");
-    expect(saved.snapshot?.byteLength).toBeGreaterThan(0);
-  });
 
-  it("aprovação rejeitada sem aresta Rejeitado para a execução (OpenBot)", async () => {
-    const log: string[] = [];
-    const engine = createOpenBotWorkflowEngine({
-      state: createMemoryEngineStateStore(),
-      providers: providers(log),
+    it("aprovação rejeitada sem aresta Rejeitado para a execução (OpenBot)", async () => {
+      const log: string[] = [];
+      const engine = createOpenBotWorkflowEngine({
+        state: createMemoryEngineStateStore(),
+        providers: providers(log),
+      });
+      const graph: WorkflowGraph = {
+        version: 1,
+        nodes: [
+          { id: "t", kind: "trigger", x: 0, y: 0, config: { triggerKind: "manual" } },
+          { id: "a", kind: "approval", x: 300, y: 0, config: { question: "Enviar?" } },
+          { id: "o", kind: "output", x: 600, y: 0, config: { target: "notify" } },
+        ],
+        edges: [link("t", "a"), link("a", "o", "approved")],
+      };
+      const paused = await engine.startRun({
+        spaceId: "s",
+        workflowId: "w",
+        workflowName: "W",
+        runId: "r",
+        graph,
+      });
+      expect(paused.status).toBe("waiting_approval");
+      expect(paused.approvalNodeId).toBe("a");
+      const rejected = await engine.decide({ spaceId: "s", runId: "r", approved: false });
+      expect(rejected.status).toBe("cancelled");
+      expect(log).toEqual([]);
     });
-    const graph: WorkflowGraph = {
-      version: 1,
-      nodes: [
-        { id: "t", kind: "trigger", x: 0, y: 0, config: { triggerKind: "manual" } },
-        { id: "a", kind: "approval", x: 300, y: 0, config: { question: "Enviar?" } },
-        { id: "o", kind: "output", x: 600, y: 0, config: { target: "notify" } },
-      ],
-      edges: [link("t", "a"), link("a", "o", "approved")],
-    };
-    const paused = await engine.startRun({
-      spaceId: "s",
-      workflowId: "w",
-      workflowName: "W",
-      runId: "r",
-      graph,
-    });
-    expect(paused.status).toBe("waiting_approval");
-    expect(paused.approvalNodeId).toBe("a");
-    const rejected = await engine.decide({ spaceId: "s", runId: "r", approved: false });
-    expect(rejected.status).toBe("cancelled");
-    expect(log).toEqual([]);
-  });
 
-  it("aprovação rejeitada com aresta Rejeitado segue essa aresta", async () => {
-    const log: string[] = [];
-    const engine = createOpenBotWorkflowEngine({
-      state: createMemoryEngineStateStore(),
-      providers: providers(log),
+    it("aprovação rejeitada com aresta Rejeitado segue essa aresta", async () => {
+      const log: string[] = [];
+      const engine = createOpenBotWorkflowEngine({
+        state: createMemoryEngineStateStore(),
+        providers: providers(log),
+      });
+      const graph: WorkflowGraph = {
+        version: 1,
+        nodes: [
+          { id: "t", kind: "trigger", x: 0, y: 0, config: { triggerKind: "manual" } },
+          { id: "a", kind: "approval", x: 300, y: 0, config: { question: "Enviar?" } },
+          {
+            id: "ok",
+            kind: "output",
+            x: 600,
+            y: -100,
+            config: { target: "notify", title: "Aprovado" },
+          },
+          {
+            id: "no",
+            kind: "output",
+            x: 600,
+            y: 100,
+            config: { target: "notify", title: "Rejeitado" },
+          },
+        ],
+        edges: [link("t", "a"), link("a", "ok", "approved"), link("a", "no", "rejected")],
+      };
+      const paused = await engine.startRun({
+        spaceId: "s",
+        workflowId: "w",
+        workflowName: "W",
+        runId: "r",
+        graph,
+      });
+      expect(paused.status).toBe("waiting_approval");
+      const rejected = await engine.decide({ spaceId: "s", runId: "r", approved: false });
+      expect(rejected.status).toBe("completed");
+      expect(rejected.nodes.no).toBe("completed");
+      expect(rejected.nodes.ok).toBe("skipped");
+      expect(log).toEqual(["output:notify:Rejeitado:"]);
     });
-    const graph: WorkflowGraph = {
-      version: 1,
-      nodes: [
-        { id: "t", kind: "trigger", x: 0, y: 0, config: { triggerKind: "manual" } },
-        { id: "a", kind: "approval", x: 300, y: 0, config: { question: "Enviar?" } },
-        {
-          id: "ok",
-          kind: "output",
-          x: 600,
-          y: -100,
-          config: { target: "notify", title: "Aprovado" },
-        },
-        {
-          id: "no",
-          kind: "output",
-          x: 600,
-          y: 100,
-          config: { target: "notify", title: "Rejeitado" },
-        },
-      ],
-      edges: [link("t", "a"), link("a", "ok", "approved"), link("a", "no", "rejected")],
-    };
-    const paused = await engine.startRun({
-      spaceId: "s",
-      workflowId: "w",
-      workflowName: "W",
-      runId: "r",
-      graph,
-    });
-    expect(paused.status).toBe("waiting_approval");
-    const rejected = await engine.decide({ spaceId: "s", runId: "r", approved: false });
-    expect(rejected.status).toBe("completed");
-    expect(rejected.nodes.no).toBe("completed");
-    expect(rejected.nodes.ok).toBe("skipped");
-    expect(log).toEqual(["output:notify:Rejeitado:"]);
-  });
-});
+  },
+);

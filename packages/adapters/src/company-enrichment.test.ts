@@ -260,7 +260,7 @@ describe("createCompanyEnrichmentWorker", () => {
       $queryRaw: vi.fn(async (strings: TemplateStringsArray) => {
         const sql = strings.join(" ");
         queryCalls.push(sql);
-        if (sql.includes("WITH next AS")) {
+        if (sql.includes("next AS (")) {
           return [
             {
               cnpj: "12345678000195",

@@ -1,7 +1,7 @@
 import type { WorkflowGraph } from "@althius/contracts";
 import { describe, expect, it } from "vitest";
 import { createOpenBotWorkflowEngine } from "./engine-runner.js";
-import { createMemoryEngineStateStore } from "./engine-state.js";
+import { createMemoryEngineStateStore, engineSnapshotsSupported } from "./engine-state.js";
 
 const graph: WorkflowGraph = {
   version: 1,
@@ -22,7 +22,7 @@ const graph: WorkflowGraph = {
   ],
 };
 
-describe("gatilhos agendados no motor clonado", () => {
+describe.skipIf(!engineSnapshotsSupported)("gatilhos agendados no motor clonado", () => {
   it("dispara o fluxo agendado quando o cron vence e não dispara de novo no mesmo horário", async () => {
     const log: string[] = [];
     const engine = createOpenBotWorkflowEngine({

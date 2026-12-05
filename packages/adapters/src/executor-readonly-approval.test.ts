@@ -1322,7 +1322,7 @@ describe("create_space", () => {
 
 describe("discovery_round_run", () => {
   const args = { roundId: "round-1", name: "Logística PE", credits: 3, maxCompanies: 10 };
-  it("shows its card with the search's real numbers in Ask mode and refuses after outside content in Never ask", async () => {
+  it("shows its card with the search's real numbers in Ask mode, and still asks after outside content in Never ask", async () => {
     // In Ask mode, shows the card carrying the search's own numbers (10 credits, not the 3 the model wrote).
     const asked = fixture({ name: "discovery_round_run", builtin: true, skipApprovals: false });
     asked.setCalls([{ args, executionId: "call-1" }]);
@@ -1331,13 +1331,14 @@ describe("discovery_round_run", () => {
     expect(isApprovalPausedResult(asked.results[0])).toBe(true);
     expect(JSON.stringify(asked.pauseRunForInput.mock.calls)).toContain('"credits":10');
 
-    // In Never ask after outside content, refuses instead of spending silently or interrupting.
+    // In Never ask after outside content, the owner's own chat shows the card rather than refusing a spend they
+    // may want, and it still never spends silently.
     const tainted = fixture({ name: "discovery_round_run", builtin: true, skipApprovals: true });
     tainted.claimedOutsideSteering(true);
     tainted.setCalls([{ args, executionId: "call-2" }]);
     await tainted.run();
-    expect(tainted.pauseRunForInput).not.toHaveBeenCalled();
-    expect(tainted.results[0]).toMatchObject({ error: expect.stringContaining("never asks") });
+    expect(tainted.pauseRunForInput).toHaveBeenCalledOnce();
+    expect(isApprovalPausedResult(tainted.results[0])).toBe(true);
   });
 });
 

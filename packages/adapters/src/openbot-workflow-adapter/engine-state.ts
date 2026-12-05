@@ -56,6 +56,9 @@ export interface EngineStateStore {
   releaseLock(spaceId: string, owner: string): Promise<void>;
 }
 
+/** The engine's state is a SQLite snapshot, and Node can only take one from version 24.16. */
+export const engineSnapshotsSupported = typeof DatabaseSync.prototype.serialize === "function";
+
 function openDatabase(snapshot: Uint8Array | null): DatabaseSync {
   const db = new DatabaseSync(":memory:");
   if (snapshot && snapshot.byteLength > 0) db.deserialize(snapshot);
