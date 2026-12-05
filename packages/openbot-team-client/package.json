@@ -14,6 +14,6 @@
     "@openbot/contracts": "workspace:*"
   },
   "scripts": {
-    "types": "tsc -p tsconfig.types.json && node ../openbot-workflow-engine/tools/fix-dts-extensions.mjs types"
+    "generate": "tsc -p tsconfig.types.json && node ../openbot-workflow-engine/tools/fix-dts-extensions.mjs types"
   }
 }
