@@ -1,1 +1,1 @@
-Muse write test 2026-12-05 — safe to delete.
+Muse write test 2026-12-05 — push_files path works. Safe to delete.
