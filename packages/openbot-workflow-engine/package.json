@@ -30,7 +30,7 @@
   },
   "scripts": {
     "check": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.types.json && node ./tools/fix-dts-extensions.mjs types",
-    "types": "tsc -p tsconfig.types.json && node ./tools/fix-dts-extensions.mjs types",
+    "generate": "tsc -p tsconfig.types.json && node ./tools/fix-dts-extensions.mjs types",
     "test": "vitest run --root ../.. packages/openbot-workflow-engine/src"
   },
   "dependencies": {

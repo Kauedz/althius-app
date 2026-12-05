@@ -4,6 +4,7 @@
   "globalDependencies": ["scripts/build-server.mjs", "tsconfig.base.json"],
   "tasks": {
     "generate": {
+      "dependsOn": ["^generate"],
       "cache": false
     },
     "build": {
