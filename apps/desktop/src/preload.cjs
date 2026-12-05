@@ -3,6 +3,22 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("althiusDesktop", {
   platform: process.platform,
   nativeWindowFrame: process.platform === "win32",
+  agentDock: {
+    isOpen: () => ipcRenderer.invoke("desktop.agentDock.isOpen"),
+    setOpen: (open) => ipcRenderer.invoke("desktop.agentDock.setOpen", open),
+    onChanged: (listener) => {
+      const handler = (_event, open) => listener(open);
+      ipcRenderer.on("desktop.agentDock.changed", handler);
+      return () => ipcRenderer.off("desktop.agentDock.changed", handler);
+    },
+    present: (size) => ipcRenderer.invoke("desktop.agentDock.present", size),
+    openInApp: (path) => ipcRenderer.invoke("desktop.agentDock.openInApp", path),
+    onNavigate: (listener) => {
+      const handler = (_event, path) => listener(path);
+      ipcRenderer.on("desktop.agentDock.navigate", handler);
+      return () => ipcRenderer.off("desktop.agentDock.navigate", handler);
+    },
+  },
   agentImport: {
     scanApps: () => ipcRenderer.invoke("desktop.agentImport.scanApps"),
     readAppFiles: (appId) => ipcRenderer.invoke("desktop.agentImport.readAppFiles", appId),

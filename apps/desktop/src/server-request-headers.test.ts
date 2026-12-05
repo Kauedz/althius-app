@@ -14,7 +14,7 @@ function hook(config: DesktopSetup | null = setup) {
   installServerHeaders(
     { webRequest: { onBeforeSendHeaders: register } } as unknown as Session,
     () => config,
-    () => 7,
+    () => [7],
   );
   return register;
 }

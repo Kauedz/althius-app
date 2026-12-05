@@ -22,6 +22,13 @@ body,
     env(safe-area-inset-left);
 }
 
+/* The desktop agent dock is a transparent window: only the dock itself paints. */
+html.agent-dock,
+html.agent-dock body,
+html.agent-dock #root {
+  background: transparent;
+}
+
 /* Switching spaces in place (lib/space-switch.ts): the sidebar holds still while the
    conversation crossfades, instead of the whole screen redrawing. */
 .rk-space-switching [data-space-switch="sidebar"] {
