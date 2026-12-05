@@ -8149,12 +8149,13 @@ msgstr "Fit ainda não avaliado"
 msgid "Fit to screen"
 msgstr "Ajustar à tela"
 
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Flow"
-msgstr "Fluxo"
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Fixed"
 msgstr "Fixos"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Flow"
+msgstr "Fluxo"
 
 #: src/pages/memory/memory-cadence-rules.tsx
 msgid "Fluxo"
@@ -11085,6 +11086,10 @@ msgstr "Mover para"
 msgid "Move to exclusion list"
 msgstr "Mover para lista de exclusão"
 
+#: src/components/threads/ThreadTabs.tsx
+msgid "Move to the chat"
+msgstr "Mover para o chat"
+
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Move up"
@@ -12591,6 +12596,11 @@ msgstr "Abrir tela do aplicativo"
 #: src/pages/signals/my-signals.tsx
 msgid "Open automations"
 msgstr "Abrir automações"
+
+#: src/components/threads/SidebarAgentThreads.tsx
+#: src/components/threads/ThreadTabs.tsx
+msgid "Open beside the chat"
+msgstr "Abrir ao lado do chat"
 
 #: src/pages/shell/chat-header.tsx
 msgid "Open call"
@@ -16219,6 +16229,7 @@ msgstr "Mostrar"
 #: src/components/threads/SidebarAgentThreads.tsx
 msgid "Show {more} more"
 msgstr "Mostrar mais {more}"
+
 #: src/components/NotificationSettings.tsx
 msgid "Show a notification when a bot needs your attention and this tab is not in view."
 msgstr "Mostre uma notificação quando um bot precisar de atenção e esta aba não estiver à vista."
@@ -16244,11 +16255,11 @@ msgstr "Mostrar filtros"
 msgid "Show interactions with"
 msgstr "Mostrar interações com"
 
-#: src/components/threads/SidebarAgentThreads.tsx
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Show keyboard shortcuts"
 msgstr "Mostrar atalhos do teclado"
 
+#: src/components/threads/SidebarAgentThreads.tsx
 #: src/pages/signals/my-signals.tsx
 msgid "Show less"
 msgstr "Mostrar menos"
@@ -16331,6 +16342,10 @@ msgstr "Mostra os nomes das credenciais salvas, nunca os valores."
 #: src/lib/builtin-tool-text.ts
 msgid "Shows the Standing Brief interruption rules, autonomous credit limit, and active pipeline exceptions at zero cost."
 msgstr "Mostra as regras de interrupção do Standing Brief, o teto autônomo de créditos e as exceções ativas do pipeline sem gastar créditos."
+
+#: src/pages/shell/side-thread-panel.tsx
+msgid "Side topics"
+msgstr "Tópicos laterais"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Sidebar density"
@@ -18621,14 +18636,14 @@ msgstr "Usar o padrão do espaço"
 msgid "Use template"
 msgstr "Usar modelo"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Use the keyboard to move around faster. Click Change and press the new keys."
+msgstr "Use o teclado para navegar mais rápido. Clique em Alterar e aperte as novas teclas."
+
 #. placeholder {0}: bot.name
 #: src/components/NotificationSettings.tsx
 msgid "Use the level of {name} for {0}"
 msgstr "Usar o nível de {name} para {0}"
-
-#: src/components/KeyboardShortcutsSettings.tsx
-msgid "Use the keyboard to move around faster. Click Change and press the new keys."
-msgstr "Use o teclado para navegar mais rápido. Clique em Alterar e aperte as novas teclas."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Use the screen"
@@ -18894,10 +18909,6 @@ msgstr "Aguardando você conectar…"
 msgid "Waiting for you to send the code…"
 msgstr "Aguardando você enviar o código…"
 
-#: src/pages/workflows/workflows-page.tsx
-msgid "Waiting for your approval"
-msgstr "Aguardando sua aprovação"
-
 #: src/components/threads/ThreadStatusMark.tsx
 msgid "Waiting for you to take over"
 msgstr "Aguardando você assumir"
@@ -18905,6 +18916,10 @@ msgstr "Aguardando você assumir"
 #: src/components/threads/ThreadStatusMark.tsx
 msgid "Waiting for your answer"
 msgstr "Aguardando sua resposta"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Waiting for your approval"
+msgstr "Aguardando sua aprovação"
 
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"

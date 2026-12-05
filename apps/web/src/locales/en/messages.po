@@ -8137,12 +8137,13 @@ msgstr "Fit not evaluated"
 msgid "Fit to screen"
 msgstr "Fit to screen"
 
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Flow"
-msgstr "Flow"
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Fixed"
 msgstr "Fixed"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Flow"
+msgstr "Flow"
 
 #: src/pages/memory/memory-cadence-rules.tsx
 msgid "Fluxo"
@@ -11073,6 +11074,10 @@ msgstr "Move to"
 msgid "Move to exclusion list"
 msgstr "Move to exclusion list"
 
+#: src/components/threads/ThreadTabs.tsx
+msgid "Move to the chat"
+msgstr "Move to the chat"
+
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Move up"
@@ -12260,6 +12265,10 @@ msgstr "Nothing found: of {returned} listed, {cutText}"
 msgid "Nothing new right now."
 msgstr "Nothing new right now."
 
+#: src/lib/builtin-tool-text.ts
+msgid "Nothing new to report"
+msgstr "Nothing new to report"
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "Nothing new: all {known} found were already known"
 msgstr "Nothing new: all {known} found were already known"
@@ -12575,6 +12584,11 @@ msgstr "Open app screen"
 #: src/pages/signals/my-signals.tsx
 msgid "Open automations"
 msgstr "Open automations"
+
+#: src/components/threads/SidebarAgentThreads.tsx
+#: src/components/threads/ThreadTabs.tsx
+msgid "Open beside the chat"
+msgstr "Open beside the chat"
 
 #: src/pages/shell/chat-header.tsx
 msgid "Open call"
@@ -16203,6 +16217,7 @@ msgstr "Show"
 #: src/components/threads/SidebarAgentThreads.tsx
 msgid "Show {more} more"
 msgstr "Show {more} more"
+
 #: src/components/NotificationSettings.tsx
 msgid "Show a notification when a bot needs your attention and this tab is not in view."
 msgstr "Show a notification when a bot needs your attention and this tab is not in view."
@@ -16228,11 +16243,11 @@ msgstr "Show filters"
 msgid "Show interactions with"
 msgstr "Show interactions with"
 
-#: src/components/threads/SidebarAgentThreads.tsx
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Show keyboard shortcuts"
 msgstr "Show keyboard shortcuts"
 
+#: src/components/threads/SidebarAgentThreads.tsx
 #: src/pages/signals/my-signals.tsx
 msgid "Show less"
 msgstr "Show less"
@@ -16315,6 +16330,10 @@ msgstr "Shows the names of the saved credentials, never the values."
 #: src/lib/builtin-tool-text.ts
 msgid "Shows the Standing Brief interruption rules, autonomous credit limit, and active pipeline exceptions at zero cost."
 msgstr "Shows the Standing Brief interruption rules, autonomous credit limit, and active pipeline exceptions at zero cost."
+
+#: src/pages/shell/side-thread-panel.tsx
+msgid "Side topics"
+msgstr "Side topics"
 
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Sidebar density"
@@ -18605,14 +18624,14 @@ msgstr "Use space default"
 msgid "Use template"
 msgstr "Use template"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Use the keyboard to move around faster. Click Change and press the new keys."
+msgstr "Use the keyboard to move around faster. Click Change and press the new keys."
+
 #. placeholder {0}: bot.name
 #: src/components/NotificationSettings.tsx
 msgid "Use the level of {name} for {0}"
 msgstr "Use the level of {name} for {0}"
-
-#: src/components/KeyboardShortcutsSettings.tsx
-msgid "Use the keyboard to move around faster. Click Change and press the new keys."
-msgstr "Use the keyboard to move around faster. Click Change and press the new keys."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Use the screen"
@@ -18878,10 +18897,6 @@ msgstr "Waiting for you to connect…"
 msgid "Waiting for you to send the code…"
 msgstr "Waiting for you to send the code…"
 
-#: src/pages/workflows/workflows-page.tsx
-msgid "Waiting for your approval"
-msgstr "Waiting for your approval"
-
 #: src/components/threads/ThreadStatusMark.tsx
 msgid "Waiting for you to take over"
 msgstr "Waiting for you to take over"
@@ -18889,6 +18904,10 @@ msgstr "Waiting for you to take over"
 #: src/components/threads/ThreadStatusMark.tsx
 msgid "Waiting for your answer"
 msgstr "Waiting for your answer"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Waiting for your approval"
+msgstr "Waiting for your approval"
 
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"

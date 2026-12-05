@@ -8137,10 +8137,12 @@ msgstr ""
 msgid "Fit to screen"
 msgstr ""
 
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Flow"
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Fixed"
+msgstr ""
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Flow"
 msgstr ""
 
 #: src/pages/memory/memory-cadence-rules.tsx
@@ -11050,6 +11052,10 @@ msgstr "섹션으로 이동"
 msgid "Move to exclusion list"
 msgstr ""
 
+#: src/components/threads/ThreadTabs.tsx
+msgid "Move to the chat"
+msgstr ""
+
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/sequences/step-editor.tsx
 msgid "Move up"
@@ -12237,6 +12243,10 @@ msgstr ""
 msgid "Nothing new right now."
 msgstr ""
 
+#: src/lib/builtin-tool-text.ts
+msgid "Nothing new to report"
+msgstr ""
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "Nothing new: all {known} found were already known"
 msgstr ""
@@ -12551,6 +12561,11 @@ msgstr ""
 
 #: src/pages/signals/my-signals.tsx
 msgid "Open automations"
+msgstr ""
+
+#: src/components/threads/SidebarAgentThreads.tsx
+#: src/components/threads/ThreadTabs.tsx
+msgid "Open beside the chat"
 msgstr ""
 
 #: src/pages/shell/chat-header.tsx
@@ -16179,6 +16194,8 @@ msgstr "보기"
 
 #: src/components/threads/SidebarAgentThreads.tsx
 msgid "Show {more} more"
+msgstr ""
+
 #: src/components/NotificationSettings.tsx
 msgid "Show a notification when a bot needs your attention and this tab is not in view."
 msgstr ""
@@ -16204,11 +16221,11 @@ msgstr ""
 msgid "Show interactions with"
 msgstr ""
 
-#: src/components/threads/SidebarAgentThreads.tsx
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Show keyboard shortcuts"
 msgstr ""
 
+#: src/components/threads/SidebarAgentThreads.tsx
 #: src/pages/signals/my-signals.tsx
 msgid "Show less"
 msgstr ""
@@ -16290,6 +16307,10 @@ msgstr ""
 
 #: src/lib/builtin-tool-text.ts
 msgid "Shows the Standing Brief interruption rules, autonomous credit limit, and active pipeline exceptions at zero cost."
+msgstr ""
+
+#: src/pages/shell/side-thread-panel.tsx
+msgid "Side topics"
 msgstr ""
 
 #: src/pages/AccountSettingsOverlay.tsx
@@ -18581,13 +18602,13 @@ msgstr ""
 msgid "Use template"
 msgstr ""
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Use the keyboard to move around faster. Click Change and press the new keys."
+msgstr ""
+
 #. placeholder {0}: bot.name
 #: src/components/NotificationSettings.tsx
 msgid "Use the level of {name} for {0}"
-msgstr ""
-
-#: src/components/KeyboardShortcutsSettings.tsx
-msgid "Use the keyboard to move around faster. Click Change and press the new keys."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -18854,16 +18875,16 @@ msgstr "연결을 기다리는 중…"
 msgid "Waiting for you to send the code…"
 msgstr "코드를 보내시기를 기다리는 중…"
 
-#: src/pages/workflows/workflows-page.tsx
-msgid "Waiting for your approval"
-msgstr ""
-
 #: src/components/threads/ThreadStatusMark.tsx
 msgid "Waiting for you to take over"
 msgstr ""
 
 #: src/components/threads/ThreadStatusMark.tsx
 msgid "Waiting for your answer"
+msgstr ""
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Waiting for your approval"
 msgstr ""
 
 #: src/lib/roster-status.ts

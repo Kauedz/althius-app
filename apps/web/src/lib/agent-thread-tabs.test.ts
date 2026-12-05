@@ -1,3 +1,4 @@
+// Copiado do OpenBot: src/renderer/src/features/agent-threads/agent-thread-tabs.ts -> apps/web/src/lib/agent-thread-tabs.test.ts
 import { describe, expect, it } from "vitest";
 import { DRAFT_THREAD_ID, MAIN_THREAD_ID } from "../components/threads/thread-types";
 import { createAgentThreadTabs, type TabTopic } from "./agent-thread-tabs";
@@ -153,5 +154,37 @@ describe("agent thread tabs (OpenBot agent-thread-tabs)", () => {
     expect(calls).toBeGreaterThan(0);
     expect(store.version()).toBeGreaterThan(before);
     stop();
+  });
+
+  it("moves an open topic to the side and keeps the chat on the previous tab", () => {
+    const { store, storage } = setup({ bot: [{ id: "a", closedAt: null }, { id: "b", closedAt: null }] });
+    store.open("bot", "a");
+    store.open("bot", "b");
+    store.toSide("bot", "b");
+    expect(store.tabOrder("bot")).toEqual([MAIN_THREAD_ID, "a"]);
+    expect(store.activeId("bot")).toBe("a");
+    expect(store.sideIds("bot")).toEqual(["b"]);
+    expect(readThreadTabs(storage)["space-1"]?.bot?.side).toEqual(["b"]);
+  });
+
+  it("brings a side topic back to the chat and makes it active", () => {
+    const { store } = setup({ bot: [{ id: "a", closedAt: null }] });
+    store.open("bot", "a");
+    store.toSide("bot", "a");
+    store.toChat("bot", "a");
+    expect(store.tabOrder("bot")).toEqual([MAIN_THREAD_ID, "a"]);
+    expect(store.activeId("bot")).toBe("a");
+    expect(store.sideIds("bot")).toEqual([]);
+  });
+
+  it("closes only the side panel without changing the chat", () => {
+    const { store } = setup({ bot: [{ id: "a", closedAt: null }, { id: "b", closedAt: null }] });
+    store.open("bot", "a");
+    store.open("bot", "b");
+    store.toSide("bot", "b");
+    store.closeSide("bot", "b");
+    expect(store.activeId("bot")).toBe("a");
+    expect(store.sideIds("bot")).toEqual([]);
+    expect(store.tabOrder("bot")).toEqual([MAIN_THREAD_ID, "a"]);
   });
 });

@@ -13,7 +13,7 @@ import {
   ContextMenuTrigger,
 } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { Archive, ChevronDown, MessageCirclePlus } from "lucide-react";
+import { Archive, ChevronDown, MessageCirclePlus, PanelRight } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { ThreadStatusText, ThreadTabIcon } from "./ThreadStatusMark";
 import { ThreadTitle } from "./ThreadTitle";
@@ -32,6 +32,7 @@ export interface SidebarAgentThreadsModel {
   /** Starts a new topic with the bot (OpenBot sidebar.agentMenu.newThread). */
   onNew?: ((agentId: string) => void) | undefined;
   onArchive?: ((agentId: string, threadId: string) => void) | undefined;
+  onToSide?: ((agentId: string, threadId: string) => void) | undefined;
   formatTime: (iso: string) => string;
 }
 
@@ -63,16 +64,24 @@ function ThreadRowItem({
 }) {
   const { t } = useLingui();
   const busy = threadBusy(thread.status);
-  if (!model.onArchive) return <li>{children}</li>;
+  if (!model.onArchive && !model.onToSide) return <li>{children}</li>;
   const archive = model.onArchive;
   return (
     <ContextMenu>
       <ContextMenuTrigger render={<li />}>{children}</ContextMenuTrigger>
       <ContextMenuContent aria-label={t`Topic actions`}>
-        <ContextMenuItem disabled={busy} onClick={() => archive(agentId, thread.id)}>
-          <Archive aria-hidden="true" />
-          <span>{t`Archive`}</span>
-        </ContextMenuItem>
+        {archive ? (
+          <ContextMenuItem disabled={busy} onClick={() => archive(agentId, thread.id)}>
+            <Archive aria-hidden="true" />
+            <span>{t`Archive`}</span>
+          </ContextMenuItem>
+        ) : null}
+        {model.onToSide ? (
+          <ContextMenuItem onClick={() => model.onToSide?.(agentId, thread.id)}>
+            <PanelRight aria-hidden="true" />
+            <span>{t`Open beside the chat`}</span>
+          </ContextMenuItem>
+        ) : null}
       </ContextMenuContent>
     </ContextMenu>
   );
