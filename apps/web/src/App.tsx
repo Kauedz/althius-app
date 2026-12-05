@@ -74,6 +74,9 @@ import { SlackInstallCallbackPage } from "./pages/SlackInstallCallback";
 const AgentDockPage = lazyComponent(() =>
   import("./pages/agent-dock/AgentDock").then((module) => module.AgentDockPage),
 );
+const AgentIslandPage = lazyComponent(() =>
+  import("./pages/agent-island/AgentIsland").then((module) => module.AgentIslandPage),
+);
 const AuthPage = lazyComponent(() => import("./pages/Auth").then((module) => module.AuthPage));
 const PasswordResetPage = lazyComponent(() =>
   import("./pages/Auth").then((module) => module.PasswordResetPage),
@@ -183,7 +186,7 @@ export function App() {
 const MCP_OAUTH_CALLBACK_PATH = "/mcp/oauth/callback";
 const SLACK_INSTALL_CALLBACK_PATH = "/messaging/slack/callback";
 
-/** The desktop agent dock opens a bot here; only `/app` paths ever arrive (the main process checks). */
+/** The desktop agent dock and island open a bot here; only `/app` paths ever arrive (the main process checks). */
 function useAgentDockNavigation() {
   const navigate = useNavigate();
   useEffect(() => desktopBridge()?.agentDock?.onNavigate((path) => navigate(path)), [navigate]);
@@ -329,6 +332,9 @@ function SessionApp() {
               <Route path="/reset-password" element={<PasswordResetPage />} />
               {desktopBridge()?.agentDock ? (
                 <Route path="/dock" element={<AgentDockPage signedIn={Boolean(user)} />} />
+              ) : null}
+              {desktopBridge()?.agentIsland ? (
+                <Route path="/island" element={<AgentIslandPage signedIn={Boolean(user)} />} />
               ) : null}
               <Route path="/docs" element={<DocsPortalPage />} />
               <Route path="/docs/:section" element={<DocsPortalPage />} />

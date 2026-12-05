@@ -623,6 +623,10 @@ msgstr ""
 msgid "{count} are registered with another size"
 msgstr ""
 
+#: src/pages/agent-island/AgentIsland.tsx
+msgid "{count} bots are working"
+msgstr ""
+
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/accounts/discovery-tab.tsx
 #: src/pages/accounts/search-launcher.tsx
@@ -859,6 +863,19 @@ msgstr "{name} पूरा हो गया"
 msgid "{name} finished"
 msgstr "{name} पूरा हुआ"
 
+#: src/pages/agent-island/AgentIsland.tsx
+msgid "{name} is working"
+msgstr ""
+
+#: src/pages/agent-island/AgentIsland.tsx
+msgid "{name} needs you"
+msgstr ""
+
+#. placeholder {0}: presentation.more
+#: src/pages/agent-island/AgentIsland.tsx
+msgid "{name} needs you (+{0})"
+msgstr ""
+
 #: src/pages/shell/use-roster-notices.ts
 msgid "{name} needs your answer"
 msgstr "{name} को आपके उत्तर की ज़रूरत है"
@@ -910,6 +927,10 @@ msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "{name}'s number"
+msgstr ""
+
+#: src/pages/agent-island/AgentIsland.tsx
+msgid "{name}'s task failed"
 msgstr ""
 
 #: src/pages/accounts/account-parts.tsx
@@ -1895,7 +1916,7 @@ msgstr ""
 msgid "Agent"
 msgstr ""
 
-#: src/components/AgentDockSetting.tsx
+#: src/components/DesktopOverlaySettings.tsx
 #: src/pages/agent-dock/AgentDock.tsx
 msgid "Agent dock"
 msgstr ""
@@ -6788,6 +6809,7 @@ msgstr ""
 #: src/components/teach/TeachComputerOverlay.tsx
 #: src/pages/accounts/company-panel.tsx
 #: src/pages/AdminAccess.tsx
+#: src/pages/agent-island/AgentIsland.tsx
 #: src/pages/AnnouncementsPage.tsx
 #: src/pages/shell/discovery-results-card.tsx
 #: src/pages/shell/message-cards.tsx
@@ -7001,6 +7023,10 @@ msgstr "डुप्लिकेट"
 #: src/pages/hub/agenda-tab.tsx
 msgid "Duration"
 msgstr "अवधि"
+
+#: src/components/DesktopOverlaySettings.tsx
+msgid "Dynamic island"
+msgstr ""
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "E-mail"

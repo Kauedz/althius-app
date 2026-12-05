@@ -68,25 +68,29 @@ export interface LocalAiAppDetection {
   folderName: string;
 }
 
-/** The dock's content size in CSS pixels; null hides it (nothing to show yet). */
-export type AlthiusDesktopAgentDockSize = { width: number; height: number } | null;
+/** An overlay's content size in CSS pixels; null hides it (nothing to show yet). */
+export type AlthiusDesktopOverlaySize = { width: number; height: number } | null;
+
+/** Copiado do OpenBot: an always-on-top window beside the app (the agent dock or the dynamic island). */
+export interface AlthiusDesktopOverlay {
+  isOpen: () => Promise<boolean>;
+  /** From the app window; an overlay may only hide itself. */
+  setOpen: (open: boolean) => Promise<boolean>;
+  onChanged: (listener: (open: boolean) => void) => () => void;
+  /** Overlay window only. */
+  present: (size: AlthiusDesktopOverlaySize) => Promise<void>;
+  /** Overlay window only: shows the app window at an `/app` path. */
+  openInApp: (path: string) => Promise<void>;
+}
 
 export interface AlthiusDesktop {
-  /**
-   * Copiado do OpenBot: the agent dock, a small always-on-top window with the bots.
-   * Optional for compatibility with older desktop releases.
-   */
-  agentDock?: {
-    isOpen: () => Promise<boolean>;
-    setOpen: (open: boolean) => Promise<boolean>;
-    onChanged: (listener: (open: boolean) => void) => () => void;
-    /** Dock window only. */
-    present: (size: AlthiusDesktopAgentDockSize) => Promise<void>;
-    /** Dock window only: shows the app window at an `/app` path. */
-    openInApp: (path: string) => Promise<void>;
-    /** App window only. */
+  /** Optional for compatibility with older desktop releases. */
+  agentDock?: AlthiusDesktopOverlay & {
+    /** App window only: an overlay asked to open this `/app` path. */
     onNavigate: (listener: (path: string) => void) => () => void;
   };
+  /** Optional for compatibility with older desktop releases. */
+  agentIsland?: AlthiusDesktopOverlay;
   /** Detects local AI app folders by name/presence only; never reads file contents until chosen. */
   agentImport?: {
     scanApps: () => Promise<LocalAiAppDetection[]>;

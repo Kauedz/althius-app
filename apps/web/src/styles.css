@@ -22,10 +22,10 @@ body,
     env(safe-area-inset-left);
 }
 
-/* The desktop agent dock is a transparent window: only the dock itself paints. */
-html.agent-dock,
-html.agent-dock body,
-html.agent-dock #root {
+/* The desktop overlays (agent dock, dynamic island) are transparent windows: only they paint. */
+html.desktop-overlay,
+html.desktop-overlay body,
+html.desktop-overlay #root {
   background: transparent;
 }
 

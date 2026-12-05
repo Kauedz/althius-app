@@ -4,18 +4,19 @@ import { BotAvatar, Button } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, XIcon } from "lucide-react";
-import type { RefObject } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { desktopBridge } from "../../lib/desktop";
+import {
+  OVERLAY_REFRESH_MS,
+  usePresentedSize,
+  useTransparentOverlayPage,
+} from "../../lib/desktop-overlay";
 import { useSpaceQueries } from "../../lib/query";
 import { createSpaceRpc, selectedSpaceId } from "../../lib/rpc";
 import { CompactThread } from "../shell/compact-thread";
 
 /** The dock stays a short column; the rest of the bots are one click away in the app. */
 const DOCK_BOT_LIMIT = 6;
-/** Same cadence as the app's roster, so a bot's working ring appears as quickly there as here. */
-const DOCK_REFRESH_MS = 3_000;
-
 /** Pinned bots first, then the order the server gives; archived bots never show. */
 export function dockBots(bots: readonly Bot[]): Bot[] {
   const live = bots.filter((bot) => bot.archivedAt === null);
@@ -25,37 +26,14 @@ export function dockBots(bots: readonly Bot[]): Bot[] {
   );
 }
 
-/** Tells the desktop window how big the dock is, or to hide while there is nothing to show. */
-function usePresentedSize(ref: RefObject<HTMLElement | null>, visible: boolean) {
-  useLayoutEffect(() => {
-    const dock = desktopBridge()?.agentDock;
-    if (!dock) return;
-    const element = ref.current;
-    if (!visible || !element) {
-      void dock.present(null);
-      return;
-    }
-    const report = () =>
-      void dock.present({ width: element.offsetWidth, height: element.offsetHeight });
-    report();
-    const observer = new ResizeObserver(report);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [ref, visible]);
-}
-
 export function AgentDockPage({ signedIn }: { signedIn: boolean }) {
-  useEffect(() => {
-    // The desktop window is transparent; only the dock itself should paint.
-    document.documentElement.classList.add("agent-dock");
-    return () => document.documentElement.classList.remove("agent-dock");
-  }, []);
+  useTransparentOverlayPage();
   return signedIn ? <SignedInDock /> : <HiddenDock />;
 }
 
 function HiddenDock() {
   const ref = useRef<HTMLDivElement>(null);
-  usePresentedSize(ref, false);
+  usePresentedSize(desktopBridge()?.agentDock, ref, false);
   return null;
 }
 
@@ -66,13 +44,13 @@ function SignedInDock() {
   const [rpc] = useState(() => createSpaceRpc(selectedSpaceId()));
   const botsQuery = useQuery({
     ...queries.bots.list.queryOptions(),
-    refetchInterval: DOCK_REFRESH_MS,
+    refetchInterval: OVERLAY_REFRESH_MS,
   });
   const bots = dockBots(botsQuery.data ?? []);
   const [openBotId, setOpenBotId] = useState<string | null>(null);
   const openBot = bots.find((bot) => bot.id === openBotId);
-  usePresentedSize(rootRef, bots.length > 0);
   const dock = desktopBridge()?.agentDock;
+  usePresentedSize(dock, rootRef, bots.length > 0);
 
   return (
     <div
