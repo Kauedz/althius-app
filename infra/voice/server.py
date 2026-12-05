@@ -5,7 +5,7 @@ It speaks the small OpenAI-compatible protocol the app's "self-hosted speech ser
   GET  /health
   GET  /v1/models
   GET  /v1/audio/voices
-  POST /v1/audio/speech          text -> MP3   (Kokoro and Piper, Brazilian Portuguese voices)
+  POST /v1/audio/speech          text -> MP3   (Supertonic 3, Kokoro and Piper, Brazilian Portuguese voices)
   POST /v1/audio/transcriptions  audio -> text (Whisper, int8 on CPU, with punctuation)
 
 Models are downloaded once, on first use, into VOICE_MODELS_DIR and checked against pinned hashes.
@@ -44,6 +44,25 @@ KOKORO_FILES = {
 }
 
 PIPER_RELEASE = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0"
+
+# Copied from OpenBot (packages/contracts/src/speech-models.ts): Supertonic 3 int8 converted for sherpa-onnx, pinned to
+# one revision with SHA256s. One voice style, 31 languages; spoken here in Portuguese.
+SUPERTONIC_RELEASE = (
+    "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/"
+    "cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4"
+)
+SUPERTONIC_FILES = {
+    "duration_predictor.int8.onnx": "c3eb91414d5ff8a7a239b7fe9e34e7e2bf8a8140d8375ffb14718b1c639325db",
+    "text_encoder.int8.onnx": "c7befd5ea8c3119769e8a6c1486c4edc6a3bc8365c67621c881bbb774b9902ff",
+    "vector_estimator.int8.onnx": "20cd86fa5c6effedfda0e7cffe5b0569ca401c440a0c3a1d72bf39286c0db3fd",
+    "vocoder.int8.onnx": "e923d60f53f95eb1ce235f1dc33ec56d9c057823c96fa6f8acf98f32b0da6152",
+    "unicode_indexer.bin": "8402ca48e5189a8950138580b0fff64db6f072f24ac07cd54ba8b2fbb9883b30",
+    "voice.bin": "67d5209b0ee8ce6c74105ffbe12fe6a7628aea3b4ba2fcb308a4a67938a93ce8",
+    "tts.json": "42078d3aef1cd43ab43021f3c54f47d2d75ceb4e75f627f118890128b06a0d09",
+}
+SUPERTONIC_VOICE = "supertonic"
+SUPERTONIC_LANGUAGE = "pt"
+SUPERTONIC_DENOISING_STEPS = 8
 
 
 @dataclass(frozen=True)
@@ -100,10 +119,12 @@ KOKORO_VOICES: dict[str, tuple[str, str]] = {
 
 # Combined Brazilian Portuguese voice catalog served at GET /v1/audio/voices.
 VOICES: dict[str, str] = {
+    SUPERTONIC_VOICE: "Supertonic",
     **{key: name for key, (name, _desc) in KOKORO_VOICES.items()},
     **{key: spec.name for key, spec in PIPER_VOICES.items()},
 }
 VOICE_DESCRIPTIONS: dict[str, str] = {
+    SUPERTONIC_VOICE: "Brazilian Portuguese, natural",
     **{key: desc for key, (_name, desc) in KOKORO_VOICES.items()},
     **{key: spec.description for key, spec in PIPER_VOICES.items()},
 }
@@ -170,6 +191,54 @@ class KokoroEngine:
         return samples, rate
 
 
+class SupertonicEngine:
+    """Supertonic 3 through sherpa-onnx (as in OpenBot's voice host), loaded the first time something is spoken."""
+
+    def __init__(self) -> None:
+        self._tts = None
+        self._lock = threading.Lock()
+
+    def _load(self):
+        with self._lock:
+            if self._tts is None:
+                import sherpa_onnx
+
+                directory = MODELS_DIR / "supertonic-3-int8"
+                files = {
+                    name: str(_download_verified_url(f"{SUPERTONIC_RELEASE}/{name}", directory / name, sha256))
+                    for name, sha256 in SUPERTONIC_FILES.items()
+                }
+                config = sherpa_onnx.OfflineTtsConfig(
+                    model=sherpa_onnx.OfflineTtsModelConfig(
+                        supertonic=sherpa_onnx.OfflineTtsSupertonicModelConfig(
+                            duration_predictor=files["duration_predictor.int8.onnx"],
+                            text_encoder=files["text_encoder.int8.onnx"],
+                            vector_estimator=files["vector_estimator.int8.onnx"],
+                            vocoder=files["vocoder.int8.onnx"],
+                            tts_json=files["tts.json"],
+                            unicode_indexer=files["unicode_indexer.bin"],
+                            voice_style=files["voice.bin"],
+                        ),
+                        num_threads=max(1, (os.cpu_count() or 2) // MAX_PARALLEL),
+                        provider="cpu",
+                    ),
+                    max_num_sentences=1,
+                )
+                self._tts = sherpa_onnx.OfflineTts(config)
+            return self._tts
+
+    def speak(self, text: str, voice: str):
+        import sherpa_onnx
+
+        generation = sherpa_onnx.GenerationConfig()
+        generation.sid = 0
+        generation.speed = 1.0
+        generation.num_steps = SUPERTONIC_DENOISING_STEPS
+        generation.extra = {"lang": SUPERTONIC_LANGUAGE}
+        audio = self._load().generate(text, generation)
+        return audio.samples, int(audio.sample_rate)
+
+
 class PiperEngine:
     """Piper ONNX voices (rhasspy/piper-voices v1.0.0), downloaded with verified SHA256 on first use."""
 
@@ -217,19 +286,26 @@ class PiperEngine:
 
 
 class CompositeSpeechEngine:
-    """Dispatches Kokoro and Piper voice ids to their respective ONNX engines."""
+    """Dispatches Supertonic, Kokoro and Piper voice ids to their respective ONNX engines."""
 
-    def __init__(self, kokoro: SpeechEngine | None = None, piper: SpeechEngine | None = None) -> None:
+    def __init__(
+        self,
+        kokoro: SpeechEngine | None = None,
+        piper: SpeechEngine | None = None,
+        supertonic: SpeechEngine | None = None,
+    ) -> None:
         self._kokoro = kokoro or KokoroEngine()
         self._piper = piper or PiperEngine()
+        self._supertonic = supertonic or SupertonicEngine()
 
     def _load(self) -> None:
-        if hasattr(self._kokoro, "_load"):
-            self._kokoro._load()  # type: ignore[attr-defined]
-        if hasattr(self._piper, "_load"):
-            self._piper._load()  # type: ignore[attr-defined]
+        for engine in (self._supertonic, self._kokoro, self._piper):
+            if hasattr(engine, "_load"):
+                engine._load()  # type: ignore[attr-defined]
 
     def speak(self, text: str, voice: str):
+        if voice == SUPERTONIC_VOICE:
+            return self._supertonic.speak(text, voice)
         if voice in PIPER_VOICES:
             return self._piper.speak(text, voice)
         return self._kokoro.speak(text, voice)
@@ -316,6 +392,7 @@ def create_app(
     def models():
         return {
             "data": [
+                {"id": "supertonic", "object": "model"},
                 {"id": "kokoro", "object": "model"},
                 {"id": "piper", "object": "model"},
                 {"id": f"whisper-{WHISPER_SIZE}", "object": "model"},
