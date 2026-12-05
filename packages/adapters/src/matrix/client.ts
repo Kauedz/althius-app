@@ -36,6 +36,8 @@ export const LOGIN_FLOW: Record<MatrixNetwork, string> = {
 /** A step of a bridge login: a QR to show, fields to fill in, the end of it, or something not handled here. */
 export type LoginStep =
   | { kind: "qr"; loginId: string; stepId: string; data: string }
+  /** A pairing code to type on the phone (mautrix WhatsApp "phone" flow). */
+  | { kind: "code"; loginId: string; stepId: string; data: string }
   | { kind: "input"; loginId: string; stepId: string; fields: LoginField[] }
   | { kind: "complete"; loginId: string }
   | { kind: "unsupported"; loginId: string; type: string };
@@ -104,6 +106,7 @@ export interface MatrixClient {
   joinedRooms(userId: string): Promise<string[]>;
   /** Who is in a room the user joined. */
   joinedMembers(userId: string, roomId: string): Promise<string[]>;
+  roomState(userId: string, roomId: string): Promise<unknown[]>;
   /** The one-to-one chats a bridge invited the user to and the user has not joined yet. */
   pendingDirectInvites(userId: string): Promise<Array<{ roomId: string; inviter: string }>>;
   /**
@@ -135,6 +138,14 @@ export interface MatrixClient {
       durationMs?: number | null;
       body?: string;
     },
+    txnId: string,
+  ): Promise<void>;
+  /** Reacts to a message of a room (Matrix m.reaction), e.g. the 👀/✅ status reactions of WhatsApp. */
+  sendReaction(
+    userId: string,
+    roomId: string,
+    eventId: string,
+    key: string,
     txnId: string,
   ): Promise<void>;
   /** The bytes of a file the homeserver keeps (an mxc:// address), read as the appservice; refused past `maxBytes`. */
@@ -177,6 +188,13 @@ function toStep(raw: Record<string, unknown>): LoginStep {
     typeof display.data === "string"
   ) {
     return { kind: "qr", loginId, stepId: String(raw.step_id ?? ""), data: display.data };
+  }
+  if (
+    raw.type === "display_and_wait" &&
+    display?.type === "code" &&
+    typeof display.data === "string"
+  ) {
+    return { kind: "code", loginId, stepId: String(raw.step_id ?? ""), data: display.data };
   }
   const input = raw.user_input as { fields?: unknown } | undefined;
   if (raw.type === "user_input" && Array.isArray(input?.fields)) {
@@ -608,6 +626,14 @@ export function createMatrixClient(
       return joined && typeof joined === "object" ? Object.keys(joined) : [];
     },
 
+    async roomState(userId, roomId) {
+      const body = await call(
+        `${home}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state?${asUser(userId)}`,
+        { token: config.asToken },
+      );
+      return Array.isArray(body) ? body : [];
+    },
+
     async pendingDirectInvites(userId) {
       // Only the invitations matter: no timeline, no state of joined rooms, nothing to wait for.
       const filter = JSON.stringify({
@@ -750,6 +776,19 @@ export function createMatrixClient(
                 : {}),
             },
             "org.matrix.msc3245.voice": {},
+          },
+        },
+      );
+    },
+
+    async sendReaction(userId, roomId, eventId, key, txnId) {
+      await call(
+        `${home}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.reaction/${encodeURIComponent(txnId)}?${asUser(userId)}`,
+        {
+          method: "PUT",
+          token: config.asToken,
+          body: {
+            "m.relates_to": { rel_type: "m.annotation", event_id: eventId, key },
           },
         },
       );

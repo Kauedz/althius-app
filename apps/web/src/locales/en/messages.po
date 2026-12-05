@@ -404,6 +404,11 @@ msgstr "{0} of {1} tests this month · {2} credits per test · each company once
 msgid "{0} of {total} accounts"
 msgstr "{0} of {total} accounts"
 
+#. placeholder {0}: providerName ?? ""
+#: src/pages/connectors/email-connector-panel.tsx
+msgid "{0} only lets apps in through its own sign-in page, so a password won't work here."
+msgstr "{0} only lets apps in through its own sign-in page, so a password won't work here."
+
 #. placeholder {0}: items.length
 #. placeholder {1}: query.data.companies
 #: src/features/descoberta/descoberta-people.tsx
@@ -1234,6 +1239,15 @@ msgstr "A command's output"
 msgid "A mystery lead reaches out to the company and evaluates response quality."
 msgstr "A mystery lead reaches out to the company and evaluates response quality."
 
+#. placeholder {0}: WHATSAPP_SENDER_LIMITS.allowedSenders
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "A number can allow up to {0} contacts and groups."
+msgstr "A number can allow up to {0} contacts and groups."
+
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "A number just for the bots"
+msgstr "A number just for the bots"
+
 #: src/pages/marketing/post-media-field.tsx
 msgid "A post can have up to {max} files."
 msgstr "A post can have up to {max} files."
@@ -1308,6 +1322,11 @@ msgstr "Access"
 #: src/pages/Auth.tsx
 msgid "Access is by approval only. Your email is on the list."
 msgstr "Access is by approval only. Your email is on the list."
+
+#. placeholder {0}: sender.name
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Access of {0}"
+msgstr "Access of {0}"
 
 #: src/components/VaultSettings.tsx
 msgid "Access token"
@@ -1525,6 +1544,7 @@ msgstr "Ad accounts"
 #: src/pages/AdminAccess.tsx
 #: src/pages/AdminCredits.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
+#: src/pages/connectors/whatsapp-connector-panel.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
 #: src/pages/ScratchpadSection.tsx
@@ -1561,12 +1581,17 @@ msgid "Add a connected node"
 msgstr "Add a connected node"
 
 #: src/lib/builtin-tool-text.ts
+#: src/pages/connectors/whatsapp-connector-panel.tsx
 msgid "Add a contact"
 msgstr "Add a contact"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Add a file or folder to watch"
 msgstr "Add a file or folder to watch"
+
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Add a group"
+msgstr "Add a group"
 
 #: src/components/ApprovalRulesSettings.tsx
 msgid "Add a model in Settings to use this."
@@ -1643,6 +1668,10 @@ msgstr "Add CNPJ"
 msgid "Add companies from public base"
 msgstr "Add companies from public base"
 
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Add contact"
+msgstr "Add contact"
+
 #: src/components/VaultSettings.tsx
 msgid "Add credential"
 msgstr "Add credential"
@@ -1671,6 +1700,10 @@ msgstr "Add fallback"
 #: src/components/LoginFields.tsx
 msgid "Add field"
 msgstr "Add field"
+
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Add group"
+msgstr "Add group"
 
 #: src/components/ModelHeadersEditor.tsx
 msgid "Add header"
@@ -1768,6 +1801,7 @@ msgid "Add workspace"
 msgstr "Add workspace"
 
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/connectors/whatsapp-connector-panel.tsx
 #: src/pages/PluginsOverlay.tsx
 msgid "Added"
 msgstr "Added"
@@ -1955,6 +1989,10 @@ msgstr "All calendars"
 #: src/pages/workflows/workflows-page.tsx
 msgid "All changes saved"
 msgstr "All changes saved"
+
+#: src/pages/connectors/connector-store-panel.tsx
+msgid "All connectors"
+msgstr "All connectors"
 
 #: src/pages/hub/agenda-tab.tsx
 msgid "All day"
@@ -2365,6 +2403,10 @@ msgstr "API key header"
 msgid "API keys"
 msgstr "API keys"
 
+#: src/pages/connectors/email-connector-panel.tsx
+msgid "App password"
+msgstr "App password"
+
 #: src/components/AppearancePicker.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 msgid "Appearance"
@@ -2427,6 +2469,7 @@ msgstr "Approvals: {modeLabel}"
 #: src/pages/accounts/interactions-inbox.tsx
 #: src/pages/AdminAccess.tsx
 #: src/pages/approvals/approvals-page.tsx
+#: src/pages/connectors/whatsapp-connector-panel.tsx
 #: src/pages/marketing/post-composer-sheet.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/PluginSubmissionsPanel.tsx
@@ -2441,6 +2484,10 @@ msgstr "Approve"
 #: src/pages/AdminAccess.tsx
 msgid "Approve {0}"
 msgstr "Approve {0}"
+
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Approve {name}"
+msgstr "Approve {name}"
 
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/signals/hidden-customer-panel.tsx
@@ -2568,6 +2615,10 @@ msgstr "Ask rule"
 msgid "Ask the bot"
 msgstr "Ask the bot"
 
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Ask the bot in the group for its ID, or copy it from the group's invite details."
+msgstr "Ask the bot in the group for its ID, or copy it from the group's invite details."
+
 #: src/lib/builtin-tool-text.ts
 msgid "Ask to confirm"
 msgstr "Ask to confirm"
@@ -2587,6 +2638,10 @@ msgstr "Ask you for a credential"
 #: src/lib/builtin-tool-text.ts
 msgid "Ask you to take over the screen"
 msgstr "Ask you to take over the screen"
+
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "Asking WhatsApp for a code…"
+msgstr "Asking WhatsApp for a code…"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Asks you to type a login or key in a protected field and keeps it for the bot to use."
@@ -3356,6 +3411,10 @@ msgstr "Campaigns"
 msgid "Campaigns list"
 msgstr "Campaigns list"
 
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Can give tasks"
+msgstr "Can give tasks"
+
 #: src/App.tsx
 msgid "Can't reach the server."
 msgstr "Can't reach the server."
@@ -3402,6 +3461,9 @@ msgstr "Can't read images"
 #: src/pages/AssistantConnectPage.tsx
 #: src/pages/automations/funnel-triggers-panel.tsx
 #: src/pages/company-graph/company-graph-panel.tsx
+#: src/pages/connectors/email-connector-panel.tsx
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+#: src/pages/connectors/whatsapp-link-dialog.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/KnowledgeSection.tsx
 #: src/pages/marketing/delete-post-dialog.tsx
@@ -3791,6 +3853,7 @@ msgstr "Checking the registry…"
 
 #: src/components/ComputersUnavailableHint.tsx
 #: src/components/DesktopUpdates.tsx
+#: src/pages/connectors/email-connector-panel.tsx
 #: src/pages/HostComputerPrompt.tsx
 msgid "Checking…"
 msgstr "Checking…"
@@ -3885,6 +3948,10 @@ msgstr "Choose how to use Althius"
 #: src/components/integrations/AssistantAccessPanel.tsx
 msgid "Choose New Connector, then Custom, paste the address and continue."
 msgstr "Choose New Connector, then Custom, paste the address and continue."
+
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "Choose the number, then link it with WhatsApp on your phone."
+msgstr "Choose the number, then link it with WhatsApp on your phone."
 
 #: src/components/UiAskCards.tsx
 msgid "Choose…"
@@ -4180,6 +4247,16 @@ msgstr "Code"
 msgctxt "email sign-in"
 msgid "Code"
 msgstr "Code"
+
+#. placeholder {0}: request.code
+#. placeholder {1}: maskedNumber(request.senderId)
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Code {0} · {1}"
+msgstr "Code {0} · {1}"
+
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "Code copied"
+msgstr "Code copied"
 
 #: src/features/descoberta/filter-primitives.tsx
 msgid "Code or activity (5 levels)…"
@@ -4604,6 +4681,7 @@ msgstr "Confirms the company's CNPJ, size and address, and lists its partners."
 #: src/components/integrations/AssistantCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/connectors/email-connector-panel.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/marketing/channels-strip.tsx
 #: src/pages/memory-providers/HonchoSettingsForm.tsx
@@ -4626,6 +4704,10 @@ msgstr "Connect {name}"
 msgid "Connect {selectedProviderName}"
 msgstr "Connect {selectedProviderName}"
 
+#: src/pages/connectors/email-connector-panel.tsx
+msgid "Connect a mailbox"
+msgstr "Connect a mailbox"
+
 #: src/pages/Onboarding.tsx
 #: src/pages/shell/composer-error.tsx
 msgid "Connect a model"
@@ -4647,6 +4729,10 @@ msgstr "Connect a model to start a run."
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Connect a personal WhatsApp number, not a business one, so the company does not suspect the test. This number is only used for these tests, never for sequences."
 msgstr "Connect a personal WhatsApp number, not a business one, so the company does not suspect the test. This number is only used for these tests, never for sequences."
+
+#: src/pages/connectors/linkedin-connector-panel.tsx
+msgid "Connect a profile"
+msgstr "Connect a profile"
 
 #: src/pages/accounts/committee-search.tsx
 msgid "Connect a provider to enrich the buying committee on your own account."
@@ -4777,6 +4863,7 @@ msgstr "Connect your own API key in Models or choose Althius credits in Billing.
 #: src/components/integrations/AssistantCards.tsx
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/integrations/plugin-marketplace.tsx
+#: src/pages/connectors/connector-store-panel.tsx
 #: src/pages/McpOAuthCallback.tsx
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -4858,6 +4945,10 @@ msgstr "Connection to {0} is still pending. You can close this and check again."
 msgid "Connector"
 msgstr "Connector"
 
+#: src/pages/settings-nav.ts
+msgid "Connectors"
+msgstr "Connectors"
+
 #: src/pages/accounts/account-interactions.tsx
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/memory/memory-facts-list.tsx
@@ -4916,6 +5007,7 @@ msgstr "Context limit"
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/components/SignupSurvey.tsx
 #: src/pages/Auth.tsx
+#: src/pages/connectors/email-connector-panel.tsx
 #: src/pages/Onboarding.tsx
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/shell/agent-import.tsx
@@ -5020,6 +5112,7 @@ msgid "Copy CNPJ"
 msgstr "Copy CNPJ"
 
 #: src/components/markdown-copy.tsx
+#: src/pages/connectors/whatsapp-link-dialog.tsx
 msgid "Copy code"
 msgstr "Copy code"
 
@@ -5943,6 +6036,10 @@ msgstr "Could not verify this key"
 msgid "Couldn't complete this action."
 msgstr "Couldn't complete this action."
 
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "Couldn't copy the code"
+msgstr "Couldn't copy the code"
+
 #: src/pages/accounts/delete-contacts-dialog.tsx
 msgid "Couldn't delete. Try again."
 msgstr "Couldn't delete. Try again."
@@ -6000,6 +6097,10 @@ msgstr "Couldn't load the approvals"
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Couldn't load the companies"
 msgstr "Couldn't load the companies"
+
+#: src/pages/connectors/connector-store-panel.tsx
+msgid "Couldn't load the connectors."
+msgstr "Couldn't load the connectors."
 
 #: src/pages/sequences/sequences-page.tsx
 msgid "Couldn't load the sequences"
@@ -6128,6 +6229,10 @@ msgstr "Create document"
 #: src/pages/GroupPanel.tsx
 msgid "Create group"
 msgstr "Create group"
+
+#: src/pages/connectors/email-connector-panel.tsx
+msgid "Create one"
+msgstr "Create one"
 
 #: src/pages/RoutineEditor.tsx
 msgid "Create Routine"
@@ -6614,8 +6719,13 @@ msgid "Denied"
 msgstr "Denied"
 
 #: src/components/AskCard.tsx
+#: src/pages/connectors/whatsapp-connector-panel.tsx
 msgid "Deny"
 msgstr "Deny"
+
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Deny {name}"
+msgstr "Deny {name}"
 
 #: src/pages/memory/memory-cadence-rules.tsx
 #: src/pages/memory/memory-icp-tabs.tsx
@@ -6723,6 +6833,10 @@ msgstr "Discard recording"
 msgid "Discarded"
 msgstr "Discarded"
 
+#: src/pages/connectors/connector-parts.tsx
+#: src/pages/connectors/email-connector-panel.tsx
+#: src/pages/connectors/linkedin-connector-panel.tsx
+#: src/pages/connectors/whatsapp-connector-panel.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/MemorySettingsOverlay.tsx
 #: src/pages/MessagingSettingsPanel.tsx
@@ -6733,6 +6847,20 @@ msgstr "Discarded"
 #: src/pages/VoiceSettingsOverlay.tsx
 msgid "Disconnect"
 msgstr "Disconnect"
+
+#. placeholder {0}: mailboxName(link)
+#. placeholder {0}: numberName(link)
+#. placeholder {0}: profileName(link)
+#: src/pages/connectors/email-connector-panel.tsx
+#: src/pages/connectors/linkedin-connector-panel.tsx
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Disconnect {0}"
+msgstr "Disconnect {0}"
+
+#. placeholder {0}: name ?? ""
+#: src/pages/connectors/connector-parts.tsx
+msgid "Disconnect {0}?"
+msgstr "Disconnect {0}?"
 
 #: src/pages/ModelSettingsOverlay.tsx
 msgid "Disconnect {disconnectName}?"
@@ -6857,6 +6985,7 @@ msgstr "Don't show this again"
 #: src/lib/ticket-status.ts
 #: src/pages/accounts/discovery-tab.tsx
 #: src/pages/ActivityList.tsx
+#: src/pages/connectors/whatsapp-link-dialog.tsx
 #: src/pages/shell/avatar-studio-popover.tsx
 #: src/pages/shell/import-setup-card.tsx
 #: src/pages/shell/message-view.tsx
@@ -6994,8 +7123,13 @@ msgid "Duration"
 msgstr "Duration"
 
 #: src/pages/accounts/account-interactions.tsx
+#: src/pages/connectors/connector-store-panel.tsx
 msgid "E-mail"
 msgstr "E-mail"
+
+#: src/pages/connectors/email-connector-panel.tsx
+msgid "E-mail address"
+msgstr "E-mail address"
 
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "E.g. Acme or 12.345.678/0001-95"
@@ -8137,12 +8271,13 @@ msgstr "Fit not evaluated"
 msgid "Fit to screen"
 msgstr "Fit to screen"
 
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Flow"
-msgstr "Flow"
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Fixed"
 msgstr "Fixed"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Flow"
+msgstr "Flow"
 
 #: src/pages/memory/memory-cadence-rules.tsx
 msgid "Fluxo"
@@ -8273,6 +8408,14 @@ msgstr "Found {found} of {max}"
 #: src/pages/accounts/saved-searches.tsx
 msgid "Found none of {max}"
 msgstr "Found none of {max}"
+
+#: src/pages/connectors/email-connector-panel.tsx
+msgid "Found the {providerName} settings."
+msgstr "Found the {providerName} settings."
+
+#: src/pages/connectors/email-connector-panel.tsx
+msgid "Found the server settings."
+msgstr "Found the server settings."
 
 #: src/components/ModelCredits.tsx
 #: src/pages/model-settings/model-picker.tsx
@@ -8453,6 +8596,10 @@ msgstr "Geolocation is not available in this browser."
 msgid "Get a free month for each friend who starts a trial."
 msgstr "Get a free month for each friend who starts a trial."
 
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "Get code"
+msgstr "Get code"
+
 #: src/components/ComputerUpdateProgress.tsx
 msgid "Getting ready"
 msgstr "Getting ready"
@@ -8539,6 +8686,7 @@ msgstr "Grid"
 
 #: src/features/descoberta/filter-primitives.tsx
 #: src/lib/identity-display.ts
+#: src/pages/connectors/whatsapp-connector-panel.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/shell/chat-header.tsx
 #: src/pages/shell/side-panel.tsx
@@ -8546,6 +8694,10 @@ msgstr "Grid"
 #: src/pages/SpaceSearch.tsx
 msgid "Group"
 msgstr "Group"
+
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Group ID"
+msgstr "Group ID"
 
 #: src/pages/GroupPanel.tsx
 msgid "Group settings"
@@ -8940,6 +9092,10 @@ msgstr "How other bots see it"
 msgid "How to check"
 msgstr "How to check"
 
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "How to link"
+msgstr "How to link"
+
 #: src/components/SignupSurvey.tsx
 msgid "How will you use Althius?"
 msgstr "How will you use Althius?"
@@ -9193,6 +9349,10 @@ msgstr "In vault"
 msgid "In vault (always in bot memory)"
 msgstr "In vault (always in bot memory)"
 
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "In WhatsApp, open Linked devices and tap Link a device"
+msgstr "In WhatsApp, open Linked devices and tap Link a device"
+
 #: src/pages/accounts/discovery-profile.tsx
 msgid "In your own words. We turn it into filters you can review, and the bot uses the text to refine the search and rank the companies by fit."
 msgstr "In your own words. We turn it into filters you can review, and the bot uses the text to refine the search and rank the companies by fit."
@@ -9239,6 +9399,10 @@ msgstr "Include handed-off accounts"
 #: src/pages/shell/reply-notices.tsx
 msgid "Incoming call"
 msgstr "Incoming call"
+
+#: src/pages/connectors/email-connector-panel.tsx
+msgid "Incoming server (IMAP)"
+msgstr "Incoming server (IMAP)"
 
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "Industry / segment"
@@ -9585,6 +9749,10 @@ msgstr "just now"
 msgid "Kanban"
 msgstr "Kanban"
 
+#: src/pages/connectors/connector-parts.tsx
+msgid "Keep connected"
+msgstr "Keep connected"
+
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Keep internal steps and sequence proposals, without drafting prospect messages."
 msgstr "Keep internal steps and sequence proposals, without drafting prospect messages."
@@ -9805,6 +9973,10 @@ msgstr "Limit of {MAX_ROUTE_STOPS} stops reached on the route."
 msgid "Link"
 msgstr "Link"
 
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Link a number"
+msgstr "Link a number"
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Link DMs"
 msgstr "Link DMs"
@@ -9817,6 +9989,10 @@ msgstr "Link slug (optional)"
 #: src/components/AccountAccess.tsx
 msgid "Link SSO"
 msgstr "Link SSO"
+
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "Link WhatsApp"
+msgstr "Link WhatsApp"
 
 #. placeholder {0}: botName(justLinked.botId) ?? ""
 #. placeholder {1}: providerLabel(justLinked.provider)
@@ -9859,6 +10035,10 @@ msgstr "LinkedIn blocked the sign-in attempt. Open LinkedIn in an incognito tab,
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "LinkedIn connection requests, cold first touches, and discarded accounts are never sent automatically."
 msgstr "LinkedIn connection requests, cold first touches, and discarded accounts are never sent automatically."
+
+#: src/pages/connectors/linkedin-connector-panel.tsx
+msgid "LinkedIn ended this session. Connect the profile again."
+msgstr "LinkedIn ended this session. Connect the profile again."
 
 #: src/pages/workflows/workflow-template-texts.ts
 msgid "LinkedIn invite"
@@ -10183,6 +10363,10 @@ msgstr "Lucro presumido"
 #: src/lib/discovery/tax-regime.ts
 msgid "Lucro real"
 msgstr "Lucro real"
+
+#: src/pages/connectors/email-connector-panel.tsx
+msgid "Mailboxes"
+msgstr "Mailboxes"
 
 #: src/pages/accounts/reply-action.tsx
 msgid "Main"
@@ -11037,6 +11221,10 @@ msgstr "More computer actions"
 msgid "More filters"
 msgstr "More filters"
 
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "More options"
+msgstr "More options"
+
 #: src/docs/DocsPortal.tsx
 msgid "More pages"
 msgstr "More pages"
@@ -11137,6 +11325,10 @@ msgstr "My accounts"
 msgid "My location"
 msgstr "My location"
 
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "My personal number"
+msgstr "My personal number"
+
 #: src/pages/signals/my-signals.tsx
 msgid "My signals"
 msgstr "My signals"
@@ -11194,6 +11386,10 @@ msgstr "Na fila"
 #: src/pages/SpaceSettingsPanel.tsx
 msgid "Name"
 msgstr "Name"
+
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Name (optional)"
+msgstr "Name (optional)"
 
 #: src/features/descoberta/descoberta-people.tsx
 msgid "Name and surname"
@@ -11260,6 +11456,7 @@ msgstr "Needs an answer"
 msgid "Needs an OAuth client ID"
 msgstr "Needs an OAuth client ID"
 
+#: src/pages/connectors/connector-store-panel.tsx
 #: src/pages/sequences/sender-accounts.tsx
 msgid "Needs attention"
 msgstr "Needs attention"
@@ -11805,6 +12002,10 @@ msgstr "No funnel trigger executions yet."
 msgid "No funnel triggers configured yet. Pick a template below to start."
 msgstr "No funnel triggers configured yet. Pick a template below to start."
 
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "No group has this name."
+msgstr "No group has this name."
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "no human in 24 h"
 msgstr "no human in 24 h"
@@ -11824,6 +12025,10 @@ msgstr "No longer active"
 #: src/pages/accounts/account-signals.tsx
 msgid "No longer counts"
 msgstr "No longer counts"
+
+#: src/pages/connectors/email-connector-panel.tsx
+msgid "No mailbox yet."
+msgstr "No mailbox yet."
 
 #: src/pages/PluginsOverlay.tsx
 msgid "No managed app catalog is configured on this deployment."
@@ -11891,6 +12096,10 @@ msgstr "No models listed."
 msgid "No notes"
 msgstr "No notes"
 
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "No number yet. Link one to talk to your bots from your phone."
+msgstr "No number yet. Link one to talk to your bots from your phone."
+
 #: src/pages/accounts/account-committee.tsx
 msgid "No one in the committee"
 msgstr "No one in the committee"
@@ -11906,6 +12115,10 @@ msgstr "No other company found in this corridor."
 #: src/features/descoberta/descoberta-people.tsx
 msgid "No partners found for these filters."
 msgstr "No partners found for these filters."
+
+#: src/pages/connectors/linkedin-connector-panel.tsx
+msgid "No profile yet. Connect yours so your agents can send invitations and messages."
+msgstr "No profile yet. Connect yours so your agents can send invitations and messages."
 
 #: src/pages/PublishedApps.tsx
 msgid "No published pages"
@@ -11942,6 +12155,10 @@ msgstr "No reply"
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "No reply in 24 h"
 msgstr "No reply in 24 h"
+
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "No requests."
+msgstr "No requests."
 
 #: src/docs/DocsPortal.tsx
 #: src/pages/model-settings/providers-section.tsx
@@ -12064,6 +12281,11 @@ msgstr "No-reply follow-up nudge"
 msgid "No-show"
 msgstr "No-show"
 
+#. placeholder {0}: disconnecting ? numberName(disconnecting) : ""
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Nobody will reach your bots through {0} anymore. Also remove the device in WhatsApp > Linked devices if it stays there."
+msgstr "Nobody will reach your bots through {0} anymore. Also remove the device in WhatsApp > Linked devices if it stays there."
+
 #: src/features/descoberta/filter-groups-cadastral.tsx
 msgid "Non-profit"
 msgstr "Non-profit"
@@ -12120,6 +12342,7 @@ msgstr "Not checked yet"
 msgid "Not configured"
 msgstr "Not configured"
 
+#: src/pages/connectors/connector-store-panel.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Not connected"
 msgstr "Not connected"
@@ -12260,6 +12483,10 @@ msgstr "Nothing found: of {returned} listed, {cutText}"
 msgid "Nothing new right now."
 msgstr "Nothing new right now."
 
+#: src/lib/builtin-tool-text.ts
+msgid "Nothing new to report"
+msgstr "Nothing new to report"
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "Nothing new: all {known} found were already known"
 msgstr "Nothing new: all {known} found were already known"
@@ -12319,6 +12546,7 @@ msgid "Now"
 msgstr "Now"
 
 #: src/pages/accounts/account-location.tsx
+#: src/pages/connectors/whatsapp-link-dialog.tsx
 msgid "Number"
 msgstr "Number"
 
@@ -12334,6 +12562,10 @@ msgstr "Number of employees"
 #: src/features/descoberta/filter-groups-advanced.tsx
 msgid "Number of partners"
 msgstr "Number of partners"
+
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Numbers"
+msgstr "Numbers"
 
 #: src/pages/McpOAuthCallback.tsx
 msgid "OAuth authorization was cancelled."
@@ -12437,6 +12669,10 @@ msgstr "on the 1st at {0}"
 msgid "On this page"
 msgstr "On this page"
 
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "On your personal number, write in your \"Message yourself\" chat. The people you allow write to the number."
+msgstr "On your personal number, write in your \"Message yourself\" chat. The people you allow write to the number."
+
 #. placeholder {0}: progress.percent
 #: src/pages/company-graph/company-graph-panel.tsx
 msgid "Onboarding {0}%"
@@ -12507,6 +12743,18 @@ msgstr "Only the workspace owner can configure external memory."
 #: src/pages/automations/funnel-triggers-panel.tsx
 msgid "Only without active sequence"
 msgstr "Only without active sequence"
+
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Only you can write. Add a contact or a group."
+msgstr "Only you can write. Add a contact or a group."
+
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "Only your \"Message yourself\" chat and the people you allow can write. Others get no reply."
+msgstr "Only your \"Message yourself\" chat and the people you allow can write. Others get no reply."
+
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Only your \"Message yourself\" chat and the people you allow can write. When off, unknown people get a code to pass to you."
+msgstr "Only your \"Message yourself\" chat and the people you allow can write. When off, unknown people get a code to pass to you."
 
 #: src/pages/AdminComputerCostCard.tsx
 msgid "open"
@@ -12676,6 +12924,10 @@ msgstr "Open topics"
 #: src/pages/sequences/step-manual-send.tsx
 msgid "Open WhatsApp"
 msgstr "Open WhatsApp"
+
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "Open WhatsApp on your phone"
+msgstr "Open WhatsApp on your phone"
 
 #: src/pages/ScratchpadSection.tsx
 msgid "Open work"
@@ -12884,6 +13136,10 @@ msgstr "Out of credits"
 msgid "Out of target"
 msgstr "Out of target"
 
+#: src/pages/connectors/email-connector-panel.tsx
+msgid "Outgoing server (SMTP)"
+msgstr "Outgoing server (SMTP)"
+
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/workflows/workflow-canvas-node.tsx
 msgid "Output"
@@ -12956,6 +13212,15 @@ msgstr "Pains"
 msgid "Pains and projects described in postings"
 msgstr "Pains and projects described in postings"
 
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "Pairing code"
+msgstr "Pairing code"
+
+#. placeholder {0}: live.code.split("").join(" ")
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "Pairing code {0}"
+msgstr "Pairing code {0}"
+
 #: src/pages/workflows/workflow-canvas.tsx
 msgid "Pan"
 msgstr "Pan"
@@ -13007,6 +13272,7 @@ msgstr "Passkeys"
 #: src/components/VaultSettings.tsx
 #: src/pages/AccountSettingsOverlay.tsx
 #: src/pages/Auth.tsx
+#: src/pages/connectors/email-connector-panel.tsx
 #: src/pages/sequences/bridge-connect-dialog.tsx
 msgid "Password"
 msgstr "Password"
@@ -13066,6 +13332,10 @@ msgstr "Paste link"
 msgid "Paste the address of the LinkedIn profile."
 msgstr "Paste the address of the LinkedIn profile."
 
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Paste the group ID, like 120363000000000000@g.us."
+msgstr "Paste the group ID, like 120363000000000000@g.us."
+
 #: src/pages/model-settings/compatible-model-fields.tsx
 msgid "Paste the OpenAI-compatible address from your server. Althius adds /v1 if needed."
 msgstr "Paste the OpenAI-compatible address from your server. Althius adds /v1 if needed."
@@ -13086,6 +13356,7 @@ msgstr "Paste your API key"
 msgid "Paste your API key, then test again."
 msgstr "Paste your API key, then test again."
 
+#: src/pages/connectors/whatsapp-connector-panel.tsx
 #: src/pages/screens/ScreensPage.tsx
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/signals/my-signals.tsx
@@ -13093,6 +13364,8 @@ msgid "Pause"
 msgstr "Pause"
 
 #. placeholder {0}: monitor.name
+#. placeholder {0}: numberName(link)
+#: src/pages/connectors/whatsapp-connector-panel.tsx
 #: src/pages/signals/my-signals.tsx
 msgid "Pause {0}"
 msgstr "Pause {0}"
@@ -13100,6 +13373,7 @@ msgstr "Pause {0}"
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/automations/automation-row.tsx
 #: src/pages/automations/AutomationsPage.tsx
+#: src/pages/connectors/whatsapp-connector-panel.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/RoutineEditor.tsx
 #: src/pages/sequences/sequence-labels.ts
@@ -13151,6 +13425,10 @@ msgstr "People"
 msgid "People and teams"
 msgstr "People and teams"
 
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "People in this group can give work to your bots when they mention the number or reply to it."
+msgstr "People in this group can give work to your bots when they mention the number or reply to it."
+
 #: src/features/descoberta/descoberta-page.tsx
 #: src/features/descoberta/descoberta-people.tsx
 msgid "People list"
@@ -13193,6 +13471,10 @@ msgstr "Personal"
 #: src/pages/AdminCompanies.tsx
 msgid "Personal account"
 msgstr "Personal account"
+
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Personal number"
+msgstr "Personal number"
 
 #: src/pages/shell/bot-panel.tsx
 msgid "Personality"
@@ -13242,6 +13524,8 @@ msgstr "Phone call"
 msgid "Phone finder"
 msgstr "Phone finder"
 
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+#: src/pages/connectors/whatsapp-link-dialog.tsx
 #: src/pages/sequences/bridge-connect-dialog.tsx
 msgid "Phone number"
 msgstr "Phone number"
@@ -13328,9 +13612,17 @@ msgstr "PNCP tenders"
 msgid "Point on the map"
 msgstr "Point on the map"
 
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "Point your phone at this code"
+msgstr "Point your phone at this code"
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "Poor service"
 msgstr "Poor service"
+
+#: src/pages/connectors/email-connector-panel.tsx
+msgid "Port"
+msgstr "Port"
 
 #: src/pages/approvals/approvals-page.tsx
 #: src/pages/marketing/post-composer-sheet.tsx
@@ -13555,6 +13847,10 @@ msgstr "profile lookups"
 msgid "Profile name"
 msgstr "Profile name"
 
+#: src/pages/connectors/linkedin-connector-panel.tsx
+msgid "Profiles"
+msgstr "Profiles"
+
 #: src/pages/shell/import-status.ts
 msgid "Program: {name}"
 msgstr "Program: {name}"
@@ -13735,6 +14031,14 @@ msgstr "Purchase status"
 msgid "Puts a company it found in the Discovery queue for someone to approve, discard or exclude."
 msgstr "Puts a company it found in the Discovery queue for someone to approve, discard or exclude."
 
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "QR code"
+msgstr "QR code"
+
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "QR code to link WhatsApp"
+msgstr "QR code to link WhatsApp"
+
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "QR code to open Telegram"
 msgstr "QR code to open Telegram"
@@ -13881,6 +14185,10 @@ msgstr "React to your message"
 msgid "Reactions"
 msgstr "Reactions"
 
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Reacts with 👀 when a message arrives and with ✅ when the answer is ready."
+msgstr "Reacts with 👀 when a message arrives and with ✅ when the answer is ready."
+
 #: src/lib/builtin-tool-text.ts
 msgid "Read a file"
 msgstr "Read a file"
@@ -13893,6 +14201,10 @@ msgstr "Read a page"
 msgid "Read an old chat"
 msgstr "Read an old chat"
 
+#: src/pages/connectors/connector-store-panel.tsx
+msgid "Read and send from your mailbox"
+msgstr "Read and send from your mailbox"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Read content calendar"
 msgstr "Read content calendar"
@@ -13901,6 +14213,10 @@ msgstr "Read content calendar"
 #: src/pages/AnnouncementsPage.tsx
 msgid "Read more"
 msgstr "Read more"
+
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Read only"
+msgstr "Read only"
 
 #: src/pages/shell/bot-panel.tsx
 msgid "Read replies aloud"
@@ -13929,6 +14245,10 @@ msgstr "Read-only"
 #: src/lib/work-status-label.ts
 msgid "Reading reviews…"
 msgstr "Reading reviews…"
+
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Reading the groups…"
+msgstr "Reading the groups…"
 
 #: src/pages/accounts/crm-import-dialog.tsx
 msgid "Reading…"
@@ -14292,6 +14612,7 @@ msgstr "Remember a fact"
 #: src/pages/accounts/account-registry.tsx
 #: src/pages/AdminAccess.tsx
 #: src/pages/AdminIntelligencePage.tsx
+#: src/pages/connectors/whatsapp-connector-panel.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/ModelRoleSettings.tsx
 #: src/pages/PluginsOverlay.tsx
@@ -14307,6 +14628,7 @@ msgstr "Remove"
 #: src/components/ComputerDeviceSettings.tsx
 #: src/pages/accounts/discovery-filters.tsx
 #: src/pages/accounts/discovery-profile.tsx
+#: src/pages/connectors/whatsapp-connector-panel.tsx
 #: src/pages/shell/composer.tsx
 msgid "Remove {0}"
 msgstr "Remove {0}"
@@ -14619,6 +14941,11 @@ msgstr "Request a new code"
 msgid "Requests"
 msgstr "Requests"
 
+#. placeholder {0}: numberName(link)
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Requests for {0}"
+msgstr "Requests for {0}"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Research"
 msgstr "Research"
@@ -14768,6 +15095,7 @@ msgstr "Restoring your workspace"
 msgid "Restructuring"
 msgstr "Restructuring"
 
+#: src/pages/connectors/whatsapp-connector-panel.tsx
 #: src/pages/screens/ScreensPage.tsx
 #: src/pages/sequences/sequence-actions.tsx
 #: src/pages/signals/my-signals.tsx
@@ -14775,6 +15103,8 @@ msgid "Resume"
 msgstr "Resume"
 
 #. placeholder {0}: monitor.name
+#. placeholder {0}: numberName(link)
+#: src/pages/connectors/whatsapp-connector-panel.tsx
 #: src/pages/signals/my-signals.tsx
 msgid "Resume {0}"
 msgstr "Resume {0}"
@@ -15500,6 +15830,10 @@ msgstr "Search filters…"
 msgid "Search for new signals"
 msgstr "Search for new signals"
 
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Search groups"
+msgstr "Search groups"
+
 #: src/pages/marketing/calendar-tab.tsx
 msgid "Search in calendar..."
 msgstr "Search in calendar..."
@@ -15670,6 +16004,7 @@ msgid "Sector"
 msgstr "Sector"
 
 #: src/pages/AccountSettingsOverlay.tsx
+#: src/pages/connectors/email-connector-panel.tsx
 msgid "Security"
 msgstr "Security"
 
@@ -15888,6 +16223,10 @@ msgstr "Send draft to Approvals"
 msgid "Send e-mail confirmation and reminders (24h and 1h)"
 msgstr "Send e-mail confirmation and reminders (24h and 1h)"
 
+#: src/pages/connectors/connector-store-panel.tsx
+msgid "Send invitations and messages from your profile"
+msgstr "Send invitations and messages from your profile"
+
 #: src/components/InviteTeamDialog.tsx
 #: src/pages/SpaceMembersSection.tsx
 msgid "Send invite"
@@ -16074,6 +16413,10 @@ msgstr "Serenity endpoint is required."
 msgid "Server name"
 msgstr "Server name"
 
+#: src/pages/connectors/email-connector-panel.tsx
+msgid "Server settings"
+msgstr "Server settings"
+
 #: src/components/integrations/IntegrationSetup.tsx
 #: src/pages/McpServersOverlay.tsx
 #: src/pages/model-settings/compatible-model-fields.tsx
@@ -16203,6 +16546,7 @@ msgstr "Show"
 #: src/components/threads/SidebarAgentThreads.tsx
 msgid "Show {more} more"
 msgstr "Show {more} more"
+
 #: src/components/NotificationSettings.tsx
 msgid "Show a notification when a bot needs your attention and this tab is not in view."
 msgstr "Show a notification when a bot needs your attention and this tab is not in view."
@@ -16228,11 +16572,11 @@ msgstr "Show filters"
 msgid "Show interactions with"
 msgstr "Show interactions with"
 
-#: src/components/threads/SidebarAgentThreads.tsx
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Show keyboard shortcuts"
 msgstr "Show keyboard shortcuts"
 
+#: src/components/threads/SidebarAgentThreads.tsx
 #: src/pages/signals/my-signals.tsx
 msgid "Show less"
 msgstr "Show less"
@@ -16258,6 +16602,10 @@ msgstr "Show on the canvas"
 #: src/components/I18nBootstrap.tsx
 msgid "Show password"
 msgstr "Show password"
+
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "Show QR code"
+msgstr "Show QR code"
 
 #: src/pages/team-map/TeamMapPage.tsx
 msgid "Show screens"
@@ -16733,6 +17081,10 @@ msgstr "Speech speed"
 msgid "Spend"
 msgstr "Spend"
 
+#: src/pages/connectors/email-connector-panel.tsx
+msgid "SSL/TLS"
+msgstr "SSL/TLS"
+
 #: src/lib/user-error.ts
 msgid "SSO is temporarily unavailable. Try again."
 msgstr "SSO is temporarily unavailable. Try again."
@@ -16813,6 +17165,10 @@ msgstr "Starting…"
 msgid "Starts at"
 msgstr "Starts at"
 
+#: src/pages/connectors/email-connector-panel.tsx
+msgid "STARTTLS"
+msgstr "STARTTLS"
+
 #: src/components/BusinessQuestions.tsx
 #: src/pages/accounts/account-location.tsx
 #: src/pages/accounts/discovery-filters.tsx
@@ -16841,6 +17197,10 @@ msgstr "States with companies"
 #: src/pages/shell/discovery-results-card.tsx
 msgid "Status"
 msgstr "Status"
+
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Status reactions"
+msgstr "Status reactions"
 
 #: src/components/ComputerModeCard.tsx
 msgid "Stays on while bots work. Your files persist between sessions."
@@ -17145,9 +17505,21 @@ msgstr "Takes a published public page offline immediately."
 msgid "Takes a screenshot of the bot's computer."
 msgstr "Takes a screenshot of the bot's computer."
 
+#: src/pages/connectors/connector-store-panel.tsx
+msgid "Talk to your agents from your phone, on one or more numbers"
+msgstr "Talk to your agents from your phone, on one or more numbers"
+
 #: src/lib/builtin-tool-text.ts
 msgid "Talking to you"
 msgstr "Talking to you"
+
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "Tap Link with phone number instead"
+msgstr "Tap Link with phone number instead"
+
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "Tap Settings, then Linked devices, then Link a device"
+msgstr "Tap Settings, then Linked devices, then Link a device"
 
 #: src/pages/memory/memory-icp-tabs.tsx
 msgid "Target company pains"
@@ -17335,6 +17707,10 @@ msgstr "The browser keeps dropping the microphone. Start dictation again to retr
 msgid "The browser or the system already uses this one."
 msgstr "The browser or the system already uses this one."
 
+#: src/pages/connectors/connector-parts.tsx
+msgid "The change wasn't saved"
+msgstr "The change wasn't saved"
+
 #: src/pages/accounts/discovery-tab.tsx
 msgid "the company size filter"
 msgstr "the company size filter"
@@ -17454,6 +17830,10 @@ msgstr "The month's tests are used up."
 #: src/pages/accounts/discovery-filters.tsx
 msgid "The official MDIC list of importers and exporters was discontinued in 2023 (tax secrecy). This filter stays empty until a lawful source is published."
 msgstr ""
+
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "The people you allow talk to the bots. Others get a code to pass to you."
+msgstr "The people you allow talk to the bots. Others get a code to pass to you."
 
 #: src/pages/accounts/account-interactions.tsx
 msgid "the person"
@@ -17584,6 +17964,10 @@ msgstr "These files are too large to import."
 msgid "These files or choices no longer match. Choose the files again."
 msgstr "These files or choices no longer match. Choose the files again."
 
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "These people wrote to the number and got a code. Approve someone only when they give you the same code."
+msgstr "These people wrote to the number and got a code. Approve someone only when they give you the same code."
+
 #: src/components/VaultSettings.tsx
 msgid "These saved settings can't be read. Remove it and add it again."
 msgstr "These saved settings can't be read. Remove it and add it again."
@@ -17710,6 +18094,7 @@ msgstr "this computer"
 msgid "This computer"
 msgstr "This computer"
 
+#: src/pages/connectors/whatsapp-link-dialog.tsx
 #: src/pages/sequences/bridge-connect-dialog.tsx
 msgid "This connection is unofficial. The network may limit or block accounts that send automatic messages or many at once. You use it at your own risk, and Althius is not responsible for blocks."
 msgstr "This connection is unofficial. The network may limit or block accounts that send automatic messages or many at once. You use it at your own risk, and Althius is not responsible for blocks."
@@ -17795,6 +18180,10 @@ msgstr "This permanently deletes your account and data."
 msgid "This permanently removes every message and stops current work. The chat remains available."
 msgstr "This permanently removes every message and stops current work. The chat remains available."
 
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "This person can give work to your bots through WhatsApp."
+msgstr "This person can give work to your bots through WhatsApp."
+
 #: src/pages/marketing/post-errors.ts
 msgid "This post is being published right now."
 msgstr "This post is being published right now."
@@ -17806,6 +18195,10 @@ msgstr "This post no longer exists."
 #: src/pages/marketing/post-errors.ts
 msgid "This post was already published."
 msgstr "This post was already published."
+
+#: src/pages/connectors/email-connector-panel.tsx
+msgid "This provider asks for an app password, not your usual one."
+msgstr "This provider asks for an app password, not your usual one."
 
 #: src/lib/model-connection-preflight.ts
 msgid "This provider cannot be tested without saving."
@@ -17830,6 +18223,14 @@ msgstr "This search is over your monthly limit"
 #: src/pages/shell/discovery-results-card.tsx
 msgid "This search was removed."
 msgstr "This search was removed."
+
+#: src/pages/connectors/linkedin-connector-panel.tsx
+msgid "This server can't connect LinkedIn yet. Ask an administrator to set it up."
+msgstr "This server can't connect LinkedIn yet. Ask an administrator to set it up."
+
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "This server can't link WhatsApp yet. Ask an administrator to set it up."
+msgstr "This server can't link WhatsApp yet. Ask an administrator to set it up."
 
 #: src/pages/shell/message-cards.tsx
 msgid "This server cannot be assigned without a bot."
@@ -18175,6 +18576,8 @@ msgstr "Trusted sites"
 #: src/components/NotificationSettings.tsx
 #: src/pages/accounts/call-intelligence.tsx
 #: src/pages/ActivityList.tsx
+#: src/pages/connectors/connector-store-panel.tsx
+#: src/pages/connectors/whatsapp-link-dialog.tsx
 #: src/pages/MessagingSettingsPanel.tsx
 #: src/pages/Onboarding.tsx
 msgid "Try again"
@@ -18243,6 +18646,15 @@ msgstr "Type the district and press Enter…"
 msgid "Type the number with the area code."
 msgstr "Type the number with the area code."
 
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "Type the phone number with the country code."
+msgstr "Type the phone number with the country code."
+
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "Type this code on your phone"
+msgstr "Type this code on your phone"
+
 #: src/components/teach/TeachRecordingChrome.tsx
 msgid "Type without recording"
 msgstr "Type without recording"
@@ -18268,6 +18680,7 @@ msgstr "Unassigned"
 msgid "unavailable"
 msgstr "unavailable"
 
+#: src/pages/connectors/connector-store-panel.tsx
 #: src/pages/screens/ScreensPage.tsx
 msgid "Unavailable"
 msgstr "Unavailable"
@@ -18292,6 +18705,10 @@ msgstr "Uninstall"
 #: src/pages/accounts/interactions-inbox.tsx
 msgid "Unknown contact"
 msgstr "Unknown contact"
+
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "Unknown people get a code to pass to you, and you approve them here."
+msgstr "Unknown people get a code to pass to you, and you approve them here."
 
 #. placeholder {0}: resolvedPreview.targets.unknown.map((u) => `@${u}`).join(", ")
 #: src/pages/team-map/TeamMapPage.tsx
@@ -18605,14 +19022,14 @@ msgstr "Use space default"
 msgid "Use template"
 msgstr "Use template"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Use the keyboard to move around faster. Click Change and press the new keys."
+msgstr "Use the keyboard to move around faster. Click Change and press the new keys."
+
 #. placeholder {0}: bot.name
 #: src/components/NotificationSettings.tsx
 msgid "Use the level of {name} for {0}"
 msgstr "Use the level of {name} for {0}"
-
-#: src/components/KeyboardShortcutsSettings.tsx
-msgid "Use the keyboard to move around faster. Click Change and press the new keys."
-msgstr "Use the keyboard to move around faster. Click Change and press the new keys."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Use the screen"
@@ -18653,6 +19070,7 @@ msgstr "User peer"
 
 #: src/components/AskCard.tsx
 #: src/components/VaultSettings.tsx
+#: src/pages/connectors/email-connector-panel.tsx
 msgid "Username"
 msgstr "Username"
 
@@ -18866,6 +19284,14 @@ msgstr "Waiting for replies"
 msgid "Waiting for the answer to the tree question"
 msgstr "Waiting for the answer to the tree question"
 
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "Waiting for the phone."
+msgstr "Waiting for the phone."
+
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "Waiting for the phone. The code changes about every 20 seconds."
+msgstr "Waiting for the phone. The code changes about every 20 seconds."
+
 #: src/pages/automations/automation-row.tsx
 msgid "Waiting for you"
 msgstr "Waiting for you"
@@ -18878,10 +19304,6 @@ msgstr "Waiting for you to connect…"
 msgid "Waiting for you to send the code…"
 msgstr "Waiting for you to send the code…"
 
-#: src/pages/workflows/workflows-page.tsx
-msgid "Waiting for your approval"
-msgstr "Waiting for your approval"
-
 #: src/components/threads/ThreadStatusMark.tsx
 msgid "Waiting for you to take over"
 msgstr "Waiting for you to take over"
@@ -18889,6 +19311,10 @@ msgstr "Waiting for you to take over"
 #: src/components/threads/ThreadStatusMark.tsx
 msgid "Waiting for your answer"
 msgstr "Waiting for your answer"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Waiting for your approval"
+msgstr "Waiting for your approval"
 
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
@@ -18909,6 +19335,10 @@ msgstr "Waiting…"
 #: src/pages/settings-nav.ts
 msgid "Wallet"
 msgstr "Wallet"
+
+#: src/pages/connectors/email-connector-panel.tsx
+msgid "We couldn't find this provider. Fill in the servers below."
+msgstr "We couldn't find this provider. Fill in the servers below."
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Web"
@@ -19118,9 +19548,25 @@ msgstr "WhatsApp"
 msgid "WhatsApp for talking to bots"
 msgstr "WhatsApp for talking to bots"
 
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "WhatsApp is linked"
+msgstr "WhatsApp is linked"
+
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "WhatsApp is linked to {linked}"
+msgstr "WhatsApp is linked to {linked}"
+
 #: src/pages/signals/hidden-customer-panel.tsx
 msgid "WhatsApp is not available on this server."
 msgstr "WhatsApp is not available on this server."
+
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "WhatsApp removed this link. Link the number again."
+msgstr "WhatsApp removed this link. Link the number again."
+
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "WhatsApp wasn't linked. Wait a few minutes and try again."
+msgstr "WhatsApp wasn't linked. Wait a few minutes and try again."
 
 #: src/pages/workflows/workflow-template-texts.ts
 msgid "When a company you follow shows a signal, get a short summary and a notification."
@@ -19235,6 +19681,11 @@ msgstr "Who buys it?"
 msgid "Who can sign up"
 msgstr "Who can sign up"
 
+#. placeholder {0}: numberName(link)
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Who can write to {0}"
+msgstr "Who can write to {0}"
+
 #: src/pages/accounts/committee-search.tsx
 msgid "Who decides, influences and champions the purchase, with their role and LinkedIn."
 msgstr "Who decides, influences and champions the purchase, with their role and LinkedIn."
@@ -19287,6 +19738,10 @@ msgstr "With phone"
 #: src/pages/accounts/filters-menu.tsx
 msgid "With signals"
 msgstr "With signals"
+
+#: src/pages/connectors/whatsapp-link-dialog.tsx
+msgid "With the country code, like +55 11 91234-5678."
+msgstr "With the country code, like +55 11 91234-5678."
 
 #: src/pages/accounts/filters-menu.tsx
 msgid "Without contacts"
@@ -19499,6 +19954,26 @@ msgstr "You have no contacts yet. They appear when you build a company's committ
 #: src/pages/Auth.tsx
 msgid "You’re on the waiting list"
 msgstr "You’re on the waiting list"
+
+#: src/pages/connectors/email-connector-panel.tsx
+msgid "you@company.com"
+msgstr "you@company.com"
+
+#: src/pages/connectors/whatsapp-connector-panel.tsx
+msgid "Your \"Message yourself\" chat and the people you allow talk to the bots."
+msgstr "Your \"Message yourself\" chat and the people you allow talk to the bots."
+
+#: src/pages/connectors/email-connector-panel.tsx
+msgid "Your agents read and send from this address."
+msgstr "Your agents read and send from this address."
+
+#: src/pages/connectors/email-connector-panel.tsx
+msgid "Your agents stop reading and sending from this address. The saved password is deleted."
+msgstr "Your agents stop reading and sending from this address. The saved password is deleted."
+
+#: src/pages/connectors/linkedin-connector-panel.tsx
+msgid "Your agents stop sending invitations and messages from this profile."
+msgstr "Your agents stop sending invitations and messages from this profile."
 
 #. js-lingui-explicit-id
 #: src/lib/run-error.ts

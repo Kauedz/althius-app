@@ -318,3 +318,4 @@ export * from "./workspace-treg-connector.js";
 
 export * from "./openbot-workflow-adapter/index.js";
 export * from "./automation-runtime.js";
+export * from "./email-login-check.js";

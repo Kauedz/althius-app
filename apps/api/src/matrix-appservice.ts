@@ -1,4 +1,9 @@
-import type { MatrixLineInbound, MatrixPortalInbound, MatrixReplyDb } from "@althius/adapters";
+import type {
+  ConnectorInbound,
+  MatrixLineInbound,
+  MatrixPortalInbound,
+  MatrixReplyDb,
+} from "@althius/adapters";
 import { handleMatrixTransaction } from "@althius/adapters";
 import type { Hono } from "hono";
 import { readBoundedBody } from "./http-body.js";
@@ -23,6 +28,7 @@ export function mountMatrixAppservice(
     ownPrefix: string;
     db: MatrixReplyDb;
     line?: MatrixLineInbound;
+    connectors?: ConnectorInbound;
     portals?: MatrixPortalInbound;
   },
 ): void {
@@ -43,6 +49,7 @@ export function mountMatrixAppservice(
         body,
         db: deps.db,
         line: deps.line,
+        connectors: deps.connectors,
         portals: deps.portals,
       });
       return c.json(result.body, result.status);

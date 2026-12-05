@@ -47,6 +47,50 @@ describe("handleMatrixTransaction", () => {
     );
   });
 
+  it("routes an unknown room to a connector, without sending it to the global line", async () => {
+    const line = {
+      userMxid: "whatsapp-line",
+      ownsRoom: vi.fn(async () => false),
+      receive: vi.fn(async () => {}),
+      invited: vi.fn(async () => {}),
+    };
+    const connectors = { receive: vi.fn(async () => true) };
+    const recordReply = vi.fn(async () => "unknown_room");
+    const result = await handleMatrixTransaction({
+      authorization: "Bearer hs-secret",
+      hsToken: "hs-secret",
+      ownPrefix: "@althius_",
+      body: { events: [message()] },
+      db: { recordReply },
+      line,
+      connectors,
+    });
+    expect(result.status).toBe(200);
+    expect(connectors.receive).toHaveBeenCalledOnce();
+    expect(line.receive).not.toHaveBeenCalled();
+  });
+
+  it("keeps global line rooms on the existing line inbound", async () => {
+    const line = {
+      userMxid: "whatsapp-line",
+      ownsRoom: vi.fn(async () => true),
+      receive: vi.fn(async () => {}),
+      invited: vi.fn(async () => {}),
+    };
+    const connectors = { receive: vi.fn(async () => true) };
+    await handleMatrixTransaction({
+      authorization: "Bearer hs-secret",
+      hsToken: "hs-secret",
+      ownPrefix: "@althius_",
+      body: { events: [message()] },
+      db: { recordReply: async () => "unknown_room" },
+      line,
+      connectors,
+    });
+    expect(line.receive).toHaveBeenCalledOnce();
+    expect(connectors.receive).not.toHaveBeenCalled();
+  });
+
   it("does not take a message of an Althius user for a reply", async () => {
     const { result, recordReply } = run({
       events: [message({ sender: "@althius_u1:althius.local" })],

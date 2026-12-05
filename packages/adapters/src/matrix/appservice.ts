@@ -29,6 +29,13 @@ export interface MatrixLineInbound {
   userMxid: string;
   receive(reply: MatrixReply): Promise<void>;
   invited(roomId: string): Promise<void>;
+  /** Optional room check lets the global line keep precedence when rooms overlap. */
+  ownsRoom?(roomId: string): Promise<boolean>;
+}
+
+/** Inbound from a user's connected WhatsApp numbers in the connector store. */
+export interface ConnectorInbound {
+  receive(reply: MatrixReply): Promise<boolean>;
 }
 
 /** The chats a bridge opens for an Althius user on its own, joined so their messages arrive. */
@@ -149,6 +156,7 @@ export async function handleMatrixTransaction(input: {
   body: unknown;
   db: MatrixReplyDb;
   line?: MatrixLineInbound | undefined;
+  connectors?: ConnectorInbound | undefined;
   portals?: MatrixPortalInbound | undefined;
 }): Promise<{ status: 200 | 400 | 403 | 500; body: Record<string, unknown> }> {
   const bearer = /^Bearer (.+)$/.exec(input.authorization ?? "")?.[1] ?? null;
@@ -184,7 +192,14 @@ export async function handleMatrixTransaction(input: {
           outcome = await input.db.recordReply(reply);
         }
       }
-      if (outcome === "unknown_room" && input.line) await input.line.receive(reply);
+      if (outcome === "unknown_room") {
+        const isLineRoom = input.line?.ownsRoom ? await input.line.ownsRoom(reply.roomId) : false;
+        if (isLineRoom && input.line) await input.line.receive(reply);
+        else if (input.connectors) {
+          const handled = await input.connectors.receive(reply);
+          if (!handled && input.line && !input.line.ownsRoom) await input.line.receive(reply);
+        } else if (input.line) await input.line.receive(reply);
+      }
     }
   } catch {
     return { status: 500, body: { errcode: "M_UNKNOWN", error: "Could not handle the events" } };

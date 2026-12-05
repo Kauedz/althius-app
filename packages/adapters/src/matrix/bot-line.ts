@@ -25,10 +25,22 @@ const PROVIDER = "whatsapp";
 const ROOMS_FRESH_MS = 10_000;
 
 const threadOf = (roomId: string) => `${PROVIDER}:${encodeURIComponent(roomId)}`;
+// Starts with "whatsapp:" so the combined messaging surface routes replies to this Matrix surface.
+export const matrixConnectorThreadId = (userId: string, roomId: string) =>
+  `${PROVIDER}:connector:${encodeURIComponent(userId)}:${encodeURIComponent(roomId)}`;
 const roomOf = (threadId: string) =>
   threadId.startsWith(`${PROVIDER}:`)
     ? decodeURIComponent(threadId.slice(PROVIDER.length + 1))
     : null;
+const connectorRoomOf = (threadId: string) => {
+  const match = /^whatsapp:connector:([^:]+):(.+)$/u.exec(threadId);
+  if (!match) return null;
+  try {
+    return { userId: decodeURIComponent(match[1]!), roomId: decodeURIComponent(match[2]!) };
+  } catch {
+    return null;
+  }
+};
 
 /** The person's address on WhatsApp, from the bridge's user for them: the number, or the bridge's own id when hidden. */
 export function whatsappAddressOf(sender: string): string | null {
@@ -89,7 +101,7 @@ export class MatrixLineSurface implements MessagingSurface, MatrixLineInbound {
   }
 
   /** Whether the room is one of the line's: the line's user has joined it. */
-  private async isLineRoom(roomId: string): Promise<boolean> {
+  async ownsRoom(roomId: string): Promise<boolean> {
     if (this.rooms.has(roomId)) return true;
     const now = (this.deps.now ?? Date.now)();
     if (now - this.roomsReadAt < ROOMS_FRESH_MS) return false;
@@ -105,7 +117,7 @@ export class MatrixLineSurface implements MessagingSurface, MatrixLineInbound {
       getLogger().info("whatsapp line message dropped", { reason: "no handler yet" });
       return;
     }
-    if (!(await this.isLineRoom(reply.roomId))) {
+    if (!(await this.ownsRoom(reply.roomId))) {
       getLogger().info("whatsapp line message dropped", { reason: "not a room of the line" });
       return;
     }
@@ -143,11 +155,41 @@ export class MatrixLineSurface implements MessagingSurface, MatrixLineInbound {
     request: MessagingSendRequest,
     _context: AdapterContext,
   ): Promise<MessagingSendResult> {
+    const handle = request.idempotencyKey ?? randomUUID();
+    const connector = connectorRoomOf(request.threadId);
+    if (connector) {
+      try {
+        await this.deps.client.sendText(connector.userId, connector.roomId, request.body, handle);
+        const eventId = this.connectorReaction(request.threadId);
+        if (eventId)
+          await this.deps.client
+            .sendReaction(connector.userId, connector.roomId, eventId, "✅", randomUUID())
+            .catch(() => {});
+      } catch (error) {
+        const eventId = this.connectorReaction(request.threadId);
+        if (eventId)
+          await this.deps.client
+            .sendReaction(connector.userId, connector.roomId, eventId, "❌", randomUUID())
+            .catch(() => {});
+        throw error;
+      }
+      return { handle };
+    }
     const roomId = roomOf(request.threadId);
     if (!roomId) throw new Error("Not a WhatsApp line conversation");
-    const handle = request.idempotencyKey ?? randomUUID();
     await this.deps.client.sendText(MATRIX_LINE_USER, roomId, request.body, handle);
     return { handle };
+  }
+
+  private connectorEvents = new Map<string, { eventId: string; reactions: boolean }>();
+
+  rememberConnectorEvent(threadId: string, eventId: string, reactions = true): void {
+    if (connectorRoomOf(threadId)) this.connectorEvents.set(threadId, { eventId, reactions });
+  }
+
+  private connectorReaction(threadId: string): string | null {
+    const remembered = this.connectorEvents.get(threadId);
+    return remembered?.reactions ? remembered.eventId : null;
   }
 
   async openDirectThread(provider: string, address: string): Promise<string> {
@@ -181,15 +223,19 @@ export async function whatsappLineSurfaces(input: {
   prisma: Pick<PrismaClient, "senderAccount">;
   client: MatrixClient | undefined;
   onLine?: (line: MatrixLineSurface | undefined) => void;
+  /** Keep a surface for connector-store replies even when the deployment has no global WhatsApp line. */
+  connectorOutbound?: boolean;
 }): Promise<MessagingSurface[]> {
   const login = input.client ? await whatsappLineLogin(input.prisma).catch(() => null) : null;
+  // Without a global line, the surface still exists so replies to connector-store numbers can go out;
+  // it owns no rooms of its own then, so the global line inbound behaves as before.
   const line =
-    login && input.client
+    input.client && (login || input.connectorOutbound)
       ? new MatrixLineSurface({
           client: input.client,
-          loginId: login.loginId,
+          loginId: login?.loginId ?? "",
           // The bridge names a WhatsApp login after its number.
-          ...(/^\d{8,15}$/.test(login.loginId) ? { address: login.loginId } : {}),
+          ...(/^\d{8,15}$/.test(login?.loginId ?? "") ? { address: login?.loginId } : {}),
         })
       : undefined;
   input.onLine?.(line);
