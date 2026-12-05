@@ -8137,10 +8137,12 @@ msgstr ""
 msgid "Fit to screen"
 msgstr ""
 
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Flow"
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Fixed"
+msgstr ""
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Flow"
 msgstr ""
 
 #: src/pages/memory/memory-cadence-rules.tsx
@@ -12237,6 +12239,10 @@ msgstr ""
 msgid "Nothing new right now."
 msgstr ""
 
+#: src/lib/builtin-tool-text.ts
+msgid "Nothing new to report"
+msgstr ""
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "Nothing new: all {known} found were already known"
 msgstr ""
@@ -16179,6 +16185,8 @@ msgstr "Tonen"
 
 #: src/components/threads/SidebarAgentThreads.tsx
 msgid "Show {more} more"
+msgstr ""
+
 #: src/components/NotificationSettings.tsx
 msgid "Show a notification when a bot needs your attention and this tab is not in view."
 msgstr ""
@@ -16204,11 +16212,11 @@ msgstr ""
 msgid "Show interactions with"
 msgstr ""
 
-#: src/components/threads/SidebarAgentThreads.tsx
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Show keyboard shortcuts"
 msgstr ""
 
+#: src/components/threads/SidebarAgentThreads.tsx
 #: src/pages/signals/my-signals.tsx
 msgid "Show less"
 msgstr ""
@@ -18581,13 +18589,13 @@ msgstr ""
 msgid "Use template"
 msgstr ""
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Use the keyboard to move around faster. Click Change and press the new keys."
+msgstr ""
+
 #. placeholder {0}: bot.name
 #: src/components/NotificationSettings.tsx
 msgid "Use the level of {name} for {0}"
-msgstr ""
-
-#: src/components/KeyboardShortcutsSettings.tsx
-msgid "Use the keyboard to move around faster. Click Change and press the new keys."
 msgstr ""
 
 #: src/lib/builtin-tool-text.ts
@@ -18854,16 +18862,16 @@ msgstr "Wachten tot je verbinding maakt…"
 msgid "Waiting for you to send the code…"
 msgstr "Wachten tot je de code verstuurt…"
 
-#: src/pages/workflows/workflows-page.tsx
-msgid "Waiting for your approval"
-msgstr ""
-
 #: src/components/threads/ThreadStatusMark.tsx
 msgid "Waiting for you to take over"
 msgstr ""
 
 #: src/components/threads/ThreadStatusMark.tsx
 msgid "Waiting for your answer"
+msgstr ""
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Waiting for your approval"
 msgstr ""
 
 #: src/lib/roster-status.ts

@@ -445,6 +445,15 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
         yield { type: "done" as const, text: "Fixture completed." };
       },
     };
+    // A resumed run counts as tainted, which gates browsing; the owner allowed it for good.
+    await system.userActionApprovalRule.create({
+      data: {
+        userId: fixture.actor.userId,
+        effect: "always_allow",
+        matchKind: "tool",
+        matchValue: "browser_navigate",
+      },
+    });
     const act = vi.spyOn(fixture.sandbox, "act");
     const browser = new FakeBrowserProvider({
       pages: { "https://fixture.test": { html: "<p>Fixture</p>" } },

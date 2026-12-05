@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { isRejectedCompanyName } from "./job-posting-extract.js";
 import {
   boardListingRequests,
   cathoListingUrls,
@@ -14,6 +13,7 @@ import {
   parseRelativeJobDate,
   stripRepeatedTemplateCnpjs,
 } from "./job-board-listings.js";
+import { isRejectedCompanyName } from "./job-posting-extract.js";
 
 const NOW = new Date("2026-11-25T15:00:00.000Z");
 
@@ -99,8 +99,14 @@ const LINKEDIN_CARD = `
 
 describe("job board listings", () => {
   it("builds LinkedIn guest URLs with keywords, place and a 7-day window", () => {
-    const urls = linkedInGuestListingUrls("vendedor", { state: "SP", stateName: "São Paulo", city: "São Paulo" }, { postedWithin: "7d", pages: 2 });
-    expect(urls[0]).toContain("https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?");
+    const urls = linkedInGuestListingUrls(
+      "vendedor",
+      { state: "SP", stateName: "São Paulo", city: "São Paulo" },
+      { postedWithin: "7d", pages: 2 },
+    );
+    expect(urls[0]).toContain(
+      "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?",
+    );
     expect(urls[0]).toContain("keywords=vendedor");
     expect(urls[0]).toContain("f_TPR=r604800");
     expect(urls[0]).toContain("start=0");
@@ -124,7 +130,11 @@ describe("job board listings", () => {
   });
 
   it("puts LinkedIn guest pages after Gupy and before Catho", () => {
-    const jobs = boardListingRequests(["vendedor"], { state: "SP", stateName: "São Paulo" }, { postedWithin: "24h" });
+    const jobs = boardListingRequests(
+      ["vendedor"],
+      { state: "SP", stateName: "São Paulo" },
+      { postedWithin: "24h" },
+    );
     const sources = jobs.map((item) => item.source);
     expect(sources.indexOf("gupy")).toBeGreaterThanOrEqual(0);
     expect(sources.indexOf("linkedin")).toBeGreaterThan(sources.indexOf("gupy"));
@@ -137,17 +147,26 @@ describe("job board listings", () => {
     expect(catho[0]).toContain("https://www.catho.com.br/vagas/vendas/sao-paulo-sp/");
     expect(catho[0]).toContain("order=dataAtualizacao");
     expect(catho[1]).toContain("page=2");
-    const info = infoJobsListingUrls("consultor comercial", { state: "SP", stateName: "São Paulo" });
+    const info = infoJobsListingUrls("consultor comercial", {
+      state: "SP",
+      stateName: "São Paulo",
+    });
     expect(info[0]).toBe(
       "https://www.infojobs.com.br/vagas-de-consultor-comercial-em-sao-paulo.aspx?campo=griddate&orden=desc",
     );
   });
 
   it("parses relative job dates in Portuguese", () => {
-    expect(parseRelativeJobDate("Publicada Hoje", NOW)?.toISOString().slice(0, 10)).toBe("2026-11-25");
+    expect(parseRelativeJobDate("Publicada Hoje", NOW)?.toISOString().slice(0, 10)).toBe(
+      "2026-11-25",
+    );
     expect(parseRelativeJobDate("Ontem", NOW)?.toISOString().slice(0, 10)).toBe("2026-11-24");
-    expect(parseRelativeJobDate("Publicada em 19/11", NOW)?.toISOString().slice(0, 10)).toBe("2026-11-19");
-    expect(parseRelativeJobDate("2026/11/25 10:37:00", NOW)?.toISOString().slice(0, 10)).toBe("2026-11-25");
+    expect(parseRelativeJobDate("Publicada em 19/11", NOW)?.toISOString().slice(0, 10)).toBe(
+      "2026-11-19",
+    );
+    expect(parseRelativeJobDate("2026/11/25 10:37:00", NOW)?.toISOString().slice(0, 10)).toBe(
+      "2026-11-25",
+    );
     expect(parseRelativeJobDate("23 nov", NOW)?.toISOString().slice(0, 10)).toBe("2026-11-23");
   });
 
@@ -192,14 +211,22 @@ describe("job board listings", () => {
 
   it("stamps Hoje on the São Paulo calendar day after 21:00 BRT", () => {
     const late = new Date("2026-11-26T01:00:00.000Z");
-    expect(parseRelativeJobDate("Publicada Hoje", late)?.toISOString().slice(0, 10)).toBe("2026-11-25");
+    expect(parseRelativeJobDate("Publicada Hoje", late)?.toISOString().slice(0, 10)).toBe(
+      "2026-11-25",
+    );
   });
 
   it("drops a CNPJ that appears on many unrelated listing pages", () => {
     const shared = "03.753.088/0001-00";
     const stripped = stripRepeatedTemplateCnpjs([
       { company: "NEO VIZZION", cnpj: shared, url: "a", title: "Vendas", source: "catho" as const },
-      { company: "ECON MAIS DIGITAL", cnpj: shared, url: "b", title: "Vendas", source: "catho" as const },
+      {
+        company: "ECON MAIS DIGITAL",
+        cnpj: shared,
+        url: "b",
+        title: "Vendas",
+        source: "catho" as const,
+      },
     ]);
     expect(stripped[0]?.cnpj).toBeUndefined();
     expect(stripped[1]?.cnpj).toBeUndefined();
@@ -208,8 +235,13 @@ describe("job board listings", () => {
   it("hydrates listings with bounded concurrency", async () => {
     let peak = 0;
     let running = 0;
-    const cnpjs = ["11.222.333/0001-81", "22.333.444/0001-81", "33.444.555/0001-81", "44.555.666/0001-81"];
-    const listings = cnpjs.map((cnpj, index) => ({
+    const cnpjs = [
+      "11.222.333/0001-81",
+      "22.333.444/0001-81",
+      "33.444.555/0001-81",
+      "44.555.666/0001-81",
+    ];
+    const listings = cnpjs.map((_cnpj, index) => ({
       url: `https://www.catho.com.br/vagas/vendas/${index + 1}`,
       title: "Vendas",
       company: `Empresa ${index + 1}`,

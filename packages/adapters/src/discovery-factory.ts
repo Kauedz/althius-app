@@ -1,36 +1,39 @@
 import type { SecretStore } from "@althius/adapter-kit";
 import type { PrismaClient } from "@althius/db";
+import { loadReceitaPoolCache, saveReceitaPoolCache } from "@althius/db";
 import { getLogger } from "@althius/logging";
-import { RegistryBaseDiscovery } from "./cnpj-base.js";
+import {
+  createTokenApifyMacro,
+  searchWithSourceChain,
+  withApifyMacroFallback,
+} from "./apify-macro-collector.js";
+import { ApifySettings } from "./apify-settings.js";
+import { lookupReceitaByDistinctiveToken, RegistryBaseDiscovery } from "./cnpj-base.js";
 import { BrasilApiRegistry, FallbackRegistry, ReceitaWsRegistry } from "./company-registry.js";
 import { routeDiscovery } from "./composio-apify-discovery.js";
-import { createTokenApifyMacro, searchWithSourceChain, withApifyMacroFallback } from "./apify-macro-collector.js";
-import { ApifySettings } from "./apify-settings.js";
-import { createMapsRatingVerifier, placesApiKeyFromEnv } from "./maps-rating-verifier.js";
 import type { CascadeDeps } from "./discovery-cascade.js";
 import { WebSearchCnpjFinder } from "./discovery-cascade.js";
 import type { DiscoveryProvider, FoundCompany, SearchStats } from "./discovery-provider.js";
 import { RoutedDiscovery } from "./discovery-provider.js";
+import { lookupByEmailDomain } from "./domain-owner.js";
 import type { EnrichmentCredits } from "./enrichment-credits.js";
 import { platformCreditsOf } from "./enrichment-credits.js";
 import { EnrichmentSettings } from "./enrichment-settings.js";
 import { createFirecrawlExtractor } from "./firecrawl-client.js";
 import { defaultPostalCodes } from "./geocoder.js";
-import {
-  describedOnly,
-  MapsFirstDiscovery,
-  needsMap,
-} from "./platform-maps-discovery.js";
-import { lookupByEmailDomain } from "./domain-owner.js";
 import { findCnpjLocally } from "./local-cnpj-finder.js";
+import { createMapsRatingVerifier, placesApiKeyFromEnv } from "./maps-rating-verifier.js";
 import { MetaAdLibraryDiscovery } from "./meta-ad-library.js";
-import { loadReceitaPoolCache, saveReceitaPoolCache } from "@althius/db";
-import { lookupReceitaByDistinctiveToken } from "./cnpj-base.js";
-import { createPrismaSegmentAdsCache, createPrismaSegmentIndex, createRegistryFirstAdsDiscovery } from "./registry-first-ads.js";
+import { describedOnly, MapsFirstDiscovery, needsMap } from "./platform-maps-discovery.js";
+import { BndesDiscovery, PncpTenderDiscovery } from "./public-signal-discovery.js";
+import {
+  createPrismaSegmentAdsCache,
+  createPrismaSegmentIndex,
+  createRegistryFirstAdsDiscovery,
+} from "./registry-first-ads.js";
 import type { SignalRegistryLookup } from "./searxng-firecrawl-discovery.js";
 import { SearxngFirecrawlDiscovery } from "./searxng-firecrawl-discovery.js";
 import { SEARXNG_DEFAULT_URL, SearxngWebSearchProvider } from "./searxng-web-search.js";
-import { BndesDiscovery, PncpTenderDiscovery } from "./public-signal-discovery.js";
 import {
   createDiscoveryWebSearch,
   createWebSearchCache,
@@ -43,7 +46,6 @@ export type DiscoveryDependencies = {
   credits: EnrichmentCredits;
   mapsRating: ReturnType<typeof createMapsRatingVerifier>;
 };
-
 
 function signalRegistryLookup(prisma: PrismaClient): SignalRegistryLookup {
   return {
@@ -288,8 +290,16 @@ export function createDiscoveryDependencies(
   const registryBase = new RegistryBaseDiscovery({ prisma });
   const resolveApifyToken = async () =>
     secrets ? new ApifySettings(prisma, secrets).resolve() : undefined;
-  const apifyJobsMacro = createTokenApifyMacro({ token: resolveApifyToken, kind: "jobs", registry: registryLookup });
-  const apifyAdsMacro = createTokenApifyMacro({ token: resolveApifyToken, kind: "ads", registry: registryLookup });
+  const apifyJobsMacro = createTokenApifyMacro({
+    token: resolveApifyToken,
+    kind: "jobs",
+    registry: registryLookup,
+  });
+  const apifyAdsMacro = createTokenApifyMacro({
+    token: resolveApifyToken,
+    kind: "ads",
+    registry: registryLookup,
+  });
   const apifyMapsMacro = createTokenApifyMacro({ token: resolveApifyToken, kind: "maps" });
   const mapsWithMacro = withApifyMacroFallback({
     apify: apifyMapsMacro,

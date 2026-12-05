@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyDiscoveryDefaults,
   DEFAULT_MIN_MAPS_REVIEWS,
   EMPRESA_NOVA_MAX_DAYS,
-  SIGNAL_IDS,
-  applyDiscoveryDefaults,
   evaluateDiscoveryCondition,
   isoDateDaysAgo,
   planDiscoverySearch,
   type RequirementResult,
+  SIGNAL_IDS,
 } from "./discovery-qualification.js";
 
 const cad: RequirementResult = { id: "cnae", group: "cadastrais", state: "confirmado" };
@@ -26,7 +26,11 @@ describe("planDiscoverySearch", () => {
   });
 
   it("is case B without CNAE, with place and a signal, and prefers the registry for hiring", () => {
-    const plan = planDiscoverySearch({ state: "SP", cities: ["Campinas"], signal: SIGNAL_IDS.hiring });
+    const plan = planDiscoverySearch({
+      state: "SP",
+      cities: ["Campinas"],
+      signal: SIGNAL_IDS.hiring,
+    });
     expect(plan.case).toBe("B");
     expect(plan.strategy).toBe("registry_first");
   });

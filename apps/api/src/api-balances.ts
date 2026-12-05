@@ -1,7 +1,7 @@
 import {
   collectProviderBalances,
-  type ProviderBalanceReport,
   metaAdLibraryTokenFromEnv,
+  type ProviderBalanceReport,
   SEARXNG_DEFAULT_URL,
 } from "@althius/adapters";
 import { ORPCError } from "@orpc/server";
@@ -27,10 +27,10 @@ export async function listApiBalancesAsAdmin(
   const env = options.env ?? process.env;
   const apifyToken =
     (deps.secondEnrichment && "resolve" in deps.secondEnrichment
-      ? await (
-          deps.secondEnrichment as { resolve?: () => Promise<string | undefined> }
-        ).resolve?.()
-      : undefined) ?? env.APIFY_TOKEN?.trim() ?? env.APIFY_API_TOKEN?.trim();
+      ? await (deps.secondEnrichment as { resolve?: () => Promise<string | undefined> }).resolve?.()
+      : undefined) ??
+    env.APIFY_TOKEN?.trim() ??
+    env.APIFY_API_TOKEN?.trim();
   return collectProviderBalances({
     apifyToken,
     metaToken: metaAdLibraryTokenFromEnv(env),

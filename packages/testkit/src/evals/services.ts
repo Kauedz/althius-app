@@ -65,7 +65,8 @@ export class EvalServices extends ComposioConnector {
 
   constructor() {
     const composio = new FakeComposioClient(DIRECTORY);
-    super({ client: composio });
+    // The fake directory holds only this eval's apps, so all of them are offered.
+    super({ client: composio, offers: () => true });
     this.composio = composio;
     composio.seedGithubReleases([
       {

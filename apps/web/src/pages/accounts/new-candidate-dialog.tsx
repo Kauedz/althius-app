@@ -27,7 +27,9 @@ export function NewCandidateDialog({
   const [cnpj, setCnpj] = useState("");
   const [segment, setSegment] = useState("");
   const [saving, setSaving] = useState(false);
-  const [note, setNote] = useState<"exists" | "in_accounts" | "excluded" | "dismissed_recent" | "failed" | null>(null);
+  const [note, setNote] = useState<
+    "exists" | "in_accounts" | "excluded" | "dismissed_recent" | "failed" | null
+  >(null);
 
   async function submit(event: FormEvent) {
     event.preventDefault();

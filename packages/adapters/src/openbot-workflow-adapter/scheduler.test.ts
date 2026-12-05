@@ -1,12 +1,18 @@
-import { describe, expect, it } from "vitest";
 import type { WorkflowGraph } from "@althius/contracts";
-import { createMemoryEngineStateStore } from "./engine-state.js";
+import { describe, expect, it } from "vitest";
 import { createOpenBotWorkflowEngine } from "./engine-runner.js";
+import { createMemoryEngineStateStore } from "./engine-state.js";
 
 const graph: WorkflowGraph = {
   version: 1,
   nodes: [
-    { id: "start", kind: "trigger", x: 0, y: 0, config: { triggerKind: "schedule", cron: "0 8 * * *" } },
+    {
+      id: "start",
+      kind: "trigger",
+      x: 0,
+      y: 0,
+      config: { triggerKind: "schedule", cron: "0 8 * * *" },
+    },
     { id: "collect", kind: "agent", x: 400, y: 0, config: { task: "Resumo" } },
     { id: "send", kind: "output", x: 800, y: 0, config: { target: "notify", title: "Resumo" } },
   ],
@@ -65,10 +71,18 @@ describe("gatilhos agendados no motor clonado", () => {
   it("fluxo inativo não dispara", async () => {
     const engine = createOpenBotWorkflowEngine({
       state: createMemoryEngineStateStore(),
-      providers: { runAgentStep: async () => ({ text: "ok" }), deliverOutput: async () => ({ text: "ok" }) },
+      providers: {
+        runAgentStep: async () => ({ text: "ok" }),
+        deliverOutput: async () => ({ text: "ok" }),
+      },
     });
     const workflows = [{ id: "wf", name: "Resumo", graph, active: false }];
-    await engine.processDueSchedules({ spaceId: "s", workflows, createRun: async () => "r", now: new Date(Date.now() - 60_000) });
+    await engine.processDueSchedules({
+      spaceId: "s",
+      workflows,
+      createRun: async () => "r",
+      now: new Date(Date.now() - 60_000),
+    });
     const due = await engine.processDueSchedules({
       spaceId: "s",
       workflows,

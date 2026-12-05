@@ -1,5 +1,5 @@
 // E2E do motor clonado do OpenBot com provedores simulados: os 5 modelos de fluxo e cada item do menu "Adicionar nó".
-import { describe, expect, it } from "vitest";
+
 import type { WorkflowEdge, WorkflowGraph, WorkflowNode } from "@althius/contracts";
 import {
   ADD_GROUPS,
@@ -7,15 +7,21 @@ import {
   althiusNodeKind,
   defaultAlthiusNodeConfig,
 } from "@althius/contracts";
-import { createMemoryEngineStateStore } from "./engine-state.js";
+import { describe, expect, it } from "vitest";
 import { createOpenBotWorkflowEngine, type OpenBotWorkflowProviders } from "./engine-runner.js";
+import { createMemoryEngineStateStore } from "./engine-state.js";
 
 type Branch = WorkflowEdge["branch"];
 const link = (from: string, to: string, branch?: Branch): WorkflowEdge =>
   branch
     ? { id: `${from}.${branch}>${to}`, from, to, portType: "text", branch }
     : { id: `${from}>${to}`, from, to, portType: "text" };
-const node = (id: string, kind: WorkflowNode["kind"], config: Record<string, unknown> = {}, x = 0): WorkflowNode => ({
+const node = (
+  id: string,
+  kind: WorkflowNode["kind"],
+  config: Record<string, unknown> = {},
+  x = 0,
+): WorkflowNode => ({
   id,
   kind,
   x,
@@ -23,7 +29,10 @@ const node = (id: string, kind: WorkflowNode["kind"], config: Record<string, unk
   config,
 });
 
-function mockProviders(log: string[], cadence: Record<string, boolean> = {}): OpenBotWorkflowProviders {
+function mockProviders(
+  log: string[],
+  cadence: Record<string, boolean> = {},
+): OpenBotWorkflowProviders {
   return {
     runAgentStep: async ({ task }) => {
       log.push(`agent:${task}`);
@@ -103,9 +112,26 @@ const templates: Record<string, WorkflowGraph> = {
       {
         ...node("accepted", "condition", defaultAlthiusNodeConfig("cadence_check"), 880),
       },
-      node("message", "account_action", { ...defaultAlthiusNodeConfig("cadence_step"), channel: "linkedin" }, 1320),
-      node("retry", "account_action", { ...defaultAlthiusNodeConfig("cadence_step"), channel: "email" }, 1320),
-      { ...node("replied", "condition", { althiusNode: "cadence_check", condition: "replied" }, 1760) },
+      node(
+        "message",
+        "account_action",
+        { ...defaultAlthiusNodeConfig("cadence_step"), channel: "linkedin" },
+        1320,
+      ),
+      node(
+        "retry",
+        "account_action",
+        { ...defaultAlthiusNodeConfig("cadence_step"), channel: "email" },
+        1320,
+      ),
+      {
+        ...node(
+          "replied",
+          "condition",
+          { althiusNode: "cadence_check", condition: "replied" },
+          1760,
+        ),
+      },
       node("handoff", "output", { target: "notify" }, 2200),
     ],
     edges: [
@@ -123,7 +149,10 @@ describe("E2E: 5 modelos no motor clonado (provedores simulados)", () => {
   it("Resumo da manhã, Seguir sinais", async () => {
     for (const id of ["morningBrief", "followSignals"] as const) {
       const log: string[] = [];
-      const engine = createOpenBotWorkflowEngine({ state: createMemoryEngineStateStore(), providers: mockProviders(log) });
+      const engine = createOpenBotWorkflowEngine({
+        state: createMemoryEngineStateStore(),
+        providers: mockProviders(log),
+      });
       const outcome = await engine.startRun({
         spaceId: "s",
         workflowId: id,
@@ -132,15 +161,19 @@ describe("E2E: 5 modelos no motor clonado (provedores simulados)", () => {
         graph: templates[id]!,
       });
       expect(outcome.status, id).toBe("completed");
-      expect(Object.values(outcome.nodes).every((status) => status === "completed"), JSON.stringify(outcome.nodes)).toBe(
-        true,
-      );
+      expect(
+        Object.values(outcome.nodes).every((status) => status === "completed"),
+        JSON.stringify(outcome.nodes),
+      ).toBe(true);
     }
   });
 
   it("Relatório semanal: espera aprovação e, aprovado, envia", async () => {
     const log: string[] = [];
-    const engine = createOpenBotWorkflowEngine({ state: createMemoryEngineStateStore(), providers: mockProviders(log) });
+    const engine = createOpenBotWorkflowEngine({
+      state: createMemoryEngineStateStore(),
+      providers: mockProviders(log),
+    });
     const paused = await engine.startRun({
       spaceId: "s",
       workflowId: "weekly",
@@ -158,7 +191,10 @@ describe("E2E: 5 modelos no motor clonado (provedores simulados)", () => {
 
   it("Relatório semanal: rejeitado sem aresta Rejeitado para (OpenBot)", async () => {
     const log: string[] = [];
-    const engine = createOpenBotWorkflowEngine({ state: createMemoryEngineStateStore(), providers: mockProviders(log) });
+    const engine = createOpenBotWorkflowEngine({
+      state: createMemoryEngineStateStore(),
+      providers: mockProviders(log),
+    });
     await engine.startRun({
       spaceId: "s",
       workflowId: "weekly",
@@ -173,7 +209,10 @@ describe("E2E: 5 modelos no motor clonado (provedores simulados)", () => {
 
   it("Vigia de preço: condição sim leva ao alerta", async () => {
     const log: string[] = [];
-    const engine = createOpenBotWorkflowEngine({ state: createMemoryEngineStateStore(), providers: mockProviders(log) });
+    const engine = createOpenBotWorkflowEngine({
+      state: createMemoryEngineStateStore(),
+      providers: mockProviders(log),
+    });
     const outcome = await engine.startRun({
       spaceId: "s",
       workflowId: "price",
@@ -224,7 +263,10 @@ describe("E2E: 5 modelos no motor clonado (provedores simulados)", () => {
 describe("E2E: cada item do menu Adicionar nó roda", () => {
   const items = [
     ...ADD_GROUPS.flatMap((group) => group.kinds.map((kind) => ({ id: kind as string, kind }))),
-    ...ALTHIUS_WORKFLOW_NODES.map((althius) => ({ id: althius as string, kind: althiusNodeKind(althius) })),
+    ...ALTHIUS_WORKFLOW_NODES.map((althius) => ({
+      id: althius as string,
+      kind: althiusNodeKind(althius),
+    })),
   ];
 
   for (const item of items) {
@@ -270,7 +312,8 @@ describe("E2E: cada item do menu Adicionar nó roda", () => {
               ? [link("start", "middle"), link("middle", "end", "yes")]
               : [link("start", "middle"), link("middle", "end")],
       };
-      if (item.kind === "trigger") graph.nodes = graph.nodes.filter((candidate) => candidate.id !== "start");
+      if (item.kind === "trigger")
+        graph.nodes = graph.nodes.filter((candidate) => candidate.id !== "start");
       let outcome = await engine.startRun({
         spaceId: "s",
         workflowId: `wf-${item.id}`,

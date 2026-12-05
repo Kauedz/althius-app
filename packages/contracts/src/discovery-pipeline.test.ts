@@ -17,14 +17,17 @@ describe("instinct pipeline", () => {
 
   it("sorts mixed signals so the rarest is searched first", () => {
     expect(
-      sortSignalsByRarity(["abertura-de-vagas", "anuncios-meta", "licitacoes", "abertura-de-vagas"]),
+      sortSignalsByRarity([
+        "abertura-de-vagas",
+        "anuncios-meta",
+        "licitacoes",
+        "abertura-de-vagas",
+      ]),
     ).toEqual(["anuncios-meta", "licitacoes", "abertura-de-vagas", "abertura-de-vagas"]);
   });
 
   it("does not fetch Maps rating until cadastral cuts have passed and a rating filter is on", () => {
-    const reprovado: RequirementResult[] = [
-      { id: "mei", group: "cadastrais", state: "reprovado" },
-    ];
+    const reprovado: RequirementResult[] = [{ id: "mei", group: "cadastrais", state: "reprovado" }];
     expect(failedReceitaBulkCuts(reprovado)).toBe(true);
     expect(failedReceitaBulkCuts([{ id: "cnpj", group: "cadastrais", state: "confirmado" }])).toBe(
       false,

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { findCommittee } from "./committee-tools.js";
 import type { ConnectedCommitteeSource } from "./committee-connected-providers.js";
+import { findCommittee } from "./committee-tools.js";
 import type { EnrichedMember } from "./enrichment.js";
 
 /**

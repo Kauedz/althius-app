@@ -15,12 +15,12 @@
 } /* gira em torno do centro da caixa (50,50) */
 .alt-av[data-paused="true"] *,
 .alt-av[data-paused="true"] {
-  animation-play-state: paused !important;
+  animation-play-state: paused;
 }
 /* Abaixo de 24px nada se mexe (já é a regra do repo). */
 .alt-av[data-motion="false"],
 .alt-av[data-motion="false"] * {
-  animation: none !important;
+  animation: none;
 }
 
 @keyframes alt-spin {
@@ -428,14 +428,14 @@
 @media (prefers-reduced-motion: reduce) {
   .alt-av,
   .alt-av * {
-    animation: none !important;
+    animation: none;
   }
 }
 /* data-reduced="true" força o mesmo comportamento (útil em testes e no estúdio); o hook do repo
    use-avatar-motion-visibility.ts já devolve `reducedMotion`, então o componente seta este atributo. */
 .alt-av[data-reduced="true"],
 .alt-av[data-reduced="true"] * {
-  animation: none !important;
+  animation: none;
 }
 .alt-av[data-reduced="true"].alt-sinal[data-state="pensando"] .orbit-line {
   stroke-dasharray: 3 4;

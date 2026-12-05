@@ -23,7 +23,6 @@ import {
   descobertaPeople,
   ENRICHMENT_ON_DEMAND_BACKLOG_MAX,
   enqueueEnrichmentCnpjs,
-  onDemandEnrichmentBacklog,
   getPlatformCredits,
   isLgpdCovered,
   knownCnpjRoots,
@@ -37,6 +36,7 @@ import {
   mapCountByMunicipality,
   mapCountByState,
   mapPoints,
+  onDemandEnrichmentBacklog,
   radarCompanies,
   refundPlatformCredits,
   removeDescobertaTag,
@@ -47,8 +47,8 @@ import {
 import { getLogger } from "@althius/logging";
 import { ORPCError } from "@orpc/server";
 import { cachedMapQuery } from "../map-cache.js";
-import type { RouterContext } from "./context.js";
 import type { RouterDeps } from "../router.js";
+import type { RouterContext } from "./context.js";
 
 /** What a company from the preloaded base becomes on its way to Minhas Contas. */
 

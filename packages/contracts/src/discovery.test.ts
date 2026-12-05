@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { AddCandidateInput, cnpjRootOf, LGPD_KINDS, LGPD_TERM_VERSION } from "./discovery.js";
-import { highReceitaMatch, mergeCandidateProfiles, receitaMatchPersisted, sanitizeCandidateProfile } from "./discovery.js";
+import {
+  AddCandidateInput,
+  cnpjRootOf,
+  highReceitaMatch,
+  LGPD_KINDS,
+  LGPD_TERM_VERSION,
+  mergeCandidateProfiles,
+  receitaMatchPersisted,
+  sanitizeCandidateProfile,
+} from "./discovery.js";
 
 describe("cnpjRootOf", () => {
   it("is the first eight digits, so every branch of a company shares it", () => {
@@ -55,8 +63,17 @@ describe("candidate profile Receita persistence", () => {
 
   it("does not drop a stored Receita match when a later profile omits it", () => {
     const merged = mergeCandidateProfiles(
-      { registryStatus: "ATIVA", match: highReceitaMatch(), qualification: { bucket: "qualified" } },
-      { qualification: { bucket: "review", requirements: [{ id: "cnpj", group: "cadastrais", state: "nao_verificado" }] } },
+      {
+        registryStatus: "ATIVA",
+        match: highReceitaMatch(),
+        qualification: { bucket: "qualified" },
+      },
+      {
+        qualification: {
+          bucket: "review",
+          requirements: [{ id: "cnpj", group: "cadastrais", state: "nao_verificado" }],
+        },
+      },
     );
     expect(merged?.registryStatus).toBe("ATIVA");
     expect(merged?.match?.tier).toBe("high");

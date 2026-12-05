@@ -39,7 +39,8 @@ const str = (value: unknown): string => (typeof value === "string" ? value : "")
 function primitiveFields(config: Record<string, unknown>): WorkflowFields {
   const fields: WorkflowFields = {};
   for (const [key, value] of Object.entries(config)) {
-    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") fields[key] = value;
+    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean")
+      fields[key] = value;
   }
   return fields;
 }
@@ -183,7 +184,7 @@ export function convertAlthiusGraph(
       droppedEdges.push(edge.id);
       continue;
     }
-    let type = portType(edge.portType);
+    const type = portType(edge.portType);
     let branch: WorkflowEdge["branch"];
     if (edge.branch === "yes" || edge.branch === "no") branch = edge.branch;
     else if (edge.branch === "approved" || edge.branch === "rejected") {
@@ -215,7 +216,9 @@ export function althiusConfigOf(node: Pick<WorkflowNode, "fields">): Record<stri
   if (typeof raw !== "string") return {};
   try {
     const parsed: unknown = JSON.parse(raw);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
   } catch {
     return {};
   }

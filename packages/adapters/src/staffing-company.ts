@@ -20,12 +20,7 @@ const STAFFING_ROLE =
   /\b(recrutador|recrutamento|talentos|headhunter|staffing|consultor(?:a)? de rh|analista de rh|recursos humanos)\b/i;
 
 function foldName(name: string): string {
-  return name
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  return name.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/\s+/g, " ").trim();
 }
 
 export function isStaffingAgencyName(name: string): boolean {

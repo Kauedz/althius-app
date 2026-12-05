@@ -1,3 +1,4 @@
+import type { WebSearchHit } from "@althius/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
 import {
   createMapsRatingVerifier,
@@ -5,7 +6,6 @@ import {
   ratingFromPlaceFind,
   ratingFromSearchHits,
 } from "./maps-rating-verifier.js";
-import type { WebSearchHit } from "@althius/adapter-kit";
 
 describe("maps rating verifier", () => {
   it("builds a national query when no city is set", () => {

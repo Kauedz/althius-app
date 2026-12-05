@@ -25,7 +25,7 @@ export function latestOfGroup(
   people: readonly GroupPerson[],
   viewerUserId: string | undefined,
 ): GroupLatest | null {
-  if (!message || message.role !== "user" || people.length === 0 || !viewerUserId) return null;
+  if (message?.role !== "user" || people.length === 0 || !viewerUserId) return null;
   const authorId = message.authorUserId ?? people[0]?.userId ?? null;
   const author = people.find((person) => person.userId === authorId);
   const byYou = authorId === viewerUserId;

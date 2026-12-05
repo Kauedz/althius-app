@@ -1,7 +1,7 @@
 import type { DiscoveryCriteria } from "@althius/contracts";
 import {
-  POSTED_WITHIN_DAYS,
   type FilterGroup,
+  POSTED_WITHIN_DAYS,
   type RequirementResult,
   type RequirementState,
   SIGNAL_IDS,
@@ -73,10 +73,9 @@ function placeMatches(company: VerifiableCompany, criteria: DiscoveryCriteria): 
   if (criteria.state && stateOf(company) && stateOf(company) !== criteria.state.toUpperCase()) {
     return false;
   }
-  const cities = [
-    ...(criteria.city ? [criteria.city] : []),
-    ...(criteria.cities ?? []),
-  ].map((item) => item.trim().toLocaleLowerCase("pt-BR"));
+  const cities = [...(criteria.city ? [criteria.city] : []), ...(criteria.cities ?? [])].map(
+    (item) => item.trim().toLocaleLowerCase("pt-BR"),
+  );
   if (cities.length === 0) return true;
   const city = cityOf(company);
   if (!city) return false;
@@ -111,7 +110,6 @@ export function verifyDiscoveryRequirements(
   if (isExcludedStaffingCompany(company, criteria)) {
     out.push(result("agencia", "cadastrais", "reprovado", "agencia_recrutamento"));
   }
-
 
   if (criteria.cnaes && criteria.cnaes.length > 0) {
     if (cnaeMatches(profile.cnae?.code, criteria.cnaes)) {

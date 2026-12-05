@@ -3,6 +3,7 @@ import type { AgentRuntime, JobPublisher, NotificationProvider } from "@althius/
 import { runJobKey } from "@althius/adapter-kit";
 import { CapturingNotificationProvider, MessagingTeamChatEmulator } from "@althius/adapters";
 import type { ModelConnectInput, RunStatus } from "@althius/contracts";
+import { PRIMARY_BOT_SPAWN_KEY } from "@althius/contracts";
 import { ACTIVE_RUN_STATUSES, isTerminal } from "@althius/core";
 import type { createDb } from "@althius/db";
 import { discardBotIntroRun } from "../discard-bot-intro.js";
@@ -199,6 +200,12 @@ export async function runTrial(
           matchKind: "tool",
           matchValue: scenario.approvalTool,
         });
+      for (const tool of scenario.allowedTools ?? [])
+        await rpc(app, cookie, "approvalRules/set", {
+          effect: "always_allow",
+          matchKind: "tool",
+          matchValue: tool,
+        });
     };
     await setupActor();
     if (scenario.routine) {
@@ -360,6 +367,11 @@ export async function runTrial(
         ).runId;
       } else if ("slack" in step) {
         if (!messagingLinked) {
+          // Only the workspace's main bot takes chat apps, so the trial's bot stands in for it.
+          await prisma.bot.update({
+            where: { id: botId },
+            data: { spawnKey: PRIMARY_BOT_SPAWN_KEY },
+          });
           const link = await rpc<{ code: string }>(app, cookie, "messaging/link/start", { botId });
           await messaging.emitInbound({
             isDirect: true,

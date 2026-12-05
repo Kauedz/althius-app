@@ -1,7 +1,4 @@
-import {
-  DEFAULT_MIN_MAPS_REVIEWS,
-  type RequirementResult,
-} from "./discovery-qualification.js";
+import { DEFAULT_MIN_MAPS_REVIEWS, type RequirementResult } from "./discovery-qualification.js";
 
 /**
  * Instinct-style execution order: start from the rarest signal so the set is already narrow,
@@ -16,7 +13,7 @@ export const SIGNAL_RARITY: Record<string, number> = {
   "anuncios-google": 90,
   "anuncios-meta": 80,
   "financiamento-bndes-finep": 70,
-  "licitacoes": 60,
+  licitacoes: 60,
   "expansao-geografica": 50,
   "nova-filial-ou-sede": 40,
   "nova-empresa-aberta": 30,
@@ -165,7 +162,6 @@ export function mergeCaveats(
   }
   return byCode.size > 0 ? [...byCode.values()] : undefined;
 }
-
 
 const UNVERIFIED_CAVEATS: Partial<Record<string, CandidateCaveat>> = {
   abertura: {

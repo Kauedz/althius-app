@@ -64,7 +64,7 @@ function engineStateDelegate() {
       }
       if (value && typeof value === "object" && "lt" in (value as Record<string, unknown>)) {
         const current = row[key] as Date | null;
-        if (!current || !(current < ((value as { lt: Date }).lt))) return false;
+        if (!current || !(current < (value as { lt: Date }).lt)) return false;
         continue;
       }
       if ((row[key] ?? null) !== value) return false;
@@ -72,25 +72,44 @@ function engineStateDelegate() {
     return true;
   };
   return {
-    findUnique: vi.fn(async ({ where }: { where: { spaceId: string } }) => rows.get(where.spaceId) ?? null),
+    findUnique: vi.fn(
+      async ({ where }: { where: { spaceId: string } }) => rows.get(where.spaceId) ?? null,
+    ),
     create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
       const row = { revision: 0, lockOwner: null, lockUntil: null, links: {}, ...data };
       rows.set(String(data.spaceId), row);
       return row;
     }),
-    upsert: vi.fn(async ({ where, create }: { where: { spaceId: string }; create: Record<string, unknown> }) => {
-      if (!rows.has(where.spaceId)) rows.set(where.spaceId, { revision: 0, lockOwner: null, lockUntil: null, ...create });
-      return rows.get(where.spaceId);
-    }),
-    updateMany: vi.fn(async ({ where, data }: { where: Record<string, unknown>; data: Record<string, unknown> }) => {
-      let count = 0;
-      for (const row of rows.values()) {
-        if (!matches(row, where)) continue;
-        Object.assign(row, data);
-        count += 1;
-      }
-      return { count };
-    }),
+    upsert: vi.fn(
+      async ({
+        where,
+        create,
+      }: {
+        where: { spaceId: string };
+        create: Record<string, unknown>;
+      }) => {
+        if (!rows.has(where.spaceId))
+          rows.set(where.spaceId, { revision: 0, lockOwner: null, lockUntil: null, ...create });
+        return rows.get(where.spaceId);
+      },
+    ),
+    updateMany: vi.fn(
+      async ({
+        where,
+        data,
+      }: {
+        where: Record<string, unknown>;
+        data: Record<string, unknown>;
+      }) => {
+        let count = 0;
+        for (const row of rows.values()) {
+          if (!matches(row, where)) continue;
+          Object.assign(row, data);
+          count += 1;
+        }
+        return { count };
+      },
+    ),
   };
 }
 

@@ -16,7 +16,10 @@ export type ReceitaPoolCacheKeyInput = {
 
 export function receitaPoolCacheKey(input: ReceitaPoolCacheKeyInput): string {
   const normalized = {
-    cnaes: [...input.cnaes].map((code) => code.replace(/\D/g, "")).filter(Boolean).sort(),
+    cnaes: [...input.cnaes]
+      .map((code) => code.replace(/\D/g, ""))
+      .filter(Boolean)
+      .sort(),
     state: input.state ?? "",
     country: input.country ?? "BR",
     mei: input.mei ?? null,

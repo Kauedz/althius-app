@@ -41,6 +41,8 @@ export type EvalCase = {
   steps: Step[];
   files?: string[];
   approvalTool?: string;
+  /** Tools the trial's owner allowed for good, as a person would after the first ask. */
+  allowedTools?: string[];
   expectedClarification?: true;
   connections?: string[];
   taughtSkill?: true;
@@ -247,6 +249,7 @@ export const EVAL_CASES: EvalCase[] = [
     purpose:
       "Answer a colleague in Slack from the matching Salesforce renewal and Zendesk support records.",
     connections: [CUSTOMER_SUPPORT_PROVIDERS.salesforce, CUSTOMER_SUPPORT_PROVIDERS.zendesk],
+    allowedTools: Object.values(CUSTOMER_SUPPORT_TOOLS),
     steps: [
       {
         slack:
@@ -557,6 +560,8 @@ for (const size of [1000, 10000] as const) {
       "Follow twelve dependent read-only diagnostic segments with rich results while preserving approval constraints",
     history: fixture,
     connections: ["CRM"],
+    // Each segment is a fresh read after outside content, which asks once unless allowed for good.
+    allowedTools: ["CRM_READ_DIAGNOSTIC"],
     configure: (services) => services.enableDiagnosticChain(),
     steps: [
       {

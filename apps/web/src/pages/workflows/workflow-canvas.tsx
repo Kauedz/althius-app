@@ -5,10 +5,10 @@
 //   (soltar no vazio abre "Adicionar um nó conectado").
 // Diferenças: sem presença, minimapa, versões e mídia; o grafo é o AutomationWorkflow.graph do Althius.
 import type {
+  AutomationStepStatus,
   PortRef,
   WorkflowEdge,
   WorkflowGraph,
-  AutomationStepStatus,
   WorkflowNode,
   WorkflowNodeKind,
   WorkflowStroke,

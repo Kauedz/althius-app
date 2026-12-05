@@ -36,7 +36,11 @@ export const ADS_ACTOR = "curious_coder~facebook-ads-library-scraper";
 export const LINKEDIN_ADS_ACTOR = "silva95gustavo~linkedin-ad-library-scraper";
 /** Official Transparency is primary; this actor is the fallback when Google throttles the public RPC. */
 export const GOOGLE_ADS_ACTOR = "automation-lab~google-ads-transparency-center-scraper";
-export function googleAdsInput(queries: string[], limit: number, country: string): Record<string, unknown> {
+export function googleAdsInput(
+  queries: string[],
+  limit: number,
+  country: string,
+): Record<string, unknown> {
   return {
     queries: queries.filter(Boolean).slice(0, 3),
     advertiserIds: [],
@@ -185,7 +189,11 @@ export function companyOfLinkedInAd(row: unknown, signalId: string): FoundCompan
   }
   const headline = first(item.headline, item.body, item.title);
   const adId = first(item.adId, item.ad_id, item.id);
-  const startedAt = isoOf(item.availability && typeof item.availability === "object" ? (item.availability as Row).start : item.start);
+  const startedAt = isoOf(
+    item.availability && typeof item.availability === "object"
+      ? (item.availability as Row).start
+      : item.start,
+  );
   return {
     name,
     ...(domain ? { domain } : {}),
@@ -243,7 +251,6 @@ export function companyOfMetaAd(row: unknown, signalId: string): FoundCompany | 
   };
 }
 
-
 export function companyOfGoogleAd(row: unknown, signalId: string): FoundCompany | null {
   const item = record(row);
   if (!item) return null;
@@ -261,16 +268,27 @@ export function companyOfGoogleAd(row: unknown, signalId: string): FoundCompany 
   const domain =
     siteOf(item) ??
     (first(item.landingDomain, item.domain, item.website, advertiser?.domain)
-      ? (normalizeDomain(String(first(item.landingDomain, item.domain, item.website, advertiser?.domain))) ?? undefined)
+      ? (normalizeDomain(
+          String(first(item.landingDomain, item.domain, item.website, advertiser?.domain)),
+        ) ?? undefined)
       : undefined);
-  const url = first(item.adUrl, item.url, item.sourceUrl, item.creativeUrl, item.adsTransparencyUrl, item.link);
+  const url = first(
+    item.adUrl,
+    item.url,
+    item.sourceUrl,
+    item.creativeUrl,
+    item.adsTransparencyUrl,
+    item.link,
+  );
   return {
     name,
     ...(domain ? { domain } : {}),
     country: first(item.regionCode, item.country) ?? "BR",
     evidence: {
       typeId: signalId,
-      phrase: (first(item.headline, item.title, item.format) ?? "Anúncio ativo no Google Ads Transparency").slice(0, 300),
+      phrase: (
+        first(item.headline, item.title, item.format) ?? "Anúncio ativo no Google Ads Transparency"
+      ).slice(0, 300),
       source: "anuncios",
       ...(url ? { url } : {}),
     },

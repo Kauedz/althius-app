@@ -235,7 +235,9 @@ export function automationsRoutes(ctx: RouterContext) {
         const existing = await getAutomationRun(deps.prisma, spaceId, input.runId);
         if (!existing) throw new ORPCError("NOT_FOUND", { message: "Automation run not found." });
         if (existing.status !== "waiting_approval") {
-          throw new ORPCError("BAD_REQUEST", { message: "Esta execução não está esperando aprovação." });
+          throw new ORPCError("BAD_REQUEST", {
+            message: "Esta execução não está esperando aprovação.",
+          });
         }
         await engine.decide({
           spaceId,

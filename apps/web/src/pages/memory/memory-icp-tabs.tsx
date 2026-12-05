@@ -13,7 +13,7 @@ import { t as translate } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageCircle, Search } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSpaceQueries } from "../../lib/query";
 import { useSpaceRpc } from "../../lib/space-rpc";
@@ -302,15 +302,21 @@ function IcpField({
   long: boolean;
   onChange: (value: string) => void;
 }) {
+  const id = useId();
   return (
-    <label className="flex flex-col gap-1.5 text-[13px] text-muted-foreground">
-      <span>{label}</span>
+    <div className="flex flex-col gap-1.5 text-[13px] text-muted-foreground">
+      <label htmlFor={id}>{label}</label>
       {long ? (
-        <Textarea rows={3} value={value} onChange={(event) => onChange(event.target.value)} />
+        <Textarea
+          id={id}
+          rows={3}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
       ) : (
-        <Input value={value} onChange={(event) => onChange(event.target.value)} />
+        <Input id={id} value={value} onChange={(event) => onChange(event.target.value)} />
       )}
-    </label>
+    </div>
   );
 }
 

@@ -28,9 +28,7 @@ describe("staffing-company", () => {
     expect(staffingFiltersSelected({ jobRoles: ["analista de RH"] })).toBe(true);
     expect(staffingFiltersSelected({ cnaes: ["7810500"] })).toBe(true);
     expect(staffingFiltersSelected({ jobRoles: ["vendas"], query: "vendas" })).toBe(false);
-    expect(
-      isExcludedStaffingCompany({ name: "TOP PEOPLE" }, { jobRoles: ["vendas"] }),
-    ).toBe(true);
+    expect(isExcludedStaffingCompany({ name: "TOP PEOPLE" }, { jobRoles: ["vendas"] })).toBe(true);
     expect(
       isExcludedStaffingCompany({ name: "TOP PEOPLE" }, { jobRoles: ["analista de RH"] }),
     ).toBe(false);

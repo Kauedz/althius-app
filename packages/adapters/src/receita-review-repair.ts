@@ -71,7 +71,7 @@ function registryProfileOf(row: CnpjBaseResult): CandidateProfile {
 const UNVERIFIED_PREFIX = "unverified_";
 
 function isUnverifiedCaveat(code: string | undefined, allowCnpj = false): boolean {
-  if (!code || !code.startsWith(UNVERIFIED_PREFIX)) return false;
+  if (!code?.startsWith(UNVERIFIED_PREFIX)) return false;
   return allowCnpj ? true : code !== "unverified_cnpj";
 }
 
@@ -85,9 +85,7 @@ export function hasUnverifiedRequiredFilter(
   const pending = (requirements ?? []).some(
     (item) => item.state === "nao_verificado" && !(receitaMatched && item.id === "cnpj"),
   );
-  const flagged = (caveats ?? []).some((item) =>
-    isUnverifiedCaveat(item.code, receitaMatched ? false : true),
-  );
+  const flagged = (caveats ?? []).some((item) => isUnverifiedCaveat(item.code, !receitaMatched));
   return pending || flagged;
 }
 

@@ -8,10 +8,8 @@ import type {
   SecretStore,
 } from "@althius/adapter-kit";
 import type {
-  AutomationRun,
   AutomationRunEvent,
   AutomationWorkflow,
-  WorkflowEdgeBranch,
   WorkflowNode,
   WorkflowTriggerKind,
 } from "@althius/contracts";
@@ -32,16 +30,19 @@ import { resolveClientConnectedModel } from "./funnel-triggers.js";
 import type { MatrixClient } from "./matrix/client.js";
 import { whatsappIdentifier } from "./matrix/sender.js";
 import { OPENAI_COMPATIBLE_VOICE_PROVIDER_ID } from "./openai-compatible-voice.js";
-import type { SequenceSender } from "./sequence-dispatch.js";
-import { createVoiceProvider, MAX_TRANSCRIBE_BYTES } from "./voice-factory.js";
-import type { WorkflowRunHandlers, WorkflowStepOutput } from "./workflow-runner.js";
+import { createAlthiusNodeProviders } from "./openbot-workflow-adapter/althius-node-providers.js";
 import {
   createOpenBotWorkflowEngine,
   type OpenBotWorkflowProviders,
 } from "./openbot-workflow-adapter/engine-runner.js";
-import { createPostgresEngineStateStore, type EngineStateStore } from "./openbot-workflow-adapter/engine-state.js";
-import { createAlthiusNodeProviders } from "./openbot-workflow-adapter/althius-node-providers.js";
+import {
+  createPostgresEngineStateStore,
+  type EngineStateStore,
+} from "./openbot-workflow-adapter/engine-state.js";
 import { ALTHIUS_STEP_AGENT } from "./openbot-workflow-adapter/graph-conversion.js";
+import type { SequenceSender } from "./sequence-dispatch.js";
+import { createVoiceProvider, MAX_TRANSCRIBE_BYTES } from "./voice-factory.js";
+import type { WorkflowRunHandlers, WorkflowStepOutput } from "./workflow-runner.js";
 
 const DEFAULT_AGENT_TIMEOUT_MS = 90_000;
 const DEFAULT_VOICE_TIMEOUT_MS = 60_000;
@@ -133,7 +134,11 @@ async function resolveModelForAutomation(
     if (deps.runtime.describe?.().id === "scripted") {
       return {
         userId,
-        model: { provider: "scripted", modelId: "scripted", ...overrides } as unknown as AgentRunModel,
+        model: {
+          provider: "scripted",
+          modelId: "scripted",
+          ...overrides,
+        } as unknown as AgentRunModel,
       };
     }
     throw new Error(
@@ -223,8 +228,15 @@ async function runSingleLlmTurn(
 
   // Local preview only (AGENT_RUNTIME=scripted): the scripted runtime answers in canned English. Show a pt-BR
   // placeholder so previews read like the product. Production runtimes are untouched.
-  if (deps.runtime.describe?.().id === "scripted" && /^on it\. i will work this in the background/i.test(text.trim())) {
-    const task = input.prompt.split("\n--- input ---")[0]!.trim().replace(/\s+/g, " ").slice(0, 160);
+  if (
+    deps.runtime.describe?.().id === "scripted" &&
+    /^on it\. i will work this in the background/i.test(text.trim())
+  ) {
+    const task = input.prompt
+      .split("\n--- input ---")[0]!
+      .trim()
+      .replace(/\s+/g, " ")
+      .slice(0, 160);
     text = `[Prévia local, IA simulada] Resposta simulada em pt-BR para a tarefa: ${task}`;
   }
   return { text: text.trim(), costMicros: totalCostMicros };
@@ -404,7 +416,11 @@ function extractTriggerField(upstream: Record<string, unknown>, key: string): st
   return visit(upstream);
 }
 
-async function resolveOutputContact(prisma: PrismaClient, spaceId: string, upstream: Record<string, unknown>) {
+async function resolveOutputContact(
+  prisma: PrismaClient,
+  spaceId: string,
+  upstream: Record<string, unknown>,
+) {
   const accountId = extractTriggerField(upstream, "accountId");
   const contactId = extractTriggerField(upstream, "contactId");
   if (!accountId && !contactId) return null;
@@ -477,10 +493,16 @@ export function createAutomationHandlers(deps: AutomationRuntimeDeps): OpenBotWo
 
     // Local preview only (AGENT_RUNTIME=scripted): no voice provider is configured, so TTS returns the text and a
     // note instead of failing. Nothing is generated or sent.
-    if (deps.runtime.describe?.().id === "scripted" && !deps.voiceOverride?.synthesize && !deps.voiceServerUrl) {
+    if (
+      deps.runtime.describe?.().id === "scripted" &&
+      !deps.voiceOverride?.synthesize &&
+      !deps.voiceServerUrl
+    ) {
       const text = (input.text ?? "").trim();
       if (!text) throw new Error("A etapa de síntese de voz (TTS) precisa de texto para falar.");
-      return { text: `[Prévia local, voz simulada] Áudio em pt-BR gerado para: ${text.slice(0, 160)}` };
+      return {
+        text: `[Prévia local, voz simulada] Áudio em pt-BR gerado para: ${text.slice(0, 160)}`,
+      };
     }
 
     // TTS synthesis
@@ -553,7 +575,11 @@ export function createAutomationHandlers(deps: AutomationRuntimeDeps): OpenBotWo
               select: botSelect,
             })
           : null;
-      if (!bot && (!input.botId || input.botId === ALTHIUS_STEP_AGENT) && typeof deps.prisma.bot?.findFirst === "function") {
+      if (
+        !bot &&
+        (!input.botId || input.botId === ALTHIUS_STEP_AGENT) &&
+        typeof deps.prisma.bot?.findFirst === "function"
+      ) {
         // No bot chosen on the node (and no default bot on the workflow): use the space's oldest active bot.
         bot = await deps.prisma.bot.findFirst({
           where: { spaceId: input.spaceId, archivedAt: null },
@@ -634,7 +660,11 @@ export function createAutomationHandlers(deps: AutomationRuntimeDeps): OpenBotWo
 
       if (deps.runtime.describe?.().id === "scripted") {
         // Local preview only: the scripted runtime returns canned English text, not the JSON verdict.
-        return { passed: true, reason: "Prévia local (modelo simulado): condição considerada verdadeira.", costMicros: 0 };
+        return {
+          passed: true,
+          reason: "Prévia local (modelo simulado): condição considerada verdadeira.",
+          costMicros: 0,
+        };
       }
       const result = await runSingleLlmTurn(deps, {
         spaceId: input.spaceId,
@@ -790,13 +820,22 @@ export function createAutomationHandlers(deps: AutomationRuntimeDeps): OpenBotWo
         resolvedPhone ??
         "Contato";
 
-      if ((input.target === "whatsapp" || input.target === "email" || input.target === "whatsapp_audio") &&
-        input.approvedInRun !== true) {
+      if (
+        (input.target === "whatsapp" ||
+          input.target === "email" ||
+          input.target === "whatsapp_audio") &&
+        input.approvedInRun !== true
+      ) {
         // Nothing goes out without an approval in this run: the message is prepared and shown on the node.
         const label = input.target === "email" ? "e-mail" : "WhatsApp";
         return {
           text: `Mensagem de ${label} preparada. Nada foi enviado: falta uma aprovação neste fluxo antes desta saída.`,
-          json: { target: input.target, sent: false, reason: "approval_required", message: input.message },
+          json: {
+            target: input.target,
+            sent: false,
+            reason: "approval_required",
+            message: input.message,
+          },
         };
       }
 
@@ -804,7 +843,12 @@ export function createAutomationHandlers(deps: AutomationRuntimeDeps): OpenBotWo
         if (!deps.matrix?.uploadMedia || !deps.matrix.sendAudio) {
           return {
             text: "Mensagem de WhatsApp preparada, não enviada: canal WhatsApp não conectado.",
-            json: { target: input.target, sent: false, reason: "channel_not_connected", message: input.message },
+            json: {
+              target: input.target,
+              sent: false,
+              reason: "channel_not_connected",
+              message: input.message,
+            },
           };
         }
         let audio = extractUpstreamAudio(input.upstream);
@@ -832,14 +876,24 @@ export function createAutomationHandlers(deps: AutomationRuntimeDeps): OpenBotWo
           if (!phone) {
             return {
               text: "Mensagem de WhatsApp preparada, não enviada: contato sem telefone.",
-              json: { target: input.target, sent: false, reason: "missing_destination", message: input.message },
+              json: {
+                target: input.target,
+                sent: false,
+                reason: "missing_destination",
+                message: input.message,
+              },
             };
           }
           const loginId = await matrixLoginFor(deps.prisma, input.spaceId, userId, "whatsapp");
           if (!loginId) {
             return {
               text: "Mensagem de WhatsApp preparada, não enviada: canal WhatsApp não conectado.",
-              json: { target: input.target, sent: false, reason: "channel_not_connected", message: input.message },
+              json: {
+                target: input.target,
+                sent: false,
+                reason: "channel_not_connected",
+                message: input.message,
+              },
             };
           }
           await deps.matrix.ensureUser(userId);
@@ -890,7 +944,12 @@ export function createAutomationHandlers(deps: AutomationRuntimeDeps): OpenBotWo
         }
         return {
           text: `Mensagem de WhatsApp preparada, não enviada: ${resolvedPhone ? "canal WhatsApp não conectado" : "contato sem telefone"}.`,
-          json: { target: "whatsapp", sent: false, reason: resolvedPhone ? "channel_not_connected" : "missing_destination", message: text },
+          json: {
+            target: "whatsapp",
+            sent: false,
+            reason: resolvedPhone ? "channel_not_connected" : "missing_destination",
+            message: text,
+          },
         };
       }
 
@@ -899,7 +958,12 @@ export function createAutomationHandlers(deps: AutomationRuntimeDeps): OpenBotWo
         if (!email || !deps.outboundSender) {
           return {
             text: `Mensagem de e-mail preparada, não enviada: ${email ? "canal de e-mail não conectado" : "contato sem e-mail"}.`,
-            json: { target: "email", sent: false, reason: email ? "channel_not_connected" : "missing_destination", message: input.message },
+            json: {
+              target: "email",
+              sent: false,
+              reason: email ? "channel_not_connected" : "missing_destination",
+              message: input.message,
+            },
           };
         }
         await deps.outboundSender.send({
