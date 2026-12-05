@@ -14,15 +14,15 @@ test("a new space auto-completes onboarding, is renamed in its settings, and is 
   await dialog.getByLabel("Name").fill("Typo space");
   await dialog.getByRole("button", { name: "Create space", exact: true }).click();
 
-  // Model is already connected, so onboarding skips the form and lands in Chief.
+  // Model is already connected, so onboarding skips the form and lands in Orbe.
   await completeOnboarding(page);
   await expect(page).toHaveURL(/\/app\//);
   await expect(sidebar.getByText("Typo space", { exact: true })).toBeVisible();
   const occupied = sidebar
     .locator('[data-sidebar-group^="space:"]')
     .filter({ hasText: "Typo space" });
-  await expect(occupied.getByRole("button", { name: /^Chief/ })).toBeVisible();
-  await expect(sidebar.getByRole("button", { name: /^Chief/ })).toHaveCount(2);
+  await expect(occupied.getByRole("button", { name: /^Orbe/ })).toBeVisible();
+  await expect(sidebar.getByRole("button", { name: /^Orbe/ })).toHaveCount(2);
   await captureScreenshot(page, testInfo, "new-space-after-onboarding");
 
   // The space menu's Settings opens the Space section, where it is renamed in place.
@@ -50,7 +50,7 @@ test("a new space auto-completes onboarding, is renamed in its settings, and is 
   await deleteSpaceDialog.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(sidebar.getByText("Temporary", { exact: true })).toHaveCount(0);
   await expect(page).not.toHaveURL(/\/onboarding/);
-  await expect(sidebar.getByRole("button", { name: /^Chief/ })).toHaveCount(1);
+  await expect(sidebar.getByRole("button", { name: /^Orbe/ })).toHaveCount(1);
   await page.reload();
   await expect(sidebar.getByText("Temporary", { exact: true })).toHaveCount(0);
 
@@ -58,7 +58,7 @@ test("a new space auto-completes onboarding, is renamed in its settings, and is 
   await page.goto("/onboarding");
   await page.waitForURL(/\/app/);
   await expect(page).not.toHaveURL(/\/onboarding/);
-  await expect(sidebar.getByRole("button", { name: /^Chief/ })).toHaveCount(1);
+  await expect(sidebar.getByRole("button", { name: /^Orbe/ })).toHaveCount(1);
 });
 
 test("deleting the last bot in a space stays in the app after first use", {
@@ -67,9 +67,9 @@ test("deleting the last bot in a space stays in the app after first use", {
   const stamp = Date.now();
   await signup(page, `spaces-empty-${stamp}@althius.test`, "password12", "Space Owner");
   await completeOnboarding(page);
-  const [chief] = await rpc<Array<{ id: string }>>(page, "bots/list", {});
-  expect(chief).toBeTruthy();
-  await rpc(page, "bots/archive", { botId: chief!.id });
+  const [orbe] = await rpc<Array<{ id: string }>>(page, "bots/list", {});
+  expect(orbe).toBeTruthy();
+  await rpc(page, "bots/archive", { botId: orbe!.id });
   await page.reload();
   await expect(page).not.toHaveURL(/\/onboarding/);
 
@@ -87,10 +87,10 @@ test("deleting the last bot in a space stays in the app after first use", {
   const sideBot = sidebar
     .locator('[data-sidebar-group^="space:"]')
     .filter({ hasText: "Side" })
-    .getByRole("button", { name: /^Chief/ });
+    .getByRole("button", { name: /^Orbe/ });
   await sideBot.click({ button: "right" });
   await page.getByRole("menuitem", { name: "Delete" }).click();
-  const deleteDialog = page.getByRole("alertdialog", { name: /Delete Chief/ });
+  const deleteDialog = page.getByRole("alertdialog", { name: /Delete Orbe/ });
   await expect(deleteDialog).toBeVisible();
   await deleteDialog.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(sideBot).toHaveCount(0);
@@ -110,5 +110,5 @@ test("deleting the last bot in a space stays in the app after first use", {
     .click();
   await expect(sidebar.getByText("Side", { exact: true })).toHaveCount(0);
   await sidebar.getByRole("button", { name: /^Archived/ }).click();
-  await expect(sidebar.getByText("Chief", { exact: true })).toBeVisible();
+  await expect(sidebar.getByText("Orbe", { exact: true })).toBeVisible();
 });

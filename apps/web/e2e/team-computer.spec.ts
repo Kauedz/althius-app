@@ -84,16 +84,16 @@ test("an active Team bot must be stopped before user takeover", async ({ page },
     "Active Team Control",
   );
   await completeOnboarding(page);
-  const chiefId = activeBotId(page);
+  const orbeId = activeBotId(page);
 
   await sendMessage(page, "keep working until I stop you");
   await expect
-    .poll(async () => (await threadSnapshot(page, chiefId)).run?.status ?? "idle")
+    .poll(async () => (await threadSnapshot(page, orbeId)).run?.status ?? "idle")
     .toBe("running");
   await captureScreenshot(page, testInfo, "48-active-team-bot-blocks-takeover");
   await expect
     .poll(
-      async () => (await rpc<{ state: string }>(page, "computer/status", { botId: chiefId })).state,
+      async () => (await rpc<{ state: string }>(page, "computer/status", { botId: orbeId })).state,
     )
     .toBe("running");
   await expect
@@ -101,17 +101,17 @@ test("an active Team bot must be stopped before user takeover", async ({ page },
       async () =>
         (
           await rpc<{ busyBotName: string | null }>(page, "computer/status", {
-            botId: chiefId,
+            botId: orbeId,
           })
         ).busyBotName,
     )
     .not.toBeNull();
 
-  const takeover = await rpcResponse(page, "computer/takeover", { botId: chiefId });
+  const takeover = await rpcResponse(page, "computer/takeover", { botId: orbeId });
   expect(takeover.ok).toBe(false);
   expect(takeover.status).toBe(409);
   await expect
-    .poll(async () => (await threadSnapshot(page, chiefId)).run?.status ?? "idle")
+    .poll(async () => (await threadSnapshot(page, orbeId)).run?.status ?? "idle")
     .toBe("running");
 
   await openBotPanelTab(page, "Computer");
@@ -133,13 +133,13 @@ test("an active Team bot must be stopped before user takeover", async ({ page },
   // Stop through the shell so the client refreshes computer status (API stop alone
   // does not emit a terminal thread event).
   await page.getByRole("button", { name: "Stop", exact: true }).click();
-  await waitForIdle(page, chiefId);
+  await waitForIdle(page, orbeId);
   await expect
     .poll(
       async () =>
         (
           await rpc<{ busyBotName: string | null }>(page, "computer/status", {
-            botId: chiefId,
+            botId: orbeId,
           })
         ).busyBotName,
     )

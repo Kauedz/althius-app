@@ -9,7 +9,7 @@ test("opens Artifacts from the account menu and lists created files", async ({
   await completeOnboarding(page);
   await page.goto("/app");
   await page.waitForURL(/\/app\/(?!artifacts(?:\/|$))[^/]+$/);
-  const chiefId = activeBotId(page);
+  const orbeId = activeBotId(page);
 
   const sidebar = page.getByTestId("bots-sidebar");
   await expect(sidebar).toBeVisible();
@@ -47,7 +47,7 @@ test("opens Artifacts from the account menu and lists created files", async ({
   await page.setViewportSize({ width: 1280, height: 720 });
 
   await rpc(page, "artifacts/create", {
-    botId: chiefId,
+    botId: orbeId,
     name: "notes/artifacts-tab.md",
     mimeType: "text/markdown",
     contentBase64: Buffer.from("# Artifacts tab").toString("base64"),

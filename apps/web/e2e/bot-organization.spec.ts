@@ -9,11 +9,11 @@ test("pinned bots and sidebar sections persist", async ({ page }, testInfo) => {
   await page.waitForURL(/\/app\/[^/]+$/);
 
   const sidebar = page.locator("aside").first();
-  const bot = sidebar.getByRole("button", { name: /^Chief/ });
+  const bot = sidebar.getByRole("button", { name: /^Orbe/ });
 
   await bot.click({ button: "right" });
   await page.getByRole("menuitem", { name: "Pin", exact: true }).click();
-  await expect(sidebar.locator('[data-sidebar-group="pinned"]')).toContainText("Chief");
+  await expect(sidebar.locator('[data-sidebar-group="pinned"]')).toContainText("Orbe");
   await captureScreenshot(page, testInfo, "pinned-bots");
 
   await bot.click({ button: "right" });
@@ -32,12 +32,12 @@ test("pinned bots and sidebar sections persist", async ({ page }, testInfo) => {
 
   const projects = sidebar.locator('[data-sidebar-group^="section:"]');
   await expect(projects).toContainText("Projects");
-  await expect(projects).toContainText("Chief");
+  await expect(projects).toContainText("Orbe");
   await captureScreenshot(page, testInfo, "bot-sections");
 
   await page.reload();
   await expect(projects).toContainText("Projects");
-  await expect(projects).toContainText("Chief");
+  await expect(projects).toContainText("Orbe");
 
   await bot.click({ button: "right" });
   await page.getByRole("menuitem", { name: "Move to", exact: true }).hover();
@@ -58,13 +58,13 @@ test("pinned bots and sidebar sections persist", async ({ page }, testInfo) => {
     .getByRole("menu", { name: "Move to", exact: true })
     .getByRole("menuitem", { name: "Unassigned", exact: true })
     .click();
-  await expect(sidebar.locator('[data-sidebar-group="unassigned"]')).toContainText("Chief");
+  await expect(sidebar.locator('[data-sidebar-group="unassigned"]')).toContainText("Orbe");
 });
 
 test("deleting a section keeps its bots and groups", async ({ page }, testInfo) => {
   await signup(page, `section-delete-${Date.now()}@althius.test`, "password12", "Section Delete");
   await completeOnboarding(page);
-  const chiefId = activeBotId(page);
+  const orbeId = activeBotId(page);
   const alpha = await rpc<{ id: string }>(page, "bots/create", {
     name: "Alpha",
     computerMode: "team",
@@ -73,10 +73,10 @@ test("deleting a section keeps its bots and groups", async ({ page }, testInfo) 
     botId: alpha.id,
     name: "Projects",
   });
-  await rpc(page, "bots/update", { botId: chiefId, sectionId: section.id });
+  await rpc(page, "bots/update", { botId: orbeId, sectionId: section.id });
   const group = await rpc<{ id: string }>(page, "groups/create", {
     name: "Review room",
-    botIds: [chiefId, alpha.id],
+    botIds: [orbeId, alpha.id],
   });
   await rpc(page, "groups/update", { groupId: group.id, sectionId: section.id });
   await page.reload();
@@ -96,7 +96,7 @@ test("deleting a section keeps its bots and groups", async ({ page }, testInfo) 
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
 
   await expect(sectionRows).toHaveCount(0);
-  for (const id of [chiefId, alpha.id]) {
+  for (const id of [orbeId, alpha.id]) {
     await expect(sidebar.locator(`[data-roster-bot-id="${id}"]`)).toBeVisible();
   }
   await expect(sidebar.getByRole("button", { name: /^Review room/ })).toBeVisible();
@@ -109,7 +109,7 @@ test("bots can be reordered by drag or keyboard and keep that order", async ({ p
   await page.goto("/app");
   await page.waitForURL(/\/app\/[^/]+$/);
 
-  const chiefId = activeBotId(page);
+  const orbeId = activeBotId(page);
   const alpha = await rpc<{ id: string }>(page, "bots/create", {
     name: "Alpha",
     description: "",
@@ -130,7 +130,7 @@ test("bots can be reordered by drag or keyboard and keep that order", async ({ p
   const rows = sidebar.locator("[data-roster-bot-id]");
   const order = () =>
     rows.evaluateAll((items) => items.map((item) => item.getAttribute("data-roster-bot-id")));
-  await expect.poll(order).toEqual([chiefId, alpha.id, beta.id]);
+  await expect.poll(order).toEqual([orbeId, alpha.id, beta.id]);
 
   let releaseStaleList!: () => void;
   let markStaleListReady!: () => void;
@@ -165,20 +165,20 @@ test("bots can be reordered by drag or keyboard and keep that order", async ({ p
   );
   await sidebar
     .locator(`[data-roster-bot-id="${beta.id}"]`)
-    .dragTo(sidebar.locator(`[data-roster-bot-id="${chiefId}"]`));
+    .dragTo(sidebar.locator(`[data-roster-bot-id="${orbeId}"]`));
   await reorderSaved;
   releaseStaleList();
   await staleListDelivered;
-  await expect.poll(order).toEqual([beta.id, chiefId, alpha.id]);
+  await expect.poll(order).toEqual([beta.id, orbeId, alpha.id]);
   await page.reload();
-  await expect.poll(order).toEqual([beta.id, chiefId, alpha.id]);
+  await expect.poll(order).toEqual([beta.id, orbeId, alpha.id]);
 
   const betaRow = sidebar.locator(`[data-roster-bot-id="${beta.id}"]`);
   await betaRow.focus();
   await page.keyboard.press("Alt+ArrowDown");
-  await expect.poll(order).toEqual([chiefId, beta.id, alpha.id]);
+  await expect.poll(order).toEqual([orbeId, beta.id, alpha.id]);
   await page.reload();
-  await expect.poll(order).toEqual([chiefId, beta.id, alpha.id]);
+  await expect.poll(order).toEqual([orbeId, beta.id, alpha.id]);
 
   let releaseRejectedReorder!: () => void;
   let markRejectedReorderStarted!: () => void;
@@ -199,7 +199,7 @@ test("bots can be reordered by drag or keyboard and keep that order", async ({ p
   );
   await sidebar
     .locator(`[data-roster-bot-id="${alpha.id}"]`)
-    .dragTo(sidebar.locator(`[data-roster-bot-id="${chiefId}"]`));
+    .dragTo(sidebar.locator(`[data-roster-bot-id="${orbeId}"]`));
   await rejectedReorderStarted;
 
   const queuedReorderSaved = page.waitForResponse(
@@ -210,9 +210,9 @@ test("bots can be reordered by drag or keyboard and keep that order", async ({ p
     .dragTo(sidebar.locator(`[data-roster-bot-id="${alpha.id}"]`));
   releaseRejectedReorder();
   await queuedReorderSaved;
-  await expect.poll(order).toEqual([beta.id, alpha.id, chiefId]);
+  await expect.poll(order).toEqual([beta.id, alpha.id, orbeId]);
   await page.reload();
-  await expect.poll(order).toEqual([beta.id, alpha.id, chiefId]);
+  await expect.poll(order).toEqual([beta.id, alpha.id, orbeId]);
 });
 
 test("chat composer controls are vertically centered", async ({ page }, testInfo) => {
@@ -221,9 +221,9 @@ test("chat composer controls are vertically centered", async ({ page }, testInfo
   await completeOnboarding(page);
 
   const bar = page.getByTestId("composer-bar");
-  const composer = page.getByRole("combobox", { name: "Message Chief" });
+  const composer = page.getByRole("combobox", { name: "Message Orbe" });
   const centers = await bar.evaluate((composerBar) =>
-    ["Attach file", "Message Chief", "Hold to talk", "Send"].map((label) => {
+    ["Attach file", "Message Orbe", "Hold to talk", "Send"].map((label) => {
       const element = composerBar.querySelector<HTMLElement>(`[aria-label="${label}"]`);
       if (!element) throw new Error(`Missing composer control: ${label}`);
       const box = element.getBoundingClientRect();
@@ -293,7 +293,7 @@ test("group chats share every context-menu action", async ({ page }, testInfo) =
   await page.goto("/app");
   await page.waitForURL(/\/app\/[^/]+$/);
 
-  const chiefId = activeBotId(page);
+  const orbeId = activeBotId(page);
   const partner = await rpc<{ id: string }>(page, "bots/create", {
     name: "Partner",
     description: "",
@@ -303,7 +303,7 @@ test("group chats share every context-menu action", async ({ page }, testInfo) =
   });
   await rpc(page, "groups/create", {
     name: "Group menu",
-    botIds: [chiefId, partner.id],
+    botIds: [orbeId, partner.id],
   });
   await page.reload();
 

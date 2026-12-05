@@ -13,11 +13,11 @@ test("needs-you computer card opens a group member bot computer", async ({ page 
   const stamp = Date.now();
   await signup(page, `needs-you-group-${stamp}@althius.test`, "password12", "Needs You Group");
   await completeOnboarding(page);
-  const chiefId = activeBotId(page);
+  const orbeId = activeBotId(page);
   const writerId = await createNamedBot(page, "Writer");
   const group = await rpc<{ id: string }>(page, "groups/create", {
     name: "Needs you team",
-    botIds: [chiefId, writerId],
+    botIds: [orbeId, writerId],
   });
 
   await mockGroupComputerCard(page, group.id, writerId);

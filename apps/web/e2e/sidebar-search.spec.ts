@@ -18,11 +18,11 @@ test("sidebar search opens from its icon and closes without moving chats mid-cli
   await captureScreenshot(page, testInfo, "sidebar-search-open");
 
   // Leaving an empty field keeps the roster still, so a chat click lands.
-  const chief = sidebar.getByRole("button", { name: /^Chief/ }).first();
-  const before = await chief.boundingBox();
-  await chief.click();
+  const orbe = sidebar.getByRole("button", { name: /^Orbe/ }).first();
+  const before = await orbe.boundingBox();
+  await orbe.click();
   await expect(search).toBeVisible();
-  expect((await chief.boundingBox())?.y).toBe(before?.y);
+  expect((await orbe.boundingBox())?.y).toBe(before?.y);
 
   await search.fill("no roster matches");
   const originalSearch = (await search.elementHandle())!;
