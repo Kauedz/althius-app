@@ -38,9 +38,10 @@ function toDto(
 
 export function announcementsRoutes(ctx: RouterContext) {
   const announcementsAuthed = ctx.os.use(async ({ context, next }) => {
-    if (!ctx.deps.env?.announcementsEnabled) throw new ORPCError("NOT_FOUND");
     const actor = context.actor;
     if (!actor) throw new ORPCError("UNAUTHORIZED");
+    // Signed-out callers learn nothing about which features this deployment runs.
+    if (!ctx.deps.env?.announcementsEnabled) throw new ORPCError("NOT_FOUND");
     return asTenant(actor, () => next({ context: { ...context, actor } }));
   });
 

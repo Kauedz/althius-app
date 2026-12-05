@@ -8,9 +8,10 @@ import { asTenant, type RouterContext } from "./context.js";
 
 export function publishedPagesRoutes(ctx: RouterContext) {
   const publishedAppsAuthed = ctx.os.use(async ({ context, next }) => {
-    if (!ctx.deps.env?.publishedAppsEnabled) throw new ORPCError("NOT_FOUND");
     const actor = context.actor;
     if (!actor) throw new ORPCError("UNAUTHORIZED");
+    // Signed-out callers learn nothing about which features this deployment runs.
+    if (!ctx.deps.env?.publishedAppsEnabled) throw new ORPCError("NOT_FOUND");
     return asTenant(actor, () => next({ context: { ...context, actor } }));
   });
 
