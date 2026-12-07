@@ -7,8 +7,8 @@ test("rail-only shell: search opens Cmd-K and the bell opens all activity", asyn
   await completeOnboarding(page);
   await collapseSidebarToRail(page);
 
-  // No expandable nav panel, no labelled section dividers in the rail.
-  await expect(page.getByTestId("restore-bots-sidebar")).toHaveCount(0);
+  // The rail keeps a "Show bots" expand button; no labelled section dividers.
+  await expect(page.getByTestId("restore-bots-sidebar")).toHaveCount(1);
   await expect(page.getByTestId("bots-sidebar-edge")).toHaveCount(0);
 
   await page.getByTestId("rail-search-trigger").click();

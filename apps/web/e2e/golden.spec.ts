@@ -300,10 +300,16 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
   expect(download.suggestedFilename()).toMatch(/orbe-export\.json/i);
   await page.getByRole("button", { name: "Close panel" }).click();
 
-  await page.locator("aside").first().getByRole("button", { name: /Orbe/ }).first().click({
-    button: "right",
-  });
-  const botMenu = page.getByRole("menu", { name: "Actions for Orbe" });
+  // The main bot has no Archive or Delete; use a non-primary bot for that menu.
+  await rpc(page, "bots/create", { name: "Archive target", description: "", notifyOnFinish: true });
+  const archiveTarget = page
+    .locator("aside")
+    .first()
+    .getByRole("button", { name: /Archive target/ })
+    .first();
+  await expect(archiveTarget).toBeVisible();
+  await archiveTarget.click({ button: "right" });
+  const botMenu = page.getByRole("menu", { name: "Actions for Archive target" });
   await expect(botMenu.getByRole("menuitem", { name: "Archive" })).toBeVisible();
   await botMenu.getByRole("menuitem", { name: "Delete" }).click();
   await expect(page.getByRole("radio", { name: /Keep memories/ })).toBeChecked();

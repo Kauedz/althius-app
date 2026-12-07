@@ -40,9 +40,15 @@ test("a new space chooses what it can use, and a skill can be limited to some sp
   await chooser.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(chooser).toHaveCount(0);
 
+  // Finishing the chooser reloads the app onto /onboarding for the new space's
+  // onboarding; wait for that reload, or the stale chat answers first.
+  await page.waitForURL(/\/onboarding/, { timeout: 20_000 });
+  // The new space gets its own Orbe only once its onboarding runs; finish it here.
+  await completeOnboarding(page);
   // Continue switches to the new space and opens its own Orbe in the background. Let that land
   // before leaving it, or its late remount overrides the click below or closes the Skills dialog.
   const orbes = page.locator("aside").first().getByRole("button", { name: /^Orbe/ });
+  await expect(orbes).toHaveCount(2);
   await expect(orbes.nth(1)).toHaveAttribute("aria-current", "page");
   const personalOrbe = orbes.first();
   await personalOrbe.click();

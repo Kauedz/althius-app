@@ -93,7 +93,7 @@ test(
     await page.goto("/");
     const main = page.getByRole("main");
     await expect(main.getByRole("heading", { name: "Althius", level: 1 })).toBeVisible();
-    await expect(main.getByRole("button", { name: "Sign up", exact: true })).toBeVisible();
+    await expect(main.getByRole("link", { name: "Sign up", exact: true })).toBeVisible();
     await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 320);
     await captureScreenshot(page, testInfo, "logged-out-welcome-phone");
     await main.getByRole("link", { name: "Sign in", exact: true }).click();
@@ -170,7 +170,7 @@ test("logout protects bot deep links and sign-in restores the session", async ({
   await page.goto("/");
   await expect(page.locator('[data-althius-surface="welcome"]')).toBeVisible();
   await expect(page.getByText(/Your team of always-on agents/)).toBeVisible();
-  await page.getByRole("button", { name: /Sign up/ }).click();
+  await page.getByRole("link", { name: /Sign up/ }).click();
   await expect(page).toHaveURL(/\/sign-up$/);
   await expect(page.getByRole("heading", { name: "Create your Althius" })).toBeVisible();
   await page.goto("/");
@@ -250,15 +250,13 @@ test("changes and recovers an email password", async ({ page }, testInfo) => {
   await collapseSidebarToRail(page);
   await page.waitForURL(/\/app\/[^/]+$/);
 
-  await page.getByTestId("sidebar-search-trigger").click();
-  await expect(page.getByTestId("sidebar-search").locator("input")).toHaveAttribute(
-    "autocomplete",
-    "off",
-  );
-  await expect(page.getByTestId("sidebar-search").locator("input")).toHaveAttribute(
-    "name",
-    "sidebar-search",
-  );
+  // The rail's search opens the command palette; the wide sidebar's search box is gone.
+  await page.getByTestId("rail-search-trigger").click();
+  const paletteSearch = page.getByTestId("command-palette-search");
+  await expect(paletteSearch).toBeVisible();
+  await expect(paletteSearch).toHaveAttribute("autocomplete", "off");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("command-palette")).toBeHidden();
 
   await page.getByTestId("user-menu-trigger").click();
   await page.getByRole("button", { name: "Settings", exact: true }).click();

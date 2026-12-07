@@ -22,9 +22,14 @@ test("a new space auto-completes onboarding, is renamed in its settings, and is 
   await dialog.getByLabel("Name").fill("Typo space");
   await dialog.getByRole("button", { name: "Create space", exact: true }).click();
 
+  // Creating a space reloads the app onto /onboarding for the new space's
+  // onboarding; wait for that reload, or the stale chat answers first.
+  await page.waitForURL(/\/onboarding/, { timeout: 20_000 });
   // Model is already connected, so onboarding skips the form and lands in Orbe.
   await completeOnboarding(page);
   await expect(page).toHaveURL(/\/app\//);
+  // The sidebar is still collapsed to the rail, which shows no space names.
+  await page.getByTestId("restore-bots-sidebar").click();
   await expect(sidebar.getByText("Typo space", { exact: true })).toBeVisible();
   const occupied = sidebar
     .locator('[data-sidebar-group^="space:"]')
@@ -63,6 +68,14 @@ test("a new space auto-completes onboarding, is renamed in its settings, and is 
   await expect(sidebar.getByText("Temporary", { exact: true })).toHaveCount(0);
 
   // A stale onboarding URL recovers without duplicating the bot.
+  // The business step reappears on a stale visit when the company profile was
+  // skipped (Skip saves nothing), so fill it first: the recovery path under
+  // test is the bot step, which returns the existing Orbe via its spawn key.
+  await rpc(page, "memory/save", {
+    scope: "user",
+    path: "vault/company.md",
+    content: "# Test Company\n\n## Produto\n- Widgets\n",
+  });
   await page.goto("/onboarding");
   await page.waitForURL(/\/app/);
   await expect(page).not.toHaveURL(/\/onboarding/);

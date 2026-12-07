@@ -122,7 +122,9 @@ export async function signupThroughForm(
 
 /** Opens Integrations' add menu and picks one of its custom sources. */
 export async function openIntegrationsAdd(page: Page, item: string) {
-  const dialog = page.getByRole("dialog", { name: "Integrations", exact: true });
+  // The dialog's accessible name flips to "Apps" once Base UI links its title,
+  // so match the stable aria-label attribute instead of the role name.
+  const dialog = page.locator('[role="dialog"][aria-label="Integrations"]');
   await dialog.getByRole("button", { name: "Add custom", exact: true }).click();
   await page.getByRole("menuitem", { name: item, exact: true }).click();
 }

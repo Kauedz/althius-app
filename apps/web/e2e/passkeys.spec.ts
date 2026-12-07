@@ -38,6 +38,8 @@ test("adds a passkey after signup and signs in with it", async ({ page }, testIn
   await collapseSidebarToRail(page);
   await page.waitForURL(/\/app\/[^/]+$/);
 
+  // The offer lives in the bell popover, so open it first.
+  await page.getByTestId("rail-notices-trigger").click();
   const offer = page.getByTestId("passkey-offer");
   await expect(offer).toBeVisible();
   await captureScreenshot(page, testInfo, "passkey-offer");

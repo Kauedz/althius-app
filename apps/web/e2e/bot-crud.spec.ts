@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
   captureScreenshot,
-  chooseOption,
   collapseSidebarToRail,
   completeOnboarding,
   createBotFromPicker,
@@ -142,10 +141,13 @@ test("bot creation, editing, and deletion persist", async ({ page }, testInfo) =
     await workRows.first().getByRole("button", { name: "Remove" }).click();
   }
   await expect(openWork).toHaveCount(0);
-  const disabledTools = settings.getByLabel("Disable a tool");
-  await expect(disabledTools).toBeVisible();
-  await chooseOption(disabledTools, { value: "web_search" });
-  await expect(settings.getByRole("button", { name: "Enable Research" })).toBeVisible();
+  // Tools are switches grouped by category now, not a "Disable a tool" dropdown.
+  const tools = settings.getByTestId("bot-settings-tools");
+  await tools.locator("summary", { hasText: "Research" }).click();
+  const webSearch = tools.getByRole("switch", { name: "Search the web" });
+  await expect(webSearch).toBeChecked();
+  await webSearch.click();
+  await expect(webSearch).not.toBeChecked();
   await captureScreenshot(page, testInfo, "27c-disabled-builtin-tools");
   await expect(teamComputer).toBeVisible();
   await expect(settings.getByRole("switch", { name: "Read replies aloud" })).toBeVisible();

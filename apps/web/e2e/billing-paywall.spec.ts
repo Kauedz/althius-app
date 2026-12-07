@@ -136,6 +136,8 @@ test("choose your own key or monthly credits, then add a one-time top-up", async
     await route.fulfill({ json: { json: { ok: true } } });
   });
   await page.getByRole("button", { name: "Connect my own", exact: true }).click();
+  // Funding selection returns to onboarding (the business step is still open); finish it.
+  await completeOnboarding(page);
   await expect(page.getByText("Orbe").first()).toBeVisible();
 
   status = billingStatus({
@@ -149,6 +151,8 @@ test("choose your own key or monthly credits, then add a one-time top-up", async
     monthlyAmountCents: null,
   });
   await page.reload();
+  // The free-plan notice lives in the bell popover.
+  await page.getByTestId("rail-notices-trigger").click();
   await expect(page.getByText("Free plan ends Jan 15, 2030", { exact: true })).toBeVisible();
   await captureScreenshot(page, testInfo, "sidebar-free-plan-ends");
   await page.getByRole("button", { name: "Upgrade", exact: true }).click();

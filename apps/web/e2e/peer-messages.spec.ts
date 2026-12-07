@@ -286,8 +286,16 @@ test(
 
     // A search hit on a folded reply expands its marker and scrolls to it.
     await expect(page.getByRole("button", { name: "Send" })).toBeVisible({ timeout: 60_000 });
-    await page.getByTestId("sidebar-search-trigger").click();
-    const search = page.getByTestId("sidebar-search").getByRole("textbox");
+    // The header search button (sidebar-search-trigger) only exists in the mobile
+    // drawer; on desktop the space search is the wide panel's own field.
+    const restore = page.getByTestId("restore-bots-sidebar");
+    if (await restore.isVisible().catch(() => false)) {
+      await restore.click();
+    }
+    const search = page
+      .getByTestId("sidebar-wide-search")
+      .getByRole("textbox", { name: "Search", exact: true });
+    await expect(search).toBeVisible();
     await search.fill(foldedReplyText);
     // Researcher's "Messaged Orbe" receipt also matches; jump to the folded reply itself.
     await page
@@ -299,7 +307,8 @@ test(
       .click();
     await expect(reply).toBeInViewport();
     await captureScreenshot(page, testInfo, "peer-reply-search-jump");
-    await expect(search).toHaveCount(0);
+    // Jumping to a hit clears the query.
+    await expect(search).toHaveValue("");
 
     // An ask from the woken run stays inline in the recipient's thread; its text folds.
     await expect(page.getByRole("button", { name: "Send" })).toBeVisible({ timeout: 60_000 });
