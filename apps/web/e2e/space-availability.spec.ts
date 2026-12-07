@@ -34,10 +34,7 @@ test("a new space chooses what it can use, and a skill can be limited to some sp
 
   // Continue switches to the new space and opens its own Orbe in the background. Let that land
   // before leaving it, or its late remount overrides the click below or closes the Skills dialog.
-  const orbes = page
-    .locator("aside")
-    .first()
-    .getByRole("button", { name: /^Orbe/ });
+  const orbes = page.locator("aside").first().getByRole("button", { name: /^Orbe/ });
   await expect(orbes.nth(1)).toHaveAttribute("aria-current", "page");
   const personalOrbe = orbes.first();
   await personalOrbe.click();
