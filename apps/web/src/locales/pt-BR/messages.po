@@ -15069,7 +15069,7 @@ msgstr "Execuções"
 
 #: src/lib/builtin-tool-text.ts
 msgid "Runs a command in a terminal on your computer, only after you approve it."
-msgstr ""
+msgstr "Executa um comando no terminal do seu computador, somente após a sua aprovação."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Runs a read-only SQL query and caps returned rows."
