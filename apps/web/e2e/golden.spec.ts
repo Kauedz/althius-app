@@ -369,7 +369,11 @@ test("sign-in, spawn, and stop work in the shell", async ({ page }, testInfo) =>
   // Stop can arrive over the live stream before the first send returns; Send stays disabled
   // until then, and Tab would skip it.
   await expect(page.getByRole("button", { name: "Send", exact: true })).toBeEnabled();
+  // Tab walks the composer actions in DOM order — Mention, Attach file, then Send —
+  // so it takes three Tabs from the composer to reach Send.
   await composer.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Send", exact: true })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(
