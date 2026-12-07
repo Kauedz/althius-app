@@ -26,9 +26,7 @@ test("focus choice suggests apps and preserves a completed connection", async ({
   // bot's name ("Orbe") is preserved.
   // Two "Orbe" texts live in main now (bot-settings pill + composer picker);
   // either one proves the focus step did not rename the bot.
-  await expect(
-    page.locator("main").getByText("Orbe", { exact: true }).first(),
-  ).toBeVisible();
+  await expect(page.locator("main").getByText("Orbe", { exact: true }).first()).toBeVisible();
   await expect(page.getByPlaceholder("Message Orbe")).toBeVisible();
   await expect(page.getByText("Slack", { exact: true })).toBeVisible();
   await expect(page.getByText("Gmail", { exact: true })).toBeVisible();

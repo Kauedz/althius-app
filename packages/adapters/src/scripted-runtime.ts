@@ -890,7 +890,11 @@ function delegatedReport(prompt: string): { from: string; gist: string } | undef
   // The run prompt carries a trailing <current_app_context> block; it is
   // scaffolding, not the peer's answer, so drop it before taking the gist.
   const clean = message.text.replace(/<current_app_context>[\s\S]*$/, "").trim();
-  const gist = clean.split(/\n\s*\n/).at(-1)?.trim() || clean;
+  const gist =
+    clean
+      .split(/\n\s*\n/)
+      .at(-1)
+      ?.trim() || clean;
   return { from: message.from, gist };
 }
 
