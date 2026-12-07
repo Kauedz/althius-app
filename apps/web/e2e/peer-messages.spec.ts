@@ -356,7 +356,7 @@ test("answers a message sent while the bot works on another bot's request", asyn
   });
   await page.reload();
   const orbe = page.getByRole("combobox", { name: "Message Orbe" });
-  await orbe.fill("message the bot named Researcher saying work for 8 seconds");
+  await orbe.fill("message the bot named Researcher saying work for 30 seconds");
   await orbe.press("Enter");
 
   // Researcher is busy with Orbe's request when the user writes to it.
@@ -385,21 +385,29 @@ test("answers a message sent while the bot works on another bot's request", asyn
     transcript.getByTestId("message-user-bubble").filter({ hasText: "peer-busy-alpha" }),
   ).toBeVisible({ timeout: 30_000 });
   // The message landed while Orbe's request was still running, so it was held behind it.
-  const held = await rpc<{
-    messages: Array<{
-      role: string;
-      runId?: string;
-      blocks: Array<{ kind: string; text?: string }>;
-    }>;
-  }>(page, "threads/messages", { botId: researcher.id, includePeerRuns: true });
-  const peerRunId = held.messages.find((message) =>
-    message.blocks.some((block) => block.kind === "bot_message_received"),
-  )?.runId;
-  const sent = held.messages.find((message) =>
-    message.blocks.some((block) => block.text === "remember peer-busy-alpha"),
-  );
-  expect(peerRunId).toBeTruthy();
-  expect(sent?.runId).toBe(peerRunId);
+  // The runId is attached to the held message asynchronously, so poll until it lands
+  // instead of reading the history once (the bubble can render before the attach).
+  await expect
+    .poll(
+      async () => {
+        const held = await rpc<{
+          messages: Array<{
+            role: string;
+            runId?: string;
+            blocks: Array<{ kind: string; text?: string }>;
+          }>;
+        }>(page, "threads/messages", { botId: researcher.id, includePeerRuns: true });
+        const peerRunId = held.messages.find((message) =>
+          message.blocks.some((block) => block.kind === "bot_message_received"),
+        )?.runId;
+        const sent = held.messages.find((message) =>
+          message.blocks.some((block) => block.text === "remember peer-busy-alpha"),
+        );
+        return peerRunId && sent?.runId === peerRunId ? peerRunId : undefined;
+      },
+      { timeout: 30_000 },
+    )
+    .toBeTruthy();
   // The answer is the user's own: inline in the chat, never folded under Orbe's request.
   const answer = transcript.getByText("i will keep that in memory.");
   await expect(answer).toBeVisible({ timeout: 60_000 });
