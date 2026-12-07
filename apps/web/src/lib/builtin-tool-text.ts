@@ -314,7 +314,10 @@ const TOOL_TEXT: Record<BuiltinToolName, () => ToolText> = {
     about: t`Installs an approved coding or deployment CLI into the bot's isolated computer, always after your approval.`,
   }),
   shell: () => ({ name: t`Bot terminal` }),
-  user_computer_shell: () => ({ name: t`Your computer's terminal` }),
+  user_computer_shell: () => ({
+    name: t`Your computer's terminal`,
+    about: t`Runs a command in a terminal on your computer, only after you approve it.`,
+  }),
   open_path: () => ({ name: t`Open a file or address on screen` }),
   launch_app: () => ({ name: t`Open a program` }),
   remember: () => ({
