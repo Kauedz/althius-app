@@ -15068,6 +15068,10 @@ msgid "Runs"
 msgstr "Execuções"
 
 #: src/lib/builtin-tool-text.ts
+msgid "Runs a command in a terminal on your computer, only after you approve it."
+msgstr ""
+
+#: src/lib/builtin-tool-text.ts
 msgid "Runs a read-only SQL query and caps returned rows."
 msgstr "Executa uma consulta SQL somente leitura e limita as linhas retornadas."
 
