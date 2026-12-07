@@ -138,7 +138,7 @@ export const BUILTIN_TOOL_CATALOG = {
   computer_tool_status: { category: "computer", placement: "on" },
   computer_install_tool: { category: "computer", placement: "on" },
   shell: { category: "computer", placement: "removed" },
-  user_computer_shell: { category: "computer", placement: "removed" },
+  user_computer_shell: { category: "computer", placement: "on" },
   open_path: { category: "computer", placement: "removed" },
   launch_app: { category: "computer", placement: "removed" },
   // memory

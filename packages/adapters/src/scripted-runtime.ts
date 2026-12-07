@@ -229,10 +229,15 @@ export function inferScript(
   }
   if (lower.includes("message the bot named") || lower.includes("message bot named")) {
     const name = namedBot(prompt) ?? "Peer";
-    const message =
+    const message = (
       /named\s+[A-Za-z0-9][A-Za-z0-9_-]{0,39}\s+(?:saying|with|:)\s*([\s\S]+)$/i
         .exec(prompt)?.[1]
-        ?.trim() ?? `Please help with: ${prompt}`;
+        ?.trim() ?? `Please help with: ${prompt}`
+    )
+      // The run prompt carries a trailing <current_app_context> block; it is
+      // scaffolding, not part of what the person asked the peer to do.
+      .replace(/<current_app_context>[\s\S]*$/, "")
+      .trim();
     return [
       {
         assistant: "messaging that bot now.",
@@ -611,7 +616,7 @@ code-b
     ];
   }
   if (lower.includes("attach") && (lower.includes("thread") || lower.includes("into the thread"))) {
-    const said = /says?\s+(.+)$/i.exec(prompt)?.[1]?.replace(/[.]+$/, "") ?? prompt;
+    const said = /says?\s+([^\n]+)/i.exec(prompt)?.[1]?.replace(/[.]+$/, "") ?? prompt;
     const content = `${said.trim()}\n`;
     const filePath =
       /(?:called|named|path|file)\s+([A-Za-z0-9._/-]+)/i.exec(prompt)?.[1] ?? "notes/result.txt";
@@ -655,7 +660,7 @@ code-b
     lower.includes("write") &&
     (lower.includes("file") || lower.includes("home") || lower.includes("note"))
   ) {
-    const said = /says?\s+(.+)$/i.exec(prompt)?.[1]?.replace(/[.]+$/, "") ?? prompt;
+    const said = /says?\s+([^\n]+)/i.exec(prompt)?.[1]?.replace(/[.]+$/, "") ?? prompt;
     const content = `${said.trim()}\n`;
     const filePath =
       /(?:called|named)\s+([A-Za-z0-9._/-]+)/i.exec(prompt)?.[1] ?? "notes/result.txt";
@@ -882,11 +887,10 @@ function delegatedReport(prompt: string): { from: string; gist: string } | undef
   if (!/^This is a (?:result|status) for work you delegated\./m.test(prompt)) return undefined;
   const message = peerMessage(prompt);
   if (!message?.text) return undefined;
-  const gist =
-    message.text
-      .split(/\n\s*\n/)
-      .at(-1)
-      ?.trim() || message.text;
+  // The run prompt carries a trailing <current_app_context> block; it is
+  // scaffolding, not the peer's answer, so drop it before taking the gist.
+  const clean = message.text.replace(/<current_app_context>[\s\S]*$/, "").trim();
+  const gist = clean.split(/\n\s*\n/).at(-1)?.trim() || clean;
   return { from: message.from, gist };
 }
 
