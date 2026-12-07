@@ -16,6 +16,7 @@ import {
 } from "@althius/adapters";
 import type { createApp } from "@althius/api/app";
 import type { MessageBlock } from "@althius/contracts";
+import { REMOVED_BUILTIN_TOOLS } from "@althius/contracts";
 import { ACTIVE_RUN_STATUSES, ONCE_ROUTINE_CRON } from "@althius/core";
 import {
   appendEvent,
@@ -135,6 +136,11 @@ describeJourneys("required product journeys", () => {
       agentRuntime: "scripted",
       composio: new ComposioConnector({ client: new FakeComposioClient() }),
       connectors: [connector],
+      // Test 24 still covers create_space, a removed tool: keep every other
+      // removal in place and un-remove only it, so the run reaches the approval gate.
+      removedBuiltinTools: new Set(
+        [...REMOVED_BUILTIN_TOOLS].filter((name) => name !== "create_space"),
+      ),
     });
     app = handles.app;
     stop = handles.stop;
