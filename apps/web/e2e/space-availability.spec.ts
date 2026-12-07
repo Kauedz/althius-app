@@ -1,11 +1,19 @@
 import { expect, test } from "@playwright/test";
-import { captureScreenshot, completeOnboarding, openNewSpace, rpc, signup } from "./helpers";
+import {
+  captureScreenshot,
+  collapseSidebarToRail,
+  completeOnboarding,
+  openNewSpace,
+  rpc,
+  signup,
+} from "./helpers";
 
 test("a new space chooses what it can use, and a skill can be limited to some spaces", async ({
   page,
 }, testInfo) => {
   await signup(page, `availability-${Date.now()}@althius.test`, "password12", "Space Owner");
   await completeOnboarding(page);
+  await collapseSidebarToRail(page);
   await rpc(page, "agentSkills/create", {
     content: [
       "---",

@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { completeOnboarding, signup } from "./helpers";
+import { collapseSidebarToRail, completeOnboarding, signup } from "./helpers";
 
 test("rail-only shell: search opens Cmd-K and the bell opens all activity", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await signup(page, `rail-search-${Date.now()}@althius.test`, "password12", "Demo User");
   await completeOnboarding(page);
+  await collapseSidebarToRail(page);
 
   // No expandable nav panel, no labelled section dividers in the rail.
   await expect(page.getByTestId("restore-bots-sidebar")).toHaveCount(0);

@@ -1,6 +1,12 @@
 import type { Request } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { captureScreenshot, completeOnboarding, signup, signupThroughForm } from "./helpers";
+import {
+  captureScreenshot,
+  collapseSidebarToRail,
+  completeOnboarding,
+  signup,
+  signupThroughForm,
+} from "./helpers";
 
 test(
   "sign-up stays blank until session and sign-in options are ready",
@@ -123,6 +129,7 @@ test("logout protects bot deep links and sign-in restores the session", async ({
 
   await signupThroughForm(page, email, password, userName);
   await completeOnboarding(page);
+  await collapseSidebarToRail(page);
 
   await page.waitForURL(/\/app\/[^/]+$/);
   const protectedBotPath = new URL(page.url()).pathname;
@@ -240,6 +247,7 @@ test("changes and recovers an email password", async ({ page }, testInfo) => {
 
   await signup(page, email, originalPassword, userName);
   await completeOnboarding(page);
+  await collapseSidebarToRail(page);
   await page.waitForURL(/\/app\/[^/]+$/);
 
   await page.getByTestId("sidebar-search-trigger").click();

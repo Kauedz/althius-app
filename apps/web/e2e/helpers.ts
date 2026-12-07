@@ -63,6 +63,23 @@ export async function completeOnboarding(page: Page, testInfo?: TestInfo) {
 }
 
 /**
+ * The desktop shell opens with the wide sidebar by default (W1a-8); the rail-only
+ * controls these specs use (create menu, search trigger, account menu, passkey offer)
+ * only exist once the panel is folded back to the 64px rail. Fold it with the wide
+ * header's own "Minimize bots" button and wait for the rail to appear. Already
+ * collapsed is a no-op: the button is gone and the rail trigger is already there.
+ */
+export async function collapseSidebarToRail(page: Page) {
+  const minimize = page.getByTestId("minimize-bots-sidebar");
+  const railCreate = page.getByTestId("create-menu-trigger");
+  await expect(railCreate.or(minimize)).toBeVisible();
+  if (await minimize.isVisible().catch(() => false)) {
+    await minimize.click();
+  }
+  await expect(railCreate).toBeVisible();
+}
+
+/**
  * Creates the account through the auth API, as the sign-up form does, and opens
  * the page the form would land on. Passing testInfo goes through the form to
  * capture it; tests of the form itself use signupThroughForm.

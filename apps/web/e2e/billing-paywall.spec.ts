@@ -1,6 +1,12 @@
 import type { Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { captureScreenshot, completeOnboarding, openUserSettings, signup } from "./helpers";
+import {
+  captureScreenshot,
+  collapseSidebarToRail,
+  completeOnboarding,
+  openUserSettings,
+  signup,
+} from "./helpers";
 
 const price = { amount: 1200, currency: "usd", interval: "month", intervalCount: 1 };
 
@@ -35,6 +41,7 @@ test("choose your own key or monthly credits, then add a one-time top-up", async
   const stamp = Date.now();
   await signup(page, `credit-choice-${stamp}@althius.test`, "password12", "Demo Customer");
   await completeOnboarding(page);
+  await collapseSidebarToRail(page);
   await page.route("**/api/auth/capabilities", async (route) => {
     const response = await route.fetch();
     await route.fulfill({ response, json: { ...(await response.json()), billing: true } });

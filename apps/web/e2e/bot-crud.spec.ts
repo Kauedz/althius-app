@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   captureScreenshot,
   chooseOption,
+  collapseSidebarToRail,
   completeOnboarding,
   createBotFromPicker,
   openBotPanelTab,
@@ -14,6 +15,7 @@ test("bot creation, editing, and deletion persist", async ({ page }, testInfo) =
   const stamp = Date.now();
   await signup(page, `bot-crud-${stamp}@althius.test`, "password12", "Bot CRUD");
   await completeOnboarding(page);
+  await collapseSidebarToRail(page);
   await page.goto("/app");
   await page.waitForURL(/\/app\/[^/]+$/);
 

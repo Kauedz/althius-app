@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { captureScreenshot, completeOnboarding, openNewSpace, rpc, signup } from "./helpers";
+import {
+  captureScreenshot,
+  collapseSidebarToRail,
+  completeOnboarding,
+  openNewSpace,
+  rpc,
+  signup,
+} from "./helpers";
 
 test("a new space auto-completes onboarding, is renamed in its settings, and is deleted with its bots", async ({
   page,
@@ -7,6 +14,7 @@ test("a new space auto-completes onboarding, is renamed in its settings, and is 
   const stamp = Date.now();
   await signup(page, `spaces-delete-${stamp}@althius.test`, "password12", "Space Owner");
   await completeOnboarding(page);
+  await collapseSidebarToRail(page);
 
   const sidebar = page.locator("aside").first();
   await openNewSpace(page);
@@ -67,6 +75,7 @@ test("deleting the last bot in a space stays in the app after first use", {
   const stamp = Date.now();
   await signup(page, `spaces-empty-${stamp}@althius.test`, "password12", "Space Owner");
   await completeOnboarding(page);
+  await collapseSidebarToRail(page);
   const [orbe] = await rpc<Array<{ id: string }>>(page, "bots/list", {});
   expect(orbe).toBeTruthy();
   await rpc(page, "bots/archive", { botId: orbe!.id });
