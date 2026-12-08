@@ -9,101 +9,75 @@ export interface BotColorDef {
   hex: string;
 }
 
+/**
+ * Bot identity colors (Manual da Marca v2.0, cap. 06). Only these seven exist: signal pink and
+ * signal orange, ember, graphite, bone, mist and grey. Signal colors never vary — light and dark
+ * are the same hex — and there is no blue, violet or cyan anywhere in the palette. The Orbe, the
+ * default bot, is signal pink.
+ */
 export const BOT_COLOR_LIST: BotColorDef[] = [
   {
-    id: "white",
-    name: "Staff White",
-    light: "#FFFFFF",
-    dark: "#CBD5E1",
-    eyeColor: "#141414",
-    hex: "#FFFFFF",
-  },
-  {
-    id: "violet",
-    name: "Executive Violet",
-    light: "#A97EFE",
-    dark: "#7C3AED",
+    id: "pink",
+    name: "Signal Pink",
+    light: "#F7054F",
+    dark: "#F7054F",
     eyeColor: "#FFFFFF",
-    hex: "#8B5CF6",
-  },
-  {
-    id: "green",
-    name: "Emerald",
-    light: "#00C972",
-    dark: "#059669",
-    eyeColor: "#FFFFFF",
-    hex: "#10B981",
+    hex: "#F7054F",
   },
   {
     id: "orange",
-    name: "Forge Orange",
-    light: "#FF781C",
-    dark: "#EA580C",
+    name: "Signal Orange",
+    light: "#FD6D1F",
+    dark: "#FD6D1F",
     eyeColor: "#FFFFFF",
-    hex: "#F97316",
+    hex: "#FD6D1F",
   },
   {
-    id: "cyan",
-    name: "Cyber Cyan",
-    light: "#1CC3B0",
-    dark: "#0284C7",
+    id: "ember",
+    name: "Ember",
+    light: "#FF4F2C",
+    dark: "#FF4F2C",
     eyeColor: "#FFFFFF",
-    hex: "#06B6D4",
+    hex: "#FF4F2C",
   },
   {
-    id: "blue",
-    name: "Cobalt Blue",
-    light: "#2A92FE",
-    dark: "#1D4ED8",
+    id: "graphite",
+    name: "Graphite",
+    light: "#353535",
+    dark: "#353535",
     eyeColor: "#FFFFFF",
-    hex: "#3B82F6",
+    hex: "#353535",
   },
   {
-    id: "yellow",
-    name: "Amber Gold",
-    light: "#FFAF38",
-    dark: "#D97706",
+    id: "bone",
+    name: "Bone",
+    light: "#F4F4F4",
+    dark: "#F4F4F4",
     eyeColor: "#141414",
-    hex: "#EAB308",
+    hex: "#F4F4F4",
   },
   {
-    id: "brown",
-    name: "Caramel Bronze",
-    light: "#A27952",
-    dark: "#78350F",
+    id: "mist",
+    name: "Mist",
+    light: "#8E8E8E",
+    dark: "#8E8E8E",
     eyeColor: "#FFFFFF",
-    hex: "#8D6E63",
+    hex: "#8E8E8E",
   },
   {
-    id: "red",
-    name: "Crimson Red",
-    light: "#FF3E51",
-    dark: "#BE123C",
-    eyeColor: "#FFFFFF",
-    hex: "#EF4444",
-  },
-  {
-    id: "magenta",
-    name: "Neon Pink",
-    light: "#FF5EB1",
-    dark: "#BE185D",
-    eyeColor: "#FFFFFF",
-    hex: "#EC4899",
-  },
-  {
-    id: "gray",
-    name: "Slate Silver",
-    light: "#94A3B8",
-    dark: "#475569",
-    eyeColor: "#FFFFFF",
-    hex: "#64748B",
+    id: "grey",
+    name: "Grey",
+    light: "#C1C1C1",
+    dark: "#C1C1C1",
+    eyeColor: "#141414",
+    hex: "#C1C1C1",
   },
 ];
 
 export const BOT_AVATAR_COLORS = BOT_COLOR_LIST.map((c) => c.hex);
 
-/** Shared identity color for Avatar Studio reset/fallback (Executive Violet). */
-export const DEFAULT_BOT_AVATAR_COLOR = BOT_COLOR_LIST.find((color) => color.id === "violet")!.hex;
+/** Shared identity color for Avatar Studio reset/fallback (Signal Pink). */
+export const DEFAULT_BOT_AVATAR_COLOR = BOT_COLOR_LIST.find((color) => color.id === "pink")!.hex;
 
 export function shippedHash(value: string): number {
   let hash = 2166136261;
@@ -156,7 +130,7 @@ const LIGHT_TEXT = "#FFFFFF";
 
 /**
  * Your messages in a bot's chat wear that bot's color, deepened as needed for
- * white body text to meet AA contrast. Photo and white avatars keep the neutral bubble.
+ * white body text to meet AA contrast. Photo and bone avatars keep the neutral bubble.
  */
 export function chatUserBubbleColors(
   avatarValue: string,
@@ -165,7 +139,9 @@ export function chatUserBubbleColors(
   const parsed = parseBotAvatarValue(avatarValue);
   if (parsed.kind === "image") return undefined;
   const def = resolvePersonaColorDef(identity, parsed.kind === "other" ? undefined : parsed.color);
-  if (def.id === "white") return undefined;
+  // Bone keeps the neutral bubble, like white did before the manual palette; a legacy #FFFFFF
+  // that the migration has not rewritten yet is bone too.
+  if (def.id === "bone" || def.hex.toLowerCase() === "#ffffff") return undefined;
   let background = `#${expandHex(def.hex)}`.toUpperCase();
   while (contrastRatio(background, LIGHT_TEXT) < BUBBLE_TEXT_CONTRAST) {
     background = darkenHex(background, 5).toUpperCase();

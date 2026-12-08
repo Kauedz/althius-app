@@ -28,11 +28,11 @@ export function parseBotAvatar(
   isImage: boolean;
   imageUrl?: string;
 } {
-  if (!rawColor) return { color: "#F97316", isImage: false };
+  if (!rawColor) return { color: "#FD6D1F", isImage: false };
   // Only data: image URLs are rendered. Arbitrary http(s)/blob values in `color`
   // must not become <img src> (SSRF / tracking when other members view the bot).
   if (rawColor.startsWith("data:image/")) {
-    return { color: "#F97316", isImage: true, imageUrl: rawColor };
+    return { color: "#FD6D1F", isImage: true, imageUrl: rawColor };
   }
   if (rawColor.includes("::shape_")) {
     const parts = rawColor.split("::shape_");
@@ -40,7 +40,7 @@ export function parseBotAvatar(
     const parsedShapeIdx = /^\d+$/.test(rawShapeIdx) ? Number(rawShapeIdx) : 0;
     const shapeIdx = Number.isSafeInteger(parsedShapeIdx) ? parsedShapeIdx : 0;
     return {
-      color: parts[0] || "#F97316",
+      color: parts[0] || "#FD6D1F",
       shapeIndex: shapeIdx % CELESTIAL_BODY_KEYS.length,
       isImage: false,
     };
@@ -122,8 +122,11 @@ export const BotAvatar = memo(function BotAvatar({
     );
   }
 
-  if (parsed.shapeIndex === undefined && avatarSet === "althius") {
-    return (
+  // The drawn avatars share the wrapper the photo branch already has: it carries the working
+  // state and the halo, a single expanding ring while the bot works (Manual v2.0, cap. 09).
+  // className stays on the avatar itself, so icon sizing in a button still cannot shrink it.
+  const avatar =
+    parsed.shapeIndex === undefined && avatarSet === "althius" ? (
       <LivePicoAvatar
         color={color ? colorDef.hex : undefined}
         identity={effectiveId}
@@ -132,15 +135,23 @@ export const BotAvatar = memo(function BotAvatar({
         status={status}
         className={className}
       />
+    ) : (
+      <SinalAvatar
+        color={colorDef.hex}
+        size={size}
+        activity={activity ?? (isWorking ? "working" : "idle")}
+        className={className}
+      />
     );
-  }
   return (
-    <SinalAvatar
-      color={colorDef.hex}
-      size={size}
-      activity={activity ?? (isWorking ? "working" : "idle")}
-      className={className}
-    />
+    <div
+      className="althius-bot-avatar relative shrink-0 select-none"
+      data-working={isWorking}
+      style={{ width: size, height: size }}
+    >
+      {isWorking ? <span aria-hidden="true" className="althius-bot-avatar-halo" /> : null}
+      {avatar}
+    </div>
   );
 });
 

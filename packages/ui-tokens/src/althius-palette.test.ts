@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { WebColorTokens } from "./index.js";
-import { normalizeAppearancePreference, RADIUS, webDarkTokens, webLightTokens } from "./index.js";
+import {
+  normalizeAppearancePreference,
+  RADIUS,
+  RADIUS_CARD,
+  webDarkTokens,
+  webLightTokens,
+} from "./index.js";
 
 function luminance(hex: string): number {
   const channels = [1, 3, 5].map((start) => {
@@ -51,8 +57,9 @@ describe("Althius web palette", () => {
     expect(webLightTokens.sidebar).not.toBe(webLightTokens.background);
   });
 
-  it("keeps the prototype's rounded corners", () => {
-    expect(RADIUS).toBe("0.75rem");
+  it("keeps buttons and fields square and cards at 16px (Manual v2.0, cap. 11)", () => {
+    expect(RADIUS).toBe("0px");
+    expect(RADIUS_CARD).toBe("16px");
   });
 
   it("starts in the dark theme", () => {

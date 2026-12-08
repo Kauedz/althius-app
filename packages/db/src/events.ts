@@ -1293,81 +1293,85 @@ export async function pauseRunForInput(
   input: PauseRunForInput,
   realtime?: RealtimeFanout,
 ): Promise<FinalizeRunResult | false> {
-  const committed = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-    // Thread row first, then run rows — the same order as clearThread and finalizeRun, so a
-    // concurrent clear cannot deadlock against this transaction.
-    await tx.$queryRaw`SELECT id FROM threads WHERE id = ${input.threadId} FOR UPDATE`;
-    const paused = await tx.run.updateMany({
-      where: {
-        id: input.runId,
+  // Another bot writing to the same group thread can still pick this pause as a deadlock
+  // victim; it rolls back whole, so it runs again like finalizeRun.
+  const committed = await withTransactionRetry(() =>
+    prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      // Thread row first, then run rows — the same order as clearThread and finalizeRun, so a
+      // concurrent clear cannot deadlock against this transaction.
+      await tx.$queryRaw`SELECT id FROM threads WHERE id = ${input.threadId} FOR UPDATE`;
+      const paused = await tx.run.updateMany({
+        where: {
+          id: input.runId,
+          spaceId: input.spaceId,
+          threadId: input.threadId,
+          botId: input.botId,
+          status: "running",
+          leaseOwner: input.leaseOwner,
+          leaseFence: input.leaseFence,
+        },
+        data: {
+          status: "waiting_input",
+          leaseOwner: null,
+          leaseExpiresAt: null,
+          ...(input.offeredActions?.length
+            ? { checkpoint: choiceAskCheckpoint(input.offeredActions) }
+            : {}),
+        },
+      });
+      if (paused.count !== 1) return null;
+      await expireComputerExecutionLeases(tx, { runId: input.runId });
+
+      const attempt = await tx.attempt.updateMany({
+        where: {
+          id: input.attemptId,
+          runId: input.runId,
+          fence: input.leaseFence,
+          status: "running",
+        },
+        data: { status: "waiting_input", finishedAt: new Date() },
+      });
+      if (attempt.count !== 1) throw new Error("Active run attempt was not available to pause");
+
+      const message = await createThreadMessageInTransaction(tx, {
+        threadId: input.threadId,
+        role: "bot",
+        blocks: input.blocks,
+        botId: input.botId,
+        runId: input.runId,
+      });
+      const response = await appendEventInTransaction(tx, {
         spaceId: input.spaceId,
         threadId: input.threadId,
         botId: input.botId,
-        status: "running",
-        leaseOwner: input.leaseOwner,
-        leaseFence: input.leaseFence,
-      },
-      data: {
-        status: "waiting_input",
-        leaseOwner: null,
-        leaseExpiresAt: null,
-        ...(input.offeredActions?.length
-          ? { checkpoint: choiceAskCheckpoint(input.offeredActions) }
-          : {}),
-      },
-    });
-    if (paused.count !== 1) return null;
-    await expireComputerExecutionLeases(tx, { runId: input.runId });
-
-    const attempt = await tx.attempt.updateMany({
-      where: {
-        id: input.attemptId,
+        type: "thread.message.created",
         runId: input.runId,
-        fence: input.leaseFence,
-        status: "running",
-      },
-      data: { status: "waiting_input", finishedAt: new Date() },
-    });
-    if (attempt.count !== 1) throw new Error("Active run attempt was not available to pause");
-
-    const message = await createThreadMessageInTransaction(tx, {
-      threadId: input.threadId,
-      role: "bot",
-      blocks: input.blocks,
-      botId: input.botId,
-      runId: input.runId,
-    });
-    const response = await appendEventInTransaction(tx, {
-      spaceId: input.spaceId,
-      threadId: input.threadId,
-      botId: input.botId,
-      type: "thread.message.created",
-      runId: input.runId,
-      payload: { messageId: message.id, role: "bot", blocks: input.blocks },
-    });
-    const run = await tx.run.findUnique({
-      where: { id: input.runId },
-      select: { userId: true },
-    });
-    const waitingEvent = await appendEventInTransaction(tx, {
-      spaceId: input.spaceId,
-      threadId: input.threadId,
-      botId: input.botId,
-      type: "run.waiting_input",
-      runId: input.runId,
-      payload: run?.userId ? { userId: run.userId } : {},
-    });
-    await tx.event.deleteMany({
-      where: { runId: input.runId, ...transientRunEventsWhere() },
-    });
-    const continuationRunId = await createPendingSteeringRun(tx, input);
-    return {
-      threadId: waitingEvent.threadId,
-      seq: waitingEvent.seq,
-      continuationRunId,
-      firstResponseRunId: response.firstResponse ? input.runId : undefined,
-    };
-  });
+        payload: { messageId: message.id, role: "bot", blocks: input.blocks },
+      });
+      const run = await tx.run.findUnique({
+        where: { id: input.runId },
+        select: { userId: true },
+      });
+      const waitingEvent = await appendEventInTransaction(tx, {
+        spaceId: input.spaceId,
+        threadId: input.threadId,
+        botId: input.botId,
+        type: "run.waiting_input",
+        runId: input.runId,
+        payload: run?.userId ? { userId: run.userId } : {},
+      });
+      await tx.event.deleteMany({
+        where: { runId: input.runId, ...transientRunEventsWhere() },
+      });
+      const continuationRunId = await createPendingSteeringRun(tx, input);
+      return {
+        threadId: waitingEvent.threadId,
+        seq: waitingEvent.seq,
+        continuationRunId,
+        firstResponseRunId: response.firstResponse ? input.runId : undefined,
+      };
+    }),
+  );
 
   if (!committed) return false;
   await notifyCommittedEvent(

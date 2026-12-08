@@ -305,19 +305,19 @@
   .rb-stagger-item,
   .t-check,
   .t-check svg path {
-    animation: none !important;
-    transition: none !important;
-    filter: none !important;
-    transform: none !important;
+    animation: none;
+    transition: none;
+    filter: none;
+    transform: none;
   }
   .t-subtle-number .t-subtle-old {
     display: none;
   }
   .t-subtle-number.is-animating .t-subtle-new,
   .t-subtle-number.is-animating .t-subtle-old {
-    transition: none !important;
-    animation: none !important;
-    filter: none !important;
+    transition: none;
+    animation: none;
+    filter: none;
   }
 }
 

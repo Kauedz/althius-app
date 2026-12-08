@@ -612,7 +612,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["spaces/members/cancelInvitation"],
       ["spaces/members/setRole"],
       ["spaces/members/remove"],
-      ["spaces/members/acceptInvitation"],
+      // Signed-out callers reach this handler, so a well-formed input is what reaches its sign-in check.
+      ["spaces/members/acceptInvitation", { invitationId: "invitation_1" }],
       ["computer/warm"],
       ["memory/save"],
       ["routines/listSpace"],

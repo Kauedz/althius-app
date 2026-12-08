@@ -1,9 +1,6 @@
 import { APIFY_BASE_URL } from "./apify-client.js";
-import {
-  META_AD_LIBRARY_TOS_SOURCE_FAILURE,
-  metaGraphErrorIsTos,
-} from "./meta-ad-library.js";
 import { parseFirecrawlBaseUrl } from "./firecrawl-client.js";
+import { META_AD_LIBRARY_TOS_SOURCE_FAILURE, metaGraphErrorIsTos } from "./meta-ad-library.js";
 import { SEARXNG_DEFAULT_URL } from "./searxng-web-search.js";
 
 /** Billing pages the operator can open. Never include tokens or account ids in these URLs. */
@@ -13,11 +10,7 @@ export const PROVIDER_BILLING_URLS = {
   firecrawl: "https://www.firecrawl.dev/account",
 } as const;
 
-export type ProviderBalanceId =
-  | "apify"
-  | "meta_ad_library"
-  | "firecrawl"
-  | "searxng";
+export type ProviderBalanceId = "apify" | "meta_ad_library" | "firecrawl" | "searxng";
 
 export type ProviderBalanceStatus =
   | "ok"
@@ -136,7 +129,10 @@ export function parseApifyLimits(payload: unknown): {
     isoOf(data.limitsResetAt) ??
     addMonth(isoOf(data.monthlyUsageCycleStartDateIso) ?? isoOf(data.monthlyUsageCycleStartAt));
   const plan =
-    textOf(planRecord?.name) ?? textOf(planRecord?.id) ?? textOf(data.planName) ?? textOf(data.plan);
+    textOf(planRecord?.name) ??
+    textOf(planRecord?.id) ??
+    textOf(data.planName) ??
+    textOf(data.plan);
   const serialized = JSON.stringify(payload ?? {});
   return {
     ...(plan ? { plan } : {}),
@@ -289,7 +285,9 @@ async function apifyBalance(
     const parsed = parseApifyLimits(limits.body);
     const plan = parseApifyProfile(profile.body).plan ?? parsed.plan;
     const status =
-      limits.status === 402 ? "exhausted" : usageStatus(parsed.used, parsed.cap, parsed.hardLimited);
+      limits.status === 402
+        ? "exhausted"
+        : usageStatus(parsed.used, parsed.cap, parsed.hardLimited);
     const warning = status === "low" || status === "exhausted";
     return {
       ...base,

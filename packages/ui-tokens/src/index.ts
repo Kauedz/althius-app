@@ -158,6 +158,20 @@ export type WebColorTokens = ColorTokens & {
   primaryDisabled: string;
   /** The brand's warm end, where the primary gradient on titles ends. */
   brandWarm: string;
+  /**
+   * The brand gradient (Manual v2.0, cap. 06): signal pink 0–45% to signal orange 100%, fixed
+   * 100° angle. Only where the manual allows it — title keyword, tagline, CTA, avatar
+   * background, section-opening fillet — never a page background, running text or a large area.
+   */
+  alGradient: string;
+  /**
+   * Bone as a surface that never varies with the theme: the data-card sheet (Manual v2.0,
+   * cap. 10). A live signal card is bone on a graphite page; in the light theme the page is
+   * already bone, so the card still reads as bone against it.
+   */
+  bone: string;
+  /** Graphite text on the bone surface, the same in both themes. */
+  boneForeground: string;
   graphIcp: string;
   graphPersona: string;
   graphSector: string;
@@ -231,6 +245,9 @@ export const webDarkOverrides = {
   unread: "#F7054F",
   workingDot: "#3FA878",
   brandWarm: "#FD6D1F",
+  alGradient: "linear-gradient(100deg,#F7054F 0%,#F7054F 45%,#FD6D1F 100%)",
+  bone: "#F4F4F4",
+  boneForeground: "#131313",
   graphIcp: "#E4E4E7",
   graphPersona: "#D4A373",
   graphSector: "#5FA88A",
@@ -241,16 +258,20 @@ export const webDarkOverrides = {
   graphIdeal: "#C79A1F",
   graphBuyingProcess: "#94A3B8",
   graphComplexity: "#B48A78",
-  stageDiscovery: "#9CA3AF",
-  stageHot: "#FB923C",
-  stageFit: "#2DD4BF",
-  stageReachingOut: "#FBBF24",
-  stageReplied: "#60A5FA",
-  stageMeeting: "#A78BFA",
-  stageNoShow: "#F472B6",
-  stageInCrm: "#34D399",
-  stageDiscarded: "#F87171",
-  stageWon: "#4ADE80",
+  // Stage colours are signal colours (Manual v2.0, cap. 06/08): hot pink, warm orange, cold
+  // mist — the same in light and dark, because signal colours never vary. Won is the
+  // documented exception: functional green, because "won" is a success and the manual
+  // reserves functional green for success.
+  stageDiscovery: "#8E8E8E",
+  stageHot: "#F7054F",
+  stageFit: "#FD6D1F",
+  stageReachingOut: "#8E8E8E",
+  stageReplied: "#FD6D1F",
+  stageMeeting: "#F7054F",
+  stageNoShow: "#8E8E8E",
+  stageInCrm: "#FD6D1F",
+  stageDiscarded: "#8E8E8E",
+  stageWon: "#2E7D5B",
   overlay: "#000000B2",
   scrollbar: "#F4F4F438",
   scrollbarHover: "#F4F4F480",
@@ -298,6 +319,9 @@ export const webLightOverrides = {
   unread: "#F7054F",
   workingDot: "#2E7D5B",
   brandWarm: "#FD6D1F",
+  alGradient: "linear-gradient(100deg,#F7054F 0%,#F7054F 45%,#FD6D1F 100%)",
+  bone: "#F4F4F4",
+  boneForeground: "#131313",
   graphIcp: "#27272A",
   graphPersona: "#9A6324",
   graphSector: "#2E7D5B",
@@ -308,16 +332,18 @@ export const webLightOverrides = {
   graphIdeal: "#8A6200",
   graphBuyingProcess: "#475569",
   graphComplexity: "#7C5646",
-  stageDiscovery: "#6B7280",
-  stageHot: "#EA580C",
-  stageFit: "#0D9488",
-  stageReachingOut: "#D97706",
-  stageReplied: "#2563EB",
-  stageMeeting: "#7C3AED",
-  stageNoShow: "#DB2777",
-  stageInCrm: "#059669",
-  stageDiscarded: "#DC2626",
-  stageWon: "#16A34A",
+  // Stage colours are signal colours (Manual v2.0, cap. 06/08) — the same hexes as dark, because
+  // signal colours never vary. Won is functional green, not orange: see the dark palette note.
+  stageDiscovery: "#8E8E8E",
+  stageHot: "#F7054F",
+  stageFit: "#FD6D1F",
+  stageReachingOut: "#8E8E8E",
+  stageReplied: "#FD6D1F",
+  stageMeeting: "#F7054F",
+  stageNoShow: "#8E8E8E",
+  stageInCrm: "#FD6D1F",
+  stageDiscarded: "#8E8E8E",
+  stageWon: "#2E7D5B",
   overlay: "#00000080",
   scrollbar: "#1313133D",
   scrollbarHover: "#13131385",
@@ -332,7 +358,15 @@ export const webLightTokens: WebColorTokens = { ...lightTokens, ...webLightOverr
 /** Dark palette. Prefer `tokensForAppearance` when theme-aware. */
 export const tokens = darkTokens;
 
-export const RADIUS = "0.75rem";
+/**
+ * Base radius (Manual v2.0, cap. 11): buttons and fields are square. Cards use
+ * `RADIUS_CARD`; the Tailwind scale in `packages/ui-web/src/styles.css` maps the
+ * card sizes onto it.
+ */
+export const RADIUS = "0px";
+
+/** Card radius (Manual v2.0, cap. 11): data cards, dialogs, tables, message bubbles. */
+export const RADIUS_CARD = "16px";
 
 /**
  * The Althius symbol on the brand grid (manual v2.0), in units of the stem width x: 6x high and
@@ -371,14 +405,20 @@ export const MAX_FONT_SCALE = 23 / typeScale.body.fontSize;
 /** The ink of a drawn bot's eyes, the same on every body colour and in both themes. */
 export const botEyeColor = "#101014";
 
+/**
+ * Bot identity colors (Manual v2.0, cap. 06): signal pink, signal orange, ember,
+ * graphite, bone, mist, grey. Mirrors `BOT_COLOR_LIST` in `@althius/core`; no blue,
+ * violet or any other hue exists in the brand palette. Order matters: mobile
+ * screens index into this list.
+ */
 export const botColors = [
-  "#3EC5A8",
-  "#F5A03C",
-  "#6A6BF5",
-  "#9B5CF6",
-  "#3B82F6",
-  "#F2622A",
-  "#D9508A",
+  "#F7054F",
+  "#FD6D1F",
+  "#FF4F2C",
+  "#353535",
+  "#F4F4F4",
+  "#8E8E8E",
+  "#C1C1C1",
 ] as const;
 
 export function isAppearancePreference(
@@ -463,7 +503,7 @@ function renderBlock(selector: string, colorScheme: ResolvedAppearance, palette:
   const lines = (Object.keys(palette) as (keyof WebColorTokens)[]).map(
     (token) => `  ${cssVariableName(token)}: ${palette[token].toLowerCase()};`,
   );
-  return `${selector} {\n  color-scheme: ${colorScheme};\n${lines.join("\n")}\n  --radius: ${RADIUS};\n}`;
+  return `${selector} {\n  color-scheme: ${colorScheme};\n${lines.join("\n")}\n  --radius: ${RADIUS};\n  --radius-card: ${RADIUS_CARD};\n}`;
 }
 
 /** The CSS in `tokens.css` (web and Electron). Generated from the web palettes so both stay in sync. */

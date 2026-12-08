@@ -59,18 +59,21 @@ function typesOf(node: Record<string, unknown>): string[] {
   return list.map((item) => String(item).split("/").pop()?.toLowerCase() ?? "");
 }
 
-function extractBalancedJson(text: string, start: number): { value: unknown; end: number } | undefined {
+function extractBalancedJson(
+  text: string,
+  start: number,
+): { value: unknown; end: number } | undefined {
   const open = text[start];
   if (open !== "{" && open !== "[") return undefined;
   const close = open === "{" ? "}" : "]";
   let depth = 0;
   let inString = false;
-  let escape = false;
+  let escaped = false;
   for (let index = start; index < text.length; index += 1) {
     const char = text[index]!;
     if (inString) {
-      if (escape) escape = false;
-      else if (char === "\\") escape = true;
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
       else if (char === '"') inString = false;
       continue;
     }
@@ -97,12 +100,12 @@ function extractBalancedJson(text: string, start: number): { value: unknown; end
 export function parseJsonLdDocuments(text: string): unknown[] {
   const documents: unknown[] = [];
   const script = /<script[^>]*type=['"]application\/ld\+json['"][^>]*>/gi;
-  let match: RegExpExecArray | null;
-  while ((match = script.exec(text))) {
+  for (let match = script.exec(text); match; match = script.exec(text)) {
     const cursor = match.index + match[0].length;
     const brace = text.indexOf("{", cursor);
     const bracket = text.indexOf("[", cursor);
-    const from = brace >= 0 && (bracket < 0 || brace < bracket) ? brace : bracket >= 0 ? bracket : -1;
+    const from =
+      brace >= 0 && (bracket < 0 || brace < bracket) ? brace : bracket >= 0 ? bracket : -1;
     if (from < 0 || from > cursor + 80) continue;
     const parsed = extractBalancedJson(text, from);
     if (parsed) documents.push(parsed.value);
@@ -216,7 +219,9 @@ function uniquePostings(items: JobPostingFields[]): JobPostingFields[] {
   const seen = new Set<string>();
   for (const item of items) {
     if (!item.companyName && !item.datePosted && !item.title) continue;
-    const key = [item.companyName ?? "", item.datePosted ?? "", item.title ?? ""].join("|").toLowerCase();
+    const key = [item.companyName ?? "", item.datePosted ?? "", item.title ?? ""]
+      .join("|")
+      .toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(item);
@@ -283,18 +288,18 @@ export function isRejectedCompanyName(name: string): boolean {
   if (trimmed.length < 2) return true;
   if (REJECTED_COMPANY_NAME.test(trimmed)) return true;
   if (/confidencial|\*{3,}|n[aã]o informad/i.test(trimmed)) return true;
-  if (/^(trovit|imovelweb|zap im[o\u00f3]veis|viva real|olx|chaves na m[a\u00e3]o)$/i.test(trimmed)) return true;
-  if (/\b(vagas de emprego|encontre oportunidades|resultados da busca|job search)\b/i.test(trimmed)) {
+  if (/^(trovit|imovelweb|zap im[o\u00f3]veis|viva real|olx|chaves na m[a\u00e3]o)$/i.test(trimmed))
+    return true;
+  if (
+    /\b(vagas de emprego|encontre oportunidades|resultados da busca|job search)\b/i.test(trimmed)
+  ) {
     return true;
   }
   if (/^[\p{L}'`. ]{2,40}\s*[,/|–-]\s*[A-Z]{2}$/u.test(trimmed)) return true;
   const parts = trimmed.split(/\s*[,/|–-]\s*/);
   if (parts.length === 2 && looksLikeState(parts[1]!)) return true;
   if (looksLikeState(trimmed)) return true;
-  const folded = trimmed
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  const folded = trimmed.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
   if (
     /^(sao paulo|rio de janeiro|belo horizonte|brasilia|curitiba|porto alegre|salvador|fortaleza|recife|campinas|guarulhos|osasco|niteroi|santo andre|sao bernardo do campo)$/.test(
       folded,

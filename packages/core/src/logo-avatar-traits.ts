@@ -17,7 +17,7 @@ export function seededLogoAvatarColor(identity: string): string {
 
 /**
  * The hex of Orbe's chest dot, or null for the brand primary: a bot with no saved colour, or
- * with the default violet, keeps the red dot from the sketch.
+ * with the default pink, keeps the red dot from the sketch.
  */
 export function logoAvatarDotColor(identity: string, color?: string | null): string | null {
   if (!color) return null;

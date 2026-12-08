@@ -5,10 +5,35 @@
 
 /** Industry CNAE sections that IBGE counts with the wider staff bands (indústria). */
 const INDUSTRY_PREFIXES = [
-  "05", "06", "07", "08", "09",
-  "10", "11", "12", "13", "14", "15", "16", "17", "18", "19",
-  "20", "21", "22", "23", "24", "25", "26", "27", "28", "29",
-  "30", "31", "32", "33",
+  "05",
+  "06",
+  "07",
+  "08",
+  "09",
+  "10",
+  "11",
+  "12",
+  "13",
+  "14",
+  "15",
+  "16",
+  "17",
+  "18",
+  "19",
+  "20",
+  "21",
+  "22",
+  "23",
+  "24",
+  "25",
+  "26",
+  "27",
+  "28",
+  "29",
+  "30",
+  "31",
+  "32",
+  "33",
 ];
 
 export type EmployeeBand = {
@@ -28,7 +53,9 @@ export function employeeBandOf(
   mainCnae?: string | null,
 ): EmployeeBand | undefined {
   if (mei === true) return { min: 1, max: 1, label: "1", source: "estimate-porte" };
-  const industry = Boolean(mainCnae && INDUSTRY_PREFIXES.some((prefix) => mainCnae.startsWith(prefix)));
+  const industry = Boolean(
+    mainCnae && INDUSTRY_PREFIXES.some((prefix) => mainCnae.startsWith(prefix)),
+  );
   if (size === "01") {
     return industry
       ? { min: 1, max: 19, label: "1-19", source: "estimate-porte" }
@@ -67,9 +94,37 @@ export function employeeBandOverlaps(
  */
 export const SIMPLES_ANNEX_PREFIXES: ReadonlyArray<{ prefix: string; annex: number }> = [
   // Industry (Anexo II) — divisions 05-33
-  ...["05","06","07","08","09","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33"].map(
-    (prefix) => ({ prefix, annex: 2 }),
-  ),
+  ...[
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18",
+    "19",
+    "20",
+    "21",
+    "22",
+    "23",
+    "24",
+    "25",
+    "26",
+    "27",
+    "28",
+    "29",
+    "30",
+    "31",
+    "32",
+    "33",
+  ].map((prefix) => ({ prefix, annex: 2 })),
   // Construction (Anexo IV)
   { prefix: "41", annex: 4 },
   { prefix: "42", annex: 4 },
@@ -126,7 +181,9 @@ export const SIMPLES_ANNEX_PREFIXES: ReadonlyArray<{ prefix: string; annex: numb
   { prefix: "81", annex: 3 },
 ];
 
-const ANNEX_BY_LONGEST = [...SIMPLES_ANNEX_PREFIXES].sort((a, b) => b.prefix.length - a.prefix.length);
+const ANNEX_BY_LONGEST = [...SIMPLES_ANNEX_PREFIXES].sort(
+  (a, b) => b.prefix.length - a.prefix.length,
+);
 
 /** The usual Simples annex of a CNAE subclass, or undefined when the activity is not mapped. */
 export function simplesAnnexOf(cnae: string | null | undefined): number | undefined {
@@ -137,7 +194,12 @@ export function simplesAnnexOf(cnae: string | null | undefined): number | undefi
 }
 
 /** Natureza jurídica group: 1 public, 2 private business, 3 non-profit, 4 individuals, 5 extraterritorial. */
-export type LegalNatureKind = "publica" | "privada" | "sem_fins_lucrativos" | "pessoa_fisica" | "extraterritorial";
+export type LegalNatureKind =
+  | "publica"
+  | "privada"
+  | "sem_fins_lucrativos"
+  | "pessoa_fisica"
+  | "extraterritorial";
 
 export function legalNatureKindOf(code: string | null | undefined): LegalNatureKind | undefined {
   const first = (code ?? "").trim()[0];

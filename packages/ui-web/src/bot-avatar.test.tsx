@@ -54,6 +54,41 @@ describe("BotAvatar", () => {
     expect(stateOf(renderToString(<BotAvatar color="#F59E0B" status="idle" />))).toBe("ocioso");
   });
 
+  it("shows a halo around a working Pico avatar", () => {
+    const html = renderToString(
+      <BotAvatar color="#3B82F6" avatarSet="althius" identity="orbe" status="running" />,
+    );
+    expect(html).toContain("alt-pico");
+    expect(html).toContain("althius-bot-avatar-halo");
+    expect(html).toContain('data-working="true"');
+  });
+
+  it("shows a halo around a working Sinal avatar", () => {
+    const html = renderToString(<BotAvatar color="#3B82F6" identity="maya" status="running" />);
+    expect(html).toContain("alt-sinal");
+    expect(html).toContain("althius-bot-avatar-halo");
+    expect(html).toContain('data-working="true"');
+  });
+
+  it("keeps idle drawn avatars halo-free", () => {
+    const pico = renderToString(
+      <BotAvatar color="#3B82F6" avatarSet="althius" identity="orbe" status="idle" />,
+    );
+    expect(pico).toContain('data-working="false"');
+    expect(pico).not.toContain("althius-bot-avatar-halo");
+    const sinal = renderToString(<BotAvatar color="#3B82F6" identity="maya" status="idle" />);
+    expect(sinal).toContain('data-working="false"');
+    expect(sinal).not.toContain("althius-bot-avatar-halo");
+  });
+
+  it("keeps the className on the drawn avatar, not on the halo wrapper", () => {
+    const html = renderToString(
+      <BotAvatar color="#3B82F6" identity="maya" status="running" className="my-avatar" />,
+    );
+    expect(html.match(/<svg[^>]*alt-sinal[^>]*>/)?.[0]).toContain("my-avatar");
+    expect(html.match(/<div[^>]*althius-bot-avatar[^>]*>/)?.[0]).not.toContain("my-avatar");
+  });
+
   it("passes the live activity to Sinal", () => {
     expect(stateOf(renderToString(<BotAvatar color="#3B82F6" activity="error" />))).toBe("erro");
   });

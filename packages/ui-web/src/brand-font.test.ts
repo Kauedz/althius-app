@@ -14,8 +14,14 @@ describe("brand font", () => {
     expect(declaration("--font-heading")).toMatch(/^"Oswald"/);
   });
 
-  it("uses a neutral, self-hosted sans for running UI text", () => {
-    expect(declaration("--font-sans")).toMatch(/^"Source Sans 3"/);
+  it("uses Oswald for running UI text (Manual v2.0, cap. 07)", () => {
+    expect(declaration("--font-sans")).toMatch(/^"Oswald"/);
+  });
+
+  it("keeps Source Sans 3 only for dense tables, as the approved hybrid concession", () => {
+    // Decided with Kauê on 2026-12-07: Oswald everywhere except dense account tables, where the
+    // condensed face tires in long rows. The import stays so --font-dense can use it.
+    expect(declaration("--font-dense")).toMatch(/^"Source Sans 3"/);
     expect(css).toContain('@import "./fonts/source-sans-3.css";');
     for (const weight of [400, 500, 600]) {
       expect(fontFaces).toContain(`source-sans-3-latin-${weight}-normal.woff2`);

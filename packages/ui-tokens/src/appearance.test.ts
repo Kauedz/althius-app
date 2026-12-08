@@ -172,9 +172,14 @@ describe("dark palette readability", () => {
     },
   );
 
+  // A bot identity color reads on dark messages either by itself (3:1) or, for the near-black
+  // graphite, through the avatar's ink ring: `avatarNeedsInkRing` in `@althius/ui-web` draws the
+  // outline exactly when the fill melts into the surface (contrast below 2:1), so a color in
+  // the unreadable middle (2:1–3:1, no ring and no contrast) is what this test forbids.
   it.each(botColors)("keeps bot identity %s readable on dark messages", (color) => {
     for (const surface of [darkTokens.background, darkTokens.muted]) {
-      expect(contrastRatio(color, surface)).toBeGreaterThanOrEqual(3);
+      const ratio = contrastRatio(color, surface);
+      expect(ratio >= 3 || ratio < 2).toBe(true);
     }
   });
 });
@@ -367,6 +372,64 @@ describe("web palette", () => {
     expect(web.brandWarm).toBe("#FD6D1F");
     expect(renderTokensCss()).toContain("--brand-warm: #fd6d1f;");
     expect("brandWarm" in darkTokens || "brandWarm" in lightTokens).toBe(false);
+  });
+
+  it.each([
+    ["dark", webDarkTokens],
+    ["light", webLightTokens],
+  ] as const)("maps the %s stage colours to the brand signal palette", (_, web) => {
+    // Hot pink, warm orange, cold mist (Manual v2.0, cap. 06/08) — the same hexes in light
+    // and dark, because signal colours never vary. Won is the documented exception:
+    // functional green, because "won" is a success.
+    expect(web.stageHot).toBe("#F7054F");
+    expect(web.stageMeeting).toBe("#F7054F");
+    expect(web.stageFit).toBe("#FD6D1F");
+    expect(web.stageReplied).toBe("#FD6D1F");
+    expect(web.stageInCrm).toBe("#FD6D1F");
+    expect(web.stageDiscovery).toBe("#8E8E8E");
+    expect(web.stageReachingOut).toBe("#8E8E8E");
+    expect(web.stageNoShow).toBe("#8E8E8E");
+    expect(web.stageDiscarded).toBe("#8E8E8E");
+    expect(web.stageWon).toBe("#2E7D5B");
+  });
+
+  it("keeps the stage colours identical in light and dark", () => {
+    for (const key of [
+      "stageDiscovery",
+      "stageHot",
+      "stageFit",
+      "stageReachingOut",
+      "stageReplied",
+      "stageMeeting",
+      "stageNoShow",
+      "stageInCrm",
+      "stageDiscarded",
+      "stageWon",
+    ] as const) {
+      expect(webLightTokens[key], key).toBe(webDarkTokens[key]);
+    }
+  });
+
+  it.each([
+    ["dark", webDarkTokens],
+    ["light", webLightTokens],
+  ] as const)("gives the %s palette the brand gradient token", (_, web) => {
+    expect(web.alGradient).toBe("linear-gradient(100deg,#F7054F 0%,#F7054F 45%,#FD6D1F 100%)");
+    expect(renderTokensCss()).toContain(
+      "--al-gradient: linear-gradient(100deg,#f7054f 0%,#f7054f 45%,#fd6d1f 100%);",
+    );
+    expect("alGradient" in darkTokens || "alGradient" in lightTokens).toBe(false);
+  });
+
+  it.each([
+    ["dark", webDarkTokens],
+    ["light", webLightTokens],
+  ] as const)("gives the %s palette the bone surface tokens", (_, web) => {
+    expect(web.bone).toBe("#F4F4F4");
+    expect(web.boneForeground).toBe("#131313");
+    expect(renderTokensCss()).toContain("--bone: #f4f4f4;");
+    expect(renderTokensCss()).toContain("--bone-foreground: #131313;");
+    expect("bone" in darkTokens || "bone" in lightTokens).toBe(false);
   });
 });
 

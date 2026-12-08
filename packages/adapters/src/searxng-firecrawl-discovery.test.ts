@@ -21,16 +21,18 @@ const now = new Date("2026-11-25T15:00:00.000Z");
 
 describe("parsePostedDateFromText", () => {
   it("reads ISO, Brazilian and relative dates", () => {
-    expect(parsePostedDateFromText("Publicada em 2026-11-20", now)?.toISOString().slice(0, 10)).toBe(
-      "2026-11-20",
-    );
-    expect(parsePostedDateFromText("Publicada em 20/11/2026", now)?.toISOString().slice(0, 10)).toBe(
-      "2026-11-20",
-    );
+    expect(
+      parsePostedDateFromText("Publicada em 2026-11-20", now)?.toISOString().slice(0, 10),
+    ).toBe("2026-11-20");
+    expect(
+      parsePostedDateFromText("Publicada em 20/11/2026", now)?.toISOString().slice(0, 10),
+    ).toBe("2026-11-20");
     expect(
       parsePostedDateFromText("Vaga de 20 de novembro de 2026", now)?.toISOString().slice(0, 10),
     ).toBe("2026-11-20");
-    expect(parsePostedDateFromText("há 2 dias", now)?.toISOString().slice(0, 10)).toBe("2026-11-23");
+    expect(parsePostedDateFromText("há 2 dias", now)?.toISOString().slice(0, 10)).toBe(
+      "2026-11-23",
+    );
     expect(parsePostedDateFromText("Posted 3 days ago", now)?.toISOString().slice(0, 10)).toBe(
       "2026-11-22",
     );
@@ -49,14 +51,34 @@ describe("buildSignalDiscoveryQueries", () => {
       postedWithin: "7d",
     });
     const variants = jobRoleQueryVariants(criteria);
-    expect(variants).toEqual(expect.arrayContaining(["vendas", "comercial", "SDR", "consultor de vendas"]));
+    expect(variants).toEqual(
+      expect.arrayContaining(["vendas", "comercial", "SDR", "consultor de vendas"]),
+    );
     const queries = buildSignalDiscoveryQueries(criteria, JOB_BOARDS);
     const ids = [...new Set(queries.map((item) => item.board.id))];
     expect(ids).toEqual(
-      expect.arrayContaining(["gupy", "vagas", "infojobs", "indeed", "catho", "solides", "linkedin", "careers"]),
+      expect.arrayContaining([
+        "gupy",
+        "vagas",
+        "infojobs",
+        "indeed",
+        "catho",
+        "solides",
+        "linkedin",
+        "careers",
+      ]),
     );
-    expect(queries.some((item) => item.board.id === "gupy" && item.query.includes("gupy.io") && item.query.includes("vaga de"))).toBe(true);
-    expect(queries.some((item) => item.query.match(/vendas/i) && item.query.match(/S[aã]o Paulo|SP/))).toBe(true);
+    expect(
+      queries.some(
+        (item) =>
+          item.board.id === "gupy" &&
+          item.query.includes("gupy.io") &&
+          item.query.includes("vaga de"),
+      ),
+    ).toBe(true);
+    expect(
+      queries.some((item) => item.query.match(/vendas/i) && item.query.match(/S[aã]o Paulo|SP/)),
+    ).toBe(true);
     expect(queries.some((item) => item.query.includes("trabalhe conosco"))).toBe(true);
     expect(queries.every((item) => item.timeRange === "week")).toBe(true);
     expect(queries.every((item) => !item.query.toLowerCase().includes("site:"))).toBe(true);
@@ -109,7 +131,6 @@ const extractor: PageExtractor = {
     source: "http" as const,
   })),
 };
-
 
 describe("JobPosting JSON-LD and company-name guards", () => {
   it("reads hiringOrganization, datePosted and jobLocation from schema.org JSON-LD", () => {
@@ -294,7 +315,16 @@ describe("SearxngFirecrawlDiscovery", () => {
     }));
     const byDomain = vi.fn(async (domain: string) =>
       domain === "acme.com.br"
-        ? [{ cnpj: "12345678000195", legalName: "ACME LTDA", city: "São Paulo", state: "SP", domain: "acme.com.br", headOffice: true }]
+        ? [
+            {
+              cnpj: "12345678000195",
+              legalName: "ACME LTDA",
+              city: "São Paulo",
+              state: "SP",
+              domain: "acme.com.br",
+              headOffice: true,
+            },
+          ]
         : [],
     );
     const provider = new SearxngFirecrawlDiscovery({
@@ -306,7 +336,9 @@ describe("SearxngFirecrawlDiscovery", () => {
       registry: { byDomain, byNamePlace: vi.fn(async () => null) },
     });
     const found = await provider.search(criteria, 10);
-    expect((search.search as ReturnType<typeof vi.fn>).mock.calls[0]?.[0]).toMatchObject({ timeRange: "week" });
+    expect((search.search as ReturnType<typeof vi.fn>).mock.calls[0]?.[0]).toMatchObject({
+      timeRange: "week",
+    });
     expect(byDomain).toHaveBeenCalledWith("acme.com.br");
     expect(found[0]?.cnpj).toBe("12345678000195");
     expect(found[0]?.name).toBe("ACME LTDA");

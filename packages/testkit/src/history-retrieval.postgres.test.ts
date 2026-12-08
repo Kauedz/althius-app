@@ -297,7 +297,8 @@ describe.skipIf(!enabled)("history retrieval through executor", () => {
           blocks: [
             {
               kind: "text",
-              text: `old-filler-${index + 1}: ${"irrelevant historical exchange ".repeat(40)}`,
+              // Long enough that the oldest turns overflow recent history's share of the window.
+              text: `old-filler-${index + 1}: ${"irrelevant historical exchange ".repeat(100)}`,
             },
           ],
         })),

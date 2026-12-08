@@ -26,17 +26,17 @@ describe("seeded logo colours", () => {
 });
 
 describe("Orbe's dot colour", () => {
-  it("draws the brand primary with no saved colour or the default violet", () => {
+  it("draws the brand primary with no saved colour or the default pink", () => {
     expect(logoAvatarTraits("chief").color).toBeNull();
     expect(logoAvatarDotColor("chief", "")).toBeNull();
     expect(logoAvatarDotColor("chief", DEFAULT_BOT_AVATAR_COLOR)).toBeNull();
     expect(logoAvatarDotColor("chief", DEFAULT_BOT_AVATAR_COLOR.toLowerCase())).toBeNull();
-    expect(logoAvatarDotColor("chief", "violet")).toBeNull();
+    expect(logoAvatarDotColor("chief", "pink")).toBeNull();
   });
 
   it("keeps any other saved colour, by id or hex", () => {
-    expect(logoAvatarTraits("bot-1", "blue").color).toBe("#3B82F6");
-    expect(logoAvatarTraits("bot-1", "#10B981").color).toBe("#10B981");
+    expect(logoAvatarTraits("bot-1", "orange").color).toBe("#FD6D1F");
+    expect(logoAvatarTraits("bot-1", "#FF4F2C").color).toBe("#FF4F2C");
     expect(logoAvatarTraits("bot-1", "#abc").color).toBe("#abc");
   });
 });

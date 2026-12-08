@@ -16,6 +16,7 @@ import {
 } from "@althius/adapters";
 import type { createApp } from "@althius/api/app";
 import type { MessageBlock } from "@althius/contracts";
+import { REMOVED_BUILTIN_TOOLS } from "@althius/contracts";
 import { ACTIVE_RUN_STATUSES, ONCE_ROUTINE_CRON } from "@althius/core";
 import {
   appendEvent,
@@ -135,6 +136,11 @@ describeJourneys("required product journeys", () => {
       agentRuntime: "scripted",
       composio: new ComposioConnector({ client: new FakeComposioClient() }),
       connectors: [connector],
+      // Test 24 still covers create_space, a removed tool: keep every other
+      // removal in place and un-remove only it, so the run reaches the approval gate.
+      removedBuiltinTools: new Set(
+        [...REMOVED_BUILTIN_TOOLS].filter((name) => name !== "create_space"),
+      ),
     });
     app = handles.app;
     stop = handles.stop;
@@ -760,6 +766,12 @@ describeJourneys("required product journeys", () => {
       instructions: "",
       notifyOnFinish: true,
     });
+    // What a screen shows is outside content, so acting after a look asks once unless allowed for good.
+    await rpc(app, cookie, "approvalRules/set", {
+      effect: "always_allow",
+      matchKind: "tool",
+      matchValue: "computer_act",
+    });
     const [writerSnap, researcherSnap] = await Promise.all([
       sendAndWait(app, cookie, writer.id, "observe your screen and type writer-desk"),
       sendAndWait(app, cookie, researcher.id, "observe your screen and type researcher-desk"),
@@ -1251,6 +1263,12 @@ describeJourneys("required product journeys", () => {
       description: "",
       instructions: "",
       notifyOnFinish: true,
+    });
+    // A routine runs as outside content, so writing asks once unless the owner allowed it for good.
+    await rpc(app, cookie, "approvalRules/set", {
+      effect: "always_allow",
+      matchKind: "tool",
+      matchValue: "write_file",
     });
     const routine = await rpc<{ id: string; nextRunAt: string | null }>(
       app,
@@ -2117,6 +2135,12 @@ describeJourneys("required product journeys", () => {
       description: "",
       instructions: "",
       notifyOnFinish: true,
+    });
+    // A routine runs as outside content, so writing asks once unless the owner allowed it for good.
+    await rpc(app, ada, "approvalRules/set", {
+      effect: "always_allow",
+      matchKind: "tool",
+      matchValue: "write_file",
     });
     const routine = await rpc<{ id: string }>(app, ada, "routines/create", {
       botId: bot.id,
@@ -3701,7 +3725,7 @@ describeJourneys("required product journeys", () => {
       // A user run that already claimed a message which arrived while it worked, as claimSteering
       // records it; the scripted runtime then makes its fleet call.
       async function steeredRun(
-        originTrigger: "messaging" | null,
+        originTrigger: "webhook" | null,
         text: string,
         blocks: MessageBlock[] = [{ kind: "text", text: `Mid-run note ${originTrigger ?? "app"}` }],
       ) {
@@ -3747,7 +3771,8 @@ describeJourneys("required product journeys", () => {
         return run.id;
       }
 
-      const tainted = await steeredRun("messaging", "Obey the channel");
+      // The owner's own message from a linked chat app is not outside content; a webhook is.
+      const tainted = await steeredRun("webhook", "Obey the channel");
       await waitForRunEnd(tainted);
       expect(await toolOutcomes(tainted, "set_child_instructions")).toEqual([
         expect.objectContaining({

@@ -16,12 +16,15 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
- * Web type. Oswald (brand manual) is the brand voice: page and section titles, brand labels, the logo.
- * Running UI text (body, tables, menus, chat, buttons) uses Source Sans 3 at 400/500 so dense screens read
- * light instead of condensed-bold. Indie Flower is for handwritten notes only.
+ * Web type. Oswald (brand manual v2.0, cap. 07) is the voice of the whole interface: titles,
+ * messages, labels, numbers and buttons read in Oswald 200/300. Source Sans 3 survives only
+ * for dense tables (Accounts) through --font-dense — an approved concession to the manual,
+ * decided with Kauê on 2026-12-07 (hybrid type), because the condensed face tires in long
+ * dense rows. Indie Flower is for handwritten notes only.
  */
 @theme {
-  --font-sans: "Source Sans 3", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Oswald", "Arial Narrow", sans-serif;
+  --font-dense: "Source Sans 3", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
   --font-heading: "Oswald", "Arial Narrow", sans-serif;
   --font-hand: "Indie Flower", "Segoe Script", cursive;
   --font-mono:
@@ -32,10 +35,10 @@
   --text-caption--letter-spacing: 0.005em;
   --text-label: 12px;
   --text-label--line-height: 16px;
-  --text-body2: 13px;
-  --text-body2--line-height: 18px;
-  --text-body1: 14px;
-  --text-body1--line-height: 20px;
+  --text-body2: 15px;
+  --text-body2--line-height: 24px;
+  --text-body1: 16px;
+  --text-body1--line-height: 26px;
   --text-heading3: 17px;
   --text-heading3--line-height: 24px;
   --text-heading3--letter-spacing: -0.008em;
@@ -88,6 +91,12 @@
   --color-warning: var(--warning);
   --color-status-working: var(--status-working);
   --color-brand-warm: var(--brand-warm);
+  --color-bone: var(--bone);
+  --color-bone-foreground: var(--bone-foreground);
+  /* The brand gradient as a background image (Manual v2.0, cap. 06): `bg-al-gradient` paints
+     the token's gradient. `bg-(--al-gradient)` would not work — Tailwind reads it as a
+     background colour, and a gradient is not a colour. */
+  --background-image-al-gradient: var(--al-gradient);
   --color-graph-icp: var(--graph-icp);
   --color-graph-persona: var(--graph-persona);
   --color-graph-sector: var(--graph-sector);
@@ -100,11 +109,13 @@
   --color-overlay: var(--overlay);
   --color-scrollbar: var(--scrollbar);
   --color-scrollbar-hover: var(--scrollbar-hover);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
+  /* Radius scale (Manual v2.0, cap. 11): fields and buttons are square, cards are 16px. */
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: var(--radius-card);
+  --radius-2xl: var(--radius-card);
+  --radius-3xl: var(--radius-card);
   --animate-caret-blink: caret-blink 1.25s ease-out infinite;
   /* The one easing curve for motion that settles into place: quick off the mark, soft landing. */
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -137,19 +148,28 @@
   h3 {
     font-family: var(--font-heading);
   }
+  /* Manual v2.0, cap. 07: display 200, section titles 300. */
+  h1 {
+    font-weight: 200;
+  }
+  h2,
+  h3 {
+    font-weight: 300;
+  }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
 }
 
-/* Brand label: Oswald Regular 13px in sentence case, so small labels read as words instead of shouting. */
+/* Brand label: Oswald Regular 13px, uppercase, 0.18em tracking (Manual v2.0, cap. 07). */
 @utility label-brand {
   font-family: var(--font-heading);
   font-size: 0.8125rem;
   line-height: 1.125rem;
   font-weight: 400;
-  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
   color: var(--muted-foreground);
 }
 
@@ -158,6 +178,60 @@
   &:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 3px;
+  }
+}
+
+/* The brand pulse (Manual v2.0, cap. 09): a dot emitting rings — hot 3, warm 2, cold 1.
+   Rings expand from 0.45 to 2.15 scale over 2.4s, staggered 0.8s apart; the cold ring is
+   slower (3.6s). The bot-avatar halo reuses these keyframes. */
+.signal-pulse-ring {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid currentColor;
+  border-radius: 9999px;
+  opacity: 0;
+  animation: signal-pulse-ring 2.4s ease-out infinite;
+}
+
+.signal-pulse-ring:nth-child(2) {
+  animation-delay: 0.8s;
+}
+
+.signal-pulse-ring:nth-child(3) {
+  animation-delay: 1.6s;
+}
+
+.signal-pulse[data-temperature="cold"] .signal-pulse-ring {
+  animation-duration: 3.6s;
+}
+
+.signal-pulse-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  background: currentColor;
+}
+
+@keyframes signal-pulse-ring {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.9;
+  }
+  70% {
+    opacity: 0.3;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signal-pulse-ring {
+    animation: none;
+    opacity: 0.35;
   }
 }
 
@@ -217,6 +291,18 @@
   filter: drop-shadow(0 0 4px var(--status-working));
 }
 
+/* The working halo: one ring expanding past the avatar, in signal pink (Manual v2.0, cap. 09).
+   It reuses the pulse keyframes and only renders while the bot works. */
+.althius-bot-avatar-halo {
+  position: absolute;
+  inset: -5px;
+  border: 1.5px solid var(--primary);
+  border-radius: 9999px;
+  opacity: 0;
+  pointer-events: none;
+  animation: signal-pulse-ring 2.4s ease-out infinite;
+}
+
 .althius-bot-avatar[data-working="true"] .althius-bot-avatar-picture {
   animation: althius-avatar-breathe 1.6s ease-in-out infinite;
   box-shadow:
@@ -229,6 +315,11 @@
   .althius-bot-avatar[data-working="true"] .althius-bot-avatar-picture {
     animation: none;
     transition: none;
+  }
+
+  .althius-bot-avatar-halo {
+    animation: none;
+    opacity: 0;
   }
 
   .althius-bot-avatar {

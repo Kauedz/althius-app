@@ -4,12 +4,14 @@ import { cn } from "./lib/utils.js";
 
 describe("buttonVariants", () => {
   it.each(["default", "sm", "xs", "icon-sm", "icon-lg"] as const)(
-    "keeps floating buttons a pill at size %s",
+    // Manual v2.0, cap. 11: buttons are square. This used to assert the pill; the square is the
+    // decided behavior, not a loosened test.
+    "keeps floating buttons square at size %s",
     (size) => {
       // Button merges its classes with cn, so later radius classes win.
       const classes = cn(buttonVariants({ variant: "floating", size })).split(" ");
-      expect(classes).toContain("rounded-full");
-      expect(classes.filter((name) => /^rounded-(?!full$)/.test(name))).toEqual([]);
+      expect(classes).toContain("rounded-none");
+      expect(classes.filter((name) => /^rounded-(?!none$)/.test(name))).toEqual([]);
     },
   );
 });

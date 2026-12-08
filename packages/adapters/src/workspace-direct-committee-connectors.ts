@@ -39,7 +39,10 @@ function splitName(fullName: string): { first: string; last: string } {
   return { first: parts[0] ?? "", last: parts.slice(1).join(" ") };
 }
 
-function headersFor(app: WorkspaceDirectApp, creds: WorkspaceDirectCredentials): Record<string, string> {
+function headersFor(
+  app: WorkspaceDirectApp,
+  creds: WorkspaceDirectCredentials,
+): Record<string, string> {
   return app === "lusha"
     ? { accept: "application/json", api_key: creds.token }
     : {
@@ -86,7 +89,9 @@ export class WorkspaceDirectKeys {
   }
 
   async remove(app: WorkspaceDirectApp, spaceId: string): Promise<void> {
-    await this.prisma.integrationProviderConfig.deleteMany({ where: { id: recordId(app, spaceId) } });
+    await this.prisma.integrationProviderConfig.deleteMany({
+      where: { id: recordId(app, spaceId) },
+    });
   }
 
   async save(
@@ -100,7 +105,8 @@ export class WorkspaceDirectKeys {
       token: input.token.trim(),
       ...(input.secret?.trim() ? { secret: input.secret.trim() } : {}),
     };
-    if (!creds.token || (app === "tomba" && !creds.secret)) throw new Error("Could not verify this key");
+    if (!creds.token || (app === "tomba" && !creds.secret))
+      throw new Error("Could not verify this key");
     try {
       const response = await (this.options.fetch ?? fetch)(CHECK[app], {
         headers: headersFor(app, creds),
@@ -133,7 +139,11 @@ async function getJson(
 // ---------------------------------------------------------------------------- Lusha
 
 /** Lusha's person answer: `{ contact: { data: {...} } }` or the data itself. */
-export function parseLushaPerson(body: unknown): { email?: string; phone?: string; linkedinUrl?: string } {
+export function parseLushaPerson(body: unknown): {
+  email?: string;
+  phone?: string;
+  linkedinUrl?: string;
+} {
   let data: Json = isObject(body) ? body : {};
   if (isObject(data.contact)) data = data.contact;
   if (isObject(data.data)) data = data.data;
@@ -200,12 +210,16 @@ export function createWorkspaceLushaCommitteeSource(deps: {
 // ---------------------------------------------------------------------------- Tomba
 
 /** Tomba's domain search rows (`data.emails`) as committee members. */
-export function parseTombaDomain(body: unknown, company: { name?: string; domain?: string }): EnrichedMember[] {
+export function parseTombaDomain(
+  body: unknown,
+  company: { name?: string; domain?: string },
+): EnrichedMember[] {
   const data = isObject(body) && isObject(body.data) ? body.data : {};
   const members: EnrichedMember[] = [];
   for (const row of list(data.emails)) {
     const fullName =
-      text(row.full_name) ?? [text(row.first_name), text(row.last_name)].filter(Boolean).join(" ").trim();
+      text(row.full_name) ??
+      [text(row.first_name), text(row.last_name)].filter(Boolean).join(" ").trim();
     if (!fullName) continue;
     const title = text(row.position);
     const email = text(row.email);

@@ -302,7 +302,9 @@ export class FirecrawlClient implements PageExtractor {
           url,
           formats: ["markdown", "rawHtml"],
           onlyMainContent: true,
-          ...(typeof extras?.waitFor === "number" && extras.waitFor > 0 ? { waitFor: extras.waitFor } : {}),
+          ...(typeof extras?.waitFor === "number" && extras.waitFor > 0
+            ? { waitFor: extras.waitFor }
+            : {}),
           ...(extras?.actions && extras.actions.length > 0 ? { actions: extras.actions } : {}),
         }),
         signal,
@@ -333,10 +335,7 @@ export class FirecrawlClient implements PageExtractor {
       } catch {
         return null;
       }
-      const rawMarkdown =
-        typeof body.data?.markdown === "string"
-          ? body.data.markdown.trim()
-          : "";
+      const rawMarkdown = typeof body.data?.markdown === "string" ? body.data.markdown.trim() : "";
       const rawHtml =
         (typeof body.data?.rawHtml === "string" && body.data.rawHtml) ||
         (typeof body.data?.html === "string" && body.data.html) ||

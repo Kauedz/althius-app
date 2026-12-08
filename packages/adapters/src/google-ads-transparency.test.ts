@@ -6,7 +6,6 @@ import {
   detailsFromAdvertiserLookup,
   GOOGLE_ADS_ADVERTISER_URL,
   GOOGLE_ADS_SUGGESTIONS_URL,
-  googleAdsAdvertiserBody,
   googleAdsSuggestionsBody,
   lookupGoogleAdvertiserById,
   mergeGoogleAdvertiser,

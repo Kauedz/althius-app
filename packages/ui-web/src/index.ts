@@ -74,4 +74,5 @@ export { cn } from "./lib/utils.js";
 export { LogoAvatar } from "./logo-avatar.js";
 export { ModelThinkingOptions } from "./model-thinking-options.js";
 export { PicoAvatar, type PicoAvatarProps } from "./pico-avatar.js";
+export { SignalPulse, type SignalPulseProps, type SignalPulseSize } from "./signal-pulse.js";
 export { SinalAvatar, type SinalAvatarProps } from "./sinal-avatar.js";

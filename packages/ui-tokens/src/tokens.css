@@ -47,6 +47,9 @@
   --primary-hover: #d9044a;
   --primary-disabled: #f7054f40;
   --brand-warm: #fd6d1f;
+  --al-gradient: linear-gradient(100deg,#f7054f 0%,#f7054f 45%,#fd6d1f 100%);
+  --bone: #f4f4f4;
+  --bone-foreground: #131313;
   --graph-icp: #e4e4e7;
   --graph-persona: #d4a373;
   --graph-sector: #5fa88a;
@@ -57,20 +60,21 @@
   --graph-ideal: #c79a1f;
   --graph-buying-process: #94a3b8;
   --graph-complexity: #b48a78;
-  --stage-discovery: #9ca3af;
-  --stage-hot: #fb923c;
-  --stage-fit: #2dd4bf;
-  --stage-reaching-out: #fbbf24;
-  --stage-replied: #60a5fa;
-  --stage-meeting: #a78bfa;
-  --stage-no-show: #f472b6;
-  --stage-in-crm: #34d399;
-  --stage-discarded: #f87171;
-  --stage-won: #4ade80;
+  --stage-discovery: #8e8e8e;
+  --stage-hot: #f7054f;
+  --stage-fit: #fd6d1f;
+  --stage-reaching-out: #8e8e8e;
+  --stage-replied: #fd6d1f;
+  --stage-meeting: #f7054f;
+  --stage-no-show: #8e8e8e;
+  --stage-in-crm: #fd6d1f;
+  --stage-discarded: #8e8e8e;
+  --stage-won: #2e7d5b;
   --panel: #212121;
   --raised: #35353566;
   --edge: #f4f4f414;
-  --radius: 0.75rem;
+  --radius: 0px;
+  --radius-card: 16px;
 }
 
 [data-theme="light"] {
@@ -119,6 +123,9 @@
   --primary-hover: #d9044a;
   --primary-disabled: #f7054f40;
   --brand-warm: #fd6d1f;
+  --al-gradient: linear-gradient(100deg,#f7054f 0%,#f7054f 45%,#fd6d1f 100%);
+  --bone: #f4f4f4;
+  --bone-foreground: #131313;
   --graph-icp: #27272a;
   --graph-persona: #9a6324;
   --graph-sector: #2e7d5b;
@@ -129,18 +136,19 @@
   --graph-ideal: #8a6200;
   --graph-buying-process: #475569;
   --graph-complexity: #7c5646;
-  --stage-discovery: #6b7280;
-  --stage-hot: #ea580c;
-  --stage-fit: #0d9488;
-  --stage-reaching-out: #d97706;
-  --stage-replied: #2563eb;
-  --stage-meeting: #7c3aed;
-  --stage-no-show: #db2777;
-  --stage-in-crm: #059669;
-  --stage-discarded: #dc2626;
-  --stage-won: #16a34a;
+  --stage-discovery: #8e8e8e;
+  --stage-hot: #f7054f;
+  --stage-fit: #fd6d1f;
+  --stage-reaching-out: #8e8e8e;
+  --stage-replied: #fd6d1f;
+  --stage-meeting: #f7054f;
+  --stage-no-show: #8e8e8e;
+  --stage-in-crm: #fd6d1f;
+  --stage-discarded: #8e8e8e;
+  --stage-won: #2e7d5b;
   --panel: #ffffff;
   --raised: #1313130f;
   --edge: #13131314;
-  --radius: 0.75rem;
+  --radius: 0px;
+  --radius-card: 16px;
 }
