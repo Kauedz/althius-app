@@ -2,7 +2,7 @@
 import type { McpServer } from "@althius/contracts";
 import { MCP_OAUTH_CLIENT_REQUIRED } from "@althius/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -86,6 +86,10 @@ vi.mock("@althius/ui-web", async () => {
         createElement("input", { id, value, placeholder, readOnly: true }),
     ],
     ["Textarea", () => null],
+    [
+      "Spinner",
+      (props: ComponentProps<"span">) => createElement("span", { role: "status", ...props }),
+    ],
     ["toast", { success: vi.fn(), error: vi.fn() }],
   ]);
 });

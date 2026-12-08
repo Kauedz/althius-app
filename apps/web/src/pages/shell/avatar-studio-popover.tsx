@@ -26,20 +26,14 @@ import { Check, Pencil, Upload, X } from "lucide-react";
 import type { ClipboardEvent, DragEvent } from "react";
 import { useRef, useState } from "react";
 
-/**
- * The violet a person can pick for the Orbe. The saved violet is the default, which the Orbe draws as its own ink, so
- * a violet Orbe needs another value: the palette's lighter violet.
- */
-const ORBE_VIOLET = BOT_COLOR_LIST.find((color) => color.id === "violet")!.light;
-
-/** What the color row offers: the Orbe starts with its default ink, then violet, and has no white (the ink is that). */
+/** What the color row offers: the Orbe starts with its default ink and has no bone (the ink is that). */
 function swatchesFor(avatarSet: BotAvatarSet): string[] {
   if (avatarSet !== "althius") return BOT_AVATAR_COLORS;
-  const white = BOT_COLOR_LIST.find((color) => color.id === "white")!.hex;
+  const bone = BOT_COLOR_LIST.find((color) => color.id === "bone")!.hex;
   const others = BOT_AVATAR_COLORS.filter(
-    (color) => !isDefaultAvatarColor(color) && color.toLowerCase() !== white.toLowerCase(),
+    (color) => !isDefaultAvatarColor(color) && color.toLowerCase() !== bone.toLowerCase(),
   );
-  return [DEFAULT_BOT_AVATAR_COLOR, ORBE_VIOLET, ...others];
+  return [DEFAULT_BOT_AVATAR_COLOR, ...others];
 }
 
 /** The icon-set tabs and color row for a bot's look. */
@@ -67,14 +61,7 @@ export function BotLookPicker({
         value={avatarSet}
         onValueChange={(next) => {
           const set = resolveBotAvatarSet(next);
-          // The Orbe's violet is not one of the Signal's colors: the Signal takes its own violet.
-          const keep = defaultBotAvatarValue(value);
-          onAvatarSetChange?.(
-            set,
-            set !== "althius" && keep.toLowerCase() === ORBE_VIOLET.toLowerCase()
-              ? DEFAULT_BOT_AVATAR_COLOR
-              : keep,
-          );
+          onAvatarSetChange?.(set, defaultBotAvatarValue(value));
         }}
       >
         <TabsList className="w-full" aria-label={t`Icon set`}>
@@ -94,7 +81,7 @@ export function BotLookPicker({
           {swatchesFor(avatarSet).map((color) => {
             const selected = currentColor.toLowerCase() === color.toLowerCase() && !parsed.isImage;
             // The Orbe's own look is ink: black on a light screen, white on a dark one. The color that stands for
-            // "no color" is drawn as that ink, not as the violet it is stored as.
+            // "no color" is drawn as that ink, not as the pink it is stored as.
             const ink = avatarSet === "althius" && isDefaultAvatarColor(color);
             return (
               <button
@@ -227,7 +214,7 @@ export function AvatarStudioPopover({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           showCloseButton={false}
-          className="w-[360px] max-w-full gap-4 rounded-3xl p-5 sm:max-w-[360px]"
+          className="w-[360px] max-w-full gap-4 rounded-2xl p-5 sm:max-w-[360px]"
           data-testid="avatar-studio"
         >
           <DialogHeader className="flex-row items-center justify-between space-y-0">

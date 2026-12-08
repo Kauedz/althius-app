@@ -1,5 +1,12 @@
 import { useLinkFavicon } from "@althius/chat-ui/web";
-import type { Account, AccountStage, CommitteeMember, Fit } from "@althius/contracts";
+import type {
+  Account,
+  AccountStage,
+  CommitteeMember,
+  Fit,
+  SignalTemperature,
+} from "@althius/contracts";
+import { temperatureForSignalScore } from "@althius/contracts";
 import { Badge, cn } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { Flame } from "lucide-react";
@@ -128,11 +135,19 @@ function useSignalScoreText(score: number, detail?: { fresh: number; older: numb
   return { title, reasons, explanation: `${title}. ${reasons}` };
 }
 
-/** Under 25 is faint, up to 60 is a warning, from 60 it is strong; the color agrees with the number. */
+/** Under 25 is cold, up to 60 is warm, from 60 it is hot; the colour agrees with the number. */
 function scoreTone(score: number): string {
-  if (score >= 60) return "stroke-success";
-  if (score >= 25) return "stroke-warning";
+  const temperature = temperatureForSignalScore(score);
+  if (temperature === "hot") return "stroke-primary";
+  if (temperature === "warm") return "stroke-brand-warm";
   return "stroke-muted-foreground";
+}
+
+/** The temperature word for a signal temperature: hot, warm or cold. */
+export function useTemperatureLabel(): (temperature: SignalTemperature) => string {
+  const { t } = useLingui();
+  return (temperature) =>
+    temperature === "hot" ? t`Hot` : temperature === "warm" ? t`Warm` : t`Cold`;
 }
 
 /**

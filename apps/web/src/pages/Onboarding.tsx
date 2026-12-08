@@ -539,7 +539,7 @@ export function OnboardingPage() {
         ) : null}
         {step === "model" ? (
           <div>
-            <h1 className="text-[32px] font-medium text-foreground">
+            <h1 className="text-[32px] text-foreground">
               <Trans>Connect a model</Trans>
             </h1>
             <div className="mt-8 block text-sm font-medium text-foreground">
@@ -739,7 +739,7 @@ export function OnboardingPage() {
                 {subscriptionSignIn ? (
                   <div className="mt-4">
                     {oauth ? (
-                      <div className="rounded-lg border border-border px-3.5 py-3">
+                      <div className="rounded-2xl border border-border px-3.5 py-3">
                         {oauth.mode === "auth-url" ? (
                           <>
                             <p className="text-sm text-muted-foreground">

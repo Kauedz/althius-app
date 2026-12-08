@@ -18,7 +18,6 @@ import {
   failedReceitaBulkCuts,
   isCadastralRequirement,
   mergeCaveats,
-  needsMapsRating,
   planDiscoverySearch,
   type ResultBucket,
   receitaMatchPersisted,
@@ -281,7 +280,7 @@ export async function runRound(
     const tier = company.profile?.match?.tier;
     return tier !== undefined && tier !== "high";
   };
-  const unconfirmedAdded = 0;
+  const _unconfirmedAdded = 0;
 
   /**
    * Hands companies to the workspace as they come: verified ("high" or legacy) companies fill requested slots and bill

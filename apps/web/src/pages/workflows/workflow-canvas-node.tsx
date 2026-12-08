@@ -4,13 +4,13 @@
 // - os cartões de passo (trigger, agent, llm, condition, approval, output) resumidos num cartão só: ícone, nome,
 //   e o campo principal de cada tipo. Os editores completos de cada nó entram nas próximas fatias.
 import type {
+  AutomationStepStatus,
   PortRef,
   PortSide,
   WorkflowEdgeBranch,
   WorkflowNode,
   WorkflowNodeKind,
   WorkflowTriggerKind,
-  AutomationStepStatus,
 } from "@althius/contracts";
 import {
   althiusNodeOf,
@@ -273,7 +273,11 @@ export function WorkflowCanvasNode({
       {ports("in")}
       <div className="wfc-card">
         {runStatus ? (
-          <span className="wfc-run-badge" data-run-status={runStatus} data-testid="workflow-node-run-status">
+          <span
+            className="wfc-run-badge"
+            data-run-status={runStatus}
+            data-testid="workflow-node-run-status"
+          >
             {runStatusLabels[runStatus]}
           </span>
         ) : null}

@@ -25,6 +25,7 @@ import {
   Input,
   NativeSelect,
   NativeSelectOption,
+  Spinner,
   Switch,
   Textarea,
   ToggleGroup,
@@ -1843,11 +1844,11 @@ function AgendaTabContent({
                 disabled={refreshingExternal}
                 onClick={() => void reload({ forceExternalRefresh: true, silent: true })}
               >
-                <RefreshCw
-                  size={13}
-                  className={cn(refreshingExternal && "animate-spin")}
-                  aria-hidden="true"
-                />
+                {refreshingExternal ? (
+                  <Spinner className="size-3.5" aria-hidden="true" />
+                ) : (
+                  <RefreshCw size={13} aria-hidden="true" />
+                )}
                 <Trans>Refresh</Trans>
               </Button>
             </div>

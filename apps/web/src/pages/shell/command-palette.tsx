@@ -1,7 +1,6 @@
 import type { Account, Bot, Contact, SearchHit } from "@althius/contracts";
 import { searchHitListKey } from "@althius/core";
 import {
-  Badge,
   BotAvatar,
   Command,
   CommandDialog,

@@ -20,11 +20,11 @@ import { PanelLeftOpen, Plug, Plus, Search, UserPlus } from "lucide-react";
 import type { Dispatch, KeyboardEvent, ReactNode, RefObject, SetStateAction } from "react";
 import { Suspense, useRef, useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
+import { InviteTeamDialog } from "../../components/InviteTeamDialog";
 import {
   type SidebarAgentThreadsModel,
   SidebarThreadCard,
 } from "../../components/threads/SidebarAgentThreads";
-import { InviteTeamDialog } from "../../components/InviteTeamDialog";
 import { desktopBridge } from "../../lib/desktop";
 import type { Panel } from "../../lib/right-panel-state";
 import {

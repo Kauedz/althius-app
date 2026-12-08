@@ -1,22 +1,20 @@
-import { EnrichmentCallError, enrichmentFailureKind } from "./enrichment.js";
-import { APIFY_DISCOVERY_NOT_CONNECTED, isDisconnectedError } from "./composio-apify-discovery.js";
 import type { DiscoveryCriteria } from "@althius/contracts";
-import type { DiscoveryProvider, FoundCompany, SearchStats } from "./discovery-provider.js";
-import {
-  APIFY_DEFAULT_TIMEOUT_SECONDS,
-  APIFY_BASE_URL,
-  runApifyActor,
-} from "./apify-client.js";
-import {
-  companyOfGupyJob,
-  employerNameFromPosting,
-  isAtsOrJobBoardDomain,
-  DEFAULT_APIFY_ACTOR_COMPANIES,
-  apifyCompaniesInput,
-  gupyDiscoveryInput,
-} from "./composio-apify-discovery.js";
-import { companyOf } from "./discovery-provider.js";
 import { getLogger } from "@althius/logging";
+import { APIFY_BASE_URL, APIFY_DEFAULT_TIMEOUT_SECONDS, runApifyActor } from "./apify-client.js";
+import { DEFAULT_APIFY_ACTOR_GUPY } from "./composio-apify-collector.js";
+import {
+  APIFY_DISCOVERY_NOT_CONNECTED,
+  apifyCompaniesInput,
+  companyOfGupyJob,
+  DEFAULT_APIFY_ACTOR_COMPANIES,
+  employerNameFromPosting,
+  gupyDiscoveryInput,
+  isAtsOrJobBoardDomain,
+  isDisconnectedError,
+} from "./composio-apify-discovery.js";
+import type { DiscoveryProvider, FoundCompany, SearchStats } from "./discovery-provider.js";
+import { companyOf } from "./discovery-provider.js";
+import { EnrichmentCallError, enrichmentFailureKind } from "./enrichment.js";
 import {
   ADS_ACTOR,
   adsInput,
@@ -31,11 +29,9 @@ import {
   LINKEDIN_ADS_ACTOR,
   linkedInAdsInput,
 } from "./platform-ads-discovery.js";
-import { DEFAULT_APIFY_ACTOR_GUPY } from "./composio-apify-collector.js";
 import type { SignalRegistryLookup } from "./searxng-firecrawl-discovery.js";
 
 export type ApifyMacroKind = "jobs" | "ads" | "maps";
-
 
 /** Why the Apify macro collector was skipped or failed, so a fallback is never silent. */
 export function apifyMacroFailureCode(error: unknown): string {
@@ -140,7 +136,6 @@ export function withApifyMacroFallback(input: {
   };
 }
 
-
 /** Official limits: a hard usage cap must not start a paid actor run. */
 export async function assertApifyRunnable(
   token: string,
@@ -156,24 +151,28 @@ export async function assertApifyRunnable(
     throw new EnrichmentCallError("out_of_balance", "The data service refused for payment.", 402);
   }
   if (!response.ok) return;
-  const body = (await response.json().catch(() => null)) as
-    | {
-        data?: {
-          current?: { monthlyUsageUsd?: number };
-          monthlyUsageCreditsUsd?: number;
-          maxMonthlyUsageUsd?: number;
-          limits?: { monthlyUsageUsd?: number; maxMonthlyUsageUsd?: number };
-        };
-        current?: { monthlyUsageUsd?: number };
-        effectivePlatformFeatures?: Record<string, { isEnabled?: boolean; disabledReasonType?: string }>;
-      }
-    | null;
+  const body = (await response.json().catch(() => null)) as {
+    data?: {
+      current?: { monthlyUsageUsd?: number };
+      monthlyUsageCreditsUsd?: number;
+      maxMonthlyUsageUsd?: number;
+      limits?: { monthlyUsageUsd?: number; maxMonthlyUsageUsd?: number };
+    };
+    current?: { monthlyUsageUsd?: number };
+    effectivePlatformFeatures?: Record<
+      string,
+      { isEnabled?: boolean; disabledReasonType?: string }
+    >;
+  } | null;
   const data = body?.data ?? body;
   const reason = JSON.stringify(body ?? {});
   if (/MONTHLY_TOTAL_USAGE_HARD_LIMIT_EXCEEDED/i.test(reason)) {
     throw new EnrichmentCallError("out_of_balance", "The data service refused for payment.", 402);
   }
-  const used = data && "current" in data ? (data.current as { monthlyUsageUsd?: number })?.monthlyUsageUsd : undefined;
+  const used =
+    data && "current" in data
+      ? (data.current as { monthlyUsageUsd?: number })?.monthlyUsageUsd
+      : undefined;
   const cap =
     (data as { maxMonthlyUsageUsd?: number } | undefined)?.maxMonthlyUsageUsd ??
     (data as { monthlyUsageCreditsUsd?: number } | undefined)?.monthlyUsageCreditsUsd;
@@ -181,7 +180,6 @@ export async function assertApifyRunnable(
     throw new EnrichmentCallError("out_of_balance", "The data service refused for payment.", 402);
   }
 }
-
 
 async function enrichWithRegistry(
   company: FoundCompany,
@@ -243,7 +241,8 @@ export function createTokenApifyMacro(deps: {
   return {
     async search(criteria, limit, _onCost, onStats) {
       const token = await deps.token();
-      if (!token) throw new EnrichmentCallError("not_configured", "The data service is not set up.", 401);
+      if (!token)
+        throw new EnrichmentCallError("not_configured", "The data service is not set up.", 401);
       await assertApifyRunnable(token, fetchImpl);
       const googleAds = deps.kind === "ads" && criteria.signal === "anuncios-google";
       const linkedInAds = deps.kind === "ads" && criteria.signal === "anuncios-linkedin";
@@ -262,7 +261,10 @@ export function createTokenApifyMacro(deps: {
       const country = criteria.country ?? "BR";
       const input =
         deps.kind === "jobs"
-          ? gupyDiscoveryInput((criteria.jobRoles ?? [criteria.query ?? "vaga"]).filter(Boolean)[0] ?? "vaga", limit)
+          ? gupyDiscoveryInput(
+              (criteria.jobRoles ?? [criteria.query ?? "vaga"]).filter(Boolean)[0] ?? "vaga",
+              limit,
+            )
           : googleAds
             ? googleAdsInput(queries, limit, country)
             : linkedInAds
@@ -309,7 +311,8 @@ export function createTokenApifyMacro(deps: {
                   : companyOf(row),
         )
         .filter((company): company is FoundCompany => company !== null);
-      const shouldMatchRegistry = Boolean(deps.registry) && (deps.kind === "ads" || deps.kind === "jobs");
+      const shouldMatchRegistry =
+        Boolean(deps.registry) && (deps.kind === "ads" || deps.kind === "jobs");
       const named = (
         shouldMatchRegistry
           ? await Promise.all(mapped.map((company) => enrichWithRegistry(company, deps.registry)))

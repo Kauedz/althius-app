@@ -1,6 +1,6 @@
 import type { Candidate, Round } from "@althius/contracts";
 import { discoveryCredits, formatCnpj, ROUND_MAX_RESULTS } from "@althius/contracts";
-import { Badge, Button, cn, Skeleton } from "@althius/ui-web";
+import { Badge, Button, cn, Skeleton, Spinner } from "@althius/ui-web";
 import {
   Table,
   TableBody,
@@ -12,7 +12,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@althius/ui-web/components/ui/tooltip";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import { Ban, Loader2, UserPlus, X } from "lucide-react";
+import { Ban, UserPlus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { OverLimitDialog } from "../../components/OverLimitDialog";
@@ -157,12 +157,7 @@ function ShortRun({ round, shown }: { round: Round; shown: number }) {
             disabled={state === "busy"}
             onClick={() => void widen()}
           >
-            {state === "busy" ? (
-              <Loader2
-                aria-hidden="true"
-                className="mr-1.5 size-3.5 animate-spin motion-reduce:animate-none"
-              />
-            ) : null}
+            {state === "busy" ? <Spinner aria-hidden="true" className="mr-1.5 size-3.5" /> : null}
             {next.label}
           </Button>
         ) : null}
@@ -284,7 +279,7 @@ export function DiscoveryResultsCard({ roundId, since }: { roundId: string; sinc
       className="flex items-center gap-2 px-1 text-[13px] text-muted-foreground"
       data-testid="discovery-progress"
     >
-      <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />
+      <Spinner aria-hidden="true" className="size-4" />
       <span>
         {round.running ? roundLabels.status(round)?.text : <Trans>Searching for companies…</Trans>}
       </span>

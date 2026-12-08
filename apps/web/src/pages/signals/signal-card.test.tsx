@@ -72,13 +72,51 @@ describe("SignalCard", () => {
     expect(container.textContent).toContain(label);
   });
 
-  it("rounds the cover with the card, so the corners stay round when the card is raised on hover", async () => {
+  it("is a 16px data card, with no cover and no light following the pointer", async () => {
     await show(<SignalCard type={type()} active={0} onOpen={vi.fn()} />);
     const card = container.querySelector("article");
-    expect(card?.className).toContain("rounded-xl");
-    expect(card?.className).toContain("overflow-hidden");
-    const cover = card?.querySelector(".signal-cover");
-    expect(cover?.className).toContain("rounded-t-[inherit]");
+    expect(card?.className).toContain("rounded-2xl");
+    expect(card?.className).not.toContain("overflow-hidden");
+    expect(container.querySelector(".signal-cover")).toBeNull();
+    expect(container.querySelector(".ui-spotlight-card")).toBeNull();
+  });
+
+  it("shows the active monitors as the big number in Oswald 200", async () => {
+    await show(<SignalCard type={type()} active={3} onOpen={vi.fn()} />);
+    const number = container.querySelector('article > span[class*="text-[46px]"]');
+    expect(number?.textContent).toBe("3");
+    expect(number?.className).toContain("font-heading");
+    expect(number?.className).toContain("font-extralight");
+  });
+
+  it("stands out in bone when monitors are active and stays graphite when dormant", async () => {
+    await show(<SignalCard type={type()} active={3} onOpen={vi.fn()} />);
+    expect(container.querySelector("article")?.className).toContain("bg-bone");
+    await show(<SignalCard type={type()} active={0} onOpen={vi.fn()} />);
+    expect(container.querySelector("article")?.className).toContain("bg-card");
+    expect(container.querySelector("article")?.className).not.toContain("bg-bone");
+  });
+
+  it("lets tone override the active-count rule", async () => {
+    await show(<SignalCard type={type()} active={0} onOpen={vi.fn()} tone="bone" />);
+    expect(container.querySelector("article")?.className).toContain("bg-bone");
+    await show(<SignalCard type={type()} active={3} onOpen={vi.fn()} tone="graphite" />);
+    expect(container.querySelector("article")?.className).toContain("bg-card");
+  });
+
+  it("draws the family icon by hand, 20px in the top-right corner", async () => {
+    await show(<SignalCard type={type()} active={0} onOpen={vi.fn()} />);
+    const card = container.querySelector("article");
+    const icon = card?.querySelector(":scope > span > svg");
+    expect(icon?.getAttribute("stroke-width")).toBe("1.8");
+    expect(icon?.getAttribute("fill")).toBe("none");
+    expect(icon?.classList.contains("size-5")).toBe(true);
+  });
+
+  it("carries no temperature: a catalog type has none to show", async () => {
+    await show(<SignalCard type={type()} active={3} onOpen={vi.fn()} />);
+    expect(container.querySelector(".signal-pulse")).toBeNull();
+    expect(container.textContent).not.toMatch(/hot|warm|cold/i);
   });
 
   it("opens the signal on a click", async () => {

@@ -17,10 +17,11 @@ import {
   Input,
   NativeSelect,
   NativeSelectOption,
+  Spinner,
   Textarea,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { CheckCircle2, Loader2, Plus, ShieldAlert, Trash2 } from "lucide-react";
+import { CheckCircle2, Plus, ShieldAlert, Trash2 } from "lucide-react";
 import type { FormEvent } from "react";
 import { useMemo, useState } from "react";
 import { useChannelLabels, useLinkedinKindLabels } from "./sequence-labels";
@@ -324,9 +325,7 @@ export function NewSequenceDialog({
                   disabled={checkingWhatsapp}
                   onClick={() => void validateWhatsappPhone()}
                 >
-                  {checkingWhatsapp ? (
-                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                  ) : null}
+                  {checkingWhatsapp ? <Spinner className="size-3.5" aria-hidden="true" /> : null}
                   <Trans>Validate WhatsApp</Trans>
                 </Button>
               ) : null}

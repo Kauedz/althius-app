@@ -63,7 +63,10 @@ export function AccountContacts({
               </Trans>
             </p>
           )}
-          <div className="overflow-x-auto rounded-xl border border-border">
+          {/* Dense table: Source Sans 3 here by the approved hybrid concession — the manual wants
+              Oswald everywhere, but Kauê kept the neutral sans for dense account tables
+              (2026-12-07), where the condensed face tires in long rows. */}
+          <div className="overflow-x-auto rounded-2xl border border-border font-dense">
             <ContactsTable
               contacts={contacts}
               showCompany={false}

@@ -267,20 +267,20 @@
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 12%, transparent);
 }
 .wfc-run-badge[data-run-status="running"] {
-  color: var(--stage-hot, #d97706);
-  box-shadow: 0 0 0 1px var(--stage-hot, #d97706);
+  color: var(--stage-hot, #f7054f);
+  box-shadow: 0 0 0 1px var(--stage-hot, #f7054f);
 }
 .wfc-run-badge[data-run-status="completed"] {
-  color: var(--stage-won, #16a34a);
-  box-shadow: 0 0 0 1px var(--stage-won, #16a34a);
+  color: var(--stage-won, #2e7d5b);
+  box-shadow: 0 0 0 1px var(--stage-won, #2e7d5b);
 }
 .wfc-run-badge[data-run-status="failed"] {
   color: var(--destructive);
   box-shadow: 0 0 0 1px var(--destructive);
 }
 .wfc-run-badge[data-run-status="waiting_approval"] {
-  color: var(--stage-meeting, #7c3aed);
-  box-shadow: 0 0 0 1px var(--stage-meeting, #7c3aed);
+  color: var(--stage-meeting, #f7054f);
+  box-shadow: 0 0 0 1px var(--stage-meeting, #f7054f);
 }
 .wfc-node[data-run-status="skipped"] .wfc-card {
   opacity: 0.55;

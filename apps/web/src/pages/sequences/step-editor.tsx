@@ -14,14 +14,21 @@ import {
   SEQUENCE_CHANNELS,
   SEQUENCE_VARIABLES,
 } from "@althius/contracts";
-import { Button, cn, Input, NativeSelect, NativeSelectOption, Textarea } from "@althius/ui-web";
+import {
+  Button,
+  cn,
+  Input,
+  NativeSelect,
+  NativeSelectOption,
+  Spinner,
+  Textarea,
+} from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Code2,
-  Loader2,
   RotateCcw,
   ShieldAlert,
   Trash2,
@@ -235,9 +242,7 @@ export function StepEditor({
                 disabled={checkingWhatsapp}
                 onClick={() => void checkWhatsapp()}
               >
-                {checkingWhatsapp ? (
-                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                ) : null}
+                {checkingWhatsapp ? <Spinner className="size-3.5" aria-hidden="true" /> : null}
                 {t`Validate WhatsApp`}
               </Button>
             ) : null}

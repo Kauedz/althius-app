@@ -130,7 +130,7 @@ export function SidebarWideTabs({
             aria-selected={selected}
             data-testid={`sidebar-wide-tab-${item.id}`}
             onClick={() => onTab(item.id)}
-            className={`flex h-7 items-center gap-1.5 rounded-full px-3 text-[13px] transition-colors ${
+            className={`flex h-7 items-center gap-1.5 rounded-none px-3 font-heading text-[13px] uppercase tracking-[0.18em] transition-colors ${
               selected
                 ? "bg-foreground/[0.09] font-medium text-foreground"
                 : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground"

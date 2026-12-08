@@ -5,6 +5,7 @@ import type {
   ThreadMessage,
   VoiceStatus,
 } from "@althius/contracts";
+import { isPrimaryBot } from "@althius/contracts";
 import {
   answerableAskMessageIds,
   channelMessageSender,
@@ -399,7 +400,8 @@ function SpaceShell() {
   useEffect(() => {
     if (arrivedWithoutBot) navigate("/onboarding", { replace: true });
   }, [arrivedWithoutBot, navigate]);
-  useOnboardingOffer(initialBotsLoaded && bots.length > 0);
+  const primaryBotId = bots.find((bot) => isPrimaryBot(bot))?.id;
+  useOnboardingOffer(initialBotsLoaded && bots.length > 0, primaryBotId);
   const { speakingMessageId, speakMessage } = useReadAloud({
     active,
     snapshot,

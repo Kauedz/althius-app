@@ -51,7 +51,7 @@ function database(rounds: unknown[] = [roundRow()]) {
           data: Record<string, unknown>;
         }) => {
           const id = where.id;
-          const row = created.find((item, index) => (id ? `cand-${index + 1}` === id : false));
+          const row = created.find((_item, index) => (id ? `cand-${index + 1}` === id : false));
           if (row && data.profile) row.profile = data.profile;
           return { count: row ? 1 : 0 };
         },

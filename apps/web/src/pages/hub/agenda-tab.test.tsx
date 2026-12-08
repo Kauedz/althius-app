@@ -95,6 +95,7 @@ vi.mock("@althius/ui-web", () => ({
   Input: (props: ComponentProps<"input">) => <input {...props} />,
   NativeSelect: (props: ComponentProps<"select">) => <select {...props} />,
   NativeSelectOption: (props: ComponentProps<"option">) => <option {...props} />,
+  Spinner: (props: ComponentProps<"span">) => <span role="status" {...props} />,
   Switch: ({
     id,
     checked,

@@ -98,10 +98,10 @@ describe("selectable bot icon sets", () => {
   });
 
   it("saves a chosen color as a plain color", async () => {
-    await render("#10B981");
+    await render("#FD6D1F");
     await click("Customize bot avatar");
-    await click("Color #EF4444");
-    expect(changed).toHaveBeenLastCalledWith("#EF4444", undefined);
+    await click("Color #FF4F2C");
+    expect(changed).toHaveBeenLastCalledWith("#FF4F2C", undefined);
   });
   it("leaves a photo intact until the user explicitly selects another set", async () => {
     const photo = "data:image/png;base64,abc";
@@ -119,14 +119,14 @@ describe("selectable bot icon sets", () => {
     await render("#8B5CF6::shape_2", "organic");
     await click("Customize bot avatar");
     expect(changed).not.toHaveBeenCalled();
-    await click("Color #10B981");
-    expect(changed).toHaveBeenLastCalledWith("#10B981", undefined);
+    await click("Color #FD6D1F");
+    expect(changed).toHaveBeenLastCalledWith("#FD6D1F", undefined);
     expect(button("Signal").getAttribute("aria-selected")).toBe("true");
     await click("Orbe");
-    expect(changed).toHaveBeenLastCalledWith("#10B981", "althius");
+    expect(changed).toHaveBeenLastCalledWith("#FD6D1F", "althius");
   });
 
-  it("draws the Orbe's default as the ink it really is, not as the violet it is stored as", async () => {
+  it("draws the Orbe's default as the ink it really is, not as the pink it is stored as", async () => {
     await render(DEFAULT_BOT_AVATAR_COLOR, "althius");
     await click("Customize bot avatar");
     const ink = button("Black or white, following the theme");
@@ -136,8 +136,8 @@ describe("selectable bot icon sets", () => {
     expect(ink.style.backgroundColor).toBe("");
     expect(() => button(`Color ${DEFAULT_BOT_AVATAR_COLOR}`)).toThrow();
 
-    await click("Color #10B981");
-    expect(changed).toHaveBeenLastCalledWith("#10B981", undefined);
+    await click("Color #FD6D1F");
+    expect(changed).toHaveBeenLastCalledWith("#FD6D1F", undefined);
     expect(button("Black or white, following the theme").getAttribute("aria-pressed")).toBe(
       "false",
     );
@@ -145,7 +145,7 @@ describe("selectable bot icon sets", () => {
     expect(changed).toHaveBeenLastCalledWith(DEFAULT_BOT_AVATAR_COLOR, undefined);
   });
 
-  it("starts the Orbe's colors with its ink and a violet that paints, and has no white", async () => {
+  it("starts the Orbe's colors with its ink, then the signal palette, and has no bone", async () => {
     await render(DEFAULT_BOT_AVATAR_COLOR, "althius");
     await click("Customize bot avatar");
     const swatches = [...document.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")].map(
@@ -153,27 +153,27 @@ describe("selectable bot icon sets", () => {
     );
     expect(swatches.slice(0, 3)).toEqual([
       "Black or white, following the theme",
-      "Color #A97EFE",
-      "Color #10B981",
+      "Color #FD6D1F",
+      "Color #FF4F2C",
     ]);
-    expect(swatches).not.toContain("Color #FFFFFF");
-    // The violet is another value than the saved default, so it paints the Orbe instead of leaving it ink.
-    await click("Color #A97EFE");
-    expect(changed).toHaveBeenLastCalledWith("#A97EFE", undefined);
-    expect(button("Color #A97EFE").getAttribute("aria-pressed")).toBe("true");
+    expect(swatches).not.toContain("Color #F4F4F4");
+    // The orange is another value than the saved default, so it paints the Orbe instead of leaving it ink.
+    await click("Color #FD6D1F");
+    expect(changed).toHaveBeenLastCalledWith("#FD6D1F", undefined);
+    expect(button("Color #FD6D1F").getAttribute("aria-pressed")).toBe("true");
     expect(button("Black or white, following the theme").getAttribute("aria-pressed")).toBe(
       "false",
     );
   });
 
-  it("gives the Signal its own violet when the Orbe's violet is carried over", async () => {
-    await render("#A97EFE", "althius");
+  it("keeps the Orbe's color when switching to the Signal", async () => {
+    await render("#FD6D1F", "althius");
     await click("Customize bot avatar");
     await click("Signal");
-    expect(changed).toHaveBeenLastCalledWith(DEFAULT_BOT_AVATAR_COLOR, "organic");
+    expect(changed).toHaveBeenLastCalledWith("#FD6D1F", "organic");
   });
 
-  it("keeps the violet swatch for the Signal, which does take it", async () => {
+  it("keeps the default swatch for the Signal, which does take it", async () => {
     await render(DEFAULT_BOT_AVATAR_COLOR, "organic");
     await click("Customize bot avatar");
     expect(button(`Color ${DEFAULT_BOT_AVATAR_COLOR}`).getAttribute("aria-pressed")).toBe("true");

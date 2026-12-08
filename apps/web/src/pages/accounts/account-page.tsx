@@ -4,9 +4,17 @@ import type {
   CommitteeEnrichmentRequest,
   Signal,
 } from "@althius/contracts";
-import { signalScore } from "@althius/contracts";
+import { signalScore, temperatureForSignalScore } from "@althius/contracts";
 import { DEFAULT_BOT_AVATAR_COLOR } from "@althius/core";
-import { Button, Tabs, TabsContent, TabsList, TabsTrigger, toast } from "@althius/ui-web";
+import {
+  Button,
+  SignalPulse,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  toast,
+} from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowUpRight, ChevronLeft, Zap } from "lucide-react";
 import type { ReactNode } from "react";
@@ -42,6 +50,7 @@ import {
   canTransferAccount,
   SignalScoreGauge,
   SignalScoreReasons,
+  useTemperatureLabel,
 } from "./account-parts";
 import { AccountSection, NotFound, SectionEmpty } from "./account-section";
 import { AccountSidebar } from "./account-sidebar";
@@ -80,8 +89,13 @@ function Header({
   /** Where the account stands in the CRM, in the line under the name. */
   crmSlot?: ReactNode;
 }) {
+  const { t } = useLingui();
+  const temperatureLabel = useTemperatureLabel();
   const scored = signals.length > 0 ? signalScore(signals, new Date()) : null;
   const score = scored?.score ?? account.signalScore ?? 0;
+  // The signals the score is made of: fresh ones in full, older ones counting less.
+  const captured = scored ? scored.fresh + scored.older : 0;
+  const temperature = temperatureForSignalScore(score);
   return (
     <header className="flex items-start gap-4">
       <CompanyMark
@@ -104,7 +118,16 @@ function Header({
         </div>
         {scored ? <SignalScoreReasons score={score} detail={scored} /> : null}
       </div>
-      <SignalScoreGauge score={score} size="lg" {...(scored ? { detail: scored } : {})} />
+      <div className="flex flex-col items-center gap-1.5">
+        <SignalScoreGauge score={score} size="lg" {...(scored ? { detail: scored } : {})} />
+        {scored ? (
+          <span className="inline-flex items-center gap-2 text-xs whitespace-nowrap text-muted-foreground">
+            <SignalPulse temperature={temperature} size={16} />
+            {temperatureLabel(temperature)} ·{" "}
+            {captured === 1 ? t`1 signal captured` : t`${captured} signals captured`}
+          </span>
+        ) : null}
+      </div>
     </header>
   );
 }

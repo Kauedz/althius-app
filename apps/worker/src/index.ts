@@ -13,6 +13,7 @@ import {
   ChainedEnrichment,
   ComposioConnector,
   collectInstagramEngagement,
+  createAutomationHandlers,
   createComposioApifyCollector,
   createComposioSchemaGuard,
   createDiscoveryDependencies,
@@ -23,9 +24,7 @@ import {
   createOutboundSender,
   createSearxngFirecrawlSignalCollector,
   createSequenceDispatcher,
-  createAutomationHandlers,
   dispatchTriggerWorkflows,
-  runDueWorkflowSchedules,
   dnsEmailCheck,
   EnrichmentSettings,
   IntegrationProviderSettings,
@@ -47,6 +46,7 @@ import {
   reconcileMeetingBookings,
   reconcilePendingCallAnalyses,
   routeSignalCollectors,
+  runDueWorkflowSchedules,
   type SenderRoutes,
   senderAvailability,
   TregSignalCollector,
@@ -627,7 +627,10 @@ async function main() {
               },
               onAccountChange: (spaceId) => accountEvents.notify(spaceId),
               onFunnelEvent: async (storedEvent) => {
-                const channel = typeof storedEvent.payload.channel === "string" ? storedEvent.payload.channel : null;
+                const channel =
+                  typeof storedEvent.payload.channel === "string"
+                    ? storedEvent.payload.channel
+                    : null;
                 const basePayload: Record<string, unknown> = {
                   ...storedEvent.payload,
                   eventId: storedEvent.id,
@@ -648,8 +651,10 @@ async function main() {
                   storedEvent.eventType === "signal_added"
                     ? ["signal", "funnel_event"]
                     : ["funnel_event"];
-                if (storedEvent.eventType === "inbound_reply" && channel === "whatsapp") kinds.push("whatsapp");
-                if (storedEvent.eventType === "inbound_reply" && channel === "email") kinds.push("email");
+                if (storedEvent.eventType === "inbound_reply" && channel === "whatsapp")
+                  kinds.push("whatsapp");
+                if (storedEvent.eventType === "inbound_reply" && channel === "email")
+                  kinds.push("email");
                 for (const triggerKind of kinds) {
                   try {
                     await dispatchTriggerWorkflows(automationRuntimeDeps, {

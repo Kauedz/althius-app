@@ -1,6 +1,6 @@
 import { RevealGroup } from "@althius/ui-web";
 import type { ReactNode } from "react";
-import { familyIcon } from "./signal-card";
+import { familyIcon } from "./hand-icons";
 
 /**
  * One family of the catalog: its icon, name and how many signals it has, over a grid that fills the width. The cards

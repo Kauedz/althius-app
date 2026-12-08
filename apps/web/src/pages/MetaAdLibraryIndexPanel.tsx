@@ -16,7 +16,8 @@ export function MetaAdLibraryIndexPanel() {
   });
   const request = useMutation({
     mutationFn: () => rpc.metaAdLibraryIndex.request({ segment: "contabilidade" }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queries.metaAdLibraryIndex.status.key() }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: queries.metaAdLibraryIndex.status.key() }),
   });
 
   const data = status.data;
@@ -35,7 +36,10 @@ export function MetaAdLibraryIndexPanel() {
             <Trans>Meta Ad Library index</Trans>
           </h2>
           <p className="text-[13px] text-muted-foreground">
-            <Trans>Nightly pull of active ads in Brazil, used by Discovery to match advertisers without a live scrape.</Trans>
+            <Trans>
+              Nightly pull of active ads in Brazil, used by Discovery to match advertisers without a
+              live scrape.
+            </Trans>
           </p>
         </div>
         {data ? (

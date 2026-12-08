@@ -14,7 +14,10 @@ export type DiscoveryCredits = {
     botId?: string | undefined;
     runId?: string | undefined;
     source: string;
-  }): Promise<{ ok: true; entryId?: string | null | undefined } | { ok: false; balance?: PlatformCreditBalance }>;
+  }): Promise<
+    | { ok: true; entryId?: string | null | undefined }
+    | { ok: false; balance?: PlatformCreditBalance }
+  >;
   refund(entryId: string): Promise<void>;
   /** What a lookup really cost, on its charge; absent in a ledger that does not keep it. */
   recordCost?(entryId: string, costMicros: bigint): Promise<void>;

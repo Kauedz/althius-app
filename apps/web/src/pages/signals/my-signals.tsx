@@ -1,5 +1,6 @@
+import type { SignalTemperature } from "@althius/contracts";
 import { formatCron } from "@althius/core";
-import { Button, buttonVariants, CountUp } from "@althius/ui-web";
+import { Button, buttonVariants, CountUp, SignalPulse } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Lightning, Pause, Play } from "@phosphor-icons/react";
 import { Zap } from "lucide-react";
@@ -14,9 +15,19 @@ import { formatSignalDate } from "../accounts/account-signals";
 const COLLAPSED = 8;
 
 /** One number in the compact KPI strip, kept as a dt/dd pair for screen readers. */
-function Stat({ label, value }: { label: string; value: number }) {
+function Stat({
+  label,
+  value,
+  pulse,
+}: {
+  label: string;
+  value: number;
+  /** The pulse that marks this stat's temperature, when it has one. */
+  pulse?: SignalTemperature;
+}) {
   return (
     <div className="flex min-w-0 items-baseline gap-2 px-4 py-2.5">
+      {pulse ? <SignalPulse temperature={pulse} size={16} className="self-center" /> : null}
       <dd className="font-heading text-[24px] leading-none font-light tabular-nums">
         <CountUp to={value} trigger="load" />
       </dd>
@@ -49,12 +60,13 @@ export function MySignals({
   const locale = i18n?.locale || "pt-BR";
   const [expanded, setExpanded] = useState(false);
   const [started, setStarted] = useState<ReadonlySet<string>>(new Set());
-  // A count of zero tells nothing, so only the counts that are something are shown.
-  const stats = [
+  const allStats: Array<{ label: string; value: number; pulse?: SignalTemperature }> = [
     { label: t`Active signals`, value: monitors.filter((monitor) => monitor.active).length },
-    { label: t`Hot accounts`, value: hotAccounts },
+    { label: t`Hot accounts`, value: hotAccounts, pulse: "hot" },
     { label: t`Sequences`, value: activeSequences },
-  ].filter((stat) => stat.value > 0);
+  ];
+  // A count of zero tells nothing, so only the counts that are something are shown.
+  const stats = allStats.filter((stat) => stat.value > 0);
   const sorted = [...monitors].sort((a, b) => Number(b.active) - Number(a.active));
   const visible = expanded ? sorted : sorted.slice(0, COLLAPSED);
   async function runNow(routineId: string) {
@@ -96,7 +108,7 @@ export function MySignals({
               data-testid="signals-kpis"
             >
               {stats.map((stat) => (
-                <Stat key={stat.label} label={stat.label} value={stat.value} />
+                <Stat key={stat.label} label={stat.label} value={stat.value} pulse={stat.pulse} />
               ))}
             </dl>
           ) : null}

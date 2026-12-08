@@ -227,7 +227,10 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
     const latest = runsQuery.data?.[0];
     if (!latest) return;
     setLastRun((current) => {
-      if (!current || new Date(latest.createdAt).getTime() > new Date(current.createdAt).getTime()) {
+      if (
+        !current ||
+        new Date(latest.createdAt).getTime() > new Date(current.createdAt).getTime()
+      ) {
         return latest;
       }
       return current.id === latest.id ? latest : current;
@@ -299,7 +302,7 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
   const lastRunId = lastRun?.id ?? null;
   const lastRunStatus = lastRun?.status ?? null;
   useEffect(() => {
-    if (!lastRunId || lastRunStatus !== "running" && lastRunStatus !== "queued") return;
+    if (!lastRunId || (lastRunStatus !== "running" && lastRunStatus !== "queued")) return;
     let cancelled = false;
     const tick = async () => {
       try {
@@ -367,7 +370,7 @@ function WorkflowEditor({ workflowId }: { workflowId: string }) {
               : t`All changes saved`}
         </span>
         <div className="ms-auto flex items-center gap-2">
-          {runStatusText ?? runMessage ? (
+          {(runStatusText ?? runMessage) ? (
             <span className="text-[12px] text-muted-foreground" data-testid="workflow-run-status">
               {runStatusText ?? runMessage}
             </span>

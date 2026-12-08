@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { cepGeoRowOf } from "./cep-geo-import.js";
 
-const HEADER = ["cep", "logradouro", "localidade", "id_municipio", "nome_municipio", "sigla_uf", "lat", "lon"];
+const HEADER = [
+  "cep",
+  "logradouro",
+  "localidade",
+  "id_municipio",
+  "nome_municipio",
+  "sigla_uf",
+  "lat",
+  "lon",
+];
 
 describe("cepGeoRowOf", () => {
   it("reads a CEPS-Brasil line and pads a short CEP", () => {

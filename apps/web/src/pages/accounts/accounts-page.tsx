@@ -480,7 +480,7 @@ function AccountsPageContent() {
             }}
           />
         ) : (
-          <div className="min-h-0 overflow-auto [&_[data-slot=table-container]]:overflow-visible">
+          <div className="min-h-0 overflow-auto font-dense [&_[data-slot=table-container]]:overflow-visible">
             <AccountsTable
               accounts={shown}
               filters={tableFilters}
@@ -532,7 +532,7 @@ function AccountsPageContent() {
             }
           />
         ) : (
-          <div className="min-h-0 overflow-x-hidden overflow-y-auto [&_[data-slot=table-container]]:overflow-visible">
+          <div className="min-h-0 overflow-x-hidden overflow-y-auto font-dense [&_[data-slot=table-container]]:overflow-visible">
             <ContactsTable
               contacts={shownContacts}
               onEdit={setEditingContact}

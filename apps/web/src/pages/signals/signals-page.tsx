@@ -60,6 +60,15 @@ export function SignalsPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-10 overflow-auto px-6 pb-10">
+      <header>
+        {/* The brand phrase, never translated (Manual v2.0, cap. 03). Only ANTES. carries the
+            gradient — one keyword per piece — and the fillet opens the section below. */}
+        <h1 className="text-[32px] leading-[1.1]">
+          TODA VENDA COMEÇA{" "}
+          <span className="bg-al-gradient bg-clip-text text-transparent">ANTES.</span>
+        </h1>
+        <hr aria-hidden="true" className="mt-4 h-0.5 border-0 bg-al-gradient" />
+      </header>
       <MySignals
         monitors={shownMonitors}
         hotAccounts={hotAccounts}

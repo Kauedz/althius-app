@@ -7,7 +7,6 @@ import type { AdapterContext, ConnectorProvider } from "@althius/adapter-kit";
 import type { DiscoveryCriteria } from "@althius/contracts";
 import { normalizeDomain, segmentById } from "@althius/contracts";
 import { SIGNAL_DISCOVERY_RECIPES } from "@althius/core/signal-catalog";
-import { getLogger } from "@althius/logging";
 import {
   APIFY_RUN_ACTOR_TOOL,
   APIFY_TIMEOUT_SECONDS,
@@ -35,7 +34,7 @@ export const DEFAULT_APIFY_ACTOR_COMPANIES = "compass~crawler-google-places";
 export const APIFY_DISCOVERY_NOT_CONNECTED = "Apify is not connected";
 
 /** Whether an error means a source has no key: the search found nothing there, it did not fail. */
-function isNotSetUpError(error: unknown): boolean {
+function _isNotSetUpError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
   return /not set up/i.test(message) || isDisconnectedError(error);
 }
@@ -178,8 +177,8 @@ export function gupyDiscoveryInput(role: string, limit: number): Record<string, 
   };
 }
 
-
-const ATS_DOMAIN = /(?:^|\.)((?:gupy|greenhouse|lever|workable|breezy|ashbyhq|pinpointhq|recruitee|jobvite|ultipro|adp|workday|successfactors|kenoby|convenia|pandape|99jobs)\.(?:io|com|co|net|com\.br)|linkedin\.com|indeed\.com|glassdoor\.com)$/i;
+const ATS_DOMAIN =
+  /(?:^|\.)((?:gupy|greenhouse|lever|workable|breezy|ashbyhq|pinpointhq|recruitee|jobvite|ultipro|adp|workday|successfactors|kenoby|convenia|pandape|99jobs)\.(?:io|com|co|net|com\.br)|linkedin\.com|indeed\.com|glassdoor\.com)$/i;
 
 const CAREER_NAME_PREFIX =
   /^(?:carreiras?|careers?|vagas|jobs?|trabalhe(?:\s+(?:conosco|na|no|em))?|portal(?:\s+de\s+vagas)?)\s+/i;

@@ -88,7 +88,9 @@ export function SignalPicker({
           />
           <div role="listbox" aria-label={t`Signal`} className="max-h-72 overflow-y-auto">
             <label
+              // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: each option is a label so a click anywhere on it toggles its checkbox.
               role="option"
+              tabIndex={-1}
               data-value=""
               aria-selected={value.length === 0}
               className="flex cursor-pointer items-start gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
@@ -103,7 +105,9 @@ export function SignalPicker({
             {matched.map((item) => (
               <label
                 key={item.id}
+                // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: each option is a label so a click anywhere on it toggles its checkbox.
                 role="option"
+                tabIndex={-1}
                 data-value={item.id}
                 aria-selected={value.includes(item.id)}
                 data-disabled={item.soon ? "true" : undefined}
@@ -134,9 +138,7 @@ export function SignalPicker({
           aria-label={t`When several signals are chosen`}
           className="flex w-full rounded-lg bg-muted p-1"
           value={[allRequired ? "all" : "any"]}
-          onValueChange={([next]) =>
-            onChange({ signals: [...value], allRequired: next === "all" })
-          }
+          onValueChange={([next]) => onChange({ signals: [...value], allRequired: next === "all" })}
           spacing={1}
         >
           <ToggleGroupItem

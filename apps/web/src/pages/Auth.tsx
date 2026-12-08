@@ -36,9 +36,9 @@ function isWaitlisted(error: unknown): boolean {
   );
 }
 
-const fieldClass = "mt-2 h-12 rounded-xl px-4 text-base md:text-base";
+const fieldClass = "mt-2 h-12 rounded-none px-4 text-base md:text-base";
 const CODE_LENGTH = 6;
-export const submitClass = "mt-3 h-12 w-full rounded-xl text-base";
+export const submitClass = "mt-3 h-12 w-full rounded-none text-base";
 
 export function AuthPage({ mode }: { mode: AuthMode }) {
   const { t } = useLingui();
@@ -393,7 +393,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
                         <InputOTPSlot
                           key={index}
                           index={index}
-                          className="size-12 text-lg first:rounded-l-xl last:rounded-r-xl"
+                          className="size-12 text-lg first:rounded-l-none last:rounded-r-none"
                         />
                       ))}
                     </InputOTPGroup>
@@ -659,16 +659,20 @@ function AuthSplitFrame({
           className="mx-auto flex w-full max-w-[480px] flex-1 flex-col items-start justify-center py-12"
         >
           {note ? <p className="font-hand text-lg text-muted-foreground">{note}</p> : null}
-          <h1 aria-live="polite" className="mb-8 text-balance text-4xl font-medium tracking-tight">
+          <h1 aria-live="polite" className="mb-8 text-balance text-4xl tracking-tight">
             {title}
           </h1>
           {children}
         </form>
       </div>
       <aside className="hidden flex-col justify-center gap-6 px-16 lg:flex">
-        <p className="text-label font-medium tracking-[0.2em] text-muted-foreground">Revenue OS</p>
-        <p className="max-w-xl text-balance text-4xl font-light uppercase tracking-tight">
-          <Trans>Run your company’s go-to-market with specialist agents.</Trans>
+        <p className="label-brand">Revenue OS</p>
+        {/* Brand phrase (Manual v2.0, cap. 03): always identical, never translated. */}
+        <p className="max-w-xl font-heading text-[40px] leading-[1.0] font-extralight text-balance text-foreground xl:text-[56px]">
+          TODA VENDA COMEÇA ANTES.
+        </p>
+        <p className="font-heading text-[13px] uppercase tracking-[0.18em] text-muted-foreground">
+          SINAIS DE COMPRA, NÃO LISTAS.
         </p>
         <p className="max-w-xl text-muted-foreground">
           <Trans>
@@ -700,7 +704,7 @@ export function AuthFrame({
         <AlthiusLogo className="h-10" />
         <h1
           aria-live="polite"
-          className="mb-9 mt-9 text-balance text-center text-4xl font-medium tracking-tight"
+          className="mb-9 mt-9 text-balance text-center text-4xl tracking-tight"
         >
           {title}
         </h1>

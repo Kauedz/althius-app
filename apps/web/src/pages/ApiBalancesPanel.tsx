@@ -45,7 +45,12 @@ function statusLabel(status: string, t: (strings: TemplateStringsArray) => strin
   }
 }
 
-function money(used: number | undefined, cap: number | undefined, unit: ProviderRow["unit"], locale: string) {
+function money(
+  used: number | undefined,
+  cap: number | undefined,
+  unit: ProviderRow["unit"],
+  locale: string,
+) {
   const format = (value: number) =>
     unit === "usd"
       ? value.toLocaleString(locale, { style: "currency", currency: "USD" })
@@ -119,10 +124,15 @@ export function ApiBalancesPanel() {
             const usage = money(row.used, row.cap, row.unit, i18n.locale);
             const reset = formatWhen(row.resetAt ?? row.expiresAt, i18n.locale);
             return (
-              <li key={row.id} className="flex flex-col gap-1 rounded-lg border border-border/70 p-3">
+              <li
+                key={row.id}
+                className="flex flex-col gap-1 rounded-lg border border-border/70 p-3"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium">{row.name}</span>
-                  <Badge variant={row.warning ? "destructive" : row.configured ? "secondary" : "outline"}>
+                  <Badge
+                    variant={row.warning ? "destructive" : row.configured ? "secondary" : "outline"}
+                  >
                     {statusLabel(row.status, t)}
                   </Badge>
                 </div>
@@ -130,15 +140,13 @@ export function ApiBalancesPanel() {
                   {row.plan ? <span>{row.plan}</span> : null}
                   {usage ? <span>{usage}</span> : null}
                   {reset ? (
-                    <span>
-                      {row.resetAt ? t`Resets ${reset}` : t`Expires ${reset}`}
-                    </span>
+                    <span>{row.resetAt ? t`Resets ${reset}` : t`Expires ${reset}`}</span>
                   ) : null}
                 </div>
                 {row.detail ? <p className="text-sm">{row.detail}</p> : null}
                 {row.billingUrl ? (
                   <a
-                    className={buttonVariants({ variant: "link", size: "sm" }) + " h-auto w-fit px-0"}
+                    className={`${buttonVariants({ variant: "link", size: "sm" })} h-auto w-fit px-0`}
                     href={row.billingUrl}
                     target="_blank"
                     rel="noopener noreferrer"

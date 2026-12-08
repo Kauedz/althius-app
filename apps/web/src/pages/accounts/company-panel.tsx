@@ -116,7 +116,6 @@ function PlaceByCep({
   );
 }
 
-
 /** The niche a company belongs to: its map category, or the segment it was proposed under. */
 const nicheOf = (candidate: Candidate) => candidate.profile?.category ?? candidate.segment ?? "";
 
@@ -311,127 +310,127 @@ export function CompanyPanel({
       className={cn("flex min-h-0 flex-col", opened && "lg:flex-row", className)}
     >
       <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col", opened && "max-lg:hidden")}>
-      <div className="flex min-h-12 shrink-0 items-center gap-2.5 px-4 py-2 shadow-[inset_0_-0.5px_0_var(--border)]">
-        <Checkbox
-          aria-label={t`Select all`}
-          checked={everyone}
-          disabled={count === 0}
-          onCheckedChange={onPickAll}
-        />
-        {picked.size > 0 ? (
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[12px] font-medium text-primary tabular-nums">
-              {t`${picked.size} selected`}
+        <div className="flex min-h-12 shrink-0 items-center gap-2.5 px-4 py-2 shadow-[inset_0_-0.5px_0_var(--border)]">
+          <Checkbox
+            aria-label={t`Select all`}
+            checked={everyone}
+            disabled={count === 0}
+            onCheckedChange={onPickAll}
+          />
+          {picked.size > 0 ? (
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[12px] font-medium text-primary tabular-nums">
+                {t`${picked.size} selected`}
+              </span>
+              <Button size="xs" disabled={busy} onClick={onSendPicked}>
+                <Trans>Send to Accounts</Trans>
+              </Button>
+              <Button size="xs" variant="outline" disabled={busy} onClick={onDismissPicked}>
+                <Trans>Dismiss</Trans>
+              </Button>
+            </div>
+          ) : (
+            <span className="text-[13px] font-medium">
+              {count === 1 ? t`${count} company` : t`${count} companies`}
             </span>
-            <Button size="xs" disabled={busy} onClick={onSendPicked}>
-              <Trans>Send to Accounts</Trans>
-            </Button>
-            <Button size="xs" variant="outline" disabled={busy} onClick={onDismissPicked}>
-              <Trans>Dismiss</Trans>
-            </Button>
-          </div>
-        ) : (
-          <span className="text-[13px] font-medium">
-            {count === 1 ? t`${count} company` : t`${count} companies`}
-          </span>
-        )}
-        {onMinimize ? (
-          <IconTooltip label={t`Minimize`}>
-            <Button
-              size="icon-xs"
-              variant="ghost"
-              className="ml-auto shrink-0"
-              aria-label={t`Minimize`}
-              onClick={onMinimize}
-            >
-              <Minus aria-hidden="true" />
-            </Button>
-          </IconTooltip>
-        ) : null}
-      </div>
-      {notice && count > 0 ? (
-        <div
-          role={notice.problem ? "alert" : "status"}
-          data-testid="discovery-panel-notice"
-          className={cn(
-            "border-b border-border/60 px-3 py-2 text-xs leading-snug",
-            notice.problem
-              ? "bg-destructive/10 text-destructive"
-              : "bg-muted/40 text-muted-foreground",
           )}
-        >
-          {notice.text}
+          {onMinimize ? (
+            <IconTooltip label={t`Minimize`}>
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                className="ml-auto shrink-0"
+                aria-label={t`Minimize`}
+                onClick={onMinimize}
+              >
+                <Minus aria-hidden="true" />
+              </Button>
+            </IconTooltip>
+          ) : null}
         </div>
-      ) : null}
-      {count === 0 ? (
-        emptyState ? (
+        {notice && count > 0 ? (
           <div
-            role={emptyState.problem ? "alert" : "status"}
-            className="flex flex-1 flex-col justify-center"
+            role={notice.problem ? "alert" : "status"}
+            data-testid="discovery-panel-notice"
+            className={cn(
+              "border-b border-border/60 px-3 py-2 text-xs leading-snug",
+              notice.problem
+                ? "bg-destructive/10 text-destructive"
+                : "bg-muted/40 text-muted-foreground",
+            )}
           >
+            {notice.text}
+          </div>
+        ) : null}
+        {count === 0 ? (
+          emptyState ? (
+            <div
+              role={emptyState.problem ? "alert" : "status"}
+              className="flex flex-1 flex-col justify-center"
+            >
+              <EmptyState
+                testId="discovery-empty-notice"
+                className="py-10"
+                icon={
+                  <Building2
+                    aria-hidden="true"
+                    className={emptyState.problem ? "text-destructive" : undefined}
+                  />
+                }
+                title={
+                  <span className={emptyState.problem ? "text-destructive" : undefined}>
+                    {emptyState.title}
+                  </span>
+                }
+                description={emptyState.description}
+                action={
+                  emptyState.actionLabel && emptyState.onAction ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="rounded-full"
+                      onClick={emptyState.onAction}
+                    >
+                      {emptyState.actionLabel}
+                    </Button>
+                  ) : undefined
+                }
+              />
+            </div>
+          ) : (
             <EmptyState
-              testId="discovery-empty-notice"
               className="py-10"
-              icon={
-                <Building2
-                  aria-hidden="true"
-                  className={emptyState.problem ? "text-destructive" : undefined}
-                />
-              }
-              title={
-                <span className={emptyState.problem ? "text-destructive" : undefined}>
-                  {emptyState.title}
-                </span>
-              }
-              description={emptyState.description}
-              action={
-                emptyState.actionLabel && emptyState.onAction ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="rounded-full"
-                    onClick={emptyState.onAction}
-                  >
-                    {emptyState.actionLabel}
-                  </Button>
-                ) : undefined
-              }
+              icon={<Building2 aria-hidden="true" />}
+              title={<Trans>No companies to review</Trans>}
+            />
+          )
+        ) : (
+          <div className="rk-scroll min-h-0 flex-1 overflow-auto font-dense">
+            <AccountsTable
+              accounts={candidates.map(accountFromCandidate)}
+              pinned={pinned}
+              selection={{
+                ids: picked,
+                onChange: (ids) => {
+                  if (onPickedChange) {
+                    onPickedChange(ids);
+                    return;
+                  }
+                  for (const candidate of candidates) {
+                    const on = ids.has(candidate.id);
+                    if (on !== picked.has(candidate.id)) onPick(candidate.id, on);
+                  }
+                },
+              }}
+              onRowClick={(account) => onOpen(account.id)}
+              companyLinked={false}
+              workflow="discovery"
+              selectedId={opened?.id ?? active}
+              onRowHover={onHover}
             />
           </div>
-        ) : (
-          <EmptyState
-            className="py-10"
-            icon={<Building2 aria-hidden="true" />}
-            title={<Trans>No companies to review</Trans>}
-          />
-        )
-      ) : (
-        <div className="rk-scroll min-h-0 flex-1 overflow-auto">
-          <AccountsTable
-            accounts={candidates.map(accountFromCandidate)}
-            pinned={pinned}
-            selection={{
-              ids: picked,
-              onChange: (ids) => {
-                if (onPickedChange) {
-                  onPickedChange(ids);
-                  return;
-                }
-                for (const candidate of candidates) {
-                  const on = ids.has(candidate.id);
-                  if (on !== picked.has(candidate.id)) onPick(candidate.id, on);
-                }
-              },
-            }}
-            onRowClick={(account) => onOpen(account.id)}
-            companyLinked={false}
-            workflow="discovery"
-            selectedId={opened?.id ?? active}
-            onRowHover={onHover}
-          />
-        </div>
-      )}
+        )}
       </div>
       {opened ? (
         <CompanyDetail

@@ -84,7 +84,7 @@ function RailNotices({
         <PopoverTrigger
           aria-label={label}
           data-testid="rail-notices-trigger"
-          className="t-rail-lift focus-brand app-no-drag relative flex size-9 items-center justify-center rounded-xl text-muted-foreground transition-colors duration-150 hover:bg-foreground/[0.06] hover:text-foreground motion-reduce:transition-none"
+          className="t-rail-lift focus-brand app-no-drag relative flex size-9 items-center justify-center rounded-none text-muted-foreground transition-colors duration-150 hover:bg-foreground/[0.06] hover:text-foreground motion-reduce:transition-none"
         >
           <Bell size={18} strokeWidth={1.7} aria-hidden="true" />
           {unread > 0 ? (
@@ -540,7 +540,7 @@ export function ShellSidebar({
               {!(activityMode || ((searchOpen || query) && (isMobile || mini))) ? null : (
                 <InputGroup
                   data-testid="sidebar-search"
-                  className="mx-3 mb-2 w-auto rounded-xl border border-border/60 bg-background text-muted-foreground focus-within:border-ring"
+                  className="mx-3 mb-2 w-auto rounded-none border border-border/60 bg-background text-muted-foreground focus-within:border-ring"
                 >
                   <InputGroupAddon>
                     <Search size={15} strokeWidth={1.7} aria-hidden="true" />

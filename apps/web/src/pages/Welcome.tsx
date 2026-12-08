@@ -30,15 +30,18 @@ export function WelcomePage() {
         <h1 className="ui-blur-in">
           <AlthiusLogo className="h-11 sm:h-14" />
         </h1>
+        {/* Brand phrase (Manual v2.0, cap. 03): always identical, never translated. */}
         <p
-          className="ui-blur-in mt-7 max-w-[480px] text-balance text-[19px] leading-[1.45] text-foreground/70 sm:text-[24px]"
+          className="ui-blur-in mt-7 max-w-[560px] font-heading text-[40px] leading-[1.0] font-extralight text-balance text-foreground sm:text-[56px]"
           style={{ animationDelay: "70ms" }}
         >
-          <Trans>
-            Your team of always-on agents
-            <br />
-            that you can give real work to.
-          </Trans>
+          TODA VENDA COMEÇA ANTES.
+        </p>
+        <p
+          className="ui-blur-in mt-4 font-heading text-[13px] uppercase tracking-[0.18em] text-muted-foreground"
+          style={{ animationDelay: "110ms" }}
+        >
+          SINAIS DE COMPRA, NÃO LISTAS.
         </p>
         <div
           className="ui-blur-in mt-8 flex flex-wrap items-center justify-center gap-2"
@@ -48,7 +51,7 @@ export function WelcomePage() {
             to="/sign-up"
             className={cn(
               buttonVariants({ variant: "default", size: "lg" }),
-              "app-no-drag rounded-full px-6 text-[15px]",
+              "app-no-drag px-6 text-[15px]",
             )}
           >
             <Trans>Sign up</Trans>
@@ -58,7 +61,7 @@ export function WelcomePage() {
             to="/sign-in"
             className={cn(
               buttonVariants({ variant: "ghost", size: "lg" }),
-              "app-no-drag rounded-full px-6 text-[15px] text-foreground/70 hover:text-foreground",
+              "app-no-drag px-6 text-[15px] text-foreground/70 hover:text-foreground",
             )}
           >
             <Trans>Sign in</Trans>

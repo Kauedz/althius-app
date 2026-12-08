@@ -128,12 +128,12 @@ describe("CreateBotDialog", () => {
       .mockRejectedValueOnce(new Error("Try again"));
     await render(onCreate);
     await click(button("Orbe"));
-    await click(button("Color #10B981"));
+    await click(button("Color #FD6D1F"));
     await typeName("Scout");
     await click(button("Create"));
-    expect(onCreate.mock.lastCall?.[0]).toMatchObject({ avatarSet: "althius", color: "#10B981" });
+    expect(onCreate.mock.lastCall?.[0]).toMatchObject({ avatarSet: "althius", color: "#FD6D1F" });
     await click(button("Create"));
-    expect(onCreate.mock.lastCall?.[0]).toMatchObject({ avatarSet: "althius", color: "#10B981" });
+    expect(onCreate.mock.lastCall?.[0]).toMatchObject({ avatarSet: "althius", color: "#FD6D1F" });
   });
 
   it("shows the error and stays open when creating fails", async () => {

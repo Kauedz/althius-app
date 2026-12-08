@@ -769,7 +769,7 @@ export const Composer = memo(function Composer({
         ref={composerBarRef}
         data-testid="composer-bar"
         data-expanded={expanded}
-        className={`grid grid-cols-[auto_minmax(0,1fr)_auto] content-end items-center rounded-3xl border border-border/60 bg-card pe-2.5 ps-3 transition-[border-color,box-shadow] duration-200 ease-out-soft focus-within:border-foreground/25 focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--foreground)_4%,transparent)] motion-reduce:transition-none ${
+        className={`grid grid-cols-[auto_minmax(0,1fr)_auto] content-end items-center rounded-none border border-border/60 bg-card pe-2.5 ps-3 transition-[border-color,box-shadow] duration-200 ease-out-soft focus-within:border-foreground/25 focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--foreground)_4%,transparent)] motion-reduce:transition-none ${
           expanded ? "gap-x-2 gap-y-2 pb-[9px] pt-3" : "gap-x-3.5 py-[9px]"
         }`}
       >
