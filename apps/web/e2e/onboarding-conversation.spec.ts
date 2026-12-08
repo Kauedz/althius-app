@@ -38,8 +38,11 @@ test("focus choice suggests apps and preserves a completed connection", async ({
       return { bottom, top };
     }),
   );
-  expect(cardBoxes[1].top - cardBoxes[0].bottom).toBeGreaterThanOrEqual(8);
-  expect(cardBoxes[2].top - cardBoxes[1].bottom).toBeGreaterThanOrEqual(8);
+  // Bounding rects are fractional, so an 8px gap can measure 7.9999px.
+  // Round the gaps to whole pixels: the requirement is a visible 8px gap,
+  // and sub-pixel layout noise must not fail the test.
+  expect(Math.round(cardBoxes[1].top - cardBoxes[0].bottom)).toBeGreaterThanOrEqual(8);
+  expect(Math.round(cardBoxes[2].top - cardBoxes[1].bottom)).toBeGreaterThanOrEqual(8);
   await page
     .getByTestId("transcript")
     .getByText("Hit those three and I’ll start pulling the picture.")
