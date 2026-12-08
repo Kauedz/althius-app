@@ -97,6 +97,7 @@ import {
   installedMessaging,
   isComposioEnabled,
   isPipedreamEnabled,
+  linkAccountsToReceita,
   logContextDecision,
   McpConnector,
   McpOAuthBroker,
@@ -860,6 +861,14 @@ async function main() {
         if (result.processed > 0) getLogger().info("company enrichment tick", result);
       };
     })(),
+    // Every person found sits on an account; an account without a CNPJ is tied to its Receita company.
+    reconcileReceitaLinks: async () => {
+      const result = await linkAccountsToReceita({
+        prisma,
+        onLinked: (spaceId) => accountEvents.notify(spaceId),
+      });
+      if (result.linked > 0) getLogger().info("accounts tied to the Receita base", result);
+    },
     // Meta Ad Library nightly indexing is off until it uses the official Meta token (no Apify for Meta).
     reconcileMarketing: async () => {
       if (process.env.MARKETING_POST_PUBLISHING_ENABLED === "true") {

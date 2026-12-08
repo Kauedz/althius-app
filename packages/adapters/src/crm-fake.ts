@@ -149,6 +149,7 @@ export function fakeCrmDb(seed: { accounts?: Row[]; connections?: Row[] } = {}) 
       stage: "discovery",
       archivedAt: null,
       crmCheckedAt: null,
+      receitaCheckedAt: null,
       crmName: null,
       crmUrl: null,
       sentToCrmAt: null,

@@ -158,6 +158,8 @@ export function createJobReconciler(
     reconcileCnpjBase?: () => Promise<void>;
     reconcilePublicDatasets?: () => Promise<void>;
     reconcileCompanyEnrichment?: () => Promise<void>;
+    /** Accounts with people and no CNPJ, tied to their company in the Receita base. */
+    reconcileReceitaLinks?: () => Promise<void>;
     reconcileMetaAdLibraryIndex?: () => Promise<void>;
     reconcileCrm?: () => Promise<void>;
     reconcileMarketing?: () => Promise<void>;
@@ -223,6 +225,7 @@ export function createJobReconciler(
           deps.reconcileCnpjBase,
           deps.reconcilePublicDatasets,
           deps.reconcileCompanyEnrichment,
+          deps.reconcileReceitaLinks,
           deps.reconcileMetaAdLibraryIndex,
           deps.reconcileCrm,
           deps.reconcileMarketing,

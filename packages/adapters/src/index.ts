@@ -1,3 +1,4 @@
+export * from "./account-receita-link.js";
 export * from "./accounts-import-job.js";
 export * from "./actor-health.js";
 export * from "./ads-sync.js";

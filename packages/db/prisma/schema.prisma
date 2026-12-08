@@ -2531,6 +2531,8 @@ model TargetAccount {
   sentToCrmAt     DateTime?
   /// When the CRMs the workspace connected were last asked whether this company is in them. Cleared when its site or CNPJ changes.
   crmCheckedAt    DateTime?
+  /// When the Receita base was last asked for this account's CNPJ, from its site, its people's e-mails and its name. Cleared when its site or name changes.
+  receitaCheckedAt DateTime?
   /// The registry's answer for that CNPJ, as the CompanyRegistry contract shapes it.
   registryData    Json?
   /// Where the company is, as the AccountLocation contract shapes it. Never required: a lead without an address stays.
