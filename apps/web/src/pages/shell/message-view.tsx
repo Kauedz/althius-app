@@ -445,7 +445,10 @@ export const MessageView = memo(function MessageView({
               </div>
             );
           }
-          if (block.kind === "app_link" && block.path.startsWith("/app/")) {
+          if (
+            block.kind === "app_link" &&
+            (block.path.startsWith("/app/") || block.path.startsWith("?"))
+          ) {
             return (
               <div key={i} className="flex justify-start">
                 <Link

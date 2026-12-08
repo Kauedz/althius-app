@@ -28,6 +28,7 @@ import type { SequenceSender } from "./sequence-dispatch.js";
 import type { TicketChangeNotifier } from "./ticket-changes.js";
 import type { SignalCollectorProvider } from "./treg-signal-collector.js";
 import type { UserDeviceGateway } from "./user-device-protocol.js";
+import type { WorkflowStarter } from "./workflow-tools.js";
 
 export interface ExecutorDeps {
   maxUploadSizeBytes?: number;
@@ -67,6 +68,8 @@ export interface ExecutorDeps {
   publishedAppsEnabled?: boolean;
   publishedAppsUrl?: { apiUrl: string; publishedAppsOrigin?: string };
   marketingPostsEnabled?: boolean;
+  /** Starts a workflow by hand for the bot; absent (workflows off) leaves the workflow tools out. */
+  workflows?: WorkflowStarter;
   marketingAdsDashboardEnabled?: boolean;
   instagramEngagementEnabled?: boolean;
   instagramEngagementLikesEnabled?: boolean;

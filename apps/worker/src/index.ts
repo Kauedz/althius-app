@@ -49,6 +49,7 @@ import {
   runDueWorkflowSchedules,
   type SenderRoutes,
   senderAvailability,
+  startManualWorkflowRun,
   TregSignalCollector,
   triggerBackgroundComputerPrewarm,
 } from "@althius/adapters";
@@ -453,6 +454,22 @@ async function main() {
       publishedAppsOrigin: process.env.PUBLISHED_APPS_ORIGIN?.trim() || undefined,
     },
     marketingPostsEnabled: process.env.MARKETING_POSTS_ENABLED === "true",
+    // The bot builds and runs workflows only where Automações is on; runs start with the worker's step handlers.
+    ...(process.env.AUTOMATIONS_PAGE_ENABLED === "true"
+      ? {
+          workflows: {
+            start: (input: {
+              spaceId: string;
+              workflowId: string;
+              payload?: Record<string, unknown> | null;
+            }) =>
+              startManualWorkflowRun(automationRuntimeDeps, {
+                ...input,
+                handlers: automationHandlers,
+              }),
+          },
+        }
+      : {}),
     marketingAdsDashboardEnabled: process.env.MARKETING_ADS_DASHBOARD_ENABLED === "true",
     instagramEngagementEnabled: process.env.INSTAGRAM_ENGAGEMENT_ENABLED === "true",
     instagramEngagementLikesEnabled: process.env.INSTAGRAM_ENGAGEMENT_LIKES_ENABLED === "true",

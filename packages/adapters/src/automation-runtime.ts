@@ -20,9 +20,11 @@ import {
   createSignal,
   findActiveWorkflowsByTriggerKind,
   findDefaultVoiceCredential,
+  getAutomationWorkflow,
   matrixLoginFor,
   recordUsage,
   runAsTenant,
+  updateAutomationRunStatus,
 } from "@althius/db";
 import { getLogger } from "@althius/logging";
 import { BUILT_IN_VOICE_PROVIDER_ID } from "./builtin-voice.js";
@@ -1130,4 +1132,67 @@ export async function dispatchTriggerWorkflows(
     }
   }
   return results;
+}
+
+/**
+ * Starts one workflow by hand, as the "Executar" button does, for a bot that was asked to run it. The run is created
+ * at once and its id returned; the steps go on in the background, and a failure to start marks the run failed.
+ */
+export async function startManualWorkflowRun(
+  deps: AutomationRuntimeDeps,
+  input: {
+    spaceId: string;
+    workflowId: string;
+    payload?: Record<string, unknown> | null;
+    handlers?: WorkflowRunHandlers;
+  },
+): Promise<{ runId: string; workflowName: string } | null> {
+  const workflow = await getAutomationWorkflow(deps.prisma, input.spaceId, input.workflowId);
+  if (!workflow) return null;
+  const triggerNode =
+    workflow.graph.nodes.find(
+      (node) => node.kind === "trigger" && (node.config.triggerKind ?? "manual") === "manual",
+    ) ?? workflow.graph.nodes.find((node) => node.kind === "trigger");
+  const handlers = input.handlers ?? createAutomationHandlers(deps);
+  const clock = deps.now ?? (() => new Date());
+  const run = await createAutomationRun(
+    deps.prisma,
+    {
+      spaceId: input.spaceId,
+      workflowId: workflow.id,
+      triggerNodeId: triggerNode?.id ?? null,
+      triggerType: "manual",
+      triggerPayload: input.payload ?? null,
+      leaseOwner: deps.workerId ?? "api",
+      leaseDurationMs: 5 * 60 * 1000,
+    },
+    clock(),
+  );
+  const engine = createOpenBotWorkflowEngine({
+    state: deps.engineState ?? createPostgresEngineStateStore(deps.prisma),
+    prisma: deps.prisma,
+    providers: { ...handlers, ...(deps.workflowProviders ?? {}) },
+  });
+  void engine
+    .startRun({
+      spaceId: input.spaceId,
+      workflowId: workflow.id,
+      workflowName: workflow.name,
+      runId: run.id,
+      graph: workflow.graph,
+      defaultBotId: workflow.defaultBotId,
+      triggerNodeId: triggerNode?.id ?? null,
+      triggerType: "manual",
+      triggerPayload: input.payload ?? null,
+    })
+    .catch(async (cause) => {
+      getLogger().error("manual workflow run failed", cause, { "space.id": input.spaceId });
+      await updateAutomationRunStatus(deps.prisma, input.spaceId, run.id, {
+        status: "failed",
+        error: cause instanceof Error ? cause.message : String(cause),
+        finishedAt: clock(),
+        clearLease: true,
+      }).catch(() => undefined);
+    });
+  return { runId: run.id, workflowName: workflow.name };
 }

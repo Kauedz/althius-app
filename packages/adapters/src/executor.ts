@@ -1330,6 +1330,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
             dataToolsEnabled: deps.dataToolsEnabled,
             publishedAppsEnabled: deps.publishedAppsEnabled,
             marketingPostsEnabled: deps.marketingPostsEnabled,
+            workflowsEnabled: Boolean(deps.workflows),
             marketingAdsDashboardEnabled: deps.marketingAdsDashboardEnabled,
             instagramEngagementEnabled: deps.instagramEngagementEnabled,
             removedBuiltinTools: deps.removedBuiltinTools,

@@ -397,6 +397,8 @@ export const MessageBlock = z.discriminatedUnion("kind", [
       "sequences",
       "approvals",
       "memory",
+      "automations",
+      "settings",
     ]),
     label: z.string().min(1).max(160),
     path: z.string().min(1).max(2048),

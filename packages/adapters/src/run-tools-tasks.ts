@@ -58,7 +58,15 @@ import {
   descobertaSearchTool,
 } from "./descoberta-tools.js";
 import { planSet } from "./plan-tool.js";
+import { providerKeyRemove, providerKeysList } from "./provider-key-tools.js";
 import { routineFailureReason } from "./routine-failure.js";
+import {
+  workflowCreate,
+  workflowGet,
+  workflowList,
+  workflowRun,
+  workflowUpdate,
+} from "./workflow-tools.js";
 
 /** When the onboarding moves on to a step that has a picture of its screen, the chat shows it before the explanation. */
 async function showStepImage(
@@ -358,7 +366,41 @@ export const taskTools: ToolHandlers = {
       ),
     );
   },
+  async workflow_list(ctx, call) {
+    return call.finish(await workflowList(ctx.deps.prisma, ctx.run.spaceId));
+  },
+  async workflow_get(ctx, call) {
+    return call.finish(await workflowGet(ctx.deps.prisma, ctx.run.spaceId, call.args));
+  },
+  async workflow_create(ctx, call) {
+    return call.finish(
+      await workflowCreate(
+        ctx.deps.prisma,
+        { spaceId: ctx.run.spaceId, userId: ctx.run.userId ?? null },
+        call.args,
+      ),
+    );
+  },
+  async workflow_update(ctx, call) {
+    return call.finish(await workflowUpdate(ctx.deps.prisma, ctx.run.spaceId, call.args));
+  },
+  async workflow_run(ctx, call) {
+    return call.finish(await workflowRun(ctx.deps.workflows, ctx.run.spaceId, call.args));
+  },
+  async provider_keys_list(ctx, call) {
+    return call.finish(
+      await providerKeysList(ctx.deps.prisma, ctx.deps.secretStore, ctx.run.spaceId),
+    );
+  },
+  async provider_key_remove(ctx, call) {
+    return call.finish(
+      await providerKeyRemove(ctx.deps.prisma, ctx.deps.secretStore, ctx.run.spaceId, call.args),
+    );
+  },
   async open_app_view(ctx, call) {
+    if (call.args.view === "automations" && !ctx.deps.workflows) {
+      return call.finish({ error: "Workflows are not available here." });
+    }
     const built = buildAppViewLink(call.args);
     if ("error" in built) return call.finish(built);
     try {

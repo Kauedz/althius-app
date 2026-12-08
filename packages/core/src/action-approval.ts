@@ -85,6 +85,9 @@ const EXPLICIT_APPROVAL_BUILTIN_TOOLS = new Set([
   "always_on_configure",
   // Installing allowlisted coding CLIs into a bot computer always requires explicit user approval.
   "computer_install_tool",
+  // A workflow's steps may message customers, and a removed key stops a provider for the whole space.
+  "workflow_run",
+  "provider_key_remove",
 ]);
 
 /** Tools that spend the workspace's credits: the person confirms each call with a click on a card. */

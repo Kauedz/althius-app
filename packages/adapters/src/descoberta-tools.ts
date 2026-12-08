@@ -569,13 +569,34 @@ export async function descobertaAddToAccountsTool(
   };
 }
 
-const APP_VIEW_PATHS: Record<Exclude<AppLinkBlock["view"], "descoberta" | "account">, string> = {
+/** The settings sections a link may open; "integrations" opens the connector store, where provider keys are saved. */
+export const APP_SETTINGS_SECTIONS = [
+  "general",
+  "profile",
+  "space",
+  "models",
+  "memory",
+  "voice",
+  "confirmations",
+  "vault",
+  "messaging",
+  "notifications",
+  "usage",
+  "computer",
+  "billing",
+] as const;
+
+const APP_VIEW_PATHS: Record<
+  Exclude<AppLinkBlock["view"], "descoberta" | "account" | "settings">,
+  string
+> = {
   accounts: "/app/contas?tab=accounts",
   contacts: "/app/contas?tab=contacts",
   signals: "/app/sinais",
   sequences: "/app/sequencias",
   approvals: "/app/aprovacoes",
   memory: "/app/memoria",
+  automations: "/app/automations",
 };
 
 const APP_VIEW_DEFAULT_LABELS: Record<AppLinkBlock["view"], string> = {
@@ -587,6 +608,8 @@ const APP_VIEW_DEFAULT_LABELS: Record<AppLinkBlock["view"], string> = {
   sequences: "Abrir Sequências",
   approvals: "Abrir Aprovações",
   memory: "Abrir Memória",
+  automations: "Abrir Fluxos",
+  settings: "Abrir configurações",
 };
 
 /** Encodes a validated CompanyBaseFilter into a compact base64url query parameter for `/app/contas?f=...`. */
@@ -619,12 +642,18 @@ export function buildAppViewLink(
     aprovacoes: "approvals",
     memory: "memory",
     memoria: "memory",
+    automations: "automations",
+    automacoes: "automations",
+    workflows: "automations",
+    fluxos: "automations",
+    settings: "settings",
+    configuracoes: "settings",
   };
   const view = viewAliases[rawView];
   if (!view) {
     return {
       error:
-        "view must be one of: descoberta, accounts, account, contacts, signals, sequences, approvals, memory.",
+        "view must be one of: descoberta, accounts, account, contacts, signals, sequences, approvals, memory, automations, settings.",
     };
   }
 
@@ -650,6 +679,17 @@ export function buildAppViewLink(
     }
     const qs = params.toString();
     path = qs ? `/app/contas?${qs}` : "/app/contas";
+  } else if (view === "settings") {
+    const section = typeof args.section === "string" ? args.section.trim().toLowerCase() : "";
+    if (section === "integrations") {
+      path = "?integrations";
+    } else if (!section || (APP_SETTINGS_SECTIONS as readonly string[]).includes(section)) {
+      path = `?settings=${section || "general"}`;
+    } else {
+      return {
+        error: `section must be one of: integrations, ${APP_SETTINGS_SECTIONS.join(", ")}.`,
+      };
+    }
   } else {
     path = APP_VIEW_PATHS[view];
   }
