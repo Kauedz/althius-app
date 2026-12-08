@@ -9,6 +9,7 @@ import type {
   Round,
   UpdateRoundInput,
 } from "@althius/contracts";
+import { newClientId } from "@althius/core";
 import { useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSpaceQueries } from "../query";
@@ -221,7 +222,7 @@ export function useSearchRunner(): {
         botId,
         // A plain request in the person's language: how to run it is in the bot's own tools.
         text: t`I'd like to run the Discovery search “${searchName}”.`,
-        clientNonce: crypto.randomUUID(),
+        clientNonce: newClientId(),
       });
     },
   };

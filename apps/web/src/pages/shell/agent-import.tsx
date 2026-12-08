@@ -27,6 +27,7 @@ import {
   hasAgentImportSecrets,
   isGrokBotExportPayload,
   looksLikeCredential,
+  newClientId,
   openAgentImportArchive,
 } from "@althius/core";
 import {
@@ -219,7 +220,7 @@ export function AgentImportForm({
       setSourceFiles(chosen.entries);
       setHasSecretFiles(chosen.hasSecretFiles);
       setSkillFiles(siblings);
-      importKey.current = crypto.randomUUID();
+      importKey.current = newClientId();
       await preview(read, agentImportUpload(chosen.entries, { includeSecrets: false }), {
         siblings,
       });
@@ -307,7 +308,7 @@ export function AgentImportForm({
     setSourceFiles([]);
     setHasSecretFiles(false);
     setSkillFiles({});
-    importKey.current = crypto.randomUUID();
+    importKey.current = newClientId();
     const path = isGrokBotExportPayload(content) ? "grok-bot-export.json" : "agent.md";
     await preview(read, [{ path, content }], { siblings: {} });
   }

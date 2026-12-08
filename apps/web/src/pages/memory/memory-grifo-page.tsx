@@ -9,6 +9,7 @@ import {
   parseIcpGrifo,
   SPACE_KNOWLEDGE_DOCUMENTS,
 } from "@althius/contracts";
+import { newClientId } from "@althius/core";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, toast } from "@althius/ui-web";
 import { t as translate } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
@@ -107,7 +108,7 @@ export function MemoryGrifoPage({ workspaceName }: { workspaceName?: string } = 
       await rpc.threads.send({
         botId,
         text: buildGrillMePrompt(websiteDraft),
-        clientNonce: crypto.randomUUID(),
+        clientNonce: newClientId(),
       });
       navigate(`/app/${botId}`);
     } catch {

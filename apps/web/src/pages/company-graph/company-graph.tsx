@@ -8,6 +8,7 @@ import {
   parseCompanyProfile,
   writeCompanyProfile,
 } from "@althius/contracts";
+import { newClientId } from "@althius/core";
 import { fetchFresh, writeSaved } from "@althius/core/query";
 import {
   Badge,
@@ -511,7 +512,7 @@ export function CompanyGraphSection({
       await rpc.threads.send({
         botId,
         text: ONBOARDING_CONTINUE_PROMPT,
-        clientNonce: crypto.randomUUID(),
+        clientNonce: newClientId(),
       });
     } catch {
       // Navega para a conversa mesmo se o envio falhar
@@ -578,7 +579,7 @@ export function SidebarOnboardingChip({
       await rpc.threads.send({
         botId,
         text: ONBOARDING_CONTINUE_PROMPT,
-        clientNonce: crypto.randomUUID(),
+        clientNonce: newClientId(),
       });
     } catch {
       // Ignora erro de rede e abre a thread do Orbe

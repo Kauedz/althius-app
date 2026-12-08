@@ -8,6 +8,7 @@ import {
   isReviewCandidate,
   segmentById,
 } from "@althius/contracts";
+import { newClientId } from "@althius/core";
 import type { RoleCnaeCheck } from "@althius/core/signal-catalog";
 import { checkRoleCnaePlausibility, discoveryChoices } from "@althius/core/signal-catalog";
 import {
@@ -532,7 +533,7 @@ export function DiscoveryTab({
         credits: discoveryCredits({ requested: count, criteria: criteriaOf(searchFilters) })
           .estimate,
       },
-      clientNonce: crypto.randomUUID(),
+      clientNonce: newClientId(),
     });
     // The person stays on the map; the bot works beside it.
     setDock({ botId, sinceSeq: sent?.seq ?? 0 });

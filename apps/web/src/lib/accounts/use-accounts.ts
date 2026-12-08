@@ -28,7 +28,7 @@ import type {
   Signal,
   UpdateContactInput,
 } from "@althius/contracts";
-import { isRetryableError, retryDelayMs } from "@althius/core";
+import { isRetryableError, newClientId, retryDelayMs } from "@althius/core";
 import { fetchFresh } from "@althius/core/query";
 import type { QueryClient } from "@tanstack/react-query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -258,7 +258,7 @@ export function useAccountActions(accountId: string): {
         text,
         ...(agentContext?.trim() ? { agentContext: agentContext.trim() } : {}),
         ...(enrichmentRequest ? { enrichmentRequest } : {}),
-        clientNonce: crypto.randomUUID(),
+        clientNonce: newClientId(),
       });
     },
     async markInCrm(input) {

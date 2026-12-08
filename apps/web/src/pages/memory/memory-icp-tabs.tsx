@@ -8,6 +8,7 @@ import {
   parseIcpGrifo,
   writeIcpGrifo,
 } from "@althius/contracts";
+import { newClientId } from "@althius/core";
 import { Button, Input, Textarea, toast } from "@althius/ui-web";
 import { t as translate } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -119,7 +120,7 @@ function useStartBotConversation() {
     }
     setBusy(true);
     try {
-      await rpc.threads.send({ botId, text, clientNonce: crypto.randomUUID() });
+      await rpc.threads.send({ botId, text, clientNonce: newClientId() });
       if (!stay) navigate(`/app/${botId}`);
       return botId;
     } catch {
