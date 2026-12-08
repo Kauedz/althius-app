@@ -3840,6 +3840,10 @@ msgstr "設定新密碼"
 msgid "Choose a provider"
 msgstr "選擇供應商"
 
+#: src/pages/workflows/workflow-althius-node.tsx
+msgid "Choose a signal"
+msgstr ""
+
 #: src/pages/AssistantConnectPage.tsx
 msgid "Choose a space"
 msgstr "選擇空間"
@@ -9594,6 +9598,10 @@ msgstr ""
 
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Kind of debt"
+msgstr ""
+
+#: src/pages/workflows/workflow-althius-node.tsx
+msgid "Kind of signal"
 msgstr ""
 
 #: src/features/descoberta/filter-groups-advanced.tsx

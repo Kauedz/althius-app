@@ -3840,6 +3840,10 @@ msgstr "Choose a new password"
 msgid "Choose a provider"
 msgstr "Choose a provider"
 
+#: src/pages/workflows/workflow-althius-node.tsx
+msgid "Choose a signal"
+msgstr "Choose a signal"
+
 #: src/pages/AssistantConnectPage.tsx
 msgid "Choose a space"
 msgstr "Choose a space"
@@ -9617,6 +9621,10 @@ msgstr "Kind of address"
 #: src/pages/accounts/discovery-filters.tsx
 msgid "Kind of debt"
 msgstr ""
+
+#: src/pages/workflows/workflow-althius-node.tsx
+msgid "Kind of signal"
+msgstr "Kind of signal"
 
 #: src/features/descoberta/filter-groups-advanced.tsx
 #: src/pages/accounts/discovery-filters.tsx
