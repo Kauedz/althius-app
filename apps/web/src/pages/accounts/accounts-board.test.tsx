@@ -196,7 +196,7 @@ describe("AccountsBoard", () => {
     const disabled: (boolean | undefined)[] = [];
     for (const index of [0, 1]) {
       await act(async () => selectTrigger("Move to", container, index)?.click());
-      disabled.push(openOption("in_crm")?.disabled);
+      disabled.push(openOption("in_crm", "Move to", index)?.disabled);
       await closeMenu();
     }
     expect(disabled).toEqual([true, false]);

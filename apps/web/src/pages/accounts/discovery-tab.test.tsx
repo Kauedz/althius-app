@@ -708,7 +708,7 @@ describe("the filters", () => {
   /** Opens the Simples menu, says whether an answer can be chosen, and closes it. */
   const simplesCanBe = async (value: "yes" | "no") => {
     await act(async () => selectTrigger("Simples Nacional")?.click());
-    const can = openOption(value)?.disabled === false;
+    const can = openOption(value, "Simples Nacional")?.disabled === false;
     await closeMenu();
     return can;
   };
