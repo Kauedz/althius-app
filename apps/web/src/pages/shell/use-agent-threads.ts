@@ -1,4 +1,4 @@
-// OpenBot: src/renderer/src/features/agent-threads/sidebar-agent-threads.ts e o uso de
+// Copiado do OpenBot: src/renderer/src/features/agent-threads/sidebar-agent-threads.ts -> apps/web/src/pages/shell/use-agent-threads.ts; e o uso de
 // createAgentThreadTabs em WorkspaceConversation (abas do cabeçalho, ramificar, novo tópico).
 // Aqui o modelo do Shell: liga a barra lateral e as abas do chat aos tópicos do bot.
 import type { Bot, ThreadMessage } from "@althius/contracts";
@@ -111,6 +111,7 @@ export function useAgentThreads({
         agentThreadTabs.startNew(agentId);
       },
       onArchive: (agentId, threadId) => void archive(agentId, threadId),
+      onToSide: (agentId, threadId) => agentThreadTabs.toSide(agentId, threadId),
       formatTime,
     }),
     [archive, formatTime, openBotChat, version, openVersion],
@@ -145,6 +146,7 @@ export function useAgentThreads({
       onMove: (id, index) => agentThreadTabs.move(botId, id, index),
       onArchive: (id) => void archive(botId, id),
       onRename: (id, title) => void rename(botId, id, title),
+      onToSide: (id) => agentThreadTabs.toSide(botId, id),
     };
   }, [archive, botId, rename, t, topics, version]);
 
@@ -157,6 +159,18 @@ export function useAgentThreads({
         ? undefined
         : activeThreadId,
     draft: activeThreadId === DRAFT_THREAD_ID,
+    side: botId
+      ? agentThreadTabs.sideIds(botId).flatMap((id) => {
+          const topic = topics?.find((item) => item.id === id);
+          return topic ? [topicThreadItem(topic)] : [];
+        })
+      : [],
+    onToChat: (id: string) => {
+      if (botId) agentThreadTabs.toChat(botId, id);
+    },
+    onCloseSide: (id: string) => {
+      if (botId) agentThreadTabs.closeSide(botId, id);
+    },
     branch,
   };
 }

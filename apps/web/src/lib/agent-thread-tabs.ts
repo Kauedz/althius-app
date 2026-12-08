@@ -70,12 +70,12 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
     return shown(agentId, active) && openIds(agentId).includes(active) ? active : MAIN_THREAD_ID;
   }
 
-  function writeTabs(agentId: string, tabs: Omit<AgentThreadTabs, "side"> | null): void {
+  function writeTabs(agentId: string, tabs: AgentThreadTabs | null): void {
     const server = serverId();
     const stored = readThreadTabs(storage);
     const agents = { ...stored[server] };
-    if (tabs && (tabs.open.length > 0 || tabs.active !== null))
-      agents[agentId] = { open: tabs.open, active: tabs.active, side: [] };
+    if (tabs && (tabs.open.length > 0 || tabs.active !== null || tabs.side.length > 0))
+      agents[agentId] = { open: tabs.open, active: tabs.active, side: tabs.side };
     else delete agents[agentId];
     const next = { ...stored, [server]: agents };
     if (Object.keys(agents).length === 0) delete next[server];
@@ -119,6 +119,7 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
     writeTabs(agentId, {
       open: withRestingTabs(agentId, open, dropped),
       active: active === MAIN_THREAD_ID ? null : active,
+      side: storedTabs(agentId).side,
     });
   }
 
@@ -127,20 +128,33 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
       writeTabs(agentId, {
         open: keptIds(agentId),
         active: id === MAIN_THREAD_ID ? null : id,
+        side: storedTabs(agentId).side,
       });
       return;
     }
     const ids = keptIds(agentId);
-    writeTabs(agentId, { open: ids.includes(id) ? ids : [...ids, id], active: id });
+    writeTabs(agentId, {
+      open: ids.includes(id) ? ids : [...ids, id],
+      active: id,
+      side: storedTabs(agentId).side.filter((sideId) => sideId !== id),
+    });
   }
 
   function startNew(agentId: string): void {
     setDraft(agentId, true);
-    writeTabs(agentId, { open: keptIds(agentId), active: DRAFT_THREAD_ID });
+    writeTabs(agentId, {
+      open: keptIds(agentId),
+      active: DRAFT_THREAD_ID,
+      side: storedTabs(agentId).side,
+    });
   }
 
   function close(agentId: string, id: string): void {
     if (id === MAIN_THREAD_ID) return;
+    if (storedTabs(agentId).side.includes(id)) {
+      closeSide(agentId, id);
+      return;
+    }
     const order = tabOrder(agentId);
     const index = order.indexOf(id);
     const next = order.filter((entry) => entry !== id);
@@ -198,6 +212,40 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
     writeTabs(agentId, {
       open: [...keptIds(agentId).filter((entry) => entry !== id), id],
       active: stillOpen ? id : storedTabs(agentId).active,
+      side: storedTabs(agentId).side,
+    });
+  }
+
+  function sideIds(agentId: string): string[] {
+    return kept(agentId, storedTabs(agentId).side).filter((id) => shown(agentId, id));
+  }
+
+  function toSide(agentId: string, id: string): void {
+    if (id === MAIN_THREAD_ID || id === DRAFT_THREAD_ID) return;
+    const stored = storedTabs(agentId);
+    const open = keptIds(agentId).filter((openId) => openId !== id);
+    const side = [...stored.side.filter((sideId) => sideId !== id), id];
+    const active = stored.active === id ? (open.at(-1) ?? null) : stored.active;
+    writeTabs(agentId, { open, active, side });
+  }
+
+  function toChat(agentId: string, id: string): void {
+    const stored = storedTabs(agentId);
+    if (!stored.side.includes(id)) return;
+    writeTabs(agentId, {
+      open: [...keptIds(agentId).filter((openId) => openId !== id), id],
+      active: id,
+      side: stored.side.filter((sideId) => sideId !== id),
+    });
+  }
+
+  function closeSide(agentId: string, id: string): void {
+    const stored = storedTabs(agentId);
+    if (!stored.side.includes(id)) return;
+    writeTabs(agentId, {
+      open: keptIds(agentId),
+      active: stored.active,
+      side: stored.side.filter((sideId) => sideId !== id),
     });
   }
 
@@ -206,7 +254,7 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
     const ids = keptIds(agentId).filter((entry) => entry !== id);
     const at = sourceTaskId === null ? -1 : ids.indexOf(sourceTaskId);
     ids.splice(at < 0 ? ids.length : at + 1, 0, id);
-    writeTabs(agentId, { open: ids, active: id });
+    writeTabs(agentId, { open: ids, active: id, side: storedTabs(agentId).side });
   }
 
   /** The topic the chat shows for this bot, or undefined for its main chat or a draft. */
@@ -239,6 +287,10 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
     started,
     branched,
     topicId,
+    sideIds,
+    toSide,
+    toChat,
+    closeSide,
   };
 }
 

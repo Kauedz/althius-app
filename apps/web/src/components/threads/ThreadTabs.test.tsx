@@ -124,3 +124,25 @@ it("does not rename a draft tab", () => {
   });
   expect(container.querySelector("input")).toBeNull();
 });
+
+it("leaves out the main chat tab in the side panel", () => {
+  act(() =>
+    root.render(
+      <ThreadTabs
+        tabs={[tab("a")]}
+        activeId="a"
+        canStartNew={false}
+        mainTitle=""
+        hideMain
+        onOpen={vi.fn()}
+        onNew={vi.fn()}
+        onClose={vi.fn()}
+        onCloseOthers={vi.fn()}
+        onCloseToTheRight={vi.fn()}
+        onMove={vi.fn()}
+      />,
+    ),
+  );
+  const tabs = [...container.querySelectorAll<HTMLElement>('[role="tab"]')];
+  expect(tabs.map((element) => element.dataset.threadId)).toEqual(["a"]);
+});
