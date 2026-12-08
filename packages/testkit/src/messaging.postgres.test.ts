@@ -504,7 +504,8 @@ describeMessaging("messaging surface journeys", () => {
     // The confirmation DM drains through the vendor to the new address.
     await waitForDatabase(async () =>
       emulator.sent.find(
-        (message) => message.to === newAddress && message.body.startsWith("Linked"),
+        (message) =>
+          message.to === newAddress && message.body.includes("Linked. Messages here now reach"),
       ),
     );
     // The code is single-use: a replay never binds another address to the

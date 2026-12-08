@@ -12,14 +12,14 @@ test("a group a bot creates after approval appears in the sidebar without a relo
   );
   await completeOnboarding(page);
   await page.waitForURL(/\/app\/[^/]+$/);
-  const chiefId = activeBotId(page);
-  await rpc(page, "bots/update", { botId: chiefId, fleetManagement: true });
+  const orbeId = activeBotId(page);
+  await rpc(page, "bots/update", { botId: orbeId, fleetManagement: true });
   for (const name of ["Alpha", "Beta"]) {
     await rpc(page, "bots/create", { name, description: "", notifyOnFinish: true });
   }
 
   const sidebar = page.locator("aside").first();
-  const composer = page.getByPlaceholder("Message Chief");
+  const composer = page.getByPlaceholder("Message Orbe");
   await expect(composer).toBeEnabled();
   await composer.fill("create a group named Crew with Alpha, Beta");
   await page.keyboard.press("Enter");
@@ -65,9 +65,9 @@ test(
     );
     await completeOnboarding(page);
     await page.waitForURL(/\/app\/[^/]+$/);
-    const chiefId = activeBotId(page);
-    await rpc(page, "bots/update", { botId: chiefId, fleetManagement: true });
-    const composer = page.getByPlaceholder("Message Chief");
+    const orbeId = activeBotId(page);
+    await rpc(page, "bots/update", { botId: orbeId, fleetManagement: true });
+    const composer = page.getByPlaceholder("Message Orbe");
     await composer.fill("spawn a bot named Scout to research venues");
     await page.keyboard.press("Enter");
     await expect(page.locator("[data-roster-bot-name]").filter({ hasText: /^Scout$/ })).toBeVisible(

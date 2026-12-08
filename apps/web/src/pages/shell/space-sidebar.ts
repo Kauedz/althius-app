@@ -49,7 +49,9 @@ export function sidebarGroupsForSpaces<TBot extends SidebarChat, TGroup extends 
   // O espaço padrão nasce com o nome "Personal" (packages/db/src/bootstrap-user.ts). Mostra "Pessoal" em pt-BR só na
   // tela; o nome guardado não muda, e um espaço que o usuário chamou de "Personal" continua como está.
   const displayName = (space: SidebarSpace<TBot, TGroup>) =>
-    space.isDefault && space.name === "Personal" && labels?.defaultSpace ? labels.defaultSpace : space.name;
+    space.isDefault && space.name === "Personal" && labels?.defaultSpace
+      ? labels.defaultSpace
+      : space.name;
   return spaces.flatMap((space) => {
     const visibleBots = space.bots.filter((bot) =>
       `${bot.name} ${bot.preview ?? ""}`.toLowerCase().includes(needle),
@@ -94,7 +96,11 @@ export function sidebarGroupsForSpaces<TBot extends SidebarChat, TGroup extends 
       sectionId: group.key.startsWith("section:") ? group.key.slice("section:".length) : null,
       key: showSpaceNames ? `space:${space.id}:${group.key}` : group.key,
       // A header holding the space menu is never blank, even for the only space.
-      title: showSpaceNames ? displayName(space) : index === 0 && !group.title ? displayName(space) : group.title,
+      title: showSpaceNames
+        ? displayName(space)
+        : index === 0 && !group.title
+          ? displayName(space)
+          : group.title,
       subtitle: showSpaceNames && group.title ? group.title : undefined,
       showLock: showSpaceNames,
       emptySpaceId: undefined as string | undefined,

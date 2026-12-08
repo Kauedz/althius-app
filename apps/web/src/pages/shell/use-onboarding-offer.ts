@@ -9,7 +9,7 @@ const ASKED_KEY = "althius:onboarding-offer-asked";
  * decides whether there is anything to offer; here it is asked at most once a session, and only when the person
  * already has a bot, since a new account is taken through the onboarding page instead.
  */
-export function useOnboardingOffer(ready: boolean): void {
+export function useOnboardingOffer(ready: boolean, primaryBotId?: string): void {
   useEffect(() => {
     if (!ready) return;
     try {
@@ -21,5 +21,12 @@ export function useOnboardingOffer(ready: boolean): void {
     void rpc.onboarding
       .begin({ locale: getActiveUiLocale() === "pt-BR" ? "pt-BR" : "en" })
       .catch(() => undefined);
-  }, [ready]);
+    // The first bot is made by the server during onboarding, not through the
+    // create-bot dialog, so nothing ever starts its focus prompt. Offer the
+    // focus card once; the server stays silent when the thread already asks
+    // or the person already engaged.
+    if (primaryBotId) {
+      void rpc.onboarding.promptFocus({ botId: primaryBotId }).catch(() => undefined);
+    }
+  }, [ready, primaryBotId]);
 }

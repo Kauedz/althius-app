@@ -41,6 +41,7 @@
     "@althius/db": "workspace:*",
     "@althius/logging": "workspace:*",
     "@althius/memory": "workspace:*",
+    "@althius/openbot-workflow-engine": "workspace:*",
     "fflate": "0.8.3",
     "hono": "4.13.14",
     "mermaid": "11.17.2"

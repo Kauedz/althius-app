@@ -181,8 +181,7 @@ export function kipflowCanAnswer(criteria: DiscoveryCriteria): boolean {
  */
 export function asksBeyondRegistry(criteria: DiscoveryCriteria): boolean {
   return Boolean(
-    criteria.taxRegimes?.some((regime) => regime !== "simples") ||
-      criteria.hasWebsite === true,
+    criteria.taxRegimes?.some((regime) => regime !== "simples") || criteria.hasWebsite === true,
   );
 }
 

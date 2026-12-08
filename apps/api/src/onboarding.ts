@@ -112,6 +112,20 @@ function messageHasChoiceOrAsk(blocks: MessageBlock[]): boolean {
   return blocks.some((block) => block.kind === "choice" || block.kind === "ask");
 }
 
+/**
+ * A question that should hold the focus card back. The guided onboarding
+ * flow's own choices (welcome/site/invite, option ids starting with "step:")
+ * are a separate flow, not the bot asking something — they must not suppress
+ * the bot's own focus question for a fresh bot.
+ */
+function messageHasBlockingChoiceOrAsk(blocks: MessageBlock[]): boolean {
+  return blocks.some((block) => {
+    if (block.kind === "ask") return true;
+    if (block.kind !== "choice") return false;
+    return block.options.some((option) => !option.id.startsWith("step:"));
+  });
+}
+
 function messageHasPendingChoice(blocks: MessageBlock[]): boolean {
   return blocks.some((block) => block.kind === "choice" && !block.answerId);
 }
@@ -140,7 +154,7 @@ export async function promptFocus(
       orderBy: { createdAt: "asc" },
     });
     if (recent.some((message) => message.role === "user")) return null;
-    if (recent.some((message) => messageHasChoiceOrAsk(message.blocks as MessageBlock[])))
+    if (recent.some((message) => messageHasBlockingChoiceOrAsk(message.blocks as MessageBlock[])))
       return null;
     // A bot whose creation intro is running asks what it is for itself (see enqueueBotIntroRun).
     const intro = await tx.run.findFirst({

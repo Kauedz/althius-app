@@ -1,17 +1,20 @@
-import { describe, expect, it, vi } from "vitest";
-import { EnrichmentCallError } from "./enrichment.js";
 import type { DiscoveryCriteria } from "@althius/contracts";
 import { DiscoveryCriteriaSchema } from "@althius/contracts";
-import type { DiscoveryProvider, FoundCompany, SearchStats } from "./discovery-provider.js";
+import { describe, expect, it, vi } from "vitest";
 import {
   apifyMacroFailureCode,
   createTokenApifyMacro,
   searchWithSourceChain,
   withApifyMacroFallback,
 } from "./apify-macro-collector.js";
-import { ADS_ACTOR, FALLBACK_ADS_ACTOR, GOOGLE_ADS_ACTOR,
-  LINKEDIN_ADS_ACTOR } from "./platform-ads-discovery.js";
-import { APIFY_BASE_URL } from "./apify-client.js";
+import type { DiscoveryProvider, FoundCompany, SearchStats } from "./discovery-provider.js";
+import { EnrichmentCallError } from "./enrichment.js";
+import {
+  ADS_ACTOR,
+  FALLBACK_ADS_ACTOR,
+  GOOGLE_ADS_ACTOR,
+  LINKEDIN_ADS_ACTOR,
+} from "./platform-ads-discovery.js";
 
 const criteria: DiscoveryCriteria = DiscoveryCriteriaSchema.parse({
   signal: "abertura-de-vagas",
@@ -20,9 +23,9 @@ const criteria: DiscoveryCriteria = DiscoveryCriteriaSchema.parse({
 
 const acme: FoundCompany = { name: "Acme Contábil", cnpj: "12345678000190" };
 
-const provider = (
-  impl: DiscoveryProvider["search"],
-): DiscoveryProvider => ({ search: vi.fn(impl) });
+const provider = (impl: DiscoveryProvider["search"]): DiscoveryProvider => ({
+  search: vi.fn(impl),
+});
 
 describe("apifyMacroFailureCode", () => {
   it("maps payment and configuration refusals", () => {
@@ -107,7 +110,15 @@ describe("searchWithSourceChain", () => {
 
   it("reports a failure when every collector is missing, never a silent empty list", async () => {
     const stats: SearchStats[] = [];
-    const rows = await searchWithSourceChain([], criteria, 5, undefined, (s) => stats.push(s), undefined, "jobs_source_missing");
+    const rows = await searchWithSourceChain(
+      [],
+      criteria,
+      5,
+      undefined,
+      (s) => stats.push(s),
+      undefined,
+      "jobs_source_missing",
+    );
     expect(rows).toEqual([]);
     expect(stats.at(-1)?.sourceFailure).toBe("jobs_source_missing");
   });
@@ -230,7 +241,9 @@ describe("createTokenApifyMacro ads", () => {
           { status: 200, headers: { "content-type": "application/json" } },
         );
       }
-      expect(url).toContain(`acts/${encodeURIComponent(GOOGLE_ADS_ACTOR)}/run-sync-get-dataset-items`);
+      expect(url).toContain(
+        `acts/${encodeURIComponent(GOOGLE_ADS_ACTOR)}/run-sync-get-dataset-items`,
+      );
       const body = JSON.parse(String(init?.body ?? "{}")) as {
         queries?: string[];
         regionCode?: string;
@@ -240,7 +253,9 @@ describe("createTokenApifyMacro ads", () => {
       expect(body.regionCode).toBe("BR");
       expect(body.maxItems).toBeGreaterThan(0);
       return new Response(
-        JSON.stringify([{ advertiserName: "BL Contabilidade", landingDomain: "blcontabilidade.com.br" }]),
+        JSON.stringify([
+          { advertiserName: "BL Contabilidade", landingDomain: "blcontabilidade.com.br" },
+        ]),
         { status: 200, headers: { "content-type": "application/json" } },
       );
     });
@@ -256,7 +271,7 @@ describe("createTokenApifyMacro ads", () => {
     expect(found).toHaveLength(1);
     expect(found[0]?.name).toBe("BL Contabilidade");
     expect(found[0]?.domain).toBe("blcontabilidade.com.br");
-  })
+  });
   it("uses the LinkedIn Ad Library actor with skipDetails and matches Receita from the payer name or site", async () => {
     const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -267,7 +282,9 @@ describe("createTokenApifyMacro ads", () => {
           { status: 200, headers: { "content-type": "application/json" } },
         );
       }
-      expect(url).toContain(`acts/${encodeURIComponent(LINKEDIN_ADS_ACTOR)}/run-sync-get-dataset-items`);
+      expect(url).toContain(
+        `acts/${encodeURIComponent(LINKEDIN_ADS_ACTOR)}/run-sync-get-dataset-items`,
+      );
       const body = JSON.parse(String(init?.body ?? "{}")) as {
         startUrls?: Array<{ url?: string }>;
         skipDetails?: boolean;
@@ -313,9 +330,10 @@ describe("createTokenApifyMacro ads", () => {
     expect(found).toHaveLength(1);
     expect(found[0]?.cnpj).toBe("12345678000190");
     expect(found[0]?.domain).toBe("auroracontabil.com.br");
-    expect(found[0]?.evidence?.source ?? (found[0]?.evidence as { source?: string }[] | undefined)?.[0]?.source).toBe(
-      "linkedin-ads",
-    );
+    expect(
+      found[0]?.evidence?.source ??
+        (found[0]?.evidence as { source?: string }[] | undefined)?.[0]?.source,
+    ).toBe("linkedin-ads");
     expect(registry.byDomain).toHaveBeenCalledWith("auroracontabil.com.br");
   });
 });
@@ -338,16 +356,28 @@ describe("createTokenApifyMacro Meta actor fallback and jobs match", () => {
       const limited = await limitsOk(input);
       if (limited) return limited;
       if (url.includes(`acts/${encodeURIComponent(ADS_ACTOR)}/run-sync-get-dataset-items`)) {
-        const body = JSON.parse(String(init?.body ?? "{}")) as { urls?: unknown; startUrls?: unknown };
+        const body = JSON.parse(String(init?.body ?? "{}")) as {
+          urls?: unknown;
+          startUrls?: unknown;
+        };
         expect(body.urls).toBeDefined();
         expect(body.startUrls).toBeUndefined();
-        return new Response(JSON.stringify({ error: { type: "invalid-input", message: "Field startUrls is not expected" } }), {
-          status: 400,
-          headers: { "content-type": "application/json" },
-        });
+        return new Response(
+          JSON.stringify({
+            error: { type: "invalid-input", message: "Field startUrls is not expected" },
+          }),
+          {
+            status: 400,
+            headers: { "content-type": "application/json" },
+          },
+        );
       }
-      expect(url).toContain(`acts/${encodeURIComponent(FALLBACK_ADS_ACTOR)}/run-sync-get-dataset-items`);
-      const body = JSON.parse(String(init?.body ?? "{}")) as { startUrls?: Array<{ url?: string }> };
+      expect(url).toContain(
+        `acts/${encodeURIComponent(FALLBACK_ADS_ACTOR)}/run-sync-get-dataset-items`,
+      );
+      const body = JSON.parse(String(init?.body ?? "{}")) as {
+        startUrls?: Array<{ url?: string }>;
+      };
       expect(body.startUrls?.[0]?.url).toContain("facebook.com/ads/library");
       return new Response(
         JSON.stringify([
@@ -370,9 +400,9 @@ describe("createTokenApifyMacro Meta actor fallback and jobs match", () => {
     );
     expect(found).toHaveLength(1);
     expect(found[0]?.name).toBe("Yellow Contabilidade");
-    const actorUrls = fetchImpl.mock.calls.map((call) => String(call[0])).filter((url) =>
-      url.includes("run-sync-get-dataset-items"),
-    );
+    const actorUrls = fetchImpl.mock.calls
+      .map((call) => String(call[0]))
+      .filter((url) => url.includes("run-sync-get-dataset-items"));
     expect(actorUrls).toHaveLength(2);
   });
 
@@ -411,7 +441,12 @@ describe("createTokenApifyMacro Meta actor fallback and jobs match", () => {
       registry,
     });
     const found = await provider.search(
-      { query: "analista", signal: "abertura-de-vagas", jobRoles: ["Analista fiscal"], country: "BR" },
+      {
+        query: "analista",
+        signal: "abertura-de-vagas",
+        jobRoles: ["Analista fiscal"],
+        country: "BR",
+      },
       3,
     );
     expect(found).toHaveLength(1);
@@ -420,7 +455,6 @@ describe("createTokenApifyMacro Meta actor fallback and jobs match", () => {
     expect(found[0]?.profile?.match?.tier).toBe("high");
     expect(registry.byDomain).toHaveBeenCalledWith("itavema.com.br");
   });
-
 
   it("derives the employer from a Gupy posting instead of the gupy.io host, then matches Receita by name", async () => {
     const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
@@ -455,7 +489,12 @@ describe("createTokenApifyMacro Meta actor fallback and jobs match", () => {
       registry,
     });
     const found = await provider.search(
-      { query: "analista", signal: "abertura-de-vagas", jobRoles: ["Analista fiscal"], country: "BR" },
+      {
+        query: "analista",
+        signal: "abertura-de-vagas",
+        jobRoles: ["Analista fiscal"],
+        country: "BR",
+      },
       3,
     );
     expect(found).toHaveLength(1);
@@ -467,5 +506,4 @@ describe("createTokenApifyMacro Meta actor fallback and jobs match", () => {
       expect.objectContaining({ name: "Decathlon", state: "SP" }),
     );
   });
-
 });

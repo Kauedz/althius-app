@@ -52,6 +52,8 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
         signupsEnabled: "true",
         composio: new ComposioConnector({ client: new FakeComposioClient() }),
         encryptionKey: "offline-model-fixture-encryption-key",
+        // shell is off in the product; the image handoff to the computer it inspects still ships.
+        removedBuiltinTools: new Set(),
       });
       stop = handles.stop;
       const signup = await handles.app.request("/api/auth/sign-up/email", {

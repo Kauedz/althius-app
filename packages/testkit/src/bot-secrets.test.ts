@@ -45,6 +45,8 @@ describeIntegration("reusable credential lifecycle", () => {
         fetch,
         resolveHostname: async () => [{ address: "203.0.113.10", family: 4 }],
       },
+      // secret_request is off in the product; the vault lifecycle it exercises still ships.
+      removedBuiltinTools: new Set(),
     });
     db = asSystem(handles.prisma);
   });

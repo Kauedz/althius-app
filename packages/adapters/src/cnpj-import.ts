@@ -212,7 +212,10 @@ export async function latestMonth(fetcher: typeof fetch): Promise<string> {
 }
 
 /** Last-modified of the official files for one month, from the public WebDAV listing. */
-export async function monthLastModified(fetcher: typeof fetch, month: string): Promise<Date | undefined> {
+export async function monthLastModified(
+  fetcher: typeof fetch,
+  month: string,
+): Promise<Date | undefined> {
   const response = await fetcher(`${WEBDAV}${month}/`, {
     method: "PROPFIND",
     headers: { authorization: AUTHORIZATION, depth: "1" },

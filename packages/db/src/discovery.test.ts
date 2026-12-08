@@ -209,7 +209,10 @@ describe("proposing a company", () => {
       candidate: { roundId: "round-new" },
     });
     expect(discoveryCandidate.rows).toHaveLength(2);
-    expect(discoveryCandidate.rows.map((row) => row.roundId).sort()).toEqual(["round-new", "round-old"]);
+    expect(discoveryCandidate.rows.map((row) => row.roundId).sort()).toEqual([
+      "round-new",
+      "round-old",
+    ]);
     expect(discoveryCandidate.rows.find((row) => row.roundId === "round-old")?.name).toBe("Acme");
   });
 

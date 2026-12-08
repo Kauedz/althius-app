@@ -1,11 +1,19 @@
 import { expect, test } from "@playwright/test";
-import { captureScreenshot, completeOnboarding, openNewSpace, rpc, signup } from "./helpers";
+import {
+  captureScreenshot,
+  collapseSidebarToRail,
+  completeOnboarding,
+  openNewSpace,
+  rpc,
+  signup,
+} from "./helpers";
 
 test("a new space chooses what it can use, and a skill can be limited to some spaces", async ({
   page,
 }, testInfo) => {
   await signup(page, `availability-${Date.now()}@althius.test`, "password12", "Space Owner");
   await completeOnboarding(page);
+  await collapseSidebarToRail(page);
   await rpc(page, "agentSkills/create", {
     content: [
       "---",
@@ -32,17 +40,20 @@ test("a new space chooses what it can use, and a skill can be limited to some sp
   await chooser.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(chooser).toHaveCount(0);
 
-  // Continue switches to the new space and opens its own Chief in the background. Let that land
+  // Finishing the chooser reloads the app onto /onboarding for the new space's
+  // onboarding; wait for that reload, or the stale chat answers first.
+  await page.waitForURL(/\/onboarding/, { timeout: 20_000 });
+  // The new space gets its own Orbe only once its onboarding runs; finish it here.
+  await completeOnboarding(page);
+  // Continue switches to the new space and opens its own Orbe in the background. Let that land
   // before leaving it, or its late remount overrides the click below or closes the Skills dialog.
-  const chiefs = page
-    .locator("aside")
-    .first()
-    .getByRole("button", { name: /^Chief/ });
-  await expect(chiefs.nth(1)).toHaveAttribute("aria-current", "page");
-  const personalChief = chiefs.first();
-  await personalChief.click();
-  await expect(personalChief).toHaveAttribute("aria-current", "page");
-  await expect(page.getByPlaceholder("Message Chief")).toBeVisible();
+  const orbes = page.locator("aside").first().getByRole("button", { name: /^Orbe/ });
+  await expect(orbes).toHaveCount(2);
+  await expect(orbes.nth(1)).toHaveAttribute("aria-current", "page");
+  const personalOrbe = orbes.first();
+  await personalOrbe.click();
+  await expect(personalOrbe).toHaveAttribute("aria-current", "page");
+  await expect(page.getByPlaceholder("Message Orbe")).toBeVisible();
   await page.getByTestId("user-menu-trigger").click();
   await page.getByRole("button", { name: "Skills", exact: true }).click();
   const skills = page.getByRole("dialog", { name: "Skills", exact: true });

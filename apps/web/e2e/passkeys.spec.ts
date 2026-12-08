@@ -1,5 +1,11 @@
 import { test as base, expect } from "@playwright/test";
-import { captureScreenshot, completeOnboarding, openUserSettings, signup } from "./helpers";
+import {
+  captureScreenshot,
+  collapseSidebarToRail,
+  completeOnboarding,
+  openUserSettings,
+  signup,
+} from "./helpers";
 
 // Loopback deployments use the WebAuthn relying party `localhost` (IP hosts cannot hold
 // passkeys), so this flow runs on the localhost twin of the configured origin.
@@ -29,8 +35,11 @@ test("adds a passkey after signup and signs in with it", async ({ page }, testIn
 
   await signup(page, email, "password12", userName);
   await completeOnboarding(page);
+  await collapseSidebarToRail(page);
   await page.waitForURL(/\/app\/[^/]+$/);
 
+  // The offer lives in the bell popover, so open it first.
+  await page.getByTestId("rail-notices-trigger").click();
   const offer = page.getByTestId("passkey-offer");
   await expect(offer).toBeVisible();
   await captureScreenshot(page, testInfo, "passkey-offer");

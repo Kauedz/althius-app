@@ -2,19 +2,19 @@ import { BRAZIL_STATES, DiscoveryCriteriaSchema } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
 import {
   brazilAddress,
+  cascadePreRegistryReason,
   companyOf,
   companyOfJob,
   companyOfJobCard,
   companyOfPlace,
   costMicrosOf,
   fitsProfile,
-  cascadePreRegistryReason,
   fitsRegistry,
-  registryRejectionReason,
   inPlace,
   isSizeUnconfirmed,
   jobRowsOf,
   RoutedDiscovery,
+  registryRejectionReason,
 } from "./discovery-provider.js";
 
 const criteria = (over: Record<string, unknown> = {}) =>
@@ -862,7 +862,9 @@ describe("the ICP filters", () => {
     expect(fitsProfile(company, criteria({ minRating: 4 }))).toBe(true);
     expect(fitsProfile(company, criteria({ minRating: 4.5 }))).toBe(false);
     expect(fitsProfile(company, criteria({ minReviews: 50 }))).toBe(false);
-    expect(fitsProfile({ ...company, domain: undefined }, criteria({ hasWebsite: true }))).toBe(true);
+    expect(fitsProfile({ ...company, domain: undefined }, criteria({ hasWebsite: true }))).toBe(
+      true,
+    );
     expect(fitsProfile({ ...company, profile: {} }, criteria({ hasPhone: true }))).toBe(true);
     expect(fitsProfile({ ...company, profile: {} }, criteria({ minRating: 4.5 }))).toBe(true);
   });
@@ -1002,7 +1004,9 @@ describe("the ICP filters", () => {
         criteria({ minRating: 4.5 }),
       ),
     ).toBe(false);
-    expect(cascadePreRegistryReason({ name: "Sem nota", profile: {} }, criteria({ minRating: 4.5 }))).toBeNull();
+    expect(
+      cascadePreRegistryReason({ name: "Sem nota", profile: {} }, criteria({ minRating: 4.5 })),
+    ).toBeNull();
     expect(
       cascadePreRegistryReason(
         { name: "Nota baixa", profile: { rating: 3 } },
@@ -1013,13 +1017,18 @@ describe("the ICP filters", () => {
 
   it("does not drop a Google advertiser that only has country=BR when the search is limited to a state", () => {
     const advertiser = { name: "BL Contabilidade", country: "BR" };
-    const sp = criteria({ state: "SP", country: "BR", hasWebsite: true, signal: "anuncios-google" });
+    const sp = criteria({
+      state: "SP",
+      country: "BR",
+      hasWebsite: true,
+      signal: "anuncios-google",
+    });
     expect(cascadePreRegistryReason(advertiser, sp)).toBeNull();
     expect(registryRejectionReason(advertiser, sp)).toBeNull();
     expect(fitsRegistry(advertiser, sp)).toBe(true);
-    expect(
-      cascadePreRegistryReason({ name: "Firma do Rio", state: "RJ", country: "BR" }, sp),
-    ).toBe("place");
+    expect(cascadePreRegistryReason({ name: "Firma do Rio", state: "RJ", country: "BR" }, sp)).toBe(
+      "place",
+    );
   });
 });
 

@@ -3,14 +3,22 @@
 // Antes de cada chamada ao motor o snapshot é carregado num SQLite em memória; depois, o banco é serializado e gravado
 // de volta. Um lock por espaço (em memória no processo + lease no Postgres) impede que a API e o worker escrevam ao
 // mesmo tempo.
-import { DatabaseSync } from "node:sqlite";
+
 import { randomUUID } from "node:crypto";
-import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { DatabaseSync } from "node:sqlite";
 import type { PrismaClient } from "@althius/db";
 
 const require = createRequire(import.meta.url);
-const engineSchema = readFileSync(require.resolve("@althius/openbot-workflow-engine/schema.sql"), "utf8");
+// The bundled server (dist/) resolves this from the app's own node_modules, so the
+// apps whose server bundles include this file (apps/api, apps/worker) must declare
+// @althius/openbot-workflow-engine as a dependency, even though no source file
+// imports the package by name. Do not remove it as unused.
+const engineSchema = readFileSync(
+  require.resolve("@althius/openbot-workflow-engine/schema.sql"),
+  "utf8",
+);
 
 /** Althius bookkeeping inside the per-space SQLite: which engine run belongs to which Althius automation run. */
 const ALTHIUS_LINKS_SQL = `
@@ -51,6 +59,9 @@ export interface EngineStateStore {
   acquireLock(spaceId: string, owner: string, ttlMs: number): Promise<boolean>;
   releaseLock(spaceId: string, owner: string): Promise<void>;
 }
+
+/** The engine's state is a SQLite snapshot, and Node can only take one from version 24.16. */
+export const engineSnapshotsSupported = typeof DatabaseSync.prototype.serialize === "function";
 
 function openDatabase(snapshot: Uint8Array | null): DatabaseSync {
   const db = new DatabaseSync(":memory:");
@@ -114,7 +125,10 @@ export function createPostgresEngineStateStore(prisma: StatePrisma): EngineState
 
 /** In-memory store for tests. */
 export function createMemoryEngineStateStore(): EngineStateStore {
-  const rows = new Map<string, { snapshot: Uint8Array; revision: number; lockOwner: string | null; lockUntil: number }>();
+  const rows = new Map<
+    string,
+    { snapshot: Uint8Array; revision: number; lockOwner: string | null; lockUntil: number }
+  >();
   const row = (spaceId: string) => {
     let found = rows.get(spaceId);
     if (!found) {
@@ -126,7 +140,10 @@ export function createMemoryEngineStateStore(): EngineStateStore {
   return {
     async load(spaceId) {
       const found = rows.get(spaceId);
-      return { snapshot: found && found.snapshot.byteLength > 0 ? found.snapshot : null, revision: found?.revision ?? 0 };
+      return {
+        snapshot: found && found.snapshot.byteLength > 0 ? found.snapshot : null,
+        revision: found?.revision ?? 0,
+      };
     },
     async save(spaceId, snapshot, expectedRevision) {
       const found = row(spaceId);
@@ -185,7 +202,8 @@ export async function withSpaceEngineState<T>(
     const deadline = Date.now() + (options.lockWaitMs ?? 2 * 60 * 1000);
     for (;;) {
       if (await store.acquireLock(spaceId, owner, ttl)) break;
-      if (Date.now() > deadline) throw new Error("O motor de workflows deste espaço está ocupado. Tente de novo.");
+      if (Date.now() > deadline)
+        throw new Error("O motor de workflows deste espaço está ocupado. Tente de novo.");
       await new Promise((resolve) => setTimeout(resolve, 150));
     }
     const connection = { current: null as DatabaseSync | null };
@@ -204,17 +222,25 @@ export async function withSpaceEngineState<T>(
   });
 }
 
-export function readLink(db: DatabaseSync, kind: "workflow" | "run", althiusId: string): string | null {
-  const row = db.prepare("SELECT engine_id FROM althius_links WHERE kind = ? AND althius_id = ?").get(kind, althiusId) as
-    | { engine_id: string }
-    | undefined;
+export function readLink(
+  db: DatabaseSync,
+  kind: "workflow" | "run",
+  althiusId: string,
+): string | null {
+  const row = db
+    .prepare("SELECT engine_id FROM althius_links WHERE kind = ? AND althius_id = ?")
+    .get(kind, althiusId) as { engine_id: string } | undefined;
   return row?.engine_id ?? null;
 }
 
-export function readLinkByEngine(db: DatabaseSync, kind: "workflow" | "run", engineId: string): string | null {
-  const row = db.prepare("SELECT althius_id FROM althius_links WHERE kind = ? AND engine_id = ?").get(kind, engineId) as
-    | { althius_id: string }
-    | undefined;
+export function readLinkByEngine(
+  db: DatabaseSync,
+  kind: "workflow" | "run",
+  engineId: string,
+): string | null {
+  const row = db
+    .prepare("SELECT althius_id FROM althius_links WHERE kind = ? AND engine_id = ?")
+    .get(kind, engineId) as { althius_id: string } | undefined;
   return row?.althius_id ?? null;
 }
 
@@ -231,10 +257,14 @@ export function writeLink(
   ).run(kind, althiusId, engineId, meta === undefined ? null : JSON.stringify(meta));
 }
 
-export function readLinkMeta(db: DatabaseSync, kind: "workflow" | "run", althiusId: string): unknown {
-  const row = db.prepare("SELECT meta_json FROM althius_links WHERE kind = ? AND althius_id = ?").get(kind, althiusId) as
-    | { meta_json: string | null }
-    | undefined;
+export function readLinkMeta(
+  db: DatabaseSync,
+  kind: "workflow" | "run",
+  althiusId: string,
+): unknown {
+  const row = db
+    .prepare("SELECT meta_json FROM althius_links WHERE kind = ? AND althius_id = ?")
+    .get(kind, althiusId) as { meta_json: string | null } | undefined;
   if (!row?.meta_json) return null;
   try {
     return JSON.parse(row.meta_json);

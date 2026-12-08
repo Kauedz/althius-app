@@ -191,7 +191,8 @@ export class KipflowPeopleSource {
       referenceBrl: KIPFLOW_PEOPLE_PRICE_BRL.email,
       ...(onCost ? { onCost } : {}),
     });
-    const emails = (Array.isArray(record(data)?.emails) ? (record(data)?.emails as unknown[]) : [])
+    const listed = record(data)?.emails;
+    const emails = (Array.isArray(listed) ? (listed as unknown[]) : [])
       .map(record)
       .filter((item): item is Row => Boolean(item));
     for (const status of DELIVERABLE) {

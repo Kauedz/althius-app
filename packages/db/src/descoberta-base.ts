@@ -1507,7 +1507,7 @@ export async function listNatureCodes(db: ReadDb, query?: string, limit = 50) {
     return db.$queryRaw<{ value: string; label: string }[]>`
       SELECT "code" AS value, "code" || ' — ' || "description" AS label
       FROM "cnpj_nature_codes"
-      WHERE lower("description") LIKE ${pattern} OR "code" LIKE ${query!.replace(/\D/g, "") + "%"}
+      WHERE lower("description") LIKE ${pattern} OR "code" LIKE ${`${query!.replace(/\D/g, "")}%`}
       ORDER BY "code"
       LIMIT ${limit}`;
   }
@@ -1524,7 +1524,7 @@ export async function listPartnerQualifications(db: ReadDb, query?: string, limi
     return db.$queryRaw<{ value: string; label: string }[]>`
       SELECT "code" AS value, "code" || ' — ' || "description" AS label
       FROM "cnpj_partner_qualifications"
-      WHERE lower("description") LIKE ${pattern} OR "code" LIKE ${query!.replace(/\D/g, "") + "%"}
+      WHERE lower("description") LIKE ${pattern} OR "code" LIKE ${`${query!.replace(/\D/g, "")}%`}
       ORDER BY "code"
       LIMIT ${limit}`;
   }

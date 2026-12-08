@@ -22,10 +22,12 @@ test("focus choice suggests apps and preserves a completed connection", async ({
   await captureScreenshot(page, testInfo, "choice-card-onboarding");
 
   await page.getByRole("button", { name: /Day-to-day work/ }).click();
-  // The focus step suggests apps but must not rename the bot: the name the
-  // user chose during creation ("Chief") is preserved.
-  await expect(page.locator("main").getByText("Chief", { exact: true })).toBeVisible();
-  await expect(page.getByPlaceholder("Message Chief")).toBeVisible();
+  // The focus step suggests apps but must not rename the bot: the default
+  // bot's name ("Orbe") is preserved.
+  // Two "Orbe" texts live in main now (bot-settings pill + composer picker);
+  // either one proves the focus step did not rename the bot.
+  await expect(page.locator("main").getByText("Orbe", { exact: true }).first()).toBeVisible();
+  await expect(page.getByPlaceholder("Message Orbe")).toBeVisible();
   await expect(page.getByText("Slack", { exact: true })).toBeVisible();
   await expect(page.getByText("Gmail", { exact: true })).toBeVisible();
   const connectionCards = page.getByRole("group", { name: / connection$/ });
@@ -36,8 +38,11 @@ test("focus choice suggests apps and preserves a completed connection", async ({
       return { bottom, top };
     }),
   );
-  expect(cardBoxes[1].top - cardBoxes[0].bottom).toBeGreaterThanOrEqual(8);
-  expect(cardBoxes[2].top - cardBoxes[1].bottom).toBeGreaterThanOrEqual(8);
+  // Bounding rects are fractional, so an 8px gap can measure 7.9999px.
+  // Round the gaps to whole pixels: the requirement is a visible 8px gap,
+  // and sub-pixel layout noise must not fail the test.
+  expect(Math.round(cardBoxes[1].top - cardBoxes[0].bottom)).toBeGreaterThanOrEqual(8);
+  expect(Math.round(cardBoxes[2].top - cardBoxes[1].bottom)).toBeGreaterThanOrEqual(8);
   await page
     .getByTestId("transcript")
     .getByText("Hit those three and I’ll start pulling the picture.")

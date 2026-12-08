@@ -1,5 +1,9 @@
 import type { PlatformCreditBalance } from "@althius/contracts";
-import { CandidateProfileSchema, DISCOVERY_CREDITS_PER_COMPANY, isReviewCandidate } from "@althius/contracts";
+import {
+  CandidateProfileSchema,
+  DISCOVERY_CREDITS_PER_COMPANY,
+  isReviewCandidate,
+} from "@althius/contracts";
 import type { PrismaClient } from "@althius/db";
 import type { EnrichmentCredits } from "./enrichment-credits.js";
 

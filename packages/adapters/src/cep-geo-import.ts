@@ -29,8 +29,6 @@ export function cepCsvFields(line: string): string[] {
   return fields;
 }
 
-
-
 async function* zipLinesUtf8(chunks: AsyncIterable<Uint8Array>): AsyncGenerator<string> {
   const ready: string[] = [];
   let failure: unknown;
@@ -62,7 +60,8 @@ async function* zipLinesUtf8(chunks: AsyncIterable<Uint8Array>): AsyncGenerator<
 /** MIT CSV of CEP centroids, derived from Base dos Dados `br_bd_diretorios_brasil.cep`. */
 export const CEP_GEO_URL =
   "https://github.com/polvoazul/CEPS-Brasil/releases/download/2026-02/ceps-20260227.csv.zip";
-export const CEP_GEO_SOURCE = "basedosdados:br_bd_diretorios_brasil.cep / polvoazul/CEPS-Brasil 2026-02";
+export const CEP_GEO_SOURCE =
+  "basedosdados:br_bd_diretorios_brasil.cep / polvoazul/CEPS-Brasil 2026-02";
 export const CEP_GEO_PERIOD = "2026-02";
 
 export type CepGeoRow = {
@@ -112,7 +111,7 @@ export async function importCepGeo(options: {
   fetcher?: typeof fetch;
   url?: string;
   log?: (message: string) => void;
-  writes: { upsert: (rows: CepGeoRow[]) => Promise<number | void> };
+  writes: { upsert: (rows: CepGeoRow[]) => Promise<number | undefined> };
 }): Promise<{ rows: number; period: string }> {
   const fetcher = options.fetcher ?? fetch;
   const log = options.log ?? (() => {});

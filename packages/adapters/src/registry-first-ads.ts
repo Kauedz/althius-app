@@ -241,7 +241,7 @@ export function normalizeJoinDomain(value: string): string | undefined {
   )
     .toLowerCase()
     .replace(/\.$/, "");
-  if (!domain || !domain.includes(".") || NOT_OWN_SITE.test(domain)) return undefined;
+  if (!domain?.includes(".") || NOT_OWN_SITE.test(domain)) return undefined;
   return domain;
 }
 

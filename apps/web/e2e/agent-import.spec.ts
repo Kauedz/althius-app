@@ -119,6 +119,7 @@ test("imports an OpenClaw folder and another assistant's document as new bots", 
     "Choose folder",
     "Choose backup",
     "Copy prompt",
+    "Copy Grok Bot prompt",
     "Continue",
     "Choose file",
   ]);

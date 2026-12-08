@@ -1,6 +1,12 @@
 import type { Request } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { captureScreenshot, completeOnboarding, signup, signupThroughForm } from "./helpers";
+import {
+  captureScreenshot,
+  collapseSidebarToRail,
+  completeOnboarding,
+  signup,
+  signupThroughForm,
+} from "./helpers";
 
 test(
   "sign-up stays blank until session and sign-in options are ready",
@@ -87,7 +93,7 @@ test(
     await page.goto("/");
     const main = page.getByRole("main");
     await expect(main.getByRole("heading", { name: "Althius", level: 1 })).toBeVisible();
-    await expect(main.getByRole("button", { name: "Sign up", exact: true })).toBeVisible();
+    await expect(main.getByRole("link", { name: "Sign up", exact: true })).toBeVisible();
     await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 320);
     await captureScreenshot(page, testInfo, "logged-out-welcome-phone");
     await main.getByRole("link", { name: "Sign in", exact: true }).click();
@@ -123,10 +129,11 @@ test("logout protects bot deep links and sign-in restores the session", async ({
 
   await signupThroughForm(page, email, password, userName);
   await completeOnboarding(page);
+  await collapseSidebarToRail(page);
 
   await page.waitForURL(/\/app\/[^/]+$/);
   const protectedBotPath = new URL(page.url()).pathname;
-  await expect(page.getByPlaceholder("Message Chief")).toBeVisible();
+  await expect(page.getByPlaceholder("Message Orbe")).toBeVisible();
 
   await page.getByRole("button", { name: new RegExp(userName, "i") }).click();
   await expect(page.getByTestId("ui-appearance-select")).toBeVisible();
@@ -141,7 +148,7 @@ test("logout protects bot deep links and sign-in restores the session", async ({
   await expect(
     page.getByRole("alert").filter({ hasText: "Could not log out. Try again." }),
   ).toBeVisible();
-  await expect(page.getByPlaceholder("Message Chief")).toBeVisible();
+  await expect(page.getByPlaceholder("Message Orbe")).toBeVisible();
   await captureScreenshot(page, testInfo, "36-account-menu-logout-error");
   await page.unroute("**/api/auth/sign-out");
 
@@ -163,7 +170,7 @@ test("logout protects bot deep links and sign-in restores the session", async ({
   await page.goto("/");
   await expect(page.locator('[data-althius-surface="welcome"]')).toBeVisible();
   await expect(page.getByText(/Your team of always-on agents/)).toBeVisible();
-  await page.getByRole("button", { name: /Sign up/ }).click();
+  await page.getByRole("link", { name: /Sign up/ }).click();
   await expect(page).toHaveURL(/\/sign-up$/);
   await expect(page.getByRole("heading", { name: "Create your Althius" })).toBeVisible();
   await page.goto("/");
@@ -172,7 +179,7 @@ test("logout protects bot deep links and sign-in restores the session", async ({
   await page.goto(protectedBotPath);
   await page.waitForURL((url) => url.pathname === "/sign-in");
   await expect(page.getByRole("heading", { name: "Sign in to Althius" })).toBeVisible();
-  await expect(page.getByText("Chief", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Orbe", { exact: true })).toHaveCount(0);
   await expect(page.getByText(userName, { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Email")).toHaveAttribute("autocomplete", "username webauthn");
   await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute(
@@ -197,10 +204,10 @@ test("logout protects bot deep links and sign-in restores the session", async ({
   await page.waitForURL((url) => url.pathname === protectedBotPath, {
     timeout: 20_000,
   });
-  const composer = page.getByRole("combobox", { name: "Message Chief" });
+  const composer = page.getByRole("combobox", { name: "Message Orbe" });
   await expect(composer).toHaveAttribute("name", "chat-message");
   await expect(composer).toHaveAttribute("autocomplete", "off");
-  await expect(composer).toHaveAttribute("aria-label", "Message Chief");
+  await expect(composer).toHaveAttribute("aria-label", "Message Orbe");
   await expect(page.getByRole("button", { name: new RegExp(userName, "i") })).toBeVisible();
 
   await composer.fill("line one");
@@ -240,17 +247,16 @@ test("changes and recovers an email password", async ({ page }, testInfo) => {
 
   await signup(page, email, originalPassword, userName);
   await completeOnboarding(page);
+  await collapseSidebarToRail(page);
   await page.waitForURL(/\/app\/[^/]+$/);
 
-  await page.getByTestId("sidebar-search-trigger").click();
-  await expect(page.getByTestId("sidebar-search").locator("input")).toHaveAttribute(
-    "autocomplete",
-    "off",
-  );
-  await expect(page.getByTestId("sidebar-search").locator("input")).toHaveAttribute(
-    "name",
-    "sidebar-search",
-  );
+  // The rail's search opens the command palette; the wide sidebar's search box is gone.
+  await page.getByTestId("rail-search-trigger").click();
+  const paletteSearch = page.getByTestId("command-palette-search");
+  await expect(paletteSearch).toBeVisible();
+  await expect(paletteSearch).toHaveAttribute("autocomplete", "off");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("command-palette")).toBeHidden();
 
   await page.getByTestId("user-menu-trigger").click();
   await page.getByRole("button", { name: "Settings", exact: true }).click();

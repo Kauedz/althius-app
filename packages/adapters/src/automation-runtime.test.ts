@@ -39,7 +39,13 @@ describe("saídas externas da automação", () => {
     const handlers = createAutomationHandlers({
       prisma: {
         targetContact: {
-          findFirst: async () => ({ id: "contact-1", accountId: "account-1", name: "Contato", phone: null, email: null }),
+          findFirst: async () => ({
+            id: "contact-1",
+            accountId: "account-1",
+            name: "Contato",
+            phone: null,
+            email: null,
+          }),
         },
       } as never,
       runtime: {} as never,

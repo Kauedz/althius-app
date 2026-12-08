@@ -146,7 +146,7 @@ export async function completeOnboardingStepIfCurrent(
   input: { spaceId: string; userId: string; step: string },
 ): Promise<void> {
   const progress = await getOnboardingProgress(prisma, input.spaceId, input.userId);
-  if (!progress || progress.status !== "active" || progress.current !== input.step) return;
+  if (progress?.status !== "active" || progress.current !== input.step) return;
   await finishOnboardingStep(prisma, {
     ...input,
     result: "done",

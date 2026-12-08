@@ -37,7 +37,15 @@ export async function runDueWorkflowSchedules(
 ): Promise<DueWorkflowScheduleResult[]> {
   const rows = await options.prisma.automationWorkflow.findMany({
     where: { active: true, triggerKinds: { has: "schedule" } },
-    select: { id: true, spaceId: true, name: true, graph: true, active: true, defaultBotId: true, timezone: true },
+    select: {
+      id: true,
+      spaceId: true,
+      name: true,
+      graph: true,
+      active: true,
+      defaultBotId: true,
+      timezone: true,
+    },
     take: 1000,
   });
   const bySpace = new Map<string, typeof rows>();
@@ -78,7 +86,12 @@ export async function runDueWorkflowSchedules(
         },
       });
       for (const item of started) {
-        results.push({ spaceId, workflowId: item.workflowId, runId: item.runId, status: item.outcome.status });
+        results.push({
+          spaceId,
+          workflowId: item.workflowId,
+          runId: item.runId,
+          status: item.outcome.status,
+        });
       }
     } catch {
       // One space failing must not stop the others; the next pass retries.

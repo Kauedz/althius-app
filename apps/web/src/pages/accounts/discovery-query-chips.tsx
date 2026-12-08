@@ -37,7 +37,9 @@ export const DiscoveryQueryChips = forwardRef<
       return committed;
     }
     const unique = [...chips];
-    if (!unique.some((item) => item.toLocaleLowerCase("pt-BR") === next.toLocaleLowerCase("pt-BR"))) {
+    if (
+      !unique.some((item) => item.toLocaleLowerCase("pt-BR") === next.toLocaleLowerCase("pt-BR"))
+    ) {
       unique.push(next);
     }
     const committed = queryOf(unique, "");
@@ -107,9 +109,7 @@ export const DiscoveryQueryChips = forwardRef<
         }}
         aria-label={t`Search niche or activity`}
         placeholder={
-          chips.length === 0
-            ? t`Niche or activity (e.g. importers, dental clinics)`
-            : t`Add a term`
+          chips.length === 0 ? t`Niche or activity (e.g. importers, dental clinics)` : t`Add a term`
         }
         className="h-7 min-w-[8rem] flex-1 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0"
       />

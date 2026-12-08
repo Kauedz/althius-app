@@ -178,7 +178,7 @@ async function finishCurrentStep(
   result: "done" | "skipped",
 ): Promise<{ next?: { step: string; instructions: string } } | undefined> {
   const progress = await getOnboardingProgress(prisma, ids.spaceId, ids.userId);
-  if (!progress || progress.status !== "active" || progress.current !== step) return undefined;
+  if (progress?.status !== "active" || progress.current !== step) return undefined;
   const following = nextOnboardingStep(progress.track, step);
   await finishOnboardingStep(prisma, { ...ids, step, result, next: following });
   const instructions = onboardingStepBriefing(following);

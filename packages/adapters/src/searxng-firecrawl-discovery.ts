@@ -438,7 +438,7 @@ export function parseJobListing(
     } else if (atEn) {
       phrase = atEn[1]!.trim();
       name = cleanCompanyName(atEn[2]!);
-    } else if (dash && dash[2] && dash[2].length > 2) {
+    } else if (dash?.[2] && dash[2].length > 2) {
       phrase = dash[1]!.trim();
       name = cleanCompanyName(dash[2]!);
     }

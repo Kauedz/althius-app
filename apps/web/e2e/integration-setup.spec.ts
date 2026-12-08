@@ -9,7 +9,11 @@ test("ordinary accounts can add personal MCP connections without server setup", 
   await page.goto("/integrations/setup");
   await expect(page.getByRole("heading", { name: "Add MCP server" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Search apps", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Server integrations" })).toBeHidden();
+  // The former "Server integrations" onboarding heading no longer exists anywhere
+  // in src, so assert something with meaning instead: the setup page must not
+  // leak any onboarding step (no model form, no business questions).
+  await expect(page.getByRole("heading", { name: "Connect a model" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Your business" })).toHaveCount(0);
   for (const name of ["Composio", "Pipedream", "Executor"]) {
     await expect(page.getByRole("button", { name, exact: true })).toBeHidden();
   }

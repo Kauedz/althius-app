@@ -364,10 +364,7 @@ export function CallIntelligenceCard({
                     <Trans>Note saved to account</Trans>
                   </Badge>
                 ) : analysis.noteStatus === "discarded" ? (
-                  <span
-                    data-testid="call-note-discarded"
-                    className="text-xs text-muted-foreground"
-                  >
+                  <span data-testid="call-note-discarded" className="text-xs text-muted-foreground">
                     <Trans>Suggested note discarded</Trans>
                   </span>
                 ) : null}

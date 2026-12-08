@@ -19,8 +19,7 @@ export type DailyCnpjRow = {
   capital?: number;
 };
 
-const LAST_MODIFIED_RE =
-  /<[^:>]*:?getlastmodified>\s*([^<]+)\s*<\/[^:>]*:?getlastmodified>/gi;
+const LAST_MODIFIED_RE = /<[^:>]*:?getlastmodified>\s*([^<]+)\s*<\/[^:>]*:?getlastmodified>/gi;
 
 /** Latest getlastmodified value in a WebDAV PROPFIND listing, if any. */
 export function listingLastModified(xml: string): Date | undefined {
@@ -49,9 +48,13 @@ export function monthNeedsRefresh(input: {
 export function parseDailyCnpjRows(payload: unknown): DailyCnpjRow[] {
   const rows = Array.isArray(payload)
     ? payload
-    : payload && typeof payload === "object" && Array.isArray((payload as { companies?: unknown }).companies)
+    : payload &&
+        typeof payload === "object" &&
+        Array.isArray((payload as { companies?: unknown }).companies)
       ? (payload as { companies: unknown[] }).companies
-      : payload && typeof payload === "object" && Array.isArray((payload as { rows?: unknown }).rows)
+      : payload &&
+          typeof payload === "object" &&
+          Array.isArray((payload as { rows?: unknown }).rows)
         ? (payload as { rows: unknown[] }).rows
         : [];
   const out: DailyCnpjRow[] = [];
@@ -62,7 +65,12 @@ export function parseDailyCnpjRows(payload: unknown): DailyCnpjRow[] {
     const cnpj = String(row.cnpj ?? row.legalIdentifier ?? "").replace(/\D/g, "");
     if (cnpj.length !== 14 || seen.has(cnpj)) continue;
     seen.add(cnpj);
-    const legalName = typeof row.legalName === "string" ? row.legalName.trim() : typeof row.name === "string" ? row.name.trim() : undefined;
+    const legalName =
+      typeof row.legalName === "string"
+        ? row.legalName.trim()
+        : typeof row.name === "string"
+          ? row.name.trim()
+          : undefined;
     const openedAt =
       typeof row.openedAt === "string"
         ? row.openedAt.slice(0, 10)
@@ -98,7 +106,10 @@ export async function fetchDailyCnpjRows(input: {
   const url = input.url ?? dailyCnpjSourceUrl(input.env);
   if (!url) return [];
   const fetchImpl = input.fetchImpl ?? fetch;
-  const response = await fetchImpl(url, { signal: input.signal, headers: { accept: "application/json" } });
+  const response = await fetchImpl(url, {
+    signal: input.signal,
+    headers: { accept: "application/json" },
+  });
   if (!response.ok) throw new Error(`cnpj_daily_${response.status}`);
   return parseDailyCnpjRows(await response.json());
 }

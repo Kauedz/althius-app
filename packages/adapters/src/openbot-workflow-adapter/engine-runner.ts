@@ -4,21 +4,6 @@
 // e sincroniza automation_runs / automation_step_runs, que continuam sendo o que a tela lê.
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
-import { Effect } from "effect";
-import {
-  createWorkflows,
-  type WorkflowNotice,
-  type WorkflowsHandle,
-} from "@althius/openbot-workflow-engine";
-import { WorkflowStore } from "@althius/openbot-workflow-engine/store";
-import { WorkflowRunStore } from "@althius/openbot-workflow-engine/run-store";
-import { WorkflowGitHubStore } from "@althius/openbot-workflow-engine/github-store";
-import { WorkflowTriggers, workflowScheduleDueAt } from "@althius/openbot-workflow-engine/triggers";
-import type {
-  WorkflowGraph as EngineGraph,
-  WorkflowNode as EngineNode,
-  WorkflowRunDetail,
-} from "@openbot/contracts/ipc";
 import type {
   AutomationRunEvent,
   AutomationRunStatus,
@@ -31,21 +16,36 @@ import type {
 import { evaluateDeterministicCondition, interpolateWorkflowTemplate } from "@althius/core";
 import type { PrismaClient } from "@althius/db";
 import { updateAutomationRunStatus, upsertAutomationStepRun } from "@althius/db";
-import type { WorkflowRunHandlers, WorkflowStepOutput } from "../workflow-runner.js";
+import {
+  createWorkflows,
+  type WorkflowNotice,
+  type WorkflowsHandle,
+} from "@althius/openbot-workflow-engine";
+import { WorkflowGitHubStore } from "@althius/openbot-workflow-engine/github-store";
+import { WorkflowRunStore } from "@althius/openbot-workflow-engine/run-store";
+import { WorkflowStore } from "@althius/openbot-workflow-engine/store";
+import { WorkflowTriggers, workflowScheduleDueAt } from "@althius/openbot-workflow-engine/triggers";
+import type {
+  WorkflowGraph as EngineGraph,
+  WorkflowNode as EngineNode,
+  WorkflowRunDetail,
+} from "@openbot/contracts/ipc";
+import { Effect } from "effect";
 import { fetchSafeHttpRequest } from "../web-ssrf.js";
+import type { WorkflowRunHandlers, WorkflowStepOutput } from "../workflow-runner.js";
+import {
+  type EngineStateStore,
+  readLink,
+  readLinkByEngine,
+  withSpaceEngineState,
+  writeLink,
+} from "./engine-state.js";
 import {
   ALTHIUS_CADENCE_CHECK_PREFIX,
   ALTHIUS_DETERMINISTIC_PREFIX,
   althiusConfigOf,
   convertAlthiusGraph,
 } from "./graph-conversion.js";
-import {
-  readLink,
-  readLinkByEngine,
-  writeLink,
-  withSpaceEngineState,
-  type EngineStateStore,
-} from "./engine-state.js";
 
 export interface OpenBotWorkflowProviders extends WorkflowRunHandlers {
   /** Cadence checks (connection_accepted | replied | opened) for the company cadence drawn on the canvas. */
@@ -184,11 +184,20 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
       const github = new WorkflowGitHubStore({ database });
       const readDelivery = (deliveryId: string): Delivery | null => {
         const row = database.connection
-          .prepare("SELECT status, turn_id, error, answer FROM althius_deliveries WHERE delivery_id = ?")
+          .prepare(
+            "SELECT status, turn_id, error, answer FROM althius_deliveries WHERE delivery_id = ?",
+          )
           .get(deliveryId) as
-          | { status: Delivery["status"]; turn_id: string | null; error: string | null; answer: string }
+          | {
+              status: Delivery["status"];
+              turn_id: string | null;
+              error: string | null;
+              answer: string;
+            }
           | undefined;
-        return row ? { status: row.status, turnId: row.turn_id, error: row.error, answer: row.answer } : null;
+        return row
+          ? { status: row.status, turnId: row.turn_id, error: row.error, answer: row.answer }
+          : null;
       };
       const writeDelivery = (deliveryId: string, delivery: Delivery) => {
         database.connection
@@ -212,14 +221,18 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
           github,
           delivery: (deliveryId) => {
             const found = readDelivery(deliveryId);
-            return found ? { status: found.status, turnId: found.turnId, error: found.error } : null;
+            return found
+              ? { status: found.status, turnId: found.turnId, error: found.error }
+              : null;
           },
           turnAnswer: (_agentId, turnId) => readDelivery(turnId)?.answer ?? null,
           sendHandoff: (input) =>
             Effect.promise(async () => {
               const id = `althius-delivery-${randomUUID()}`;
               const step = stepOfKey(input.idempotencyKey);
-              const located = step ? locateNode(database.connection, step.workflowId, step.nodeId) : null;
+              const located = step
+                ? locateNode(database.connection, step.workflowId, step.nodeId)
+                : null;
               try {
                 const answer = await runMirroredAgentStep({
                   spaceId,
@@ -245,7 +258,9 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
           generateText: (request) =>
             Effect.tryPromise({
               try: () => generate(spaceId, request.prompt),
-              catch: (cause) => ({ message: cause instanceof Error ? cause.message : String(cause) }),
+              catch: (cause) => ({
+                message: cause instanceof Error ? cause.message : String(cause),
+              }),
             }),
           notify: (notice: WorkflowNotice) => {
             notices.push(notice);
@@ -268,7 +283,11 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
 
   const notices: WorkflowNotice[] = [];
 
-  function locateNode(db: DatabaseSync, engineWorkflowId: string, nodeId: string): EngineNode | null {
+  function locateNode(
+    db: DatabaseSync,
+    engineWorkflowId: string,
+    nodeId: string,
+  ): EngineNode | null {
     const row = db
       .prepare(
         `SELECT graph_json FROM workflow_runs WHERE workflow_id = ? ORDER BY number DESC LIMIT 1`,
@@ -283,14 +302,17 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
     return null;
   }
 
-  function metaOfRun(db: DatabaseSync, engineRunId: string | null): { althiusRunId: string | null; meta: RunMeta | null } {
+  function metaOfRun(
+    db: DatabaseSync,
+    engineRunId: string | null,
+  ): { althiusRunId: string | null; meta: RunMeta | null } {
     if (!engineRunId) return { althiusRunId: null, meta: null };
     let althiusRunId = readLinkByEngine(db, "run", engineRunId);
     if (!althiusRunId) {
       // The engine can start steps before the adapter links the ids: the manual idempotency key is `manual:<althius run>`.
-      const row = db.prepare("SELECT idempotency_key FROM workflow_runs WHERE run_id = ?").get(engineRunId) as
-        | { idempotency_key: string }
-        | undefined;
+      const row = db
+        .prepare("SELECT idempotency_key FROM workflow_runs WHERE run_id = ?")
+        .get(engineRunId) as { idempotency_key: string } | undefined;
       const key = row?.idempotency_key ?? "";
       if (key.startsWith("manual:")) althiusRunId = key.slice("manual:".length);
     }
@@ -308,7 +330,10 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
     engineRunId: string | null,
     runs: WorkflowRunStore,
   ): Record<string, unknown> {
-    const variables: Record<string, unknown> = { trigger: meta?.triggerPayload ?? {}, input: { text: input } };
+    const variables: Record<string, unknown> = {
+      trigger: meta?.triggerPayload ?? {},
+      input: { text: input },
+    };
     if (!engineRunId) return variables;
     const latest = new Map<string, { attempt: number; output: string | null }>();
     for (const step of runs.steps(engineRunId)) {
@@ -323,7 +348,12 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
         // Same as the Althius runner: the trigger's text is payload.text (or the node's sample text).
         const payload = meta?.triggerPayload ?? {};
         const sample = meta?.graph.nodes.find((node) => node.id === nodeId)?.config.sampleText;
-        const text = typeof payload.text === "string" ? payload.text : typeof sample === "string" ? sample : "";
+        const text =
+          typeof payload.text === "string"
+            ? payload.text
+            : typeof sample === "string"
+              ? sample
+              : "";
         variables[nodeId] = { ...payload, text };
         continue;
       }
@@ -335,7 +365,9 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
         json = undefined;
       }
       const value: Record<string, unknown> =
-        json && typeof json === "object" && !Array.isArray(json) ? { ...(json as Record<string, unknown>) } : {};
+        json && typeof json === "object" && !Array.isArray(json)
+          ? { ...(json as Record<string, unknown>) }
+          : {};
       variables[nodeId] = { ...value, text };
     }
     return variables;
@@ -352,10 +384,13 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
   }): Promise<string> {
     const node = input.node;
     const { althiusRunId, meta } = metaOfRun(input.db, input.engineRunId);
-    const althiusWorkflowId = readLinkByEngine(input.db, "workflow", input.engineWorkflowId) ?? input.engineWorkflowId;
+    const althiusWorkflowId =
+      readLinkByEngine(input.db, "workflow", input.engineWorkflowId) ?? input.engineWorkflowId;
     const runId = althiusRunId ?? input.engineRunId ?? "";
     const nodeId = node?.id ?? "";
-    const kind = node ? String(node.fields.althiusNode ?? node.fields.althiusKind ?? node.kind) : "agent";
+    const kind = node
+      ? String(node.fields.althiusNode ?? node.fields.althiusKind ?? node.kind)
+      : "agent";
     const config = node ? althiusConfigOf(node) : {};
     const variables = upstreamVariables(meta, input.input, input.engineRunId, input.runs);
     const upstream = { text: input.input };
@@ -363,11 +398,19 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
     switch (kind) {
       case "output": {
         const target = typeof config.target === "string" ? config.target : "notify";
-        const title = interpolateWorkflowTemplate(typeof config.title === "string" ? config.title : "", variables);
+        const title = interpolateWorkflowTemplate(
+          typeof config.title === "string" ? config.title : "",
+          variables,
+        );
         const rawMessage = typeof config.message === "string" ? config.message : "";
-        const message = rawMessage ? interpolateWorkflowTemplate(rawMessage, variables) : input.input;
+        const message = rawMessage
+          ? interpolateWorkflowTemplate(rawMessage, variables)
+          : input.input;
         if (target === "webhook_http") {
-          const url = interpolateWorkflowTemplate(typeof config.url === "string" ? config.url : "", variables).trim();
+          const url = interpolateWorkflowTemplate(
+            typeof config.url === "string" ? config.url : "",
+            variables,
+          ).trim();
           if (!url) throw new Error(`Saída webhook "${nodeId}" precisa de uma URL válida.`);
           const requester = providers.safeHttpRequest ?? fetchSafeHttpRequest;
           const resp = await requester(
@@ -375,18 +418,28 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
             {
               method: (typeof config.method === "string" ? config.method : "POST").toUpperCase(),
               headers: { "content-type": "application/json" },
-              body: JSON.stringify({ workflowId: althiusWorkflowId, runId, nodeId, title, message }),
+              body: JSON.stringify({
+                workflowId: althiusWorkflowId,
+                runId,
+                nodeId,
+                title,
+                message,
+              }),
             },
             { timeoutMs: 15_000, maxBytes: 256 * 1024 },
           );
           if (resp.status >= 400) throw new Error(`Webhook retornou HTTP ${resp.status}.`);
           return Buffer.from(resp.body).toString("utf8").slice(0, 1000);
         }
-        if (!providers.deliverOutput) throw new Error(`Destino de saída "${target}" não configurado.`);
+        if (!providers.deliverOutput)
+          throw new Error(`Destino de saída "${target}" não configurado.`);
         const approvedInRun = input.engineRunId
           ? input.runs
               .steps(input.engineRunId)
-              .some((step) => step.kind === "approval" && step.status === "done" && step.branch === "yes")
+              .some(
+                (step) =>
+                  step.kind === "approval" && step.status === "done" && step.branch === "yes",
+              )
           : false;
         return textOfOutput(
           await providers.deliverOutput({
@@ -401,28 +454,39 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
         );
       }
       case "voice": {
-        if (!providers.runVoiceStep) throw new Error("Provedor de voz não configurado para esta etapa.");
+        if (!providers.runVoiceStep)
+          throw new Error("Provedor de voz não configurado para esta etapa.");
         const operation = config.operation === "tts" ? "tts" : "stt";
         const text =
           typeof config.text === "string" && config.text
             ? interpolateWorkflowTemplate(config.text, variables)
             : input.input;
         return textOfOutput(
-          await providers.runVoiceStep({ spaceId: input.spaceId, operation, text, ...(typeof config.voiceId === "string" ? { voiceId: config.voiceId } : {}) }),
+          await providers.runVoiceStep({
+            spaceId: input.spaceId,
+            operation,
+            text,
+            ...(typeof config.voiceId === "string" ? { voiceId: config.voiceId } : {}),
+          }),
         );
       }
       case "media": {
-        const caption = typeof config.caption === "string" ? interpolateWorkflowTemplate(config.caption, variables) : "";
+        const caption =
+          typeof config.caption === "string"
+            ? interpolateWorkflowTemplate(config.caption, variables)
+            : "";
         return caption || input.input;
       }
       case "account_action":
       case "signal":
       case "account":
       case "cadence_step": {
-        if (!providers.runAccountAction) throw new Error("Executor de ações de conta/CRM não configurado.");
+        if (!providers.runAccountAction)
+          throw new Error("Executor de ações de conta/CRM não configurado.");
         const rendered: Record<string, unknown> = {};
         for (const [key, value] of Object.entries(config)) {
-          rendered[key] = typeof value === "string" ? interpolateWorkflowTemplate(value, variables) : value;
+          rendered[key] =
+            typeof value === "string" ? interpolateWorkflowTemplate(value, variables) : value;
         }
         const action =
           typeof config.action === "string"
@@ -431,14 +495,24 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
               ? kind
               : "add_note";
         return textOfOutput(
-          await providers.runAccountAction({ spaceId: input.spaceId, action, config: rendered, upstream: variables }),
+          await providers.runAccountAction({
+            spaceId: input.spaceId,
+            action,
+            config: rendered,
+            upstream: variables,
+          }),
         );
       }
       default: {
         if (!providers.runAgentStep) throw new Error("Agente não configurado para esta etapa.");
         const botId =
-          (typeof config.botId === "string" && config.botId) || meta?.defaultBotId || (node ? String(node.fields.agentId ?? "") : "");
-        const task = interpolateWorkflowTemplate(typeof config.task === "string" ? config.task : "", variables);
+          (typeof config.botId === "string" && config.botId) ||
+          meta?.defaultBotId ||
+          (node ? String(node.fields.agentId ?? "") : "");
+        const task = interpolateWorkflowTemplate(
+          typeof config.task === "string" ? config.task : "",
+          variables,
+        );
         return textOfOutput(
           await providers.runAgentStep({
             spaceId: input.spaceId,
@@ -464,7 +538,9 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
         };
         const passed = evaluateDeterministicCondition(
           {
-            operator: spec.operator as Parameters<typeof evaluateDeterministicCondition>[0]["operator"],
+            operator: spec.operator as Parameters<
+              typeof evaluateDeterministicCondition
+            >[0]["operator"],
             field: spec.field,
             compareValue: spec.compareValue,
           },
@@ -495,7 +571,8 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
       });
       return verdict.passed ? "yes" : "no";
     }
-    if (!providers.runLlmStep) throw new Error("Modelo de linguagem não configurado para esta etapa.");
+    if (!providers.runLlmStep)
+      throw new Error("Modelo de linguagem não configurado para esta etapa.");
     const output = await providers.runLlmStep({
       spaceId,
       runId: "",
@@ -508,25 +585,40 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
 
   async function mirrorWorkflow(
     ctx: { engine: WorkflowsHandle; db: DatabaseSync },
-    input: { workflowId: string; workflowName: string; graph: WorkflowGraph; defaultBotId?: string | null; active?: boolean },
+    input: {
+      workflowId: string;
+      workflowName: string;
+      graph: WorkflowGraph;
+      defaultBotId?: string | null;
+      active?: boolean;
+    },
   ): Promise<string> {
     const converted = convertAlthiusGraph(input.graph, { defaultBotId: input.defaultBotId });
     let engineId = readLink(ctx.db, "workflow", input.workflowId);
     if (!engineId) {
       const created = await Effect.runPromise(
-        ctx.engine.create({ title: input.workflowName.slice(0, 160) || "Fluxo", graph: converted.graph }),
+        ctx.engine.create({
+          title: input.workflowName.slice(0, 160) || "Fluxo",
+          graph: converted.graph,
+        }),
       );
       engineId = created.summary.id;
       writeLink(ctx.db, "workflow", input.workflowId, engineId);
     } else {
       const detail = await Effect.runPromise(ctx.engine.get(engineId));
       const saved = await Effect.runPromise(
-        ctx.engine.saveGraph({ workflowId: engineId, baseRevision: detail.revision, graph: converted.graph }),
+        ctx.engine.saveGraph({
+          workflowId: engineId,
+          baseRevision: detail.revision,
+          graph: converted.graph,
+        }),
       );
       if (!saved.ok) throw new Error("O fluxo mudou enquanto era espelhado no motor.");
     }
     if (input.active !== undefined) {
-      await Effect.runPromise(ctx.engine.setPaused({ workflowId: engineId, paused: !input.active }));
+      await Effect.runPromise(
+        ctx.engine.setPaused({ workflowId: engineId, paused: !input.active }),
+      );
     }
     return engineId;
   }
@@ -544,7 +636,12 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
   async function syncRun(
     db: DatabaseSync,
     detail: WorkflowRunDetail,
-    input: { spaceId: string; runId: string; graph: WorkflowGraph; onEvent?: (event: AutomationRunEvent) => void },
+    input: {
+      spaceId: string;
+      runId: string;
+      graph: WorkflowGraph;
+      onEvent?: (event: AutomationRunEvent) => void;
+    },
   ): Promise<EngineRunOutcome> {
     void db;
     const status = engineRunStatusToAlthius(detail.run.status);
@@ -616,7 +713,9 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
       await updateAutomationRunStatus(options.prisma, input.spaceId, input.runId, {
         status,
         error,
-        ...(status === "completed" || status === "failed" || status === "cancelled" ? { finishedAt: clock() } : {}),
+        ...(status === "completed" || status === "failed" || status === "cancelled"
+          ? { finishedAt: clock() }
+          : {}),
         clearLease: status !== "running",
       });
     }
@@ -657,7 +756,8 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
           {
             workflowId: engineWorkflowId,
             requestId: input.runId,
-            ...(fromNodeId && input.graph.nodes.some((node) => node.id === fromNodeId && node.kind === "trigger")
+            ...(fromNodeId &&
+            input.graph.nodes.some((node) => node.id === fromNodeId && node.kind === "trigger")
               ? { fromNodeId }
               : input.fromNodeId
                 ? { fromNodeId: input.fromNodeId }
@@ -705,11 +805,26 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
 
   async function processDueSchedules(input: {
     spaceId: string;
-    workflows: Array<{ id: string; name: string; graph: WorkflowGraph; active: boolean; defaultBotId?: string | null }>;
-    createRun: (workflow: { id: string; triggerNodeId: string; scheduledFor: string }) => Promise<string>;
+    workflows: Array<{
+      id: string;
+      name: string;
+      graph: WorkflowGraph;
+      active: boolean;
+      defaultBotId?: string | null;
+    }>;
+    createRun: (workflow: {
+      id: string;
+      triggerNodeId: string;
+      scheduledFor: string;
+    }) => Promise<string>;
     now?: Date;
   }): Promise<Array<{ workflowId: string; runId: string; outcome: EngineRunOutcome }>> {
-    const started: Array<{ engineRunId: string; engineWorkflowId: string; nodeId: string; scheduledFor: string }> = [];
+    const started: Array<{
+      engineRunId: string;
+      engineWorkflowId: string;
+      nodeId: string;
+      scheduledFor: string;
+    }> = [];
     await withEngine(input.spaceId, async (ctx) => {
       for (const workflow of input.workflows) {
         await mirrorWorkflow(ctx, {
@@ -731,7 +846,9 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
               .prepare(
                 `SELECT run_id FROM workflow_runs WHERE workflow_id = ? AND idempotency_key = ?`,
               )
-              .get(start.workflowId, `workflow:${start.nodeId}:${start.scheduledFor}`) as { run_id: string } | undefined;
+              .get(start.workflowId, `workflow:${start.nodeId}:${start.scheduledFor}`) as
+              | { run_id: string }
+              | undefined;
             if (row)
               started.push({
                 engineRunId: row.run_id,
@@ -745,11 +862,17 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
     });
     const results: Array<{ workflowId: string; runId: string; outcome: EngineRunOutcome }> = [];
     for (const item of started) {
-      const workflowId = await withEngine(input.spaceId, async (ctx) => readLinkByEngine(ctx.db, "workflow", item.engineWorkflowId));
+      const workflowId = await withEngine(input.spaceId, async (ctx) =>
+        readLinkByEngine(ctx.db, "workflow", item.engineWorkflowId),
+      );
       if (!workflowId) continue;
       const workflow = input.workflows.find((candidate) => candidate.id === workflowId);
       if (!workflow) continue;
-      const runId = await input.createRun({ id: workflowId, triggerNodeId: item.nodeId, scheduledFor: item.scheduledFor });
+      const runId = await input.createRun({
+        id: workflowId,
+        triggerNodeId: item.nodeId,
+        scheduledFor: item.scheduledFor,
+      });
       const outcome = await withEngine(input.spaceId, async (ctx) => {
         writeLink(ctx.db, "run", runId, item.engineRunId, {
           graph: workflow.graph,

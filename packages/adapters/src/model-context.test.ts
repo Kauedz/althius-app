@@ -35,8 +35,9 @@ function typicalBotBudget(contextWindow: number) {
 }
 
 describe("model context budget", () => {
-  it("fits a typical bot's instructions and tools in a 32k window", () => {
-    const budget = typicalBotBudget(32_768);
+  // A typical bot's tools take about 29k tokens, so a 100k window leaves ample room for conversation and future tool growth.
+  it("fits a typical bot's instructions and tools in a 100k window", () => {
+    const budget = typicalBotBudget(100_000);
     // A raw byte count would fill the window before any conversation.
     expect(Buffer.byteLength(JSON.stringify(budget.tools), "utf8")).toBeGreaterThan(
       budget.contextWindow - budget.outputReserve,

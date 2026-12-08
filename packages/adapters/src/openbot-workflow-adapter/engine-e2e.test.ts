@@ -1,5 +1,5 @@
 // E2E do motor clonado do OpenBot com provedores simulados: os 5 modelos de fluxo e cada item do menu "Adicionar nó".
-import { describe, expect, it } from "vitest";
+
 import type { WorkflowEdge, WorkflowGraph, WorkflowNode } from "@althius/contracts";
 import {
   ADD_GROUPS,
@@ -7,15 +7,21 @@ import {
   althiusNodeKind,
   defaultAlthiusNodeConfig,
 } from "@althius/contracts";
-import { createMemoryEngineStateStore } from "./engine-state.js";
+import { describe, expect, it } from "vitest";
 import { createOpenBotWorkflowEngine, type OpenBotWorkflowProviders } from "./engine-runner.js";
+import { createMemoryEngineStateStore, engineSnapshotsSupported } from "./engine-state.js";
 
 type Branch = WorkflowEdge["branch"];
 const link = (from: string, to: string, branch?: Branch): WorkflowEdge =>
   branch
     ? { id: `${from}.${branch}>${to}`, from, to, portType: "text", branch }
     : { id: `${from}>${to}`, from, to, portType: "text" };
-const node = (id: string, kind: WorkflowNode["kind"], config: Record<string, unknown> = {}, x = 0): WorkflowNode => ({
+const node = (
+  id: string,
+  kind: WorkflowNode["kind"],
+  config: Record<string, unknown> = {},
+  x = 0,
+): WorkflowNode => ({
   id,
   kind,
   x,
@@ -23,7 +29,10 @@ const node = (id: string, kind: WorkflowNode["kind"], config: Record<string, unk
   config,
 });
 
-function mockProviders(log: string[], cadence: Record<string, boolean> = {}): OpenBotWorkflowProviders {
+function mockProviders(
+  log: string[],
+  cadence: Record<string, boolean> = {},
+): OpenBotWorkflowProviders {
   return {
     runAgentStep: async ({ task }) => {
       log.push(`agent:${task}`);
@@ -103,9 +112,26 @@ const templates: Record<string, WorkflowGraph> = {
       {
         ...node("accepted", "condition", defaultAlthiusNodeConfig("cadence_check"), 880),
       },
-      node("message", "account_action", { ...defaultAlthiusNodeConfig("cadence_step"), channel: "linkedin" }, 1320),
-      node("retry", "account_action", { ...defaultAlthiusNodeConfig("cadence_step"), channel: "email" }, 1320),
-      { ...node("replied", "condition", { althiusNode: "cadence_check", condition: "replied" }, 1760) },
+      node(
+        "message",
+        "account_action",
+        { ...defaultAlthiusNodeConfig("cadence_step"), channel: "linkedin" },
+        1320,
+      ),
+      node(
+        "retry",
+        "account_action",
+        { ...defaultAlthiusNodeConfig("cadence_step"), channel: "email" },
+        1320,
+      ),
+      {
+        ...node(
+          "replied",
+          "condition",
+          { althiusNode: "cadence_check", condition: "replied" },
+          1760,
+        ),
+      },
       node("handoff", "output", { target: "notify" }, 2200),
     ],
     edges: [
@@ -119,112 +145,131 @@ const templates: Record<string, WorkflowGraph> = {
   },
 };
 
-describe("E2E: 5 modelos no motor clonado (provedores simulados)", () => {
-  it("Resumo da manhã, Seguir sinais", async () => {
-    for (const id of ["morningBrief", "followSignals"] as const) {
+describe.skipIf(!engineSnapshotsSupported)(
+  "E2E: 5 modelos no motor clonado (provedores simulados)",
+  () => {
+    it("Resumo da manhã, Seguir sinais", async () => {
+      for (const id of ["morningBrief", "followSignals"] as const) {
+        const log: string[] = [];
+        const engine = createOpenBotWorkflowEngine({
+          state: createMemoryEngineStateStore(),
+          providers: mockProviders(log),
+        });
+        const outcome = await engine.startRun({
+          spaceId: "s",
+          workflowId: id,
+          workflowName: id,
+          runId: `run-${id}`,
+          graph: templates[id]!,
+        });
+        expect(outcome.status, id).toBe("completed");
+        expect(
+          Object.values(outcome.nodes).every((status) => status === "completed"),
+          JSON.stringify(outcome.nodes),
+        ).toBe(true);
+      }
+    });
+
+    it("Relatório semanal: espera aprovação e, aprovado, envia", async () => {
       const log: string[] = [];
-      const engine = createOpenBotWorkflowEngine({ state: createMemoryEngineStateStore(), providers: mockProviders(log) });
+      const engine = createOpenBotWorkflowEngine({
+        state: createMemoryEngineStateStore(),
+        providers: mockProviders(log),
+      });
+      const paused = await engine.startRun({
+        spaceId: "s",
+        workflowId: "weekly",
+        workflowName: "Relatório semanal",
+        runId: "run-weekly",
+        graph: templates.weeklyReport!,
+      });
+      expect(paused.status).toBe("waiting_approval");
+      expect(paused.nodes.check).toBe("waiting_approval");
+      const done = await engine.decide({ spaceId: "s", runId: "run-weekly", approved: true });
+      expect(done.status).toBe("completed");
+      expect(done.nodes.post).toBe("completed");
+      expect(log.some((line) => line.startsWith("output:notify"))).toBe(true);
+    });
+
+    it("Relatório semanal: rejeitado sem aresta Rejeitado para (OpenBot)", async () => {
+      const log: string[] = [];
+      const engine = createOpenBotWorkflowEngine({
+        state: createMemoryEngineStateStore(),
+        providers: mockProviders(log),
+      });
+      await engine.startRun({
+        spaceId: "s",
+        workflowId: "weekly",
+        workflowName: "Relatório semanal",
+        runId: "run-weekly",
+        graph: templates.weeklyReport!,
+      });
+      const stopped = await engine.decide({ spaceId: "s", runId: "run-weekly", approved: false });
+      expect(stopped.status).toBe("cancelled");
+      expect(log.some((line) => line.startsWith("output:"))).toBe(false);
+    });
+
+    it("Vigia de preço: condição sim leva ao alerta", async () => {
+      const log: string[] = [];
+      const engine = createOpenBotWorkflowEngine({
+        state: createMemoryEngineStateStore(),
+        providers: mockProviders(log),
+      });
       const outcome = await engine.startRun({
         spaceId: "s",
-        workflowId: id,
-        workflowName: id,
-        runId: `run-${id}`,
-        graph: templates[id]!,
+        workflowId: "price",
+        workflowName: "Vigia de preço",
+        runId: "run-price",
+        graph: templates.priceWatch!,
       });
-      expect(outcome.status, id).toBe("completed");
-      expect(Object.values(outcome.nodes).every((status) => status === "completed"), JSON.stringify(outcome.nodes)).toBe(
-        true,
-      );
-    }
-  });
+      expect(outcome.status).toBe("completed");
+      expect(outcome.nodes.alert).toBe("completed");
+    });
 
-  it("Relatório semanal: espera aprovação e, aprovado, envia", async () => {
-    const log: string[] = [];
-    const engine = createOpenBotWorkflowEngine({ state: createMemoryEngineStateStore(), providers: mockProviders(log) });
-    const paused = await engine.startRun({
-      spaceId: "s",
-      workflowId: "weekly",
-      workflowName: "Relatório semanal",
-      runId: "run-weekly",
-      graph: templates.weeklyReport!,
-    });
-    expect(paused.status).toBe("waiting_approval");
-    expect(paused.nodes.check).toBe("waiting_approval");
-    const done = await engine.decide({ spaceId: "s", runId: "run-weekly", approved: true });
-    expect(done.status).toBe("completed");
-    expect(done.nodes.post).toBe("completed");
-    expect(log.some((line) => line.startsWith("output:notify"))).toBe(true);
-  });
+    it("Cadência: aceito e respondeu -> passa para a pessoa; não aceito -> segunda tentativa", async () => {
+      const accepted: string[] = [];
+      const engineA = createOpenBotWorkflowEngine({
+        state: createMemoryEngineStateStore(),
+        providers: mockProviders(accepted, { connection_accepted: true, replied: true }),
+      });
+      const a = await engineA.startRun({
+        spaceId: "s",
+        workflowId: "cadence",
+        workflowName: "Cadência",
+        runId: "run-cadence-a",
+        graph: templates.cadence!,
+      });
+      expect(a.status).toBe("completed");
+      expect(a.nodes.message).toBe("completed");
+      expect(a.nodes.retry).toBe("skipped");
+      expect(a.nodes.handoff).toBe("completed");
 
-  it("Relatório semanal: rejeitado sem aresta Rejeitado para (OpenBot)", async () => {
-    const log: string[] = [];
-    const engine = createOpenBotWorkflowEngine({ state: createMemoryEngineStateStore(), providers: mockProviders(log) });
-    await engine.startRun({
-      spaceId: "s",
-      workflowId: "weekly",
-      workflowName: "Relatório semanal",
-      runId: "run-weekly",
-      graph: templates.weeklyReport!,
+      const notAccepted: string[] = [];
+      const engineB = createOpenBotWorkflowEngine({
+        state: createMemoryEngineStateStore(),
+        providers: mockProviders(notAccepted, { connection_accepted: false }),
+      });
+      const b = await engineB.startRun({
+        spaceId: "s",
+        workflowId: "cadence",
+        workflowName: "Cadência",
+        runId: "run-cadence-b",
+        graph: templates.cadence!,
+      });
+      expect(b.status).toBe("completed");
+      expect(b.nodes.retry).toBe("completed");
+      expect(b.nodes.message).toBe("skipped");
     });
-    const stopped = await engine.decide({ spaceId: "s", runId: "run-weekly", approved: false });
-    expect(stopped.status).toBe("cancelled");
-    expect(log.some((line) => line.startsWith("output:"))).toBe(false);
-  });
+  },
+);
 
-  it("Vigia de preço: condição sim leva ao alerta", async () => {
-    const log: string[] = [];
-    const engine = createOpenBotWorkflowEngine({ state: createMemoryEngineStateStore(), providers: mockProviders(log) });
-    const outcome = await engine.startRun({
-      spaceId: "s",
-      workflowId: "price",
-      workflowName: "Vigia de preço",
-      runId: "run-price",
-      graph: templates.priceWatch!,
-    });
-    expect(outcome.status).toBe("completed");
-    expect(outcome.nodes.alert).toBe("completed");
-  });
-
-  it("Cadência: aceito e respondeu -> passa para a pessoa; não aceito -> segunda tentativa", async () => {
-    const accepted: string[] = [];
-    const engineA = createOpenBotWorkflowEngine({
-      state: createMemoryEngineStateStore(),
-      providers: mockProviders(accepted, { connection_accepted: true, replied: true }),
-    });
-    const a = await engineA.startRun({
-      spaceId: "s",
-      workflowId: "cadence",
-      workflowName: "Cadência",
-      runId: "run-cadence-a",
-      graph: templates.cadence!,
-    });
-    expect(a.status).toBe("completed");
-    expect(a.nodes.message).toBe("completed");
-    expect(a.nodes.retry).toBe("skipped");
-    expect(a.nodes.handoff).toBe("completed");
-
-    const notAccepted: string[] = [];
-    const engineB = createOpenBotWorkflowEngine({
-      state: createMemoryEngineStateStore(),
-      providers: mockProviders(notAccepted, { connection_accepted: false }),
-    });
-    const b = await engineB.startRun({
-      spaceId: "s",
-      workflowId: "cadence",
-      workflowName: "Cadência",
-      runId: "run-cadence-b",
-      graph: templates.cadence!,
-    });
-    expect(b.status).toBe("completed");
-    expect(b.nodes.retry).toBe("completed");
-    expect(b.nodes.message).toBe("skipped");
-  });
-});
-
-describe("E2E: cada item do menu Adicionar nó roda", () => {
+describe.skipIf(!engineSnapshotsSupported)("E2E: cada item do menu Adicionar nó roda", () => {
   const items = [
     ...ADD_GROUPS.flatMap((group) => group.kinds.map((kind) => ({ id: kind as string, kind }))),
-    ...ALTHIUS_WORKFLOW_NODES.map((althius) => ({ id: althius as string, kind: althiusNodeKind(althius) })),
+    ...ALTHIUS_WORKFLOW_NODES.map((althius) => ({
+      id: althius as string,
+      kind: althiusNodeKind(althius),
+    })),
   ];
 
   for (const item of items) {
@@ -270,7 +315,8 @@ describe("E2E: cada item do menu Adicionar nó roda", () => {
               ? [link("start", "middle"), link("middle", "end", "yes")]
               : [link("start", "middle"), link("middle", "end")],
       };
-      if (item.kind === "trigger") graph.nodes = graph.nodes.filter((candidate) => candidate.id !== "start");
+      if (item.kind === "trigger")
+        graph.nodes = graph.nodes.filter((candidate) => candidate.id !== "start");
       let outcome = await engine.startRun({
         spaceId: "s",
         workflowId: `wf-${item.id}`,

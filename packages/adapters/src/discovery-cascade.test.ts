@@ -287,7 +287,9 @@ describe("the second step of a search", () => {
       cnpj: { find: vi.fn(async () => VALID) },
       registry: {
         lookup: vi.fn(async (cnpj: string) =>
-          cnpj === VALID ? registry() : registry({ legalName: "CATHO ONLINE LTDA", tradeName: "CATHO" }),
+          cnpj === VALID
+            ? registry()
+            : registry({ legalName: "CATHO ONLINE LTDA", tradeName: "CATHO" }),
         ),
       },
     };

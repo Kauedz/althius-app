@@ -44,9 +44,22 @@ export async function chooseOption(
   await act(async () => option.click());
 }
 
-/** The option with this value in the menu that is open, to look at it: its label and whether it can be chosen. */
-export function openOption(value: string): { label: string; disabled: boolean } | undefined {
-  const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+/** The option with this value in the menu of the select named by its label, to look at it: its label and whether it can be chosen. */
+export function openOption(
+  value: string,
+  label?: string,
+  index = 0,
+): { label: string; disabled: boolean } | undefined {
+  // Read inside the menu that belongs to the select just opened, not the
+  // whole document: a menu that is closing keeps its popup mounted while it
+  // exits, and a document-wide first match can read that stale menu's option
+  // instead of the open one. Without a label there is no trigger to follow,
+  // so fall back to the whole document as before.
+  const trigger = label ? selectTrigger(label, document, index) : null;
+  const id = trigger?.getAttribute("aria-controls");
+  const listbox = id ? document.getElementById(id) : null;
+  const scope = listbox ?? document;
+  const option = [...scope.querySelectorAll<HTMLElement>('[role="option"]')].find(
     (entry) => entry.dataset.value === value,
   );
   return option

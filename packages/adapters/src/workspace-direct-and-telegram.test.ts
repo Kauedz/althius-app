@@ -1,8 +1,8 @@
 import { isWorkspaceTelegramProvider, workspaceTelegramProvider } from "@althius/contracts";
 import { describe, expect, it, vi } from "vitest";
-import type { TelegramBotCredentials } from "./messaging-platforms.js";
 import { connectedCommitteeSources } from "./committee-connected-providers.js";
 import { notFoundMessage } from "./committee-tools.js";
+import type { TelegramBotCredentials } from "./messaging-platforms.js";
 import {
   createWorkspaceLushaCommitteeSource,
   createWorkspaceTombaCommitteeSource,
@@ -10,8 +10,8 @@ import {
   WorkspaceDirectKeys,
 } from "./workspace-direct-committee-connectors.js";
 import {
-  withWorkspaceTelegramBots,
   WorkspaceTelegramSettings,
+  withWorkspaceTelegramBots,
 } from "./workspace-telegram-settings.js";
 
 function memoryStore() {
@@ -22,10 +22,18 @@ function memoryStore() {
       findMany: vi.fn(async ({ where }: { where: { id: { startsWith: string } } }) =>
         [...rows.values()].filter((row) => row.id.startsWith(where.id.startsWith)),
       ),
-      upsert: vi.fn(async ({ where, create }: { where: { id: string }; create: { id: string; ciphertext: string } }) => {
-        rows.set(where.id, create);
-        return create;
-      }),
+      upsert: vi.fn(
+        async ({
+          where,
+          create,
+        }: {
+          where: { id: string };
+          create: { id: string; ciphertext: string };
+        }) => {
+          rows.set(where.id, create);
+          return create;
+        },
+      ),
       deleteMany: vi.fn(async ({ where }: { where: { id: string } }) => {
         rows.delete(where.id);
         return { count: 1 };
@@ -39,7 +47,13 @@ function memoryStore() {
   return { rows, prisma: prisma as never, secrets: secrets as never };
 }
 
-const ctx = { operationId: "t", traceId: "t", spaceId: "s1", userId: "u1", signal: new AbortController().signal };
+const ctx = {
+  operationId: "t",
+  traceId: "t",
+  spaceId: "s1",
+  userId: "u1",
+  signal: new AbortController().signal,
+};
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
@@ -53,7 +67,9 @@ describe("a workspace's own Telegram bot", () => {
 
   it("saves a token Telegram accepts, never returns it, and joins the platforms", async () => {
     const { prisma, secrets } = memoryStore();
-    const fetcher = vi.fn(async () => json({ ok: true, result: { is_bot: true, username: "acme_bot" } }));
+    const fetcher = vi.fn(async () =>
+      json({ ok: true, result: { is_bot: true, username: "acme_bot" } }),
+    );
     const settings = new WorkspaceTelegramSettings(prisma, secrets, { fetch: fetcher as never });
     await settings.save("s1", { token: "123:abc" }, ctx);
     expect(await settings.configured("s1")).toBe(true);
@@ -64,12 +80,16 @@ describe("a workspace's own Telegram bot", () => {
       settings,
     );
     expect(values.telegramBots).toHaveLength(1);
-    expect(values.telegramBots?.[0]?.name).toBe(workspaceTelegramProvider("s1").slice("telegram-".length));
+    expect(values.telegramBots?.[0]?.name).toBe(
+      workspaceTelegramProvider("s1").slice("telegram-".length),
+    );
   });
 
   it("turns away a token Telegram refuses, with our words only", async () => {
     const { prisma, secrets } = memoryStore();
-    const fetcher = vi.fn(async () => json({ ok: false, description: "Unauthorized 123:abc" }, 401));
+    const fetcher = vi.fn(async () =>
+      json({ ok: false, description: "Unauthorized 123:abc" }, 401),
+    );
     const settings = new WorkspaceTelegramSettings(prisma, secrets, { fetch: fetcher as never });
     await expect(settings.save("s1", { token: "123:abc" }, ctx)).rejects.toThrow(
       "Telegram did not accept this token",
@@ -103,10 +123,17 @@ describe("direct Lusha and Tomba with the workspace's own keys", () => {
   it("answers nothing (not found, nothing charged) when Lusha misses", async () => {
     const keys = { resolve: vi.fn(async () => ({ token: "k" })) };
     const fetcher = vi.fn(async () => json({ message: "not found" }, 404));
-    const source = createWorkspaceLushaCommitteeSource({ spaceId: "s1", keys, fetcher: fetcher as never });
+    const source = createWorkspaceLushaCommitteeSource({
+      spaceId: "s1",
+      keys,
+      fetcher: fetcher as never,
+    });
     expect(await source.workEmail?.({ fullName: "Ana Lima", domain: "acme.com" })).toBeNull();
     expect(notFoundMessage([{ app: "lusha" } as never])).toBe("Não encontrado no Lusha");
-    const [url, init] = fetcher.mock.calls[0] as unknown as [string, { headers: Record<string, string> }];
+    const [url, init] = fetcher.mock.calls[0] as unknown as [
+      string,
+      { headers: Record<string, string> },
+    ];
     expect(url).toContain("/v2/person?");
     expect(init.headers.api_key).toBe("k");
   });
@@ -115,15 +142,29 @@ describe("direct Lusha and Tomba with the workspace's own keys", () => {
     const keys = { resolve: vi.fn(async () => ({ token: "k", secret: "s" })) };
     const fetcher = vi.fn(async (url: string) => {
       if (url.includes("domain-search"))
-        return json({ data: { emails: [{ first_name: "Ana", last_name: "Lima", position: "CEO", email: "ana@acme.com" }] } });
+        return json({
+          data: {
+            emails: [
+              { first_name: "Ana", last_name: "Lima", position: "CEO", email: "ana@acme.com" },
+            ],
+          },
+        });
       if (url.includes("email-finder")) return json({ data: { email: "ana@acme.com" } });
       return json({ data: { intl_format: "+55 11 99999-0000" } });
     });
-    const source = createWorkspaceTombaCommitteeSource({ spaceId: "s1", keys, fetcher: fetcher as never });
+    const source = createWorkspaceTombaCommitteeSource({
+      spaceId: "s1",
+      keys,
+      fetcher: fetcher as never,
+    });
     const people = await source.people({ domain: "acme.com", roles: ["CEO"], limit: 3 });
     expect(people[0]).toMatchObject({ fullName: "Ana Lima", title: "CEO", email: "ana@acme.com" });
-    expect(await source.workEmail?.({ fullName: "Ana Lima", domain: "acme.com" })).toBe("ana@acme.com");
-    expect(await source.phone?.({ fullName: "Ana Lima", email: "ana@acme.com" })).toBe("+55 11 99999-0000");
+    expect(await source.workEmail?.({ fullName: "Ana Lima", domain: "acme.com" })).toBe(
+      "ana@acme.com",
+    );
+    expect(await source.phone?.({ fullName: "Ana Lima", email: "ana@acme.com" })).toBe(
+      "+55 11 99999-0000",
+    );
   });
 
   it("a direct key takes the place of the same app through Composio", async () => {

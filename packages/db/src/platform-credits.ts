@@ -201,7 +201,7 @@ export async function refundPlatformCredits(
   entryId: string,
 ): Promise<void> {
   const spent = await db.platformCreditEntry.findUnique({ where: { id: entryId } });
-  if (!spent || spent.kind !== "spend") return;
+  if (spent?.kind !== "spend") return;
   try {
     await db.platformCreditEntry.create({
       data: {

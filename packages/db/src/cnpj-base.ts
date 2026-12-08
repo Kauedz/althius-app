@@ -390,7 +390,7 @@ export function buildCnpjBaseWhere(
     const prefix = { privada: "2", publica: "1", sem_fins_lucrativos: "3" }[query.legalNatureKind];
     where.push(Prisma.sql`EXISTS (
       SELECT 1 FROM "cnpj_legal_natures" ln
-      WHERE ln."root" = e."root" AND ln."code" LIKE ${prefix + "%"}
+      WHERE ln."root" = e."root" AND ln."code" LIKE ${`${prefix}%`}
     )`);
   }
   if (query.situations && query.situations.length > 0) {

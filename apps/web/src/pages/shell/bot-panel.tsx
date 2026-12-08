@@ -1,8 +1,8 @@
 import type {
-  BotResponseStyle,
   AgentSkillCatalogEntry,
   Bot,
   BotAvatarSet,
+  BotResponseStyle,
   ComputerMode,
   ModelCatalogEntry,
   ThinkingLevel,

@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { META_AD_LIBRARY_TOS_SOURCE_FAILURE } from "./meta-ad-library.js";
 import {
   collectProviderBalances,
+  PROVIDER_BILLING_URLS,
   parseApifyLimits,
   parseCreditUsage,
-  PROVIDER_BILLING_URLS,
 } from "./provider-balances.js";
 
 describe("parseApifyLimits", () => {
@@ -16,7 +16,10 @@ describe("parseApifyLimits", () => {
         monthlyUsageCycleStartDateIso: "2026-11-07T23:59:59.000Z",
         plan: { id: "FREE", name: "Free" },
         effectivePlatformFeatures: {
-          ACTORS: { isEnabled: false, disabledReasonType: "MONTHLY_TOTAL_USAGE_HARD_LIMIT_EXCEEDED" },
+          ACTORS: {
+            isEnabled: false,
+            disabledReasonType: "MONTHLY_TOTAL_USAGE_HARD_LIMIT_EXCEEDED",
+          },
         },
       },
     });
@@ -78,7 +81,12 @@ describe("collectProviderBalances", () => {
           { status: 400, headers: { "content-type": "application/json" } },
         );
       }
-      if (url.includes("firecrawl") || url.includes("searxng") || url.includes(":3002") || url.includes(":8080")) {
+      if (
+        url.includes("firecrawl") ||
+        url.includes("searxng") ||
+        url.includes(":3002") ||
+        url.includes(":8080")
+      ) {
         return new Response(JSON.stringify({ ok: true }), {
           status: 200,
           headers: { "content-type": "application/json" },

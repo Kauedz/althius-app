@@ -18,13 +18,7 @@ export const BNDES_FINEP_DEFAULT_STAGE = "contratacao" as const;
 export const REQUIREMENT_STATES = ["confirmado", "reprovado", "nao_verificado"] as const;
 export type RequirementState = (typeof REQUIREMENT_STATES)[number];
 
-export const FILTER_GROUPS = [
-  "cadastrais",
-  "presenca",
-  "reputacao",
-  "sinais",
-  "eventos",
-] as const;
+export const FILTER_GROUPS = ["cadastrais", "presenca", "reputacao", "sinais", "eventos"] as const;
 export type FilterGroup = (typeof FILTER_GROUPS)[number];
 
 export const RESULT_BUCKETS = ["qualified", "review", "rejected", "skipped"] as const;
@@ -263,5 +257,7 @@ export function isReviewCandidate(profile: unknown): boolean {
   };
   if (data.qualification?.bucket === "review") return true;
   if (data.qualification?.bucket === "qualified") return false;
-  return data.sizeUnconfirmed === true || (data.match?.tier !== undefined && data.match.tier !== "high");
+  return (
+    data.sizeUnconfirmed === true || (data.match?.tier !== undefined && data.match.tier !== "high")
+  );
 }

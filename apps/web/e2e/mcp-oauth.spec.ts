@@ -3,12 +3,19 @@ import { MCP_OAUTH_CLIENT_REQUIRED } from "@althius/contracts";
 import type { Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { MCP_OAUTH_CHANNEL } from "../src/lib/mcp-oauth-channel";
-import { captureScreenshot, completeOnboarding, openIntegrationsAdd, signup } from "./helpers";
+import {
+  captureScreenshot,
+  collapseSidebarToRail,
+  completeOnboarding,
+  openIntegrationsAdd,
+  signup,
+} from "./helpers";
 
 test("connects an MCP server through the OAuth popup callback", async ({ page }, testInfo) => {
   const stamp = Date.now();
   await signup(page, `mcp-oauth-${stamp}@althius.test`, "password12", "MCP OAuth");
   await completeOnboarding(page);
+  await collapseSidebarToRail(page);
 
   let oauthStatus: McpServer["oauthStatus"] = "none";
   let hasSecret = false;
@@ -127,6 +134,7 @@ test("adds an MCP server with a pre-registered OAuth client", async ({ page }, t
   const stamp = Date.now();
   await signup(page, `mcp-oauth-client-${stamp}@althius.test`, "password12", "MCP OAuth");
   await completeOnboarding(page);
+  await collapseSidebarToRail(page);
 
   const browserOrigin = new URL(page.url()).origin;
   const servers: McpServer[] = [];
@@ -201,6 +209,7 @@ test("asks for a client ID when the MCP server cannot register one", async ({ pa
   const stamp = Date.now();
   await signup(page, `mcp-oauth-dcr-${stamp}@althius.test`, "password12", "MCP OAuth");
   await completeOnboarding(page);
+  await collapseSidebarToRail(page);
 
   const message = "Incompatible auth server: does not support dynamic client registration";
   let health: McpServer["health"] = {

@@ -432,7 +432,13 @@ export function reconcileComposioConnectionPlan(
     })
     .map((row) => row.id);
   const errorIdSet = new Set(errorIds);
-  const sync = planLiveConnectionSync(rows, input.liveSlugs);
+  // Only providers the remote reports live are synced: a pending connect for another provider is
+  // still waiting on its sign-in and must not be revoked by this catalog load.
+  const live = new Set(input.liveSlugs.map(composioSlugKey).filter(Boolean));
+  const sync = planLiveConnectionSync(
+    rows.filter((row) => live.has(composioSlugKey(row.provider))),
+    input.liveSlugs,
+  );
   if (!activeAccounts || !activeIds) {
     return {
       connectUpdates: sync.connectIds.map((id) => ({ id })),
@@ -489,14 +495,18 @@ export class ComposioConnector implements ComposioProvider {
   private readonly directoryCache: typeof composioToolkitDirectory;
   private readonly toolSchemaCache = new Map<string, Record<string, unknown> | null>();
   readonly authConfigs: Record<string, string>;
+  private readonly offers: (slug: string) => boolean;
 
   constructor(
     options: {
       apiKey?: string;
       client?: ComposioClient;
       authConfigs?: Record<string, string>;
+      /** The apps the catalog offers and lets a user start connecting; the curated list unless given. */
+      offers?: (slug: string) => boolean;
     } = {},
   ) {
+    this.offers = options.offers ?? ((slug) => Boolean(curatedConnector(slug)));
     this.apiKey = options.apiKey;
     this.client = options.client;
     this.authConfigs = options.authConfigs ?? (options.client ? {} : authConfigsFromEnv());
@@ -626,7 +636,7 @@ export class ComposioConnector implements ComposioProvider {
     ]);
     // Only curated apps are offered, plus any app this user already connected.
     const offered = mergeCatalogWithConnected(directory, connected).filter(
-      (item) => item.connected || curatedConnector(item.slug),
+      (item) => item.connected || this.offers(item.slug),
     );
     return filterCatalog(offered, query ?? "").map((item) => {
       const curated = curatedConnector(item.slug);
@@ -964,7 +974,7 @@ export class ComposioConnector implements ComposioProvider {
     request: { provider: string; redirectUrl: string },
     context: AdapterContext,
   ): Promise<{ authorizationUrl: string | null; state: string }> {
-    if (!curatedConnector(request.provider)) {
+    if (!this.offers(request.provider)) {
       const connected = await this.listConnectedSlugs(context.userId);
       const wanted = composioSlugKey(request.provider);
       if (!connected.some((slug) => composioSlugKey(slug) === wanted)) {
