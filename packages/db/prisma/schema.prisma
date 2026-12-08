@@ -109,15 +109,15 @@ model SignupSurvey {
 }
 
 model Session {
-  id                   String   @id
+  id                   String              @id
   expiresAt            DateTime
   token                String
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
   ipAddress            String?
   userAgent            String?
   userId               String
-  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user                 User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   activeOrganizationId String?
   oauthAccessTokens    OauthAccessToken[]
   oauthRefreshTokens   OauthRefreshToken[]
@@ -411,23 +411,25 @@ model RateLimit {
 }
 
 model Organization {
-  id                    String                 @id
-  name                  String
-  slug                  String
-  logo                  String?
-  createdAt             DateTime
-  metadata              String?
-  members               Member[]
-  invitations           Invitation[]
-  spaces                Space[]
-  billing               BillingAccount?
-  modelCredits          ModelCreditAccount?
-  platformCredits       PlatformCreditAccount?
-  platformCreditEntries PlatformCreditEntry[]
-  platformProviderCosts PlatformProviderCost[]
-  referralCode          ReferralCode?
-  referredBy            Referral?              @relation("ReferredOrganization")
-  referrals             Referral[]             @relation("ReferrerOrganization")
+  id                            String                         @id
+  name                          String
+  slug                          String
+  logo                          String?
+  createdAt                     DateTime
+  metadata                      String?
+  members                       Member[]
+  invitations                   Invitation[]
+  spaces                        Space[]
+  billing                       BillingAccount?
+  modelCredits                  ModelCreditAccount?
+  platformCredits               PlatformCreditAccount?
+  platformCreditEntries         PlatformCreditEntry[]
+  platformCreditHolds           PlatformCreditHold[]
+  platformCreditCodeRedemptions PlatformCreditCodeRedemption[]
+  platformProviderCosts         PlatformProviderCost[]
+  referralCode                  ReferralCode?
+  referredBy                    Referral?                      @relation("ReferredOrganization")
+  referrals                     Referral[]                     @relation("ReferrerOrganization")
 
   @@unique([slug])
   @@map("organization")
@@ -643,30 +645,30 @@ model Space {
   messagingInstallSessions    MessagingInstallSession[]
   invitations                 Invitation[]
 
-  spendConfirmations SpendConfirmation[]
-  marketingChannels  MarketingChannel[]
-  contentPosts       ContentPost[]
-  contentAssets      ContentAsset[]
-  adAccounts         AdAccount[]
-  adCampaigns        AdCampaign[]
-  adMetricsDaily     AdMetricDaily[]
-  adSyncRuns         AdSyncRun[]
-  instagramEngagements   InstagramEngagement[]
-  instagramProfileCaches InstagramProfileCache[]
-  publishedPages              PublishedPage[]
-  publishedForms              PublishedForm[]
-  publishedFormSubmissions    PublishedFormSubmission[]
-  announcementDismissals AnnouncementDismissal[]
-  contactWatches         ContactWatch[]
-  replyNotices           ReplyNotice[]
-  funnelConfig           FunnelSpaceConfig?
-  funnelEvents           FunnelEvent[]
-  funnelTriggerRuns      FunnelTriggerRun[]
-  prospectReplyDrafts    ProspectReplyDraft[]
-  bookingCalendars       BookingCalendar[]
-  meetingBookings        MeetingBooking[]
-  inboxThreadStates      InboxThreadState[]
-  callAnalyses           InteractionCallAnalysis[]
+  spendConfirmations       SpendConfirmation[]
+  marketingChannels        MarketingChannel[]
+  contentPosts             ContentPost[]
+  contentAssets            ContentAsset[]
+  adAccounts               AdAccount[]
+  adCampaigns              AdCampaign[]
+  adMetricsDaily           AdMetricDaily[]
+  adSyncRuns               AdSyncRun[]
+  instagramEngagements     InstagramEngagement[]
+  instagramProfileCaches   InstagramProfileCache[]
+  publishedPages           PublishedPage[]
+  publishedForms           PublishedForm[]
+  publishedFormSubmissions PublishedFormSubmission[]
+  announcementDismissals   AnnouncementDismissal[]
+  contactWatches           ContactWatch[]
+  replyNotices             ReplyNotice[]
+  funnelConfig             FunnelSpaceConfig?
+  funnelEvents             FunnelEvent[]
+  funnelTriggerRuns        FunnelTriggerRun[]
+  prospectReplyDrafts      ProspectReplyDraft[]
+  bookingCalendars         BookingCalendar[]
+  meetingBookings          MeetingBooking[]
+  inboxThreadStates        InboxThreadState[]
+  callAnalyses             InteractionCallAnalysis[]
 
   @@unique([id, organizationId])
   @@index([organizationId, createdAt])
@@ -1078,8 +1080,8 @@ model Thread {
   runs                        Run[]
   routines                    Routine[]
 
-  @@index([spaceId])
   @@unique([topicBotId, topicRequestId])
+  @@index([spaceId])
   @@index([spaceId, userId])
   @@index([topicBotId, topicArchivedAt])
   @@map("threads")
@@ -1373,38 +1375,38 @@ model ExternalEffect {
 }
 
 model Routine {
-  id              String    @id @default(cuid())
-  spaceId         String
-  space           Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  botId           String
-  bot             Bot       @relation(fields: [botId], references: [id], onDelete: Cascade)
-  userId          String
-  threadId        String?
-  thread          Thread?   @relation(fields: [threadId], references: [id], onDelete: SetNull)
-  name            String
-  prompt          String
-  crons           String[]
-  timezone        String    @default("UTC")
-  active          Boolean   @default(false)
-  notify          Boolean   @default(true)
-  webhookEnabled  Boolean   @default(false)
-  githubEnabled   Boolean   @default(false)
-  messageProvider String?
-  modelProvider   String?
-  modelId         String?
-  thinkingLevel   String?
+  id                  String               @id @default(cuid())
+  spaceId             String
+  space               Space                @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  botId               String
+  bot                 Bot                  @relation(fields: [botId], references: [id], onDelete: Cascade)
+  userId              String
+  threadId            String?
+  thread              Thread?              @relation(fields: [threadId], references: [id], onDelete: SetNull)
+  name                String
+  prompt              String
+  crons               String[]
+  timezone            String               @default("UTC")
+  active              Boolean              @default(false)
+  notify              Boolean              @default(true)
+  webhookEnabled      Boolean              @default(false)
+  githubEnabled       Boolean              @default(false)
+  messageProvider     String?
+  modelProvider       String?
+  modelId             String?
+  thinkingLevel       String?
   /// Change trigger (RoutineWatchSchema); null when the routine does not watch anything.
-  watch             Json?
+  watch               Json?
   /// Last check's result (RoutineWatchStateSchema), written by the checker.
-  watchState        Json?
+  watchState          Json?
   /// Funnel event trigger (FunnelTriggerConfigSchema); null unless reactive to funnel events.
-  funnelTrigger     Json?
-  lastRunAt         DateTime?
-  nextRunAt         DateTime?
+  funnelTrigger       Json?
+  lastRunAt           DateTime?
+  nextRunAt           DateTime?
   /// Runs in a row the model provider refused for the account; each one spaces out the schedule.
-  accountFailures   Int                @default(0)
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
+  accountFailures     Int                  @default(0)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
   runs                Run[]
   funnelTriggerRuns   FunnelTriggerRun[]
   prospectReplyDrafts ProspectReplyDraft[]
@@ -1748,9 +1750,9 @@ model Artifact {
 
   // Null on the first version; that row's id is the family's stable id.
   rootArtifactId String?
-  rootArtifact   Artifact?  @relation("ArtifactVersions", fields: [rootArtifactId], references: [id], onDelete: Cascade)
-  versions       Artifact[] @relation("ArtifactVersions")
-  version        Int        @default(1)
+  rootArtifact   Artifact?       @relation("ArtifactVersions", fields: [rootArtifactId], references: [id], onDelete: Cascade)
+  versions       Artifact[]      @relation("ArtifactVersions")
+  version        Int             @default(1)
   // Client-chosen per upload so a retried upload that already landed returns this row.
   clientNonce    String?
   publishedPages PublishedPage[]
@@ -2512,51 +2514,51 @@ model CapabilityInstallSpace {
 
 /// A company a workspace prospects. Bots and people write the same rows.
 model TargetAccount {
-  id              String                @id @default(cuid())
-  spaceId         String
-  space           Space                 @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  name            String
-  domain          String?
-  segment         String?
-  fit             String?
-  stage           String                @default("discovery")
+  id                   String                    @id @default(cuid())
+  spaceId              String
+  space                Space                     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  name                 String
+  domain               String?
+  segment              String?
+  fit                  String?
+  stage                String                    @default("discovery")
   /// When the company was won. Apart from the stage: a won account can also be In CRM.
-  wonAt           DateTime?
-  archivedAt      DateTime?
+  wonAt                DateTime?
+  archivedAt           DateTime?
   /// The company's CNPJ, digits only.
-  legalIdentifier String?
+  legalIdentifier      String?
   /// Where the account went when it was sent to a CRM, and when. Set once by the bot or by hand.
-  crmName         String?
-  crmUrl          String?
-  sentToCrmAt     DateTime?
+  crmName              String?
+  crmUrl               String?
+  sentToCrmAt          DateTime?
   /// When the CRMs the workspace connected were last asked whether this company is in them. Cleared when its site or CNPJ changes.
-  crmCheckedAt    DateTime?
+  crmCheckedAt         DateTime?
   /// The registry's answer for that CNPJ, as the CompanyRegistry contract shapes it.
-  registryData    Json?
+  registryData         Json?
   /// Where the company is, as the AccountLocation contract shapes it. Never required: a lead without an address stays.
-  location        Json?
+  location             Json?
   /// Social profiles a person set or removed by hand: a network holds its address, or null once removed. A network not here follows the company base.
-  socialLinks     Json?
+  socialLinks          Json?
   /// Scheduled next follow-up date and short note for this account.
-  nextStepAt      DateTime?
-  nextStepNote    String?
-  createdByBotId  String?
-  createdByBot    Bot?                  @relation("TargetAccountCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
-  createdByUserId String?
-  createdByUser   User?                 @relation("TargetAccountCreatorUser", fields: [createdByUserId], references: [id], onDelete: SetNull)
-  assignedUserId  String?
-  assignedUser    User?                 @relation("TargetAccountAssignedUser", fields: [assignedUserId], references: [id], onDelete: SetNull)
-  createdAt       DateTime              @default(now())
-  updatedAt       DateTime              @updatedAt
-  contacts        TargetContact[]
-  signals         TargetAccountSignal[]
-  interactions    TargetInteraction[]
-  sequences       TargetSequence[]
-  probes          SignalProbe[]
-  crmLinks        AccountCrmLink[]
-  notes           AccountNote[]
+  nextStepAt           DateTime?
+  nextStepNote         String?
+  createdByBotId       String?
+  createdByBot         Bot?                      @relation("TargetAccountCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
+  createdByUserId      String?
+  createdByUser        User?                     @relation("TargetAccountCreatorUser", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  assignedUserId       String?
+  assignedUser         User?                     @relation("TargetAccountAssignedUser", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  createdAt            DateTime                  @default(now())
+  updatedAt            DateTime                  @updatedAt
+  contacts             TargetContact[]
+  signals              TargetAccountSignal[]
+  interactions         TargetInteraction[]
+  sequences            TargetSequence[]
+  probes               SignalProbe[]
+  crmLinks             AccountCrmLink[]
+  notes                AccountNote[]
   instagramEngagements InstagramEngagement[]
-  formSubmissions PublishedFormSubmission[]
+  formSubmissions      PublishedFormSubmission[]
   replyNotices         ReplyNotice[]
   funnelEvents         FunnelEvent[]
   funnelTriggerRuns    FunnelTriggerRun[]
@@ -2576,46 +2578,46 @@ model TargetAccount {
 }
 
 model TargetContact {
-  id              String               @id @default(cuid())
-  spaceId         String
-  space           Space                @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  accountId       String
-  account         TargetAccount        @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  name            String
-  role            String?
-  email           String?
-  phone           String?
-  linkedinUrl     String?
+  id                   String                    @id @default(cuid())
+  spaceId              String
+  space                Space                     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  accountId            String
+  account              TargetAccount             @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  name                 String
+  role                 String?
+  email                String?
+  phone                String?
+  linkedinUrl          String?
   /// The person's picture as a data URL, fetched from their LinkedIn profile.
-  photo           String?
+  photo                String?
   /// When a photo lookup was last claimed, so a miss is not asked again at once.
-  photoCheckedAt  DateTime?
+  photoCheckedAt       DateTime?
   /// decision_maker | influencer | champion, suggested by a bot or chosen by a person.
-  committeeRole   String?
+  committeeRole        String?
   /// suggested | accepted | discarded; null for a person added by hand.
-  committeeStatus String?
+  committeeStatus      String?
   /// Whether the phone is on WhatsApp, once asked: valid | unavailable. Null until it is checked or after the phone changes.
-  whatsappStatus  String?
-  whatsappCheckedAt DateTime?
+  whatsappStatus       String?
+  whatsappCheckedAt    DateTime?
   /// Where each contact detail came from and how sure it is, as the ContactProvenance contract shapes it.
-  provenance      Json?
-  createdByBotId  String?
-  createdByBot    Bot?                 @relation("TargetContactCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
-  createdByUserId String?
-  createdByUser   User?                @relation("TargetContactCreatorUser", fields: [createdByUserId], references: [id], onDelete: SetNull)
-  interactions    TargetInteraction[]
-  sequenceSteps   TargetSequenceStep[]
+  provenance           Json?
+  createdByBotId       String?
+  createdByBot         Bot?                      @relation("TargetContactCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
+  createdByUserId      String?
+  createdByUser        User?                     @relation("TargetContactCreatorUser", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  interactions         TargetInteraction[]
+  sequenceSteps        TargetSequenceStep[]
   /// More phones, e-mails or LinkedIn profiles than the primary columns above.
-  handles         TargetContactHandle[]
+  handles              TargetContactHandle[]
   instagramEngagements InstagramEngagement[]
-  watches         ContactWatch[]
-  replyNotices    ReplyNotice[]
-  meetingBookings MeetingBooking[]
-  inboxThreadStates InboxThreadState[]
-  formSubmissions PublishedFormSubmission[]
-  prospectReplyDrafts ProspectReplyDraft[]
-  createdAt       DateTime             @default(now())
-  updatedAt       DateTime             @updatedAt
+  watches              ContactWatch[]
+  replyNotices         ReplyNotice[]
+  meetingBookings      MeetingBooking[]
+  inboxThreadStates    InboxThreadState[]
+  formSubmissions      PublishedFormSubmission[]
+  prospectReplyDrafts  ProspectReplyDraft[]
+  createdAt            DateTime                  @default(now())
+  updatedAt            DateTime                  @updatedAt
 
   @@unique([accountId, email])
   @@index([accountId])
@@ -2746,17 +2748,17 @@ model AccountNote {
 
 /// A touch with an account: a call, a meeting, a message. The newest one is the account's last contact.
 model TargetInteraction {
-  id              String         @id @default(cuid())
+  id              String                   @id @default(cuid())
   spaceId         String
-  space           Space          @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  space           Space                    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   accountId       String
-  account         TargetAccount  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account         TargetAccount            @relation(fields: [accountId], references: [id], onDelete: Cascade)
   contactId       String?
-  contact         TargetContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  contact         TargetContact?           @relation(fields: [contactId], references: [id], onDelete: SetNull)
   kind            String
   /// Where it happened: email | whatsapp | linkedin | phone; null when it was not recorded.
   channel         String?
-  occurredAt      DateTime       @default(now())
+  occurredAt      DateTime                 @default(now())
   note            String?
   /// The phone, e-mail or profile URL the touch went to or came from, when known.
   address         String?
@@ -2771,7 +2773,7 @@ model TargetInteraction {
   /// conversation stays theirs instead of opening up to everyone.
   viaUserId       String?
   createdByBotId  String?
-  createdByBot    Bot?           @relation("TargetInteractionCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
+  createdByBot    Bot?                     @relation("TargetInteractionCreatorBot", fields: [createdByBotId], references: [id], onDelete: SetNull)
   createdByUserId String?
   createdByUser   User?                    @relation("TargetInteractionCreatorUser", fields: [createdByUserId], references: [id], onDelete: SetNull)
   replyNotices    ReplyNotice[]
@@ -2945,19 +2947,19 @@ model TargetSequenceStep {
 
 /// The chat room a bridge opened for someone a person wrote to, so a reply in it is found for its contact.
 model MatrixChat {
-  id        String   @id @default(cuid())
-  spaceId   String
-  space     Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  userId    String
-  accountId String
-  contactId String?
-  roomId    String   @unique
-  createdAt DateTime @default(now())
+  id         String   @id @default(cuid())
+  spaceId    String
+  space      Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId     String
+  accountId  String
+  contactId  String?
+  roomId     String   @unique
+  createdAt  DateTime @default(now())
   /// Set when the room is a hidden-customer test: a reply in it is the test's, never a prospect's.
-  probeId   String?
+  probeId    String?
   /// The channel and address the room talks on (whatsapp + phone, linkedin + profile), so a reply is recorded with them.
-  channel   String?
-  address   String?
+  channel    String?
+  address    String?
   /// The Matrix user of the other person in the room, when the bridge told it. A message from anyone else in the room
   /// is the workspace's own (written from the phone), not theirs.
   personMxid String?
@@ -3023,26 +3025,26 @@ model MatrixEventSeen {
 
 /// A person's own WhatsApp or LinkedIn, connected through the Matrix bridge and used to send their sequences.
 model SenderAccount {
-  id               String    @id @default(cuid())
-  spaceId          String
-  space            Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  userId           String
-  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             String    @id @default(cuid())
+  spaceId        String
+  space          Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// email | whatsapp | linkedin
-  channel          String
+  channel        String
   /// pending | connected | attention
-  status           String    @default("pending")
+  status         String    @default("pending")
   /// A UUID written once per connection.
-  attemptId        String    @unique
+  attemptId      String    @unique
   /// The login the Matrix bridge gave the account, for WhatsApp and LinkedIn.
-  matrixLoginId    String?
+  matrixLoginId  String?
   /// When the person accepted that the connection is unofficial and may be blocked by the network.
-  riskAcceptedAt   DateTime?
-  createdAt        DateTime  @default(now())
-  connectedAt      DateTime?
-  updatedAt        DateTime  @updatedAt
+  riskAcceptedAt DateTime?
+  createdAt      DateTime  @default(now())
+  connectedAt    DateTime?
+  updatedAt      DateTime  @updatedAt
   /// sequence | signal_probe. A probe account sends only hidden-customer tests and is never a sequence sender.
-  purpose          String    @default("sequence")
+  purpose        String    @default("sequence")
 
   @@index([spaceId, userId, channel])
   @@map("sender_accounts")
@@ -3099,13 +3101,13 @@ model SignupAllowlistEntry {
 /// The workspace group's platform credits: what the product's own services cost, apart from AI usage. One row per
 /// organization, locked while a spend is decided so two spends never use the same credits twice.
 model PlatformCreditAccount {
-  organizationId   String       @id
-  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId          String       @id
+  organization            Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   /// This organization's monthly allowance; null uses the product's default.
-  monthlyAllowance Int?
+  monthlyAllowance        Int?
   /// This organization's own monthly ceiling for what the data services cost, in centavos; null uses the deployment's.
   providerCostCapBrlCents Int?
-  createdAt        DateTime     @default(now())
+  createdAt               DateTime     @default(now())
 
   @@map("platform_credit_accounts")
 }
@@ -3135,6 +3137,80 @@ model PlatformCreditEntry {
 
   @@index([organizationId, createdAt])
   @@map("platform_credit_entries")
+}
+
+/// Copiado do OpenBot: credit_holds (credit-spending.ts). Credits set aside for work that has not finished: they count
+/// against what can be spent but are not in the journal until the work completes and they are charged. Work that
+/// fails gives them back; a hold nobody settles is given back by the sweep.
+model PlatformCreditHold {
+  /// The caller's name for the work, so asking again for the same work is the same hold.
+  jobId          String       @id
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  action         String
+  credits        Int
+  /// held | charged | released
+  status         String       @default("held")
+  /// completed | failed | canceled | refused | abandoned | expired
+  outcome        String?
+  chargedCredits Int?
+  failureReason  String?
+  spaceId        String?
+  userId         String?
+  botId          String?
+  runId          String?
+  /// The journal's spend, once charged.
+  entryId        String?
+  createdAt      DateTime     @default(now())
+  /// When the work said it began; a hold whose work never began is given back sooner.
+  startedAt      DateTime?
+  expiresAt      DateTime
+  settledAt      DateTime?
+
+  @@index([organizationId, status])
+  @@index([status, createdAt])
+  @@map("platform_credit_holds")
+}
+
+/// Copiado do OpenBot: credit_codes (credit-codes.ts). A code the operator gives a customer after they pay outside the
+/// app; redeeming it adds top-up credits. Only the SHA-256 of the code is kept.
+model PlatformCreditCode {
+  id              String                         @id @default(cuid())
+  codeHash        String                         @unique
+  credits         Int
+  maxRedemptions  Int                            @default(1)
+  redemptions     Int                            @default(0)
+  expiresAt       DateTime?
+  disabledAt      DateTime?
+  note            String                         @default("")
+  createdByUserId String?
+  createdAt       DateTime                       @default(now())
+  redeemed        PlatformCreditCodeRedemption[]
+
+  @@map("platform_credit_codes")
+}
+
+/// Copiado do OpenBot: credit_code_redemptions. One per code and workspace group.
+model PlatformCreditCodeRedemption {
+  codeId         String
+  code           PlatformCreditCode @relation(fields: [codeId], references: [id], onDelete: Cascade)
+  organizationId String
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  redeemedAt     DateTime           @default(now())
+
+  @@id([codeId, organizationId])
+  @@map("platform_credit_code_redemptions")
+}
+
+/// Copiado do OpenBot: credit_code_limits. Tries per hour, counted under a hashed key, across instances.
+model PlatformCreditCodeLimit {
+  keyHash     String
+  windowStart DateTime
+  count       Int      @default(0)
+
+  @@id([keyHash, windowStart])
+  @@map("platform_credit_code_limits")
 }
 
 /// What one call to a data service really cost us, per workspace, so a monthly ceiling can be kept across instances.
@@ -3465,22 +3541,22 @@ model DiscoveryScrapeRun {
 
 /// One build of the shared Meta Ad Library advertiser index (public ads; no workspace row).
 model MetaAdLibraryIndexRun {
-  id          String    @id
-  segment     String
-  country     String    @default("BR")
+  id                String    @id
+  segment           String
+  country           String    @default("BR")
   /// queued | running | succeeded | failed | partial
-  status      String
-  keywords    String[]  @default([])
-  adsSeen     Int       @default(0)
-  pagesSeen   Int       @default(0)
-  costMicros  Int       @default(0)
-  triggeredBy String?
+  status            String
+  keywords          String[]  @default([])
+  adsSeen           Int       @default(0)
+  pagesSeen         Int       @default(0)
+  costMicros        Int       @default(0)
+  triggeredBy       String?
   /// Keywords already stored for this (or the previous partial) build, so a resume does not re-pull them.
-  completedKeywords String[] @default([])
-  error       String?
-  startedAt   DateTime  @default(now())
-  heartbeatAt DateTime  @default(now())
-  finishedAt  DateTime?
+  completedKeywords String[]  @default([])
+  error             String?
+  startedAt         DateTime  @default(now())
+  heartbeatAt       DateTime  @default(now())
+  finishedAt        DateTime?
 
   @@index([segment, startedAt])
   @@index([status, heartbeatAt])
@@ -3523,8 +3599,6 @@ model ReceitaPoolCache {
   @@index([expiresAt])
   @@map("receita_pool_cache")
 }
-
-
 
 /// Shared company-level cache of scraped entities and their Federal Revenue CNPJ match (no personal data stored).
 model DiscoveryEntity {
@@ -3830,26 +3904,26 @@ model PublishedPage {
 
 /// Public lead-capture form belonging to a space. Can be attached to a published page or live as its own slug.
 model PublishedForm {
-  id               String                  @id @default(cuid())
-  spaceId          String
-  space            Space                   @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  pageId           String?
-  page             PublishedPage?          @relation(fields: [pageId], references: [id], onDelete: SetNull)
-  createdById      String?
-  createdBy        User?                   @relation("PublishedFormCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  slug             String                  @unique
-  title            String
-  description      String?
-  submitLabel      String                  @default("Enviar")
-  successMessage   String                  @default("Recebemos seu contato.")
-  consentLabel     String                  @default("Concordo em compartilhar meus dados para contato comercial.")
-  privacyText      String?
+  id             String                    @id @default(cuid())
+  spaceId        String
+  space          Space                     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  pageId         String?
+  page           PublishedPage?            @relation(fields: [pageId], references: [id], onDelete: SetNull)
+  createdById    String?
+  createdBy      User?                     @relation("PublishedFormCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  slug           String                    @unique
+  title          String
+  description    String?
+  submitLabel    String                    @default("Enviar")
+  successMessage String                    @default("Recebemos seu contato.")
+  consentLabel   String                    @default("Concordo em compartilhar meus dados para contato comercial.")
+  privacyText    String?
   /// JSON array of field definitions: {id,key,label,type,required,placeholder,options?}
-  fields           Json
-  status           String                  @default("live")
-  createdAt        DateTime                @default(now())
-  updatedAt        DateTime                @updatedAt
-  submissions      PublishedFormSubmission[]
+  fields         Json
+  status         String                    @default("live")
+  createdAt      DateTime                  @default(now())
+  updatedAt      DateTime                  @updatedAt
+  submissions    PublishedFormSubmission[]
 
   @@index([spaceId, status, createdAt])
   @@index([pageId])
@@ -3858,11 +3932,11 @@ model PublishedForm {
 
 /// A public form submission. Accepted submissions create/update TargetAccount+TargetContact.
 model PublishedFormSubmission {
-  id                 String        @id @default(cuid())
+  id                 String         @id @default(cuid())
   spaceId            String
-  space              Space         @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  space              Space          @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   formId             String
-  form               PublishedForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+  form               PublishedForm  @relation(fields: [formId], references: [id], onDelete: Cascade)
   accountId          String?
   account            TargetAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
   contactId          String?
@@ -3876,7 +3950,7 @@ model PublishedFormSubmission {
   consentTermVersion String?
   ipHash             String?
   userAgent          String?
-  createdAt          DateTime      @default(now())
+  createdAt          DateTime       @default(now())
 
   @@index([spaceId, formId, createdAt])
   @@index([spaceId, accountId, createdAt])
@@ -4169,7 +4243,6 @@ model InboxThreadState {
   @@map("inbox_thread_states")
 }
 
-
 /// Natureza jurídica of a company (Receita Empresas file, 4-digit code). Side table so the 27M-row companies table is not rewritten.
 model CnpjLegalNature {
   root      String   @id
@@ -4257,7 +4330,7 @@ model SimplesAnnexPrefix {
 
 /// Coordinates of a Receita municipality code, for a radius search around a CNPJ.
 model CnpjCityGeo {
-  code     String @id
+  code     String  @id
   state    String
   ibgeCode String?
   lat      Float
@@ -4364,28 +4437,28 @@ model EnrichmentSegment {
 
 /// Website and social pages found for a company, with a source and a confidence per field. Rechecked monthly.
 model CompanyEnrichment {
-  cnpj                 String    @id
-  root                 String
-  segment              String
+  cnpj                String    @id
+  root                String
+  segment             String
   /// Lower runs first: non-MEI of the current segments before the rest.
-  priority             Int       @default(100)
-  status               String    @default("pending")
-  website              String?
-  websiteSource        String?
-  websiteConfidence    Float?
-  instagram            String?
-  instagramSource      String?
-  instagramConfidence  Float?
-  facebook             String?
-  facebookSource       String?
-  facebookConfidence   Float?
-  linkedin             String?
-  linkedinSource       String?
-  linkedinConfidence   Float?
-  checkedAt            DateTime?
-  nextCheckAt          DateTime?
-  lastError            String?
-  updatedAt            DateTime  @updatedAt
+  priority            Int       @default(100)
+  status              String    @default("pending")
+  website             String?
+  websiteSource       String?
+  websiteConfidence   Float?
+  instagram           String?
+  instagramSource     String?
+  instagramConfidence Float?
+  facebook            String?
+  facebookSource      String?
+  facebookConfidence  Float?
+  linkedin            String?
+  linkedinSource      String?
+  linkedinConfidence  Float?
+  checkedAt           DateTime?
+  nextCheckAt         DateTime?
+  lastError           String?
+  updatedAt           DateTime  @updatedAt
 
   @@index([status, priority, nextCheckAt])
   @@index([segment, status])
@@ -4532,26 +4605,26 @@ model AgentMemoryReview {
 /// Visual multi-step automation workflow (DAG canvas) strictly isolated per workspace (`spaceId`),
 /// distinct from single-prompt bot routines.
 model AutomationWorkflow {
-  id                String                 @id @default(cuid())
+  id                String                   @id @default(cuid())
   spaceId           String
-  space             Space                  @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  space             Space                    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   name              String
   description       String?
   folder            String?
   defaultBotId      String?
-  active            Boolean                @default(false)
+  active            Boolean                  @default(false)
   /// Validated WorkflowGraph JSON (nodes, edges, viewport).
-  graph             Json                   @default("{\"version\":1,\"nodes\":[],\"edges\":[]}")
-  version           Int                    @default(1)
-  crons             String[]               @default([])
-  timezone          String                 @default("America/Sao_Paulo")
+  graph             Json                     @default("{\"version\":1,\"nodes\":[],\"edges\":[]}")
+  version           Int                      @default(1)
+  crons             String[]                 @default([])
+  timezone          String                   @default("America/Sao_Paulo")
   nextRunAt         DateTime?
-  triggerKinds      String[]               @default([])
+  triggerKinds      String[]                 @default([])
   webhookSecretHash String?
   createdByUserId   String?
   lastRunAt         DateTime?
-  createdAt         DateTime               @default(now())
-  updatedAt         DateTime               @updatedAt
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
   runs              AutomationRun[]
   customSignals     CustomSignalDefinition[]
 
@@ -4625,16 +4698,16 @@ model AutomationStepRun {
 /// engine call and writes it back afterwards, under a per-space lock. `links` maps Althius automation workflow/run
 /// ids to the engine ids.
 model OpenBotWorkflowEngineState {
-  spaceId   String   @id
-  space     Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  spaceId   String    @id
+  space     Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   snapshot  Bytes
-  links     Json     @default("{}")
-  revision  Int      @default(0)
+  links     Json      @default("{}")
+  revision  Int       @default(0)
   /// Cross-process lock: one engine call per space at a time (API and worker).
   lockOwner String?
   lockUntil DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   @@map("openbot_workflow_engine_states")
 }

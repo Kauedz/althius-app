@@ -35,6 +35,7 @@ export * from "./computer-cost.js";
 export * from "./connector-errors.js";
 export * from "./contact-addresses.js";
 export * from "./credit-ledger.js";
+export * from "./credit-spending.js";
 export * from "./crm.js";
 export * from "./data.js";
 export * from "./descoberta.js";

@@ -181,6 +181,12 @@ export function SettingsOverlays({
           creditsError={creditsQuery.isError}
           creditLedger={creditLedger}
           onUsageOpen={refreshUsage}
+          onRedeemCode={async (code) => {
+            const { credits: added } = await rpc.usage.redeemCode({ code });
+            void queryClient.invalidateQueries({ queryKey: queries.usage.key() });
+            refreshUsage();
+            return added;
+          }}
           section={overlay.section}
           onSectionChange={(section) => setOverlay({ ...overlay, section })}
           billingEnabled={bootstrapMe?.billingEnabled === true}

@@ -80,6 +80,7 @@ export const AUDITED_PROCEDURES: Record<string, AuditedProcedure> = {
     kind: "credits",
     fields: ["organizationId"],
   },
+  "creditsAdmin.createCode": { type: "deployment.settings.changed", kind: "credits" },
   "creditsAdmin.setAllowance": {
     type: "deployment.settings.changed",
     kind: "credits",

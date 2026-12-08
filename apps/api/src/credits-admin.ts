@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
+import type { CreditCodeCreated, CreditCodeCreateInput } from "@althius/contracts";
 import { brlMicrosToReais } from "@althius/contracts";
 import type { OrganizationProviderCost } from "@althius/db";
 import {
+  createCreditCode,
   grantPlatformCredits,
   listPlatformCredits,
   providerCostByOrganization,
@@ -124,4 +126,15 @@ export async function setAllowanceAsAdmin(
   await requireAdmin(deps, userId);
   await requireOrganization(deps, input.organizationId);
   await setPlatformMonthlyAllowance(deps.prisma, { ...input, userId }, now);
+}
+
+/** Makes a credit code for a customer who paid outside the app, such as by boleto. Only its hash is stored. */
+export async function createCreditCodeAsAdmin(
+  deps: Deps,
+  userId: string,
+  input: CreditCodeCreateInput,
+  now: Date,
+): Promise<CreditCodeCreated> {
+  await requireAdmin(deps, userId);
+  return createCreditCode(deps.prisma, { ...input, createdByUserId: userId }, now);
 }

@@ -1,13 +1,21 @@
 import type { UsageOperationKind } from "@althius/adapter-kit";
 import { loadWorkspaceComputerSummary, resolveBotWorkspacePath } from "@althius/adapters";
 import type { ExportManifest } from "@althius/contracts";
-import { attachmentMaxBytes, resolveBotAvatarSet } from "@althius/contracts";
+import {
+  attachmentMaxBytes,
+  type CreditCodeOutcome,
+  platformBalanceAfterHolds,
+  resolveBotAvatarSet,
+} from "@althius/contracts";
 import { AttachmentValidationError } from "@althius/core";
 import {
   getPlatformCredits,
+  heldPlatformCredits,
   IsolationError,
   listCreditLedger,
   parseComputerMode,
+  redeemCreditCode,
+  sweepCreditHolds,
 } from "@althius/db";
 import { ORPCError } from "@orpc/server";
 import { BackupCryptoError, deriveBackupKey } from "../account-backup-crypto.js";
@@ -27,6 +35,16 @@ import { listSpaceRuns } from "../runs.js";
 import { querySpaceSearch } from "../search.js";
 import { loadAllMessages } from "../thread-message-pages.js";
 import type { RouterContext } from "./context.js";
+
+/** Copiado do OpenBot: the status each refused credit code answers with; the reason itself is the message. */
+const REDEEM_ERRORS: Record<Exclude<CreditCodeOutcome, "redeemed">, string> = {
+  invalid: "NOT_FOUND",
+  disabled: "NOT_FOUND",
+  expired: "BAD_REQUEST",
+  used_up: "CONFLICT",
+  redeemed_before: "CONFLICT",
+  rate_limited: "TOO_MANY_REQUESTS",
+};
 
 const EXPORT_MESSAGE_PAGE_SIZE = 500;
 
@@ -165,14 +183,36 @@ export function contentRoutes(ctx: RouterContext) {
           where: { id: context.actor.spaceId },
           select: { organizationId: true },
         });
-        const credits = await getPlatformCredits(deps.prisma, space.organizationId, new Date());
+        const now = new Date();
+        await sweepCreditHolds(deps.prisma, now, space.organizationId);
+        const credits = await getPlatformCredits(deps.prisma, space.organizationId, now);
+        // Credits set aside for work still running are not there to spend.
+        const balance = platformBalanceAfterHolds(
+          credits.balance,
+          await heldPlatformCredits(deps.prisma, space.organizationId),
+        );
         return {
           monthlyAllowance: credits.monthlyAllowance,
-          monthlyRemaining: credits.balance.monthlyRemaining,
-          topup: credits.balance.topup,
-          total: credits.balance.total,
+          monthlyRemaining: balance.monthlyRemaining,
+          topup: balance.topup,
+          total: balance.total,
           resetsAt: credits.resetsAt.toISOString(),
         };
+      }),
+      redeemCode: authed.usage.redeemCode.handler(async ({ context, input }) => {
+        const space = await deps.prisma.space.findUniqueOrThrow({
+          where: { id: context.actor.spaceId },
+          select: { organizationId: true },
+        });
+        const redeemed = await redeemCreditCode(
+          deps.prisma,
+          { code: input.code, organizationId: space.organizationId, userId: context.actor.userId },
+          new Date(),
+        );
+        if (!redeemed.ok) {
+          throw new ORPCError(REDEEM_ERRORS[redeemed.outcome], { message: redeemed.outcome });
+        }
+        return { credits: redeemed.credits };
       }),
       creditLedger: authed.usage.creditLedger.handler(async ({ context, input }) => {
         const space = await deps.prisma.space.findUniqueOrThrow({

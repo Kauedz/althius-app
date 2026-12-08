@@ -44,6 +44,7 @@ export function SettingsOverlay({
   creditsError,
   creditLedger,
   onUsageOpen,
+  onRedeemCode,
   section: requestedSection,
   onSectionChange,
   onNameSaved,
@@ -76,6 +77,7 @@ export function SettingsOverlay({
   creditsError?: boolean;
   creditLedger?: CreditLedgerView;
   onUsageOpen: () => void;
+  onRedeemCode?: (code: string) => Promise<number>;
   section: SettingsSection;
   onSectionChange: (section: SettingsSection) => void;
   onNameSaved?: () => Promise<void>;
@@ -447,6 +449,7 @@ export function SettingsOverlay({
                       creditsError={creditsError}
                       creditLedger={creditLedger}
                       panelRef={usageRef}
+                      onRedeemCode={onRedeemCode}
                     />
                   ) : null}
                   {section === "computer" && showComputer ? (

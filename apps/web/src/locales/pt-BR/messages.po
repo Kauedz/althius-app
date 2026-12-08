@@ -4989,6 +4989,7 @@ msgstr "Copiar link"
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/accounts/contacts-table.tsx
 #: src/pages/AdminCompanies.tsx
+#: src/pages/AdminCredits.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -5006,6 +5007,7 @@ msgstr "Prompt do Grok copiado"
 #: src/components/InviteDialog.tsx
 #: src/components/VaultSettings.tsx
 #: src/pages/AdminCompanies.tsx
+#: src/pages/AdminCredits.tsx
 #: src/pages/hub/agenda-tab.tsx
 #: src/pages/model-settings/connection-controls.tsx
 #: src/pages/Onboarding.tsx
@@ -5587,6 +5589,10 @@ msgstr "Não foi possível ler o índice da Biblioteca de Anúncios da Meta."
 msgid "Could not read these files"
 msgstr "Não foi possível ler estes arquivos"
 
+#: src/components/RedeemCreditsDialog.tsx
+msgid "Could not redeem the code."
+msgstr "Não foi possível resgatar o código."
+
 #: src/pages/approvals/approvals-page.tsx
 msgid "Could not reject draft"
 msgstr "Não foi possível rejeitar o rascunho"
@@ -6129,6 +6135,10 @@ msgstr "Criar ticket"
 msgid "Create account"
 msgstr "Criar Conta"
 
+#: src/pages/AdminCredits.tsx
+msgid "Create code"
+msgstr "Criar código"
+
 #: src/pages/AdminCompanies.tsx
 msgid "Create company"
 msgstr "Criar empresa"
@@ -6234,6 +6244,10 @@ msgstr "Credenciais: {names}"
 msgid "Credit amount"
 msgstr "Valor dos créditos"
 
+#: src/components/RedeemCreditsDialog.tsx
+msgid "Credit code"
+msgstr "Código de crédito"
+
 #: src/components/CreditLedgerCard.tsx
 msgid "Credit history"
 msgstr "Histórico de créditos"
@@ -6250,6 +6264,10 @@ msgstr "Recarga de créditos"
 #: src/pages/AdminCredits.tsx
 msgid "Credits"
 msgstr "Créditos"
+
+#: src/components/RedeemCreditsDialog.tsx
+msgid "Credits added to the workspace"
+msgstr "Créditos adicionados ao espaço de trabalho"
 
 #: src/pages/shell/sidebar-credits-card.tsx
 msgid "Credits almost used up"
@@ -6320,6 +6338,10 @@ msgstr "Cabeçalho personalizado"
 #: src/pages/accounts/discovery-profile.tsx
 msgid "Custom profile"
 msgstr "Perfil personalizado"
+
+#: src/pages/AdminCredits.tsx
+msgid "Customer and boleto"
+msgstr "Cliente e boleto"
 
 #: src/pages/shell/dialogs.tsx
 msgid "Customer support"
@@ -6866,6 +6888,7 @@ msgstr "Não mostrar de novo"
 
 #: src/components/AccountDataSettings.tsx
 #: src/components/PlanCard.tsx
+#: src/components/RedeemCreditsDialog.tsx
 #: src/lib/ticket-status.ts
 #: src/pages/accounts/discovery-tab.tsx
 #: src/pages/ActivityList.tsx
@@ -7693,6 +7716,10 @@ msgstr "expirado"
 #: src/pages/ApiBalancesPanel.tsx
 msgid "Expires {reset}"
 msgstr "Expira em {reset}"
+
+#: src/pages/AdminCredits.tsx
+msgid "Expires in days"
+msgstr "Expira em (dias)"
 
 #: src/pages/shell/bot-panel.tsx
 #: src/pages/SpaceKnowledgeSection.tsx
@@ -11050,6 +11077,10 @@ msgstr "Mais ações do computador"
 msgid "More filters"
 msgstr "Mais filtros"
 
+#: src/pages/AdminCredits.tsx
+msgid "More options"
+msgstr "Mais opções"
+
 #: src/docs/DocsPortal.tsx
 msgid "More pages"
 msgstr "Mais páginas"
@@ -11319,6 +11350,7 @@ msgstr "Rede"
 
 #: src/pages/accounts/account-sidebar.tsx
 #: src/pages/accounts/accounts-table.tsx
+#: src/pages/AdminCredits.tsx
 #: src/pages/MetaAdLibraryIndexPanel.tsx
 msgid "Never"
 msgstr "Nunca"
@@ -11373,6 +11405,10 @@ msgstr "Empresa nova"
 #: src/pages/accounts/new-contact-dialog.tsx
 msgid "New contact"
 msgstr "Novo contato"
+
+#: src/pages/AdminCredits.tsx
+msgid "New credit code"
+msgstr "Novo código de crédito"
 
 #: src/pages/accounts/edit-contact-dialog.tsx
 msgid "New e-mail"
@@ -12215,6 +12251,7 @@ msgid "Not working"
 msgstr "Não está funcionando"
 
 #: src/pages/accounts/account-notes.tsx
+#: src/pages/AdminCredits.tsx
 msgid "Note"
 msgstr "Observação"
 
@@ -14168,6 +14205,15 @@ msgstr "Recriando o computador"
 #: src/pages/PluginsOverlay.tsx
 msgid "Recruiting & HR"
 msgstr "Recrutamento e RH"
+
+#: src/components/RedeemCreditsDialog.tsx
+msgid "Redeem"
+msgstr "Resgatar"
+
+#: src/components/RedeemCreditsDialog.tsx
+#: src/pages/AccountSettingsOverlay.tsx
+msgid "Redeem a code"
+msgstr "Resgatar código"
 
 #: src/pages/McpServersOverlay.tsx
 msgid "Redirect URI"
@@ -16322,6 +16368,10 @@ msgstr "Mostrando as primeiras {0} de {totalRows} linhas — baixe o arquivo par
 msgid "Shown"
 msgstr "Exibidas"
 
+#: src/pages/AdminCredits.tsx
+msgid "Shown only now."
+msgstr "Mostrado só agora."
+
 #: src/lib/builtin-tool-text.ts
 msgid "Shows a card in the chat to connect an app, such as a CRM, email or calendar."
 msgstr "Mostra no chat um cartão para conectar um app, como CRM, e-mail ou agenda."
@@ -17696,6 +17746,18 @@ msgstr "Não dá para desfazer. O que eles fizeram continua no histórico da emp
 msgid "This cannot be undone."
 msgstr "Essa ação não pode ser desfeita."
 
+#: src/components/RedeemCreditsDialog.tsx
+msgid "This code expired."
+msgstr "Este código expirou."
+
+#: src/components/RedeemCreditsDialog.tsx
+msgid "This code is not valid. Check it and try again."
+msgstr "Este código não é válido. Confira e tente de novo."
+
+#: src/components/RedeemCreditsDialog.tsx
+msgid "This code was already used."
+msgstr "Este código já foi usado."
+
 #: src/pages/accounts/new-candidate-dialog.tsx
 msgid "This company is already an account."
 msgstr "Esta empresa já é uma conta."
@@ -17919,6 +17981,10 @@ msgstr "Esta semana"
 msgid "This WhatsApp number is not registered on WhatsApp"
 msgstr "Este número não está cadastrado no WhatsApp"
 
+#: src/components/RedeemCreditsDialog.tsx
+msgid "This workspace already redeemed this code."
+msgstr "Este espaço de trabalho já resgatou este código."
+
 #: src/pages/accounts/agenda-tab.tsx
 #: src/pages/hub/agenda-tab.tsx
 msgid "Thu"
@@ -18043,6 +18109,10 @@ msgstr "Segredo do Tomba"
 #: src/pages/sequences/sequence-times.ts
 msgid "tomorrow at {time}"
 msgstr "amanhã às {time}"
+
+#: src/components/RedeemCreditsDialog.tsx
+msgid "Too many tries. Try again in one hour."
+msgstr "Tentativas demais. Tente de novo em uma hora."
 
 #: src/lib/signals/localized-signals.ts
 msgid "Tool adoption or change"
@@ -19372,6 +19442,10 @@ msgstr "Espaço de trabalho"
 #: src/pages/MessagingSettingsPanel.tsx
 msgid "Workspace Telegram"
 msgstr "Telegram do espaço"
+
+#: src/pages/AdminCredits.tsx
+msgid "Workspaces that can use it"
+msgstr "Espaços de trabalho que podem usar"
 
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Write a message"

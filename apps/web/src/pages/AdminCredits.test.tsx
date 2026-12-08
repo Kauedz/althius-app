@@ -6,7 +6,12 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
-const api = vi.hoisted(() => ({ grant: vi.fn(), setAllowance: vi.fn(), setCostCap: vi.fn() }));
+const api = vi.hoisted(() => ({
+  grant: vi.fn(),
+  setAllowance: vi.fn(),
+  setCostCap: vi.fn(),
+  createCode: vi.fn(),
+}));
 const state = vi.hoisted(() => ({
   allowance: 100,
   truncated: false,
@@ -30,6 +35,8 @@ vi.mock("@althius/ui-web", () => ({
     ...props
   }: React.ComponentProps<"button"> & { variant?: string; size?: string }) => <button {...props} />,
   Input: (props: React.ComponentProps<"input">) => <input {...props} />,
+  // biome-ignore lint/a11y/noLabelWithoutControl: the real Label is tied to its field by htmlFor.
+  Label: (props: React.ComponentProps<"label">) => <label {...props} />,
   Meter: ({
     children,
     value,
@@ -98,6 +105,7 @@ afterEach(() => {
   api.grant.mockReset();
   api.setAllowance.mockReset();
   api.setCostCap.mockReset();
+  api.createCode.mockReset();
   state.ownCap = false;
   state.allowance = 100;
   state.truncated = false;
@@ -170,7 +178,7 @@ it("adds a top-up to the organization and clears the field", async () => {
   api.grant.mockResolvedValue({ ok: true });
   await show();
   await type(addField, "50");
-  await submit(host.querySelectorAll("form")[0]!);
+  await submit(host.querySelectorAll("li form")[0]!);
   expect(api.grant).toHaveBeenCalledWith({ organizationId: "o1", credits: 50 });
   expect(host.querySelector<HTMLInputElement>(addField)!.value).toBe("");
 });
@@ -179,20 +187,20 @@ it("asks to confirm a large top-up, and only the second press gives it", async (
   api.grant.mockResolvedValue({ ok: true });
   await show();
   await type(addField, "5000");
-  await submit(host.querySelectorAll("form")[0]!);
+  await submit(host.querySelectorAll("li form")[0]!);
   expect(api.grant).not.toHaveBeenCalled();
   expect(button("Confirm 5000")).toBeDefined();
-  await submit(host.querySelectorAll("form")[0]!);
+  await submit(host.querySelectorAll("li form")[0]!);
   expect(api.grant).toHaveBeenCalledWith({ organizationId: "o1", credits: 5000 });
 });
 
 it("drops the confirmation when the amount is changed", async () => {
   await show();
   await type(addField, "5000");
-  await submit(host.querySelectorAll("form")[0]!);
+  await submit(host.querySelectorAll("li form")[0]!);
   await type(addField, "6000");
   expect(button("Add")).toBeDefined();
-  await submit(host.querySelectorAll("form")[0]!);
+  await submit(host.querySelectorAll("li form")[0]!);
   expect(api.grant).not.toHaveBeenCalled();
 });
 
@@ -201,7 +209,7 @@ it("sets the organization's own monthly allowance with a button of its own name"
   await show();
   await type(monthlyField, "300");
   expect(button("Set monthly")).toBeDefined();
-  await submit(host.querySelectorAll("form")[1]!);
+  await submit(host.querySelectorAll("li form")[1]!);
   expect(api.setAllowance).toHaveBeenCalledWith({ organizationId: "o1", monthlyAllowance: 300 });
 });
 
@@ -219,7 +227,7 @@ it("shows the allowance the server now has after it is set", async () => {
   });
   await show();
   await type(monthlyField, "300");
-  await submit(host.querySelectorAll("form")[1]!);
+  await submit(host.querySelectorAll("li form")[1]!);
   await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
   expect(host.querySelector<HTMLInputElement>(monthlyField)!.value).toBe("300");
 
@@ -231,7 +239,7 @@ it("shows the allowance the server now has after it is set", async () => {
 it("refuses a top-up that is not a whole number above zero, without calling the server", async () => {
   await show();
   await type(addField, "0");
-  await submit(host.querySelectorAll("form")[0]!);
+  await submit(host.querySelectorAll("li form")[0]!);
   expect(api.grant).not.toHaveBeenCalled();
 });
 
@@ -239,7 +247,7 @@ it("says so when saving fails", async () => {
   api.grant.mockRejectedValue(new Error("no"));
   await show();
   await type(addField, "5");
-  await submit(host.querySelectorAll("form")[0]!);
+  await submit(host.querySelectorAll("li form")[0]!);
   expect(host.querySelector('[role="alert"]')?.textContent).toBe("Could not save");
 });
 
@@ -281,4 +289,26 @@ it("goes back to the deployment's limit when the client has its own", async () =
   )!;
   await act(async () => useDefault.click());
   expect(api.setCostCap).toHaveBeenCalledWith({ organizationId: "o1", capBrl: null });
+});
+
+it("makes a credit code and shows it once, grouped for reading aloud", async () => {
+  api.createCode.mockResolvedValue({
+    code: "ABCDEFGHJKLMNPQR",
+    credits: 500,
+    maxRedemptions: 1,
+    expiresAt: null,
+  });
+  await show();
+  const panel = host.querySelector('[data-testid="credit-code-admin"]')!;
+  await type('[data-testid="credit-code-admin"] input[type="number"]', "500");
+  await submit(panel.querySelector("form")!);
+  expect(api.createCode).toHaveBeenCalledWith({
+    credits: 500,
+    maxRedemptions: 1,
+    validDays: null,
+    note: "",
+  });
+  expect(host.querySelector('[data-testid="credit-code-made"] code')?.textContent).toBe(
+    "ABCD-EFGH-JKLM-NPQR",
+  );
 });

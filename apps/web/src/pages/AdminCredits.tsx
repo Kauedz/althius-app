@@ -1,7 +1,8 @@
-import { Button, Input, Meter, MeterIndicator, MeterTrack } from "@althius/ui-web";
+import { type CreditCodeCreated, formatCreditCode } from "@althius/contracts";
+import { Button, Input, Label, Meter, MeterIndicator, MeterTrack } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 import { PageLoading } from "../components/PageLoading";
 import { formatBrl } from "../lib/money";
 import { useSpaceQueries } from "../lib/query";
@@ -305,6 +306,158 @@ function CreditsRow({
   );
 }
 
+/**
+ * Makes a credit code for a customer who paid outside the app, such as by boleto: the customer redeems it in their
+ * workspace. The code is shown once, right here, since only its hash is kept.
+ * Copiado do OpenBot: o gerador de códigos do admin (credit-codes.ts) -> este formulário.
+ */
+function CreditCodeForm() {
+  const { t } = useLingui();
+  const fieldId = useId();
+  const [credits, setCredits] = useState("");
+  const [note, setNote] = useState("");
+  const [uses, setUses] = useState("1");
+  const [days, setDays] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [made, setMade] = useState<CreditCodeCreated | null>(null);
+  const [copied, setCopied] = useState(false);
+  const amount = Number(credits);
+  const maxRedemptions = Number(uses);
+  const validDays = days.trim() === "" ? null : Number(days);
+  const valid =
+    Number.isInteger(amount) &&
+    amount >= 1 &&
+    Number.isInteger(maxRedemptions) &&
+    maxRedemptions >= 1 &&
+    (validDays === null || (Number.isInteger(validDays) && validDays >= 1));
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!valid || busy) return;
+    setBusy(true);
+    setFailed(false);
+    setCopied(false);
+    try {
+      setMade(
+        await rpc.creditsAdmin.createCode({ credits: amount, maxRedemptions, validDays, note }),
+      );
+      setCredits("");
+      setNote("");
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <details className="rounded-xl border border-border p-3" data-testid="credit-code-admin">
+      <summary className="cursor-pointer text-sm font-medium">
+        <Trans>New credit code</Trans>
+      </summary>
+      <form onSubmit={submit} className="mt-3 flex flex-col gap-3">
+        <div className="flex flex-wrap gap-3">
+          <div className="flex flex-col gap-1">
+            <Label htmlFor={`${fieldId}-credits`}>
+              <Trans>Credits</Trans>
+            </Label>
+            <Input
+              id={`${fieldId}-credits`}
+              type="number"
+              inputMode="numeric"
+              min={1}
+              value={credits}
+              onChange={(event) => setCredits(event.target.value)}
+              className="max-w-32"
+            />
+          </div>
+          <div className="flex min-w-48 flex-1 flex-col gap-1">
+            <Label htmlFor={`${fieldId}-note`}>
+              <Trans>Note</Trans>
+            </Label>
+            <Input
+              id={`${fieldId}-note`}
+              maxLength={200}
+              placeholder={t`Customer and boleto`}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </div>
+        </div>
+        <details>
+          <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
+            <Trans>More options</Trans>
+          </summary>
+          <div className="mt-2 flex flex-wrap gap-3">
+            <div className="flex flex-col gap-1">
+              <Label htmlFor={`${fieldId}-uses`}>
+                <Trans>Workspaces that can use it</Trans>
+              </Label>
+              <Input
+                id={`${fieldId}-uses`}
+                type="number"
+                inputMode="numeric"
+                min={1}
+                value={uses}
+                onChange={(event) => setUses(event.target.value)}
+                className="max-w-32"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor={`${fieldId}-days`}>
+                <Trans>Expires in days</Trans>
+              </Label>
+              <Input
+                id={`${fieldId}-days`}
+                type="number"
+                inputMode="numeric"
+                min={1}
+                placeholder={t`Never`}
+                value={days}
+                onChange={(event) => setDays(event.target.value)}
+                className="max-w-32"
+              />
+            </div>
+          </div>
+        </details>
+        <div>
+          <Button type="submit" size="sm" disabled={busy || !valid}>
+            <Trans>Create code</Trans>
+          </Button>
+        </div>
+      </form>
+      {made ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="credit-code-made">
+          <code className="rounded-md bg-muted px-2 py-1 font-mono text-sm tracking-wider">
+            {formatCreditCode(made.code)}
+          </code>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              void navigator.clipboard
+                .writeText(formatCreditCode(made.code))
+                .then(() => setCopied(true));
+            }}
+          >
+            {copied ? <Trans>Copied</Trans> : <Trans>Copy</Trans>}
+          </Button>
+          <span className="text-xs text-muted-foreground">
+            <Trans>Shown only now.</Trans>
+          </span>
+        </div>
+      ) : null}
+      {failed ? (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          <Trans>Could not save</Trans>
+        </p>
+      ) : null}
+    </details>
+  );
+}
+
 /** What each organization has left of the credits that pay for the product's own services, and a way to top them up. */
 export function AdminCredits() {
   const queries = useSpaceQueries();
@@ -314,6 +467,7 @@ export function AdminCredits() {
     queryClient.invalidateQueries({ queryKey: queries.creditsAdmin.list.key() });
   return (
     <section className="flex flex-col gap-3">
+      <CreditCodeForm />
       {list.isPending ? <PageLoading /> : null}
       {list.isError ? (
         <p role="alert" className="text-sm text-destructive">
