@@ -378,6 +378,8 @@ import { MessageReactionSchema } from "./reactions.js";
 import { RoutineWatchSchema } from "./routine-watch.js";
 import {
   ROUTINE_HISTORY_PAGE_SIZE,
+  RoutineCalendarRunSchema,
+  RoutineCalendarRunsInput,
   RoutineHistorySchema,
   RoutineRunCursorSchema,
   RunsListOutputSchema,
@@ -1157,6 +1159,8 @@ export const appContract = {
         }),
       )
       .output(RoutineHistorySchema),
+    /** Past runs of the person's routines in this workspace, for the calendar. */
+    calendarRuns: oc.input(RoutineCalendarRunsInput).output(z.array(RoutineCalendarRunSchema)),
     create: oc.input(CreateRoutineInput).output(RoutineSchema),
     update: oc
       .input(

@@ -1,5 +1,15 @@
-import type { Actor, RoutineHistory, RoutineRun, RoutineRunCursor } from "@althius/contracts";
-import { ROUTINE_HISTORY_PAGE_SIZE } from "@althius/contracts";
+import type {
+  Actor,
+  RoutineCalendarRun,
+  RoutineHistory,
+  RoutineRun,
+  RoutineRunCursor,
+} from "@althius/contracts";
+import {
+  ROUTINE_CALENDAR_MAX_RUNS,
+  ROUTINE_HISTORY_PAGE_SIZE,
+  routineCalendarStatus,
+} from "@althius/contracts";
 import { runFailureError } from "@althius/core";
 import type { PrismaClient } from "@althius/db";
 import { Prisma } from "@althius/db";
@@ -85,4 +95,43 @@ export async function listRoutineRuns(
       messageId: replyByRun.get(run.id) ?? null,
     })),
   };
+}
+
+/**
+ * Past runs of the person's own routines in this workspace inside `[from, to]`, for the calendar. Same
+ * ownership as routines.listSpace: the person's routines on bots that are not archived.
+ */
+export async function listRoutineCalendarRuns(
+  prisma: PrismaClient,
+  actor: Actor,
+  from: Date,
+  to: Date,
+): Promise<RoutineCalendarRun[]> {
+  const rows = await prisma.run.findMany({
+    where: {
+      spaceId: actor.spaceId,
+      userId: actor.userId,
+      createdAt: { gte: from, lte: to },
+      routine: {
+        spaceId: actor.spaceId,
+        userId: actor.userId,
+        bot: { userId: actor.userId, archivedAt: null },
+      },
+    },
+    select: { id: true, routineId: true, status: true, createdAt: true, startedAt: true },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    take: ROUTINE_CALENDAR_MAX_RUNS,
+  });
+  return rows.flatMap((row) =>
+    row.routineId
+      ? [
+          {
+            id: row.id,
+            routineId: row.routineId,
+            at: (row.startedAt ?? row.createdAt).toISOString(),
+            status: routineCalendarStatus(row.status),
+          },
+        ]
+      : [],
+  );
 }

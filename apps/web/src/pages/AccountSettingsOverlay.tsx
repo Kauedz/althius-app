@@ -694,6 +694,9 @@ export function UsageSettingsPanel({
       `${neutralProductLabel(row.model, "model")}|${neutralProductLabel(row.provider, "provider")}`,
   );
   const product = t`Orb`;
+  const [breakdown, setBreakdown] = useState<"model" | "bot">("model");
+  const bots = usage?.bots ?? [];
+  const showBots = breakdown === "bot" && bots.length > 0;
   return (
     <div ref={panelRef} tabIndex={-1} data-testid="usage-settings" className="outline-none">
       {credits || creditsError ? (
@@ -745,7 +748,87 @@ export function UsageSettingsPanel({
           ))}
         </dl>
       ) : null}
-      {models.length > 0 ? (
+      {usage?.daily?.some((day) => day.totalTokens > 0) ? (
+        <UsageTrend days={usage.daily} format={number} />
+      ) : null}
+      {bots.length > 1 && models.length > 0 ? (
+        <ToggleGroup
+          aria-label={t`Usage by`}
+          data-testid="usage-breakdown"
+          value={[breakdown]}
+          onValueChange={([next]) => {
+            if (next === "model" || next === "bot") setBreakdown(next);
+          }}
+          spacing={1}
+          className="mt-4 grid w-fit grid-cols-2 rounded-lg bg-muted p-1"
+        >
+          <ToggleGroupItem
+            value="model"
+            className="text-[13px] aria-pressed:bg-background aria-pressed:shadow-sm"
+          >
+            <Trans>Model</Trans>
+          </ToggleGroupItem>
+          <ToggleGroupItem
+            value="bot"
+            className="text-[13px] aria-pressed:bg-background aria-pressed:shadow-sm"
+          >
+            <Trans>Bot</Trans>
+          </ToggleGroupItem>
+        </ToggleGroup>
+      ) : null}
+      {showBots ? (
+        <div className="mt-4 ui-card px-2" data-testid="usage-by-bot">
+          <Table className="text-[13.5px]">
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="text-muted-foreground">
+                  <Trans>Bot</Trans>
+                </TableHead>
+                <TableHead className="text-right text-muted-foreground">
+                  <Trans>Calls</Trans>
+                </TableHead>
+                {hasTokens ? (
+                  <TableHead className="text-right text-muted-foreground">
+                    <Trans>Tokens</Trans>
+                  </TableHead>
+                ) : null}
+                {hasCost ? (
+                  <TableHead className="text-right text-muted-foreground">
+                    <Trans>Cost</Trans>
+                  </TableHead>
+                ) : null}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {bots.map((row) => (
+                <TableRow key={row.botId ?? "none"} className="hover:bg-transparent">
+                  <TableCell>
+                    <span className="flex items-center gap-2">
+                      <span
+                        aria-hidden="true"
+                        className="size-2 shrink-0 rounded-full bg-muted-foreground"
+                        style={row.botColor ? { backgroundColor: row.botColor } : undefined}
+                      />
+                      {row.botName ?? t`Other`}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {number(row.modelCalls)}
+                  </TableCell>
+                  {hasTokens ? (
+                    <TableCell className="text-right tabular-nums">
+                      {number(row.totalTokens)}
+                    </TableCell>
+                  ) : null}
+                  {hasCost ? (
+                    <TableCell className="text-right tabular-nums">{cost(row.costUsd)}</TableCell>
+                  ) : null}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      ) : models.length > 0 ? (
         <div className="mt-4 ui-card px-2">
           <Table className="text-[13.5px]">
             <TableHeader>
@@ -810,6 +893,64 @@ export function UsageSettingsPanel({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Copiado do OpenBot: UsageChart (packages/ui/src/features/usage/UsageChart.tsx), as plain bars: tokens for each of
+ * the last days, the tallest day full height.
+ */
+function UsageTrend({
+  days,
+  format,
+}: {
+  days: NonNullable<UsageSummary["daily"]>;
+  format: (value: number) => string;
+}) {
+  const { t, i18n } = useLingui();
+  const top = Math.max(1, ...days.map((day) => day.totalTokens));
+  const label = (day: string) =>
+    new Date(`${day}T12:00:00Z`).toLocaleDateString(i18n.locale, {
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    });
+  const first = days[0];
+  const last = days.at(-1);
+  return (
+    <section className="mt-4 ui-card px-4 py-3" data-testid="usage-trend">
+      <h3 className="mb-3 text-[12.5px] text-muted-foreground">
+        <Trans>Tokens per day</Trans>
+      </h3>
+      <ol className="flex h-24 items-end gap-[3px]" aria-label={t`Tokens per day`}>
+        {days.map((day) => (
+          <li
+            key={day.day}
+            className="flex h-full min-w-0 flex-1 items-end"
+            title={`${label(day.day)}: ${format(day.totalTokens)}`}
+          >
+            <span className="sr-only">{`${label(day.day)}: ${format(day.totalTokens)}`}</span>
+            <span
+              aria-hidden="true"
+              className="w-full rounded-t-[3px] bg-primary/70"
+              style={{
+                height:
+                  day.totalTokens > 0 ? `${Math.max(4, (day.totalTokens / top) * 100)}%` : "1px",
+              }}
+            />
+          </li>
+        ))}
+      </ol>
+      {first && last ? (
+        <div
+          className="mt-1.5 flex justify-between text-[11.5px] text-muted-foreground"
+          aria-hidden="true"
+        >
+          <span>{label(first.day)}</span>
+          <span>{label(last.day)}</span>
+        </div>
+      ) : null}
+    </section>
   );
 }
 

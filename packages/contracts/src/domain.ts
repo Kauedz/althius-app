@@ -1315,8 +1315,31 @@ export const UsageSummarySchema = UsageTotalsSchema.extend({
   models: z
     .array(UsageTotalsSchema.required().extend({ provider: z.string(), model: z.string() }))
     .optional(),
+  /** Copiado do OpenBot (AgentUsageReport, by agent): the same totals for each bot. */
+  bots: z
+    .array(
+      UsageTotalsSchema.required().extend({
+        botId: z.string().nullable(),
+        botName: z.string().nullable(),
+        botColor: z.string().nullable(),
+      }),
+    )
+    .optional(),
+  /** Copiado do OpenBot (AgentUsageReport, daily): tokens and cost for each of the last days, in UTC. */
+  daily: z
+    .array(
+      z.object({
+        day: z.string(),
+        totalTokens: z.number(),
+        /** Null when a call that day has no price. */
+        costUsd: z.number().nullable(),
+      }),
+    )
+    .optional(),
 });
 export type UsageSummary = z.infer<typeof UsageSummarySchema>;
+/** Days the usage trend covers, today included. */
+export const USAGE_TREND_DAYS = 30;
 
 /** What a workspace has left of the credits that pay for the product's own services, apart from AI usage. */
 export const PlatformCreditsSummarySchema = z.object({
