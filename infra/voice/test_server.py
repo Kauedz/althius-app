@@ -33,7 +33,10 @@ class VoiceServerTest(unittest.TestCase):
     def setUp(self):
         self.kokoro = FakeSpeech(24000)
         self.piper = FakeSpeech(22050)
-        self.speech = server.CompositeSpeechEngine(kokoro=self.kokoro, piper=self.piper)
+        self.supertonic = FakeSpeech(44100)
+        self.speech = server.CompositeSpeechEngine(
+            kokoro=self.kokoro, piper=self.piper, supertonic=self.supertonic
+        )
         self.transcription = FakeTranscription()
         self.client = TestClient(server.create_app(server.Engines(self.speech, self.transcription)))
 
@@ -42,6 +45,7 @@ class VoiceServerTest(unittest.TestCase):
         self.assertEqual(
             [voice["id"] for voice in body["voices"]],
             [
+                "supertonic",
                 "pf_dora",
                 "pm_alex",
                 "pm_santa",
@@ -72,6 +76,20 @@ class VoiceServerTest(unittest.TestCase):
         self.assertEqual(res_piper.headers["content-type"], "audio/mpeg")
         self.assertGreater(len(res_piper.content), 100)
         self.assertEqual(self.piper.calls, [("Bom dia!", "pt_BR-faber-medium")])
+
+    def test_speaks_mp3_with_supertonic(self):
+        res = self.client.post(
+            "/v1/audio/speech", json={"model": "supertonic", "voice": "supertonic", "input": "Olá, tudo bem?"}
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.headers["content-type"], "audio/mpeg")
+        self.assertGreater(len(res.content), 100)
+        self.assertEqual(self.supertonic.calls, [("Olá, tudo bem?", "supertonic")])
+        self.assertEqual(self.kokoro.calls, [])
+
+    def test_supertonic_hashes_are_pinned_sha256(self):
+        for name, sha256 in server.SUPERTONIC_FILES.items():
+            self.assertEqual(len(sha256), 64, name)
 
     def test_piper_hashes_are_pinned_sha256(self):
         for voice_id, spec in server.PIPER_VOICES.items():
@@ -104,6 +122,7 @@ class VoiceServerTest(unittest.TestCase):
     def test_answers_health_and_models_for_the_app_to_verify_the_connection(self):
         self.assertEqual(self.client.get("/health").json(), {"ok": True})
         models = [entry["id"] for entry in self.client.get("/v1/models").json()["data"]]
+        self.assertIn("supertonic", models)
         self.assertIn("kokoro", models)
         self.assertIn("piper", models)
 
