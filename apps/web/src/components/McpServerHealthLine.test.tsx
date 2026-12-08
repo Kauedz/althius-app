@@ -50,10 +50,10 @@ describe("McpServerHealthLine", () => {
     expect(checking({ status: "installing" })).toContain('data-status="installing"');
   });
 
-  it("shows a spinner while installing", () => {
+  it("shows a pulse while installing", () => {
     const html = render({ status: "installing" });
     expect(html).toContain('data-status="installing"');
-    expect(html).toContain("animate-spin");
+    expect(html).toContain('data-slot="spinner"');
     expect(html).toContain("Installing…");
   });
 

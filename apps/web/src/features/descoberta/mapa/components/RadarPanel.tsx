@@ -120,7 +120,11 @@ export function RadarPanel({
             className="h-7 rounded-full text-xs"
             onClick={onUseMyLocation}
           >
-            <Crosshair className={cn("size-3", locating && "animate-spin")} />
+            {locating ? (
+              <Spinner className="size-3" aria-hidden="true" />
+            ) : (
+              <Crosshair className="size-3" />
+            )}
             <Trans>Use my location</Trans>
           </Button>
         </div>

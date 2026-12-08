@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 /**
  * A KPI tile, after square-ui (templates-baseui/marketing-dashboard/components/dashboard/stats-cards.tsx),
  * flattened to one surface: label and icon on top, the number below, no card inside a card. Numbers use
- * the brand face (Oswald Light) so totals read as Althius; labels stay in the UI sans.
+ * the brand face (Oswald Light) so totals read as Althius.
  */
 export function KpiTile({
   label,
@@ -25,7 +25,7 @@ export function KpiTile({
   return (
     <div
       data-testid={testId}
-      className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-border/60 bg-card px-4 py-3"
+      className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border/60 bg-card px-4 py-3"
     >
       <div className="flex items-center justify-between gap-2">
         <Label className="truncate text-[13px] text-muted-foreground">{label}</Label>

@@ -1,7 +1,13 @@
 import type { McpServer } from "@althius/contracts";
 import type { Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { captureScreenshot, completeOnboarding, openIntegrationsAdd, signup } from "./helpers";
+import {
+  captureScreenshot,
+  collapseSidebarToRail,
+  completeOnboarding,
+  openIntegrationsAdd,
+  signup,
+} from "./helpers";
 
 const credentialsTemplate = `{
   "installed": {
@@ -25,6 +31,7 @@ test("adds a stdio MCP server with encrypted environment variables", async ({ pa
   const stamp = Date.now();
   await signup(page, `mcp-stdio-${stamp}@althius.test`, "password12", "MCP stdio");
   await completeOnboarding(page);
+  await collapseSidebarToRail(page);
 
   const servers: McpServer[] = [];
   await page.context().route("**/rpc/mcp/servers/list", async (route) => {

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   captureScreenshot,
-  chooseOption,
+  collapseSidebarToRail,
   completeOnboarding,
   createBotFromPicker,
   openBotPanelTab,
@@ -14,11 +14,12 @@ test("bot creation, editing, and deletion persist", async ({ page }, testInfo) =
   const stamp = Date.now();
   await signup(page, `bot-crud-${stamp}@althius.test`, "password12", "Bot CRUD");
   await completeOnboarding(page);
+  await collapseSidebarToRail(page);
   await page.goto("/app");
   await page.waitForURL(/\/app\/[^/]+$/);
 
   const botList = page.locator("aside").first();
-  await expect(botList.getByRole("button", { name: /^Chief/ })).toBeVisible();
+  await expect(botList.getByRole("button", { name: /^Orbe/ })).toBeVisible();
 
   let createFailed = false;
   let resolveCreateAborted!: () => void;
@@ -35,7 +36,7 @@ test("bot creation, editing, and deletion persist", async ({ page }, testInfo) =
   await dialog.getByPlaceholder("Name your Bot").fill("New Bot");
   await dialog.getByRole("button", { name: "Create", exact: true }).click();
   await createAborted;
-  await expect(page.getByPlaceholder("Message Chief")).toBeVisible();
+  await expect(page.getByPlaceholder("Message Orbe")).toBeVisible();
   await expect(dialog).toBeVisible();
   await expect(dialog.getByTestId("create-bot-error")).toBeVisible();
   expect(createFailed).toBe(true);
@@ -140,10 +141,13 @@ test("bot creation, editing, and deletion persist", async ({ page }, testInfo) =
     await workRows.first().getByRole("button", { name: "Remove" }).click();
   }
   await expect(openWork).toHaveCount(0);
-  const disabledTools = settings.getByLabel("Disable a tool");
-  await expect(disabledTools).toBeVisible();
-  await chooseOption(disabledTools, { value: "web_search" });
-  await expect(settings.getByRole("button", { name: "Enable Research" })).toBeVisible();
+  // Tools are switches grouped by category now, not a "Disable a tool" dropdown.
+  const tools = settings.getByTestId("bot-settings-tools");
+  await tools.locator("summary", { hasText: "Research" }).click();
+  const webSearch = tools.getByRole("switch", { name: "Search the web" });
+  await expect(webSearch).toBeChecked();
+  await webSearch.click();
+  await expect(webSearch).not.toBeChecked();
   await captureScreenshot(page, testInfo, "27c-disabled-builtin-tools");
   await expect(teamComputer).toBeVisible();
   await expect(settings.getByRole("switch", { name: "Read replies aloud" })).toBeVisible();
@@ -204,13 +208,13 @@ test("bot creation, editing, and deletion persist", async ({ page }, testInfo) =
   await deleteDialog.getByRole("button", { name: "Delete", exact: true }).click();
 
   await expect(botList.getByText(longUnbrokenName, { exact: true })).toHaveCount(0);
-  await expect(botList.getByRole("button", { name: /^Chief/ })).toBeVisible();
+  await expect(botList.getByRole("button", { name: /^Orbe/ })).toBeVisible();
   await page.waitForURL((url) => url.pathname !== deletedBotPath);
 
   await page.goto(deletedBotPath);
   await page.waitForURL((url) => url.pathname !== deletedBotPath);
   await expect(botList.getByText(longUnbrokenName, { exact: true })).toHaveCount(0);
-  await expect(botList.getByRole("button", { name: /^Chief/ })).toBeVisible();
-  await expect(page.getByPlaceholder("Message Chief")).toBeVisible();
+  await expect(botList.getByRole("button", { name: /^Orbe/ })).toBeVisible();
+  await expect(page.getByPlaceholder("Message Orbe")).toBeVisible();
   await captureScreenshot(page, testInfo, "31-deleted-bot-fallback");
 });

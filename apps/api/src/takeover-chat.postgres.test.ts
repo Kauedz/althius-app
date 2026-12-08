@@ -50,12 +50,21 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
   let system: PrismaClient;
   let dataDir: string;
   const organizations: string[] = [];
+  // The deployment default is shared by every suite on this database, so it is put back afterwards.
+  let previousDefault: {
+    defaultModelProvider: string | null;
+    defaultModelId: string | null;
+  } | null = null;
 
   beforeAll(async () => {
     db = createDb(process.env.DATABASE_URL!);
     prisma = db.prisma;
     system = asSystem(prisma);
     dataDir = await mkdtemp(join(process.cwd(), ".takeover-chat-test-"));
+    previousDefault = await system.deploymentSettings.findUnique({
+      where: { id: "default" },
+      select: { defaultModelProvider: true, defaultModelId: true },
+    });
     await system.deploymentSettings.upsert({
       where: { id: "default" },
       create: {
@@ -69,6 +78,13 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
 
   afterAll(async () => {
     if (prisma) {
+      await system.deploymentSettings.update({
+        where: { id: "default" },
+        data: {
+          defaultModelProvider: previousDefault?.defaultModelProvider ?? null,
+          defaultModelId: previousDefault?.defaultModelId ?? null,
+        },
+      });
       await system.organization.deleteMany({ where: { id: { in: organizations } } });
       await system.user.deleteMany({ where: { id: { in: organizations } } });
       await prisma.$disconnect();
@@ -445,6 +461,15 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
         yield { type: "done" as const, text: "Fixture completed." };
       },
     };
+    // A resumed run counts as tainted, which gates browsing; the owner allowed it for good.
+    await system.userActionApprovalRule.create({
+      data: {
+        userId: fixture.actor.userId,
+        effect: "always_allow",
+        matchKind: "tool",
+        matchValue: "browser_navigate",
+      },
+    });
     const act = vi.spyOn(fixture.sandbox, "act");
     const browser = new FakeBrowserProvider({
       pages: { "https://fixture.test": { html: "<p>Fixture</p>" } },

@@ -34,35 +34,49 @@ export async function rpc<T>(page: Page, procedure: string, body: unknown): Prom
 
 export async function completeOnboarding(page: Page, testInfo?: TestInfo) {
   await page.waitForURL(/\/(onboarding|app)/, { timeout: 20_000 });
-  // Optional Server integrations step (needsSetup). Skip when shown, then the
-  // first bot is created automatically — land in Chief's chat with no form.
-  const integrations = page.getByRole("heading", { name: "Server integrations", exact: true });
-  // The nav panel starts collapsed, so the first "Orb" in the DOM can be hidden; wait for a visible one.
-  const chief = page.getByText("Orb").filter({ visible: true }).first();
-  // Onboarding asks what the company sells and who buys it first; Skip lands in Orb's chat.
+  // The first bot is created automatically — land in Orbe's chat with no form.
+  // (The former "Server integrations" onboarding step no longer exists: no
+  // heading by that name is rendered anywhere in src, so there is nothing to
+  // wait for or skip here.)
+  // The nav panel starts collapsed, so the first "Orbe" in the DOM can be hidden; wait for a visible one.
+  const orbe = page.getByText("Orbe").filter({ visible: true }).first();
+  // Onboarding asks what the company sells and who buys it first; Skip lands in Orbe's chat.
   const business = page.getByRole("heading", { name: "Your business", exact: true });
-  await integrations.or(chief).or(business).waitFor({ timeout: 20_000 });
+  await orbe.or(business).waitFor({ timeout: 20_000 });
   if (await business.isVisible().catch(() => false)) {
     await page.getByRole("button", { name: "Skip", exact: true }).click();
-    await integrations.or(chief).waitFor({ timeout: 20_000 });
+    await orbe.waitFor({ timeout: 20_000 });
   }
-  if ((await chief.isVisible().catch(() => false)) && page.url().includes("/app")) {
+  if ((await orbe.isVisible().catch(() => false)) && page.url().includes("/app")) {
     if (testInfo) {
       await captureScreenshot(page, testInfo, "03-create-first-bot");
       await captureScreenshot(page, testInfo, "06-onboarding-complete");
     }
     return;
   }
-  if (await integrations.isVisible().catch(() => false)) {
-    if (testInfo) await captureScreenshot(page, testInfo, "02-connect-apps");
-    await page.getByRole("button", { name: "Skip", exact: true }).click();
-  }
   await page.waitForURL(/\/app\//, { timeout: 20_000 });
-  await expect(page.getByText("Orb").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("Orbe").filter({ visible: true }).first()).toBeVisible();
   if (testInfo) {
     await captureScreenshot(page, testInfo, "03-create-first-bot");
     await captureScreenshot(page, testInfo, "06-onboarding-complete");
   }
+}
+
+/**
+ * The desktop shell opens with the wide sidebar by default (W1a-8); the rail-only
+ * controls these specs use (create menu, search trigger, account menu, passkey offer)
+ * only exist once the panel is folded back to the 64px rail. Fold it with the wide
+ * header's own "Minimize bots" button and wait for the rail to appear. Already
+ * collapsed is a no-op: the button is gone and the rail trigger is already there.
+ */
+export async function collapseSidebarToRail(page: Page) {
+  const minimize = page.getByTestId("minimize-bots-sidebar");
+  const railCreate = page.getByTestId("create-menu-trigger");
+  await expect(railCreate.or(minimize)).toBeVisible();
+  if (await minimize.isVisible().catch(() => false)) {
+    await minimize.click();
+  }
+  await expect(railCreate).toBeVisible();
 }
 
 /**
@@ -108,7 +122,9 @@ export async function signupThroughForm(
 
 /** Opens Integrations' add menu and picks one of its custom sources. */
 export async function openIntegrationsAdd(page: Page, item: string) {
-  const dialog = page.getByRole("dialog", { name: "Integrations", exact: true });
+  // The dialog's accessible name flips to "Apps" once Base UI links its title,
+  // so match the stable aria-label attribute instead of the role name.
+  const dialog = page.locator('[role="dialog"][aria-label="Integrations"]');
   await dialog.getByRole("button", { name: "Add custom", exact: true }).click();
   await page.getByRole("menuitem", { name: item, exact: true }).click();
 }

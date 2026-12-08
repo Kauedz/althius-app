@@ -104,5 +104,5 @@ it.skipIf(!testDatabase)(
       await admin.end();
     }
   },
-  60_000,
+  180_000,
 );

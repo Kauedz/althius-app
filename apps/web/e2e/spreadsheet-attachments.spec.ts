@@ -30,7 +30,19 @@ test("Excel files can be attached and uploaded without losing their bytes", asyn
   await expect(
     page.getByTestId("transcript").getByText("Here are the current statements", { exact: true }),
   ).toBeVisible();
-  const artifacts = await rpc<Artifact[]>(page, "artifacts/list", { botId: activeBotId(page) });
+  // The transcript shows the message optimistically while the two uploads are
+  // still in flight, so wait until both artifacts exist before reading them.
+  const botId = activeBotId(page);
+  await expect
+    .poll(
+      async () =>
+        (await rpc<Artifact[]>(page, "artifacts/list", { botId })).filter((item) =>
+          files.some((file) => file.name === item.name),
+        ).length,
+      { timeout: 30_000 },
+    )
+    .toBe(files.length);
+  const artifacts = await rpc<Artifact[]>(page, "artifacts/list", { botId });
   for (const [index, file] of files.entries()) {
     const artifact = artifacts.find((item) => item.name === file.name);
     expect(artifact).toBeDefined();

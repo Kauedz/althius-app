@@ -1,5 +1,6 @@
+import { Spinner } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { ChevronLeft, Loader2, Mic } from "lucide-react";
+import { ChevronLeft, Mic } from "lucide-react";
 import type { CSSProperties, PointerEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { dictation } from "../../lib/dictation";
@@ -280,7 +281,7 @@ export function DictationPill({
           <Mic size={16} strokeWidth={2} />
         </span>
         <span className="dictation-pill__busy" aria-hidden="true">
-          <Loader2 size={16} strokeWidth={2} className="animate-spin" />
+          <Spinner className="size-4" />
         </span>
         <span className="dictation-pill__stop" aria-hidden="true" />
       </span>

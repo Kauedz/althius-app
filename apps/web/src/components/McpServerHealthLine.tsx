@@ -1,8 +1,8 @@
 import type { McpServerHealth } from "@althius/contracts";
 import { MCP_OAUTH_CLIENT_REQUIRED } from "@althius/contracts";
-import { Disclosure } from "@althius/ui-web";
+import { Disclosure, Spinner } from "@althius/ui-web";
 import { Plural, Trans } from "@lingui/react/macro";
-import { CircleCheck, CircleDashed, LoaderCircle, TriangleAlert } from "lucide-react";
+import { CircleCheck, CircleDashed, TriangleAlert } from "lucide-react";
 import { formatRelativeTime } from "../lib/relative-time";
 
 /**
@@ -34,7 +34,7 @@ export function McpServerHealthLine({
         data-status="checking"
         className="mt-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
       >
-        <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" />
+        <Spinner aria-hidden="true" className="size-3.5" />
         <span>
           <Trans>Checking connection…</Trans>
         </span>
@@ -50,7 +50,7 @@ export function McpServerHealthLine({
         data-status="installing"
         className="mt-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
       >
-        <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" />
+        <Spinner aria-hidden="true" className="size-3.5" />
         <span>
           <Trans>Installing…</Trans>
         </span>

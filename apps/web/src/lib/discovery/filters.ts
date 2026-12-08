@@ -196,7 +196,9 @@ export function criteriaOf(filters: DiscoveryFilters): CreateRoundInput["criteri
     ...(filters.partnerName.trim() ? { partnerName: filters.partnerName.trim() } : {}),
     ...(filters.partnerCountMin !== undefined ? { partnerCountMin: filters.partnerCountMin } : {}),
     ...(filters.partnerCountMax !== undefined ? { partnerCountMax: filters.partnerCountMax } : {}),
-    ...(choice(filters.foreignPartner) !== undefined ? { foreignPartner: choice(filters.foreignPartner) } : {}),
+    ...(choice(filters.foreignPartner) !== undefined
+      ? { foreignPartner: choice(filters.foreignPartner) }
+      : {}),
     ...(filters.branchCountMin !== undefined ? { branchCountMin: filters.branchCountMin } : {}),
     ...(filters.branchCountMax !== undefined ? { branchCountMax: filters.branchCountMax } : {}),
     ...(digits(filters.radiusFromCnpj).length === 14
@@ -398,7 +400,6 @@ export function validateDiscoveryFilters(filters: DiscoveryFilters) {
     cnaes: filters.cnaes,
   });
 }
-
 
 /** Selectable abertura windows for nova-empresa-aberta; the default matches EMPRESA_NOVA_MAX_DAYS. */
 export const OPENED_PERIOD_DAYS = [30, 60, 90] as const;

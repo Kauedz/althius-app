@@ -16,8 +16,8 @@ import { BOT, FixtureTranscript } from "./thread-fixture";
 // Every chat surface over fake data, so consistency can be checked without a backend.
 // State lives in the URL (?scenario=&theme=&width=&tools=) so any view can be linked.
 
-const SCOUT = { botId: "bot-2", name: "Scout", color: botColor("green") };
-const LEDGER = { botId: "bot-3", name: "Ledger", color: botColor("red") };
+const SCOUT = { botId: "bot-2", name: "Scout", color: botColor("orange") };
+const LEDGER = { botId: "bot-3", name: "Ledger", color: botColor("ember") };
 
 function botColor(id: string) {
   return BOT_COLOR_LIST.find((color) => color.id === id)!.hex;

@@ -9,10 +9,10 @@ import { importCnpjExtras } from "@althius/adapters";
 import { loadRootEnv } from "@althius/core/node/load-root-env";
 import {
   createDb,
+  finishPublicDatasetImport,
   insertCnpjPartners,
   latestFinishedCnpjImport,
   startPublicDatasetImport,
-  finishPublicDatasetImport,
   truncateCnpjPartners,
   upsertCnpjLegalNatures,
   upsertCnpjNatureCodes,
@@ -31,7 +31,8 @@ if (!url) throw new Error("DATABASE_URL is required");
 const { prisma, pool } = createDb(url);
 try {
   const month = values.month ?? (await latestFinishedCnpjImport(prisma))?.month;
-  if (!month) throw new Error("No finished CNPJ import to take the month from; pass --month yyyy-mm.");
+  if (!month)
+    throw new Error("No finished CNPJ import to take the month from; pass --month yyyy-mm.");
   const id = await startPublicDatasetImport(prisma, "cnpj-extras", month);
   const started = Date.now();
   const result = await importCnpjExtras({

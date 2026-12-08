@@ -1,6 +1,12 @@
 import type { Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { captureScreenshot, completeOnboarding, openUserSettings, signup } from "./helpers";
+import {
+  captureScreenshot,
+  collapseSidebarToRail,
+  completeOnboarding,
+  openUserSettings,
+  signup,
+} from "./helpers";
 
 const price = { amount: 1200, currency: "usd", interval: "month", intervalCount: 1 };
 
@@ -35,6 +41,7 @@ test("choose your own key or monthly credits, then add a one-time top-up", async
   const stamp = Date.now();
   await signup(page, `credit-choice-${stamp}@althius.test`, "password12", "Demo Customer");
   await completeOnboarding(page);
+  await collapseSidebarToRail(page);
   await page.route("**/api/auth/capabilities", async (route) => {
     const response = await route.fetch();
     await route.fulfill({ response, json: { ...(await response.json()), billing: true } });
@@ -93,7 +100,7 @@ test("choose your own key or monthly credits, then add a one-time top-up", async
     await route.fulfill({ json: { json: { url: new URL("/app", page.url()).href } } });
   });
   await page.getByRole("button", { name: "Subscribe to Althius credits", exact: true }).click();
-  await expect(page.getByText("Chief").first()).toBeVisible();
+  await expect(page.getByText("Orbe").first()).toBeVisible();
   expect(purchase).toEqual({ amountCents: 2000, monthly: true });
   const settings = await openUserSettings(page, "billing");
   await expect(settings.getByText("$20.00", { exact: true })).toBeVisible();
@@ -108,7 +115,7 @@ test("choose your own key or monthly credits, then add a one-time top-up", async
     page.waitForEvent("load"),
     dialog.getByRole("button", { name: "Continue to checkout" }).click(),
   ]);
-  await expect(page.getByText("Chief").first()).toBeVisible();
+  await expect(page.getByText("Orbe").first()).toBeVisible();
   expect(purchase).toEqual({ amountCents: 5000, monthly: false });
 
   status = billingStatus({
@@ -129,7 +136,9 @@ test("choose your own key or monthly credits, then add a one-time top-up", async
     await route.fulfill({ json: { json: { ok: true } } });
   });
   await page.getByRole("button", { name: "Connect my own", exact: true }).click();
-  await expect(page.getByText("Chief").first()).toBeVisible();
+  // Funding selection returns to onboarding (the business step is still open); finish it.
+  await completeOnboarding(page);
+  await expect(page.getByText("Orbe").first()).toBeVisible();
 
   status = billingStatus({
     access: true,
@@ -142,6 +151,8 @@ test("choose your own key or monthly credits, then add a one-time top-up", async
     monthlyAmountCents: null,
   });
   await page.reload();
+  // The free-plan notice lives in the bell popover.
+  await page.getByTestId("rail-notices-trigger").click();
   await expect(page.getByText("Free plan ends Jan 15, 2030", { exact: true })).toBeVisible();
   await captureScreenshot(page, testInfo, "sidebar-free-plan-ends");
   await page.getByRole("button", { name: "Upgrade", exact: true }).click();
@@ -156,7 +167,7 @@ test("choose your own key or monthly credits, then add a one-time top-up", async
   await page.keyboard.press("Escape");
   await expect(plans).toHaveCount(0);
   await expect(page).not.toHaveURL(/[?&]plans/);
-  await expect(page.getByText("Chief").first()).toBeVisible();
+  await expect(page.getByText("Orbe").first()).toBeVisible();
 
   await page.goto("/app?plans");
   // The bare route redirects to the first chat and keeps the link's `plans` param.
@@ -176,7 +187,7 @@ test("choose your own key or monthly credits, then add a one-time top-up", async
   ]);
   expect(selectedFunding).toBe(false);
   await page.unroute("**/rpc/billing/selectFunding");
-  await expect(page.getByText("Chief").first()).toBeVisible();
+  await expect(page.getByText("Orbe").first()).toBeVisible();
   const freePlan = await openUserSettings(page, "billing");
   await expect(
     freePlan.getByText("Using your API key. Free plan ends Jan 15, 2030.", { exact: true }),

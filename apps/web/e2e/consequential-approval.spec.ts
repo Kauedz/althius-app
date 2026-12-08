@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import {
   activeBotId,
   captureScreenshot,
+  collapseSidebarToRail,
   completeOnboarding,
   openUserSettings,
   rpc,
@@ -15,6 +16,7 @@ test("A change asks without an approval model, and approvals settings shape what
   const stamp = Date.now();
   await signup(page, `action-approvals-${stamp}@althius.test`, "password12", "Approval UI");
   await completeOnboarding(page, testInfo);
+  await collapseSidebarToRail(page);
 
   await requestDestinationWrite(page, "write this to the destination crm as a note");
   const allowOnce = page.getByRole("button", { name: "Allow once", exact: true });

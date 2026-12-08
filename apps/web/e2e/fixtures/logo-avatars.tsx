@@ -20,11 +20,11 @@ document.documentElement.dataset.theme = theme;
 const officialMark = new URL("../../../www/public/brand/althius-mark.png", import.meta.url).href;
 const team = [
   { id: "inbox-01", name: "Inbox", color: "orange" },
-  { id: "scout-02", name: "Scout", color: "green" },
-  { id: "studio-03", name: "Studio", color: "violet" },
-  { id: "atlas-04", name: "Atlas", color: "blue" },
-  { id: "ledger-05", name: "Ledger", color: "yellow" },
-  { id: "muse-06", name: "Muse", color: "magenta" },
+  { id: "scout-02", name: "Scout", color: "ember" },
+  { id: "studio-03", name: "Studio", color: "pink" },
+  { id: "atlas-04", name: "Atlas", color: "mist" },
+  { id: "ledger-05", name: "Ledger", color: "orange" },
+  { id: "muse-06", name: "Muse", color: "grey" },
 ].map((bot) => ({ ...bot, value: BOT_COLOR_LIST.find((color) => color.id === bot.color)!.hex }));
 const poses = [
   {

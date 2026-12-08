@@ -8,6 +8,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
   Separator,
+  Spinner,
   Switch,
 } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -159,7 +160,11 @@ export function MapRightControls({
             aria-label={t`My location`}
             onClick={onLocateMe}
           >
-            <Crosshair className={cn("size-4", locating && "animate-spin")} />
+            {locating ? (
+              <Spinner className="size-4" aria-hidden="true" />
+            ) : (
+              <Crosshair className="size-4" />
+            )}
           </Button>
         </IconTooltip>
 

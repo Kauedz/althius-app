@@ -8,7 +8,7 @@ test("command palette switches bots and runs actions", async ({ page }, testInfo
   await page.goto("/app");
   await page.waitForURL(/\/app\/[^/]+$/);
 
-  const chiefId = activeBotId(page);
+  const orbeId = activeBotId(page);
   const researcher = await rpc<{ id: string }>(page, "bots/create", {
     name: "Researcher",
     description: "Finds sources and writes briefs.",
@@ -30,14 +30,14 @@ test("command palette switches bots and runs actions", async ({ page }, testInfo
   const dialog = page.getByRole("dialog", { name: "Command menu" });
   await expect(dialog).toBeVisible();
   await expect(palette).toBeVisible();
-  await expect(page.getByRole("option", { name: /Chief/ })).toBeVisible();
+  await expect(page.getByRole("option", { name: /Orbe/ })).toBeVisible();
   await expect(page.getByRole("option", { name: /Researcher/ })).toBeVisible();
   await captureScreenshot(page, testInfo, "command-palette-bots");
 
   const search = page.getByTestId("command-palette-search");
   await search.fill("Research");
   await expect(page.getByRole("option", { name: /Researcher/ })).toBeVisible();
-  await expect(page.getByRole("option", { name: /Chief/ })).toHaveCount(0);
+  await expect(page.getByRole("option", { name: /Orbe/ })).toHaveCount(0);
   await captureScreenshot(page, testInfo, "command-palette-filtered");
 
   await page.getByRole("option", { name: /Researcher/ }).click();
@@ -48,9 +48,9 @@ test("command palette switches bots and runs actions", async ({ page }, testInfo
 
   await page.keyboard.press("ControlOrMeta+K");
   await expect(dialog).toBeVisible();
-  await page.getByTestId(`command-palette-bot-${chiefId}`).click();
-  await page.waitForURL(new RegExp(`/app/${chiefId}$`));
-  expect(activeBotId(page)).toBe(chiefId);
+  await page.getByTestId(`command-palette-bot-${orbeId}`).click();
+  await page.waitForURL(new RegExp(`/app/${orbeId}$`));
+  expect(activeBotId(page)).toBe(orbeId);
 
   await page.keyboard.press("ControlOrMeta+K");
   const lightTheme = page.getByTestId("command-palette-action-appearance-light");
@@ -64,7 +64,7 @@ test("command palette switches bots and runs actions", async ({ page }, testInfo
   await page.keyboard.press("ControlOrMeta+K");
   await search.fill("models");
   await expect(page.getByRole("option", { name: "Settings: Models" })).toBeVisible();
-  await expect(page.getByRole("option", { name: /Chief/ })).toHaveCount(0);
+  await expect(page.getByRole("option", { name: /Orbe/ })).toHaveCount(0);
   await page.getByRole("option", { name: "Settings: Models" }).click();
   await page.waitForURL(/[?&]settings=models/);
 });

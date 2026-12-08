@@ -6,6 +6,7 @@ import { expect, test } from "@playwright/test";
 import {
   captureScreenshot,
   chooseOption,
+  collapseSidebarToRail,
   completeOnboarding,
   expectChosen,
   manageModelConnection,
@@ -32,6 +33,7 @@ test("model settings cleanup frames", { tag: "@nightly" }, async ({ page }, test
   const stamp = Date.now();
   await signup(page, `model-cleanup-${stamp}@althius.test`, "password12", "Model Preview");
   await completeOnboarding(page);
+  await collapseSidebarToRail(page);
 
   // Keep account persistence real; the harness supplies offline provider verification.
   // Hide the deployment default so the first frame exercises the empty-provider state.
@@ -213,6 +215,7 @@ test("connects, lists, and uses an OpenAI-compatible endpoint", async ({ page },
     if (skipModelStep) await page.route("**/rpc/me", fulfillWithoutModelStep);
     await signup(page, `local-model-${stamp}@althius.test`, "password12", userName);
     await completeOnboarding(page);
+    await collapseSidebarToRail(page);
     if (skipModelStep) await page.unroute("**/rpc/me", fulfillWithoutModelStep);
 
     await openUserSettings(page, "models");
@@ -340,6 +343,7 @@ test("a rejected subscription sign-in asks to sign in again", async ({ page }, t
   const stamp = Date.now();
   await signup(page, `reconnect-${stamp}@althius.test`, "password12", "Reconnect Preview");
   await completeOnboarding(page);
+  await collapseSidebarToRail(page);
   await page.route("**/rpc/models/credentials", (route) =>
     route.fulfill({
       json: {

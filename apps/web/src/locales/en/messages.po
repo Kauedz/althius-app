@@ -579,6 +579,10 @@ msgstr "{byokDisplayName} password"
 msgid "{byokDisplayName} username"
 msgstr "{byokDisplayName} username"
 
+#: src/pages/accounts/account-page.tsx
+msgid "{captured} signals captured"
+msgstr "{captured} signals captured"
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "{charged} credits"
 msgstr "{charged} credits"
@@ -1177,6 +1181,10 @@ msgstr "1 member"
 #: src/pages/accounts/account-parts.tsx
 msgid "1 older signal, counting less"
 msgstr "1 older signal, counting less"
+
+#: src/pages/accounts/account-page.tsx
+msgid "1 signal captured"
+msgstr "1 signal captured"
 
 #: src/pages/accounts/account-parts.tsx
 msgid "1 signal in the last 15 days"
@@ -4192,6 +4200,10 @@ msgstr "Coding agent status"
 #: src/lib/builtin-tool-text.ts
 msgid "Coding agents"
 msgstr "Coding agents"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Cold"
+msgstr "Cold"
 
 #. placeholder {0}: headerName(group)
 #: src/pages/shell/sidebar-roster.tsx
@@ -8137,12 +8149,13 @@ msgstr "Fit not evaluated"
 msgid "Fit to screen"
 msgstr "Fit to screen"
 
-#: src/pages/workflows/workflow-canvas.tsx
-msgid "Flow"
-msgstr "Flow"
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Fixed"
 msgstr "Fixed"
+
+#: src/pages/workflows/workflow-canvas.tsx
+msgid "Flow"
+msgstr "Flow"
 
 #: src/pages/memory/memory-cadence-rules.tsx
 msgid "Fluxo"
@@ -12260,6 +12273,10 @@ msgstr "Nothing found: of {returned} listed, {cutText}"
 msgid "Nothing new right now."
 msgstr "Nothing new right now."
 
+#: src/lib/builtin-tool-text.ts
+msgid "Nothing new to report"
+msgstr "Nothing new to report"
+
 #: src/pages/accounts/saved-searches.tsx
 msgid "Nothing new: all {known} found were already known"
 msgstr "Nothing new: all {known} found were already known"
@@ -15024,10 +15041,6 @@ msgstr "Run with bot"
 msgid "Run with…"
 msgstr "Run with…"
 
-#: src/pages/Auth.tsx
-msgid "Run your company’s go-to-market with specialist agents."
-msgstr "Run your company’s go-to-market with specialist agents."
-
 #: src/components/CloudAgentCard.tsx
 msgid "running"
 msgstr "running"
@@ -15049,6 +15062,10 @@ msgstr "Running…"
 #: src/pages/shell/activity-drawer.tsx
 msgid "Runs"
 msgstr "Runs"
+
+#: src/lib/builtin-tool-text.ts
+msgid "Runs a command in a terminal on your computer, only after you approve it."
+msgstr "Runs a command in a terminal on your computer, only after you approve it."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Runs a read-only SQL query and caps returned rows."
@@ -16203,6 +16220,7 @@ msgstr "Show"
 #: src/components/threads/SidebarAgentThreads.tsx
 msgid "Show {more} more"
 msgstr "Show {more} more"
+
 #: src/components/NotificationSettings.tsx
 msgid "Show a notification when a bot needs your attention and this tab is not in view."
 msgstr "Show a notification when a bot needs your attention and this tab is not in view."
@@ -16228,11 +16246,11 @@ msgstr "Show filters"
 msgid "Show interactions with"
 msgstr "Show interactions with"
 
-#: src/components/threads/SidebarAgentThreads.tsx
 #: src/components/KeyboardShortcutsSettings.tsx
 msgid "Show keyboard shortcuts"
 msgstr "Show keyboard shortcuts"
 
+#: src/components/threads/SidebarAgentThreads.tsx
 #: src/pages/signals/my-signals.tsx
 msgid "Show less"
 msgstr "Show less"
@@ -18605,14 +18623,14 @@ msgstr "Use space default"
 msgid "Use template"
 msgstr "Use template"
 
+#: src/components/KeyboardShortcutsSettings.tsx
+msgid "Use the keyboard to move around faster. Click Change and press the new keys."
+msgstr "Use the keyboard to move around faster. Click Change and press the new keys."
+
 #. placeholder {0}: bot.name
 #: src/components/NotificationSettings.tsx
 msgid "Use the level of {name} for {0}"
 msgstr "Use the level of {name} for {0}"
-
-#: src/components/KeyboardShortcutsSettings.tsx
-msgid "Use the keyboard to move around faster. Click Change and press the new keys."
-msgstr "Use the keyboard to move around faster. Click Change and press the new keys."
 
 #: src/lib/builtin-tool-text.ts
 msgid "Use the screen"
@@ -18878,10 +18896,6 @@ msgstr "Waiting for you to connect…"
 msgid "Waiting for you to send the code…"
 msgstr "Waiting for you to send the code…"
 
-#: src/pages/workflows/workflows-page.tsx
-msgid "Waiting for your approval"
-msgstr "Waiting for your approval"
-
 #: src/components/threads/ThreadStatusMark.tsx
 msgid "Waiting for you to take over"
 msgstr "Waiting for you to take over"
@@ -18889,6 +18903,10 @@ msgstr "Waiting for you to take over"
 #: src/components/threads/ThreadStatusMark.tsx
 msgid "Waiting for your answer"
 msgstr "Waiting for your answer"
+
+#: src/pages/workflows/workflows-page.tsx
+msgid "Waiting for your approval"
+msgstr "Waiting for your approval"
 
 #: src/lib/roster-status.ts
 msgid "Waiting in line…"
@@ -18909,6 +18927,10 @@ msgstr "Waiting…"
 #: src/pages/settings-nav.ts
 msgid "Wallet"
 msgstr "Wallet"
+
+#: src/pages/accounts/account-parts.tsx
+msgid "Warm"
+msgstr "Warm"
 
 #: src/pages/signals/signal-collector.tsx
 msgid "Web"
@@ -19576,10 +19598,6 @@ msgstr "Your skills"
 #: src/components/ModelCredits.tsx
 msgid "Your subscription or API key"
 msgstr "Your subscription or API key"
-
-#: src/pages/Welcome.tsx
-msgid "Your team of always-on agents<0/>that you can give real work to."
-msgstr "Your team of always-on agents<0/>that you can give real work to."
 
 #: src/lib/user-error.ts
 msgid "Your voice provider is out of credit."

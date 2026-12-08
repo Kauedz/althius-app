@@ -104,14 +104,16 @@ export function useAccountChoices(): { id: string; name: string; reachable: bool
       : { queryKey: ["me"], queryFn: async () => null },
   );
   const currentUserId = me.data?.userId;
-  return (query.data ?? [])
-    .filter((a) => !a.assignedUserId || !currentUserId || a.assignedUserId === currentUserId)
-    // An older server does not say who can be reached: then every account may be.
-    .map(({ id, name, reachableContactCount }) => ({
-      id,
-      name,
-      reachable: (reachableContactCount ?? 1) > 0,
-    }));
+  return (
+    (query.data ?? [])
+      .filter((a) => !a.assignedUserId || !currentUserId || a.assignedUserId === currentUserId)
+      // An older server does not say who can be reached: then every account may be.
+      .map(({ id, name, reachableContactCount }) => ({
+        id,
+        name,
+        reachable: (reachableContactCount ?? 1) > 0,
+      }))
+  );
 }
 
 /** The account a sequence is for, with its segment, and the people it can go to. */

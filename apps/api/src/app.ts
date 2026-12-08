@@ -40,6 +40,7 @@ import {
   contentKeyProviderFromEnv,
   createAgentHomeStore,
   createArtifactStore,
+  createAutomationHandlers,
   createBackgroundJobHandlers,
   createCloudAgentConnection,
   createConnectorStack,
@@ -53,8 +54,6 @@ import {
   createMessagingTeamChatHistory,
   createMessagingTeamChatSender,
   createModelCreditReconciler,
-  createAutomationHandlers,
-  dispatchTriggerWorkflows,
   createOutboundSender,
   createPaymentWalletProvider,
   createProductAnalytics,
@@ -67,6 +66,7 @@ import {
   createWebProvider,
   deploymentMessaging,
   deploymentModelUsageLookup,
+  dispatchTriggerWorkflows,
   dnsEmailCheck,
   EmailEmulator,
   EnrichmentProfilePhoto,
@@ -159,6 +159,7 @@ import {
   createThreadEvents,
   describeRowSecurity,
   enqueueCallAnalysis,
+  getAutomationWorkflowForWebhook,
   IsolationError,
   installSecurityEventStore,
   markMatrixAccountAttention,
@@ -173,10 +174,9 @@ import {
   rememberMatrixPerson,
   requireMembership,
   rowSecurityWarning,
-  getAutomationWorkflowForWebhook,
   runAsSystem,
-  verifyAutomationWebhookSecret,
   securityEventRetentionDays,
+  verifyAutomationWebhookSecret,
   verifyContentKeys,
 } from "@althius/db";
 import type { Logger } from "@althius/logging";
@@ -218,6 +218,7 @@ import { configuredEmailProvider } from "./email.js";
 import type { AppEnv } from "./env.js";
 import { loadEnv } from "./env.js";
 import { healthRoutes } from "./health.js";
+import { readBoundedBody } from "./http-body.js";
 import { mountLocalComputerHost } from "./local-settings.js";
 import { marketingEmailRoutes, sendWelcomeEmail } from "./marketing-email.js";
 import { mountMarketingMediaRoute } from "./marketing-media.js";
@@ -254,7 +255,6 @@ import {
 import { mountUserDeviceRoutes } from "./user-devices.js";
 import { mountVoiceHttpRoutes, voiceAccountErrorStatus } from "./voice.js";
 import { mountWebhookHttpRoutes } from "./webhook.js";
-import { readBoundedBody } from "./http-body.js";
 
 /**
  * Native clients always send the app scheme, including in Expo Go, so no
@@ -315,6 +315,8 @@ type CreateAppOverrides = Partial<AppEnv> & {
   contextStrategy?: AgentContextStrategy;
   /** Test-only stand-in for desktops connected to this server. */
   userDevices?: UserDeviceGateway;
+  /** Test-only: the built-in tools left out of every run, for journeys that still cover a removed one. */
+  removedBuiltinTools?: ReadonlySet<string>;
 };
 
 async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
@@ -336,6 +338,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     runtime: runtimeOverride,
     contextStrategy,
     userDevices: userDevicesOverride,
+    removedBuiltinTools,
     ...envOverrides
   } = overrides;
   const env = { ...loadEnv(process.env), ...envOverrides };
@@ -783,6 +786,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       : env.authUrl;
   const webProvider = createWebProvider();
   const executor = createRunExecutor({
+    removedBuiltinTools,
     discovery,
     billingEnabled: modelCreditsEnabled,
     maxUploadSizeBytes: env.maxUploadSizeBytes,

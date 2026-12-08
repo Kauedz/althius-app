@@ -260,7 +260,7 @@ test("seed colours colour the dot through rerenders and reloads at actual avatar
         nodes.map((node) => node.querySelector(".logo-avatar-dot")!.getAttribute("fill")),
       );
     const before = await dots();
-    // The default violet draws the brand red; every other seed paints its own colour.
+    // The default pink draws the brand primary; every other seed paints its own colour.
     for (const fill of before)
       expect(
         fill === "var(--primary)" ||

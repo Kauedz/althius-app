@@ -31,18 +31,26 @@ describe("listApiBalancesAsAdmin", () => {
   it("returns provider rows for an admin and never includes the token values", async () => {
     isAdmin.mockResolvedValue(true);
     metaAdLibraryTokenFromEnv.mockReturnValue("meta-secret");
-    collectProviderBalances.mockImplementation(async (input: { apifyToken?: string; metaToken?: string }) => {
-      expect(input.apifyToken).toBe("apify-secret");
-      expect(input.metaToken).toBe("meta-secret");
-      return {
-        fetchedAt: "2026-11-26T12:00:00.000Z",
-        warning: true,
-        providers: [
-          { id: "apify", name: "Apify", configured: true, status: "exhausted", warning: true },
-          { id: "meta_ad_library", name: "Meta Ad Library", configured: true, status: "sem_acesso", warning: true },
-        ],
-      };
-    });
+    collectProviderBalances.mockImplementation(
+      async (input: { apifyToken?: string; metaToken?: string }) => {
+        expect(input.apifyToken).toBe("apify-secret");
+        expect(input.metaToken).toBe("meta-secret");
+        return {
+          fetchedAt: "2026-11-26T12:00:00.000Z",
+          warning: true,
+          providers: [
+            { id: "apify", name: "Apify", configured: true, status: "exhausted", warning: true },
+            {
+              id: "meta_ad_library",
+              name: "Meta Ad Library",
+              configured: true,
+              status: "sem_acesso",
+              warning: true,
+            },
+          ],
+        };
+      },
+    );
     const report = await listApiBalancesAsAdmin(
       {
         prisma: {} as never,
