@@ -11,6 +11,10 @@ import { DatabaseSync } from "node:sqlite";
 import type { PrismaClient } from "@althius/db";
 
 const require = createRequire(import.meta.url);
+// The bundled server (dist/) resolves this from the app's own node_modules, so the
+// apps whose server bundles include this file (apps/api, apps/worker) must declare
+// @althius/openbot-workflow-engine as a dependency, even though no source file
+// imports the package by name. Do not remove it as unused.
 const engineSchema = readFileSync(
   require.resolve("@althius/openbot-workflow-engine/schema.sql"),
   "utf8",

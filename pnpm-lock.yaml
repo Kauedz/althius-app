@@ -75,6 +75,9 @@ importers:
       '@althius/memory':
         specifier: workspace:*
         version: link:../../packages/memory
+      '@althius/openbot-workflow-engine':
+        specifier: workspace:*
+        version: link:../../packages/openbot-workflow-engine
       '@hono/node-server':
         specifier: 2.1.5
         version: 2.1.5(hono@4.13.14)
@@ -475,6 +478,9 @@ importers:
       '@althius/memory':
         specifier: workspace:*
         version: link:../../packages/memory
+      '@althius/openbot-workflow-engine':
+        specifier: workspace:*
+        version: link:../../packages/openbot-workflow-engine
     devDependencies:
       typescript:
         specifier: 7.0.2

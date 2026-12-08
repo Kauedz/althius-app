@@ -16,7 +16,8 @@
     "@althius/core": "workspace:*",
     "@althius/db": "workspace:*",
     "@althius/logging": "workspace:*",
-    "@althius/memory": "workspace:*"
+    "@althius/memory": "workspace:*",
+    "@althius/openbot-workflow-engine": "workspace:*"
   },
   "devDependencies": {
     "typescript": "7.0.2",
