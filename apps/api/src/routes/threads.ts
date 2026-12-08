@@ -310,7 +310,7 @@ export function threadsRoutes(ctx: RouterContext) {
       }),
       stop: authed.threads.stop.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
-        await stopThreadRuns(deps, context.actor, target);
+        await stopThreadRuns(deps, context.actor, target, { answerWaiting: input.answerWaiting });
         return { ok: true as const };
       }),
       clear: authed.threads.clear.handler(async ({ context, input }) => {

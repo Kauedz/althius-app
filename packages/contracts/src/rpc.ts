@@ -889,7 +889,16 @@ export const appContract = {
         }),
       )
       .output(z.object({ ok: z.literal(true), runIds: z.array(Id).optional() })),
-    stop: oc.input(threadTarget).output(z.object({ ok: z.literal(true) })),
+    stop: oc
+      .input(
+        threadTarget.and(
+          z.object({
+            /** Answer the messages the person sent that the stopped reply had not taken yet. */
+            answerWaiting: z.boolean().optional(),
+          }),
+        ),
+      )
+      .output(z.object({ ok: z.literal(true) })),
     followUp: oc
       .input(
         threadTarget.safeExtend({
