@@ -31,6 +31,7 @@ import {
   touches,
   WORKFLOW_NODE_KINDS,
 } from "@althius/contracts";
+import { newClientId } from "@althius/core";
 import { Button, Popover, PopoverContent, PopoverTrigger } from "@althius/ui-web";
 import { useLingui } from "@lingui/react/macro";
 import { Eraser, Hand, Maximize, Minus, MousePointer2, Pen, Plus, StickyNote } from "lucide-react";
@@ -90,7 +91,7 @@ export const colorVar = (color: WorkflowStroke["color"]) =>
         } as const
       )[color];
 
-const newId = (prefix: string) => `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
+const newId = (prefix: string) => `${prefix}-${newClientId().slice(0, 8)}`;
 
 function DotGrid({ camera, id }: { camera: Camera; id: string }) {
   const grid = dotGrid(camera);

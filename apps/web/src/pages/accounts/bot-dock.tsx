@@ -5,6 +5,7 @@ import {
   isRunWorking,
   isSecretAskBlock,
   isToolActivityBlock,
+  newClientId,
   sanitizeAssistantBlocks,
 } from "@althius/core";
 import { BotAvatar, Button, cn, Input } from "@althius/ui-web";
@@ -155,7 +156,7 @@ export function BotDock({
     setFailed(false);
     try {
       const asked = waitingAsk(snapshot, answerable);
-      const clientNonce = crypto.randomUUID();
+      const clientNonce = newClientId();
       if (asked) await answer(asked, reply);
       else if (active) await rpc.threads.followUp({ botId: bot.id, text: reply, clientNonce });
       else await rpc.threads.send({ botId: bot.id, text: reply, clientNonce });

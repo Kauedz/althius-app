@@ -1,3 +1,4 @@
+import { newClientId } from "@althius/core";
 import { Button, cn, Textarea } from "@althius/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { BookmarkSimple, FunnelSimple, X } from "@phosphor-icons/react";
@@ -74,7 +75,7 @@ export function DiscoveryProfileCard({
     const name = presetName.trim() || prompt.trim().slice(0, 40);
     if (!name || !prompt.trim()) return;
     const next = [
-      { id: crypto.randomUUID(), name, prompt: prompt.trim(), filters },
+      { id: newClientId(), name, prompt: prompt.trim(), filters },
       ...presets.filter((preset) => preset.name !== name),
     ];
     setPresets(next);
