@@ -13,6 +13,7 @@ vi.mock("./rpc", () => {
 });
 
 import {
+  forgetUnscopedQueries,
   lastChatKey,
   lastChatOf,
   queryClient,
@@ -67,6 +68,27 @@ describe("query scopes", () => {
     queryClient.setQueryData(key, { ready: true } as never);
     setQueryUser("user-b");
     expect(queryClient.getQueryData(key)).toBeUndefined();
+  });
+});
+
+describe("switching spaces", () => {
+  it("drops cached data that no space owns, and keeps each space's own", () => {
+    const seed = spaceSeedKey("user-a", "space-a");
+    const voice = spaceQueries("user-a", "space-b").voice.status.queryKey();
+    queryClient.setQueryData(seed, { bots: [] } as never);
+    queryClient.setQueryData(voice, { ready: true } as never);
+    queryClient.setQueryData(lastChatKey("user-a", "space-a"), { botId: "bot-a" });
+    // Keys written by hand carry no space, so the next space would read these.
+    queryClient.setQueryData(["workflows", "list"], [{ id: "space-a-workflow" }]);
+    queryClient.setQueryData(["descoberta", "catalog", "space-a"], { items: [] });
+
+    forgetUnscopedQueries();
+
+    expect(queryClient.getQueryData(["workflows", "list"])).toBeUndefined();
+    expect(queryClient.getQueryData(["descoberta", "catalog", "space-a"])).toBeUndefined();
+    expect(queryClient.getQueryData(seed)).toBeDefined();
+    expect(queryClient.getQueryData(voice)).toBeDefined();
+    expect(queryClient.getQueryData(lastChatKey("user-a", "space-a"))).toBeDefined();
   });
 });
 

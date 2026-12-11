@@ -118,6 +118,26 @@ export function useSpaceQueries(): SpaceQueries {
 
 let cachedUserId: string | null | undefined;
 
+function scopedToASpace(key: QueryKey): boolean {
+  const [path] = key;
+  return (
+    Array.isArray(path) &&
+    typeof path[0] === "string" &&
+    path[0].startsWith("user:") &&
+    typeof path[1] === "string" &&
+    path[1].startsWith("space:")
+  );
+}
+
+/**
+ * Forgets every cached query whose key does not name its user and space, as `spaceQueries` keys
+ * do. Called when the shell moves to another space, so a screen that keys its data by hand can
+ * never show the previous space's rows; each space's own cache stays for a quick return.
+ */
+export function forgetUnscopedQueries(): void {
+  queryClient.removeQueries({ predicate: (query) => !scopedToASpace(query.queryKey) });
+}
+
 /** Forgets everything cached for another user, so sign-out or a switch never shows their data. */
 export function setQueryUser(userId: string | null): void {
   if (cachedUserId !== undefined && cachedUserId !== userId) queryClient.clear();

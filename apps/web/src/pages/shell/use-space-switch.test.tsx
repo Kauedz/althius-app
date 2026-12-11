@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   call: vi.fn(),
   remount: vi.fn(),
   stop: vi.fn(),
+  forget: vi.fn(),
 }));
 vi.mock("../../lib/bootstrap", () => ({
   primeSpaceBootstrap: state.prime,
@@ -29,6 +30,7 @@ vi.mock("../../lib/call-session", () => ({ getSnapshot: state.call }));
 vi.mock("../../lib/query", () => ({
   queryClient: { getQueryData: state.cached },
   spaceSeedKey: () => [],
+  forgetUnscopedQueries: state.forget,
 }));
 vi.mock("../../lib/rpc", () => ({ selectedSpaceId: () => "old-space", selectSpace: state.select }));
 vi.mock("../../lib/tts", () => ({ speaker: { stop: state.stop } }));
@@ -153,6 +155,23 @@ describe("pending space switches", () => {
     window.history.replaceState({ idx: 0 }, "", "/app/old");
     expect(commits[0]!()).toBe(true);
     expect(navigate).toHaveBeenCalledWith("/app/new");
+  });
+
+  it("drops the previous space's unscoped cache only when the switch commits", async () => {
+    act(() => open("new-space", "/app/new"));
+    await ready();
+    navigationRevision.current++;
+    expect(commits[0]!()).toBe(false);
+    expect(state.forget).not.toHaveBeenCalled();
+
+    act(() => open("new-space", "/app/new"));
+    await ready(1);
+    expect(commits[1]!()).toBe(true);
+    expect(state.forget).toHaveBeenCalledTimes(1);
+    // Before the new space's screens mount and read the cache.
+    expect(state.forget.mock.invocationCallOrder[0]).toBeLessThan(
+      navigate.mock.invocationCallOrder[0]!,
+    );
   });
 
   it("abandons a switch after a newer navigation even on the same path", async () => {

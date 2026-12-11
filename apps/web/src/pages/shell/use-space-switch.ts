@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { discardPrimedBootstrap, primeSpaceBootstrap } from "../../lib/bootstrap";
 import { initialBootstrapTarget } from "../../lib/bootstrap-target";
 import { getSnapshot as getCallSnapshot } from "../../lib/call-session";
-import { queryClient, spaceSeedKey } from "../../lib/query";
+import { forgetUnscopedQueries, queryClient, spaceSeedKey } from "../../lib/query";
 import { selectedSpaceId, selectSpace } from "../../lib/rpc";
 import { remountShellForSpace, spaceSwitchDecision } from "../../lib/space-switch";
 import { speaker } from "../../lib/tts";
@@ -99,6 +99,7 @@ export function useOpenSpaceChat({
           }
           // Playback belongs to the conversation being left.
           speaker.stop();
+          forgetUnscopedQueries();
           navigate(destination());
           return true;
         });
