@@ -65,27 +65,3 @@ export function isViewerRole(role: string | null | undefined): boolean {
     roles.includes("viewer") && !roles.some((r) => r === "owner" || r === "admin" || r === "member")
   );
 }
-
-const VIEWER_WRITE_VERB =
-  /^(create|update|delete|remove|set|save|add|upsert|write|edit|rename|archive|restore|import|send|enroll|approve|reject|decide|run|start|stop|enrich|discover|connect|disconnect|invite|cancel|move|toggle|publish|unpublish|transfer|win|flip|assign|accept|dismiss|exclude|include|refresh|clear|mark|lookup|locate|queue|reprocess|discard|install|uninstall|grant|revoke|reset|sync|watch|test|append|apply|duplicate|copy|pin|unpin|schedule|pause|resume|retry|confirm|submit|upload|attach|detach|link|unlink|merge|split|reorder|configure|enable|disable|end|answer|kill|forget|enqueue|check)/i;
-
-/**
- * Whether a Leitor may call this RPC path (e.g. ["memory", "save"]). Chat (threads) and personal account
- * settings stay open; anything that looks like a change elsewhere is refused.
- */
-export function viewerMayCallRpc(path: readonly string[]): boolean {
-  const [first] = path;
-  if (!first) return true;
-  if (first === "threads" || first === "account" || first === "lgpd" || first === "bootstrap")
-    return true;
-  if (
-    first === "spaces" &&
-    (path[1] === "switch" ||
-      path[1] === "list" ||
-      path[2] === "list" ||
-      path[2] === "acceptInvitation")
-  )
-    return true;
-  const last = path[path.length - 1] ?? "";
-  return !VIEWER_WRITE_VERB.test(last);
-}
