@@ -104,6 +104,7 @@ export * from "./team-map.js";
 export * from "./terminal.js";
 export * from "./thread-topics.js";
 export * from "./user-devices.js";
+export * from "./viewer-access.js";
 export * from "./voice-errors.js";
 export * from "./workflow-althius-nodes.js";
 export * from "./workflow-canvas-graph.js";
