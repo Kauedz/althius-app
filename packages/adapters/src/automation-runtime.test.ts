@@ -27,7 +27,7 @@ describe("saídas externas da automação", () => {
       message: "Olá",
       config: {},
       upstream: { account: { json: { accountId: "account-1" } } },
-      approvedInRun: true,
+      approved: true,
     });
 
     expect(result.json).toMatchObject({ target: "whatsapp", to: "+5511999999999" });
@@ -59,7 +59,7 @@ describe("saídas externas da automação", () => {
       message: "Olá",
       config: {},
       upstream: { account: { json: { accountId: "account-1" } } },
-      approvedInRun: true,
+      approved: true,
     });
 
     expect(result.text).toContain("não enviada");
