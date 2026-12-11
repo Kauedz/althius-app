@@ -824,12 +824,12 @@ export function createAutomationHandlers(deps: AutomationRuntimeDeps): OpenBotWo
         (input.target === "whatsapp" ||
           input.target === "email" ||
           input.target === "whatsapp_audio") &&
-        input.approvedInRun !== true
+        input.approved !== true
       ) {
-        // Nothing goes out without an approval in this run: the message is prepared and shown on the node.
+        // Nothing goes out unless this exact message was approved: it is prepared and shown on the node.
         const label = input.target === "email" ? "e-mail" : "WhatsApp";
         return {
-          text: `Mensagem de ${label} preparada. Nada foi enviado: falta uma aprovação neste fluxo antes desta saída.`,
+          text: `Mensagem de ${label} preparada. Nada foi enviado: falta aprovar esta mensagem antes desta saída.`,
           json: {
             target: input.target,
             sent: false,

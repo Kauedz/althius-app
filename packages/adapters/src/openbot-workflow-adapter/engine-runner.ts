@@ -373,6 +373,42 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
     return variables;
   }
 
+  /**
+   * Whether an approval on this output's own path approved exactly the text about to go out. An approval
+   * elsewhere in the run, or text changed after the approval (a later step, a template), does not count.
+   */
+  function approvedOutput(
+    runs: WorkflowRunStore,
+    engineRunId: string | null,
+    outputNodeId: string,
+    message: string,
+  ): boolean {
+    const run = engineRunId ? runs.run(engineRunId) : null;
+    if (!run || !engineRunId) return false;
+    const kindOf = new Map(run.graph.nodes.map((node) => [node.id, node.kind]));
+    const upstream = new Set<string>();
+    const pending = [outputNodeId];
+    for (let id = pending.pop(); id !== undefined; id = pending.pop()) {
+      for (const edge of run.graph.edges) {
+        if (edge.to !== id || upstream.has(edge.from)) continue;
+        // A rejected approval's branch never carries that approval's consent.
+        if (kindOf.get(edge.from) === "approval" && edge.branch === "no") continue;
+        upstream.add(edge.from);
+        pending.push(edge.from);
+      }
+    }
+    return runs
+      .steps(engineRunId)
+      .some(
+        (step) =>
+          step.kind === "approval" &&
+          step.status === "done" &&
+          step.branch === "yes" &&
+          upstream.has(step.nodeId) &&
+          step.output === message,
+      );
+  }
+
   async function runMirroredAgentStep(input: {
     spaceId: string;
     db: DatabaseSync;
@@ -412,6 +448,9 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
             variables,
           ).trim();
           if (!url) throw new Error(`Saída webhook "${nodeId}" precisa de uma URL válida.`);
+          if (!approvedOutput(input.runs, input.engineRunId, nodeId, message)) {
+            return "Webhook preparado. Nada foi enviado: falta aprovar este conteúdo antes desta saída.";
+          }
           const requester = providers.safeHttpRequest ?? fetchSafeHttpRequest;
           const resp = await requester(
             url,
@@ -433,14 +472,6 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
         }
         if (!providers.deliverOutput)
           throw new Error(`Destino de saída "${target}" não configurado.`);
-        const approvedInRun = input.engineRunId
-          ? input.runs
-              .steps(input.engineRunId)
-              .some(
-                (step) =>
-                  step.kind === "approval" && step.status === "done" && step.branch === "yes",
-              )
-          : false;
         return textOfOutput(
           await providers.deliverOutput({
             spaceId: input.spaceId,
@@ -449,7 +480,7 @@ export function createOpenBotWorkflowEngine(options: OpenBotWorkflowEngineOption
             message,
             config,
             upstream: variables,
-            approvedInRun,
+            approved: approvedOutput(input.runs, input.engineRunId, nodeId, message),
           }),
         );
       }
