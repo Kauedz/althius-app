@@ -569,19 +569,19 @@ describePostgres("row-level security (PostgreSQL)", () => {
     drainUnscopedDatabaseAccess();
   });
 
-  it("leaves the newer tables open to the previous release, which sets no version", async () => {
+  it("gives a connection without a policy version no rows from any protected table", async () => {
     const client = await app.pool.connect();
     try {
-      // What the previous release's connections look like: a tenant without a version.
+      // A tenant connection that never claims a policy version, as an old release or a raw pool would.
       await client.query(
         "SELECT set_config('app.space_id', $1, false), set_config('app.user_id', $2, false), set_config('app.rls_bypass', 'off', false), set_config('app.rls_version', '', false)",
         [a.spaceId, a.userId],
       );
+      // bots was one of the tables the transition policies left open to every Space.
       const bots = await client.query("SELECT id FROM bots WHERE id = ANY($1)", [
         tenants.map((t) => t.botId),
       ]);
-      expect(bots.rowCount).toBe(2);
-      // The tables protected before keep their policies for it.
+      expect(bots.rows.map((row) => row.id)).toEqual([a.botId]);
       const threads = await client.query("SELECT id FROM threads WHERE id = ANY($1)", [
         threadIds(),
       ]);
@@ -589,6 +589,19 @@ describePostgres("row-level security (PostgreSQL)", () => {
     } finally {
       client.release(true);
     }
+  });
+
+  it("keeps a system policy on every protected table and no transition policy", async () => {
+    const rows = await owner.prisma.$queryRaw<Array<{ tablename: string; policyname: string }>>`
+      SELECT tablename, policyname FROM pg_policies WHERE schemaname = 'public'`;
+    expect(rows.filter((row) => row.policyname.endsWith("_previous_release"))).toEqual([]);
+    const { models } = (
+      db as unknown as { _runtimeDataModel: { models: Record<string, { dbName: string | null }> } }
+    )._runtimeDataModel;
+    const withoutSystem = [...ROW_SECURITY_MODELS]
+      .map((name) => models[name]?.dbName ?? name)
+      .filter((table) => !rows.some((row) => row.policyname === `${table}_system`));
+    expect(withoutSystem).toEqual([]);
   });
 
   it("gives the runtime login the job queue, replacing a hand-made policy", async () => {
